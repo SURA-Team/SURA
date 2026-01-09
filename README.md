@@ -1,67 +1,63 @@
 # S.U.R.A. – Sistema Unificado Rede Andrade
 
-Visão Geral
+## Visão Geral
 
-O S.U.R.A. (Sistema Unificado Rede Andrade) é uma plataforma corporativa multiplataforma (Web/Desktop e Mobile) criada para centralizar pessoas, processos, documentos e comunicação da Rede Andrade em um único ambiente padronizado, seguro e escalável.
+O **S.U.R.A. (Sistema Unificado Rede Andrade)** é uma plataforma corporativa **multiplataforma (Web/Desktop e Mobile)** criada para centralizar **pessoas, processos, documentos e comunicação** da Rede Andrade em um único ambiente **padronizado, seguro e escalável**.
 
-O sistema atua como o hub central da operação hoteleira, apoiando governança, eficiência operacional, compliance e crescimento sustentável.
+O sistema atua como o **hub central da operação hoteleira**, apoiando **governança, eficiência operacional, compliance e crescimento sustentável**.
 
-Objetivo
+---
+
+## Objetivo
 
 Unificar e organizar a operação corporativa da Rede Andrade, eliminando a fragmentação de informações e processos, garantindo:
 
-Padronização operacional
+- Padronização operacional  
+- Rastreabilidade e controle de dados  
+- Comunicação interna clara e auditável  
+- Segurança da informação e compliance  
 
-Rastreabilidade e controle de dados
+---
 
-Comunicação interna clara e auditável
-
-Segurança da informação e compliance
-
-Público-Alvo
+## Público-Alvo
 
 A plataforma atende diferentes perfis, com níveis distintos de acesso:
 
-Funcionários operacionais
+- Funcionários operacionais  
+- Gestores de setor  
+- Gerentes de hotel e regionais  
+- Equipes corporativas e administrativas  
+- Diretoria, auditoria, compliance e TI  
 
-Gestores de setor
+---
 
-Gerentes de hotel e regionais
+## Principais Problemas Resolvidos
 
-Equipes corporativas e administrativas
+- Fragmentação da informação em múltiplos sistemas e canais  
+- Comunicação interna ineficiente e não rastreável  
+- Falta de padronização de processos entre hotéis e setores  
+- Riscos operacionais e legais por ausência de controle e auditoria  
+- Baixa visibilidade de performance e engajamento  
 
-Diretoria, auditoria, compliance e TI
+---
 
-Principais Problemas Resolvidos
+## Funcionalidades-Chave
 
-Fragmentação da informação em múltiplos sistemas e canais
+- Base corporativa única de usuários, hotéis e hierarquias  
+- Comunicação interna estruturada (chat e chamados)  
+- Agenda e organização operacional  
+- Repositório seguro de documentos e controle de prazos  
+- Procedimentos padrão, treinamentos e materiais de apoio  
+- Indicadores de desempenho, pontuação e ranking  
 
-Comunicação interna ineficiente e não rastreável
+---
 
-Falta de padronização de processos entre hotéis e setores
+## Diferencial Estratégico
 
-Riscos operacionais e legais por ausência de controle e auditoria
+O **S.U.R.A.** integra **pessoas, processos, comunicação, documentos e conhecimento** em uma única plataforma, oferecendo uma **visão sistêmica da operação hoteleira** e sustentando a evolução da Rede Andrade.
 
-Baixa visibilidade de performance e engajamento
+---
 
-Funcionalidades-Chave
+## Status
 
-Base corporativa única de usuários, hotéis e hierarquias
-
-Comunicação interna estruturada (chat e chamados)
-
-Agenda e organização operacional
-
-Repositório seguro de documentos e controle de prazos
-
-Procedimentos padrão, treinamentos e materiais de apoio
-
-Indicadores de desempenho, pontuação e ranking
-
-Diferencial Estratégico
-
-O S.U.R.A. integra pessoas, processos, comunicação, documentos e conhecimento em uma única plataforma, oferecendo uma visão sistêmica da operação hoteleira e sustentando a evolução da Rede Andrade.
-
-Status
-
-📌 Em desenvolvimento
+📌 **Em desenvolvimento**
