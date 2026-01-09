@@ -1,1 +1,67 @@
-# Project-X
+# S.U.R.A. – Sistema Unificado Rede Andrade
+
+Visão Geral
+
+O S.U.R.A. (Sistema Unificado Rede Andrade) é uma plataforma corporativa multiplataforma (Web/Desktop e Mobile) criada para centralizar pessoas, processos, documentos e comunicação da Rede Andrade em um único ambiente padronizado, seguro e escalável.
+
+O sistema atua como o hub central da operação hoteleira, apoiando governança, eficiência operacional, compliance e crescimento sustentável.
+
+Objetivo
+
+Unificar e organizar a operação corporativa da Rede Andrade, eliminando a fragmentação de informações e processos, garantindo:
+
+Padronização operacional
+
+Rastreabilidade e controle de dados
+
+Comunicação interna clara e auditável
+
+Segurança da informação e compliance
+
+Público-Alvo
+
+A plataforma atende diferentes perfis, com níveis distintos de acesso:
+
+Funcionários operacionais
+
+Gestores de setor
+
+Gerentes de hotel e regionais
+
+Equipes corporativas e administrativas
+
+Diretoria, auditoria, compliance e TI
+
+Principais Problemas Resolvidos
+
+Fragmentação da informação em múltiplos sistemas e canais
+
+Comunicação interna ineficiente e não rastreável
+
+Falta de padronização de processos entre hotéis e setores
+
+Riscos operacionais e legais por ausência de controle e auditoria
+
+Baixa visibilidade de performance e engajamento
+
+Funcionalidades-Chave
+
+Base corporativa única de usuários, hotéis e hierarquias
+
+Comunicação interna estruturada (chat e chamados)
+
+Agenda e organização operacional
+
+Repositório seguro de documentos e controle de prazos
+
+Procedimentos padrão, treinamentos e materiais de apoio
+
+Indicadores de desempenho, pontuação e ranking
+
+Diferencial Estratégico
+
+O S.U.R.A. integra pessoas, processos, comunicação, documentos e conhecimento em uma única plataforma, oferecendo uma visão sistêmica da operação hoteleira e sustentando a evolução da Rede Andrade.
+
+Status
+
+📌 Em desenvolvimento
