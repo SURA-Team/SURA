@@ -1,2 +1,4 @@
 teste do primeiro commit
 teste segundo commit
+teste terceiro commit
+teste commit
