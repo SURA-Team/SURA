@@ -1,5 +1,5 @@
 import "./App.css";
-import { Button } from "./app/components/ui/button";
+import { Button } from "./app/components/ui/button/button";
 
 function App() {
   const appTitle = import.meta.env.VITE_APP_TITLE || "SURA Frontend";
