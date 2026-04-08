@@ -62,6 +62,10 @@ describe('Button', () => {
     ['primary', 'button--primary'],
     ['secondary', 'button--secondary'],
     ['ghost', 'button--ghost'],
+    ['success', 'button--success'],
+    ['danger', 'button--danger'],
+    ['warning', 'button--warning'],
+    ['info', 'button--info'],
   ] as const)(
     'aplica a variacao visual %s',
     (variant, expectedClassName) => {

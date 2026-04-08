@@ -53,10 +53,11 @@ function App() {
 
       <Button
         label="Testar botão"
-        variant="primary"
+        variant="secondary"
         size="large"
         type="submit"
         aria-label="Botão de teste"
+        disabled={true}
         onClick={() => {
           console.log("Botão clicado");
           alert("Botão funcionando!");

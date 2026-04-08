@@ -5,7 +5,14 @@ import type {
   MouseEventHandler,
 } from 'react'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost'
+type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'ghost'
+  | 'success'
+  | 'danger'
+  | 'warning'
+  | 'info'
 type ButtonSize = 'giant' | 'large' | 'medium' | 'small' | 'tiny'
 
 export type ButtonProps = {

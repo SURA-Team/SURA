@@ -402,6 +402,90 @@ h5 {
   background: var(--color-brand-50);
 }
 
+.button--success {
+  background: var(--color-success-600);
+  color: var(--color-white);
+  border-color: var(--color-success-600);
+}
+
+.button--success:hover {
+  background: var(--color-success-500);
+  border-color: var(--color-success-500);
+}
+
+.button--success:focus-visible {
+  background: var(--color-success-600);
+  box-shadow: 0 0 0 3px var(--color-success-100);
+}
+
+.button--success:active {
+  background: var(--color-success-700);
+  border-color: var(--color-success-700);
+}
+
+.button--danger {
+  background: var(--color-danger-600);
+  color: var(--color-white);
+  border-color: var(--color-danger-600);
+}
+
+.button--danger:hover {
+  background: var(--color-danger-500);
+  border-color: var(--color-danger-500);
+}
+
+.button--danger:focus-visible {
+  background: var(--color-danger-600);
+  box-shadow: 0 0 0 3px var(--color-danger-100);
+}
+
+.button--danger:active {
+  background: var(--color-danger-700);
+  border-color: var(--color-danger-700);
+}
+
+.button--warning {
+  background: var(--color-warning-500);
+  color: var(--color-gray-900);
+  border-color: var(--color-warning-500);
+}
+
+.button--warning:hover {
+  background: var(--color-warning-400);
+  border-color: var(--color-warning-400);
+}
+
+.button--warning:focus-visible {
+  background: var(--color-warning-500);
+  box-shadow: 0 0 0 3px var(--color-warning-100);
+}
+
+.button--warning:active {
+  background: var(--color-warning-700);
+  border-color: var(--color-warning-700);
+}
+
+.button--info {
+  background: var(--color-info-600);
+  color: var(--color-white);
+  border-color: var(--color-info-600);
+}
+
+.button--info:hover {
+  background: var(--color-info-500);
+  border-color: var(--color-info-500);
+}
+
+.button--info:focus-visible {
+  background: var(--color-info-600);
+  box-shadow: 0 0 0 3px var(--color-info-100);
+}
+
+.button--info:active {
+  background: var(--color-info-700);
+  border-color: var(--color-info-700);
+}
+
 .button--giant {
   min-height: var(--button-height-giant);
   font-size: var(--font-size-button-giant);
