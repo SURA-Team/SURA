@@ -2,11 +2,13 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 
 import { Button } from './button'
 
+// Define os metadados da story para Storybook
 const meta = {
-  title: 'UI/Button',
-  component: Button,
-  tags: ['autodocs'],
+  title: 'UI/Button', // caminho e nome exibido no painel do Storybook
+  component: Button, // componente principal dessa coleção de stories
+  tags: ['autodocs'], // habilita geração automática de documentação
   args: {
+    // valores padrão para os controles da story Playground
     label: 'Salvar alteracoes',
     variant: 'primary',
     size: 'medium',
@@ -15,6 +17,7 @@ const meta = {
     loading: false,
   },
   argTypes: {
+    // configuração dos controles e da documentação para cada prop
     label: {
       control: 'text',
       description: 'Texto visivel do botao.',
@@ -47,12 +50,12 @@ const meta = {
       description: 'Nome acessivel alternativo quando o label visual nao basta.',
     },
     onClick: {
-      action: 'clicked',
+      action: 'clicked', // ação simulada no painel de actions do Storybook
       description: 'Evento disparado ao clicar no botao.',
     },
     onBlur: {
       table: {
-        disable: true,
+        disable: true, // remove do painel de props/documentação
       },
     },
     onMouseDown: {
@@ -80,8 +83,10 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
+// Story padrão que usa os args definidos em meta
 export const Playground: Story = {}
 
+// Story que demonstra todas as variantes visuais do botão
 export const Variants: Story = {
   render: () => (
     <div
@@ -102,7 +107,7 @@ export const Variants: Story = {
     </div>
   ),
   parameters: {
-    controls: { disable: true },
+    controls: { disable: true }, // desabilita controles para essa story
     docs: {
       description: {
         story: 'Mostra todas as variantes visuais disponiveis no componente.',
@@ -111,6 +116,7 @@ export const Variants: Story = {
   },
 }
 
+// Story que mostra os diferentes tamanhos de botão
 export const Sizes: Story = {
   render: () => (
     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -126,6 +132,7 @@ export const Sizes: Story = {
   },
 }
 
+// Story que apresenta estados especiais do botão
 export const States: Story = {
   render: () => (
     <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -147,6 +154,7 @@ export const States: Story = {
   },
 }
 
+// Story que demonstra uso de acessibilidade com aria-label
 export const Accessibility: Story = {
   args: {
     label: '+',

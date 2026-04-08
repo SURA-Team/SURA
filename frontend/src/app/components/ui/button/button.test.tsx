@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 
 import { Button } from "./button";
 
+// Percorre as folhas de estilo do documento para encontrar
+// a regra CSS correspondente ao seletor informado.
 function getCssRule(selector: string) {
   for (const styleSheet of Array.from(document.styleSheets)) {
     const rules = Array.from(styleSheet.cssRules ?? []);
