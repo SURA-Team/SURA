@@ -391,6 +391,13 @@ h5 {
   background: var(--color-brand-50);
 }
 
+.button--secondary:disabled,
+.button--secondary.is-disabled {
+  background: transparent;
+  color: var(--color-disabled-text);
+  border-color: var(--color-disabled-border);
+}
+
 .button--ghost {
   background: transparent;
   color: var(--color-brand-400);
@@ -400,6 +407,14 @@ h5 {
 .button--ghost:hover,
 .button--ghost:active {
   background: var(--color-brand-50);
+}
+
+.button--ghost:disabled,
+.button--ghost.is-disabled {
+  background: transparent;
+  color: var(--color-disabled-text);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .button--success {

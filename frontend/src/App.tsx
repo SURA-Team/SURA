@@ -53,7 +53,7 @@ function App() {
 
       <Button
         label="Testar botão"
-        variant="secondary"
+        variant="primary"
         size="large"
         type="submit"
         aria-label="Botão de teste"

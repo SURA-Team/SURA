@@ -3,6 +3,20 @@ import userEvent from '@testing-library/user-event'
 
 import { Button } from './button'
 
+function getCssRule(selector: string) {
+  for (const styleSheet of Array.from(document.styleSheets)) {
+    const rules = Array.from(styleSheet.cssRules ?? [])
+
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule && rule.selectorText === selector) {
+        return rule.style
+      }
+    }
+  }
+
+  throw new Error(`CSS rule not found for selector: ${selector}`)
+}
+
 describe('Button', () => {
   it('renderiza o label informado', () => {
     render(<Button label="Salvar" />)
@@ -38,6 +52,30 @@ describe('Button', () => {
     await user.click(button)
 
     expect(handleClick).not.toHaveBeenCalled()
+  })
+
+  it('mantem o visual disabled padrao no botao primary', () => {
+    const style = getCssRule('.button:disabled, .button.is-disabled')
+
+    expect(style.background).toBe('var(--color-disabled-bg)')
+    expect(style.color).toBe('var(--color-disabled-text)')
+    expect(style.borderColor).toBe('var(--color-disabled-border)')
+  })
+
+  it('mantem apenas a borda da variante no disabled secondary', () => {
+    const style = getCssRule('.button--secondary:disabled, .button--secondary.is-disabled')
+
+    expect(style.background).toBe('var(--color-disabled-bg)')
+    expect(style.color).toBe('var(--color-disabled-text)')
+    expect(style.borderColor).toBe('var(--color-brand-400)')
+  })
+
+  it('mantem apenas o texto da variante no disabled ghost', () => {
+    const style = getCssRule('.button--ghost:disabled, .button--ghost.is-disabled')
+
+    expect(style.background).toBe('transparent')
+    expect(style.color).toBe('var(--color-brand-400)')
+    expect(style.borderColor).toBe('transparent')
   })
 
   it('usa type="button" como padrao', () => {
