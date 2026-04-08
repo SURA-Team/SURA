@@ -61,7 +61,7 @@ describe('Button', () => {
   it.each([
     ['primary', 'button--primary'],
     ['secondary', 'button--secondary'],
-    ['danger', 'button--danger'],
+    ['ghost', 'button--ghost'],
   ] as const)(
     'aplica a variacao visual %s',
     (variant, expectedClassName) => {
@@ -72,6 +72,20 @@ describe('Button', () => {
       ).toHaveClass(expectedClassName)
     },
   )
+
+  it.each([
+    ['giant', 'button--giant'],
+    ['large', 'button--large'],
+    ['medium', 'button--medium'],
+    ['small', 'button--small'],
+    ['tiny', 'button--tiny'],
+  ] as const)('aplica a escala visual %s', (size, expectedClassName) => {
+    render(<Button label={`Tamanho ${size}`} size={size} />)
+
+    expect(
+      screen.getByRole('button', { name: `Tamanho ${size}` }),
+    ).toHaveClass(expectedClassName)
+  })
 
   it('expoe estado loading com desabilitacao e indicador acessivel', () => {
     render(<Button label="Salvar" loading />)
