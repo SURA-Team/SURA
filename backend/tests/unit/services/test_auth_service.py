@@ -1,3 +1,10 @@
+"""Testes unitários do fluxo de autenticação do RF-A01.
+
+Este arquivo cobre o caso feliz e os cenários críticos de erro exigidos pela
+tarefa. Os testes usam mocks apenas nas dependências externas do serviço de
+autenticação, mantendo a validação de senha real via `PasswordService`.
+"""
+
 from __future__ import annotations
 
 from unittest.mock import Mock
@@ -12,6 +19,12 @@ from backend.services.password_service import PasswordService
 
 
 def build_active_user(password_service: PasswordService) -> User:
+    """Cria um usuário ativo com hash real para os testes de autenticação.
+
+    O helper evita repetição e garante que o fluxo de login exercite a
+    verificação de senha com um hash válido.
+    """
+
     return User(
         user_id="user-001",
         email="user@sura.com",
@@ -21,6 +34,8 @@ def build_active_user(password_service: PasswordService) -> User:
 
 
 def assert_standard_login_error(response: dict[str, object]) -> None:
+    """Centraliza a asserção do contrato padronizado de erro."""
+
     assert response == {
         "success": False,
         "error": {
@@ -32,7 +47,11 @@ def assert_standard_login_error(response: dict[str, object]) -> None:
 
 
 class TestAuthServiceLoginSuccess:
+    """Agrupa o cenário de autenticação bem-sucedida."""
+
     def test_login_returns_standard_success_response_for_a_valid_email_and_password(self) -> None:
+        """Valida o caso feliz com usuário ativo, senha correta e emissão de tokens."""
+
         password_service = PasswordService()
         user_repository = Mock()
         token_service = Mock()
@@ -69,7 +88,11 @@ class TestAuthServiceLoginSuccess:
 
 
 class TestAuthServiceLoginErrors:
+    """Agrupa os cenários de falha críticos previstos no RF-A01."""
+
     def test_login_returns_standard_error_when_password_is_invalid(self) -> None:
+        """Garante que senha incorreta não gera tokens e retorna erro neutro."""
+
         password_service = PasswordService()
         user_repository = Mock()
         token_service = Mock()
@@ -91,6 +114,8 @@ class TestAuthServiceLoginErrors:
         token_service.generate_refresh_token.assert_not_called()
 
     def test_login_returns_standard_error_when_user_is_inactive(self) -> None:
+        """Garante que usuário inativo não autentica mesmo com senha válida."""
+
         password_service = PasswordService()
         user_repository = Mock()
         token_service = Mock()
@@ -117,6 +142,8 @@ class TestAuthServiceLoginErrors:
         token_service.generate_refresh_token.assert_not_called()
 
     def test_login_returns_standard_error_when_user_is_blocked(self) -> None:
+        """Garante que usuário bloqueado não autentica mesmo com senha válida."""
+
         password_service = PasswordService()
         user_repository = Mock()
         token_service = Mock()
