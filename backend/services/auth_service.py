@@ -2,10 +2,13 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from backend.model.api_response import SuccessResponse
+from backend.model.api_response import ErrorResponse, SuccessResponse
 from backend.model.user import User, UserStatus
 from backend.services.password_service import PasswordService
-from backend.services.response_builder import build_success_response
+from backend.services.response_builder import build_error_response, build_success_response
+
+AUTH_LOGIN_FAILED_CODE = "AUTH_LOGIN_FAILED"
+AUTH_LOGIN_FAILED_MESSAGE = "Não foi possível autenticar com as credenciais informadas."
 
 
 class UserRepository(Protocol):
@@ -31,12 +34,18 @@ class AuthService:
         self._token_service = token_service
         self._access_token_expires_in = access_token_expires_in
 
-    def login(self, email: str, password: str) -> SuccessResponse:
+    def login(self, email: str, password: str) -> SuccessResponse | ErrorResponse:
         normalized_email = email.strip().lower()
-        user = self._require_active_user(normalized_email)
+        user = self._user_repository.get_by_email(normalized_email)
+
+        if user is None:
+            return self._build_login_failed_response()
+
+        if user.status != UserStatus.ACTIVE:
+            return self._build_login_failed_response()
 
         if not self._password_service.verify_password(password, user.password_hash):
-            raise ValueError("Login válido requer credenciais corretas.")
+            return self._build_login_failed_response()
 
         return build_success_response(
             {
@@ -51,13 +60,8 @@ class AuthService:
             }
         )
 
-    def _require_active_user(self, email: str) -> User:
-        user = self._user_repository.get_by_email(email)
-
-        if user is None:
-            raise ValueError("Login válido requer usuário existente.")
-
-        if user.status != UserStatus.ACTIVE:
-            raise ValueError("Login válido requer usuário ativo.")
-
-        return user
+    def _build_login_failed_response(self) -> ErrorResponse:
+        return build_error_response(
+            code=AUTH_LOGIN_FAILED_CODE,
+            message=AUTH_LOGIN_FAILED_MESSAGE,
+        )

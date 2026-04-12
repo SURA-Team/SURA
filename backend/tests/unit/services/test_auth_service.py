@@ -3,8 +3,32 @@ from __future__ import annotations
 from unittest.mock import Mock
 
 from backend.model.user import User, UserStatus
-from backend.services.auth_service import AuthService
+from backend.services.auth_service import (
+    AUTH_LOGIN_FAILED_CODE,
+    AUTH_LOGIN_FAILED_MESSAGE,
+    AuthService,
+)
 from backend.services.password_service import PasswordService
+
+
+def build_active_user(password_service: PasswordService) -> User:
+    return User(
+        user_id="user-001",
+        email="user@sura.com",
+        password_hash=password_service.hash_password("Sura@123"),
+        status=UserStatus.ACTIVE,
+    )
+
+
+def assert_standard_login_error(response: dict[str, object]) -> None:
+    assert response == {
+        "success": False,
+        "error": {
+            "code": AUTH_LOGIN_FAILED_CODE,
+            "message": AUTH_LOGIN_FAILED_MESSAGE,
+            "details": {},
+        },
+    }
 
 
 class TestAuthServiceLoginSuccess:
@@ -13,12 +37,7 @@ class TestAuthServiceLoginSuccess:
         user_repository = Mock()
         token_service = Mock()
 
-        active_user = User(
-            user_id="user-001",
-            email="user@sura.com",
-            password_hash=password_service.hash_password("Sura@123"),
-            status=UserStatus.ACTIVE,
-        )
+        active_user = build_active_user(password_service)
         user_repository.get_by_email.return_value = active_user
         token_service.generate_access_token.return_value = "access-token"
         token_service.generate_refresh_token.return_value = "refresh-token"
@@ -47,3 +66,78 @@ class TestAuthServiceLoginSuccess:
         user_repository.get_by_email.assert_called_once_with("user@sura.com")
         token_service.generate_access_token.assert_called_once_with(active_user)
         token_service.generate_refresh_token.assert_called_once_with(active_user)
+
+
+class TestAuthServiceLoginErrors:
+    def test_login_returns_standard_error_when_password_is_invalid(self) -> None:
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        active_user = build_active_user(password_service)
+        user_repository.get_by_email.return_value = active_user
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        response = auth_service.login(email=active_user.email, password="SenhaErrada@123")
+
+        assert_standard_login_error(response)
+        user_repository.get_by_email.assert_called_once_with("user@sura.com")
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()
+
+    def test_login_returns_standard_error_when_user_is_inactive(self) -> None:
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        inactive_user = User(
+            user_id="user-001",
+            email="user@sura.com",
+            password_hash=password_service.hash_password("Sura@123"),
+            status=UserStatus.INACTIVE,
+        )
+        user_repository.get_by_email.return_value = inactive_user
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        response = auth_service.login(email=inactive_user.email, password="Sura@123")
+
+        assert_standard_login_error(response)
+        user_repository.get_by_email.assert_called_once_with("user@sura.com")
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()
+
+    def test_login_returns_standard_error_when_user_is_blocked(self) -> None:
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        blocked_user = User(
+            user_id="user-001",
+            email="user@sura.com",
+            password_hash=password_service.hash_password("Sura@123"),
+            status=UserStatus.BLOCKED,
+        )
+        user_repository.get_by_email.return_value = blocked_user
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        response = auth_service.login(email=blocked_user.email, password="Sura@123")
+
+        assert_standard_login_error(response)
+        user_repository.get_by_email.assert_called_once_with("user@sura.com")
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()
