@@ -1,1 +1,1 @@
-"""Domain models used by backend services."""
+"""Domain models used by the backend authentication flow."""
