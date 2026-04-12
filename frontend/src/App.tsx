@@ -1,9 +1,11 @@
-import './App.css'
+import "./App.css";
+import { Button } from "./app/components/ui/button/button";
 
 function App() {
-  const appTitle = import.meta.env.VITE_APP_TITLE || 'SURA Frontend'
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
-  const appEnv = import.meta.env.VITE_APP_ENV || 'development'
+  const appTitle = import.meta.env.VITE_APP_TITLE || "SURA Frontend";
+  const apiBaseUrl =
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+  const appEnv = import.meta.env.VITE_APP_ENV || "development";
 
   return (
     <main className="app-shell">
@@ -48,8 +50,21 @@ function App() {
           <p>{apiBaseUrl}</p>
         </article>
       </section>
+
+      <Button
+        label="Testar botão"
+        variant="primary"
+        size="large"
+        type="submit"
+        aria-label="Botão de teste"
+        disabled={true}
+        onClick={() => {
+          console.log("Botão clicado");
+          alert("Botão funcionando!");
+        }}
+      />
     </main>
-  )
+  );
 }
 
-export default App
+export default App;
