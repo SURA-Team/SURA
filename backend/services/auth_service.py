@@ -1,54 +1,26 @@
-"""Serviço mínimo de autenticação para o RF-A01.
-
-Este arquivo concentra a regra de login por e-mail e senha usada nos testes
-unitários. A implementação foi mantida propositalmente pequena: ela valida
-status do usuário, verifica a senha via `PasswordService` e devolve respostas
-padronizadas de sucesso ou erro.
-"""
+"""Servico minimo de autenticacao para o RF-A01."""
 
 from __future__ import annotations
 
-from typing import Protocol
-
-from backend.model.api_response import ErrorResponse, SuccessResponse
-from backend.model.user import User, UserStatus
-from backend.services.password_service import PasswordService
+from backend.auth.application.ports.password_service import PasswordServicePort
+from backend.auth.application.ports.token_service import TokenServicePort
+from backend.auth.application.ports.user_repository import UserRepositoryPort
+from backend.auth.domain.entities.user import UserStatus
+from backend.auth.domain.value_objects.api_response import ErrorResponse, SuccessResponse
 from backend.services.response_builder import build_error_response, build_success_response
 
 AUTH_LOGIN_FAILED_CODE = "AUTH_LOGIN_FAILED"
 AUTH_LOGIN_FAILED_MESSAGE = "Não foi possível autenticar com as credenciais informadas."
 
 
-class UserRepository(Protocol):
-    """Contrato mínimo esperado de uma dependência que busca usuários por e-mail."""
-
-    def get_by_email(self, email: str) -> User | None: ...
-
-
-class TokenService(Protocol):
-    """Contrato mínimo esperado de uma dependência que emite tokens."""
-
-    def generate_access_token(self, user: User) -> str: ...
-
-    def generate_refresh_token(self, user: User) -> str: ...
-
-
 class AuthService:
-    """Orquestra o fluxo de autenticação do RF-A01.
-
-    Responsabilidades desta classe:
-    - normalizar o e-mail informado no login
-    - recuperar o usuário candidato à autenticação
-    - validar se o usuário está apto a autenticar
-    - validar a senha usando o `PasswordService`
-    - retornar resposta padronizada de sucesso ou erro
-    """
+    """Orquestra o fluxo de autenticacao do RF-A01."""
 
     def __init__(
         self,
-        user_repository: UserRepository,
-        password_service: PasswordService,
-        token_service: TokenService,
+        user_repository: UserRepositoryPort,
+        password_service: PasswordServicePort,
+        token_service: TokenServicePort,
         access_token_expires_in: int = 900,
     ) -> None:
         self._user_repository = user_repository
@@ -57,23 +29,6 @@ class AuthService:
         self._access_token_expires_in = access_token_expires_in
 
     def login(self, email: str, password: str) -> SuccessResponse | ErrorResponse:
-        """Executa o login por e-mail e senha.
-
-        Fluxo:
-        1. Normaliza o e-mail para evitar diferenças apenas de caixa ou espaços.
-        2. Busca o usuário por e-mail.
-        3. Interrompe com erro padronizado se o usuário não existir ou não puder
-           autenticar por status.
-        4. Valida a senha usando o hash persistido.
-        5. Em caso de sucesso, emite tokens e devolve a resposta padronizada.
-
-        A resposta de erro é neutra e reaproveitada em todas as falhas cobertas
-        pelo RF-A01, mantendo o contrato uniforme e evitando detalhamento
-        excessivo para o consumidor.
-        """
-
-        # A normalização mantém a busca previsível mesmo quando o input vem com
-        # espaços extras ou caixa diferente.
         normalized_email = email.strip().lower()
         user = self._user_repository.get_by_email(normalized_email)
 
@@ -100,8 +55,6 @@ class AuthService:
         )
 
     def _build_login_failed_response(self) -> ErrorResponse:
-        """Cria a resposta neutra de falha de autenticação do RF-A01."""
-
         return build_error_response(
             code=AUTH_LOGIN_FAILED_CODE,
             message=AUTH_LOGIN_FAILED_MESSAGE,
