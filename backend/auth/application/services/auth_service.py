@@ -1,4 +1,9 @@
-"""Servico minimo de autenticacao para o RF-A01."""
+"""Caso de uso de autenticação do RF-A01.
+
+Este arquivo representa a camada de aplicação do microsserviço `auth`.
+Ele orquestra o fluxo principal de login sem conhecer detalhes concretos de
+repositório, hashing ou emissão de token, delegando esses pontos às portas.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +19,15 @@ AUTH_LOGIN_FAILED_MESSAGE = "Não foi possível autenticar com as credenciais in
 
 
 class AuthService:
-    """Orquestra o fluxo de autenticacao do RF-A01."""
+    """Orquestra o fluxo de login por e-mail e senha.
+
+    Fluxo principal:
+    1. normaliza o e-mail recebido;
+    2. consulta o usuário por meio da porta de repositório;
+    3. rejeita usuário inexistente, inativo ou bloqueado;
+    4. valida a senha com a porta de criptografia;
+    5. emite tokens e monta a resposta padronizada de sucesso.
+    """
 
     def __init__(
         self,
@@ -29,6 +42,10 @@ class AuthService:
         self._access_token_expires_in = access_token_expires_in
 
     def login(self, email: str, password: str) -> SuccessResponse | ErrorResponse:
+        """Executa o login do RF-A01 preservando resposta neutra em falhas."""
+
+        # A normalização evita diferença de comportamento por caixa ou espaços
+        # extras no identificador informado pelo usuário.
         normalized_email = email.strip().lower()
         user = self._user_repository.get_by_email(normalized_email)
 
@@ -55,6 +72,8 @@ class AuthService:
         )
 
     def _build_login_failed_response(self) -> ErrorResponse:
+        """Centraliza a resposta padronizada de erro do fluxo de login."""
+
         return build_error_response(
             code=AUTH_LOGIN_FAILED_CODE,
             message=AUTH_LOGIN_FAILED_MESSAGE,

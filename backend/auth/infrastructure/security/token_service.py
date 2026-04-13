@@ -1,4 +1,9 @@
-"""Serviço mínimo para emissão de access token JWT do RF-A02."""
+"""Implementação concreta de emissão de token JWT.
+
+Embora tenha surgido por conta do RF-A02, o serviço já está posicionado na
+infraestrutura do módulo `auth` porque trata de um detalhe técnico de
+segurança e assinatura.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +30,11 @@ class JwtTokenService:
         self._access_token_ttl_minutes = access_token_ttl_minutes
 
     def generate_access_token(self, user: User, issued_at: datetime | None = None) -> str:
-        """Gera um JWT com claims mínimas para autorização."""
+        """Gera um JWT com claims mínimas para autorização.
+
+        O payload contém apenas os dados necessários para autorização básica,
+        mantendo o token enxuto e alinhado ao desenho atual do projeto.
+        """
 
         current_time = issued_at or datetime.now(UTC)
         expiration_time = current_time + timedelta(minutes=self._access_token_ttl_minutes)
@@ -49,10 +58,14 @@ class JwtTokenService:
         return f"{signing_input}.{signature}"
 
     def _encode_segment(self, value: dict[str, object]) -> str:
+        """Serializa um segmento JWT em JSON compacto + base64url."""
+
         raw_bytes = json.dumps(value, separators=(",", ":"), sort_keys=True).encode("utf-8")
         return base64.urlsafe_b64encode(raw_bytes).rstrip(b"=").decode("utf-8")
 
     def _sign(self, signing_input: str) -> str:
+        """Assina o conteúdo do token usando HMAC SHA-256."""
+
         if self._algorithm != "HS256":
             raise ValueError("Apenas HS256 é suportado nesta etapa do RF-A02.")
 
