@@ -10,13 +10,13 @@ from __future__ import annotations
 
 from unittest.mock import Mock
 
-from backend.model.user import User, UserStatus
-from backend.services.auth_service import (
+from backend.auth.application.services import (
     AUTH_LOGIN_FAILED_CODE,
     AUTH_LOGIN_FAILED_MESSAGE,
     AuthService,
 )
-from backend.services.password_service import PasswordService
+from backend.auth.domain.entities import User, UserStatus
+from backend.auth.infrastructure.security import PasswordService
 
 
 def build_active_user(password_service: PasswordService) -> User:

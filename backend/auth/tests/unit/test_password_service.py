@@ -7,7 +7,7 @@ de ser reutilizado pelo caso de uso de autenticacao.
 
 from __future__ import annotations
 
-from backend.services.password_service import PasswordService
+from backend.auth.infrastructure.security import PasswordService
 
 
 class TestPasswordService:
