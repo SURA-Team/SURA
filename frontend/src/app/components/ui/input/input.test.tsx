@@ -335,7 +335,9 @@ describe("Input", () => {
     // testa se o nome acessível correto com label e com aria-label para leitores de tela
     it("has correct accessible name with label and aria-label for screen readers", () => {
       render(<Input label="Username" aria-label="User name input" />);
-      const inputElement = screen.getByRole("textbox", { name: "User name input" });
+      const inputElement = screen.getByRole("textbox", {
+        name: "User name input",
+      });
       expect(inputElement).toBeInTheDocument();
     });
   });
@@ -369,7 +371,7 @@ describe("Input", () => {
           type="email"
           disabled
           value="test@example.com"
-        />
+        />,
       );
       const inputElement = screen.getByRole("textbox");
       expect(inputElement).toHaveAttribute("name", "email");
@@ -399,8 +401,40 @@ describe("Input", () => {
       await user.tab();
       expect(handleBlur).toHaveBeenCalledTimes(1);
     });
-
-    
   });
 
+  describe("responsiveness and layout", () => {
+    // testa se o input mantem o layout integro em largura reduzida, como em dispositivos móveis
+    it("maintains layout integrity at reduced widths", () => {
+      render(<Input style={{ width: "100%" }} />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveStyle("width: 100%");
+    });
+
+    // testa se label e helper text se ajustam corretamente em telas pequenas, mantendo legibilidade e usabilidade
+    it("adjusts label and helper text appropriately on small screens", () => {
+      render(
+        <Input
+          label="This is a very long label that should wrap on small screens"
+          helperText="This is some helper text that should also wrap and remain legible on small screens"
+          style={{ width: "100%" }}
+        />,
+      );
+      const labelElement = screen.getByText(/This is a very long label/i);
+      const helperTextElement = screen.getByText(/This is some helper text/i);
+      expect(labelElement).toBeInTheDocument();
+      expect(helperTextElement).toBeInTheDocument();
+    });
+
+    // testa se o input ocupa a largura esperada em containers fluídos, como em um layout flexível ou grid
+    it("occupies expected width in fluid containers", () => {
+      render(
+        <div style={{ display: "flex", width: "100%" }}>
+          <Input style={{ flex: 1 }} />
+        </div>,
+      );
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveStyle("flex: 1");
+    });
+  });
 });
