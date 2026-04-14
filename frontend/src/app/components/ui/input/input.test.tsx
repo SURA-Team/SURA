@@ -339,4 +339,68 @@ describe("Input", () => {
       expect(inputElement).toBeInTheDocument();
     });
   });
+
+  describe("controlled vs native", () => {
+    // testa se o input funciona corretamente como componente controlado
+    it("works correctly as a controlled component", async () => {
+      const user = userEvent.setup();
+      const handleChange = vi.fn();
+      render(<Input value="Test" onChange={handleChange} />);
+      const inputElement = screen.getByDisplayValue("Test");
+      await user.type(inputElement, "ing");
+      expect(handleChange).toHaveBeenCalledTimes(3);
+    });
+
+    // testa se o input funciona corretamente como componente nativo sem onChange
+    it("works correctly as a native input without onChange", async () => {
+      const user = userEvent.setup();
+      render(<Input />);
+      const inputElement = screen.getByRole("textbox");
+      await user.type(inputElement, "Testing");
+      expect(inputElement).toHaveValue("Testing");
+    });
+
+    //testa se o input repassa props nativas importantes (name, id, type, disabled, value, etc.)
+    it("passes through important native props", () => {
+      render(
+        <Input
+          name="email"
+          id="email-input"
+          type="email"
+          disabled
+          value="test@example.com"
+        />
+      );
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveAttribute("name", "email");
+      expect(inputElement).toHaveAttribute("id", "email-input");
+      expect(inputElement).toHaveAttribute("type", "email");
+      expect(inputElement).toBeDisabled();
+      expect(inputElement).toHaveValue("test@example.com");
+    });
+
+    // testa se o input aceita ref, permitindo acesso direto ao elemento DOM nativo
+    it("accepts ref for direct access to native DOM element", () => {
+      const ref = { current: null };
+      render(<Input ref={ref} />);
+      const inputElement = screen.getByRole("textbox");
+      expect(ref.current).toBe(inputElement);
+    });
+
+    //testa se calbacks como onBlur e onFocus funcionam corretamente, permitindo controle total do comportamento do input
+    it("handles onBlur and onFocus callbacks correctly", async () => {
+      const user = userEvent.setup();
+      const handleFocus = vi.fn();
+      const handleBlur = vi.fn();
+      render(<Input onFocus={handleFocus} onBlur={handleBlur} />);
+      const inputElement = screen.getByRole("textbox");
+      await user.click(inputElement);
+      expect(handleFocus).toHaveBeenCalledTimes(1);
+      await user.tab();
+      expect(handleBlur).toHaveBeenCalledTimes(1);
+    });
+
+    
+  });
+
 });
