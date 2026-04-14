@@ -276,5 +276,67 @@ describe("Input", () => {
       });
     });
   });
-  
+
+  describe("accessibility", () => {
+    // testa associação correta entre label e input para leitores de tela
+    it("associates label with input for screen readers", () => {
+      const label = "Email";
+      render(<Input label={label} />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveAccessibleName(label);
+    });
+
+    //testa helpertext ligado via aria-describedby para leitores de tela
+    it("associates helper text with input via aria-describedby", () => {
+      const helperText = "We'll never share your email.";
+      render(<Input helperText={helperText} />);
+      const helperTextElement = screen.getByText(helperText);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveAttribute(
+        "aria-describedby",
+        helperTextElement.id,
+      );
+    });
+
+    // testa o estado de erro exposto com aria-invalid para leitores de tela
+    it("exposes error state with aria-invalid for screen readers", () => {
+      render(<Input variant="error" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveAttribute("aria-invalid", "true");
+    });
+
+    // testa o estado de carregamento exposto com aria-busy para leitores de tela
+    it("exposes loading state with aria-busy for screen readers", () => {
+      render(<Input loading />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveAttribute("aria-busy", "true");
+    });
+
+    // testa o input acessível via teclado e foco visível para usuários de teclado
+    it("is keyboard accessible with visible focus", async () => {
+      const user = userEvent.setup();
+      render(<Input />);
+      const inputElement = screen.getByRole("textbox");
+      await user.tab();
+      expect(inputElement).toHaveFocus();
+    });
+
+    // testa se o ícone decorativo não entra indevidamente na ordem de leitura dos leitores de tela
+    it("decorative icons do not interfere with screen reader reading order", () => {
+      const LeftIcon = () => <span data-testid="left-icon">Icon</span>;
+      const RightIcon = () => <span data-testid="right-icon">Icon</span>;
+      render(<Input leftIcon={<LeftIcon />} rightIcon={<RightIcon />} />);
+      const leftIconElement = screen.getByTestId("left-icon");
+      const rightIconElement = screen.getByTestId("right-icon");
+      expect(leftIconElement).toHaveAttribute("aria-hidden", "true");
+      expect(rightIconElement).toHaveAttribute("aria-hidden", "true");
+    });
+
+    // testa se o nome acessível correto com label e com aria-label para leitores de tela
+    it("has correct accessible name with label and aria-label for screen readers", () => {
+      render(<Input label="Username" aria-label="User name input" />);
+      const inputElement = screen.getByRole("textbox", { name: "User name input" });
+      expect(inputElement).toBeInTheDocument();
+    });
+  });
 });
