@@ -128,4 +128,67 @@ describe("Input", () => {
       });
     });
   });
+
+  describe("states", () => {
+    // Testa se o input renderiza corretamente no estado `disabled`
+    it("renders correctly when disabled", () => {
+      render(<Input disabled />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toBeInTheDocument();
+      expect(inputElement).toBeDisabled();
+    });
+
+    // Testa se o input renderiza corretamente no estado `focused`
+    it("renders correctly when focused", async () => {
+      const user = userEvent.setup();
+      render(<Input />);
+      const inputElement = screen.getByRole("textbox");
+      await user.click(inputElement);
+      expect(inputElement).toHaveFocus();
+    });
+
+    // Testa se o input renderiza corretamente no estado `hovered`
+    it("renders correctly when hovered", async () => {
+      const user = userEvent.setup();
+      render(<Input />);
+      const inputElement = screen.getByRole("textbox");
+      await user.hover(inputElement);
+      expect(inputElement).toHaveClass("input--hover");
+    });
+
+    // Testa se o estado 'disabled' bloqueia a digitação no input
+    it("prevents typing when disabled", async () => {
+      const user = userEvent.setup();
+      render(<Input disabled />);
+      const inputElement = screen.getByRole("textbox");
+      await user.type(inputElement, "test");
+      expect(inputElement).toHaveValue("");
+    });
+
+    //Testa se o estado 'disabled' bloqueia o onChange do input
+    it("prevents onChange when disabled", async () => {
+      const user = userEvent.setup();
+      const handleChange = vi.fn();
+      render(<Input disabled onChange={handleChange} />);
+      const inputElement = screen.getByRole("textbox");
+      await user.type(inputElement, "test");
+      expect(handleChange).not.toHaveBeenCalled();
+    });
+
+    // Testa se o estado 'disabled' aplica o estilo esperado do Design System
+    it("applies correct styles when disabled", () => {
+      render(<Input disabled />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveClass("input--disabled");
+    });
+
+    // Testa a prioridade do 'disabled' sobre outras variantes visuais
+    it("prioritizes disabled state over other variants", () => {
+      render(<Input disabled variant="error" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveClass("input--disabled");
+      expect(inputElement).not.toHaveClass("input--error");
+    });
+  });
+  
 });
