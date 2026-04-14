@@ -63,7 +63,7 @@ describe("Input", () => {
     it("applies correct height for size medium", () => {
       render(<Input size="medium" />);
       const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toHaveStyle("height: 32px");
+      expect(inputElement).toHaveStyle("height: 40px");
     });
   });
 
