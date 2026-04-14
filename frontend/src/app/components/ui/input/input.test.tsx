@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 import Input from "./input";
 
 describe("Input", () => {
-    // Testa se o componente Input é renderizado corretamente
+  // Testa se o componente Input é renderizado corretamente
   it("renders correctly", () => {
     render(<Input />);
     const inputElement = screen.getByRole("textbox");
@@ -35,5 +35,36 @@ describe("Input", () => {
     const inputElement = screen.getByRole("textbox");
     await user.type(inputElement, "a");
     expect(handleChange).toHaveBeenCalled();
+  });
+
+  describe("sizes", () => {
+    // Testa se o input renderiza corretamente no tamanho `large`
+    it("renders correctly with size large", () => {
+        render(<Input size="large" />); 
+        const inputElement = screen.getByRole("textbox");
+        expect(inputElement).toBeInTheDocument();
+    });
+
+    // Testa se o input renderiza corretamente no tamanho `medium`
+    it("renders correctly with size medium", () => {
+        render(<Input size="medium" />); 
+        const inputElement = screen.getByRole("textbox");
+        expect(inputElement).toBeInTheDocument();
+    });
+
+    // Testa se o tamanho `large` aplica a altura esperada do Design System
+    it("applies correct height for size large", () => {
+        render(<Input size="large" />); 
+        const inputElement = screen.getByRole("textbox");
+        expect(inputElement).toHaveStyle("height: 48px");
+    });
+
+    // Testa se o tamanho `medium` aplica a altura esperada do Design System
+    it("applies correct height for size medium", () => {
+        render(<Input size="medium" />); 
+        const inputElement = screen.getByRole("textbox");
+        expect(inputElement).toHaveStyle("height: 32px");
+    });
+
   });
 });
