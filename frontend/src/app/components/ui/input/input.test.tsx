@@ -40,31 +40,92 @@ describe("Input", () => {
   describe("sizes", () => {
     // Testa se o input renderiza corretamente no tamanho `large`
     it("renders correctly with size large", () => {
-        render(<Input size="large" />); 
-        const inputElement = screen.getByRole("textbox");
-        expect(inputElement).toBeInTheDocument();
+      render(<Input size="large" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toBeInTheDocument();
     });
 
     // Testa se o input renderiza corretamente no tamanho `medium`
     it("renders correctly with size medium", () => {
-        render(<Input size="medium" />); 
-        const inputElement = screen.getByRole("textbox");
-        expect(inputElement).toBeInTheDocument();
+      render(<Input size="medium" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toBeInTheDocument();
     });
 
     // Testa se o tamanho `large` aplica a altura esperada do Design System
     it("applies correct height for size large", () => {
-        render(<Input size="large" />); 
-        const inputElement = screen.getByRole("textbox");
-        expect(inputElement).toHaveStyle("height: 48px");
+      render(<Input size="large" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveStyle("height: 48px");
     });
 
     // Testa se o tamanho `medium` aplica a altura esperada do Design System
     it("applies correct height for size medium", () => {
-        render(<Input size="medium" />); 
-        const inputElement = screen.getByRole("textbox");
-        expect(inputElement).toHaveStyle("height: 32px");
+      render(<Input size="medium" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toHaveStyle("height: 32px");
+    });
+  });
+
+  describe("variants", () => {
+    // Testa se o input renderiza corretamente na variante `default`
+    it("renders correctly with default variant", () => {
+      render(<Input variant="default" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toBeInTheDocument();
+    });
+    // Testa se o input renderiza corretamente na variante `filled`
+    it("renders correctly with filled variant", () => {
+      render(<Input variant="filled" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toBeInTheDocument();
+    });
+    // Testa se o input renderiza corretamente na variante `success`
+    it("renders correctly with success variant", () => {
+      render(<Input variant="success" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toBeInTheDocument();
+    });
+    // Testa se o input renderiza corretamente na variante `info`
+    it("renders correctly with info variant", () => {
+      render(<Input variant="info" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toBeInTheDocument();
+    });
+    // Testa se o input renderiza corretamente na variante `warning`
+    it("renders correctly with warning variant", () => {
+      render(<Input variant="warning" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toBeInTheDocument();
+    });
+    // Testa se o input renderiza corretamente na variante `error`
+    it("renders correctly with error variant", () => {
+      render(<Input variant="error" />);
+      const inputElement = screen.getByRole("textbox");
+      expect(inputElement).toBeInTheDocument();
     });
 
+    // Testa se cada variante aplica apenas o estilo correspondente sem conflito com outras variantes
+    it("applies correct styles for each variant without conflicts", () => {
+      const variants = [
+        "default",
+        "filled",
+        "success",
+        "info",
+        "warning",
+        "error",
+      ] as const;
+      variants.forEach((variant) => {
+        render(<Input variant={variant} />);
+        const inputElement = screen.getByRole("textbox");
+        expect(inputElement).toHaveClass(`input--${variant}`);
+        // Verifica que não possui classes de outras variantes
+        variants
+          .filter((v) => v !== variant)
+          .forEach((otherVariant) => {
+            expect(inputElement).not.toHaveClass(`input--${otherVariant}`);
+          });
+      });
+    });
   });
 });
