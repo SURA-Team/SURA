@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.model.api_response import ErrorResponse, SuccessResponse
+from backend.auth.domain.value_objects.api_response import ErrorResponse, SuccessResponse
 
 
 def build_success_response(data: dict[str, Any]) -> SuccessResponse:
