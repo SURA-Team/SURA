@@ -26,9 +26,12 @@ def build_active_user(password_service: PasswordService) -> User:
     verificacao de senha usada na implementacao do serviço.
     """
 
+    # Monta o usuario base usado nos cenarios em que o login deve passar.
     return User(
         user_id="user-001",
         email="user@sura.com",
+        # O hash e gerado pelo service real para que o teste use a mesma regra
+        # aplicada pelo fluxo de autenticacao.
         password_hash=password_service.hash_password("Sura@123"),
         status=UserStatus.ACTIVE,
     )
@@ -37,6 +40,7 @@ def build_active_user(password_service: PasswordService) -> User:
 def assert_standard_login_error(response: dict[str, object]) -> None:
     """Centraliza a validacao do contrato padronizado de erro."""
 
+    # Garante que todas as falhas do RF-A01 retornem o mesmo envelope padrao.
     assert response == {
         "success": False,
         "error": {
@@ -55,23 +59,31 @@ class TestAuthServiceLoginSuccess:
     """
 
     def test_login_returns_standard_success_response_for_a_valid_email_and_password(self) -> None:
+        # Usa o service real de senha para validar o hash dentro do fluxo.
         password_service = PasswordService()
+        # Repositorio e token service sao dependencias externas, entao ficam mockados.
         user_repository = Mock()
         token_service = Mock()
 
+        # Prepara um usuario valido e ativo para o caso feliz.
         active_user = build_active_user(password_service)
         user_repository.get_by_email.return_value = active_user
+        # Define os valores que o fluxo deve devolver quando emitir tokens.
         token_service.generate_access_token.return_value = "access-token"
         token_service.generate_refresh_token.return_value = "refresh-token"
 
+        # Instancia o caso de uso com as dependencias preparadas.
         auth_service = AuthService(
             user_repository=user_repository,
             password_service=password_service,
             token_service=token_service,
         )
 
+        # Executa o login usando email com espacos e caixa alta para tambem
+        # exercitar a normalizacao do identificador.
         response = auth_service.login(email="  USER@SURA.COM  ", password="Sura@123")
 
+        # Valida o contrato completo de sucesso devolvido pelo servico.
         assert response == {
             "success": True,
             "data": {
@@ -85,7 +97,9 @@ class TestAuthServiceLoginSuccess:
                 },
             },
         }
+        # Confirma que o repositorio foi chamado com o email normalizado.
         user_repository.get_by_email.assert_called_once_with("user@sura.com")
+        # Confirma que os tokens foram gerados para o usuario autenticado.
         token_service.generate_access_token.assert_called_once_with(active_user)
         token_service.generate_refresh_token.assert_called_once_with(active_user)
 
@@ -98,31 +112,39 @@ class TestAuthServiceLoginErrors:
     """
 
     def test_login_returns_standard_error_when_password_is_invalid(self) -> None:
+        # Mesmo setup do caso feliz, mudando apenas a senha enviada no login.
         password_service = PasswordService()
         user_repository = Mock()
         token_service = Mock()
 
+        # O usuario existe e esta ativo, entao a falha deve acontecer na senha.
         active_user = build_active_user(password_service)
         user_repository.get_by_email.return_value = active_user
 
+        # Instancia o servico de autenticacao com dependencias controladas.
         auth_service = AuthService(
             user_repository=user_repository,
             password_service=password_service,
             token_service=token_service,
         )
 
+        # Executa o login com uma senha propositalmente incorreta.
         response = auth_service.login(email=active_user.email, password="SenhaErrada@123")
 
+        # A resposta deve ser a falha padronizada do RF-A01.
         assert_standard_login_error(response)
+        # O usuario foi encontrado, mas nenhum token pode ser emitido.
         user_repository.get_by_email.assert_called_once_with("user@sura.com")
         token_service.generate_access_token.assert_not_called()
         token_service.generate_refresh_token.assert_not_called()
 
     def test_login_returns_standard_error_when_user_is_inactive(self) -> None:
+        # Prepara o service real de senha e mocks das dependencias externas.
         password_service = PasswordService()
         user_repository = Mock()
         token_service = Mock()
 
+        # O usuario existe, mas seu status nao permite autenticacao.
         inactive_user = User(
             user_id="user-001",
             email="user@sura.com",
@@ -131,24 +153,30 @@ class TestAuthServiceLoginErrors:
         )
         user_repository.get_by_email.return_value = inactive_user
 
+        # Instancia o caso de uso.
         auth_service = AuthService(
             user_repository=user_repository,
             password_service=password_service,
             token_service=token_service,
         )
 
+        # Mesmo com senha correta, o status inativo deve barrar o login.
         response = auth_service.login(email=inactive_user.email, password="Sura@123")
 
+        # A resposta continua neutra e padronizada.
         assert_standard_login_error(response)
+        # O repositorio participa do fluxo, mas token algum pode ser gerado.
         user_repository.get_by_email.assert_called_once_with("user@sura.com")
         token_service.generate_access_token.assert_not_called()
         token_service.generate_refresh_token.assert_not_called()
 
     def test_login_returns_standard_error_when_user_is_blocked(self) -> None:
+        # Prepara a base do teste com service real de senha e mocks externos.
         password_service = PasswordService()
         user_repository = Mock()
         token_service = Mock()
 
+        # O usuario existe, mas esta bloqueado para autenticacao.
         blocked_user = User(
             user_id="user-001",
             email="user@sura.com",
@@ -157,15 +185,19 @@ class TestAuthServiceLoginErrors:
         )
         user_repository.get_by_email.return_value = blocked_user
 
+        # Instancia o servico de autenticacao.
         auth_service = AuthService(
             user_repository=user_repository,
             password_service=password_service,
             token_service=token_service,
         )
 
+        # Mesmo com senha valida, o status bloqueado deve interromper o login.
         response = auth_service.login(email=blocked_user.email, password="Sura@123")
 
+        # O contrato de erro precisa continuar identico aos demais cenarios.
         assert_standard_login_error(response)
+        # Nenhum token deve ser emitido quando o usuario nao pode autenticar.
         user_repository.get_by_email.assert_called_once_with("user@sura.com")
         token_service.generate_access_token.assert_not_called()
         token_service.generate_refresh_token.assert_not_called()
