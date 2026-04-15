@@ -201,3 +201,32 @@ class TestAuthServiceLoginErrors:
         user_repository.get_by_email.assert_called_once_with("user@sura.com")
         token_service.generate_access_token.assert_not_called()
         token_service.generate_refresh_token.assert_not_called()
+    
+    #desenvolva o teste para o retorno de erro padronizado quando o email não for encontrado
+    def test_login_returns_standard_error_when_email_is_not_found(self) -> None:
+        # Prepara o service real de senha e mocks das dependencias externas.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # O repositorio retorna None quando o email nao existe.
+        user_repository.get_by_email.return_value = None
+
+        # Instancia o caso de uso.
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login com um email que nao esta cadastrado.
+        response = auth_service.login(email="nonexistent@sura.com", password="Sura@123")
+
+        # A resposta continua neutra e padronizada.
+        assert_standard_login_error(response)
+        # O repositorio participa do fluxo, mas token algum pode ser gerado.
+        user_repository.get_by_email.assert_called_once_with("nonexistent@sura.com")
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()
+
+    #
