@@ -229,4 +229,124 @@ class TestAuthServiceLoginErrors:
         token_service.generate_access_token.assert_not_called()
         token_service.generate_refresh_token.assert_not_called()
 
-    #
+   
+# Agrupa os testes relacionados a normalizacao do email, garantindo que o login seja consistente independentemente de espacos ou caixa alta no identificador.
+
+class TestAuthServiceLoginInputNormalization:
+    
+    # testa se e-mail é normalizado antes da busca
+
+    def test_login_normalizes_email_before_lookup(self) -> None:
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # Prepara um usuario valido e ativo para o caso feliz.
+        active_user = build_active_user(password_service)
+        user_repository.get_by_email.return_value = active_user
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login usando email com espacos e caixa alta para exercitar a normalizacao.
+        response = auth_service.login(email=" USER@SUR.COM ", password="Sura@123")
+
+        # Verifica se o email foi normalizado antes da busca.
+        user_repository.get_by_email.assert_called_once_with("user@sura.com")   
+        
+        
+    # testa se e-mail vazio retorna erro padronizado
+    
+    def test_login_returns_standard_error_when_email_is_empty(self) -> None:
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login com email vazio.
+        response = auth_service.login(email="   ", password="Sura@123")
+
+        # A resposta deve ser a falha padronizada do RF-A01.
+        assert_standard_login_error(response)
+        # O repositorio nao deve ser chamado quando o email e invalido.
+        user_repository.get_by_email.assert_not_called()
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()
+        
+    #Testa se senha vazia retorna erro padronizado
+
+    def test_login_returns_standard_error_when_password_is_empty(self) -> None:
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login com senha vazia.
+        response = auth_service.login(email="user@sura.com", password="")
+
+        # A resposta deve ser a falha padronizada do RF-A01.
+        assert_standard_login_error(response)
+        # O repositorio nao deve ser chamado quando a senha e invalida.
+        user_repository.get_by_email.assert_not_called()
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()
+
+    #teste se e-mail com apenas espaços retorna erro padronizado
+
+    def test_login_returns_standard_error_when_email_is_only_spaces(self) -> None:
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login com email contendo apenas espaços.
+        response = auth_service.login(email="     ", password="Sura@123")
+
+        # A resposta deve ser a falha padronizada do RF-A01.
+        assert_standard_login_error(response)
+        # O repositorio nao deve ser chamado quando o email e invalido.
+        user_repository.get_by_email.assert_not_called()
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()        
+      
+    #testa se senha com apenas espaços retorna erro padronizado
+
+    def test_login_returns_standard_error_when_password_is_only_spaces(self) -> None:
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login com senha contendo apenas espaços.
+        response = auth_service.login(email="user@sura.com", password="     ")
+
+        # A resposta deve ser a falha padronizada do RF-A01.
+        assert_standard_login_error(response)
+        # O repositorio nao deve ser chamado quando a senha e invalida.
+        user_repository.get_by_email.assert_not_called()
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()        
+        
