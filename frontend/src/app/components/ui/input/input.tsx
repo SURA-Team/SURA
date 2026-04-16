@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, useId } from "react";
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { InputHTMLAttributes, ReactElement, ReactNode } from "react";
 
 export type InputState =
   | "default"
@@ -29,6 +29,83 @@ export type InputProps = Omit<
   rightIcon?: ReactNode;
 };
 
+const INPUT_BASE_CLASS = "input";
+const INPUT_FIELD_CLASS = "input-field";
+const INPUT_LABEL_CLASS = "input-field__label";
+const INPUT_CONTROL_CLASS = "input-field__control";
+const INPUT_HELPER_CLASS = "input-field__helper";
+type DecorativeIconProps = {
+  "aria-hidden"?: "true";
+  "data-testid"?: string;
+};
+
+function buildInputClassName(
+  size: InputSize,
+  style: InputStyle,
+  state: InputState,
+  className?: string,
+) {
+  return [
+    INPUT_BASE_CLASS,
+    `${INPUT_BASE_CLASS}--size-${size}`,
+    `${INPUT_BASE_CLASS}--style-${style}`,
+    `${INPUT_BASE_CLASS}--state-${state}`,
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function renderDecorativeIcon(icon: ReactNode, testId: string) {
+  if (!icon) {
+    return null;
+  }
+
+  if (!isValidElement(icon)) {
+    return (
+      <span aria-hidden="true" data-testid={testId}>
+        {icon}
+      </span>
+    );
+  }
+
+  const iconElement = icon as ReactElement<DecorativeIconProps>;
+
+  if (typeof iconElement.type === "string") {
+    return cloneElement(iconElement, {
+      "aria-hidden": "true",
+      "data-testid": iconElement.props["data-testid"] ?? testId,
+    });
+  }
+
+  const componentType = iconElement.type;
+  const isFunctionComponent =
+    typeof componentType === "function" &&
+    !("prototype" in componentType && componentType.prototype?.isReactComponent);
+
+  if (isFunctionComponent) {
+    const renderFunction = componentType as (
+      props: DecorativeIconProps,
+    ) => ReactNode;
+    const maybeRenderedIcon = renderFunction(iconElement.props);
+
+    if (isValidElement(maybeRenderedIcon)) {
+      const renderedIcon = maybeRenderedIcon as ReactElement<DecorativeIconProps>;
+
+      return cloneElement(renderedIcon, {
+        "aria-hidden": "true",
+        "data-testid": renderedIcon.props["data-testid"] ?? testId,
+      });
+    }
+  }
+
+  return cloneElement(iconElement, {
+    "aria-hidden": "true",
+    "data-testid":
+      iconElement.props["data-testid"] ?? testId,
+  });
+}
+
 export default function Input(props: InputProps) {
   const {
     state = "default",
@@ -48,51 +125,23 @@ export default function Input(props: InputProps) {
   const inputId = id ?? generatedId;
   const helperTextId = helperText ? `${inputId}-helper-text` : undefined;
   const resolvedState = disabled ? "disabled" : state;
-  const inputClassName = [
-    "input",
-    `input--size-${size}`,
-    `input--style-${style}`,
-    `input--state-${resolvedState}`,
+  const inputClassName = buildInputClassName(
+    size,
+    style,
+    resolvedState,
     className,
-  ]
-    .filter(Boolean)
-    .join(" ");
-
-  const renderIcon = (icon: ReactNode, testId: string) => {
-    if (!icon) {
-      return null;
-    }
-
-    if (isValidElement(icon)) {
-      const resolvedIcon =
-        typeof icon.type === "function" ? icon.type(icon.props) : icon;
-
-      if (isValidElement(resolvedIcon)) {
-        return cloneElement(resolvedIcon, {
-          "aria-hidden": "true",
-          "data-testid":
-            (resolvedIcon.props as { "data-testid"?: string })["data-testid"] ??
-            testId,
-        });
-      }
-    }
-
-    return (
-      <span aria-hidden="true" data-testid={testId}>
-        {icon}
-      </span>
-    );
-  };
+  );
+  const helperClassName = `${INPUT_HELPER_CLASS} ${INPUT_HELPER_CLASS}--${resolvedState}`;
 
   return (
-    <div className="input-field">
+    <div className={INPUT_FIELD_CLASS}>
       {label ? (
-        <label className="input-field__label" htmlFor={inputId}>
+        <label className={INPUT_LABEL_CLASS} htmlFor={inputId}>
           {label}
         </label>
       ) : null}
-      <div className="input-field__control">
-        {renderIcon(leftIcon, "left-icon")}
+      <div className={INPUT_CONTROL_CLASS}>
+        {renderDecorativeIcon(leftIcon, "left-icon")}
         <input
           {...restProps}
           aria-describedby={helperTextId}
@@ -101,13 +150,10 @@ export default function Input(props: InputProps) {
           disabled={resolvedState === "disabled"}
           id={inputId}
         />
-        {renderIcon(rightIcon, "right-icon")}
+        {renderDecorativeIcon(rightIcon, "right-icon")}
       </div>
       {helperText ? (
-        <span
-          className={`input-field__helper input-field__helper--${resolvedState}`}
-          id={helperTextId}
-        >
+        <span className={helperClassName} id={helperTextId}>
           {helperText}
         </span>
       ) : null}
