@@ -1,4 +1,8 @@
-import type { InputHTMLAttributes } from "react";
+import { useState } from "react";
+import type {
+  InputHTMLAttributes,
+  MouseEventHandler,
+} from "react";
 
 export type InputSize = "large" | "medium";
 export type InputVariant =
@@ -20,9 +24,15 @@ export default function Input(props: InputProps) {
     variant = "default",
     className,
     style,
+    disabled = false,
+    onMouseEnter,
+    onMouseLeave,
     ...restProps
   } = props;
-  const classes = ["input", `input--${size}`, `input--${variant}`, className]
+  const [isHovered, setIsHovered] = useState(false);
+  const stateClasses = disabled ? ["input--disabled"] : [`input--${variant}`];
+  const classes = ["input", `input--${size}`, ...stateClasses, className]
+    .concat(isHovered ? ["input--hover"] : [])
     .filter(Boolean)
     .join(" ");
   const sizeHeights: Record<InputSize, string> = {
@@ -30,10 +40,23 @@ export default function Input(props: InputProps) {
     medium: "40px",
   };
 
+  const handleMouseEnter: MouseEventHandler<HTMLInputElement> = (event) => {
+    setIsHovered(true);
+    onMouseEnter?.(event);
+  };
+
+  const handleMouseLeave: MouseEventHandler<HTMLInputElement> = (event) => {
+    setIsHovered(false);
+    onMouseLeave?.(event);
+  };
+
   return (
     <input
       {...restProps}
       className={classes}
+      disabled={disabled}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       style={{ height: sizeHeights[size], ...style }}
     />
   );
