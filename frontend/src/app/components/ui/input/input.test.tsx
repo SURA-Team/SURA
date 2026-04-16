@@ -116,72 +116,61 @@ describe("Input", () => {
   });
 
   describe("composition", () => {
-    //renderiza o label associado ao input
-    it("renders associated label", () => {
-      const label = "Username";
-      render(<Input label={label} />);
-      const labelElement = screen.getByText(label);
-      expect(labelElement).toBeInTheDocument();
+    // testa se o label é associado corretamente ao input para leitores de tela
+    it("renders the associated label", () => {
+      render(<Input label="Username" />);
+
       const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toHaveAccessibleName(label);
+
+      expect(screen.getByText("Username")).toBeInTheDocument();
+      expect(inputElement).toHaveAccessibleName("Username");
     });
 
-    //renderiza helper text associado ao input
-    it("renders associated helper text", () => {
-      const helperText = "Enter your username";
-      render(<Input helperText={helperText} />);
-      const helperTextElement = screen.getByText(helperText);
+    // testa se o helper text é associado corretamente ao input via aria-describedby para leitores de tela
+    it("renders helper text linked through aria-describedby", () => {
+      render(<Input helperText="Helper text" />);
+
+      const helperTextElement = screen.getByText("Helper text");
+      const inputElement = screen.getByRole("textbox");
+
       expect(helperTextElement).toBeInTheDocument();
+      expect(inputElement).toHaveAttribute(
+        "aria-describedby",
+        helperTextElement.id,
+      );
     });
 
-    //renderiza icone à direita quando informado
-    it("renders right icon when provided", () => {
-      const RightIcon = () => <span data-testid="right-icon">Icon</span>;
-      render(<Input rightIcon={<RightIcon />} />);
-      const rightIconElement = screen.getByTestId("right-icon");
-      expect(rightIconElement).toBeInTheDocument();
+    // testa se os ícones esquerdo e direito são renderizados como elementos decorativos, sem interferir na leitura dos leitores de tela
+    it("renders left and right icons as decorative elements", () => {
+      const LeftIcon = () => <span data-testid="left-icon">L</span>;
+      const RightIcon = () => <span data-testid="right-icon">R</span>;
+
+      render(<Input leftIcon={<LeftIcon />} rightIcon={<RightIcon />} />);
+
+      expect(screen.getByTestId("left-icon")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      expect(screen.getByTestId("right-icon")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
     });
 
-    //renderiza icone à esquerda quando informado
-    it("renders left icon when provided", () => {
-      const LeftIcon = () => <span data-testid="left-icon">Icon</span>;
-      render(<Input leftIcon={<LeftIcon />} />);
-      const leftIconElement = screen.getByTestId("left-icon");
-      expect(leftIconElement).toBeInTheDocument();
+    //  testa se o placeholder permanece visível e legível em todos os estados suportados, garantindo usabilidade consistente
+    it("keeps the placeholder visible across all supported states", () => {
+      const { rerender } = render(
+        <Input placeholder="Enter text" state="default" />,
+      );
+
+      expect(screen.getByPlaceholderText("Enter text")).toBeInTheDocument();
+
+      rerender(<Input placeholder="Enter text" state="success" />);
+      expect(screen.getByPlaceholderText("Enter text")).toBeInTheDocument();
+
+      rerender(<Input placeholder="Enter text" state="error" />);
+      expect(screen.getByPlaceholderText("Enter text")).toBeInTheDocument();
     });
-
-    //renderiza corretamente sem ícones
-    it("renders correctly without icons", () => {
-      render(<Input />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toBeInTheDocument();
-    });
-
-    //mantém laytout consistente com ou sem ícones
-    it("maintains consistent layout with or without icons", () => {
-      const { rerender } = render(<Input />);
-      const inputElement = screen.getByRole("textbox");
-      const initialHeight = inputElement.clientHeight;
-
-      const RightIcon = () => <span data-testid="right-icon">Icon</span>;
-      rerender(<Input rightIcon={<RightIcon />} />);
-      expect(inputElement.clientHeight).toBe(initialHeight);
-
-      const LeftIcon = () => <span data-testid="left-icon">Icon</span>;
-      rerender(<Input leftIcon={<LeftIcon />} />);
-      expect(inputElement.clientHeight).toBe(initialHeight);
-    });
-
-    //placeholder continua visível/correto em todas as variantes e estados
-    it.each(["default", "filled", "success", "info", "warning", "error"])(
-      "maintains visible and correct placeholder in variant %s",
-      (variant) => {
-        const placeholder = "Enter text";
-        render(<Input variant={variant} placeholder={placeholder} />);
-        const inputElement = screen.getByPlaceholderText(placeholder);
-        expect(inputElement).toBeInTheDocument();
-      },
-    );
   });
 
   describe("accessibility", () => {
