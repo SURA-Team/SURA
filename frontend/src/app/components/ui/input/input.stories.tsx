@@ -1,48 +1,84 @@
+import type { CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import Input from "./input";
+import starDefault from "../../../../assets/icons/star/star-default.svg";
+import starDisabled from "../../../../assets/icons/star/star-disabled.svg";
+import starError from "../../../../assets/icons/star/star-error.svg";
+import starFocus from "../../../../assets/icons/star/star-focus.svg";
+import starInfo from "../../../../assets/icons/star/star-info.svg";
+import starSuccess from "../../../../assets/icons/star/star-success.svg";
+import starWarning from "../../../../assets/icons/star/star-warning.svg";
+import Input, { type InputState } from "./input";
 
-function LeftIcon() {
-  return (
-    <span
-      style={{
-        color: "var(--color-text-muted)",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      ☆
-    </span>
-  );
-}
-
-function RightIcon() {
-  return (
-    <span
-      style={{
-        color: "var(--color-text-muted)",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      ⌄
-    </span>
-  );
-}
-
-const stackStyle = {
+const stackStyle: CSSProperties = {
   display: "grid",
   gap: "1rem",
   maxWidth: "26rem",
 };
 
-const matrixStyle = {
+const matrixStyle: CSSProperties = {
   display: "grid",
   gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
   gap: "1.5rem",
 };
+
+const iconStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+};
+
+const starIconByState: Record<InputState, string> = {
+  default: starDefault,
+  filled: starDefault,
+  hover: starDefault,
+  focus: starFocus,
+  disabled: starDisabled,
+  success: starSuccess,
+  info: starInfo,
+  warning: starWarning,
+  error: starError,
+};
+
+function StarIcon({ state = "default" }: { state?: InputState }) {
+  return <img alt="" src={starIconByState[state]} style={iconStyle} />;
+}
+
+function RightStarIcon({ state = "default" }: { state?: InputState }) {
+  return <img alt="" src={starIconByState[state]} style={iconStyle} />;
+}
+
+function InputExample({
+  helperText = "Helper text",
+  label,
+  placeholder = "Placeholder",
+  size = "large",
+  state = "default",
+  style = "outline",
+  value,
+}: {
+  helperText?: string;
+  label: string;
+  placeholder?: string;
+  size?: "large" | "medium";
+  state?: InputState;
+  style?: "outline" | "filled";
+  value?: string;
+}) {
+  return (
+    <Input
+      helperText={helperText}
+      label={label}
+      leftIcon={<StarIcon state={state} />}
+      placeholder={placeholder}
+      rightIcon={<RightStarIcon state={state} />}
+      size={size}
+      state={state}
+      style={style}
+      value={value}
+    />
+  );
+}
 
 const meta = {
   title: "UI/Input",
@@ -111,7 +147,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Campo de entrada com matriz de state, size e style, além de composição com label, ícones e helper text.",
+          "Campo de entrada com matriz de state, size e style, além de composição com label, helper text e ícones decorativos baseados nos assets de star.",
       },
     },
   },
@@ -123,30 +159,16 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
   args: {
-    leftIcon: <LeftIcon />,
-    rightIcon: <RightIcon />,
+    leftIcon: <StarIcon state="default" />,
+    rightIcon: <RightStarIcon state="default" />,
   },
 };
 
 export const Sizes: Story = {
   render: () => (
     <div style={stackStyle}>
-      <Input
-        helperText="Helper text"
-        label="Large"
-        leftIcon={<LeftIcon />}
-        placeholder="Placeholder"
-        rightIcon={<RightIcon />}
-        size="large"
-      />
-      <Input
-        helperText="Helper text"
-        label="Medium"
-        leftIcon={<LeftIcon />}
-        placeholder="Placeholder"
-        rightIcon={<RightIcon />}
-        size="medium"
-      />
+      <InputExample label="Large" size="large" />
+      <InputExample label="Medium" size="medium" />
     </div>
   ),
   parameters: {
@@ -157,20 +179,10 @@ export const Sizes: Story = {
 export const Styles: Story = {
   render: () => (
     <div style={stackStyle}>
-      <Input
-        helperText="Outline helper text"
-        label="Outline"
-        leftIcon={<LeftIcon />}
-        placeholder="Placeholder"
-        rightIcon={<RightIcon />}
-        style="outline"
-      />
-      <Input
+      <InputExample label="Outline" style="outline" />
+      <InputExample
         helperText="Filled helper text"
         label="Filled"
-        leftIcon={<LeftIcon />}
-        placeholder="Placeholder"
-        rightIcon={<RightIcon />}
         style="filled"
       />
     </div>
@@ -183,15 +195,24 @@ export const Styles: Story = {
 export const States: Story = {
   render: () => (
     <div style={stackStyle}>
-      <Input helperText="Helper text" label="Default" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} state="default" />
-      <Input helperText="Helper text" label="Filled state" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} state="filled" />
-      <Input helperText="Helper text" label="Hover" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} state="hover" />
-      <Input helperText="Helper text" label="Focus" leftIcon={<LeftIcon />} placeholder="Typing" rightIcon={<RightIcon />} state="focus" value="Typing" />
-      <Input helperText="Helper text" label="Disabled" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} state="disabled" />
-      <Input helperText="Success text" label="Success" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} state="success" />
-      <Input helperText="Info text" label="Info" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} state="info" />
-      <Input helperText="Warning text" label="Warning" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} state="warning" />
-      <Input helperText="Error text" label="Error" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} state="error" />
+      <InputExample label="Default" state="default" />
+      <InputExample label="Filled state" state="filled" />
+      <InputExample label="Hover" state="hover" />
+      <InputExample
+        label="Focus"
+        placeholder="Typing"
+        state="focus"
+        value="Typing"
+      />
+      <InputExample label="Disabled" state="disabled" />
+      <InputExample helperText="Success text" label="Success" state="success" />
+      <InputExample helperText="Info text" label="Info" state="info" />
+      <InputExample
+        helperText="Warning text"
+        label="Warning"
+        state="warning"
+      />
+      <InputExample helperText="Error text" label="Error" state="error" />
     </div>
   ),
   parameters: {
@@ -203,14 +224,35 @@ export const Matrix: Story = {
   render: () => (
     <div style={matrixStyle}>
       <div style={stackStyle}>
-        <Input helperText="Helper text" label="Large / Outline / Default" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} size="large" state="default" style="outline" />
-        <Input helperText="Helper text" label="Large / Outline / Focus" leftIcon={<LeftIcon />} placeholder="Typing" rightIcon={<RightIcon />} size="large" state="focus" style="outline" value="Typing" />
-        <Input helperText="Success text" label="Large / Filled / Success" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} size="large" state="success" style="filled" />
+        <InputExample label="Large / Outline / Default" />
+        <InputExample
+          label="Large / Outline / Focus"
+          placeholder="Typing"
+          state="focus"
+          value="Typing"
+        />
+        <InputExample
+          helperText="Success text"
+          label="Large / Filled / Success"
+          state="success"
+          style="filled"
+        />
       </div>
       <div style={stackStyle}>
-        <Input helperText="Helper text" label="Medium / Outline / Default" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} size="medium" state="default" style="outline" />
-        <Input helperText="Warning text" label="Medium / Filled / Warning" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} size="medium" state="warning" style="filled" />
-        <Input helperText="Error text" label="Medium / Outline / Error" leftIcon={<LeftIcon />} placeholder="Placeholder" rightIcon={<RightIcon />} size="medium" state="error" style="outline" />
+        <InputExample label="Medium / Outline / Default" size="medium" />
+        <InputExample
+          helperText="Warning text"
+          label="Medium / Filled / Warning"
+          size="medium"
+          state="warning"
+          style="filled"
+        />
+        <InputExample
+          helperText="Error text"
+          label="Medium / Outline / Error"
+          size="medium"
+          state="error"
+        />
       </div>
     </div>
   ),
