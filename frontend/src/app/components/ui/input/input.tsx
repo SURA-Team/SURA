@@ -1,23 +1,28 @@
-import { cloneElement, isValidElement, useId, useState } from "react";
-import type {
-  InputHTMLAttributes,
-  ReactNode,
-  MouseEventHandler,
-} from "react";
+import { cloneElement, isValidElement, useId } from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
 
-export type InputSize = "large" | "medium";
-export type InputVariant =
+export type InputState =
   | "default"
   | "filled"
+  | "hover"
+  | "focus"
+  | "disabled"
   | "success"
   | "info"
   | "warning"
   | "error";
 
-export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
+export type InputSize = "large" | "medium";
+export type InputStyle = "outline" | "filled";
+
+export type InputProps = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "size" | "style" | "disabled"
+> & {
+  state?: InputState;
   size?: InputSize;
-  variant?: InputVariant;
-  loading?: boolean;
+  style?: InputStyle;
+  disabled?: boolean;
   label?: string;
   helperText?: string;
   leftIcon?: ReactNode;
@@ -26,44 +31,32 @@ export type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
 
 export default function Input(props: InputProps) {
   const {
+    state = "default",
     size = "large",
-    variant = "default",
-    loading = false,
+    style = "outline",
+    disabled = false,
     label,
     helperText,
     leftIcon,
     rightIcon,
     className,
-    style,
-    disabled = false,
-    onMouseEnter,
-    onMouseLeave,
     id,
     ...restProps
   } = props;
-  const [isHovered, setIsHovered] = useState(false);
+
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const helperTextId = helperText ? `${inputId}-helper-text` : undefined;
-  const stateClasses = disabled ? ["input--disabled"] : [`input--${variant}`];
-  const classes = ["input", `input--${size}`, ...stateClasses, className]
-    .concat(isHovered ? ["input--hover"] : [])
+  const resolvedState = disabled ? "disabled" : state;
+  const inputClassName = [
+    "input",
+    `input--size-${size}`,
+    `input--style-${style}`,
+    `input--state-${resolvedState}`,
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
-  const sizeHeights: Record<InputSize, string> = {
-    large: "48px",
-    medium: "40px",
-  };
-
-  const handleMouseEnter: MouseEventHandler<HTMLInputElement> = (event) => {
-    setIsHovered(true);
-    onMouseEnter?.(event);
-  };
-
-  const handleMouseLeave: MouseEventHandler<HTMLInputElement> = (event) => {
-    setIsHovered(false);
-    onMouseLeave?.(event);
-  };
 
   const renderIcon = (icon: ReactNode, testId: string) => {
     if (!icon) {
@@ -91,30 +84,33 @@ export default function Input(props: InputProps) {
     );
   };
 
-  const inputElement = (
-    <input
-      {...restProps}
-      aria-describedby={helperTextId}
-      aria-busy={loading || undefined}
-      aria-invalid={variant === "error" || undefined}
-      className={classes}
-      disabled={disabled}
-      id={inputId}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      style={{ height: sizeHeights[size], ...style }}
-    />
-  );
-
   return (
-    <div>
-      {label ? <label htmlFor={inputId}>{label}</label> : null}
-      <div>
+    <div className="input-field">
+      {label ? (
+        <label className="input-field__label" htmlFor={inputId}>
+          {label}
+        </label>
+      ) : null}
+      <div className="input-field__control">
         {renderIcon(leftIcon, "left-icon")}
-        {inputElement}
+        <input
+          {...restProps}
+          aria-describedby={helperTextId}
+          aria-invalid={resolvedState === "error" || undefined}
+          className={inputClassName}
+          disabled={resolvedState === "disabled"}
+          id={inputId}
+        />
         {renderIcon(rightIcon, "right-icon")}
       </div>
-      {helperText ? <span id={helperTextId}>{helperText}</span> : null}
+      {helperText ? (
+        <span
+          className={`input-field__helper input-field__helper--${resolvedState}`}
+          id={helperTextId}
+        >
+          {helperText}
+        </span>
+      ) : null}
     </div>
   );
 }

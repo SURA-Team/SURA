@@ -37,144 +37,81 @@ describe("Input", () => {
     expect(handleChange).toHaveBeenCalled();
   });
 
-  describe("sizes", () => {
-    // Testa se o input renderiza corretamente no tamanho `large`
-    it("renders correctly with size large", () => {
-      render(<Input size="large" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toBeInTheDocument();
-    });
-
-    // Testa se o input renderiza corretamente no tamanho `medium`
-    it("renders correctly with size medium", () => {
-      render(<Input size="medium" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toBeInTheDocument();
-    });
-
-    // Testa se o tamanho `large` aplica a altura esperada do Design System
-    it("applies correct height for size large", () => {
-      render(<Input size="large" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toHaveStyle("height: 48px");
-    });
-
-    // Testa se o tamanho `medium` aplica a altura esperada do Design System
-    it("applies correct height for size medium", () => {
-      render(<Input size="medium" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toHaveStyle("height: 40px");
-    });
-  });
-
-  describe("variants", () => {
-    // Testa se o input renderiza corretamente na variante `default`
-    it("renders correctly with default variant", () => {
-      render(<Input variant="default" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toBeInTheDocument();
-    });
-    // Testa se o input renderiza corretamente na variante `filled`
-    it("renders correctly with filled variant", () => {
-      render(<Input variant="filled" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toBeInTheDocument();
-    });
-    // Testa se o input renderiza corretamente na variante `success`
-    it("renders correctly with success variant", () => {
-      render(<Input variant="success" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toBeInTheDocument();
-    });
-    // Testa se o input renderiza corretamente na variante `info`
-    it("renders correctly with info variant", () => {
-      render(<Input variant="info" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toBeInTheDocument();
-    });
-    // Testa se o input renderiza corretamente na variante `warning`
-    it("renders correctly with warning variant", () => {
-      render(<Input variant="warning" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toBeInTheDocument();
-    });
-    // Testa se o input renderiza corretamente na variante `error`
-    it("renders correctly with error variant", () => {
-      render(<Input variant="error" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toBeInTheDocument();
-    });
-
-    // Testa se cada variante aplica apenas o estilo correspondente sem conflito com outras variantes
-    it.each(["default", "filled", "success", "info", "warning", "error"])(
-      "applies correct styles for variant %s",
-      (variant) => {
-        render(<Input variant={variant} />);
+  describe("size", () => {
+    it.each([
+      ["large", "--input-height-large", "3rem", "input--size-large"],
+      ["medium", "--input-height-medium", "2.5rem", "input--size-medium"],
+    ] as const)(
+      "applies size %s using token %s with value %s",
+      (size, expectedToken, expectedHeight, expectedClassName) => {
+        render(<Input size={size} />);
         const inputElement = screen.getByRole("textbox");
-        expect(inputElement).toHaveClass(`input--${variant}`);
+        const rootStyles = getComputedStyle(document.documentElement);
+
+        expect(inputElement).toHaveClass(expectedClassName);
+        expect(getComputedStyle(inputElement).height).toBe(
+          `var(${expectedToken})`,
+        );
+        expect(rootStyles.getPropertyValue(expectedToken).trim()).toBe(
+          expectedHeight,
+        );
       },
     );
   });
 
-  describe("states", () => {
-    // Testa se o input renderiza corretamente no estado `disabled`
-    it("renders correctly when disabled", () => {
-      render(<Input disabled />);
+  describe("style", () => {
+    it.each(["outline", "filled"] as const)("applies style %s", (style) => {
+      render(<Input style={style} />);
+
+      expect(screen.getByRole("textbox")).toHaveClass(`input--style-${style}`);
+    });
+  });
+
+  describe("state", () => {
+    it.each([
+      "default",
+      "filled",
+      "hover",
+      "focus",
+      "disabled",
+      "success",
+      "info",
+      "warning",
+      "error",
+    ] as const)("applies state %s", (state) => {
+      render(<Input state={state} />);
       const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toBeInTheDocument();
+
+      expect(inputElement).toHaveClass(`input--state-${state}`);
+    });
+
+    it("marks the field as disabled when state is disabled", () => {
+      render(<Input state="disabled" />);
+
+      const inputElement = screen.getByRole("textbox");
+
       expect(inputElement).toBeDisabled();
+      expect(inputElement).toHaveClass("input--state-disabled");
     });
 
-    // Testa se o input renderiza corretamente no estado `focused`
-    it("renders correctly when focused", async () => {
-      const user = userEvent.setup();
-      render(<Input />);
-      const inputElement = screen.getByRole("textbox");
-      await user.click(inputElement);
-      expect(inputElement).toHaveFocus();
+    it("marks the field as invalid when state is error", () => {
+      render(<Input state="error" />);
+
+      expect(screen.getByRole("textbox")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
     });
 
-    // Testa se o input renderiza corretamente no estado `hovered`
-    it("renders correctly when hovered", async () => {
+    it("prevents typing when state is disabled", async () => {
       const user = userEvent.setup();
-      render(<Input />);
-      const inputElement = screen.getByRole("textbox");
-      await user.hover(inputElement);
-      expect(inputElement).toHaveClass("input--hover");
-    });
 
-    // Testa se o estado 'disabled' bloqueia a digitação no input
-    it("prevents typing when disabled", async () => {
-      const user = userEvent.setup();
-      render(<Input disabled />);
+      render(<Input state="disabled" />);
+
       const inputElement = screen.getByRole("textbox");
-      await user.type(inputElement, "test");
+      await user.type(inputElement, "blocked");
+
       expect(inputElement).toHaveValue("");
-    });
-
-    //Testa se o estado 'disabled' bloqueia o onChange do input
-    it("prevents onChange when disabled", async () => {
-      const user = userEvent.setup();
-      const handleChange = vi.fn();
-      render(<Input disabled onChange={handleChange} />);
-      const inputElement = screen.getByRole("textbox");
-      await user.type(inputElement, "test");
-      expect(handleChange).not.toHaveBeenCalled();
-    });
-
-    // Testa se o estado 'disabled' aplica o estilo esperado do Design System
-    it("applies correct styles when disabled", () => {
-      render(<Input disabled />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toHaveClass("input--disabled");
-    });
-
-    // Testa a prioridade do 'disabled' sobre outras variantes visuais
-    it("prioritizes disabled state over other variants", () => {
-      render(<Input disabled variant="error" />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toHaveClass("input--disabled");
-      expect(inputElement).not.toHaveClass("input--error");
     });
   });
 

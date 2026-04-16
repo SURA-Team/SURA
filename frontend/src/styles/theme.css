@@ -527,12 +527,55 @@ h5 {
   line-height: var(--line-height-button-tiny);
 }
 
+.input-field {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+}
+
+.input-field__label {
+  color: var(--color-text);
+  font-family: var(--font-label);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-semibold);
+}
+
+.input-field__control {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.input-field__helper {
+  font-size: var(--font-size-caption-1);
+  line-height: var(--line-height-caption-1);
+  color: var(--color-text-muted);
+}
+
+.input-field__helper--success {
+  color: var(--color-success-500);
+}
+
+.input-field__helper--info {
+  color: var(--color-info-500);
+}
+
+.input-field__helper--warning {
+  color: var(--color-warning-600);
+}
+
+.input-field__helper--error {
+  color: var(--color-danger-500);
+}
+
 .input {
   width: 100%;
   min-height: var(--input-height-large);
   padding: 0 var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--color-white);
   color: var(--color-text);
   font-family: var(--font-body);
@@ -544,52 +587,64 @@ h5 {
     background-color var(--duration-base) var(--easing-standard);
 }
 
-.input--large {
+.input--size-large {
   height: var(--input-height-large);
   min-height: var(--input-height-large);
 }
 
-.input--medium {
+.input--size-medium {
   height: var(--input-height-medium);
   min-height: var(--input-height-medium);
+}
+
+.input--style-outline {
+  background: var(--color-white);
+}
+
+.input--style-filled {
+  background: var(--color-gray-50);
 }
 
 .input::placeholder {
   color: var(--color-gray-400);
 }
 
-.input:hover {
-  border-color: var(--color-border-strong);
-}
-
-.input:focus {
+.input:focus,
+.input--state-focus {
   border-color: var(--color-brand-400);
   box-shadow: 0 0 0 3px var(--color-brand-100);
   outline: none;
 }
 
-.input:disabled,
-.input.is-disabled {
+.input--state-hover {
+  border-color: var(--color-border-strong);
+}
+
+.input--state-disabled,
+.input:disabled {
   background: var(--color-gray-50);
   color: var(--color-disabled-text);
   border-color: var(--color-disabled-border);
 }
 
-.input.is-success {
-  border-color: var(--color-success-500);
-  background: var(--color-success-50);
+.input--state-success {
+  border-color: var(--color-success-400);
+  color: var(--color-success-800);
 }
-.input.is-info {
+
+.input--state-info {
   border-color: var(--color-info-500);
-  background: var(--color-info-50);
+  color: var(--color-info-800);
 }
-.input.is-warning {
+
+.input--state-warning {
   border-color: var(--color-warning-500);
-  background: var(--color-warning-50);
+  color: var(--color-warning-800);
 }
-.input.is-error {
+
+.input--state-error {
   border-color: var(--color-danger-400);
-  background: var(--color-danger-50);
+  color: var(--color-danger-700);
 }
 
 .card {
