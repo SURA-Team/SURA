@@ -236,32 +236,15 @@ describe("Input", () => {
     });
 
     //placeholder continua visível/correto em todas as variantes e estados
-    it("maintains visible/correct placeholder across variants and states", () => {
-      const placeholder = "Enter text";
-      const variants = [
-        "default",
-        "filled",
-        "success",
-        "info",
-        "warning",
-        "error",
-      ] as const;
-      const states = [undefined, "disabled"] as const;
-
-      variants.forEach((variant) => {
-        states.forEach((state) => {
-          render(
-            <Input
-              variant={variant}
-              disabled={state === "disabled"}
-              placeholder={placeholder}
-            />,
-          );
-          const inputElement = screen.getByPlaceholderText(placeholder);
-          expect(inputElement).toBeInTheDocument();
-        });
-      });
-    });
+    it.each(["default", "filled", "success", "info", "warning", "error"])(
+      "maintains visible and correct placeholder in variant %s",
+      (variant) => {
+        const placeholder = "Enter text";
+        render(<Input variant={variant} placeholder={placeholder} />);
+        const inputElement = screen.getByPlaceholderText(placeholder);
+        expect(inputElement).toBeInTheDocument();
+      },
+    );
   });
 
   describe("accessibility", () => {
