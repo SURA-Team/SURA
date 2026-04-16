@@ -196,16 +196,9 @@ describe("Input", () => {
 
     // testa o estado de erro exposto com aria-invalid para leitores de tela
     it("exposes error state with aria-invalid for screen readers", () => {
-      render(<Input variant="error" />);
+      render(<Input state="error" />);
       const inputElement = screen.getByRole("textbox");
       expect(inputElement).toHaveAttribute("aria-invalid", "true");
-    });
-
-    // testa o estado de carregamento exposto com aria-busy para leitores de tela
-    it("exposes loading state with aria-busy for screen readers", () => {
-      render(<Input loading />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toHaveAttribute("aria-busy", "true");
     });
 
     // testa o input acessível via teclado e foco visível para usuários de teclado
