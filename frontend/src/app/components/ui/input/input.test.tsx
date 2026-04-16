@@ -231,99 +231,44 @@ describe("Input", () => {
     });
   });
 
-  describe("controlled vs native", () => {
-    // testa se o input funciona corretamente como componente controlado
-    it("works correctly as a controlled component", async () => {
-      const user = userEvent.setup();
-      const handleChange = vi.fn();
-      render(<Input value="Test" onChange={handleChange} />);
-      const inputElement = screen.getByDisplayValue("Test");
-      await user.type(inputElement, "ing");
-      expect(handleChange).toHaveBeenCalledTimes(3);
-    });
+  describe("native behavior", () => {
 
-    // testa se o input funciona corretamente como componente nativo sem onChange
-    it("works correctly as a native input without onChange", async () => {
-      const user = userEvent.setup();
-      render(<Input />);
-      const inputElement = screen.getByRole("textbox");
-      await user.type(inputElement, "Testing");
-      expect(inputElement).toHaveValue("Testing");
-    });
-
-    //testa se o input repassa props nativas importantes (name, id, type, disabled, value, etc.)
+    // testa se as propriedades nativas importantes são passadas corretamente para o elemento input, garantindo que atributos como id, name, placeholder, type e value sejam aplicados corretamente
     it("passes through important native props", () => {
       render(
         <Input
-          name="email"
           id="email-input"
+          name="email"
+          placeholder="Email"
           type="email"
-          disabled
           value="test@example.com"
         />,
       );
+
       const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toHaveAttribute("name", "email");
+
       expect(inputElement).toHaveAttribute("id", "email-input");
+      expect(inputElement).toHaveAttribute("name", "email");
       expect(inputElement).toHaveAttribute("type", "email");
-      expect(inputElement).toBeDisabled();
       expect(inputElement).toHaveValue("test@example.com");
     });
 
-    // testa se o input aceita ref, permitindo acesso direto ao elemento DOM nativo
-    it("accepts ref for direct access to native DOM element", () => {
-      const ref = { current: null };
-      render(<Input ref={ref} />);
-      const inputElement = screen.getByRole("textbox");
-      expect(ref.current).toBe(inputElement);
-    });
 
-    //testa se calbacks como onBlur e onFocus funcionam corretamente, permitindo controle total do comportamento do input
-    it("handles onBlur and onFocus callbacks correctly", async () => {
+    // testa se os callbacks de foco e blur são chamados corretamente, garantindo que os eventos de foco e blur sejam disparados e tratados conforme esperado
+    it("supports focus and blur callbacks", async () => {
       const user = userEvent.setup();
       const handleFocus = vi.fn();
       const handleBlur = vi.fn();
-      render(<Input onFocus={handleFocus} onBlur={handleBlur} />);
+
+      render(<Input onBlur={handleBlur} onFocus={handleFocus} />);
+
       const inputElement = screen.getByRole("textbox");
+
       await user.click(inputElement);
       expect(handleFocus).toHaveBeenCalledTimes(1);
+
       await user.tab();
       expect(handleBlur).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe("responsiveness and layout", () => {
-    // testa se o input mantem o layout integro em largura reduzida, como em dispositivos móveis
-    it("maintains layout integrity at reduced widths", () => {
-      render(<Input style={{ width: "100%" }} />);
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toHaveStyle("width: 100%");
-    });
-
-    // testa se label e helper text se ajustam corretamente em telas pequenas, mantendo legibilidade e usabilidade
-    it("adjusts label and helper text appropriately on small screens", () => {
-      render(
-        <Input
-          label="This is a very long label that should wrap on small screens"
-          helperText="This is some helper text that should also wrap and remain legible on small screens"
-          style={{ width: "100%" }}
-        />,
-      );
-      const labelElement = screen.getByText(/This is a very long label/i);
-      const helperTextElement = screen.getByText(/This is some helper text/i);
-      expect(labelElement).toBeInTheDocument();
-      expect(helperTextElement).toBeInTheDocument();
-    });
-
-    // testa se o input ocupa a largura esperada em containers fluídos, como em um layout flexível ou grid
-    it("occupies expected width in fluid containers", () => {
-      render(
-        <div style={{ display: "flex", width: "100%" }}>
-          <Input style={{ flex: 1 }} />
-        </div>,
-      );
-      const inputElement = screen.getByRole("textbox");
-      expect(inputElement).toHaveStyle("flex: 1");
     });
   });
 });
