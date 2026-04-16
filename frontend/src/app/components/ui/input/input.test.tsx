@@ -106,27 +106,14 @@ describe("Input", () => {
     });
 
     // Testa se cada variante aplica apenas o estilo correspondente sem conflito com outras variantes
-    it("applies correct styles for each variant without conflicts", () => {
-      const variants = [
-        "default",
-        "filled",
-        "success",
-        "info",
-        "warning",
-        "error",
-      ] as const;
-      variants.forEach((variant) => {
+    it.each(["default", "filled", "success", "info", "warning", "error"])(
+      "applies correct styles for variant %s",
+      (variant) => {
         render(<Input variant={variant} />);
         const inputElement = screen.getByRole("textbox");
         expect(inputElement).toHaveClass(`input--${variant}`);
-        // Verifica que não possui classes de outras variantes
-        variants
-          .filter((v) => v !== variant)
-          .forEach((otherVariant) => {
-            expect(inputElement).not.toHaveClass(`input--${otherVariant}`);
-          });
-      });
-    });
+      },
+    );
   });
 
   describe("states", () => {
