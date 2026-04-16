@@ -34,6 +34,7 @@ const INPUT_FIELD_CLASS = "input-field";
 const INPUT_LABEL_CLASS = "input-field__label";
 const INPUT_CONTROL_CLASS = "input-field__control";
 const INPUT_HELPER_CLASS = "input-field__helper";
+const INPUT_ICON_CLASS = "input-field__icon";
 type DecorativeIconProps = {
   "aria-hidden"?: "true";
   "data-testid"?: string;
@@ -141,7 +142,11 @@ export default function Input(props: InputProps) {
         </label>
       ) : null}
       <div className={INPUT_CONTROL_CLASS}>
-        {renderDecorativeIcon(leftIcon, "left-icon")}
+        {leftIcon ? (
+          <span className={`${INPUT_ICON_CLASS} ${INPUT_ICON_CLASS}--left`}>
+            {renderDecorativeIcon(leftIcon, "left-icon")}
+          </span>
+        ) : null}
         <input
           {...restProps}
           aria-describedby={helperTextId}
@@ -150,7 +155,11 @@ export default function Input(props: InputProps) {
           disabled={resolvedState === "disabled"}
           id={inputId}
         />
-        {renderDecorativeIcon(rightIcon, "right-icon")}
+        {rightIcon ? (
+          <span className={`${INPUT_ICON_CLASS} ${INPUT_ICON_CLASS}--right`}>
+            {renderDecorativeIcon(rightIcon, "right-icon")}
+          </span>
+        ) : null}
       </div>
       {helperText ? (
         <span className={helperClassName} id={helperTextId}>
