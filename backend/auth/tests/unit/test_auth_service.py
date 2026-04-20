@@ -639,3 +639,140 @@ class TestAuthServiceLoginResponseContract:
         user_repository.get_by_email.assert_not_called()
         token_service.generate_access_token.assert_not_called()
         token_service.generate_refresh_token.assert_not_called()
+
+
+class TestAuthServiceLoginDependencies:
+    """Agrupa os testes de interacao do login com dependencias externas.
+
+    Esta classe protege as chamadas esperadas entre o caso de uso de login
+    e os servicos externos de repositorio, senha e emissao de tokens.
+    """
+
+    def test_login_calls_user_repository_only_once(self) -> None:
+        # Este teste garante que o caso de uso consulte o repositorio apenas
+        # uma vez por tentativa valida de login, evitando acessos redundantes.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # Prepara o caso feliz para observar somente a quantidade de consultas.
+        active_user = build_active_user(password_service)
+        user_repository.get_by_email.return_value = active_user
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para validar a interacao com o repositorio.
+        auth_service.login(email=" USER@SURA.COM ", password="Sura@123")
+
+        # O repositorio deve ser acionado somente uma vez com o e-mail normalizado.
+        user_repository.get_by_email.assert_called_once_with("user@sura.com")
+
+    def test_login_calls_password_service_with_plain_password_and_stored_hash(self) -> None:
+        # Este teste garante que a verificacao de senha receba exatamente a
+        # senha informada pelo usuario e o hash persistido do repositorio.
+        user_repository = Mock()
+        password_service = Mock()
+        token_service = Mock()
+
+        # Monta um usuario ativo com hash conhecido para validar os argumentos.
+        active_user = User(
+            user_id="user-001",
+            email="user@sura.com",
+            password_hash="stored-password-hash",
+            status=UserStatus.ACTIVE,
+        )
+        user_repository.get_by_email.return_value = active_user
+        password_service.verify_password.return_value = True
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para inspecionar a chamada ao servico de senha.
+        auth_service.login(email=active_user.email, password="Sura@123")
+
+        # A comparacao deve usar a senha em texto puro e o hash salvo do usuario.
+        password_service.verify_password.assert_called_once_with(
+            "Sura@123",
+            "stored-password-hash",
+        )
+
+    def test_login_calls_access_token_generation_once_on_success(self) -> None:
+        # Este teste garante que o access token seja emitido uma unica vez
+        # quando o fluxo de login e concluido com sucesso.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # Prepara um usuario valido para o caso feliz.
+        active_user = build_active_user(password_service)
+        user_repository.get_by_email.return_value = active_user
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para validar a emissao do token de acesso.
+        auth_service.login(email=active_user.email, password="Sura@123")
+
+        # O access token deve ser gerado exatamente uma vez no caso feliz.
+        token_service.generate_access_token.assert_called_once_with(active_user)
+
+    def test_login_calls_refresh_token_generation_once_on_success(self) -> None:
+        # Este teste garante que o refresh token tambem seja emitido uma unica vez
+        # quando o login termina com autenticacao valida.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # Prepara um usuario valido e os retornos esperados do servico de token.
+        active_user = build_active_user(password_service)
+        user_repository.get_by_email.return_value = active_user
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para validar a emissao do refresh token.
+        auth_service.login(email=active_user.email, password="Sura@123")
+
+        # O refresh token deve ser gerado exatamente uma vez no caso feliz.
+        token_service.generate_refresh_token.assert_called_once_with(active_user)
+
+    def test_login_does_not_call_repository_when_email_is_blank(self) -> None:
+        # Este teste garante que entradas em branco sejam barradas antes de
+        # consultar o repositorio, preservando recursos e o contrato neutro.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login com um e-mail em branco para validar o short-circuit.
+        response = auth_service.login(email="     ", password="Sura@123")
+
+        # O repositorio nao deve ser consultado em payload invalido.
+        assert_standard_login_error(response)
+        user_repository.get_by_email.assert_not_called()
