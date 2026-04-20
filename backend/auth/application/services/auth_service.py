@@ -47,6 +47,15 @@ class AuthService:
         # A normalização evita diferença de comportamento por caixa ou espaços
         # extras no identificador informado pelo usuário.
         normalized_email = email.strip().lower()
+
+        # O caso de uso trata payloads vazios como falha neutra para evitar
+        # consultas desnecessárias ao repositório e manter o contrato estável.
+        if not normalized_email:
+            return self._build_login_failed_response()
+
+        if not password or password.isspace():
+            return self._build_login_failed_response()
+
         user = self._user_repository.get_by_email(normalized_email)
 
         if user is None:
