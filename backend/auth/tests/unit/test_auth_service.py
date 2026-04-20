@@ -8,7 +8,7 @@ e a emissao de tokens sao mockados, enquanto a verificacao de senha usa o
 
 from __future__ import annotations
 
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 from backend.auth.application.services import (
     AUTH_LOGIN_FAILED_CODE,
@@ -102,6 +102,163 @@ class TestAuthServiceLoginSuccess:
         # Confirma que os tokens foram gerados para o usuario autenticado.
         token_service.generate_access_token.assert_called_once_with(active_user)
         token_service.generate_refresh_token.assert_called_once_with(active_user)
+
+    def test_login_returns_user_data_when_authentication_succeeds(self) -> None:
+        # Este teste garante que o caso feliz devolve os dados minimos do
+        # usuario autenticado, contrato esperado pelo cliente apos o login.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # Prepara um usuario ativo e os tokens do retorno de sucesso.
+        active_user = build_active_user(password_service)
+        user_repository.get_by_email.return_value = active_user
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para inspecionar apenas o bloco de dados do usuario.
+        response = auth_service.login(email=active_user.email, password="Sura@123")
+
+        # O payload deve expor somente os dados essenciais do usuario autenticado.
+        assert response["data"]["user"] == {
+            "id": "user-001",
+            "email": "user@sura.com",
+        }
+
+    def test_login_returns_token_type_bearer_on_success(self) -> None:
+        # Este teste protege o contrato do tipo de token devolvido no login,
+        # necessario para o cliente montar o header Authorization corretamente.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        active_user = build_active_user(password_service)
+        user_repository.get_by_email.return_value = active_user
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o caso feliz e valida o tipo de token padronizado.
+        response = auth_service.login(email=active_user.email, password="Sura@123")
+
+        # O fluxo de autenticacao deve sinalizar Bearer como token_type.
+        assert response["data"]["token_type"] == "Bearer"
+
+    def test_login_returns_default_expiration_time_on_success(self) -> None:
+        # Este teste garante que o tempo padrao de expiracao continue estavel
+        # quando o caso de uso e instanciado sem configuracao customizada.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        active_user = build_active_user(password_service)
+        user_repository.get_by_email.return_value = active_user
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login usando a expiracao padrao definida pelo servico.
+        response = auth_service.login(email=active_user.email, password="Sura@123")
+
+        # O contrato atual do RF-A01 usa 900 segundos como valor padrao.
+        assert response["data"]["expires_in"] == 900
+
+    def test_login_emits_access_token_only_after_valid_credentials(self) -> None:
+        # Este teste garante que o access token so e gerado depois que o fluxo
+        # encontra o usuario e valida a senha com sucesso.
+        user_repository = Mock()
+        password_service = Mock()
+        token_service = Mock()
+        call_tracker = Mock()
+
+        active_user = User(
+            user_id="user-001",
+            email="user@sura.com",
+            password_hash="stored-password-hash",
+            status=UserStatus.ACTIVE,
+        )
+        user_repository.get_by_email.return_value = active_user
+        password_service.verify_password.return_value = True
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        # O tracker permite afirmar a ordem das chamadas relevantes do caso feliz.
+        call_tracker.attach_mock(user_repository, "user_repository")
+        call_tracker.attach_mock(password_service, "password_service")
+        call_tracker.attach_mock(token_service, "token_service")
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para observar a sequencia completa das dependencias.
+        auth_service.login(email=active_user.email, password="Sura@123")
+
+        # O token de acesso so pode ser emitido apos lookup e validacao da senha.
+        assert call_tracker.mock_calls[:3] == [
+            call.user_repository.get_by_email("user@sura.com"),
+            call.password_service.verify_password("Sura@123", "stored-password-hash"),
+            call.token_service.generate_access_token(active_user),
+        ]
+
+    def test_login_emits_refresh_token_only_after_valid_credentials(self) -> None:
+        # Este teste garante que o refresh token tambem respeita a ordem do
+        # fluxo e so e emitido apos as credenciais terem sido aprovadas.
+        user_repository = Mock()
+        password_service = Mock()
+        token_service = Mock()
+        call_tracker = Mock()
+
+        active_user = User(
+            user_id="user-001",
+            email="user@sura.com",
+            password_hash="stored-password-hash",
+            status=UserStatus.ACTIVE,
+        )
+        user_repository.get_by_email.return_value = active_user
+        password_service.verify_password.return_value = True
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        # O tracker registra a ordem do fluxo ate a emissao do refresh token.
+        call_tracker.attach_mock(user_repository, "user_repository")
+        call_tracker.attach_mock(password_service, "password_service")
+        call_tracker.attach_mock(token_service, "token_service")
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para garantir que o refresh nao seja emitido cedo demais.
+        auth_service.login(email=active_user.email, password="Sura@123")
+
+        # O refresh token deve ser gerado somente depois do access token no caso feliz.
+        assert call_tracker.mock_calls == [
+            call.user_repository.get_by_email("user@sura.com"),
+            call.password_service.verify_password("Sura@123", "stored-password-hash"),
+            call.token_service.generate_access_token(active_user),
+            call.token_service.generate_refresh_token(active_user),
+        ]
 
 
 class TestAuthServiceLoginErrors:
