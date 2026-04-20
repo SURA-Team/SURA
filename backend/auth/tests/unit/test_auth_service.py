@@ -461,6 +461,139 @@ class TestAuthServiceLoginInputNormalization:
         token_service.generate_access_token.assert_not_called()
         token_service.generate_refresh_token.assert_not_called()
 
+
+class TestAuthServiceLoginResponseContract:
+    """Agrupa os testes do contrato padronizado de resposta do login.
+
+    Esta classe protege o envelope devolvido pelo RF-A01 para garantir
+    consistencia entre o caso feliz e os cenarios de falha.
+    """
+
+    def test_login_success_returns_standard_success_envelope(self) -> None:
+        # Este teste garante que o caso feliz continue usando o envelope
+        # padronizado de sucesso esperado pelos consumidores do servico.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # Prepara o usuario valido e os tokens do retorno de sucesso.
+        active_user = build_active_user(password_service)
+        user_repository.get_by_email.return_value = active_user
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para validar o envelope externo da resposta.
+        response = auth_service.login(email=active_user.email, password="Sura@123")
+
+        # O contrato de sucesso deve expor success=True e o bloco data.
+        assert set(response.keys()) == {"success", "data"}
+        assert response["success"] is True
+
+    def test_login_error_returns_standard_error_envelope(self) -> None:
+        # Este teste garante que as falhas do login devolvam o envelope
+        # padronizado de erro, sem variar a estrutura externa da resposta.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # Forca uma falha neutra usando um email inexistente.
+        user_repository.get_by_email.return_value = None
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login em um cenario que deve resultar em erro padronizado.
+        response = auth_service.login(email="naoexiste@sura.com", password="Sura@123")
+
+        # O contrato de erro deve expor success=False e o bloco error.
+        assert set(response.keys()) == {"success", "error"}
+        assert response["success"] is False
+
+    def test_login_error_returns_expected_error_code(self) -> None:
+        # Este teste protege o codigo de erro funcional usado pelo RF-A01,
+        # evitando quebra de contrato para quem consome a resposta de falha.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # Um usuario inexistente ja e suficiente para produzir a falha neutra.
+        user_repository.get_by_email.return_value = None
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para validar apenas o codigo de erro devolvido.
+        response = auth_service.login(email="naoexiste@sura.com", password="Sura@123")
+
+        # O codigo deve permanecer estavel para o contrato atual.
+        assert response["error"]["code"] == AUTH_LOGIN_FAILED_CODE
+
+    def test_login_error_returns_expected_error_message(self) -> None:
+        # Este teste garante que a mensagem neutra de autenticacao falha
+        # permaneça padronizada e sem expor detalhes internos do motivo.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # Forca o fluxo de erro usando um identificador inexistente.
+        user_repository.get_by_email.return_value = None
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para validar a mensagem funcional da falha.
+        response = auth_service.login(email="naoexiste@sura.com", password="Sura@123")
+
+        # A mensagem deve continuar neutra e aderente ao contrato atual.
+        assert response["error"]["message"] == AUTH_LOGIN_FAILED_MESSAGE
+
+    def test_login_success_returns_expected_payload_structure(self) -> None:
+        # Este teste garante que o payload interno do sucesso mantenha a
+        # estrutura esperada pelo frontend e por outros consumidores do login.
+        password_service = PasswordService()
+        user_repository = Mock()
+        token_service = Mock()
+
+        # Prepara o caso feliz para inspecionar apenas a forma do payload.
+        active_user = build_active_user(password_service)
+        user_repository.get_by_email.return_value = active_user
+        token_service.generate_access_token.return_value = "access-token"
+        token_service.generate_refresh_token.return_value = "refresh-token"
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa o login para validar a estrutura do bloco data.
+        response = auth_service.login(email=active_user.email, password="Sura@123")
+
+        # O payload deve preservar as chaves publicas do contrato de sucesso.
+        assert set(response["data"].keys()) == {
+            "access_token",
+            "refresh_token",
+            "token_type",
+            "expires_in",
+            "user",
+        }
+        assert set(response["data"]["user"].keys()) == {"id", "email"}
+
     #teste se e-mail com apenas espaços retorna erro padronizado
 
     def test_login_returns_standard_error_when_email_is_only_spaces(self) -> None:
