@@ -13,6 +13,8 @@ from unittest.mock import Mock, call
 from backend.auth.application.services import (
     AUTH_LOGIN_FAILED_CODE,
     AUTH_LOGIN_FAILED_MESSAGE,
+    AUTH_REFRESH_FAILED_CODE,
+    AUTH_REFRESH_FAILED_MESSAGE,
     AuthService,
 )
 from backend.auth.domain.entities import User, UserStatus
@@ -46,6 +48,20 @@ def assert_standard_login_error(response: dict[str, object]) -> None:
         "error": {
             "code": AUTH_LOGIN_FAILED_CODE,
             "message": AUTH_LOGIN_FAILED_MESSAGE,
+            "details": {},
+        },
+    }
+
+
+def assert_standard_refresh_error(response: dict[str, object]) -> None:
+    """Centraliza a validacao do contrato padronizado de refresh falho."""
+
+    # Garante que todas as falhas do refresh retornem o mesmo envelope padrao.
+    assert response == {
+        "success": False,
+        "error": {
+            "code": AUTH_REFRESH_FAILED_CODE,
+            "message": AUTH_REFRESH_FAILED_MESSAGE,
             "details": {},
         },
     }
@@ -776,3 +792,196 @@ class TestAuthServiceLoginDependencies:
         # O repositorio nao deve ser consultado em payload invalido.
         assert_standard_login_error(response)
         user_repository.get_by_email.assert_not_called()
+
+
+class TestAuthServiceRefreshTokenSuccess:
+    """Agrupa o caso feliz do fluxo de renovacao por refresh token.
+
+    Esta classe protege o comportamento esperado quando o refresh token e
+    valido e o usuario vinculado ainda pode renovar a sessao.
+    """
+
+    def test_refresh_returns_new_tokens_for_a_valid_refresh_token(self) -> None:
+        # Este teste garante que um refresh token valido produza um novo par
+        # de tokens e mantenha o contrato padronizado de sucesso do servico.
+        user_repository = Mock()
+        password_service = Mock()
+        token_service = Mock()
+
+        # Prepara um usuario ativo devolvido pela validacao do refresh token.
+        active_user = User(
+            user_id="user-001",
+            email="user@sura.com",
+            password_hash="stored-password-hash",
+            status=UserStatus.ACTIVE,
+        )
+        token_service.validate_refresh_token.return_value = active_user
+        token_service.generate_access_token.return_value = "new-access-token"
+        token_service.generate_refresh_token.return_value = "new-refresh-token"
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa a renovacao usando um refresh token valido.
+        response = auth_service.refresh(refresh_token="valid-refresh-token")
+
+        # O retorno deve seguir o mesmo envelope padronizado usado na emissao.
+        assert response == {
+            "success": True,
+            "data": {
+                "access_token": "new-access-token",
+                "refresh_token": "new-refresh-token",
+                "token_type": "Bearer",
+                "expires_in": 900,
+                "user": {
+                    "id": "user-001",
+                    "email": "user@sura.com",
+                },
+            },
+        }
+        token_service.validate_refresh_token.assert_called_once_with("valid-refresh-token")
+        token_service.generate_access_token.assert_called_once_with(active_user)
+        token_service.generate_refresh_token.assert_called_once_with(active_user)
+
+
+class TestAuthServiceRefreshTokenErrors:
+    """Agrupa os cenarios de falha do fluxo de renovacao por refresh token.
+
+    Esta classe garante que a renovacao responda com erro neutro e sem emitir
+    novos tokens quando o refresh token ou o usuario nao forem elegiveis.
+    """
+
+    def test_refresh_returns_standard_error_when_refresh_token_is_invalid(self) -> None:
+        # Este teste garante que um refresh token invalido seja rejeitado com
+        # erro padronizado, sem renovacao de sessao.
+        user_repository = Mock()
+        password_service = Mock()
+        token_service = Mock()
+
+        # A porta de token retorna None quando o token nao pode ser validado.
+        token_service.validate_refresh_token.return_value = None
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa a renovacao com um token invalido.
+        response = auth_service.refresh(refresh_token="invalid-refresh-token")
+
+        # O fluxo deve manter a resposta neutra e nao emitir novos tokens.
+        assert_standard_refresh_error(response)
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()
+
+    def test_refresh_returns_standard_error_when_refresh_token_is_expired(self) -> None:
+        # Este teste garante que expiracao do refresh token seja tratada como
+        # falha neutra, sem diferenciar detalhes para o consumidor externo.
+        user_repository = Mock()
+        password_service = Mock()
+        token_service = Mock()
+
+        # A validacao do token falha explicitamente quando o token esta expirado.
+        token_service.validate_refresh_token.side_effect = ValueError("refresh token expired")
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa a renovacao com um token expirado.
+        response = auth_service.refresh(refresh_token="expired-refresh-token")
+
+        # O contrato de erro deve permanecer padronizado e neutro.
+        assert_standard_refresh_error(response)
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()
+
+    def test_refresh_returns_standard_error_when_user_is_inactive(self) -> None:
+        # Este teste garante que um usuario inativo nao possa renovar tokens,
+        # mesmo quando o refresh token ja tenha sido validado com sucesso.
+        user_repository = Mock()
+        password_service = Mock()
+        token_service = Mock()
+
+        # O token e valido, mas o status do usuario impede a renovacao.
+        inactive_user = User(
+            user_id="user-001",
+            email="user@sura.com",
+            password_hash="stored-password-hash",
+            status=UserStatus.INACTIVE,
+        )
+        token_service.validate_refresh_token.return_value = inactive_user
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa a renovacao para validar o bloqueio por status inativo.
+        response = auth_service.refresh(refresh_token="valid-refresh-token")
+
+        # A resposta continua neutra e nenhum novo token deve ser emitido.
+        assert_standard_refresh_error(response)
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()
+
+    def test_refresh_returns_standard_error_when_user_is_blocked(self) -> None:
+        # Este teste garante que um usuario bloqueado tambem nao possa renovar
+        # tokens, ainda que o refresh token informado seja valido.
+        user_repository = Mock()
+        password_service = Mock()
+        token_service = Mock()
+
+        # O token e valido, mas o status bloqueado interrompe o fluxo.
+        blocked_user = User(
+            user_id="user-001",
+            email="user@sura.com",
+            password_hash="stored-password-hash",
+            status=UserStatus.BLOCKED,
+        )
+        token_service.validate_refresh_token.return_value = blocked_user
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa a renovacao para validar o bloqueio por status do usuario.
+        response = auth_service.refresh(refresh_token="valid-refresh-token")
+
+        # O contrato de erro deve ser preservado e nenhum token emitido.
+        assert_standard_refresh_error(response)
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()
+
+    def test_refresh_does_not_emit_tokens_when_refresh_token_is_invalid(self) -> None:
+        # Este teste garante que um refresh token invalido pare o fluxo antes
+        # de qualquer emissao de novo access token ou refresh token.
+        user_repository = Mock()
+        password_service = Mock()
+        token_service = Mock()
+
+        # A validacao falha e impede o restante do processo de renovacao.
+        token_service.validate_refresh_token.return_value = None
+
+        auth_service = AuthService(
+            user_repository=user_repository,
+            password_service=password_service,
+            token_service=token_service,
+        )
+
+        # Executa a renovacao com token invalido para validar o short-circuit.
+        response = auth_service.refresh(refresh_token="invalid-refresh-token")
+
+        # O fluxo deve falhar cedo e nao emitir token algum.
+        assert_standard_refresh_error(response)
+        token_service.generate_access_token.assert_not_called()
+        token_service.generate_refresh_token.assert_not_called()

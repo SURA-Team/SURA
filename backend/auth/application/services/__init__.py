@@ -7,7 +7,15 @@ serviços da camada de aplicação.
 from backend.auth.application.services.auth_service import (
     AUTH_LOGIN_FAILED_CODE,
     AUTH_LOGIN_FAILED_MESSAGE,
+    AUTH_REFRESH_FAILED_CODE,
+    AUTH_REFRESH_FAILED_MESSAGE,
     AuthService,
 )
 
-__all__ = ["AUTH_LOGIN_FAILED_CODE", "AUTH_LOGIN_FAILED_MESSAGE", "AuthService"]
+__all__ = [
+    "AUTH_LOGIN_FAILED_CODE",
+    "AUTH_LOGIN_FAILED_MESSAGE",
+    "AUTH_REFRESH_FAILED_CODE",
+    "AUTH_REFRESH_FAILED_MESSAGE",
+    "AuthService",
+]
