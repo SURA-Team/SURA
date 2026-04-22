@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+from datetime import UTC, datetime, timedelta
 
 from backend.auth.domain.entities import User
 from backend.auth.infrastructure.security import JwtTokenService
@@ -46,6 +47,45 @@ class TestAccessTokenGeneration:
         header = decode_segment(segments[0])
         payload = decode_segment(segments[1])
 
-        assert header["typ"] == "JWT"
-        assert header["alg"] == "HS256"
         assert payload["sub"] == "user-001"
+
+    def test_generate_access_token_sets_jwt_type_in_header(self) -> None:
+        token_service = JwtTokenService(secret_key="sura-secret")
+
+        access_token = token_service.generate_access_token(build_user())
+
+        header = decode_segment(access_token.split(".")[0])
+
+        assert header["typ"] == "JWT"
+
+    def test_generate_access_token_sets_hs256_algorithm_in_header(self) -> None:
+        token_service = JwtTokenService(secret_key="sura-secret")
+
+        access_token = token_service.generate_access_token(build_user())
+
+        header = decode_segment(access_token.split(".")[0])
+
+        assert header["alg"] == "HS256"
+
+    def test_generate_access_token_contains_user_id_in_sub_claim(self) -> None:
+        token_service = JwtTokenService(secret_key="sura-secret")
+        user = build_user()
+
+        access_token = token_service.generate_access_token(user)
+
+        payload = decode_segment(access_token.split(".")[1])
+
+        assert payload["sub"] == user.user_id
+
+    def test_generate_access_token_uses_fifteen_minute_expiration_by_default(self) -> None:
+        token_service = JwtTokenService(secret_key="sura-secret")
+        issued_at = datetime(2026, 4, 22, 10, 0, tzinfo=UTC)
+
+        access_token = token_service.generate_access_token(
+            build_user(),
+            issued_at=issued_at,
+        )
+
+        payload = decode_segment(access_token.split(".")[1])
+
+        assert payload["exp"] == int((issued_at + timedelta(minutes=15)).timestamp())
