@@ -66,6 +66,35 @@ O **S.U.R.A.** integra **pessoas, processos, comunicação, documentos e conheci
 
 ---
 
+## Convencao de Comandos
+
+Os comandos de desenvolvimento devem ser expostos a partir da raiz do monorepo
+sempre que possivel. Durante a migracao, o frontend continua em `frontend/`,
+mas ja pode ser acionado pelo workspace npm raiz.
+
+### Frontend
+
+```bash
+npm run web:dev
+npm run web:test
+npm run web:build
+npm run web:lint
+```
+
+### Backend
+
+Enquanto os servicos Python ainda nao tiverem `pyproject.toml` proprio, o
+baseline de testes continua sendo executado com o ambiente virtual atual:
+
+```bash
+.\.venv\Scripts\python -m pytest
+```
+
+Quando cada microservico for migrado para `services/<nome-do-servico>/`, ele
+deve declarar seus comandos e dependencias em `pyproject.toml`.
+
+---
+
 ## Arquitetura Atual de Pastas (Frontend e Backend)
 
 ```text
