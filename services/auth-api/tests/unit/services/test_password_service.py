@@ -6,7 +6,7 @@ correta antes de ela ser reutilizada pelo serviço de autenticação.
 
 from __future__ import annotations
 
-from backend.services.password_service import PasswordService
+from auth_api.application.password_service import PasswordService
 
 
 class TestPasswordService:
