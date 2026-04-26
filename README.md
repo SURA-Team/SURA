@@ -69,8 +69,8 @@ O **S.U.R.A.** integra **pessoas, processos, comunicação, documentos e conheci
 ## Convencao de Comandos
 
 Os comandos de desenvolvimento devem ser expostos a partir da raiz do monorepo
-sempre que possivel. Durante a migracao, o frontend continua em `frontend/`,
-mas ja pode ser acionado pelo workspace npm raiz.
+sempre que possivel. O frontend fica em `apps/web/` e pode ser acionado pelo
+workspace npm raiz.
 
 ### Frontend
 
@@ -99,44 +99,23 @@ deve declarar seus comandos e dependencias em `pyproject.toml`.
 
 ```text
 SURA/
-|-- frontend/
-|   |-- public/
-|   |   |-- favicon.svg
-|   |   `-- icons.svg
-|   |-- src/
-|   |   |-- assets/
-|   |   |   |-- hero.png
-|   |   |   |-- react.svg
-|   |   |   `-- vite.svg
-|   |   |-- App.css
-|   |   |-- App.tsx
-|   |   |-- index.css
-|   |   `-- main.tsx
-|   |-- .env.example
-|   |-- .gitignore
-|   |-- eslint.config.js
-|   |-- index.html
-|   |-- package-lock.json
-|   |-- package.json
-|   |-- README.md
-|   |-- tsconfig.app.json
-|   |-- tsconfig.json
-|   |-- tsconfig.node.json
-|   `-- vite.config.ts
-`-- backend/
-    |-- assets/
-    |   `-- assets.txt.txt
-    |-- controller/
-    |   `-- controller.txt.txt
-    |-- model/
-    |   `-- model.txt.txt
-    |-- routes/
-    |   `-- routes.txt.txt
-    |-- services/
-    |   `-- services.txt.txt
-    |-- tests/
-    |   `-- tests.txt.txt
-    |-- view/
-    |   `-- view.txt.txt
-    `-- backend.txt
+|-- apps/
+|   `-- web/
+|       |-- public/
+|       |-- src/
+|       |-- package-lock.json
+|       |-- package.json
+|       |-- tsconfig.json
+|       `-- vite.config.ts
+|-- backend/
+|   |-- model/
+|   |-- services/
+|   `-- tests/
+|-- docs/
+|-- infra/
+|-- packages/
+|-- scripts/
+|-- .env.example
+|-- package.json
+`-- README.md
 ```
