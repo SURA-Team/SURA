@@ -93,6 +93,15 @@ propria em `pyproject.toml`. Os testes podem ser executados a partir da raiz:
 Novos microservicos devem seguir o mesmo padrao: codigo em `services/<nome-do-servico>/`,
 dependencias em `pyproject.toml` e testes isolados no diretorio do proprio servico.
 
+### Pacotes Python Compartilhados
+
+O pacote comum fica em `packages/python/sura-common/` e deve conter apenas
+utilitarios transversais. Os testes podem ser executados a partir da raiz:
+
+```bash
+.\.venv\Scripts\python -m pytest packages/python/sura-common
+```
+
 ---
 
 ## Arquitetura Atual de Pastas (Frontend e Backend)
@@ -107,11 +116,19 @@ SURA/
 |       |-- package.json
 |       |-- tsconfig.json
 |       `-- vite.config.ts
-|-- backend/
-|   `-- ...
 |-- docs/
 |-- infra/
 |-- packages/
+|   `-- python/
+|       `-- sura-common/
+|           |-- src/
+|           |   `-- sura_common/
+|           |       |-- errors/
+|           |       |-- logging/
+|           |       |-- responses/
+|           |       `-- tracing/
+|           |-- tests/
+|           `-- pyproject.toml
 |-- services/
 |   `-- auth-api/
 |       |-- src/
