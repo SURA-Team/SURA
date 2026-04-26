@@ -1,0 +1,21 @@
+{
+  "name": "sura-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Workspace root for the S.U.R.A. monorepo.",
+  "workspaces": [
+    "frontend",
+    "apps/*",
+    "packages/ts/*"
+  ],
+  "scripts": {
+    "web:dev": "npm --workspace frontend run dev",
+    "web:test": "npm --workspace frontend test",
+    "web:build": "npm --workspace frontend run build",
+    "web:lint": "npm --workspace frontend run lint"
+  },
+  "engines": {
+    "node": ">=24.14.1",
+    "npm": ">=11.11.0"
+  }
+}
