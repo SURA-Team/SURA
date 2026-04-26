@@ -102,6 +102,39 @@ utilitarios transversais. Os testes podem ser executados a partir da raiz:
 .\.venv\Scripts\python -m pytest packages/python/sura-common
 ```
 
+### Infra Local
+
+O ambiente local com Docker Compose fica em `infra/compose/docker-compose.yml`.
+Antes de subir os servicos, crie o arquivo `.env` local a partir do exemplo:
+
+```powershell
+Copy-Item infra/compose/.env.example infra/compose/.env
+```
+
+O arquivo `infra/compose/.env` e ignorado pelo Git e deve conter apenas valores
+locais, nunca credenciais reais de ambientes compartilhados ou produtivos.
+
+Para subir a stack local:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up --build
+```
+
+Para encerrar a stack local:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml down
+```
+
+Portas locais:
+
+| Servico | Porta | Health check |
+| --- | --- | --- |
+| Web | `5173` | `http://localhost:5173` |
+| Auth API | `8000` | `http://localhost:8000/health` |
+| PostgreSQL | `5432` | `pg_isready` interno |
+| Redis | `6379` | `redis-cli ping` interno |
+
 ---
 
 ## Arquitetura Atual de Pastas (Frontend e Backend)
@@ -118,6 +151,12 @@ SURA/
 |       `-- vite.config.ts
 |-- docs/
 |-- infra/
+|   |-- compose/
+|   |   |-- .env.example
+|   |   `-- docker-compose.yml
+|   `-- docker/
+|       |-- auth-api.Dockerfile
+|       `-- web.Dockerfile
 |-- packages/
 |   `-- python/
 |       `-- sura-common/
