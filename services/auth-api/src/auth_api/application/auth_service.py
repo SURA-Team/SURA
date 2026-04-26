@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from backend.model.api_response import ErrorResponse, SuccessResponse
-from backend.model.user import User, UserStatus
-from backend.services.password_service import PasswordService
-from backend.services.response_builder import build_error_response, build_success_response
+from auth_api.api.schemas.api_response import ErrorResponse, SuccessResponse
+from auth_api.application.password_service import PasswordService
+from auth_api.application.response_builder import build_error_response, build_success_response
+from auth_api.domain.user import User, UserStatus
 
 AUTH_LOGIN_FAILED_CODE = "AUTH_LOGIN_FAILED"
 AUTH_LOGIN_FAILED_MESSAGE = "Não foi possível autenticar com as credenciais informadas."

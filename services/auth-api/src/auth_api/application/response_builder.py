@@ -1,4 +1,4 @@
-"""Builders de resposta usados pelos serviços do backend.
+"""Builders de resposta usados pelos serviços do auth-api.
 
 As funções deste arquivo centralizam a montagem do envelope padronizado de
 sucesso e erro. Isso reduz duplicação e deixa explícito, em um único lugar,
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from backend.model.api_response import ErrorResponse, SuccessResponse
+from auth_api.api.schemas.api_response import ErrorResponse, SuccessResponse
 
 
 def build_success_response(data: dict[str, Any]) -> SuccessResponse:

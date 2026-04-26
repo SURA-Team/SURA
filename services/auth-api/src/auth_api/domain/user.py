@@ -1,6 +1,6 @@
 """Modelos de domínio usados pelo RF-A01.
 
-Este arquivo concentra a representação mínima do usuário autenticável no backend.
+Este arquivo concentra a representação mínima do usuário autenticável no auth-api.
 Ele existe para deixar explícitos os atributos que o fluxo de login precisa
 conhecer nesta etapa: identificação, hash de senha e status de autenticação.
 """
