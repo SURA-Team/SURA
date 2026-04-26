@@ -83,15 +83,15 @@ npm run web:lint
 
 ### Backend
 
-Enquanto os servicos Python ainda nao tiverem `pyproject.toml` proprio, o
-baseline de testes continua sendo executado com o ambiente virtual atual:
+O servico de autenticacao fica em `services/auth-api/` e possui configuracao
+propria em `pyproject.toml`. Os testes podem ser executados a partir da raiz:
 
 ```bash
-.\.venv\Scripts\python -m pytest
+.\.venv\Scripts\python -m pytest services/auth-api
 ```
 
-Quando cada microservico for migrado para `services/<nome-do-servico>/`, ele
-deve declarar seus comandos e dependencias em `pyproject.toml`.
+Novos microservicos devem seguir o mesmo padrao: codigo em `services/<nome-do-servico>/`,
+dependencias em `pyproject.toml` e testes isolados no diretorio do proprio servico.
 
 ---
 
@@ -108,12 +108,20 @@ SURA/
 |       |-- tsconfig.json
 |       `-- vite.config.ts
 |-- backend/
-|   |-- model/
-|   |-- services/
-|   `-- tests/
+|   `-- ...
 |-- docs/
 |-- infra/
 |-- packages/
+|-- services/
+|   `-- auth-api/
+|       |-- src/
+|       |   `-- auth_api/
+|       |       |-- api/
+|       |       |-- application/
+|       |       |-- domain/
+|       |       `-- infrastructure/
+|       |-- tests/
+|       `-- pyproject.toml
 |-- scripts/
 |-- .env.example
 |-- package.json
