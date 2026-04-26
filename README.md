@@ -135,6 +135,38 @@ Portas locais:
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 
+### CI/CD
+
+Os workflows ficam em `.github/workflows/`.
+
+O workflow `CI` detecta mudancas por area antes de executar os jobs. Quando
+possivel, somente os projetos afetados rodam lint, testes, build ou build de
+imagem Docker.
+
+Jobs principais:
+
+- `Frontend lint/test/build`: roda quando `apps/web/` ou configuracao raiz do
+  workspace JavaScript muda.
+- `Python lint/test sura-common`: roda quando `packages/python/sura-common/`
+  muda.
+- `Python lint/test auth-api`: roda quando `services/auth-api/` ou
+  `packages/python/sura-common/` muda.
+- `Testes de contrato`: roda quando contratos, rotas HTTP ou envelopes de
+  resposta mudam.
+- `Build de imagens Docker`: roda quando infraestrutura Docker ou projetos
+  empacotados por imagem mudam.
+- `Scanning de dependencias`: job preparado, mas desativado ate a base de
+  dependencias estabilizar.
+
+O workflow `CD` deve promover ambientes sempre nesta ordem:
+
+```text
+DEV -> HML -> PRD
+```
+
+As etapas de deploy ainda sao placeholders e devem ser substituidas pelos
+comandos reais quando a infraestrutura de entrega estiver definida.
+
 ---
 
 ## Arquitetura Atual de Pastas (Frontend e Backend)
