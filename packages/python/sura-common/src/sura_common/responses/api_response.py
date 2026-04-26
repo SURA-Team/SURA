@@ -1,4 +1,4 @@
-"""Contratos tipados das respostas padronizadas do auth-api.
+"""Contratos tipados das respostas padronizadas dos servicos Python.
 
 O RF-A01 pede retorno consistente tanto em sucesso quanto em erro. Este arquivo
 define estruturas mínimas para documentar esse contrato na própria tipagem,
