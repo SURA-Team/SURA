@@ -98,20 +98,16 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
 
       - name: Instalar dependencias
-        working-directory: apps/web
-        run: npm ci
+        run: npm ci --prefix apps/web
 
       - name: Rodar lint
-        working-directory: apps/web
-        run: npm run lint
+        run: npm --prefix apps/web run lint
 
       - name: Rodar testes
-        working-directory: apps/web
-        run: npm run test
+        run: npm --prefix apps/web run test
 
       - name: Rodar build
-        working-directory: apps/web
-        run: npm run build
+        run: npm --prefix apps/web run build
 
   python-common:
     name: Python lint/test sura-common
