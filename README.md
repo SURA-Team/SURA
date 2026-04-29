@@ -66,48 +66,152 @@ O **S.U.R.A.** integra **pessoas, processos, comunicação, documentos e conheci
 
 ---
 
+## Convencao de Comandos
+
+Os comandos de desenvolvimento devem ser expostos a partir da raiz do monorepo
+sempre que possivel. O frontend fica em `apps/web/` e pode ser acionado pelo
+workspace npm raiz.
+
+### Frontend
+
+```bash
+npm run web:dev
+npm run web:test
+npm run web:build
+npm run web:lint
+```
+
+### Backend
+
+O servico de autenticacao fica em `services/auth-api/` e possui configuracao
+propria em `pyproject.toml`. Os testes podem ser executados a partir da raiz:
+
+```bash
+.\.venv\Scripts\python -m pytest services/auth-api
+```
+
+Novos microservicos devem seguir o mesmo padrao: codigo em `services/<nome-do-servico>/`,
+dependencias em `pyproject.toml` e testes isolados no diretorio do proprio servico.
+
+### Pacotes Python Compartilhados
+
+O pacote comum fica em `packages/python/sura-common/` e deve conter apenas
+utilitarios transversais. Os testes podem ser executados a partir da raiz:
+
+```bash
+.\.venv\Scripts\python -m pytest packages/python/sura-common
+```
+
+### Infra Local
+
+O ambiente local com Docker Compose fica em `infra/compose/docker-compose.yml`.
+Antes de subir os servicos, crie o arquivo `.env` local a partir do exemplo:
+
+```powershell
+Copy-Item infra/compose/.env.example infra/compose/.env
+```
+
+O arquivo `infra/compose/.env` e ignorado pelo Git e deve conter apenas valores
+locais, nunca credenciais reais de ambientes compartilhados ou produtivos.
+
+Para subir a stack local:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up --build
+```
+
+Para encerrar a stack local:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml down
+```
+
+Portas locais:
+
+| Servico | Porta | Health check |
+| --- | --- | --- |
+| Web | `5173` | `http://localhost:5173` |
+| Auth API | `8000` | `http://localhost:8000/health` |
+| PostgreSQL | `5432` | `pg_isready` interno |
+| Redis | `6379` | `redis-cli ping` interno |
+
+### CI/CD
+
+Os workflows ficam em `.github/workflows/`.
+
+O workflow `CI` detecta mudancas por area antes de executar os jobs. Quando
+possivel, somente os projetos afetados rodam lint, testes, build ou build de
+imagem Docker.
+
+Jobs principais:
+
+- `Frontend lint/test/build`: roda quando `apps/web/` ou configuracao raiz do
+  workspace JavaScript muda.
+- `Python lint/test sura-common`: roda quando `packages/python/sura-common/`
+  muda.
+- `Python lint/test auth-api`: roda quando `services/auth-api/` ou
+  `packages/python/sura-common/` muda.
+- `Testes de contrato`: roda quando contratos, rotas HTTP ou envelopes de
+  resposta mudam.
+- `Build de imagens Docker`: roda quando infraestrutura Docker ou projetos
+  empacotados por imagem mudam.
+- `Scanning de dependencias`: job preparado, mas desativado ate a base de
+  dependencias estabilizar.
+
+O workflow `CD` deve promover ambientes sempre nesta ordem:
+
+```text
+DEV -> HML -> PRD
+```
+
+As etapas de deploy ainda sao placeholders e devem ser substituidas pelos
+comandos reais quando a infraestrutura de entrega estiver definida.
+
+---
+
 ## Arquitetura Atual de Pastas (Frontend e Backend)
 
 ```text
 SURA/
-|-- frontend/
-|   |-- public/
-|   |   |-- favicon.svg
-|   |   `-- icons.svg
-|   |-- src/
-|   |   |-- assets/
-|   |   |   |-- hero.png
-|   |   |   |-- react.svg
-|   |   |   `-- vite.svg
-|   |   |-- App.css
-|   |   |-- App.tsx
-|   |   |-- index.css
-|   |   `-- main.tsx
-|   |-- .env.example
-|   |-- .gitignore
-|   |-- eslint.config.js
-|   |-- index.html
-|   |-- package-lock.json
-|   |-- package.json
-|   |-- README.md
-|   |-- tsconfig.app.json
-|   |-- tsconfig.json
-|   |-- tsconfig.node.json
-|   `-- vite.config.ts
-`-- backend/
-    |-- assets/
-    |   `-- assets.txt.txt
-    |-- controller/
-    |   `-- controller.txt.txt
-    |-- model/
-    |   `-- model.txt.txt
-    |-- routes/
-    |   `-- routes.txt.txt
-    |-- services/
-    |   `-- services.txt.txt
-    |-- tests/
-    |   `-- tests.txt.txt
-    |-- view/
-    |   `-- view.txt.txt
-    `-- backend.txt
+|-- apps/
+|   `-- web/
+|       |-- public/
+|       |-- src/
+|       |-- package-lock.json
+|       |-- package.json
+|       |-- tsconfig.json
+|       `-- vite.config.ts
+|-- docs/
+|-- infra/
+|   |-- compose/
+|   |   |-- .env.example
+|   |   `-- docker-compose.yml
+|   `-- docker/
+|       |-- auth-api.Dockerfile
+|       `-- web.Dockerfile
+|-- packages/
+|   `-- python/
+|       `-- sura-common/
+|           |-- src/
+|           |   `-- sura_common/
+|           |       |-- errors/
+|           |       |-- logging/
+|           |       |-- responses/
+|           |       `-- tracing/
+|           |-- tests/
+|           `-- pyproject.toml
+|-- services/
+|   `-- auth-api/
+|       |-- src/
+|       |   `-- auth_api/
+|       |       |-- api/
+|       |       |-- application/
+|       |       |-- domain/
+|       |       `-- infrastructure/
+|       |-- tests/
+|       `-- pyproject.toml
+|-- scripts/
+|-- .env.example
+|-- package.json
+`-- README.md
 ```

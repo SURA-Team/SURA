@@ -1,0 +1,209 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - develop
+      - "feature/**"
+      - "release/**"
+      - "hotfix/**"
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Detectar mudancas
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+      auth_api: ${{ steps.filter.outputs.auth_api }}
+      common_python: ${{ steps.filter.outputs.common_python }}
+      contracts: ${{ steps.filter.outputs.contracts }}
+      docker_images: ${{ steps.filter.outputs.docker_images }}
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Calcular areas afetadas
+        id: filter
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE_SHA="${{ github.event.before }}"
+            HEAD_SHA="${{ github.sha }}"
+
+            if [[ "$BASE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+              BASE_SHA="$(git rev-list --max-parents=0 "$HEAD_SHA")"
+            fi
+          fi
+
+          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+
+          changed() {
+            local pattern="$1"
+            if grep -E "$pattern" changed-files.txt > /dev/null; then
+              echo "true"
+            else
+              echo "false"
+            fi
+          }
+
+          WEB="$(changed '^(apps/web/|package\.json)$')"
+          AUTH_API="$(changed '^(services/auth-api/|packages/python/sura-common/)')"
+          COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
+          CONTRACTS="$(changed '^(services/auth-api/tests/contract/|services/auth-api/src/auth_api/api/|services/auth-api/src/auth_api/main.py|packages/python/sura-common/src/sura_common/responses/)')"
+          DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/|apps/web/|services/auth-api/|packages/python/sura-common/)')"
+          CI_CONFIG="$(changed '^\.github/workflows/')"
+
+          if [[ "$CI_CONFIG" == "true" ]]; then
+            WEB="true"
+            AUTH_API="true"
+            COMMON_PYTHON="true"
+            CONTRACTS="true"
+            DOCKER_IMAGES="true"
+          fi
+
+          {
+            echo "web=$WEB"
+            echo "auth_api=$AUTH_API"
+            echo "common_python=$COMMON_PYTHON"
+            echo "contracts=$CONTRACTS"
+            echo "docker_images=$DOCKER_IMAGES"
+          } >> "$GITHUB_OUTPUT"
+
+  frontend:
+    name: Frontend lint/test/build
+    needs: changes
+    if: ${{ needs.changes.outputs.web == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.14.1"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci --prefix apps/web
+
+      - name: Rodar lint
+        run: npm --prefix apps/web run lint
+
+      - name: Rodar testes
+        run: npm --prefix apps/web run test
+
+      - name: Rodar build
+        run: npm --prefix apps/web run build
+
+  python-common:
+    name: Python lint/test sura-common
+    needs: changes
+    if: ${{ needs.changes.outputs.common_python == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "packages/python/sura-common[dev]"
+
+      - name: Rodar lint
+        working-directory: packages/python/sura-common
+        run: python -m ruff check src tests
+
+      - name: Rodar testes
+        run: python -m pytest packages/python/sura-common
+
+  python-auth-api:
+    name: Python lint/test auth-api
+    needs: changes
+    if: ${{ needs.changes.outputs.auth_api == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "packages/python/sura-common[dev]"
+          python -m pip install -e "services/auth-api[dev]"
+
+      - name: Rodar lint
+        working-directory: services/auth-api
+        run: python -m ruff check src tests
+
+      - name: Rodar testes
+        run: python -m pytest services/auth-api
+
+  contract-tests:
+    name: Testes de contrato
+    needs: changes
+    if: ${{ needs.changes.outputs.contracts == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "packages/python/sura-common[dev]"
+          python -m pip install -e "services/auth-api[dev]"
+
+      - name: Rodar contratos do auth-api
+        run: python -m pytest services/auth-api/tests/contract
+
+  docker-images:
+    name: Build de imagens Docker
+    needs: changes
+    if: ${{ needs.changes.outputs.docker_images == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Build auth-api
+        run: docker build -f infra/docker/auth-api.Dockerfile -t sura-auth-api:ci .
+
+      - name: Build web
+        run: docker build -f infra/docker/web.Dockerfile -t sura-web:ci .
+
+  dependency-scan:
+    name: Scanning de dependencias
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aguardando estabilizacao
+        run: echo "Ativar npm audit, pip-audit ou ferramenta equivalente quando a base de dependencias estabilizar."

@@ -186,6 +186,7 @@ Auditoria:
 - Não misturar migração estrutural com implementação de novas regras funcionais.
 - Ao implementar microserviços, definir ownership, contrato e testes antes da integração.
 - Ao tocar em autenticação, revisar impactos em sessão, tokens, auditoria, logs e rate limit.
+- Manter comentários em código, arquivos de configuração, exemplos e documentação técnica em português, considerando que a equipe ainda não possui inglês técnico avançado.
 
 ## Plano de Monorepo - SURA
 
