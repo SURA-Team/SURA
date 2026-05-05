@@ -1,0 +1,100 @@
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  line-height: var(--line-height-h1);
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-h2);
+}
+
+h3 {
+  font-size: var(--font-size-h3);
+  line-height: var(--line-height-h3);
+}
+
+h4 {
+  font-size: var(--font-size-h4);
+  line-height: var(--line-height-h4);
+}
+
+h5 {
+  font-size: var(--font-size-h5);
+  line-height: var(--line-height-h5);
+}
+
+.text-subtitle-1 {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-subtitle-1);
+  line-height: var(--line-height-subtitle-1);
+  font-weight: var(--font-weight-semibold);
+}
+
+.text-subtitle-2 {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-subtitle-2);
+  line-height: var(--line-height-subtitle-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.text-body-1 {
+  font-size: var(--font-size-body-1);
+  line-height: var(--line-height-body-1);
+  font-weight: var(--font-weight-regular);
+}
+
+.text-body-2 {
+  font-size: var(--font-size-body-2);
+  line-height: var(--line-height-body-2);
+  font-weight: var(--font-weight-medium);
+}
+
+.text-body-3 {
+  font-size: var(--font-size-body-3);
+  line-height: var(--line-height-body-3);
+  font-weight: var(--font-weight-regular);
+}
+
+.text-body-4 {
+  font-size: var(--font-size-body-4);
+  line-height: var(--line-height-body-4);
+  font-weight: var(--font-weight-medium);
+}
+
+.text-caption-1 {
+  font-size: var(--font-size-caption-1);
+  line-height: var(--line-height-caption-1);
+  font-weight: var(--font-weight-regular);
+}
+
+.text-caption-2 {
+  font-size: var(--font-size-caption-2);
+  line-height: var(--line-height-caption-2);
+  font-weight: var(--font-weight-medium);
+}
+
+.text-caption-3 {
+  font-size: var(--font-size-caption-3);
+  line-height: var(--line-height-caption-3);
+  font-weight: var(--font-weight-medium);
+}
+
+.text-label {
+  font-family: var(--font-label);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+}

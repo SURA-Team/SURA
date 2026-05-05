@@ -1,0 +1,56 @@
+:root {
+  --font-heading: "Montserrat", "Roboto", Arial, sans-serif;
+  --font-body: "Inter", "Overpass", Arial, sans-serif;
+  --font-label: var(--font-body);
+  --font-button: var(--font-heading);
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --font-size-h1: 3rem; /* 48px */
+  --line-height-h1: 3.625rem; /* 58px */
+  --font-size-h2: 2.5rem; /* 40px */
+  --line-height-h2: 3rem; /* 48px */
+  --font-size-h3: 2rem; /* 32px */
+  --line-height-h3: 2.375rem; /* 38px */
+  --font-size-h4: 1.75rem; /* 28px */
+  --line-height-h4: 2.125rem; /* 34px */
+  --font-size-h5: 1.5rem; /* 24px */
+  --line-height-h5: 1.75rem; /* 28px */
+
+  --font-size-subtitle-1: 1.125rem; /* 18px */
+  --line-height-subtitle-1: 1.75rem; /* 28px */
+  --font-size-subtitle-2: 1rem; /* 16px */
+  --line-height-subtitle-2: 1.5rem; /* 24px */
+
+  --font-size-body-1: 1rem; /* 16px */
+  --line-height-body-1: 1.5rem; /* 24px */
+  --font-size-body-2: 1rem; /* 16px */
+  --line-height-body-2: 1.5rem; /* 24px */
+  --font-size-body-3: 0.875rem; /* 14px */
+  --line-height-body-3: 1.25rem; /* 20px */
+  --font-size-body-4: 0.875rem; /* 14px */
+  --line-height-body-4: 1.25rem; /* 20px */
+
+  --font-size-caption-1: 0.75rem; /* 12px */
+  --line-height-caption-1: 1rem; /* 16px */
+  --font-size-caption-2: 0.75rem; /* 12px */
+  --line-height-caption-2: 1rem; /* 16px */
+  --font-size-caption-3: 0.625rem; /* 10px */
+  --line-height-caption-3: 0.875rem; /* 14px */
+
+  --font-size-label: 0.75rem; /* 12px */
+  --line-height-label: 1rem; /* 16px */
+
+  --font-size-button-giant: 1.125rem; /* 18px */
+  --line-height-button-giant: 1.5rem; /* 24px */
+  --font-size-button-large: 1rem; /* 16px */
+  --line-height-button-large: 1.25rem; /* 20px */
+  --font-size-button-medium: 0.875rem; /* 14px */
+  --line-height-button-medium: 1rem; /* 16px */
+  --font-size-button-small: 0.75rem; /* 12px */
+  --line-height-button-small: 1rem; /* 16px */
+  --font-size-button-tiny: 0.625rem; /* 10px */
+  --line-height-button-tiny: 0.75rem; /* 12px */
+}
