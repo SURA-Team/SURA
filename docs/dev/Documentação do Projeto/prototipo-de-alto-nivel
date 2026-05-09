@@ -537,3 +537,29 @@ Diretrizes de segregação:
 - DC — Diagrama de Classes
 - Diagramas de Sequência — Login e Refresh Token
 - Diagramas C4 — Contexto, Containers e Componentes
+## Atualização complementar do refresh token
+
+Este complemento prevalece sobre sugestões anteriores deste documento que indiquem rotação em toda renovação ou persistência definitivamente fechada para o refresh token.
+
+### Decisões formalizadas
+
+- O refresh token possui validade de 1 hora.
+- O refresh token deve ser aceito quando utilizado antes de completar 1 hora de validade.
+- O refresh token deve ser aceito quando utilizado exatamente no instante em que completa 1 hora de validade.
+- O refresh token deve ser rejeitado quando utilizado após completar 1 hora de validade.
+- O refresh token não deve ser rotacionado a cada renovação do access token.
+- A rotação do refresh token deve ocorrer somente quando ele estiver próximo do vencimento e o usuário confirmar que está online, conforme a política de verificação de identidade vigente.
+- Na renovação com refresh token válido, o sistema deve emitir novo access token e manter o mesmo refresh token por padrão.
+
+### Pendências abertas
+
+- Definir objetivamente o intervalo considerado “próximo do vencimento” para permitir a rotação do refresh token.
+- Definir a política de rate limit da renovação do access token via refresh token, incluindo chave de controle, janela de tempo, limite de tentativas e resposta esperada em caso de bloqueio.
+- Definir o contrato técnico de auditoria/logging da renovação via refresh token, incluindo interface utilizada, campos obrigatórios, formato do evento, mascaramento de dados sensíveis e nome final do evento.
+- Confirmar formalmente se o refresh token deve ser sempre armazenado por hash.
+- Definir os campos mínimos obrigatórios do modelo persistido do refresh token, como identificador do token, usuário, sessão, data de criação, data de expiração, status, data de revogação e metadados de auditoria, caso aplicável.
+
+### Observação sobre auditoria e logging
+
+- Para fins de regra de negócio, a referência atual de evento para renovação permanece `token_renovado`.
+- O contrato técnico final de auditoria/logging da renovação via refresh token permanece pendente.
