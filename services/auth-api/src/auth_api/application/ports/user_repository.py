@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from auth_api.domain.entities.user import User
+from auth_api.domain.user import User
 
 
 class UserRepositoryPort(Protocol):
