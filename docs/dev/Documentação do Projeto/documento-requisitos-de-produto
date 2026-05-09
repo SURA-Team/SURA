@@ -356,3 +356,29 @@ Serviços devem operar com sincronização de tempo (NTP) para garantir consist�
 #### **RNF-AUD-06 — Padronização de Formato e Campos Obrigatórios**
 
 Logs devem seguir padrão estruturado (JSON) e conter campos mínimos padronizados (timestamp, event_type, user_id quando aplicável, result, origin, trace_id).
+
+## 4. Complemento de Documentação do Refresh Token
+
+### 4.1 Decisões formalizadas
+
+- O refresh token possui validade de 1 hora.
+- O refresh token deve ser aceito quando utilizado antes de completar 1 hora de validade.
+- O refresh token deve ser aceito quando utilizado exatamente no instante em que completa 1 hora de validade.
+- O refresh token deve ser rejeitado quando utilizado após completar 1 hora de validade.
+- O refresh token não deve ser rotacionado a cada renovação do access token.
+- A rotação do refresh token deve ocorrer somente quando ele estiver próximo do vencimento e o usuário confirmar que está online, conforme a política de verificação de identidade vigente.
+- Na renovação com refresh token válido e usuário ATIVO, o sistema deve emitir novo access token.
+- Na renovação com refresh token válido e usuário ATIVO, o sistema deve manter o mesmo refresh token, exceto quando ele estiver próximo do vencimento e o usuário confirmar que está online, conforme a política vigente.
+
+### 4.2 Pendências abertas
+
+- Definir objetivamente o intervalo considerado “próximo do vencimento” para permitir a rotação do refresh token.
+- Definir a política de rate limit da renovação do access token via refresh token, incluindo chave de controle, janela de tempo, limite de tentativas e resposta esperada em caso de bloqueio.
+- Definir o contrato técnico de auditoria/logging da renovação via refresh token, incluindo interface utilizada, campos obrigatórios, formato do evento, mascaramento de dados sensíveis e nome final do evento.
+- Confirmar formalmente se o refresh token deve ser sempre armazenado por hash.
+- Definir os campos mínimos obrigatórios do modelo persistido do refresh token, como identificador do token, usuário, sessão, data de criação, data de expiração, status, data de revogação e metadados de auditoria, caso aplicável.
+
+### 4.3 Observação sobre auditoria e logging
+
+- Para fins de regra de negócio, a referência atual de evento para renovação permanece `token_renovado`.
+- A nomenclatura técnica final do evento e o contrato de integração com a camada de auditoria/logging permanecem pendentes de definição formal.
