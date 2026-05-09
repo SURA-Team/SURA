@@ -64,7 +64,8 @@ Características:
 
 - Vinculado a User e Session
 - Pode ser revogado
-- Pode existir múltiplas versões (rotação)
+- Pode existir em múltiplas versões somente quando houver rotação controlada após confirmação de atividade do usuário
+- Na renovação simples de access token, o refresh token atual permanece válido até expirar ou ser revogado
 
 ###
 
@@ -195,3 +196,5 @@ Permite modelar relacionamento N:N:
 7. Usuário deve possuir ao menos um Role ativo.
 8. Bloqueio automático após 5 tentativas inválidas.
 9. Reset de senha possui uso único e expiração.
+10. Renovação simples de access token não deve rotacionar refresh token.
+11. Rotação de refresh token deve ocorrer somente após confirmação de atividade do usuário, revogando, invalidando ou substituindo o token anterior conforme a política vigente.

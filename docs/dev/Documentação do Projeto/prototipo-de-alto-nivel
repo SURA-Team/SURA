@@ -30,7 +30,7 @@ O módulo contempla:
 - **Login/Logout**;
 - **Emissão e validação de tokens** (Access Token JWT e Refresh Token persistido);
 - **Controle de sessão** (sessões por dispositivo/origem);
-- **Renovação de sessão** via refresh token (com política de rotação);
+- **Renovação de sessão** via refresh token (com política de rotação controlada após confirmação de atividade);
 - **Redefinição e alteração de senha**;
 - **Rate limiting e bloqueio** por tentativas inválidas;
 - **Auditoria e logs** de eventos de autenticação/autorizações.
@@ -51,14 +51,14 @@ O módulo não contempla:
 - **Frontend:** React
 - **Backend:** Python
 - **Banco de Dados:** PostgreSQL
-- **Tokens:** JWT (Access Token) + Refresh Token persistido e rotacionável
+- **Tokens:** JWT (Access Token) + Refresh Token persistido e rotacionável somente após confirmação de atividade
 - **Cache/Rate Limit:** Redis
 - **Observabilidade:** CloudWatch Logs
 
 ### 3.2 Estratégia de tokens e sessão
 
 - **Access Token (JWT):** curto (ex.: 15 minutos), assinado e validado a cada requisição.
-- **Refresh Token:** armazenado de forma segura (hash), **vinculado a User + Session**, com validade (ex.: 1 hora) e **rotação** em refresh.
+- **Refresh Token:** armazenado de forma segura (hash), **vinculado a User + Session**, com validade (ex.: 1 hora). A renovação simples de access token não rotaciona o refresh token; a rotação ocorre somente após confirmação de atividade do usuário.
 - **Sessão:** representa o contexto do login/dispositivo (IP, user-agent, timestamps, status).
 
 ### 3.3 Modelo de dados (visão macro)
@@ -194,11 +194,14 @@ Principais componentes internos:
      - encerrar sessão;
      - emitir auditoria de segurança.
 5. Emite novo access token.
-6. **Rotaciona refresh token**:
-   - marca token anterior como revogado/substituído;
-   - cria novo refresh token.
-7. Registra auditoria: `token_renovado`/`token_refreshed`.
-8. Retorna `200` com novos tokens.
+6. Mantém o refresh token atual válido na renovação simples, até sua expiração ou revogação.
+7. Rotaciona o refresh token somente após confirmação de atividade do usuário:
+   - marca token anterior como revogado, invalidado ou substituído;
+   - cria novo refresh token;
+   - registra o evento `RefreshTokenRotatedAfterActivityConfirmation`.
+8. Aplica rate limit por Redis, com limite inicial de 5 tentativas por minuto por combinação de UserId e IP. Quando o UserId não puder ser identificado, utiliza IP e identificador do refresh token, quando disponível.
+9. Registra auditoria: `token_renovado`/`token_refreshed`, com tipo técnico detalhado de sucesso ou falha.
+10. Retorna `200` com novo access token. O refresh token só é retornado quando houver rotação após confirmação de atividade.
 
 ### 5.4 Alteração e redefinição de senha
 
@@ -289,6 +292,14 @@ Opções:
 - `login_success`, `login_failure`
 - `usuario_bloqueado`, `usuario_desbloqueado`
 - `token_emitido`, `token_renovado`/`token_refreshed`
+- `TokenRefreshSucceeded`
+- `TokenRefreshDeniedExpiredToken`
+- `TokenRefreshDeniedRevokedToken`
+- `TokenRefreshDeniedInvalidToken`
+- `TokenRefreshDeniedInactiveUser`
+- `TokenRefreshDeniedBlockedUser`
+- `TokenRefreshDeniedRateLimited`
+- `RefreshTokenRotatedAfterActivityConfirmation`
 - `logout`
 - `senha_reset_solicitada`, `senha_alterada`, `senha_reset_falha`
 - `acesso_negado_autenticacao`, `acesso_negado_autorizacao`
@@ -308,6 +319,8 @@ Formato **JSON** com campos:
 - `metadata` (sanitizada)
 
 **Regras:** nunca registrar senha, refresh token/access token completos.
+
+Para eventos de renovação de token, os campos mínimos esperados são: `UserId` quando disponível, `RefreshTokenId` quando disponível, `IpAddress`, `UserAgent`, `EventType`, `FailureReason` quando aplicável, `CreatedAt` e `CorrelationId` ou `RequestId` quando disponível. Motivos de falha devem ser claros para auditoria, sem expor o valor completo do access token ou refresh token.
 
 ### 8.3 Retenção e imutabilidade
 
@@ -537,9 +550,10 @@ Diretrizes de segregação:
 - DC — Diagrama de Classes
 - Diagramas de Sequência — Login e Refresh Token
 - Diagramas C4 — Contexto, Containers e Componentes
+- Contrato OpenAPI — `docs/dev/Contratos de API/auth-api-refresh-token.openapi.yaml`
 ## Atualização complementar do refresh token
 
-Este complemento prevalece sobre sugestões anteriores deste documento que indiquem rotação em toda renovação ou persistência definitivamente fechada para o refresh token.
+Este complemento prevalece sobre sugestões anteriores deste documento que indiquem rotação em toda renovação ou persistência definitivamente fechada para o refresh token. Trechos antigos do HLD que indicavam rotação obrigatória em todo refresh foram substituídos pela política vigente abaixo.
 
 ### Decisões formalizadas
 
@@ -547,19 +561,22 @@ Este complemento prevalece sobre sugestões anteriores deste documento que indiq
 - O refresh token deve ser aceito quando utilizado antes de completar 1 hora de validade.
 - O refresh token deve ser aceito quando utilizado exatamente no instante em que completa 1 hora de validade.
 - O refresh token deve ser rejeitado quando utilizado após completar 1 hora de validade.
-- O refresh token não deve ser rotacionado a cada renovação do access token.
-- A rotação do refresh token deve ocorrer somente quando ele estiver próximo do vencimento e o usuário confirmar que está online, conforme a política de verificação de identidade vigente.
+- Por padrão, a renovação simples de access token não deve rotacionar o refresh token.
+- O refresh token atual permanece válido até sua expiração ou revogação.
+- A rotação do refresh token deve ocorrer somente após confirmação de atividade do usuário, conforme a regra de negócio aplicável à criação e manutenção do refresh token.
+- Quando houver rotação, um novo refresh token deve ser emitido e o refresh token anterior deve ser revogado, invalidado ou substituído conforme a política vigente.
 - Na renovação com refresh token válido, o sistema deve emitir novo access token e manter o mesmo refresh token por padrão.
+- A rota de renovação deve possuir controle de rate limit por Redis. Inicialmente, deve permitir no máximo 5 tentativas por minuto por combinação de UserId e IP. Quando o usuário não puder ser identificado, o controle deve considerar IP e identificador do refresh token, quando disponível. Ao exceder o limite, o sistema deve retornar HTTP 429 Too Many Requests e não deve emitir novo access token.
+- Toda tentativa de renovação de token deve gerar evento de auditoria. Eventos de sucesso e falha devem ser registrados em logs estruturados e enviados para o mecanismo de observabilidade vigente, incluindo CloudWatch Logs quando aplicável. Em caso de falha, o motivo da negativa deve ser registrado de forma objetiva, sem expor dados sensíveis do token.
 
 ### Pendências abertas
 
-- Definir objetivamente o intervalo considerado “próximo do vencimento” para permitir a rotação do refresh token.
-- Definir a política de rate limit da renovação do access token via refresh token, incluindo chave de controle, janela de tempo, limite de tentativas e resposta esperada em caso de bloqueio.
-- Definir o contrato técnico de auditoria/logging da renovação via refresh token, incluindo interface utilizada, campos obrigatórios, formato do evento, mascaramento de dados sensíveis e nome final do evento.
 - Confirmar formalmente se o refresh token deve ser sempre armazenado por hash.
 - Definir os campos mínimos obrigatórios do modelo persistido do refresh token, como identificador do token, usuário, sessão, data de criação, data de expiração, status, data de revogação e metadados de auditoria, caso aplicável.
 
 ### Observação sobre auditoria e logging
 
 - Para fins de regra de negócio, a referência atual de evento para renovação permanece `token_renovado`.
-- O contrato técnico final de auditoria/logging da renovação via refresh token permanece pendente.
+- A nomenclatura técnica mínima dos eventos de renovação é: `TokenRefreshSucceeded`, `TokenRefreshDeniedExpiredToken`, `TokenRefreshDeniedRevokedToken`, `TokenRefreshDeniedInvalidToken`, `TokenRefreshDeniedInactiveUser`, `TokenRefreshDeniedBlockedUser`, `TokenRefreshDeniedRateLimited` e `RefreshTokenRotatedAfterActivityConfirmation`.
+- Os eventos devem conter, quando disponível: UserId, RefreshTokenId, IpAddress, UserAgent, EventType, FailureReason, CreatedAt e CorrelationId ou RequestId.
+- O valor completo do access token e do refresh token não deve ser registrado em logs.

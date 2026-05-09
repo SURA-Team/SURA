@@ -1,0 +1,190 @@
+openapi: 3.0.3
+info:
+  title: SURA AuthApi - Renovação de Token
+  version: 1.0.0
+  description: >
+    Contrato documental da rota de renovação de AccessToken por RefreshToken.
+    Este contrato está alinhado ao protótipo de alto nível, que define o endpoint
+    POST /auth/refresh para o fluxo de refresh de sessão.
+servers:
+  - url: https://api.sura.example.com
+    description: Ambiente de referência
+tags:
+  - name: Auth
+    description: Autenticação, tokens e sessão
+paths:
+  /auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Renovar AccessToken
+      description: >
+        Renova o AccessToken usando um RefreshToken válido, não expirado e não
+        revogado. A rota não exige AccessToken válido no header Authorization,
+        pois sua finalidade é renovar a sessão quando o AccessToken expirou ou
+        está próximo de expirar. Por padrão, a renovação simples não rotaciona
+        o RefreshToken e não retorna novo RefreshToken. O RefreshToken só é
+        retornado quando houver rotação após confirmação de atividade do usuário.
+        Tentativas negadas e bem-sucedidas devem gerar eventos de auditoria sem
+        expor valores completos de AccessToken ou RefreshToken em logs.
+      operationId: RefreshAccessToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRefreshRequest"
+            examples:
+              Default:
+                summary: RefreshToken obrigatório
+                value:
+                  RefreshToken: refresh-token-exemplo
+      responses:
+        "200":
+          description: Renovação realizada com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshResponse"
+              examples:
+                WithoutRotation:
+                  summary: Renovação simples sem rotação
+                  value:
+                    AccessToken: access-token-jwt-exemplo
+                    TokenType: Bearer
+                    ExpiresIn: 900
+                WithRotation:
+                  summary: Renovação com rotação após confirmação de atividade
+                  value:
+                    AccessToken: access-token-jwt-exemplo
+                    TokenType: Bearer
+                    ExpiresIn: 900
+                    RefreshToken: novo-refresh-token-exemplo
+        "400":
+          description: Payload inválido ou RefreshToken ausente/malformado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+              examples:
+                MissingRefreshToken:
+                  value:
+                    Code: TokenRefreshDenied
+                    Message: Não foi possível renovar o token de acesso.
+                    Details: RefreshToken ausente ou malformado.
+        "401":
+          description: RefreshToken inválido, expirado ou revogado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+              examples:
+                InvalidRefreshToken:
+                  value:
+                    Code: TokenRefreshDenied
+                    Message: Não foi possível renovar o token de acesso.
+                    Details: RefreshToken inválido, expirado, revogado ou não autorizado.
+        "403":
+          description: Usuário vinculado ao RefreshToken está INATIVO ou BLOQUEADO.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+              examples:
+                InactiveOrBlockedUser:
+                  value:
+                    Code: TokenRefreshDenied
+                    Message: Não foi possível renovar o token de acesso.
+                    Details: Usuário sem status ATIVO não pode renovar tokens.
+        "429":
+          description: Limite de tentativas excedido.
+          headers:
+            Retry-After:
+              description: Tempo sugerido, em segundos, antes de nova tentativa.
+              schema:
+                type: integer
+                example: 60
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+              examples:
+                RateLimited:
+                  value:
+                    Code: TokenRefreshDenied
+                    Message: Não foi possível renovar o token de acesso.
+                    Details: Limite de tentativas excedido.
+        "500":
+          description: Erro interno inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+              examples:
+                InternalError:
+                  value:
+                    Code: TokenRefreshError
+                    Message: Erro interno ao renovar o token de acesso.
+                    Details: Tente novamente mais tarde.
+components:
+  schemas:
+    TokenRefreshRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - RefreshToken
+      properties:
+        RefreshToken:
+          type: string
+          minLength: 1
+          description: RefreshToken obrigatório usado para solicitar novo AccessToken.
+          example: refresh-token-exemplo
+    TokenRefreshResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - AccessToken
+        - TokenType
+        - ExpiresIn
+      properties:
+        AccessToken:
+          type: string
+          description: Novo AccessToken JWT emitido após renovação autorizada.
+          example: access-token-jwt-exemplo
+        TokenType:
+          type: string
+          description: Tipo do token de acesso.
+          example: Bearer
+        ExpiresIn:
+          type: integer
+          format: int32
+          description: Tempo de expiração do AccessToken em segundos.
+          example: 900
+        RefreshToken:
+          type: string
+          description: >
+            Novo RefreshToken retornado somente quando houver rotação após
+            confirmação de atividade do usuário. Na renovação simples, este
+            campo deve ser omitido.
+          example: novo-refresh-token-exemplo
+    TokenRefreshErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - Code
+        - Message
+        - Details
+      properties:
+        Code:
+          type: string
+          description: Código padronizado do erro de renovação.
+          example: TokenRefreshDenied
+        Message:
+          type: string
+          description: Mensagem segura para o consumidor da API.
+          example: Não foi possível renovar o token de acesso.
+        Details:
+          type: string
+          description: Detalhe seguro, sem exposição de tokens completos.
+          example: RefreshToken inválido, expirado, revogado ou não autorizado.

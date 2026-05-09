@@ -141,6 +141,41 @@ Serão coletados:
 
 - **CloudWatch Logs:** 90 dias
 
+### 5.4 Eventos de auditoria da renovação de token
+
+Toda tentativa de renovação de token no AuthApi deve gerar evento de auditoria em log estruturado e ser enviada ao mecanismo de observabilidade vigente, incluindo CloudWatch Logs quando aplicável.
+
+Eventos mínimos:
+
+- `TokenRefreshSucceeded`
+- `TokenRefreshDeniedExpiredToken`
+- `TokenRefreshDeniedRevokedToken`
+- `TokenRefreshDeniedInvalidToken`
+- `TokenRefreshDeniedInactiveUser`
+- `TokenRefreshDeniedBlockedUser`
+- `TokenRefreshDeniedRateLimited`
+- `RefreshTokenRotatedAfterActivityConfirmation`
+
+Campos mínimos:
+
+- UserId, quando disponível.
+- RefreshTokenId, quando disponível.
+- IpAddress.
+- UserAgent.
+- EventType.
+- FailureReason, quando aplicável.
+- CreatedAt.
+- CorrelationId ou RequestId, quando disponível.
+
+Regras de segurança:
+
+- O valor completo do RefreshToken não deve ser registrado em logs.
+- O valor completo do AccessToken não deve ser registrado em logs.
+- Logs podem conter identificadores internos, como RefreshTokenId, UserId, RequestId ou CorrelationId.
+- Motivos de falha devem ser claros para auditoria, sem expor detalhes sensíveis.
+- Tokens revogados, expirados ou inválidos nunca devem gerar novo AccessToken.
+- Usuários INATIVOS ou BLOQUEADOS nunca devem renovar tokens.
+
 ---
 
 ## 6\. Tracing (Observabilidade)
