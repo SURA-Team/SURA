@@ -1,8 +1,8 @@
 """Builders de resposta usados pelos servicos Python.
 
-As funções deste arquivo centralizam a montagem do envelope padronizado de
-sucesso e erro. Isso reduz duplicação e deixa explícito, em um único lugar,
-qual é o contrato retornado pelo fluxo de autenticação.
+As funcoes deste arquivo centralizam a montagem do envelope padronizado de
+sucesso e erro. Isso reduz duplicacao e deixa explicito, em um unico lugar,
+qual e o contrato retornado pelos servicos do monorepo.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from sura_common.responses.api_response import ErrorResponse, SuccessResponse
 
 
 def build_success_response(data: dict[str, Any]) -> SuccessResponse:
-    """Cria uma resposta de sucesso no formato padrão do projeto."""
+    """Cria uma resposta de sucesso no formato padrao do projeto."""
 
     return {
         "success": True,
@@ -26,11 +26,7 @@ def build_error_response(
     message: str,
     details: dict[str, Any] | None = None,
 ) -> ErrorResponse:
-    """Cria uma resposta de erro no formato padrão do projeto.
-
-    `details` permanece opcional para permitir respostas enxutas quando não há
-    necessidade de expor informação adicional ao consumidor do serviço.
-    """
+    """Cria uma resposta de erro no formato padrao do projeto."""
 
     return {
         "success": False,

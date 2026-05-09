@@ -1,9 +1,8 @@
-"""Serviço mínimo de autenticação para o RF-A01.
+"""Caso de uso de autenticacao dos fluxos de login e refresh.
 
-Este arquivo concentra a regra de login por e-mail e senha usada nos testes
-unitários. A implementação foi mantida propositalmente pequena: ela valida
-status do usuário, verifica a senha via `PasswordService` e devolve respostas
-padronizadas de sucesso ou erro.
+O caminho canonico do monorepo passa a ser `services/auth-api`. A implementacao
+abaixo replica o comportamento esperado sem depender do pacote legado em
+`backend/auth`, mantendo o servico testavel de forma isolada.
 """
 
 from __future__ import annotations
@@ -20,33 +19,29 @@ from sura_common.responses import (
 )
 
 AUTH_LOGIN_FAILED_CODE = "AUTH_LOGIN_FAILED"
-AUTH_LOGIN_FAILED_MESSAGE = "Não foi possível autenticar com as credenciais informadas."
+AUTH_LOGIN_FAILED_MESSAGE = "Nao foi possivel autenticar com as credenciais informadas."
+AUTH_REFRESH_FAILED_CODE = "AUTH_REFRESH_FAILED"
+AUTH_REFRESH_FAILED_MESSAGE = "Nao foi possivel renovar a sessao com o token informado."
 
 
 class UserRepository(Protocol):
-    """Contrato mínimo esperado de uma dependência que busca usuários por e-mail."""
+    """Contrato minimo esperado de uma dependencia que busca usuarios por e-mail."""
 
     def get_by_email(self, email: str) -> User | None: ...
 
 
 class TokenService(Protocol):
-    """Contrato mínimo esperado de uma dependência que emite tokens."""
+    """Contrato minimo esperado de uma dependencia que emite e valida tokens."""
 
     def generate_access_token(self, user: User) -> str: ...
 
     def generate_refresh_token(self, user: User) -> str: ...
 
+    def validate_refresh_token(self, refresh_token: str) -> User | None: ...
+
 
 class AuthService:
-    """Orquestra o fluxo de autenticação do RF-A01.
-
-    Responsabilidades desta classe:
-    - normalizar o e-mail informado no login
-    - recuperar o usuário candidato à autenticação
-    - validar se o usuário está apto a autenticar
-    - validar a senha usando o `PasswordService`
-    - retornar resposta padronizada de sucesso ou erro
-    """
+    """Orquestra os fluxos de login e refresh do modulo de autenticacao."""
 
     def __init__(
         self,
@@ -61,24 +56,16 @@ class AuthService:
         self._access_token_expires_in = access_token_expires_in
 
     def login(self, email: str, password: str) -> SuccessResponse | ErrorResponse:
-        """Executa o login por e-mail e senha.
+        """Executa o login preservando resposta neutra em falhas."""
 
-        Fluxo:
-        1. Normaliza o e-mail para evitar diferenças apenas de caixa ou espaços.
-        2. Busca o usuário por e-mail.
-        3. Interrompe com erro padronizado se o usuário não existir ou não puder
-           autenticar por status.
-        4. Valida a senha usando o hash persistido.
-        5. Em caso de sucesso, emite tokens e devolve a resposta padronizada.
-
-        A resposta de erro é neutra e reaproveitada em todas as falhas cobertas
-        pelo RF-A01, mantendo o contrato uniforme e evitando detalhamento
-        excessivo para o consumidor.
-        """
-
-        # A normalização mantém a busca previsível mesmo quando o input vem com
-        # espaços extras ou caixa diferente.
         normalized_email = email.strip().lower()
+
+        if not normalized_email:
+            return self._build_login_failed_response()
+
+        if not password or password.isspace():
+            return self._build_login_failed_response()
+
         user = self._user_repository.get_by_email(normalized_email)
 
         if user is None:
@@ -89,6 +76,32 @@ class AuthService:
 
         if not self._password_service.verify_password(password, user.password_hash):
             return self._build_login_failed_response()
+
+        return self._build_success_token_response(user)
+
+    def refresh(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
+        """Renova os tokens a partir de um refresh token valido."""
+
+        normalized_refresh_token = refresh_token.strip()
+
+        if not normalized_refresh_token:
+            return self._build_refresh_failed_response()
+
+        try:
+            user = self._token_service.validate_refresh_token(normalized_refresh_token)
+        except ValueError:
+            return self._build_refresh_failed_response()
+
+        if user is None:
+            return self._build_refresh_failed_response()
+
+        if user.status != UserStatus.ACTIVE:
+            return self._build_refresh_failed_response()
+
+        return self._build_success_token_response(user)
+
+    def _build_success_token_response(self, user: User) -> SuccessResponse:
+        """Centraliza o payload padrao de sucesso para emissao de tokens."""
 
         return build_success_response(
             {
@@ -104,9 +117,17 @@ class AuthService:
         )
 
     def _build_login_failed_response(self) -> ErrorResponse:
-        """Cria a resposta neutra de falha de autenticação do RF-A01."""
+        """Cria a resposta neutra de falha de autenticacao do RF-A01."""
 
         return build_error_response(
             code=AUTH_LOGIN_FAILED_CODE,
             message=AUTH_LOGIN_FAILED_MESSAGE,
+        )
+
+    def _build_refresh_failed_response(self) -> ErrorResponse:
+        """Cria a resposta neutra de falha de refresh do RF-A04."""
+
+        return build_error_response(
+            code=AUTH_REFRESH_FAILED_CODE,
+            message=AUTH_REFRESH_FAILED_MESSAGE,
         )
