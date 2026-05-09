@@ -90,6 +90,23 @@ propria em `pyproject.toml`. Os testes podem ser executados a partir da raiz:
 .\.venv\Scripts\python -m pytest services/auth-api
 ```
 
+#### Refresh Token no `auth-api`
+
+- O `JwtTokenService` gera refresh token para renovação de sessão sem exigir novo login.
+- A validade do refresh token é de 1 hora.
+- O token continua válido até o instante exato em que completa 1 hora; após esse limite, deve ser rejeitado.
+- O refresh token fica vinculado ao usuário e à sessão informada na emissão.
+- O valor bruto do refresh token não é persistido; somente o hash é armazenado no registro salvo pelo serviço.
+- A implementação atual reutiliza o mesmo refresh token após validação bem-sucedida, evitando rotação por padrão no nível de serviço.
+- O contrato HTTP público da rota de refresh ainda não foi formalizado no código deste repositório; nesta etapa, a implementação ficou restrita ao serviço de aplicação e aos testes automatizados do `auth-api`.
+
+Comandos úteis do backend:
+
+```bash
+python -m ruff check services/auth-api/src services/auth-api/tests
+python -m pytest services/auth-api
+```
+
 Novos microservicos devem seguir o mesmo padrao: codigo em `services/<nome-do-servico>/`,
 dependencias em `pyproject.toml` e testes isolados no diretorio do proprio servico.
 
