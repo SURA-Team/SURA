@@ -120,6 +120,32 @@ def test_ValidateRefreshTokenExpiradoNaoPermiteRenovarAccessToken() -> None:
     assert usuario_validado is None
 
 
+def test_ValidateRefreshTokenNoInstanteExatoDoVencimentoPermiteRenovarAccessToken() -> None:
+    # Garante que o refresh token ainda seja valido exatamente ao completar uma hora.
+    usuario = CriarUsuario()
+    repositorio = InMemoryRefreshTokenRepository()
+    instante_de_emissao = datetime(2026, 5, 9, 15, 0, tzinfo=UTC)
+    token_service = JwtTokenService(
+        secret_key="refresh-secret",
+        refresh_token_repository=repositorio,
+    )
+    refresh_token = token_service.generate_refresh_token(
+        user=usuario,
+        session_id="session-001",
+        issued_at=instante_de_emissao,
+    )
+
+    usuario_validado = token_service.validate_refresh_token(
+        refresh_token=refresh_token,
+        user_id=usuario.user_id,
+        session_id="session-001",
+        current_time=instante_de_emissao + timedelta(hours=1),
+    )
+
+    assert usuario_validado is not None
+    assert usuario_validado.user_id == usuario.user_id
+
+
 def test_ValidateRefreshTokenRejeitaUsoCruzadoEntreUsuarios() -> None:
     # Garante que o token nao possa ser reaproveitado por outro usuario.
     usuario = CriarUsuario(UserId="user-001", Email="alice@example.com")
@@ -218,3 +244,93 @@ def test_ValidateRefreshTokenRejeitaTokenInexistenteRevogadoOuManipulado() -> No
         )
         is None
     )
+
+
+def test_ValidateRefreshTokenRevogadoPorStatusNaoPermiteRenovarAccessToken() -> None:
+    # Garante que refresh token marcado como revogado seja rejeitado.
+    usuario = CriarUsuario()
+    repositorio = InMemoryRefreshTokenRepository()
+    token_service = JwtTokenService(
+        secret_key="refresh-secret",
+        refresh_token_repository=repositorio,
+    )
+    refresh_token = token_service.generate_refresh_token(
+        user=usuario,
+        session_id="session-001",
+    )
+    repositorio.SavedRecords[0]["status"] = "REVOKED"
+
+    usuario_validado = token_service.validate_refresh_token(
+        refresh_token=refresh_token,
+        user_id=usuario.user_id,
+        session_id="session-001",
+    )
+
+    assert usuario_validado is None
+
+
+def test_ValidateRefreshTokenRevogadoPorDataNaoPermiteRenovacaoPosterior() -> None:
+    # Garante que token revogado por comprometimento nao possa ser reutilizado depois.
+    usuario = CriarUsuario()
+    repositorio = InMemoryRefreshTokenRepository()
+    instante_de_emissao = datetime(2026, 5, 9, 15, 0, tzinfo=UTC)
+    token_service = JwtTokenService(
+        secret_key="refresh-secret",
+        refresh_token_repository=repositorio,
+    )
+    refresh_token = token_service.generate_refresh_token(
+        user=usuario,
+        session_id="session-001",
+        issued_at=instante_de_emissao,
+    )
+
+    primeiro_uso = token_service.validate_refresh_token(
+        refresh_token=refresh_token,
+        user_id=usuario.user_id,
+        session_id="session-001",
+        current_time=instante_de_emissao + timedelta(minutes=10),
+    )
+    repositorio.SavedRecords[0]["revokedAt"] = instante_de_emissao + timedelta(minutes=15)
+    uso_posterior = token_service.validate_refresh_token(
+        refresh_token=refresh_token,
+        user_id=usuario.user_id,
+        session_id="session-001",
+        current_time=instante_de_emissao + timedelta(minutes=20),
+    )
+
+    assert primeiro_uso is not None
+    assert uso_posterior is None
+
+
+def test_GenerateRefreshTokenAposValidacaoMantemMesmoRefreshTokenPorPadrao() -> None:
+    # Garante que a politica padrao mantem o refresh token em renovacoes comuns.
+    usuario = CriarUsuario()
+    repositorio = InMemoryRefreshTokenRepository()
+    instante_de_emissao = datetime(2026, 5, 9, 15, 0, tzinfo=UTC)
+    token_service = JwtTokenService(
+        secret_key="refresh-secret",
+        refresh_token_repository=repositorio,
+    )
+    refresh_token_original = token_service.generate_refresh_token(
+        user=usuario,
+        session_id="session-001",
+        issued_at=instante_de_emissao,
+    )
+
+    usuario_validado = token_service.validate_refresh_token(
+        refresh_token=refresh_token_original,
+        user_id=usuario.user_id,
+        session_id="session-001",
+        current_time=instante_de_emissao + timedelta(minutes=30),
+    )
+
+    assert usuario_validado is not None
+
+    refresh_token_da_renovacao = token_service.generate_refresh_token(
+        user=usuario_validado,
+        session_id="session-001",
+        issued_at=instante_de_emissao + timedelta(minutes=30),
+    )
+
+    assert refresh_token_da_renovacao == refresh_token_original
+    assert len(repositorio.SavedRecords) == 1

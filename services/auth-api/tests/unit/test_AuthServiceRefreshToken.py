@@ -144,6 +144,27 @@ def test_RenovacaoComRefreshTokenValidoNaoExigeCredenciaisDoUsuarioNovamente() -
     assert servico_de_token.ValidatedRefreshTokens == ["refresh-token-valido"]
 
 
+def test_RenovacaoComRefreshTokenValidoMantemRefreshTokenConformePoliticaPadrao() -> None:
+    # Garante que a renovacao nao exige rotacao do refresh token por padrao.
+    usuario = CriarUsuario()
+    servico_de_token = StubTokenService(
+        AccessTokenToReturn="novo-access-token",
+        RefreshTokenToReturn="refresh-token-valido",
+        UsersByRefreshToken={"refresh-token-valido": usuario},
+    )
+    auth_service = AuthService(
+        CapturingUserRepository(),
+        CapturingPasswordService(),
+        servico_de_token,
+    )
+
+    response = auth_service.refresh("refresh-token-valido")
+
+    assert response["success"] is True
+    assert response["data"]["access_token"] == "novo-access-token"
+    assert response["data"]["refresh_token"] == "refresh-token-valido"
+
+
 def test_RenovacaoComRefreshTokenValidoGeraNovoAccessTokenCorretamente() -> None:
     # Garante que a renovacao volta a emitir access token para o usuario validado.
     usuario = CriarUsuario()
@@ -195,6 +216,8 @@ def test_RenovacaoRejeitaRefreshTokenInvalidoExpiradoRevogadoOuMalformado(
 
     assert response["success"] is False
     assert response["error"]["code"] == AUTH_REFRESH_FAILED_CODE
+    assert servico_de_token.GeneratedAccessTokensForUsers == []
+    assert servico_de_token.GeneratedRefreshTokensForUsers == []
 
 
 @pytest.mark.parametrize("Status", [UserStatus.INACTIVE, UserStatus.BLOCKED])
@@ -212,3 +235,26 @@ def test_RenovacaoFalhaQuandoUsuarioDoRefreshTokenNaoEstaAtivo(Status: UserStatu
 
     assert response["success"] is False
     assert response["error"]["code"] == AUTH_REFRESH_FAILED_CODE
+    assert servico_de_token.GeneratedAccessTokensForUsers == []
+    assert servico_de_token.GeneratedRefreshTokensForUsers == []
+
+
+def test_RenovacaoPermiteUsuarioAtivoVinculadoAoRefreshTokenValido() -> None:
+    # Garante que usuario ativo vinculado ao refresh token pode renovar a sessao.
+    usuario = CriarUsuario(Status=UserStatus.ACTIVE)
+    servico_de_token = StubTokenService(
+        AccessTokenToReturn="access-token-ativo",
+        RefreshTokenToReturn="refresh-token-valido",
+        UsersByRefreshToken={"refresh-token-valido": usuario},
+    )
+    auth_service = AuthService(
+        CapturingUserRepository(),
+        CapturingPasswordService(),
+        servico_de_token,
+    )
+
+    response = auth_service.refresh("refresh-token-valido")
+
+    assert response["success"] is True
+    assert response["data"]["access_token"] == "access-token-ativo"
+    assert servico_de_token.GeneratedAccessTokensForUsers == [usuario]
