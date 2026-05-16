@@ -28,16 +28,18 @@
 ### 2.2 Token de Acesso
 
 **RB-AUT-009** — Após autenticação válida, o sistema deve gerar um token de acesso seguro para suportar a autorização das requisições autenticadas.  
-**RB-AUT-010** — O token de acesso deve conter apenas as informações mínimas permitidas para autorização: ID do usuário, perfil, dados de emissão e dados de expiração.  
+**RB-AUT-010** — O token de acesso deve conter apenas as informações mínimas permitidas para autorização: ID do usuário, identificador da sessão, perfil quando aplicável, dados de emissão, dados de expiração e tipo de token quando necessário.  
 **RB-AUT-011** — O token de acesso deve possuir tempo de expiração de 15 minutos.  
 **RB-AUT-012** — O token de acesso deve ser assinado digitalmente e deve ser rejeitado quando estiver inválido ou expirado.
 
 ### 2.3 Token de atualização
 
 **RB-AUT-013** — O sistema deve gerar refresh token para permitir a renovação do token de acesso sem exigir novo login.  
-**RB-AUT-014** — O token de atualização deve ter validade de 1 hora. O refresh token deve ser considerado válido até o instante exato em que completa 1 hora de sua emissão, inclusive. Após esse limite, qualquer tentativa de uso deve ser rejeitada.  
-**RB-AUT-014-A** — O refresh token não deve ser rotacionado a cada renovação simples do token de acesso. Por padrão, a renovação simples deve emitir novo token de acesso e manter o refresh token atual válido até expirar ou ser revogado. A rotação do refresh token deve ocorrer somente após confirmação de atividade do usuário, conforme a política de criação e manutenção do refresh token. Quando houver rotação, um novo refresh token deve ser emitido e o refresh token anterior deve ser revogado, invalidado ou substituído conforme a política vigente.  
-**RB-AUT-015** — O token de atualização deve estar vinculado exclusivamente a um usuário e a uma sessão, impedindo o uso cruzado entre usuários e contextos de acesso.
+**RB-AUT-014** — O token de atualização deve ter validade de 1 dia (86400 segundos). Após esse limite, qualquer tentativa de uso deve ser rejeitada, mesmo que a sessão associada ainda esteja em avaliação por outro fluxo.  
+**RB-AUT-014-A** — O refresh token deve ser rotacionado a cada renovação bem-sucedida do token de acesso. A renovação deve validar o refresh token atual, validar a sessão, revogar ou substituir o refresh token atual, emitir novo refresh token, emitir novo access token e retornar o novo refresh token na resposta.  
+**RB-AUT-014-B** — O refresh token bruto nunca deve ser persistido. O backend deve persistir somente o hash do refresh token e metadados não sensíveis, vinculados ao usuário e à sessão.  
+**RB-AUT-014-C** — Refresh tokens antigos já rotacionados, revogados ou reutilizados devem ser rejeitados. Reuse de refresh token antigo deve ser tratado como suspeita de comprometimento e deve permitir revogar ou marcar a sessão como comprometida.  
+**RB-AUT-015** — O token de atualização deve estar vinculado exclusivamente a um usuário e a uma sessão, impedindo o uso cruzado entre usuários, sessões e contextos de acesso.
 
 ### 2.4 Renovação de token
 
@@ -45,17 +47,25 @@
 **RB-AUT-017** — A renovação só pode ocorrer quando o usuário vinculado ao refresh token continuar com status **ATIVO**.  
 **RB-AUT-018** — Usuários **INATIVOS** ou **BLOQUEADOS** não podem renovar tokens, mesmo que o refresh token ainda esteja dentro da validade.  
 **RB-AUT-019** — O sistema deve permitir a revogação do token de atualização em caso de suspeita ou comprometimento, impedindo qualquer renovação posterior.  
-**RB-AUT-020** — A renovação de token deve respeitar a política vigente de renovação, incluindo rotações de atualização de token quando essa política for adotada.
+**RB-AUT-020** — A renovação do token de acesso deve ocorrer como fallback quando o access token expirar ou quando uma requisição protegida receber HTTP 401 por token expirado. O frontend não deve chamar `/auth/refresh` de forma proativa por timer, para reduzir chamadas desnecessárias. Esse fluxo não deve, por si só, estender a sessão de 1 hora.
 **RB-AUT-020-A** — A rota de renovação de token deve aplicar rate limit usando Redis, limitando tentativas excessivas por usuário e origem da requisição. Inicialmente, deve permitir no máximo 5 tentativas por minuto por combinação de UserId e IP. Quando o UserId não puder ser identificado, o controle deve considerar IP e identificador do refresh token, quando disponível. Quando o limite for excedido, o sistema deve retornar HTTP 429 Too Many Requests, negar temporariamente novas tentativas de renovação e não emitir novo token de acesso.
 **RB-AUT-020-B** — Toda tentativa de renovação de token deve gerar evento de auditoria, registrando sucesso ou falha e o motivo da negativa quando aplicável. Os eventos devem ser estruturados, enviados ao mecanismo de observabilidade vigente, incluindo CloudWatch Logs quando aplicável, e não podem registrar o valor completo do token de acesso nem do refresh token.
+**RB-AUT-020-C** — A sessão do usuário deve ter duração de 1 hora (3600 segundos). Se a sessão estiver expirada, revogada ou comprometida, o backend deve negar refresh mesmo que o refresh token ainda esteja dentro do TTL de 1 dia.
+**RB-AUT-020-D** — Entre 45 e 60 minutos de sessão, o frontend deve exibir um popup de confirmação de atividade. O popup é apenas experiência de usuário; o backend é sempre a fonte de verdade sobre a validade da sessão. O frontend não deve armazenar dados sensíveis no cronômetro visual.
+**RB-AUT-020-E** — A confirmação explícita de atividade do usuário, quando realizada antes da expiração da sessão, deve apenas estender a sessão por mais 1 hora a partir do momento da confirmação e retornar nova expiração da sessão. Esse fluxo não deve gerar novo access token, não deve gerar novo refresh token e não deve revogar nem substituir o refresh token atual.
 
 ### 2.4.1 Políticas documentadas da renovação por refresh token
 
-1. A renovação simples de access token não rotaciona refresh token.
-2. A rotação do refresh token ocorre somente após confirmação de atividade do usuário.
-3. A rota de renovação aplica rate limit por Redis, com limite inicial de 5 tentativas por minuto por UserId e IP, ou por IP e identificador do refresh token quando o usuário não puder ser identificado.
-4. A renovação deve gerar eventos mínimos de auditoria para sucesso, falha, rate limit e rotação após confirmação de atividade.
-5. Tokens completos nunca devem ser registrados em logs; somente identificadores internos e metadados não sensíveis podem ser usados para rastreabilidade.
+1. A renovação bem-sucedida de access token sempre rotaciona refresh token.
+2. O refresh token possui validade de 1 dia (86400 segundos).
+3. A sessão possui validade de 1 hora (3600 segundos) e é diferente do refresh token.
+4. Sessão expirada, revogada ou comprometida bloqueia refresh mesmo quando o refresh token ainda está dentro do TTL de 1 dia.
+5. O refresh acionado por expiração/401 não estende a sessão; confirmação explícita de atividade estende a sessão por mais 1 hora sem rotacionar tokens.
+6. A janela de confirmação de atividade começa aos 45 minutos (2700 segundos) e termina na expiração da sessão aos 60 minutos.
+7. O frontend pode armazenar somente dados não sensíveis de UX, como `SessionExpiresAt`, `SessionExpiresIn`, `ActivityPromptAfter`, estado local de popup e tempo restante visual.
+8. A rota de renovação aplica rate limit por Redis, com limite inicial de 5 tentativas por minuto por UserId e IP, ou por IP e identificador do refresh token quando o usuário não puder ser identificado.
+9. A renovação deve gerar eventos mínimos de auditoria para sucesso, falha, rate limit, rotação e reuse detectado.
+10. Tokens completos nunca devem ser registrados em logs; somente identificadores internos e metadados não sensíveis podem ser usados para rastreabilidade.
 
 ### 2.5 Sair e controlar a sessão
 

@@ -92,13 +92,16 @@ propria em `pyproject.toml`. Os testes podem ser executados a partir da raiz:
 
 #### Refresh Token no `auth-api`
 
-- O `JwtTokenService` gera refresh token para renovação de sessão sem exigir novo login.
-- A validade do refresh token é de 1 hora.
-- O token continua válido até o instante exato em que completa 1 hora; após esse limite, deve ser rejeitado.
+- O access token possui validade de 15 minutos (`900` segundos).
+- O refresh token possui validade de 1 dia (`86400` segundos).
+- A sessão do usuário possui validade de 1 hora (`3600` segundos) e é diferente do refresh token.
+- Sessão expirada bloqueia refresh mesmo quando o refresh token ainda está dentro do TTL de 1 dia.
+- Todo refresh bem-sucedido deve rotacionar o refresh token, emitir novo access token e retornar o novo refresh token.
 - O refresh token fica vinculado ao usuário e à sessão informada na emissão.
-- O valor bruto do refresh token não é persistido; somente o hash é armazenado no registro salvo pelo serviço.
-- A implementação atual reutiliza o mesmo refresh token após validação bem-sucedida, evitando rotação por padrão no nível de serviço.
-- O contrato HTTP público da rota de refresh ainda não foi formalizado no código deste repositório; nesta etapa, a implementação ficou restrita ao serviço de aplicação e aos testes automatizados do `auth-api`.
+- O valor bruto do refresh token não é persistido; somente o hash deve ser armazenado.
+- Reuse de refresh token antigo já rotacionado deve ser tratado como suspeita de comprometimento da sessão.
+- O contrato documental da rota de refresh fica em `docs/dev/Contratos de API/auth-api-refresh-token.openapi.yaml`.
+- O frontend pode exibir cronômetro de sessão apenas como UX; o backend é a fonte de verdade sobre validade da sessão.
 
 Comandos úteis do backend:
 

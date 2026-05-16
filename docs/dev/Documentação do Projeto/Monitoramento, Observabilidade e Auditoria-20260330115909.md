@@ -148,13 +148,19 @@ Toda tentativa de renovação de token no AuthApi deve gerar evento de auditoria
 Eventos mínimos:
 
 - `TokenRefreshSucceeded`
+- `RefreshTokenRotated`
+- `RefreshTokenReuseDetected`
 - `TokenRefreshDeniedExpiredToken`
+- `TokenRefreshDeniedExpiredSession`
 - `TokenRefreshDeniedRevokedToken`
 - `TokenRefreshDeniedInvalidToken`
 - `TokenRefreshDeniedInactiveUser`
 - `TokenRefreshDeniedBlockedUser`
 - `TokenRefreshDeniedRateLimited`
-- `RefreshTokenRotatedAfterActivityConfirmation`
+- `SessionActivityConfirmationRequested`
+- `SessionActivityConfirmed`
+- `SessionExpired`
+- `SessionRevoked`
 
 Campos mínimos:
 
@@ -175,6 +181,8 @@ Regras de segurança:
 - Motivos de falha devem ser claros para auditoria, sem expor detalhes sensíveis.
 - Tokens revogados, expirados ou inválidos nunca devem gerar novo AccessToken.
 - Usuários INATIVOS ou BLOQUEADOS nunca devem renovar tokens.
+- Sessões expiradas, revogadas ou comprometidas nunca devem permitir refresh, mesmo quando o RefreshToken ainda estiver dentro do TTL de 1 dia.
+- Todo refresh bem-sucedido deve gerar evento de rotação do RefreshToken sem expor o valor bruto do token.
 
 ---
 
