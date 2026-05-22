@@ -182,18 +182,12 @@ class JwtTokenService:
     ) -> User | None:
         """Valida um refresh token sem expor detalhes sensiveis ao consumidor."""
 
-        payload = self._decode_refresh_token(refresh_token)
+        payload = self.decode_refresh_token_payload(refresh_token, current_time=current_time)
 
         if payload is None:
             return None
 
         now = current_time or datetime.now(UTC)
-
-        if not self._is_payload_valid_at(payload, now):
-            return None
-
-        if payload.get("token_type") != "refresh":
-            return None
 
         record = self._find_refresh_token_record(self.hash_refresh_token(refresh_token))
 
@@ -255,6 +249,28 @@ class JwtTokenService:
         )
 
         return validated_user
+
+    def decode_refresh_token_payload(
+        self,
+        refresh_token: str,
+        current_time: datetime | None = None,
+    ) -> dict[str, Any] | None:
+        """Valida assinatura, tipo e exp do refresh token e retorna seu payload."""
+
+        payload = self._decode_refresh_token(refresh_token)
+
+        if payload is None:
+            return None
+
+        now = current_time or datetime.now(UTC)
+
+        if not self._is_payload_valid_at(payload, now):
+            return None
+
+        if payload.get("token_type") != "refresh":
+            return None
+
+        return payload
 
     def validate_access_token(
         self,

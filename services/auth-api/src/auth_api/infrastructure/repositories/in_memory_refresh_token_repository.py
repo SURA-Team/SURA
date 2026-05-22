@@ -110,11 +110,10 @@ class InMemoryRefreshTokenRepository:
         del reason
 
         with self._lock:
-            now = datetime.now(UTC)
             revoked_count = 0
 
             for refresh_token in self._tokens_by_id.values():
-                if refresh_token.session_id != session_id or not refresh_token.is_active(now):
+                if refresh_token.session_id != session_id or not refresh_token.is_active(revoked_at):
                     continue
 
                 refresh_token.mark_revoked(revoked_at=revoked_at)

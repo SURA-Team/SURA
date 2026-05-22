@@ -7,9 +7,17 @@ abaixo replica o comportamento esperado sem depender do pacote legado em
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
 from typing import Protocol
+from uuid import uuid4
 
 from auth_api.application.password_service import PasswordService
+from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
+from auth_api.application.ports.session_repository import SessionRepository
+from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
+from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
 from auth_api.settings import AuthSettings, load_auth_settings
 from sura_common.responses import (
@@ -34,11 +42,35 @@ class UserRepository(Protocol):
 class TokenService(Protocol):
     """Contrato minimo esperado de uma dependencia que emite e valida tokens."""
 
-    def generate_access_token(self, user: User) -> str: ...
+    def generate_access_token(
+        self,
+        user: User,
+        session_id: str | None = None,
+        issued_at: datetime | None = None,
+    ) -> str: ...
 
-    def generate_refresh_token(self, user: User) -> str: ...
+    def generate_refresh_token(
+        self,
+        user: User,
+        session_id: str | None = None,
+        issued_at: datetime | None = None,
+    ) -> str: ...
 
-    def validate_refresh_token(self, refresh_token: str) -> User | None: ...
+    def validate_refresh_token(
+        self,
+        refresh_token: str,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        current_time: datetime | None = None,
+    ) -> User | None: ...
+
+    def decode_refresh_token_payload(
+        self,
+        refresh_token: str,
+        current_time: datetime | None = None,
+    ) -> dict[str, Any] | None: ...
+
+    def hash_refresh_token(self, refresh_token: str) -> str: ...
 
 
 class AuthService:
@@ -51,6 +83,9 @@ class AuthService:
         token_service: TokenService,
         access_token_expires_in: int | None = None,
         settings: AuthSettings | None = None,
+        session_repository: SessionRepository | None = None,
+        refresh_token_repository: RefreshTokenRepository | None = None,
+        clock: Callable[[], datetime] | None = None,
     ) -> None:
         auth_settings = settings or load_auth_settings()
 
@@ -58,6 +93,12 @@ class AuthService:
         self._password_service = password_service
         self._token_service = token_service
         self._access_token_expires_in = access_token_expires_in or auth_settings.access_token_ttl_seconds
+        self._refresh_token_expires_in = auth_settings.refresh_token_ttl_seconds
+        self._session_ttl_seconds = auth_settings.session_ttl_seconds
+        self._activity_prompt_after_seconds = auth_settings.session_activity_prompt_after_seconds
+        self._session_repository = session_repository
+        self._refresh_token_repository = refresh_token_repository
+        self._clock = clock or (lambda: datetime.now(UTC))
 
     def login(self, email: str, password: str) -> SuccessResponse | ErrorResponse:
         """Executa o login preservando resposta neutra em falhas."""
@@ -81,6 +122,9 @@ class AuthService:
         if not self._password_service.verify_password(password, user.password_hash):
             return self._build_login_failed_response()
 
+        if self._session_repository is not None and self._refresh_token_repository is not None:
+            return self._login_with_session(user)
+
         return self._build_success_token_response(user)
 
     def refresh(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
@@ -90,6 +134,9 @@ class AuthService:
 
         if not normalized_refresh_token:
             return self._build_refresh_failed_response()
+
+        if self._session_repository is not None and self._refresh_token_repository is not None:
+            return self._refresh_with_rotation(normalized_refresh_token)
 
         try:
             user = self._token_service.validate_refresh_token(normalized_refresh_token)
@@ -103,6 +150,249 @@ class AuthService:
             return self._build_refresh_failed_response()
 
         return self._build_success_token_response(user)
+
+    def _login_with_session(self, user: User) -> SuccessResponse:
+        """Cria sessao e emite tokens vinculados a ela."""
+
+        assert self._session_repository is not None
+
+        now = self._clock()
+        session = Session.create(
+            session_id=str(uuid4()),
+            user_id=user.user_id,
+            started_at=now,
+            session_ttl_seconds=self._session_ttl_seconds,
+            activity_prompt_after_seconds=self._activity_prompt_after_seconds,
+        )
+        self._session_repository.save(session)
+
+        access_token = self._token_service.generate_access_token(
+            user,
+            session_id=session.session_id,
+            issued_at=now,
+        )
+        refresh_token = self._token_service.generate_refresh_token(
+            user,
+            session_id=session.session_id,
+            issued_at=now,
+        )
+        self._persist_refresh_token(refresh_token, user, session.session_id, now)
+
+        return self._build_session_token_response(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            session=session,
+            current_time=now,
+            user=user,
+        )
+
+    def _refresh_with_rotation(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
+        """Valida a sessao e rotaciona o refresh token."""
+
+        assert self._session_repository is not None
+        assert self._refresh_token_repository is not None
+
+        now = self._clock()
+        payload = self._token_service.decode_refresh_token_payload(
+            refresh_token,
+            current_time=now,
+        )
+
+        if payload is None:
+            return self._build_refresh_failed_response()
+
+        token_hash = self._token_service.hash_refresh_token(refresh_token)
+        refresh_token_record = self._refresh_token_repository.find_by_hash(token_hash)
+
+        if refresh_token_record is None:
+            return self._build_refresh_failed_response()
+
+        if refresh_token_record.status in {RefreshTokenStatus.ROTATED, RefreshTokenStatus.REUSED}:
+            self._handle_refresh_token_reuse(refresh_token_record, now)
+            return self._build_refresh_failed_response()
+
+        if refresh_token_record.status != RefreshTokenStatus.ACTIVE:
+            return self._build_refresh_failed_response()
+
+        if refresh_token_record.is_expired(now):
+            return self._build_refresh_failed_response()
+
+        if not self._payload_matches_refresh_record(payload, refresh_token_record):
+            return self._build_refresh_failed_response()
+
+        session = self._session_repository.get_by_id(refresh_token_record.session_id)
+
+        if session is None:
+            return self._build_refresh_failed_response()
+
+        if session.is_expired(now):
+            if session.status == SessionStatus.ACTIVE:
+                self._session_repository.mark_expired(session.session_id)
+
+            return self._build_refresh_failed_response()
+
+        if session.status != SessionStatus.ACTIVE:
+            return self._build_refresh_failed_response()
+
+        user = self._read_user_from_refresh_token(refresh_token, refresh_token_record, now)
+
+        if user.status != UserStatus.ACTIVE:
+            return self._build_refresh_failed_response()
+
+        new_access_token = self._token_service.generate_access_token(
+            user,
+            session_id=session.session_id,
+            issued_at=now,
+        )
+        new_refresh_token = self._token_service.generate_refresh_token(
+            user,
+            session_id=session.session_id,
+            issued_at=now,
+        )
+        new_refresh_token_record = self._persist_refresh_token(
+            new_refresh_token,
+            user,
+            session.session_id,
+            now,
+        )
+        self._refresh_token_repository.mark_rotated(
+            refresh_token_record.refresh_token_id,
+            new_refresh_token_record.refresh_token_id,
+            now,
+        )
+        self._session_repository.update_last_activity(session.session_id, now)
+
+        return self._build_session_token_response(
+            access_token=new_access_token,
+            refresh_token=new_refresh_token,
+            session=session,
+            current_time=now,
+            user=None,
+        )
+
+    def _persist_refresh_token(
+        self,
+        refresh_token: str,
+        user: User,
+        session_id: str,
+        issued_at: datetime,
+    ) -> RefreshToken:
+        """Salva apenas o hash do refresh token no repositorio estruturado."""
+
+        assert self._refresh_token_repository is not None
+
+        payload = self._token_service.decode_refresh_token_payload(
+            refresh_token,
+            current_time=issued_at,
+        )
+
+        if payload is None:
+            raise ValueError("Refresh token gerado nao pode ser validado.")
+
+        refresh_token_record = RefreshToken.create(
+            refresh_token_id=str(payload["token_id"]),
+            user_id=user.user_id,
+            session_id=session_id,
+            token_hash=self._token_service.hash_refresh_token(refresh_token),
+            issued_at=issued_at,
+            refresh_token_ttl_seconds=self._refresh_token_expires_in,
+        )
+        self._refresh_token_repository.save(refresh_token_record)
+
+        return refresh_token_record
+
+    def _payload_matches_refresh_record(
+        self,
+        payload: dict[str, Any],
+        refresh_token_record: RefreshToken,
+    ) -> bool:
+        """Confere se o payload assinado bate com o registro persistido."""
+
+        return (
+            payload.get("token_id") == refresh_token_record.refresh_token_id
+            and payload.get("user_id") == refresh_token_record.user_id
+            and payload.get("session_id") == refresh_token_record.session_id
+        )
+
+    def _read_user_from_refresh_token(
+        self,
+        refresh_token: str,
+        refresh_token_record: RefreshToken,
+        current_time: datetime,
+    ) -> User:
+        """Recupera o usuario validado quando possivel, mantendo fallback seguro."""
+
+        user = self._token_service.validate_refresh_token(
+            refresh_token,
+            user_id=refresh_token_record.user_id,
+            session_id=refresh_token_record.session_id,
+            current_time=current_time,
+        )
+
+        if user is not None:
+            return user
+
+        return User(
+            user_id=refresh_token_record.user_id,
+            email="",
+            password_hash="",
+            status=UserStatus.ACTIVE,
+        )
+
+    def _handle_refresh_token_reuse(
+        self,
+        refresh_token_record: RefreshToken,
+        reused_at: datetime,
+    ) -> None:
+        """Marca reuse suspeito e compromete a sessao vinculada."""
+
+        assert self._session_repository is not None
+        assert self._refresh_token_repository is not None
+
+        self._refresh_token_repository.mark_reused(
+            refresh_token_record.refresh_token_id,
+            reused_at,
+        )
+        self._session_repository.mark_compromised(
+            refresh_token_record.session_id,
+            "refresh_token_reuse_detected",
+        )
+        self._refresh_token_repository.revoke_all_by_session(
+            refresh_token_record.session_id,
+            reused_at,
+            "refresh_token_reuse_detected",
+        )
+
+    def _build_session_token_response(
+        self,
+        *,
+        access_token: str,
+        refresh_token: str,
+        session: Session,
+        current_time: datetime,
+        user: User | None,
+    ) -> SuccessResponse:
+        """Monta resposta interna com tokens e dados nao sensiveis de sessao."""
+
+        data: dict[str, Any] = {
+            "access_token": access_token,
+            "refresh_token": refresh_token,
+            "token_type": "Bearer",
+            "expires_in": self._access_token_expires_in,
+            "refresh_expires_in": self._refresh_token_expires_in,
+            "session_expires_at": session.expires_at.isoformat(),
+            "session_expires_in": session.seconds_remaining(current_time),
+            "activity_prompt_after": self._activity_prompt_after_seconds,
+            "requires_activity_confirmation": session.requires_activity_confirmation(current_time),
+        }
+
+        if user is not None:
+            data["user"] = {
+                "id": user.user_id,
+                "email": user.email,
+            }
+
+        return build_success_response(data)
 
     def _build_success_token_response(self, user: User) -> SuccessResponse:
         """Centraliza o payload padrao de sucesso para emissao de tokens."""
