@@ -2,27 +2,56 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
-from sura_common.responses import ErrorResponse, SuccessResponse, build_success_response
+from sura_common.responses import (
+    ErrorResponse,
+    SuccessResponse,
+    build_error_response,
+    build_success_response,
+)
 
-from auth_api.api.dependencies import get_auth_service, get_current_auth_context
+from auth_api.api.dependencies import (
+    get_auth_service,
+    get_auth_settings,
+    get_current_auth_context,
+    get_rate_limiter,
+)
 from auth_api.api.schemas import LoginRequest, RefreshTokenRequest
+from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.auth_service import AuthenticatedContext, AuthService
+from auth_api.settings import AuthSettings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+AUTH_RATE_LIMIT_EXCEEDED_CODE = "AUTH_RATE_LIMIT_EXCEEDED"
+AUTH_RATE_LIMIT_EXCEEDED_MESSAGE = "Muitas tentativas. Tente novamente mais tarde."
 
 
 @router.post("/login", response_model=None)
 def login(
     request: LoginRequest,
+    http_request: Request,
     auth_service: AuthService = Depends(get_auth_service),
+    settings: AuthSettings = Depends(get_auth_settings),
+    rate_limiter: RateLimiter = Depends(get_rate_limiter),
 ) -> SuccessResponse | JSONResponse:
     """Autentica usuario e retorna tokens vinculados a sessao."""
+
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=_login_rate_limit_key(http_request, request.Email),
+        max_requests=settings.login_rate_limit_max_requests,
+        window_seconds=settings.login_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
 
     response = auth_service.login(request.Email, request.Password)
 
@@ -32,9 +61,22 @@ def login(
 @router.post("/refresh", response_model=None)
 def refresh(
     request: RefreshTokenRequest,
+    http_request: Request,
     auth_service: AuthService = Depends(get_auth_service),
+    settings: AuthSettings = Depends(get_auth_settings),
+    rate_limiter: RateLimiter = Depends(get_rate_limiter),
 ) -> SuccessResponse | JSONResponse:
     """Rotaciona refresh token e emite novo access token."""
+
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=_token_flow_rate_limit_key("refresh", http_request, request.RefreshToken),
+        max_requests=settings.refresh_rate_limit_max_requests,
+        window_seconds=settings.refresh_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
 
     response = auth_service.refresh(request.RefreshToken)
 
@@ -44,9 +86,26 @@ def refresh(
 @router.post("/session/confirm-activity", response_model=None)
 def confirm_activity(
     request: RefreshTokenRequest,
+    http_request: Request,
     auth_service: AuthService = Depends(get_auth_service),
+    settings: AuthSettings = Depends(get_auth_settings),
+    rate_limiter: RateLimiter = Depends(get_rate_limiter),
 ) -> SuccessResponse | JSONResponse:
     """Confirma atividade de sessao sem gerar ou rotacionar tokens."""
+
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=_token_flow_rate_limit_key(
+            "confirm_activity",
+            http_request,
+            request.RefreshToken,
+        ),
+        max_requests=settings.confirm_activity_rate_limit_max_requests,
+        window_seconds=settings.confirm_activity_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
 
     response = auth_service.confirm_activity_with_refresh_token(request.RefreshToken)
 
@@ -87,6 +146,65 @@ def _auth_http_response(
         status_code=status.HTTP_401_UNAUTHORIZED,
         content=jsonable_encoder(response),
     )
+
+
+def _enforce_rate_limit(
+    rate_limiter: RateLimiter,
+    *,
+    key: str,
+    max_requests: int,
+    window_seconds: int,
+) -> JSONResponse | None:
+    """Aplica rate limit e monta resposta segura quando excedido."""
+
+    result = rate_limiter.hit(
+        key,
+        max_requests=max_requests,
+        window_seconds=window_seconds,
+    )
+
+    if result.allowed:
+        return None
+
+    return JSONResponse(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        content=jsonable_encoder(
+            build_error_response(
+                code=AUTH_RATE_LIMIT_EXCEEDED_CODE,
+                message=AUTH_RATE_LIMIT_EXCEEDED_MESSAGE,
+            )
+        ),
+        headers={"Retry-After": str(result.retry_after_seconds)},
+    )
+
+
+def _login_rate_limit_key(http_request: Request, email: str) -> str:
+    """Monta chave de login sem incluir senha."""
+
+    normalized_email = email.strip().lower() or "email-ausente"
+
+    return f"login:{_client_ip(http_request)}:{normalized_email}"
+
+
+def _token_flow_rate_limit_key(flow: str, http_request: Request, token: str) -> str:
+    """Monta chave de fluxo baseado em token sem armazenar token bruto."""
+
+    return f"{flow}:{_client_ip(http_request)}:{_safe_token_fingerprint(token)}"
+
+
+def _client_ip(http_request: Request) -> str:
+    """Retorna IP observado diretamente pelo ASGI/TestClient."""
+
+    if http_request.client is None:
+        return "unknown"
+
+    return http_request.client.host or "unknown"
+
+
+def _safe_token_fingerprint(token: str) -> str:
+    """Gera fingerprint curto interno sem expor o token bruto."""
+
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
 
 
 def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:

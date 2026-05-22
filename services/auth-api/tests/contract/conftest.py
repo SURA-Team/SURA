@@ -10,11 +10,12 @@ pytest.importorskip("fastapi.testclient")
 
 from fastapi.testclient import TestClient
 
-from auth_api.api.dependencies import get_auth_service
+from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
 from auth_api.application.auth_service import AuthService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
+    InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
 )
@@ -33,9 +34,12 @@ class ContractUserRepository:
 @dataclass
 class ContractPasswordService:
     VerificationResult: bool = True
+    VerificationCalls: int = 0
 
     def verify_password(self, plain_password: str, stored_password_hash: str) -> bool:
         del plain_password, stored_password_hash
+
+        self.VerificationCalls += 1
 
         return self.VerificationResult
 
@@ -55,6 +59,7 @@ class AuthHttpContext:
     TokenService: JwtTokenService
     SessionRepository: InMemorySessionRepository
     RefreshTokenRepository: InMemoryRefreshTokenRepository
+    RateLimiter: InMemoryRateLimiter
     Clock: ContractClock
     PasswordService: ContractPasswordService
 
@@ -91,6 +96,7 @@ def auth_http_context() -> AuthHttpContext:
         activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
+    rate_limiter = InMemoryRateLimiter()
     token_service = JwtTokenService(settings=settings)
     auth_service = AuthService(
         ContractUserRepository(UserByEmail={user.email: user}),
@@ -103,6 +109,8 @@ def auth_http_context() -> AuthHttpContext:
     )
 
     app.dependency_overrides[get_auth_service] = lambda: auth_service
+    app.dependency_overrides[get_auth_settings] = lambda: settings
+    app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
 
     try:
         yield AuthHttpContext(
@@ -111,6 +119,7 @@ def auth_http_context() -> AuthHttpContext:
             TokenService=token_service,
             SessionRepository=session_repository,
             RefreshTokenRepository=refresh_token_repository,
+            RateLimiter=rate_limiter,
             Clock=clock,
             PasswordService=password_service,
         )

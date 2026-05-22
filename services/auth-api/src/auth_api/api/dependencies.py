@@ -16,14 +16,16 @@ from auth_api.application.auth_service import (
     AuthService,
 )
 from auth_api.application.password_service import PasswordService
+from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
+    InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
 )
-from auth_api.settings import load_auth_settings
+from auth_api.settings import AuthSettings, load_auth_settings
 
 
 class EmptyUserRepository:
@@ -38,12 +40,19 @@ class EmptyUserRepository:
 _session_repository = InMemorySessionRepository()
 _refresh_token_repository = InMemoryRefreshTokenRepository()
 _audit_repository = InMemoryAuditRepository()
+_rate_limiter = InMemoryRateLimiter()
+
+
+def get_auth_settings() -> AuthSettings:
+    """Carrega configuracoes de auth para dependencias HTTP."""
+
+    return load_auth_settings()
 
 
 def get_auth_service() -> AuthService:
     """Monta AuthService com dependencias substituiveis nos testes HTTP."""
 
-    settings = load_auth_settings()
+    settings = get_auth_settings()
     token_service = JwtTokenService(settings=settings)
 
     return AuthService(
@@ -55,6 +64,12 @@ def get_auth_service() -> AuthService:
         refresh_token_repository=_refresh_token_repository,
         audit_repository=_audit_repository,
     )
+
+
+def get_rate_limiter() -> RateLimiter:
+    """Retorna rate limiter compartilhado para rotas sensiveis."""
+
+    return _rate_limiter
 
 
 class AuthenticationRequiredError(Exception):

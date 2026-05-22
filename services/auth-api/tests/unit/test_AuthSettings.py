@@ -17,6 +17,12 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_secret="dev-only-refresh-secret",
         jwt_algorithm="HS256",
         refresh_rotation_enabled=True,
+        login_rate_limit_max_requests=5,
+        login_rate_limit_window_seconds=60,
+        refresh_rate_limit_max_requests=10,
+        refresh_rate_limit_window_seconds=60,
+        confirm_activity_rate_limit_max_requests=10,
+        confirm_activity_rate_limit_window_seconds=60,
     )
 
 
@@ -31,6 +37,12 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REFRESH_SECRET": "refresh-secret-test",
             "JWT_ALGORITHM": "HS256",
             "REFRESH_ROTATION_ENABLED": "false",
+            "LOGIN_RATE_LIMIT_MAX_REQUESTS": "6",
+            "LOGIN_RATE_LIMIT_WINDOW_SECONDS": "61",
+            "REFRESH_RATE_LIMIT_MAX_REQUESTS": "11",
+            "REFRESH_RATE_LIMIT_WINDOW_SECONDS": "62",
+            "CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS": "12",
+            "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS": "63",
         }
     )
 
@@ -42,6 +54,12 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.refresh_secret == "refresh-secret-test"
     assert settings.jwt_algorithm == "HS256"
     assert settings.refresh_rotation_enabled is False
+    assert settings.login_rate_limit_max_requests == 6
+    assert settings.login_rate_limit_window_seconds == 61
+    assert settings.refresh_rate_limit_max_requests == 11
+    assert settings.refresh_rate_limit_window_seconds == 62
+    assert settings.confirm_activity_rate_limit_max_requests == 12
+    assert settings.confirm_activity_rate_limit_window_seconds == 63
 
 
 @pytest.mark.parametrize(
@@ -51,6 +69,12 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
         ("REFRESH_TOKEN_TTL_SECONDS", "-1"),
         ("SESSION_TTL_SECONDS", "abc"),
         ("SESSION_ACTIVITY_PROMPT_AFTER_SECONDS", ""),
+        ("LOGIN_RATE_LIMIT_MAX_REQUESTS", "0"),
+        ("LOGIN_RATE_LIMIT_WINDOW_SECONDS", "-1"),
+        ("REFRESH_RATE_LIMIT_MAX_REQUESTS", "abc"),
+        ("REFRESH_RATE_LIMIT_WINDOW_SECONDS", ""),
+        ("CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS", "0"),
+        ("CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS", "abc"),
     ],
 )
 def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvValue: str) -> None:
@@ -59,6 +83,12 @@ def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvV
         "REFRESH_TOKEN_TTL_SECONDS": "86400",
         "SESSION_TTL_SECONDS": "3600",
         "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS": "2700",
+        "LOGIN_RATE_LIMIT_MAX_REQUESTS": "5",
+        "LOGIN_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "REFRESH_RATE_LIMIT_MAX_REQUESTS": "10",
+        "REFRESH_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS": "10",
+        "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS": "60",
         EnvName: EnvValue,
     }
 
@@ -82,4 +112,10 @@ def _field_name_for_env(env_name: str) -> str:
         "REFRESH_TOKEN_TTL_SECONDS": "refresh_token_ttl_seconds",
         "SESSION_TTL_SECONDS": "session_ttl_seconds",
         "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS": "session_activity_prompt_after_seconds",
+        "LOGIN_RATE_LIMIT_MAX_REQUESTS": "login_rate_limit_max_requests",
+        "LOGIN_RATE_LIMIT_WINDOW_SECONDS": "login_rate_limit_window_seconds",
+        "REFRESH_RATE_LIMIT_MAX_REQUESTS": "refresh_rate_limit_max_requests",
+        "REFRESH_RATE_LIMIT_WINDOW_SECONDS": "refresh_rate_limit_window_seconds",
+        "CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS": "confirm_activity_rate_limit_max_requests",
+        "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS": "confirm_activity_rate_limit_window_seconds",
     }[env_name]
