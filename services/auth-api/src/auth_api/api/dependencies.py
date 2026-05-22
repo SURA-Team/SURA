@@ -53,7 +53,10 @@ def get_auth_service() -> AuthService:
     """Monta AuthService com dependencias substituiveis nos testes HTTP."""
 
     settings = get_auth_settings()
-    token_service = JwtTokenService(settings=settings)
+    token_service = JwtTokenService(
+        settings=settings,
+        refresh_token_repository=_refresh_token_repository,
+    )
 
     return AuthService(
         EmptyUserRepository(),

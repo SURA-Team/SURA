@@ -712,13 +712,23 @@ class AuthService:
         )
 
         if user is not None:
-            return user
+            if user.roles or not refresh_token_record.user_roles:
+                return user
+
+            return User(
+                user_id=user.user_id,
+                email=user.email,
+                password_hash=user.password_hash,
+                status=user.status,
+                roles=tuple(refresh_token_record.user_roles),
+            )
 
         return User(
             user_id=refresh_token_record.user_id,
             email="",
             password_hash="",
             status=UserStatus.ACTIVE,
+            roles=tuple(refresh_token_record.user_roles),
         )
 
     def _handle_refresh_token_reuse(

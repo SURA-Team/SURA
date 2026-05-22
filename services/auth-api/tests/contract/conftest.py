@@ -82,13 +82,43 @@ class AuthHttpContext:
 
 @pytest.fixture
 def auth_http_context() -> AuthHttpContext:
+    try:
+        yield _build_auth_http_context()
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def auth_http_request_scoped_context() -> AuthHttpContext:
+    try:
+        yield _build_auth_http_context(service_per_request=True)
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def auth_http_request_scoped_context_without_roles() -> AuthHttpContext:
+    try:
+        yield _build_auth_http_context(
+            user_roles=(),
+            service_per_request=True,
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+
+def _build_auth_http_context(
+    *,
+    user_roles: tuple[str, ...] = ("OPERADOR",),
+    service_per_request: bool = False,
+) -> AuthHttpContext:
     settings = AuthSettings()
     user = User(
         user_id="user-001",
         email="alice@example.com",
         password_hash="hashed-password",
         status=UserStatus.ACTIVE,
-        roles=("OPERADOR",),
+        roles=user_roles,
     )
     clock = ContractClock(datetime(2026, 5, 9, 15, 0, tzinfo=UTC))
     password_service = ContractPasswordService()
@@ -97,31 +127,43 @@ def auth_http_context() -> AuthHttpContext:
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
     rate_limiter = InMemoryRateLimiter()
-    token_service = JwtTokenService(settings=settings)
-    auth_service = AuthService(
-        ContractUserRepository(UserByEmail={user.email: user}),
-        password_service,
-        token_service,
+    token_service = JwtTokenService(
         settings=settings,
-        session_repository=session_repository,
         refresh_token_repository=refresh_token_repository,
-        clock=clock,
     )
 
-    app.dependency_overrides[get_auth_service] = lambda: auth_service
+    def build_auth_service() -> AuthService:
+        request_token_service = JwtTokenService(
+            settings=settings,
+            refresh_token_repository=refresh_token_repository,
+        )
+
+        return AuthService(
+            ContractUserRepository(UserByEmail={user.email: user}),
+            password_service,
+            request_token_service,
+            settings=settings,
+            session_repository=session_repository,
+            refresh_token_repository=refresh_token_repository,
+            clock=clock,
+        )
+
+    if service_per_request:
+        app.dependency_overrides[get_auth_service] = build_auth_service
+    else:
+        auth_service = build_auth_service()
+        app.dependency_overrides[get_auth_service] = lambda: auth_service
+
     app.dependency_overrides[get_auth_settings] = lambda: settings
     app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
 
-    try:
-        yield AuthHttpContext(
-            Client=TestClient(app),
-            User=user,
-            TokenService=token_service,
-            SessionRepository=session_repository,
-            RefreshTokenRepository=refresh_token_repository,
-            RateLimiter=rate_limiter,
-            Clock=clock,
-            PasswordService=password_service,
-        )
-    finally:
-        app.dependency_overrides.clear()
+    return AuthHttpContext(
+        Client=TestClient(app),
+        User=user,
+        TokenService=token_service,
+        SessionRepository=session_repository,
+        RefreshTokenRepository=refresh_token_repository,
+        RateLimiter=rate_limiter,
+        Clock=clock,
+        PasswordService=password_service,
+    )

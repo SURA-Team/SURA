@@ -93,6 +93,60 @@ def test_auth_me_com_access_token_do_refresh_preserva_roles(auth_http_context) -
     assert me_data["User"]["Roles"] == ["OPERADOR"]
 
 
+def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_request(
+    auth_http_request_scoped_context,
+) -> None:
+    login_data = auth_http_request_scoped_context.login()
+    access_me_response = auth_http_request_scoped_context.Client.get(
+        "/auth/me",
+        headers=_bearer(login_data["AccessToken"]),
+    )
+
+    assert access_me_response.status_code == 200
+    assert access_me_response.json()["data"]["User"]["Roles"] == ["OPERADOR"]
+
+    auth_http_request_scoped_context.Clock.CurrentTime += timedelta(minutes=10)
+    refresh_response = auth_http_request_scoped_context.Client.post(
+        "/auth/refresh",
+        json={"RefreshToken": login_data["RefreshToken"]},
+    )
+
+    assert refresh_response.status_code == 200
+
+    refresh_data = refresh_response.json()["data"]
+    refreshed_me_response = auth_http_request_scoped_context.Client.get(
+        "/auth/me",
+        headers=_bearer(refresh_data["AccessToken"]),
+    )
+    refreshed_me_data = refreshed_me_response.json()["data"]
+
+    assert refreshed_me_response.status_code == 200
+    assert refreshed_me_data["User"]["Id"] == auth_http_request_scoped_context.User.user_id
+    assert refreshed_me_data["User"]["Roles"] == ["OPERADOR"]
+
+
+def test_auth_me_apos_refresh_nao_inventa_roles_com_auth_service_recriado_por_request(
+    auth_http_request_scoped_context_without_roles,
+) -> None:
+    login_data = auth_http_request_scoped_context_without_roles.login()
+    auth_http_request_scoped_context_without_roles.Clock.CurrentTime += timedelta(minutes=10)
+    refresh_response = auth_http_request_scoped_context_without_roles.Client.post(
+        "/auth/refresh",
+        json={"RefreshToken": login_data["RefreshToken"]},
+    )
+
+    assert refresh_response.status_code == 200
+
+    refresh_data = refresh_response.json()["data"]
+    me_response = auth_http_request_scoped_context_without_roles.Client.get(
+        "/auth/me",
+        headers=_bearer(refresh_data["AccessToken"]),
+    )
+
+    assert me_response.status_code == 200
+    assert me_response.json()["data"]["User"]["Roles"] == []
+
+
 @pytest.mark.parametrize(
     "Headers",
     [
