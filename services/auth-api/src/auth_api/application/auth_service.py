@@ -8,6 +8,7 @@ abaixo replica o comportamento esperado sem depender do pacote legado em
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from typing import Protocol
@@ -33,6 +34,8 @@ AUTH_REFRESH_FAILED_CODE = "AUTH_REFRESH_FAILED"
 AUTH_REFRESH_FAILED_MESSAGE = "Nao foi possivel renovar a sessao com o token informado."
 AUTH_CONFIRM_ACTIVITY_FAILED_CODE = "AUTH_CONFIRM_ACTIVITY_FAILED"
 AUTH_CONFIRM_ACTIVITY_FAILED_MESSAGE = "Nao foi possivel confirmar a atividade da sessao informada."
+AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
+AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Nao foi possivel autenticar com o token informado."
 
 
 class UserRepository(Protocol):
@@ -66,6 +69,14 @@ class TokenService(Protocol):
         current_time: datetime | None = None,
     ) -> User | None: ...
 
+    def validate_access_token(
+        self,
+        access_token: str,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        current_time: datetime | None = None,
+    ) -> dict[str, Any] | None: ...
+
     def decode_refresh_token_payload(
         self,
         refresh_token: str,
@@ -73,6 +84,19 @@ class TokenService(Protocol):
     ) -> dict[str, Any] | None: ...
 
     def hash_refresh_token(self, refresh_token: str) -> str: ...
+
+
+@dataclass(frozen=True, slots=True)
+class AuthenticatedContext:
+    """Contexto autenticado derivado de um access token e sessao ativa."""
+
+    user_id: str
+    session_id: str
+    roles: tuple[str, ...]
+    session: Session
+    claims: dict[str, Any]
+    authenticated_at: datetime
+    activity_prompt_after_seconds: int
 
 
 class AuthService:
@@ -243,6 +267,68 @@ class AuthService:
             user_id=refresh_token_record.user_id,
         )
 
+    def get_authenticated_context(self, access_token: str) -> AuthenticatedContext | None:
+        """Valida access token e sessao vinculada sem renovar tokens ou sessao."""
+
+        if self._session_repository is None:
+            return None
+
+        normalized_access_token = access_token.strip()
+
+        if not normalized_access_token:
+            return None
+
+        now = self._clock()
+
+        try:
+            payload = self._token_service.validate_access_token(
+                normalized_access_token,
+                current_time=now,
+            )
+        except ValueError:
+            return None
+
+        if payload is None:
+            return None
+
+        user_id = payload.get("user_id")
+        session_id = payload.get("session_id")
+
+        if not isinstance(user_id, str) or not user_id.strip():
+            return None
+
+        if not isinstance(session_id, str) or not session_id.strip():
+            return None
+
+        normalized_user_id = user_id.strip()
+        normalized_session_id = session_id.strip()
+        session = self._session_repository.get_by_id(normalized_session_id)
+
+        if session is None:
+            return None
+
+        if session.user_id != normalized_user_id:
+            return None
+
+        if session.is_expired(now):
+            if session.status == SessionStatus.ACTIVE:
+                self._session_repository.mark_expired(session.session_id)
+
+            return None
+
+        if session.status != SessionStatus.ACTIVE:
+            return None
+
+        return AuthenticatedContext(
+            user_id=normalized_user_id,
+            session_id=normalized_session_id,
+            roles=self._read_roles_from_access_payload(payload),
+            session=session,
+            claims=dict(payload),
+            authenticated_at=now,
+            activity_prompt_after_seconds=self._activity_prompt_after_seconds,
+        )
+
     def _login_with_session(self, user: User) -> SuccessResponse:
         """Cria sessao e emite tokens vinculados a ela."""
 
@@ -405,6 +491,19 @@ class AuthService:
             and payload.get("user_id") == refresh_token_record.user_id
             and payload.get("session_id") == refresh_token_record.session_id
         )
+
+    def _read_roles_from_access_payload(self, payload: dict[str, Any]) -> tuple[str, ...]:
+        """Normaliza roles do access token sem aceitar tipos inesperados."""
+
+        roles = payload.get("roles", ())
+
+        if not isinstance(roles, (list, tuple)):
+            return ()
+
+        if not all(isinstance(role, str) for role in roles):
+            return ()
+
+        return tuple(roles)
 
     def _read_user_from_refresh_token(
         self,

@@ -47,3 +47,27 @@ class SessionActivityResponse(BaseModel):
     SessionExpiresIn: int
     ActivityPromptAfter: int
     RequiresActivityConfirmation: bool
+
+
+class CurrentUserUserData(BaseModel):
+    """Usuario autenticado exposto por GET /auth/me."""
+
+    Id: str
+    Roles: list[str]
+
+
+class CurrentUserSessionData(BaseModel):
+    """Dados publicos da sessao autenticada."""
+
+    SessionId: str
+    SessionExpiresAt: str
+    SessionExpiresIn: int
+    ActivityPromptAfter: int
+    RequiresActivityConfirmation: bool
+
+
+class CurrentUserResponse(BaseModel):
+    """Resposta HTTP de GET /auth/me."""
+
+    User: CurrentUserUserData
+    Session: CurrentUserSessionData

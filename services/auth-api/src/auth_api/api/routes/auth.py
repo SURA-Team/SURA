@@ -10,9 +10,9 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sura_common.responses import ErrorResponse, SuccessResponse, build_success_response
 
-from auth_api.api.dependencies import get_auth_service
+from auth_api.api.dependencies import get_auth_service, get_current_auth_context
 from auth_api.api.schemas import LoginRequest, RefreshTokenRequest
-from auth_api.application.auth_service import AuthService
+from auth_api.application.auth_service import AuthenticatedContext, AuthService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -51,6 +51,15 @@ def confirm_activity(
     response = auth_service.confirm_activity_with_refresh_token(request.RefreshToken)
 
     return _auth_http_response(response, _to_session_activity_payload)
+
+
+@router.get("/me", response_model=None)
+def me(
+    auth_context: AuthenticatedContext = Depends(get_current_auth_context),
+) -> SuccessResponse:
+    """Retorna usuario e sessao associados ao access token validado."""
+
+    return build_success_response(_to_current_user_payload(auth_context))
 
 
 def _auth_http_response(
@@ -100,4 +109,26 @@ def _to_session_activity_payload(data: dict[str, Any]) -> dict[str, Any]:
         "SessionExpiresIn": data["session_expires_in"],
         "ActivityPromptAfter": data["activity_prompt_after"],
         "RequiresActivityConfirmation": data["requires_activity_confirmation"],
+    }
+
+
+def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, Any]:
+    """Converte contexto autenticado para o contrato PascalCase de /auth/me."""
+
+    session = auth_context.session
+
+    return {
+        "User": {
+            "Id": auth_context.user_id,
+            "Roles": list(auth_context.roles),
+        },
+        "Session": {
+            "SessionId": auth_context.session_id,
+            "SessionExpiresAt": session.expires_at.isoformat(),
+            "SessionExpiresIn": session.seconds_remaining(auth_context.authenticated_at),
+            "ActivityPromptAfter": auth_context.activity_prompt_after_seconds,
+            "RequiresActivityConfirmation": session.requires_activity_confirmation(
+                auth_context.authenticated_at
+            ),
+        },
     }
