@@ -9,6 +9,7 @@ from auth_api.application.auth_service import (
     AuthService,
 )
 from auth_api.domain.user import User, UserStatus
+from auth_api.settings import AuthSettings
 
 
 @dataclass
@@ -105,6 +106,23 @@ def test_LoginGeraRefreshTokenAposAutenticacaoValida() -> None:
     assert servico_de_token.GeneratedRefreshTokensForUsers == [usuario]
 
 
+def test_LoginUsaExpiresInDaConfiguracaoCentral() -> None:
+    usuario = CriarUsuario()
+    repositorio = CapturingUserRepository(UserByEmail={usuario.email: usuario})
+    servico_de_token = StubTokenService()
+    auth_service = AuthService(
+        repositorio,
+        CapturingPasswordService(),
+        servico_de_token,
+        settings=AuthSettings(access_token_ttl_seconds=901),
+    )
+
+    response = auth_service.login(usuario.email, "senha-segura")
+
+    assert response["success"] is True
+    assert response["data"]["expires_in"] == 901
+
+
 def test_LoginRetornaRefreshTokenDiferenteDoAccessToken() -> None:
     # Garante que access token e refresh token nao reutilizam o mesmo valor.
     usuario = CriarUsuario()
@@ -144,12 +162,12 @@ def test_RenovacaoComRefreshTokenValidoNaoExigeCredenciaisDoUsuarioNovamente() -
     assert servico_de_token.ValidatedRefreshTokens == ["refresh-token-valido"]
 
 
-def test_RenovacaoComRefreshTokenValidoMantemRefreshTokenConformePoliticaPadrao() -> None:
-    # Garante que a renovacao nao exige rotacao do refresh token por padrao.
+def test_RenovacaoComRefreshTokenValidoRetornaRefreshTokenGeradoPeloServico() -> None:
+    # Garante que o AuthService devolve o refresh token produzido pela dependencia de tokens.
     usuario = CriarUsuario()
     servico_de_token = StubTokenService(
         AccessTokenToReturn="novo-access-token",
-        RefreshTokenToReturn="refresh-token-valido",
+        RefreshTokenToReturn="novo-refresh-token",
         UsersByRefreshToken={"refresh-token-valido": usuario},
     )
     auth_service = AuthService(
@@ -162,7 +180,7 @@ def test_RenovacaoComRefreshTokenValidoMantemRefreshTokenConformePoliticaPadrao(
 
     assert response["success"] is True
     assert response["data"]["access_token"] == "novo-access-token"
-    assert response["data"]["refresh_token"] == "refresh-token-valido"
+    assert response["data"]["refresh_token"] == "novo-refresh-token"
 
 
 def test_RenovacaoComRefreshTokenValidoGeraNovoAccessTokenCorretamente() -> None:

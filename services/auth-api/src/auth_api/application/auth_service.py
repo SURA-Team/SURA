@@ -11,6 +11,7 @@ from typing import Protocol
 
 from auth_api.application.password_service import PasswordService
 from auth_api.domain.user import User, UserStatus
+from auth_api.settings import AuthSettings, load_auth_settings
 from sura_common.responses import (
     ErrorResponse,
     SuccessResponse,
@@ -48,12 +49,15 @@ class AuthService:
         user_repository: UserRepository,
         password_service: PasswordService,
         token_service: TokenService,
-        access_token_expires_in: int = 900,
+        access_token_expires_in: int | None = None,
+        settings: AuthSettings | None = None,
     ) -> None:
+        auth_settings = settings or load_auth_settings()
+
         self._user_repository = user_repository
         self._password_service = password_service
         self._token_service = token_service
-        self._access_token_expires_in = access_token_expires_in
+        self._access_token_expires_in = access_token_expires_in or auth_settings.access_token_ttl_seconds
 
     def login(self, email: str, password: str) -> SuccessResponse | ErrorResponse:
         """Executa o login preservando resposta neutra em falhas."""

@@ -19,6 +19,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from auth_api.domain.user import User
+from auth_api.settings import AuthSettings, load_auth_settings
 
 
 class RefreshTokenRepository(Protocol):
@@ -37,17 +38,42 @@ class JwtTokenService:
 
     def __init__(
         self,
-        secret_key: str,
-        algorithm: str = "HS256",
-        access_token_ttl_minutes: int = 15,
-        refresh_token_ttl_hours: int = 1,
+        secret_key: str | None = None,
+        algorithm: str | None = None,
+        access_token_ttl_minutes: int | None = None,
+        refresh_token_ttl_hours: int | None = None,
         refresh_token_repository: RefreshTokenRepository | None = None,
+        settings: AuthSettings | None = None,
+        jwt_secret: str | None = None,
+        refresh_secret: str | None = None,
+        access_token_ttl_seconds: int | None = None,
+        refresh_token_ttl_seconds: int | None = None,
     ) -> None:
-        # Chave secreta usada para assinar tokens e validar refresh tokens.
-        self._secret_key = secret_key.encode("utf-8")
-        self._algorithm = algorithm
-        self._access_token_ttl_minutes = access_token_ttl_minutes
-        self._refresh_token_ttl_hours = refresh_token_ttl_hours
+        auth_settings = settings or load_auth_settings()
+
+        # secret_key e mantido para compatibilidade com chamadas antigas.
+        self._jwt_secret_key = (jwt_secret or secret_key or auth_settings.jwt_secret).encode("utf-8")
+        self._refresh_secret_key = (refresh_secret or secret_key or auth_settings.refresh_secret).encode("utf-8")
+        self._algorithm = algorithm or auth_settings.jwt_algorithm
+        self._refresh_rotation_enabled = auth_settings.refresh_rotation_enabled
+        self._access_token_ttl_seconds = (
+            access_token_ttl_seconds
+            if access_token_ttl_seconds is not None
+            else (
+                access_token_ttl_minutes * 60
+                if access_token_ttl_minutes is not None
+                else auth_settings.access_token_ttl_seconds
+            )
+        )
+        self._refresh_token_ttl_seconds = (
+            refresh_token_ttl_seconds
+            if refresh_token_ttl_seconds is not None
+            else (
+                refresh_token_ttl_hours * 3600
+                if refresh_token_ttl_hours is not None
+                else auth_settings.refresh_token_ttl_seconds
+            )
+        )
         self._refresh_token_repository = refresh_token_repository
 
         # Registros guardados em memoria durante a execucao local do servico.
@@ -59,7 +85,7 @@ class JwtTokenService:
         """Gera um JWT com claims minimas para autorizacao."""
 
         current_time = issued_at or datetime.now(UTC)
-        expiration_time = current_time + timedelta(minutes=self._access_token_ttl_minutes)
+        expiration_time = current_time + timedelta(seconds=self._access_token_ttl_seconds)
 
         # Header do JWT contendo o algoritmo e o tipo do token.
         header = {
@@ -76,7 +102,7 @@ class JwtTokenService:
         encoded_header = self._encode_segment(header)
         encoded_payload = self._encode_segment(payload)
         signing_input = f"{encoded_header}.{encoded_payload}"
-        signature = self._sign(signing_input)
+        signature = self._sign(signing_input, self._jwt_secret_key)
 
         return f"{signing_input}.{signature}"
 
@@ -96,7 +122,7 @@ class JwtTokenService:
             return existing_refresh_token
 
         current_time = issued_at or datetime.now(UTC)
-        expiration_time = current_time + timedelta(hours=self._refresh_token_ttl_hours)
+        expiration_time = current_time + timedelta(seconds=self._refresh_token_ttl_seconds)
         refresh_token_id = secrets.token_urlsafe(18)
         payload = {
             "token_id": refresh_token_id,
@@ -107,7 +133,7 @@ class JwtTokenService:
             "exp": int(expiration_time.timestamp()),
         }
         encoded_payload = self._encode_segment(payload)
-        signature = self._sign(encoded_payload)
+        signature = self._sign(encoded_payload, self._refresh_secret_key)
         refresh_token = f"{encoded_payload}.{signature}"
 
         record: dict[str, Any] = {
@@ -219,14 +245,14 @@ class JwtTokenService:
         raw_bytes = json.dumps(value, separators=(",", ":"), sort_keys=True).encode("utf-8")
         return base64.urlsafe_b64encode(raw_bytes).rstrip(b"=").decode("utf-8")
 
-    def _sign(self, signing_input: str) -> str:
+    def _sign(self, signing_input: str, secret_key: bytes) -> str:
         """Assina o conteudo do token usando HMAC SHA-256."""
 
         if self._algorithm != "HS256":
             raise ValueError("Apenas HS256 e suportado nesta etapa do RF-A02.")
 
         signature = hmac.new(
-            self._secret_key,
+            secret_key,
             signing_input.encode("utf-8"),
             hashlib.sha256,
         ).digest()
@@ -246,7 +272,7 @@ class JwtTokenService:
             return None
 
         encoded_payload, provided_signature = token_parts
-        expected_signature = self._sign(encoded_payload)
+        expected_signature = self._sign(encoded_payload, self._refresh_secret_key)
 
         # Rejeita token manipulado sem expor qual parte falhou na validacao.
         if not hmac.compare_digest(provided_signature, expected_signature):
@@ -353,6 +379,9 @@ class JwtTokenService:
 
     def _reuse_validated_refresh_token_if_possible(self, user: User) -> str | None:
         """Reutiliza o refresh token validado quando a politica nao exigir rotacao."""
+
+        if self._refresh_rotation_enabled:
+            return None
 
         validated_context = self._last_validated_refresh_token_by_user.get(user.user_id)
 
