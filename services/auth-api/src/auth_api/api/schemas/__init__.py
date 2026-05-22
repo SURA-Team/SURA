@@ -7,6 +7,7 @@ from auth_api.api.schemas.auth import (
     CurrentUserSessionData,
     CurrentUserUserData,
     LoginRequest,
+    LogoutResponse,
     RefreshTokenRequest,
     SessionActivityResponse,
 )
@@ -18,6 +19,7 @@ __all__ = [
     "CurrentUserSessionData",
     "CurrentUserUserData",
     "LoginRequest",
+    "LogoutResponse",
     "RefreshTokenRequest",
     "SessionActivityResponse",
 ]

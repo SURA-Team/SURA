@@ -71,3 +71,10 @@ class CurrentUserResponse(BaseModel):
 
     User: CurrentUserUserData
     Session: CurrentUserSessionData
+
+
+class LogoutResponse(BaseModel):
+    """Resposta HTTP de POST /auth/logout."""
+
+    LoggedOut: bool
+    SessionId: str

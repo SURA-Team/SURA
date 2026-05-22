@@ -36,6 +36,8 @@ AUTH_CONFIRM_ACTIVITY_FAILED_CODE = "AUTH_CONFIRM_ACTIVITY_FAILED"
 AUTH_CONFIRM_ACTIVITY_FAILED_MESSAGE = "Nao foi possivel confirmar a atividade da sessao informada."
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Nao foi possivel autenticar com o token informado."
+AUTH_LOGOUT_FAILED_CODE = "AUTH_LOGOUT_FAILED"
+AUTH_LOGOUT_FAILED_MESSAGE = "Nao foi possivel encerrar a sessao atual."
 
 
 class UserRepository(Protocol):
@@ -327,6 +329,48 @@ class AuthService:
             claims=dict(payload),
             authenticated_at=now,
             activity_prompt_after_seconds=self._activity_prompt_after_seconds,
+        )
+
+    def logout(self, auth_context: AuthenticatedContext) -> SuccessResponse | ErrorResponse:
+        """Revoga a sessao atual e seus refresh tokens ativos."""
+
+        if self._session_repository is None or self._refresh_token_repository is None:
+            return self._build_logout_failed_response()
+
+        now = self._clock()
+        session = self._session_repository.get_by_id(auth_context.session_id)
+
+        if session is None:
+            return self._build_logout_failed_response()
+
+        if session.user_id != auth_context.user_id:
+            return self._build_logout_failed_response()
+
+        if session.is_expired(now):
+            if session.status == SessionStatus.ACTIVE:
+                self._session_repository.mark_expired(session.session_id)
+
+            return self._build_logout_failed_response()
+
+        if session.status != SessionStatus.ACTIVE:
+            return self._build_logout_failed_response()
+
+        was_revoked = self._session_repository.revoke(session.session_id, "logout")
+
+        if not was_revoked:
+            return self._build_logout_failed_response()
+
+        self._refresh_token_repository.revoke_all_by_session(
+            session.session_id,
+            now,
+            "logout",
+        )
+
+        return build_success_response(
+            {
+                "logged_out": True,
+                "session_id": session.session_id,
+            }
         )
 
     def _login_with_session(self, user: User) -> SuccessResponse:
@@ -639,4 +683,12 @@ class AuthService:
         return build_error_response(
             code=AUTH_CONFIRM_ACTIVITY_FAILED_CODE,
             message=AUTH_CONFIRM_ACTIVITY_FAILED_MESSAGE,
+        )
+
+    def _build_logout_failed_response(self) -> ErrorResponse:
+        """Cria resposta neutra de falha para logout."""
+
+        return build_error_response(
+            code=AUTH_LOGOUT_FAILED_CODE,
+            message=AUTH_LOGOUT_FAILED_MESSAGE,
         )

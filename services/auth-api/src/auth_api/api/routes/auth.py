@@ -62,6 +62,18 @@ def me(
     return build_success_response(_to_current_user_payload(auth_context))
 
 
+@router.post("/logout", response_model=None)
+def logout(
+    auth_context: AuthenticatedContext = Depends(get_current_auth_context),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> SuccessResponse | JSONResponse:
+    """Revoga a sessao autenticada atual."""
+
+    response = auth_service.logout(auth_context)
+
+    return _auth_http_response(response, _to_logout_payload)
+
+
 def _auth_http_response(
     response: SuccessResponse | ErrorResponse,
     mapper: Callable[[dict[str, Any]], dict[str, Any]],
@@ -131,4 +143,13 @@ def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, An
                 auth_context.authenticated_at
             ),
         },
+    }
+
+
+def _to_logout_payload(data: dict[str, Any]) -> dict[str, Any]:
+    """Converte payload interno de logout para PascalCase."""
+
+    return {
+        "LoggedOut": data["logged_out"],
+        "SessionId": data["session_id"],
     }
