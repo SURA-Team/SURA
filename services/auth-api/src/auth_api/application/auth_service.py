@@ -8,7 +8,7 @@ abaixo replica o comportamento esperado sem depender do pacote legado em
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from typing import Protocol
 from uuid import uuid4
@@ -31,6 +31,8 @@ AUTH_LOGIN_FAILED_CODE = "AUTH_LOGIN_FAILED"
 AUTH_LOGIN_FAILED_MESSAGE = "Nao foi possivel autenticar com as credenciais informadas."
 AUTH_REFRESH_FAILED_CODE = "AUTH_REFRESH_FAILED"
 AUTH_REFRESH_FAILED_MESSAGE = "Nao foi possivel renovar a sessao com o token informado."
+AUTH_CONFIRM_ACTIVITY_FAILED_CODE = "AUTH_CONFIRM_ACTIVITY_FAILED"
+AUTH_CONFIRM_ACTIVITY_FAILED_MESSAGE = "Nao foi possivel confirmar a atividade da sessao informada."
 
 
 class UserRepository(Protocol):
@@ -150,6 +152,96 @@ class AuthService:
             return self._build_refresh_failed_response()
 
         return self._build_success_token_response(user)
+
+    def confirm_activity(
+        self,
+        session_id: str,
+        user_id: str | None = None,
+    ) -> SuccessResponse | ErrorResponse:
+        """Estende uma sessao ativa sem interagir com tokens."""
+
+        if self._session_repository is None:
+            return self._build_confirm_activity_failed_response()
+
+        normalized_session_id = session_id.strip()
+
+        if not normalized_session_id:
+            return self._build_confirm_activity_failed_response()
+
+        now = self._clock()
+        session = self._session_repository.get_by_id(normalized_session_id)
+
+        if session is None:
+            return self._build_confirm_activity_failed_response()
+
+        if user_id is not None and session.user_id != user_id:
+            return self._build_confirm_activity_failed_response()
+
+        if session.is_expired(now):
+            if session.status == SessionStatus.ACTIVE:
+                self._session_repository.mark_expired(session.session_id)
+
+            return self._build_confirm_activity_failed_response()
+
+        if session.status != SessionStatus.ACTIVE:
+            return self._build_confirm_activity_failed_response()
+
+        new_expires_at = now + timedelta(seconds=self._session_ttl_seconds)
+        was_extended = self._session_repository.extend_session(
+            session.session_id,
+            new_expires_at,
+            now,
+        )
+
+        if not was_extended:
+            return self._build_confirm_activity_failed_response()
+
+        updated_session = self._session_repository.get_by_id(session.session_id)
+
+        if updated_session is None:
+            return self._build_confirm_activity_failed_response()
+
+        return self._build_session_activity_response(updated_session, now)
+
+    def confirm_activity_with_refresh_token(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
+        """Confirma atividade usando refresh token apenas para identificar a sessao."""
+
+        if self._refresh_token_repository is None:
+            return self._build_confirm_activity_failed_response()
+
+        normalized_refresh_token = refresh_token.strip()
+
+        if not normalized_refresh_token:
+            return self._build_confirm_activity_failed_response()
+
+        now = self._clock()
+        payload = self._token_service.decode_refresh_token_payload(
+            normalized_refresh_token,
+            current_time=now,
+        )
+
+        if payload is None:
+            return self._build_confirm_activity_failed_response()
+
+        token_hash = self._token_service.hash_refresh_token(normalized_refresh_token)
+        refresh_token_record = self._refresh_token_repository.find_by_hash(token_hash)
+
+        if refresh_token_record is None:
+            return self._build_confirm_activity_failed_response()
+
+        if refresh_token_record.status != RefreshTokenStatus.ACTIVE:
+            return self._build_confirm_activity_failed_response()
+
+        if refresh_token_record.is_expired(now):
+            return self._build_confirm_activity_failed_response()
+
+        if not self._payload_matches_refresh_record(payload, refresh_token_record):
+            return self._build_confirm_activity_failed_response()
+
+        return self.confirm_activity(
+            refresh_token_record.session_id,
+            user_id=refresh_token_record.user_id,
+        )
 
     def _login_with_session(self, user: User) -> SuccessResponse:
         """Cria sessao e emite tokens vinculados a ela."""
@@ -394,6 +486,22 @@ class AuthService:
 
         return build_success_response(data)
 
+    def _build_session_activity_response(
+        self,
+        session: Session,
+        current_time: datetime,
+    ) -> SuccessResponse:
+        """Monta resposta de confirmacao de atividade sem tokens."""
+
+        return build_success_response(
+            {
+                "session_expires_at": session.expires_at.isoformat(),
+                "session_expires_in": session.seconds_remaining(current_time),
+                "activity_prompt_after": self._activity_prompt_after_seconds,
+                "requires_activity_confirmation": session.requires_activity_confirmation(current_time),
+            }
+        )
+
     def _build_success_token_response(self, user: User) -> SuccessResponse:
         """Centraliza o payload padrao de sucesso para emissao de tokens."""
 
@@ -424,4 +532,12 @@ class AuthService:
         return build_error_response(
             code=AUTH_REFRESH_FAILED_CODE,
             message=AUTH_REFRESH_FAILED_MESSAGE,
+        )
+
+    def _build_confirm_activity_failed_response(self) -> ErrorResponse:
+        """Cria resposta neutra de falha para confirmacao de atividade."""
+
+        return build_error_response(
+            code=AUTH_CONFIRM_ACTIVITY_FAILED_CODE,
+            message=AUTH_CONFIRM_ACTIVITY_FAILED_MESSAGE,
         )
