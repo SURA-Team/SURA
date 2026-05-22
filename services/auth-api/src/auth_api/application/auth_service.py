@@ -355,9 +355,9 @@ class AuthService:
         if session.status != SessionStatus.ACTIVE:
             return self._build_logout_failed_response()
 
-        was_revoked = self._session_repository.revoke(session.session_id, "logout")
+        was_logged_out = self._session_repository.mark_logged_out(session.session_id, "logout")
 
-        if not was_revoked:
+        if not was_logged_out:
             return self._build_logout_failed_response()
 
         self._refresh_token_repository.revoke_all_by_session(
@@ -518,6 +518,7 @@ class AuthService:
             token_hash=self._token_service.hash_refresh_token(refresh_token),
             issued_at=issued_at,
             refresh_token_ttl_seconds=self._refresh_token_expires_in,
+            user_roles=tuple(user.roles),
         )
         self._refresh_token_repository.save(refresh_token_record)
 

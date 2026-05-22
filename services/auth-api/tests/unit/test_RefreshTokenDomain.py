@@ -23,6 +23,8 @@ def test_CreateRefreshTokenArmazenaHashSemTokenBruto() -> None:
     assert refresh_token.token_hash == token_hash
     assert refresh_token.expires_at == issued_at + timedelta(seconds=DEFAULT_REFRESH_TOKEN_TTL_SECONDS)
     assert raw_token not in repr(refresh_token)
+    assert token_hash not in repr(refresh_token)
+    assert token_hash not in str(refresh_token)
 
 
 def test_RefreshTokenAtivoEIdentificadoCorretamente() -> None:
@@ -128,3 +130,5 @@ def test_TokenBrutoNaoApareceNaRepresentacaoTextual() -> None:
 
     assert raw_token not in repr(refresh_token)
     assert raw_token not in str(refresh_token)
+    assert token_hash not in repr(refresh_token)
+    assert token_hash not in str(refresh_token)

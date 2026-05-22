@@ -185,6 +185,8 @@ def test_RepositorioNaoSalvaTokenBruto() -> None:
     assert token_salvo.token_hash == token_hash
     assert valor_bruto_simulado not in repr(token_salvo)
     assert valor_bruto_simulado not in str(token_salvo)
+    assert token_hash not in repr(token_salvo)
+    assert token_hash not in str(token_salvo)
 
 
 def test_OperacoesRetornamFalseParaRefreshTokenInexistente() -> None:

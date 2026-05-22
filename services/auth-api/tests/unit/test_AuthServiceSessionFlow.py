@@ -47,13 +47,14 @@ def CriarUsuario(
     UserId: str = "user-001",
     Email: str = "alice@example.com",
     Status: UserStatus = UserStatus.ACTIVE,
+    Roles: tuple[str, ...] = ("OPERADOR",),
 ) -> User:
     return User(
         user_id=UserId,
         email=Email,
         password_hash="hashed-password",
         status=Status,
-        roles=("OPERADOR",),
+        roles=Roles,
     )
 
 
@@ -62,6 +63,7 @@ def CriarAuthService(
     Usuario: User | None = None,
     Settings: AuthSettings | None = None,
     Relogio: MutableClock | None = None,
+    TokenServiceUsesRefreshRepository: bool = False,
 ) -> tuple[
     AuthService,
     JwtTokenService,
@@ -77,7 +79,10 @@ def CriarAuthService(
         activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
-    token_service = JwtTokenService(settings=settings)
+    token_service = JwtTokenService(
+        settings=settings,
+        refresh_token_repository=refresh_token_repository if TokenServiceUsesRefreshRepository else None,
+    )
     auth_service = AuthService(
         CapturingUserRepository(UserByEmail={usuario.email: usuario}),
         CapturingPasswordService(),
@@ -183,6 +188,12 @@ def test_RefreshValidoRotacionaRefreshTokenSemEstenderSessao() -> None:
 
     data = response["data"]
     refresh_token_novo = data["refresh_token"]
+    access_payload_novo = token_service.validate_access_token(
+        data["access_token"],
+        user_id=usuario.user_id,
+        session_id=session_original.session_id,
+        current_time=relogio.CurrentTime,
+    )
     refresh_record_antigo_atualizado = BuscarRegistroRefresh(
         refresh_repository,
         token_service,
@@ -199,11 +210,58 @@ def test_RefreshValidoRotacionaRefreshTokenSemEstenderSessao() -> None:
     assert refresh_record_antigo_atualizado.status == RefreshTokenStatus.ROTATED
     assert refresh_record_antigo_atualizado.replaced_by_token_id == refresh_record_novo.refresh_token_id
     assert refresh_record_novo.status == RefreshTokenStatus.ACTIVE
+    assert refresh_record_novo.user_roles == ("OPERADOR",)
+    assert access_payload_novo is not None
+    assert access_payload_novo["roles"] == ["OPERADOR"]
     assert session_apos_refresh is not None
     assert session_apos_refresh.expires_at == session_original.expires_at
     assert data["session_expires_at"] == session_original.expires_at.isoformat()
     assert data["session_expires_in"] == 3000
     assert data["requires_activity_confirmation"] is False
+
+
+def test_RefreshValidoPreservaRolesComRepositorioEstruturado() -> None:
+    auth_service, token_service, _, _, relogio, usuario = CriarAuthService(
+        TokenServiceUsesRefreshRepository=True,
+    )
+    login_data = LoginValido(auth_service, usuario)
+    relogio.CurrentTime += timedelta(minutes=10)
+
+    response = auth_service.refresh(login_data["refresh_token"])
+
+    assert response["success"] is True
+
+    payload = token_service.validate_access_token(
+        response["data"]["access_token"],
+        user_id=usuario.user_id,
+        current_time=relogio.CurrentTime,
+    )
+
+    assert payload is not None
+    assert payload["roles"] == ["OPERADOR"]
+
+
+def test_RefreshNaoInventaRolesQuandoUsuarioNaoTemRoles() -> None:
+    usuario = CriarUsuario(Roles=())
+    auth_service, token_service, _, _, relogio, _ = CriarAuthService(
+        Usuario=usuario,
+        TokenServiceUsesRefreshRepository=True,
+    )
+    login_data = LoginValido(auth_service, usuario)
+    relogio.CurrentTime += timedelta(minutes=10)
+
+    response = auth_service.refresh(login_data["refresh_token"])
+
+    assert response["success"] is True
+
+    payload = token_service.validate_access_token(
+        response["data"]["access_token"],
+        user_id=usuario.user_id,
+        current_time=relogio.CurrentTime,
+    )
+
+    assert payload is not None
+    assert payload["roles"] == []
 
 
 def test_RefreshRetornaConfirmacaoDeAtividadeQuandoSessaoEstaNaJanelaFinal() -> None:

@@ -97,6 +97,19 @@ class InMemorySessionRepository:
 
             return True
 
+    def mark_logged_out(self, session_id: str, reason: str) -> bool:
+        """Marca uma sessao como encerrada por logout voluntario."""
+
+        with self._lock:
+            session = self._sessions_by_id.get(session_id)
+
+            if session is None:
+                return False
+
+            session.mark_logged_out(reason=reason)
+
+            return True
+
     def mark_compromised(self, session_id: str, reason: str) -> bool:
         """Marca uma sessao como comprometida."""
 

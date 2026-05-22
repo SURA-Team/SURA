@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import Enum
 
@@ -24,7 +24,7 @@ class RefreshToken:
     refresh_token_id: str
     user_id: str
     session_id: str
-    token_hash: str
+    token_hash: str = field(repr=False)
     issued_at: datetime
     expires_at: datetime
     created_at: datetime
@@ -33,6 +33,7 @@ class RefreshToken:
     revoked_at: datetime | None = None
     replaced_by_token_id: str | None = None
     reuse_detected_at: datetime | None = None
+    user_roles: tuple[str, ...] = field(default_factory=tuple)
 
     @classmethod
     def create(
@@ -44,6 +45,7 @@ class RefreshToken:
         token_hash: str,
         issued_at: datetime | None = None,
         refresh_token_ttl_seconds: int = 86400,
+        user_roles: tuple[str, ...] = (),
     ) -> RefreshToken:
         """Cria um registro de refresh token sem armazenar o token bruto."""
 
@@ -58,6 +60,7 @@ class RefreshToken:
             expires_at=current_time + timedelta(seconds=refresh_token_ttl_seconds),
             created_at=current_time,
             updated_at=current_time,
+            user_roles=tuple(user_roles),
         )
 
     def is_active(self, current_time: datetime | None = None) -> bool:

@@ -54,9 +54,11 @@ def test_auth_logout_valido_revoga_sessao_atual_e_refresh_tokens(
     assert data["LoggedOut"] is True
     assert data["SessionId"] == session_id
     assert session_after_logout is not None
-    assert session_after_logout.status == SessionStatus.REVOKED
+    assert session_after_logout.status == SessionStatus.LOGGED_OUT
     assert refresh_record_after is not None
     assert refresh_record_after.status == RefreshTokenStatus.REVOKED
+    assert "AccessToken" not in data
+    assert "RefreshToken" not in data
 
 
 def test_auth_logout_sem_authorization_retorna_401(auth_http_context) -> None:
@@ -152,6 +154,6 @@ def test_auth_logout_nao_encerra_outra_sessao_do_mesmo_usuario(
     assert primeira_sessao is not None
     assert segunda_sessao is not None
     assert primeiro_refresh is not None
-    assert primeira_sessao.status == SessionStatus.REVOKED
+    assert primeira_sessao.status == SessionStatus.LOGGED_OUT
     assert segunda_sessao.status == SessionStatus.ACTIVE
     assert primeiro_refresh.status == RefreshTokenStatus.REVOKED

@@ -71,6 +71,28 @@ def test_auth_me_com_access_token_valido_retorna_contexto_pascal_case(auth_http_
     assert "RefreshToken" not in data
 
 
+def test_auth_me_com_access_token_do_refresh_preserva_roles(auth_http_context) -> None:
+    login_data = auth_http_context.login()
+    auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
+    refresh_response = auth_http_context.Client.post(
+        "/auth/refresh",
+        json={"RefreshToken": login_data["RefreshToken"]},
+    )
+
+    assert refresh_response.status_code == 200
+
+    refresh_data = refresh_response.json()["data"]
+    me_response = auth_http_context.Client.get(
+        "/auth/me",
+        headers=_bearer(refresh_data["AccessToken"]),
+    )
+    me_data = me_response.json()["data"]
+
+    assert me_response.status_code == 200
+    assert me_data["User"]["Id"] == auth_http_context.User.user_id
+    assert me_data["User"]["Roles"] == ["OPERADOR"]
+
+
 @pytest.mark.parametrize(
     "Headers",
     [

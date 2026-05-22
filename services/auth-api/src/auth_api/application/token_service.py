@@ -162,6 +162,7 @@ class JwtTokenService:
             token_hash=token_hash,
             issued_at=current_time,
             refresh_token_ttl_seconds=self._refresh_token_ttl_seconds,
+            user_roles=tuple(user.roles),
         )
 
         if access_context is not None:

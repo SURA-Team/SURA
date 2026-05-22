@@ -289,7 +289,9 @@ def test_GenerateRefreshTokenPersisteEntidadeDeDominioQuandoRepositorioSuportaHa
     assert registro.user_id == usuario.user_id
     assert registro.session_id == "session-001"
     assert registro.token_hash == token_hash
+    assert registro.user_roles == usuario.roles
     assert refresh_token not in repr(registro)
+    assert token_hash not in repr(registro)
 
 
 def test_GenerateRefreshTokenEmSequenciaGeraTokensDiferentes() -> None:

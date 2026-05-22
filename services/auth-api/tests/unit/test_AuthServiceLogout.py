@@ -131,7 +131,7 @@ def test_LogoutRevogaSessaoAtualERefreshTokensAtivos() -> None:
     assert response["data"]["logged_out"] is True
     assert response["data"]["session_id"] == contexto.session_id
     assert session_after_logout is not None
-    assert session_after_logout.status == SessionStatus.REVOKED
+    assert session_after_logout.status == SessionStatus.LOGGED_OUT
     assert session_after_logout.end_reason == "logout"
     assert refresh_record_after.status == RefreshTokenStatus.REVOKED
 
@@ -183,7 +183,7 @@ def test_LogoutNaoEncerraOutrasSessoesDoMesmoUsuario() -> None:
     assert response["success"] is True
     assert primeira_sessao is not None
     assert segunda_sessao is not None
-    assert primeira_sessao.status == SessionStatus.REVOKED
+    assert primeira_sessao.status == SessionStatus.LOGGED_OUT
     assert segunda_sessao.status == SessionStatus.ACTIVE
     assert primeiro_refresh.status == RefreshTokenStatus.REVOKED
     assert segundo_refresh.status == RefreshTokenStatus.ACTIVE

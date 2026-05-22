@@ -91,6 +91,21 @@ def test_RevokeAlteraStatusERegistraMotivo() -> None:
     assert sessao_revogada.ended_at is not None
 
 
+def test_MarkLoggedOutAlteraStatusERegistraMotivo() -> None:
+    repositorio = InMemorySessionRepository()
+    sessao = CriarSessao()
+    repositorio.save(sessao)
+
+    assert repositorio.mark_logged_out(sessao.session_id, "logout") is True
+
+    sessao_encerrada = repositorio.get_by_id(sessao.session_id)
+
+    assert sessao_encerrada is not None
+    assert sessao_encerrada.status == SessionStatus.LOGGED_OUT
+    assert sessao_encerrada.end_reason == "logout"
+    assert sessao_encerrada.ended_at is not None
+
+
 def test_MarkCompromisedAlteraStatusERegistraMotivo() -> None:
     repositorio = InMemorySessionRepository()
     sessao = CriarSessao()
@@ -169,5 +184,6 @@ def test_OperacoesRetornamFalseParaSessaoInexistente() -> None:
     assert repositorio.mark_expired("session-inexistente") is False
     assert repositorio.extend_session("session-inexistente", now + timedelta(hours=1), now) is False
     assert repositorio.revoke("session-inexistente", "motivo") is False
+    assert repositorio.mark_logged_out("session-inexistente", "motivo") is False
     assert repositorio.mark_compromised("session-inexistente", "motivo") is False
     assert repositorio.update_last_activity("session-inexistente", now) is False
