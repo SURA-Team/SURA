@@ -14,9 +14,11 @@ from typing import Any
 from typing import Protocol
 from uuid import uuid4
 
+from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
+from auth_api.domain.audit import AuditEvent, AuditEventType
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
@@ -38,6 +40,20 @@ AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Nao foi possivel autenticar com o token informado."
 AUTH_LOGOUT_FAILED_CODE = "AUTH_LOGOUT_FAILED"
 AUTH_LOGOUT_FAILED_MESSAGE = "Nao foi possivel encerrar a sessao atual."
+_SENSITIVE_AUDIT_METADATA_KEYS = {
+    "accesstoken",
+    "access_token",
+    "authorization",
+    "headers",
+    "password",
+    "passwordhash",
+    "password_hash",
+    "refreshtoken",
+    "refresh_token",
+    "token",
+    "tokenhash",
+    "token_hash",
+}
 
 
 class UserRepository(Protocol):
@@ -113,6 +129,7 @@ class AuthService:
         settings: AuthSettings | None = None,
         session_repository: SessionRepository | None = None,
         refresh_token_repository: RefreshTokenRepository | None = None,
+        audit_repository: AuditRepository | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         auth_settings = settings or load_auth_settings()
@@ -126,6 +143,7 @@ class AuthService:
         self._activity_prompt_after_seconds = auth_settings.session_activity_prompt_after_seconds
         self._session_repository = session_repository
         self._refresh_token_repository = refresh_token_repository
+        self._audit_repository = audit_repository
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def login(self, email: str, password: str) -> SuccessResponse | ErrorResponse:
@@ -134,26 +152,33 @@ class AuthService:
         normalized_email = email.strip().lower()
 
         if not normalized_email:
-            return self._build_login_failed_response()
+            return self._deny_login()
 
         if not password or password.isspace():
-            return self._build_login_failed_response()
+            return self._deny_login()
 
         user = self._user_repository.get_by_email(normalized_email)
 
         if user is None:
-            return self._build_login_failed_response()
+            return self._deny_login()
 
         if user.status != UserStatus.ACTIVE:
-            return self._build_login_failed_response()
+            return self._deny_login()
 
         if not self._password_service.verify_password(password, user.password_hash):
-            return self._build_login_failed_response()
+            return self._deny_login()
 
         if self._session_repository is not None and self._refresh_token_repository is not None:
             return self._login_with_session(user)
 
-        return self._build_success_token_response(user)
+        response = self._build_success_token_response(user)
+        self._record_audit_event(
+            AuditEventType.LOGIN_SUCCEEDED,
+            user_id=user.user_id,
+            success=True,
+        )
+
+        return response
 
     def refresh(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
         """Renova os tokens a partir de um refresh token valido."""
@@ -161,7 +186,7 @@ class AuthService:
         normalized_refresh_token = refresh_token.strip()
 
         if not normalized_refresh_token:
-            return self._build_refresh_failed_response()
+            return self._deny_refresh("invalid_refresh_token")
 
         if self._session_repository is not None and self._refresh_token_repository is not None:
             return self._refresh_with_rotation(normalized_refresh_token)
@@ -169,15 +194,22 @@ class AuthService:
         try:
             user = self._token_service.validate_refresh_token(normalized_refresh_token)
         except ValueError:
-            return self._build_refresh_failed_response()
+            return self._deny_refresh("invalid_refresh_token")
 
         if user is None:
-            return self._build_refresh_failed_response()
+            return self._deny_refresh("invalid_refresh_token")
 
         if user.status != UserStatus.ACTIVE:
-            return self._build_refresh_failed_response()
+            return self._deny_refresh("inactive_user", user_id=user.user_id)
 
-        return self._build_success_token_response(user)
+        response = self._build_success_token_response(user)
+        self._record_audit_event(
+            AuditEventType.TOKEN_REFRESH_SUCCEEDED,
+            user_id=user.user_id,
+            success=True,
+        )
+
+        return response
 
     def confirm_activity(
         self,
@@ -206,6 +238,7 @@ class AuthService:
         if session.is_expired(now):
             if session.status == SessionStatus.ACTIVE:
                 self._session_repository.mark_expired(session.session_id)
+                self._record_session_expired(session, now)
 
             return self._build_confirm_activity_failed_response()
 
@@ -226,6 +259,13 @@ class AuthService:
 
         if updated_session is None:
             return self._build_confirm_activity_failed_response()
+
+        self._record_audit_event(
+            AuditEventType.SESSION_ACTIVITY_CONFIRMED,
+            user_id=updated_session.user_id,
+            session_id=updated_session.session_id,
+            success=True,
+        )
 
         return self._build_session_activity_response(updated_session, now)
 
@@ -315,6 +355,7 @@ class AuthService:
         if session.is_expired(now):
             if session.status == SessionStatus.ACTIVE:
                 self._session_repository.mark_expired(session.session_id)
+                self._record_session_expired(session, now)
 
             return None
 
@@ -335,35 +376,70 @@ class AuthService:
         """Revoga a sessao atual e seus refresh tokens ativos."""
 
         if self._session_repository is None or self._refresh_token_repository is None:
-            return self._build_logout_failed_response()
+            return self._deny_logout("logout_not_available")
 
         now = self._clock()
         session = self._session_repository.get_by_id(auth_context.session_id)
 
         if session is None:
-            return self._build_logout_failed_response()
+            return self._deny_logout(
+                "session_not_found",
+                user_id=auth_context.user_id,
+                session_id=auth_context.session_id,
+            )
 
         if session.user_id != auth_context.user_id:
-            return self._build_logout_failed_response()
+            return self._deny_logout(
+                "session_user_mismatch",
+                user_id=auth_context.user_id,
+                session_id=auth_context.session_id,
+            )
 
         if session.is_expired(now):
             if session.status == SessionStatus.ACTIVE:
                 self._session_repository.mark_expired(session.session_id)
+                self._record_session_expired(session, now)
 
-            return self._build_logout_failed_response()
+            return self._deny_logout(
+                "session_expired",
+                user_id=session.user_id,
+                session_id=session.session_id,
+            )
 
         if session.status != SessionStatus.ACTIVE:
-            return self._build_logout_failed_response()
+            return self._deny_logout(
+                f"session_{session.status.value.lower()}",
+                user_id=session.user_id,
+                session_id=session.session_id,
+            )
 
         was_logged_out = self._session_repository.mark_logged_out(session.session_id, "logout")
 
         if not was_logged_out:
-            return self._build_logout_failed_response()
+            return self._deny_logout(
+                "logout_failed",
+                user_id=session.user_id,
+                session_id=session.session_id,
+            )
 
-        self._refresh_token_repository.revoke_all_by_session(
+        revoked_refresh_tokens = self._refresh_token_repository.revoke_all_by_session(
             session.session_id,
             now,
             "logout",
+        )
+        self._record_audit_event(
+            AuditEventType.SESSION_LOGGED_OUT,
+            user_id=session.user_id,
+            session_id=session.session_id,
+            reason="logout",
+            success=True,
+            metadata={"revoked_refresh_tokens": revoked_refresh_tokens},
+        )
+        self._record_audit_event(
+            AuditEventType.LOGOUT_SUCCEEDED,
+            user_id=session.user_id,
+            session_id=session.session_id,
+            success=True,
         )
 
         return build_success_response(
@@ -399,6 +475,18 @@ class AuthService:
             issued_at=now,
         )
         self._persist_refresh_token(refresh_token, user, session.session_id, now)
+        self._record_audit_event(
+            AuditEventType.SESSION_CREATED,
+            user_id=user.user_id,
+            session_id=session.session_id,
+            success=True,
+        )
+        self._record_audit_event(
+            AuditEventType.LOGIN_SUCCEEDED,
+            user_id=user.user_id,
+            session_id=session.session_id,
+            success=True,
+        )
 
         return self._build_session_token_response(
             access_token=access_token,
@@ -421,45 +509,86 @@ class AuthService:
         )
 
         if payload is None:
-            return self._build_refresh_failed_response()
+            return self._deny_refresh("invalid_refresh_token")
 
         token_hash = self._token_service.hash_refresh_token(refresh_token)
         refresh_token_record = self._refresh_token_repository.find_by_hash(token_hash)
 
         if refresh_token_record is None:
-            return self._build_refresh_failed_response()
+            return self._deny_refresh("refresh_token_not_found")
 
         if refresh_token_record.status in {RefreshTokenStatus.ROTATED, RefreshTokenStatus.REUSED}:
             self._handle_refresh_token_reuse(refresh_token_record, now)
-            return self._build_refresh_failed_response()
+            return self._deny_refresh(
+                "refresh_token_reuse_detected",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
 
         if refresh_token_record.status != RefreshTokenStatus.ACTIVE:
-            return self._build_refresh_failed_response()
+            return self._deny_refresh(
+                f"refresh_token_{refresh_token_record.status.value.lower()}",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
 
         if refresh_token_record.is_expired(now):
-            return self._build_refresh_failed_response()
+            return self._deny_refresh(
+                "refresh_token_expired",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
 
         if not self._payload_matches_refresh_record(payload, refresh_token_record):
-            return self._build_refresh_failed_response()
+            return self._deny_refresh(
+                "refresh_token_payload_mismatch",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
 
         session = self._session_repository.get_by_id(refresh_token_record.session_id)
 
         if session is None:
-            return self._build_refresh_failed_response()
+            return self._deny_refresh(
+                "session_not_found",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
 
         if session.is_expired(now):
             if session.status == SessionStatus.ACTIVE:
                 self._session_repository.mark_expired(session.session_id)
+                self._record_session_expired(session, now)
 
-            return self._build_refresh_failed_response()
+            return self._deny_refresh(
+                "session_expired",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
 
         if session.status != SessionStatus.ACTIVE:
-            return self._build_refresh_failed_response()
+            return self._deny_refresh(
+                f"session_{session.status.value.lower()}",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
 
         user = self._read_user_from_refresh_token(refresh_token, refresh_token_record, now)
 
         if user.status != UserStatus.ACTIVE:
-            return self._build_refresh_failed_response()
+            return self._deny_refresh(
+                "inactive_user",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
 
         new_access_token = self._token_service.generate_access_token(
             user,
@@ -483,6 +612,23 @@ class AuthService:
             now,
         )
         self._session_repository.update_last_activity(session.session_id, now)
+        self._record_audit_event(
+            AuditEventType.REFRESH_TOKEN_ROTATED,
+            user_id=refresh_token_record.user_id,
+            session_id=refresh_token_record.session_id,
+            refresh_token_id=refresh_token_record.refresh_token_id,
+            success=True,
+            metadata={
+                "replaced_by_refresh_token_id": new_refresh_token_record.refresh_token_id,
+            },
+        )
+        self._record_audit_event(
+            AuditEventType.TOKEN_REFRESH_SUCCEEDED,
+            user_id=refresh_token_record.user_id,
+            session_id=refresh_token_record.session_id,
+            refresh_token_id=new_refresh_token_record.refresh_token_id,
+            success=True,
+        )
 
         return self._build_session_token_response(
             access_token=new_access_token,
@@ -598,6 +744,129 @@ class AuthService:
             reused_at,
             "refresh_token_reuse_detected",
         )
+        self._record_audit_event(
+            AuditEventType.REFRESH_TOKEN_REUSE_DETECTED,
+            user_id=refresh_token_record.user_id,
+            session_id=refresh_token_record.session_id,
+            refresh_token_id=refresh_token_record.refresh_token_id,
+            reason="refresh_token_reuse_detected",
+            success=False,
+        )
+        self._record_audit_event(
+            AuditEventType.SESSION_COMPROMISED,
+            user_id=refresh_token_record.user_id,
+            session_id=refresh_token_record.session_id,
+            refresh_token_id=refresh_token_record.refresh_token_id,
+            reason="refresh_token_reuse_detected",
+            success=False,
+        )
+
+    def _deny_login(self) -> ErrorResponse:
+        """Audita falha de login sem revelar se o usuario existe."""
+
+        self._record_audit_event(
+            AuditEventType.LOGIN_FAILED,
+            reason="authentication_failed",
+            success=False,
+        )
+
+        return self._build_login_failed_response()
+
+    def _deny_refresh(
+        self,
+        reason: str,
+        *,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        refresh_token_id: str | None = None,
+    ) -> ErrorResponse:
+        """Audita negacao de refresh sem expor o refresh token bruto."""
+
+        self._record_audit_event(
+            AuditEventType.TOKEN_REFRESH_DENIED,
+            user_id=user_id,
+            session_id=session_id,
+            refresh_token_id=refresh_token_id,
+            reason=reason,
+            success=False,
+        )
+
+        return self._build_refresh_failed_response()
+
+    def _deny_logout(
+        self,
+        reason: str,
+        *,
+        user_id: str | None = None,
+        session_id: str | None = None,
+    ) -> ErrorResponse:
+        """Audita falha de logout sem interferir no fluxo principal."""
+
+        self._record_audit_event(
+            AuditEventType.LOGOUT_FAILED,
+            user_id=user_id,
+            session_id=session_id,
+            reason=reason,
+            success=False,
+        )
+
+        return self._build_logout_failed_response()
+
+    def _record_session_expired(self, session: Session, expired_at: datetime) -> None:
+        """Audita expiracao observada de sessao ativa."""
+
+        self._record_audit_event(
+            AuditEventType.SESSION_EXPIRED,
+            user_id=session.user_id,
+            session_id=session.session_id,
+            reason="session_expired",
+            success=False,
+            created_at=expired_at,
+        )
+
+    def _record_audit_event(
+        self,
+        event_type: AuditEventType,
+        *,
+        user_id: str | None = None,
+        session_id: str | None = None,
+        refresh_token_id: str | None = None,
+        reason: str | None = None,
+        success: bool | None = None,
+        metadata: dict[str, Any] | None = None,
+        created_at: datetime | None = None,
+    ) -> None:
+        """Registra evento de auditoria sem permitir que falhas afetem autenticacao."""
+
+        if self._audit_repository is None:
+            return
+
+        safe_metadata = self._filter_audit_metadata(metadata or {})
+        event = AuditEvent(
+            event_id=str(uuid4()),
+            event_type=event_type,
+            user_id=user_id,
+            session_id=session_id,
+            refresh_token_id=refresh_token_id,
+            reason=reason,
+            success=success,
+            metadata=safe_metadata,
+            created_at=created_at or self._clock(),
+        )
+
+        try:
+            self._audit_repository.record(event)
+        except Exception:
+            return
+
+    def _filter_audit_metadata(self, metadata: dict[str, Any]) -> dict[str, Any]:
+        """Remove campos sensiveis de metadados antes de gravar auditoria."""
+
+        return {
+            key: value
+            for key, value in metadata.items()
+            if key.lower() not in _SENSITIVE_AUDIT_METADATA_KEYS
+        }
 
     def _build_session_token_response(
         self,

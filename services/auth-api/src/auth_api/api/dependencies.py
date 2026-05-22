@@ -19,6 +19,7 @@ from auth_api.application.password_service import PasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User
 from auth_api.infrastructure.repositories import (
+    InMemoryAuditRepository,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
 )
@@ -36,6 +37,7 @@ class EmptyUserRepository:
 
 _session_repository = InMemorySessionRepository()
 _refresh_token_repository = InMemoryRefreshTokenRepository()
+_audit_repository = InMemoryAuditRepository()
 
 
 def get_auth_service() -> AuthService:
@@ -51,6 +53,7 @@ def get_auth_service() -> AuthService:
         settings=settings,
         session_repository=_session_repository,
         refresh_token_repository=_refresh_token_repository,
+        audit_repository=_audit_repository,
     )
 
 

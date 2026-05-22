@@ -1,5 +1,8 @@
 """Repositorios concretos em memoria para desenvolvimento e testes."""
 
+from auth_api.infrastructure.repositories.in_memory_audit_repository import (
+    InMemoryAuditRepository,
+)
 from auth_api.infrastructure.repositories.in_memory_refresh_token_repository import (
     InMemoryRefreshTokenRepository,
 )
@@ -8,6 +11,7 @@ from auth_api.infrastructure.repositories.in_memory_session_repository import (
 )
 
 __all__ = [
+    "InMemoryAuditRepository",
     "InMemoryRefreshTokenRepository",
     "InMemorySessionRepository",
 ]
