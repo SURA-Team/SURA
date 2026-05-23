@@ -168,25 +168,27 @@ paths:
         - Auth
       summary: Confirmar atividade da sessao
       description: >
-        Endpoint futuro recomendado para confirmacao explicita de atividade do
-        usuario durante a janela final da sessao. A confirmacao valida o
-        contexto da sessao e estende a sessao por mais 1 hora a partir da
-        confirmacao. Esta rota nao deve gerar novo AccessToken, nao deve gerar
-        novo RefreshToken e nao deve revogar/substituir o RefreshToken atual.
-        A rota deve negar confirmacao se a sessao ja estiver expirada, revogada
-        ou comprometida.
+        Endpoint para confirmacao explicita de atividade do usuario durante a
+        janela final da sessao. Nesta etapa, a rota recebe o RefreshToken atual
+        apenas para validar/autorizar a sessao; esse uso nao consome o token.
+        A confirmacao estende a sessao por mais 1 hora a partir da confirmacao.
+        Esta rota nao deve gerar novo AccessToken, nao deve gerar novo
+        RefreshToken, nao deve rotacionar RefreshToken e nao deve
+        revogar/substituir o RefreshToken atual. A rota deve negar confirmacao
+        se a sessao ja estiver expirada, revogada ou comprometida.
       operationId: ConfirmSessionActivity
       security: []
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/SessionActivityConfirmationRequest"
             examples:
               Default:
-                summary: Confirmacao sem rotacao de tokens
-                value: {}
+                summary: Confirmacao com RefreshToken apenas para validacao
+                value:
+                  RefreshToken: refresh-token-atual
       responses:
         "200":
           description: Atividade confirmada e sessao estendida.
@@ -302,10 +304,21 @@ components:
     SessionActivityConfirmationRequest:
       type: object
       additionalProperties: false
+      required:
+        - RefreshToken
       description: >
-        Payload reservado para confirmacao de atividade. Esta rota nao recebe
-        RefreshToken para rotacao e nao emite tokens; a forma final de
-        identificacao da sessao deve ser definida na implementacao.
+        Payload para confirmacao de atividade. O RefreshToken e usado apenas
+        para validar/autorizar a sessao nesta etapa. Ele nao e consumido,
+        rotacionado, revogado ou substituido por esta rota.
+      properties:
+        RefreshToken:
+          type: string
+          minLength: 1
+          description: >
+            RefreshToken atual usado apenas para validar/autorizar a sessao
+            durante a confirmacao de atividade. A rotacao/revogacao acontece
+            somente em POST /auth/refresh.
+          example: refresh-token-atual
     SessionActivityConfirmationResponse:
       type: object
       additionalProperties: false

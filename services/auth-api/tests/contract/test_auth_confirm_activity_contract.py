@@ -5,6 +5,7 @@ from datetime import timedelta
 import pytest
 
 from auth_api.domain.refresh_token import RefreshTokenStatus
+from auth_api.domain.session import SessionStatus
 
 
 def test_auth_confirm_activity_valida_refresh_e_retorna_apenas_dados_de_sessao(
@@ -61,6 +62,97 @@ def test_auth_confirm_activity_nao_rotaciona_refresh_token(auth_http_context) ->
     assert refresh_record is not None
     assert refresh_record.status == RefreshTokenStatus.ACTIVE
     assert refresh_record.replaced_by_token_id is None
+
+
+def test_auth_confirm_activity_nao_consumo_refresh_e_refresh_posterior_rotaciona(
+    auth_http_context,
+) -> None:
+    login_data = auth_http_context.login()
+    refresh_token = login_data["RefreshToken"]
+    refresh_hash = auth_http_context.TokenService.hash_refresh_token(refresh_token)
+    refresh_record_before = auth_http_context.RefreshTokenRepository.find_by_hash(refresh_hash)
+
+    assert refresh_record_before is not None
+
+    auth_http_context.Clock.CurrentTime += timedelta(minutes=50)
+    confirm_response = auth_http_context.Client.post(
+        "/auth/session/confirm-activity",
+        json={"RefreshToken": refresh_token},
+    )
+    confirm_data = confirm_response.json()["data"]
+    refresh_record_after_confirm = auth_http_context.RefreshTokenRepository.find_by_hash(
+        refresh_hash
+    )
+    session_after_confirm = auth_http_context.SessionRepository.get_by_id(
+        refresh_record_before.session_id
+    )
+
+    assert confirm_response.status_code == 200
+    assert "AccessToken" not in confirm_data
+    assert "RefreshToken" not in confirm_data
+    assert "TokenType" not in confirm_data
+    assert refresh_record_after_confirm is not None
+    assert refresh_record_after_confirm.refresh_token_id == refresh_record_before.refresh_token_id
+    assert refresh_record_after_confirm.token_hash == refresh_record_before.token_hash
+    assert refresh_record_after_confirm.status == RefreshTokenStatus.ACTIVE
+    assert refresh_record_after_confirm.replaced_by_token_id is None
+    assert refresh_record_after_confirm.revoked_at is None
+    assert refresh_record_after_confirm.reuse_detected_at is None
+    assert session_after_confirm is not None
+
+    session_expires_at_after_confirm = session_after_confirm.expires_at
+
+    auth_http_context.Clock.CurrentTime += timedelta(minutes=1)
+    refresh_response = auth_http_context.Client.post(
+        "/auth/refresh",
+        json={"RefreshToken": refresh_token},
+    )
+    refresh_data = refresh_response.json()["data"]
+    refresh_record_after_refresh = auth_http_context.RefreshTokenRepository.find_by_hash(
+        refresh_hash
+    )
+    new_refresh_record = auth_http_context.RefreshTokenRepository.find_by_hash(
+        auth_http_context.TokenService.hash_refresh_token(refresh_data["RefreshToken"])
+    )
+    session_after_refresh = auth_http_context.SessionRepository.get_by_id(
+        refresh_record_before.session_id
+    )
+
+    assert refresh_response.status_code == 200
+    assert refresh_data["AccessToken"]
+    assert refresh_data["RefreshToken"]
+    assert refresh_data["RefreshToken"] != refresh_token
+    assert refresh_data["SessionExpiresAt"] == session_expires_at_after_confirm.isoformat()
+    assert refresh_record_after_refresh is not None
+    assert new_refresh_record is not None
+    assert refresh_record_after_refresh.status == RefreshTokenStatus.ROTATED
+    assert refresh_record_after_refresh.replaced_by_token_id == new_refresh_record.refresh_token_id
+    assert new_refresh_record.status == RefreshTokenStatus.ACTIVE
+    assert session_after_refresh is not None
+    assert session_after_refresh.expires_at == session_expires_at_after_confirm
+
+    auth_http_context.Clock.CurrentTime += timedelta(minutes=1)
+    reuse_response = auth_http_context.Client.post(
+        "/auth/refresh",
+        json={"RefreshToken": refresh_token},
+    )
+    refresh_record_after_reuse = auth_http_context.RefreshTokenRepository.find_by_hash(
+        refresh_hash
+    )
+    new_refresh_record_after_reuse = auth_http_context.RefreshTokenRepository.find_by_hash(
+        auth_http_context.TokenService.hash_refresh_token(refresh_data["RefreshToken"])
+    )
+    session_after_reuse = auth_http_context.SessionRepository.get_by_id(
+        refresh_record_before.session_id
+    )
+
+    assert reuse_response.status_code == 401
+    assert refresh_record_after_reuse is not None
+    assert new_refresh_record_after_reuse is not None
+    assert session_after_reuse is not None
+    assert refresh_record_after_reuse.status == RefreshTokenStatus.REUSED
+    assert new_refresh_record_after_reuse.status == RefreshTokenStatus.REVOKED
+    assert session_after_reuse.status == SessionStatus.COMPROMISED
 
 
 def test_auth_confirm_activity_com_sessao_expirada_retorna_erro_seguro(auth_http_context) -> None:
