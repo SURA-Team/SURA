@@ -68,11 +68,15 @@ def refresh(
 ) -> SuccessResponse | JSONResponse:
     """Rotaciona refresh token e emite novo access token."""
 
-    rate_limit_response = _enforce_rate_limit(
+    rate_limit_response = _enforce_token_flow_rate_limits(
         rate_limiter,
-        key=_token_flow_rate_limit_key("refresh", http_request, request.RefreshToken),
-        max_requests=settings.refresh_rate_limit_max_requests,
-        window_seconds=settings.refresh_rate_limit_window_seconds,
+        flow="refresh",
+        http_request=http_request,
+        token=request.RefreshToken,
+        ip_max_requests=settings.refresh_ip_rate_limit_max_requests,
+        ip_window_seconds=settings.refresh_ip_rate_limit_window_seconds,
+        token_max_requests=settings.refresh_rate_limit_max_requests,
+        token_window_seconds=settings.refresh_rate_limit_window_seconds,
     )
 
     if rate_limit_response is not None:
@@ -93,15 +97,15 @@ def confirm_activity(
 ) -> SuccessResponse | JSONResponse:
     """Confirma atividade de sessao sem gerar ou rotacionar tokens."""
 
-    rate_limit_response = _enforce_rate_limit(
+    rate_limit_response = _enforce_token_flow_rate_limits(
         rate_limiter,
-        key=_token_flow_rate_limit_key(
-            "confirm_activity",
-            http_request,
-            request.RefreshToken,
-        ),
-        max_requests=settings.confirm_activity_rate_limit_max_requests,
-        window_seconds=settings.confirm_activity_rate_limit_window_seconds,
+        flow="confirm_activity",
+        http_request=http_request,
+        token=request.RefreshToken,
+        ip_max_requests=settings.confirm_activity_ip_rate_limit_max_requests,
+        ip_window_seconds=settings.confirm_activity_ip_rate_limit_window_seconds,
+        token_max_requests=settings.confirm_activity_rate_limit_max_requests,
+        token_window_seconds=settings.confirm_activity_rate_limit_window_seconds,
     )
 
     if rate_limit_response is not None:
@@ -178,12 +182,49 @@ def _enforce_rate_limit(
     )
 
 
+def _enforce_token_flow_rate_limits(
+    rate_limiter: RateLimiter,
+    *,
+    flow: str,
+    http_request: Request,
+    token: str,
+    ip_max_requests: int,
+    ip_window_seconds: int,
+    token_max_requests: int,
+    token_window_seconds: int,
+) -> JSONResponse | None:
+    """Aplica limite grosso por IP antes do limite por fingerprint do token."""
+
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=_token_flow_ip_rate_limit_key(flow, http_request),
+        max_requests=ip_max_requests,
+        window_seconds=ip_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    return _enforce_rate_limit(
+        rate_limiter,
+        key=_token_flow_rate_limit_key(flow, http_request, token),
+        max_requests=token_max_requests,
+        window_seconds=token_window_seconds,
+    )
+
+
 def _login_rate_limit_key(http_request: Request, email: str) -> str:
     """Monta chave de login sem incluir senha."""
 
     normalized_email = email.strip().lower() or "email-ausente"
 
     return f"login:{_client_ip(http_request)}:{normalized_email}"
+
+
+def _token_flow_ip_rate_limit_key(flow: str, http_request: Request) -> str:
+    """Monta chave geral por IP para fluxos baseados em refresh token."""
+
+    return f"{flow}_ip:{_client_ip(http_request)}"
 
 
 def _token_flow_rate_limit_key(flow: str, http_request: Request, token: str) -> str:

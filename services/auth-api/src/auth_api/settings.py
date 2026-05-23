@@ -20,6 +20,10 @@ DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS = 10
 DEFAULT_REFRESH_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS = 10
 DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS = 60
+DEFAULT_REFRESH_IP_RATE_LIMIT_MAX_REQUESTS = 30
+DEFAULT_REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS = 60
+DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS = 30
+DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS = 60
 
 
 @dataclass(frozen=True)
@@ -40,6 +44,12 @@ class AuthSettings:
     refresh_rate_limit_window_seconds: int = DEFAULT_REFRESH_RATE_LIMIT_WINDOW_SECONDS
     confirm_activity_rate_limit_max_requests: int = DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS
     confirm_activity_rate_limit_window_seconds: int = DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS
+    refresh_ip_rate_limit_max_requests: int = DEFAULT_REFRESH_IP_RATE_LIMIT_MAX_REQUESTS
+    refresh_ip_rate_limit_window_seconds: int = DEFAULT_REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS
+    confirm_activity_ip_rate_limit_max_requests: int = DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS
+    confirm_activity_ip_rate_limit_window_seconds: int = (
+        DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS
+    )
 
 
 def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
@@ -105,6 +115,26 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             source,
             "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS,
+        ),
+        refresh_ip_rate_limit_max_requests=_read_positive_int(
+            source,
+            "REFRESH_IP_RATE_LIMIT_MAX_REQUESTS",
+            DEFAULT_REFRESH_IP_RATE_LIMIT_MAX_REQUESTS,
+        ),
+        refresh_ip_rate_limit_window_seconds=_read_positive_int(
+            source,
+            "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS",
+            DEFAULT_REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS,
+        ),
+        confirm_activity_ip_rate_limit_max_requests=_read_positive_int(
+            source,
+            "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS",
+            DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS,
+        ),
+        confirm_activity_ip_rate_limit_window_seconds=_read_positive_int(
+            source,
+            "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS",
+            DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS,
         ),
     )
 

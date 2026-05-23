@@ -23,6 +23,10 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_rate_limit_window_seconds=60,
         confirm_activity_rate_limit_max_requests=10,
         confirm_activity_rate_limit_window_seconds=60,
+        refresh_ip_rate_limit_max_requests=30,
+        refresh_ip_rate_limit_window_seconds=60,
+        confirm_activity_ip_rate_limit_max_requests=30,
+        confirm_activity_ip_rate_limit_window_seconds=60,
     )
 
 
@@ -43,6 +47,10 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REFRESH_RATE_LIMIT_WINDOW_SECONDS": "62",
             "CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS": "12",
             "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS": "63",
+            "REFRESH_IP_RATE_LIMIT_MAX_REQUESTS": "31",
+            "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "64",
+            "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "32",
+            "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": "65",
         }
     )
 
@@ -60,6 +68,10 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.refresh_rate_limit_window_seconds == 62
     assert settings.confirm_activity_rate_limit_max_requests == 12
     assert settings.confirm_activity_rate_limit_window_seconds == 63
+    assert settings.refresh_ip_rate_limit_max_requests == 31
+    assert settings.refresh_ip_rate_limit_window_seconds == 64
+    assert settings.confirm_activity_ip_rate_limit_max_requests == 32
+    assert settings.confirm_activity_ip_rate_limit_window_seconds == 65
 
 
 @pytest.mark.parametrize(
@@ -75,6 +87,10 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
         ("REFRESH_RATE_LIMIT_WINDOW_SECONDS", ""),
         ("CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS", "0"),
         ("CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS", "abc"),
+        ("REFRESH_IP_RATE_LIMIT_MAX_REQUESTS", "0"),
+        ("REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS", "-1"),
+        ("CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS", "abc"),
+        ("CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS", "0"),
     ],
 )
 def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvValue: str) -> None:
@@ -89,6 +105,10 @@ def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvV
         "REFRESH_RATE_LIMIT_WINDOW_SECONDS": "60",
         "CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS": "10",
         "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "REFRESH_IP_RATE_LIMIT_MAX_REQUESTS": "30",
+        "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "30",
+        "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": "60",
         EnvName: EnvValue,
     }
 
@@ -118,4 +138,10 @@ def _field_name_for_env(env_name: str) -> str:
         "REFRESH_RATE_LIMIT_WINDOW_SECONDS": "refresh_rate_limit_window_seconds",
         "CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS": "confirm_activity_rate_limit_max_requests",
         "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS": "confirm_activity_rate_limit_window_seconds",
+        "REFRESH_IP_RATE_LIMIT_MAX_REQUESTS": "refresh_ip_rate_limit_max_requests",
+        "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "refresh_ip_rate_limit_window_seconds",
+        "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "confirm_activity_ip_rate_limit_max_requests",
+        "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": (
+            "confirm_activity_ip_rate_limit_window_seconds"
+        ),
     }[env_name]
