@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Mapping
 
 DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 900
@@ -16,6 +16,12 @@ DEFAULT_JWT_SECRET = "dev-only-jwt-secret"
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
 DEFAULT_RATE_LIMIT_BACKEND = "redis"
 DEFAULT_REDIS_URL = "redis://localhost:6379/0"
+DEFAULT_AUTH_DEV_USER_ENABLED = False
+DEFAULT_AUTH_DEV_USER_ID = "dev-user"
+DEFAULT_AUTH_DEV_USER_EMAIL = ""
+DEFAULT_AUTH_DEV_USER_PASSWORD = ""
+DEFAULT_AUTH_DEV_USER_ROLES: tuple[str, ...] = ()
+DEFAULT_AUTH_DEV_USER_STATUS = "ACTIVE"
 DEFAULT_LOGIN_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS = 10
@@ -42,6 +48,15 @@ class AuthSettings:
     refresh_rotation_enabled: bool = DEFAULT_REFRESH_ROTATION_ENABLED
     rate_limit_backend: str = DEFAULT_RATE_LIMIT_BACKEND
     redis_url: str = DEFAULT_REDIS_URL
+    auth_dev_user_enabled: bool = DEFAULT_AUTH_DEV_USER_ENABLED
+    auth_dev_user_id: str = DEFAULT_AUTH_DEV_USER_ID
+    auth_dev_user_email: str = DEFAULT_AUTH_DEV_USER_EMAIL
+    auth_dev_user_password: str = field(
+        default=DEFAULT_AUTH_DEV_USER_PASSWORD,
+        repr=False,
+    )
+    auth_dev_user_roles: tuple[str, ...] = DEFAULT_AUTH_DEV_USER_ROLES
+    auth_dev_user_status: str = DEFAULT_AUTH_DEV_USER_STATUS
     login_rate_limit_max_requests: int = DEFAULT_LOGIN_RATE_LIMIT_MAX_REQUESTS
     login_rate_limit_window_seconds: int = DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS
     refresh_rate_limit_max_requests: int = DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS
@@ -60,6 +75,27 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
     """Carrega configuracoes a partir de variaveis de ambiente."""
 
     source = os.environ if env is None else env
+    auth_dev_user_enabled = _read_bool(
+        source,
+        "AUTH_DEV_USER_ENABLED",
+        DEFAULT_AUTH_DEV_USER_ENABLED,
+    )
+    auth_dev_user_email = _read_string(
+        source,
+        "AUTH_DEV_USER_EMAIL",
+        DEFAULT_AUTH_DEV_USER_EMAIL,
+    )
+    auth_dev_user_password = _read_string(
+        source,
+        "AUTH_DEV_USER_PASSWORD",
+        DEFAULT_AUTH_DEV_USER_PASSWORD,
+    )
+
+    _validate_auth_dev_user_settings(
+        enabled=auth_dev_user_enabled,
+        email=auth_dev_user_email,
+        password=auth_dev_user_password,
+    )
 
     return AuthSettings(
         access_token_ttl_seconds=_read_positive_int(
@@ -92,6 +128,20 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         ),
         rate_limit_backend=_read_rate_limit_backend(source),
         redis_url=_read_string(source, "REDIS_URL", DEFAULT_REDIS_URL),
+        auth_dev_user_enabled=auth_dev_user_enabled,
+        auth_dev_user_id=_read_string(
+            source,
+            "AUTH_DEV_USER_ID",
+            DEFAULT_AUTH_DEV_USER_ID,
+        ),
+        auth_dev_user_email=auth_dev_user_email,
+        auth_dev_user_password=auth_dev_user_password,
+        auth_dev_user_roles=_read_csv_tuple(
+            source,
+            "AUTH_DEV_USER_ROLES",
+            DEFAULT_AUTH_DEV_USER_ROLES,
+        ),
+        auth_dev_user_status=_read_auth_dev_user_status(source),
         login_rate_limit_max_requests=_read_positive_int(
             source,
             "LOGIN_RATE_LIMIT_MAX_REQUESTS",
@@ -195,3 +245,47 @@ def _read_rate_limit_backend(source: Mapping[str, str]) -> str:
         return backend
 
     raise ValueError("RATE_LIMIT_BACKEND deve ser 'memory' ou 'redis'.")
+
+
+def _read_csv_tuple(
+    source: Mapping[str, str],
+    name: str,
+    default: tuple[str, ...],
+) -> tuple[str, ...]:
+    raw_value = source.get(name)
+
+    if raw_value is None or not raw_value.strip():
+        return default
+
+    return tuple(part.strip() for part in raw_value.split(",") if part.strip())
+
+
+def _read_auth_dev_user_status(source: Mapping[str, str]) -> str:
+    status = _read_string(
+        source,
+        "AUTH_DEV_USER_STATUS",
+        DEFAULT_AUTH_DEV_USER_STATUS,
+    ).upper()
+
+    if status in {"ACTIVE", "INACTIVE", "BLOCKED"}:
+        return status
+
+    raise ValueError("AUTH_DEV_USER_STATUS deve ser ACTIVE, INACTIVE ou BLOCKED.")
+
+
+def _validate_auth_dev_user_settings(
+    *,
+    enabled: bool,
+    email: str,
+    password: str,
+) -> None:
+    if not enabled:
+        return
+
+    if not email:
+        raise ValueError("AUTH_DEV_USER_EMAIL deve ser informado quando AUTH_DEV_USER_ENABLED=true.")
+
+    if not password:
+        raise ValueError(
+            "AUTH_DEV_USER_PASSWORD deve ser informado quando AUTH_DEV_USER_ENABLED=true."
+        )

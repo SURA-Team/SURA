@@ -15,33 +15,29 @@ from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
     AuthenticatedContext,
     AuthService,
+    UserRepository,
 )
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.token_service import JwtTokenService
-from auth_api.domain.user import User
+from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    InMemoryUserRepository,
     RedisRateLimiter,
 )
 from auth_api.settings import AuthSettings, load_auth_settings
 
 
-class EmptyUserRepository:
-    """Repositorio vazio ate existir persistencia real de usuarios no auth-api."""
-
-    def get_by_email(self, email: str) -> User | None:
-        del email
-
-        return None
-
-
 _session_repository = InMemorySessionRepository()
 _refresh_token_repository = InMemoryRefreshTokenRepository()
 _audit_repository = InMemoryAuditRepository()
+_user_repository: UserRepository | None = None
+_user_repository_config: tuple[str, ...] | None = None
+_user_repository_lock = RLock()
 _rate_limiter: RateLimiter | None = None
 _rate_limiter_config: tuple[str, str] | None = None
 _rate_limiter_lock = RLock()
@@ -57,20 +53,70 @@ def get_auth_service() -> AuthService:
     """Monta AuthService com dependencias substituiveis nos testes HTTP."""
 
     settings = get_auth_settings()
+    password_service = PasswordService()
     token_service = JwtTokenService(
         settings=settings,
         refresh_token_repository=_refresh_token_repository,
     )
 
     return AuthService(
-        EmptyUserRepository(),
-        PasswordService(),
+        _get_or_create_user_repository(settings, password_service),
+        password_service,
         token_service,
         settings=settings,
         session_repository=_session_repository,
         refresh_token_repository=_refresh_token_repository,
         audit_repository=_audit_repository,
     )
+
+
+def _get_or_create_user_repository(
+    settings: AuthSettings,
+    password_service: PasswordService,
+) -> UserRepository:
+    global _user_repository, _user_repository_config
+
+    config = (
+        str(settings.auth_dev_user_enabled),
+        settings.auth_dev_user_id,
+        settings.auth_dev_user_email,
+        settings.auth_dev_user_password,
+        ",".join(settings.auth_dev_user_roles),
+        settings.auth_dev_user_status,
+    )
+
+    with _user_repository_lock:
+        if _user_repository is None or _user_repository_config != config:
+            _user_repository = _build_user_repository(settings, password_service)
+            _user_repository_config = config
+
+        return _user_repository
+
+
+def _build_user_repository(
+    settings: AuthSettings,
+    password_service: PasswordService,
+) -> UserRepository:
+    if not settings.auth_dev_user_enabled:
+        return InMemoryUserRepository()
+
+    user = User(
+        user_id=settings.auth_dev_user_id,
+        email=settings.auth_dev_user_email.strip().lower(),
+        password_hash=password_service.hash_password(settings.auth_dev_user_password),
+        status=_dev_user_status(settings.auth_dev_user_status),
+        roles=settings.auth_dev_user_roles,
+    )
+
+    return InMemoryUserRepository([user])
+
+
+def _dev_user_status(status: str) -> UserStatus:
+    return {
+        "ACTIVE": UserStatus.ACTIVE,
+        "INACTIVE": UserStatus.INACTIVE,
+        "BLOCKED": UserStatus.BLOCKED,
+    }[status]
 
 
 def get_rate_limiter() -> RateLimiter:
