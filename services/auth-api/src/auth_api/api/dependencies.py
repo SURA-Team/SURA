@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from threading import RLock
 from typing import Annotated, NoReturn
 
 from fastapi import Depends, Header, Request, status
@@ -24,6 +25,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    RedisRateLimiter,
 )
 from auth_api.settings import AuthSettings, load_auth_settings
 
@@ -40,7 +42,9 @@ class EmptyUserRepository:
 _session_repository = InMemorySessionRepository()
 _refresh_token_repository = InMemoryRefreshTokenRepository()
 _audit_repository = InMemoryAuditRepository()
-_rate_limiter = InMemoryRateLimiter()
+_rate_limiter: RateLimiter | None = None
+_rate_limiter_config: tuple[str, str] | None = None
+_rate_limiter_lock = RLock()
 
 
 def get_auth_settings() -> AuthSettings:
@@ -72,7 +76,32 @@ def get_auth_service() -> AuthService:
 def get_rate_limiter() -> RateLimiter:
     """Retorna rate limiter compartilhado para rotas sensiveis."""
 
-    return _rate_limiter
+    settings = get_auth_settings()
+
+    return _get_or_create_rate_limiter(settings)
+
+
+def _get_or_create_rate_limiter(settings: AuthSettings) -> RateLimiter:
+    global _rate_limiter, _rate_limiter_config
+
+    config = (settings.rate_limit_backend, settings.redis_url)
+
+    with _rate_limiter_lock:
+        if _rate_limiter is None or _rate_limiter_config != config:
+            _rate_limiter = _build_rate_limiter(settings)
+            _rate_limiter_config = config
+
+        return _rate_limiter
+
+
+def _build_rate_limiter(settings: AuthSettings) -> RateLimiter:
+    if settings.rate_limit_backend == "memory":
+        return InMemoryRateLimiter()
+
+    if settings.rate_limit_backend == "redis":
+        return RedisRateLimiter.from_url(settings.redis_url)
+
+    raise ValueError("RATE_LIMIT_BACKEND deve ser 'memory' ou 'redis'.")
 
 
 class AuthenticationRequiredError(Exception):

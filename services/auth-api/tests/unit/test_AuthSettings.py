@@ -17,6 +17,8 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_secret="dev-only-refresh-secret",
         jwt_algorithm="HS256",
         refresh_rotation_enabled=True,
+        rate_limit_backend="redis",
+        redis_url="redis://localhost:6379/0",
         login_rate_limit_max_requests=5,
         login_rate_limit_window_seconds=60,
         refresh_rate_limit_max_requests=10,
@@ -41,6 +43,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REFRESH_SECRET": "refresh-secret-test",
             "JWT_ALGORITHM": "HS256",
             "REFRESH_ROTATION_ENABLED": "false",
+            "RATE_LIMIT_BACKEND": "memory",
+            "REDIS_URL": "redis://redis:6379/1",
             "LOGIN_RATE_LIMIT_MAX_REQUESTS": "6",
             "LOGIN_RATE_LIMIT_WINDOW_SECONDS": "61",
             "REFRESH_RATE_LIMIT_MAX_REQUESTS": "11",
@@ -62,6 +66,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.refresh_secret == "refresh-secret-test"
     assert settings.jwt_algorithm == "HS256"
     assert settings.refresh_rotation_enabled is False
+    assert settings.rate_limit_backend == "memory"
+    assert settings.redis_url == "redis://redis:6379/1"
     assert settings.login_rate_limit_max_requests == 6
     assert settings.login_rate_limit_window_seconds == 61
     assert settings.refresh_rate_limit_max_requests == 11
@@ -124,6 +130,11 @@ def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvV
 def test_LoadAuthSettingsRejeitaBooleanoInvalido() -> None:
     with pytest.raises(ValueError):
         load_auth_settings({"REFRESH_ROTATION_ENABLED": "talvez"})
+
+
+def test_LoadAuthSettingsRejeitaBackendDeRateLimitInvalido() -> None:
+    with pytest.raises(ValueError, match="RATE_LIMIT_BACKEND"):
+        load_auth_settings({"RATE_LIMIT_BACKEND": "arquivo"})
 
 
 def _field_name_for_env(env_name: str) -> str:

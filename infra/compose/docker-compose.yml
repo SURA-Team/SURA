@@ -45,6 +45,7 @@ services:
       SURA_LOG_LEVEL: ${SURA_LOG_LEVEL:-INFO}
       SURA_CORRELATION_ID_HEADER: ${SURA_CORRELATION_ID_HEADER:-X-Correlation-ID}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
     ports:
       - "8000:8000"

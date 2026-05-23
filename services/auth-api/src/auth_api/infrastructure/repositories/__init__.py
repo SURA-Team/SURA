@@ -10,10 +10,12 @@ from auth_api.infrastructure.repositories.in_memory_refresh_token_repository imp
 from auth_api.infrastructure.repositories.in_memory_session_repository import (
     InMemorySessionRepository,
 )
+from auth_api.infrastructure.repositories.redis_rate_limiter import RedisRateLimiter
 
 __all__ = [
     "InMemoryAuditRepository",
     "InMemoryRateLimiter",
     "InMemoryRefreshTokenRepository",
     "InMemorySessionRepository",
+    "RedisRateLimiter",
 ]

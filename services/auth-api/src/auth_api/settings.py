@@ -14,6 +14,8 @@ DEFAULT_JWT_ALGORITHM = "HS256"
 DEFAULT_REFRESH_ROTATION_ENABLED = True
 DEFAULT_JWT_SECRET = "dev-only-jwt-secret"
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
+DEFAULT_RATE_LIMIT_BACKEND = "redis"
+DEFAULT_REDIS_URL = "redis://localhost:6379/0"
 DEFAULT_LOGIN_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS = 10
@@ -38,6 +40,8 @@ class AuthSettings:
     refresh_secret: str = DEFAULT_REFRESH_SECRET
     jwt_algorithm: str = DEFAULT_JWT_ALGORITHM
     refresh_rotation_enabled: bool = DEFAULT_REFRESH_ROTATION_ENABLED
+    rate_limit_backend: str = DEFAULT_RATE_LIMIT_BACKEND
+    redis_url: str = DEFAULT_REDIS_URL
     login_rate_limit_max_requests: int = DEFAULT_LOGIN_RATE_LIMIT_MAX_REQUESTS
     login_rate_limit_window_seconds: int = DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS
     refresh_rate_limit_max_requests: int = DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS
@@ -86,6 +90,8 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "REFRESH_ROTATION_ENABLED",
             DEFAULT_REFRESH_ROTATION_ENABLED,
         ),
+        rate_limit_backend=_read_rate_limit_backend(source),
+        redis_url=_read_string(source, "REDIS_URL", DEFAULT_REDIS_URL),
         login_rate_limit_max_requests=_read_positive_int(
             source,
             "LOGIN_RATE_LIMIT_MAX_REQUESTS",
@@ -180,3 +186,12 @@ def _read_bool(source: Mapping[str, str], name: str, default: bool) -> bool:
         return False
 
     raise ValueError(f"{name} deve ser booleano.")
+
+
+def _read_rate_limit_backend(source: Mapping[str, str]) -> str:
+    backend = _read_string(source, "RATE_LIMIT_BACKEND", DEFAULT_RATE_LIMIT_BACKEND).lower()
+
+    if backend in {"memory", "redis"}:
+        return backend
+
+    raise ValueError("RATE_LIMIT_BACKEND deve ser 'memory' ou 'redis'.")

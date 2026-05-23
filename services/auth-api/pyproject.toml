@@ -6,6 +6,7 @@ requires-python = ">=3.12.10,<3.13"
 dependencies = [
   "bcrypt>=5.0.0,<6.0.0",
   "fastapi>=0.115.0,<1.0.0",
+  "redis>=5.0.0,<7.0.0",
   "sura-common",
   "uvicorn[standard]>=0.30.0,<1.0.0",
 ]
