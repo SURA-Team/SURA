@@ -31,6 +31,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 AUTH_RATE_LIMIT_EXCEEDED_CODE = "AUTH_RATE_LIMIT_EXCEEDED"
 AUTH_RATE_LIMIT_EXCEEDED_MESSAGE = "Muitas tentativas. Tente novamente mais tarde."
+AUTH_RATE_LIMIT_UNAVAILABLE_CODE = "AUTH_RATE_LIMIT_UNAVAILABLE"
+AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE = "Nao foi possivel validar tentativas agora."
 
 
 @router.post("/login", response_model=None)
@@ -161,11 +163,22 @@ def _enforce_rate_limit(
 ) -> JSONResponse | None:
     """Aplica rate limit e monta resposta segura quando excedido."""
 
-    result = rate_limiter.hit(
-        key,
-        max_requests=max_requests,
-        window_seconds=window_seconds,
-    )
+    try:
+        result = rate_limiter.hit(
+            key,
+            max_requests=max_requests,
+            window_seconds=window_seconds,
+        )
+    except Exception:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=jsonable_encoder(
+                build_error_response(
+                    code=AUTH_RATE_LIMIT_UNAVAILABLE_CODE,
+                    message=AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE,
+                )
+            ),
+        )
 
     if result.allowed:
         return None

@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from sura_common.responses import build_error_response
 
-from auth_api.api.dependencies import get_auth_service, get_auth_settings
+from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import SessionStatus
 from auth_api.settings import AuthSettings
@@ -32,6 +32,13 @@ class CountingAuthService:
         )
 
 
+class FailingRateLimiter:
+    def hit(self, key: str, *, max_requests: int, window_seconds: int, current_time=None):
+        del key, max_requests, window_seconds, current_time
+
+        raise RuntimeError("redis indisponivel em teste")
+
+
 def _override_settings(auth_http_context, settings: AuthSettings) -> None:
     auth_http_context.Client.app.dependency_overrides[get_auth_settings] = lambda: settings
 
@@ -43,6 +50,15 @@ def _assert_rate_limited(response) -> None:
     assert body["success"] is False
     assert body["error"]["code"] == "AUTH_RATE_LIMIT_EXCEEDED"
     assert body["error"]["message"] == "Muitas tentativas. Tente novamente mais tarde."
+
+
+def _assert_rate_limit_unavailable(response) -> None:
+    body = response.json()
+
+    assert response.status_code == 503
+    assert body["success"] is False
+    assert body["error"]["code"] == "AUTH_RATE_LIMIT_UNAVAILABLE"
+    assert body["error"]["message"] == "Nao foi possivel validar tentativas agora."
 
 
 def _rate_limiter_keys(auth_http_context) -> str:
@@ -66,6 +82,51 @@ def test_auth_login_retorna_429_e_nao_verifica_senha_apos_limite(auth_http_conte
     assert [response.status_code for response in responses[:5]] == [401, 401, 401, 401, 401]
     _assert_rate_limited(responses[5])
     assert auth_http_context.PasswordService.VerificationCalls == 5
+
+
+def test_auth_login_falha_fechado_quando_rate_limiter_falha(auth_http_context) -> None:
+    auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
+
+    response = auth_http_context.Client.post(
+        "/auth/login",
+        json={
+            "Email": auth_http_context.User.email,
+            "Password": "senha-segura",
+        },
+    )
+
+    _assert_rate_limit_unavailable(response)
+    assert auth_http_context.PasswordService.VerificationCalls == 0
+
+
+def test_auth_refresh_falha_fechado_quando_rate_limiter_falha(auth_http_context) -> None:
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+    auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
+
+    response = auth_http_context.Client.post(
+        "/auth/refresh",
+        json={"RefreshToken": "refresh-token"},
+    )
+
+    _assert_rate_limit_unavailable(response)
+    assert counting_service.RefreshCalls == []
+
+
+def test_auth_confirm_activity_falha_fechado_quando_rate_limiter_falha(
+    auth_http_context,
+) -> None:
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+    auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
+
+    response = auth_http_context.Client.post(
+        "/auth/session/confirm-activity",
+        json={"RefreshToken": "refresh-token"},
+    )
+
+    _assert_rate_limit_unavailable(response)
+    assert counting_service.ConfirmActivityCalls == []
 
 
 def test_auth_refresh_rate_limit_grosso_por_ip_bloqueia_tokens_diferentes_e_nao_chama_service(
