@@ -14,6 +14,7 @@ DEFAULT_JWT_ALGORITHM = "HS256"
 DEFAULT_REFRESH_ROTATION_ENABLED = True
 DEFAULT_JWT_SECRET = "dev-only-jwt-secret"
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
+DEFAULT_DATABASE_URL = ""
 DEFAULT_RATE_LIMIT_BACKEND = "redis"
 DEFAULT_REDIS_URL = "redis://localhost:6379/0"
 DEFAULT_AUTH_DEV_USER_ENABLED = False
@@ -44,6 +45,7 @@ class AuthSettings:
     session_activity_prompt_after_seconds: int = DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS
     jwt_secret: str = DEFAULT_JWT_SECRET
     refresh_secret: str = DEFAULT_REFRESH_SECRET
+    database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     jwt_algorithm: str = DEFAULT_JWT_ALGORITHM
     refresh_rotation_enabled: bool = DEFAULT_REFRESH_ROTATION_ENABLED
     rate_limit_backend: str = DEFAULT_RATE_LIMIT_BACKEND
@@ -120,6 +122,9 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         ),
         jwt_secret=_read_string(source, "JWT_SECRET", DEFAULT_JWT_SECRET),
         refresh_secret=_read_string(source, "REFRESH_SECRET", DEFAULT_REFRESH_SECRET),
+        database_url=_normalize_database_url(
+            _read_string(source, "DATABASE_URL", DEFAULT_DATABASE_URL),
+        ),
         jwt_algorithm=_read_string(source, "JWT_ALGORITHM", DEFAULT_JWT_ALGORITHM),
         refresh_rotation_enabled=_read_bool(
             source,
@@ -202,6 +207,15 @@ def _read_string(source: Mapping[str, str], name: str, default: str) -> str:
         return default
 
     return raw_value.strip()
+
+
+def _normalize_database_url(database_url: str) -> str:
+    """Normaliza URLs PostgreSQL para o driver psycopg 3 no SQLAlchemy."""
+
+    if database_url.startswith("postgresql://"):
+        return f"postgresql+psycopg://{database_url.removeprefix('postgresql://')}"
+
+    return database_url
 
 
 def _read_positive_int(source: Mapping[str, str], name: str, default: int) -> int:

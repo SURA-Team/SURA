@@ -15,6 +15,7 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         session_activity_prompt_after_seconds=2700,
         jwt_secret="dev-only-jwt-secret",
         refresh_secret="dev-only-refresh-secret",
+        database_url="",
         jwt_algorithm="HS256",
         refresh_rotation_enabled=True,
         rate_limit_backend="redis",
@@ -47,6 +48,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS": "2701",
             "JWT_SECRET": "jwt-secret-test",
             "REFRESH_SECRET": "refresh-secret-test",
+            "DATABASE_URL": "postgresql://sura:sura@postgres:5432/sura",
             "JWT_ALGORITHM": "HS256",
             "REFRESH_ROTATION_ENABLED": "false",
             "RATE_LIMIT_BACKEND": "memory",
@@ -76,6 +78,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.session_activity_prompt_after_seconds == 2701
     assert settings.jwt_secret == "jwt-secret-test"
     assert settings.refresh_secret == "refresh-secret-test"
+    assert settings.database_url == "postgresql+psycopg://sura:sura@postgres:5432/sura"
     assert settings.jwt_algorithm == "HS256"
     assert settings.refresh_rotation_enabled is False
     assert settings.rate_limit_backend == "memory"
@@ -188,6 +191,17 @@ def test_AuthSettingsReprNaoExpoeSenhaDoUsuarioDev() -> None:
     )
 
     assert "Admin@123456" not in repr(settings)
+
+
+def test_AuthSettingsReprNaoExpoeDatabaseUrl() -> None:
+    settings = load_auth_settings(
+        {
+            "DATABASE_URL": "postgresql+psycopg://sura:senha@postgres:5432/sura",
+        }
+    )
+
+    assert "senha" not in repr(settings)
+    assert "DATABASE_URL" not in repr(settings)
 
 
 def _field_name_for_env(env_name: str) -> str:
