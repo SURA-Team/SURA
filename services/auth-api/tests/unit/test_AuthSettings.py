@@ -17,6 +17,7 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_secret="dev-only-refresh-secret",
         database_url="",
         user_repository_backend="memory",
+        session_repository_backend="memory",
         jwt_algorithm="HS256",
         refresh_rotation_enabled=True,
         rate_limit_backend="redis",
@@ -51,6 +52,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REFRESH_SECRET": "refresh-secret-test",
             "DATABASE_URL": "postgresql://sura:sura@postgres:5432/sura",
             "USER_REPOSITORY_BACKEND": "postgres",
+            "SESSION_REPOSITORY_BACKEND": "postgres",
             "JWT_ALGORITHM": "HS256",
             "REFRESH_ROTATION_ENABLED": "false",
             "RATE_LIMIT_BACKEND": "memory",
@@ -82,6 +84,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.refresh_secret == "refresh-secret-test"
     assert settings.database_url == "postgresql+psycopg://sura:sura@postgres:5432/sura"
     assert settings.user_repository_backend == "postgres"
+    assert settings.session_repository_backend == "postgres"
     assert settings.jwt_algorithm == "HS256"
     assert settings.refresh_rotation_enabled is False
     assert settings.rate_limit_backend == "memory"
@@ -166,9 +169,19 @@ def test_LoadAuthSettingsRejeitaBackendDeUsuarioInvalido() -> None:
         load_auth_settings({"USER_REPOSITORY_BACKEND": "arquivo"})
 
 
+def test_LoadAuthSettingsRejeitaBackendDeSessaoInvalido() -> None:
+    with pytest.raises(ValueError, match="SESSION_REPOSITORY_BACKEND"):
+        load_auth_settings({"SESSION_REPOSITORY_BACKEND": "arquivo"})
+
+
 def test_LoadAuthSettingsRejeitaBackendPostgresSemDatabaseUrl() -> None:
     with pytest.raises(ValueError, match="DATABASE_URL"):
         load_auth_settings({"USER_REPOSITORY_BACKEND": "postgres"})
+
+
+def test_LoadAuthSettingsRejeitaBackendDeSessaoPostgresSemDatabaseUrl() -> None:
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        load_auth_settings({"SESSION_REPOSITORY_BACKEND": "postgres"})
 
 
 def test_LoadAuthSettingsRejeitaUsuarioDevHabilitadoSemEmailOuSenha() -> None:
