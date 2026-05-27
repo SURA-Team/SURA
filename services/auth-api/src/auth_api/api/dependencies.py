@@ -27,8 +27,10 @@ from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
+    PostgresUserRepository,
     RedisRateLimiter,
 )
+from auth_api.infrastructure.database import create_database_engine, create_session_factory
 from auth_api.settings import AuthSettings, load_auth_settings
 
 
@@ -77,6 +79,8 @@ def _get_or_create_user_repository(
     global _user_repository, _user_repository_config
 
     config = (
+        settings.user_repository_backend,
+        settings.database_url,
         str(settings.auth_dev_user_enabled),
         settings.auth_dev_user_id,
         settings.auth_dev_user_email,
@@ -97,6 +101,13 @@ def _build_user_repository(
     settings: AuthSettings,
     password_service: PasswordService,
 ) -> UserRepository:
+    if settings.user_repository_backend == "postgres":
+        engine = create_database_engine(settings.database_url)
+        return PostgresUserRepository(create_session_factory(engine))
+
+    if settings.user_repository_backend != "memory":
+        raise ValueError("USER_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+
     if not settings.auth_dev_user_enabled:
         return InMemoryUserRepository()
 

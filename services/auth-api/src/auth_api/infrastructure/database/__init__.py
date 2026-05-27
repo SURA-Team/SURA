@@ -1,6 +1,7 @@
 """Infraestrutura base de banco do auth-api."""
 
 from auth_api.infrastructure.database.base import Base
+from auth_api.infrastructure.database.models import UserModel
 from auth_api.infrastructure.database.session import (
     check_database_connection,
     create_database_engine,
@@ -10,6 +11,7 @@ from auth_api.infrastructure.database.session import (
 
 __all__ = [
     "Base",
+    "UserModel",
     "check_database_connection",
     "create_database_engine",
     "create_session_factory",

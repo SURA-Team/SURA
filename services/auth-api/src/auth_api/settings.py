@@ -15,6 +15,7 @@ DEFAULT_REFRESH_ROTATION_ENABLED = True
 DEFAULT_JWT_SECRET = "dev-only-jwt-secret"
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
 DEFAULT_DATABASE_URL = ""
+DEFAULT_USER_REPOSITORY_BACKEND = "memory"
 DEFAULT_RATE_LIMIT_BACKEND = "redis"
 DEFAULT_REDIS_URL = "redis://localhost:6379/0"
 DEFAULT_AUTH_DEV_USER_ENABLED = False
@@ -46,6 +47,7 @@ class AuthSettings:
     jwt_secret: str = DEFAULT_JWT_SECRET
     refresh_secret: str = DEFAULT_REFRESH_SECRET
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
+    user_repository_backend: str = DEFAULT_USER_REPOSITORY_BACKEND
     jwt_algorithm: str = DEFAULT_JWT_ALGORITHM
     refresh_rotation_enabled: bool = DEFAULT_REFRESH_ROTATION_ENABLED
     rate_limit_backend: str = DEFAULT_RATE_LIMIT_BACKEND
@@ -92,11 +94,19 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         "AUTH_DEV_USER_PASSWORD",
         DEFAULT_AUTH_DEV_USER_PASSWORD,
     )
+    database_url = _normalize_database_url(
+        _read_string(source, "DATABASE_URL", DEFAULT_DATABASE_URL),
+    )
+    user_repository_backend = _read_user_repository_backend(source)
 
     _validate_auth_dev_user_settings(
         enabled=auth_dev_user_enabled,
         email=auth_dev_user_email,
         password=auth_dev_user_password,
+    )
+    _validate_user_repository_settings(
+        backend=user_repository_backend,
+        database_url=database_url,
     )
 
     return AuthSettings(
@@ -122,9 +132,8 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         ),
         jwt_secret=_read_string(source, "JWT_SECRET", DEFAULT_JWT_SECRET),
         refresh_secret=_read_string(source, "REFRESH_SECRET", DEFAULT_REFRESH_SECRET),
-        database_url=_normalize_database_url(
-            _read_string(source, "DATABASE_URL", DEFAULT_DATABASE_URL),
-        ),
+        database_url=database_url,
+        user_repository_backend=user_repository_backend,
         jwt_algorithm=_read_string(source, "JWT_ALGORITHM", DEFAULT_JWT_ALGORITHM),
         refresh_rotation_enabled=_read_bool(
             source,
@@ -261,6 +270,19 @@ def _read_rate_limit_backend(source: Mapping[str, str]) -> str:
     raise ValueError("RATE_LIMIT_BACKEND deve ser 'memory' ou 'redis'.")
 
 
+def _read_user_repository_backend(source: Mapping[str, str]) -> str:
+    backend = _read_string(
+        source,
+        "USER_REPOSITORY_BACKEND",
+        DEFAULT_USER_REPOSITORY_BACKEND,
+    ).lower()
+
+    if backend in {"memory", "postgres"}:
+        return backend
+
+    raise ValueError("USER_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+
+
 def _read_csv_tuple(
     source: Mapping[str, str],
     name: str,
@@ -303,3 +325,11 @@ def _validate_auth_dev_user_settings(
         raise ValueError(
             "AUTH_DEV_USER_PASSWORD deve ser informado quando AUTH_DEV_USER_ENABLED=true."
         )
+
+
+def _validate_user_repository_settings(*, backend: str, database_url: str) -> None:
+    if backend != "postgres":
+        return
+
+    if not database_url:
+        raise ValueError("DATABASE_URL deve ser informado quando USER_REPOSITORY_BACKEND=postgres.")

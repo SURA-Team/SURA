@@ -3,7 +3,7 @@ from __future__ import annotations
 from auth_api.api import dependencies
 from auth_api.application.password_service import PasswordService
 from auth_api.domain.user import UserStatus
-from auth_api.infrastructure.repositories import InMemoryUserRepository
+from auth_api.infrastructure.repositories import InMemoryUserRepository, PostgresUserRepository
 from auth_api.settings import AuthSettings
 
 
@@ -15,6 +15,30 @@ def test_BuildUserRepositoryRetornaRepositorioVazioQuandoUsuarioDevEstaDesabilit
 
     assert isinstance(repository, InMemoryUserRepository)
     assert repository.get_by_email("admin@sura.local") is None
+
+
+def test_BuildUserRepositoryRetornaPostgresQuandoBackendForPostgres() -> None:
+    repository = dependencies._build_user_repository(
+        AuthSettings(
+            database_url="sqlite+pysqlite:///:memory:",
+            user_repository_backend="postgres",
+        ),
+        PasswordService(),
+    )
+
+    assert isinstance(repository, PostgresUserRepository)
+
+
+def test_BuildUserRepositoryPostgresExigeDatabaseUrl() -> None:
+    try:
+        dependencies._build_user_repository(
+            AuthSettings(user_repository_backend="postgres"),
+            PasswordService(),
+        )
+    except ValueError as exc:
+        assert "DATABASE_URL" in str(exc)
+    else:
+        raise AssertionError("Postgres user repository deveria exigir DATABASE_URL.")
 
 
 def test_BuildUserRepositorySeedDevUserComSenhaHashRolesEStatus() -> None:
