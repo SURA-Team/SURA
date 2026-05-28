@@ -12,8 +12,8 @@ from auth_api.infrastructure.database import (
 )
 
 
-def test_BaseMetadataPossuiUsersESessionsNaParte14D() -> None:
-    assert set(Base.metadata.tables) == {"users", "sessions"}
+def test_BaseMetadataPossuiTabelasAteParte14E() -> None:
+    assert set(Base.metadata.tables) == {"users", "sessions", "refresh_tokens"}
 
 
 def test_NormalizeSqlalchemyDatabaseUrlUsaPsycopg3QuandoDriverNaoVemNaUrl() -> None:
