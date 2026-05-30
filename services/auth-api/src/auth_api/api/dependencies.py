@@ -18,6 +18,7 @@ from auth_api.application.auth_service import (
     UserRepository,
 )
 from auth_api.application.password_service import PasswordService
+from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
@@ -29,6 +30,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
+    PostgresAuditRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresUserRepository,
@@ -44,7 +46,9 @@ _session_repository_lock = RLock()
 _refresh_token_repository: RefreshTokenRepository | None = None
 _refresh_token_repository_config: tuple[str, str] | None = None
 _refresh_token_repository_lock = RLock()
-_audit_repository = InMemoryAuditRepository()
+_audit_repository: AuditRepository | None = None
+_audit_repository_config: tuple[str, str] | None = None
+_audit_repository_lock = RLock()
 _user_repository: UserRepository | None = None
 _user_repository_config: tuple[str, ...] | None = None
 _user_repository_lock = RLock()
@@ -77,8 +81,32 @@ def get_auth_service() -> AuthService:
         settings=settings,
         session_repository=_get_or_create_session_repository(settings),
         refresh_token_repository=refresh_token_repository,
-        audit_repository=_audit_repository,
+        audit_repository=_get_or_create_audit_repository(settings),
     )
+
+
+def _get_or_create_audit_repository(settings: AuthSettings) -> AuditRepository:
+    global _audit_repository, _audit_repository_config
+
+    config = (settings.audit_repository_backend, settings.database_url)
+
+    with _audit_repository_lock:
+        if _audit_repository is None or _audit_repository_config != config:
+            _audit_repository = _build_audit_repository(settings)
+            _audit_repository_config = config
+
+        return _audit_repository
+
+
+def _build_audit_repository(settings: AuthSettings) -> AuditRepository:
+    if settings.audit_repository_backend == "postgres":
+        engine = create_database_engine(settings.database_url)
+        return PostgresAuditRepository(create_session_factory(engine))
+
+    if settings.audit_repository_backend != "memory":
+        raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+
+    return InMemoryAuditRepository()
 
 
 def _get_or_create_refresh_token_repository(settings: AuthSettings) -> RefreshTokenRepository:

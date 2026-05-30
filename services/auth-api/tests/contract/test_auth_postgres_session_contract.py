@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
 from sqlalchemy.pool import StaticPool
 
 from auth_api.application.auth_service import AuthService
@@ -22,7 +25,11 @@ def test_LoginMeConfirmActivityELogoutFuncionamComSessaoPersistida() -> None:
 
     assert login_response["success"] is True
     login_data = login_response["data"]
-    session_id = _session_id_from_access_token(context["token_service"], login_data["access_token"])
+    session_id = _session_id_from_access_token(
+        context["token_service"],
+        login_data["access_token"],
+        context["clock"].CurrentTime,
+    )
     persisted_session = context["session_repository"].get_by_id(session_id)
     original_expires_at = persisted_session.expires_at
 
@@ -33,6 +40,7 @@ def test_LoginMeConfirmActivityELogoutFuncionamComSessaoPersistida() -> None:
     assert auth_context is not None
     assert auth_context.session_id == session_id
 
+    context["clock"].CurrentTime += timedelta(minutes=10)
     confirm_response = context["auth_service"].confirm_activity_with_refresh_token(
         login_data["refresh_token"]
     )
@@ -54,7 +62,11 @@ def test_RefreshComSessaoPersistidaNaoEstendeSessao() -> None:
     context = _build_context()
     login_response = context["auth_service"].login("admin@sura.local", "Admin@123456")
     login_data = login_response["data"]
-    session_id = _session_id_from_access_token(context["token_service"], login_data["access_token"])
+    session_id = _session_id_from_access_token(
+        context["token_service"],
+        login_data["access_token"],
+        context["clock"].CurrentTime,
+    )
     original_session = context["session_repository"].get_by_id(session_id)
 
     refresh_response = context["auth_service"].refresh(login_data["refresh_token"])
@@ -65,9 +77,18 @@ def test_RefreshComSessaoPersistidaNaoEstendeSessao() -> None:
     assert refreshed_session.last_activity_at >= original_session.last_activity_at
 
 
+@dataclass
+class MutableClock:
+    CurrentTime: datetime
+
+    def __call__(self) -> datetime:
+        return self.CurrentTime
+
+
 def _build_context() -> dict[str, object]:
     settings = AuthSettings()
     password_service = PasswordService()
+    clock = MutableClock(datetime(2026, 5, 30, 13, 0, tzinfo=UTC))
     engine = create_database_engine(
         "sqlite+pysqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -101,17 +122,23 @@ def _build_context() -> dict[str, object]:
         settings=settings,
         session_repository=session_repository,
         refresh_token_repository=refresh_token_repository,
+        clock=clock,
     )
 
     return {
         "auth_service": auth_service,
+        "clock": clock,
         "session_repository": session_repository,
         "token_service": token_service,
     }
 
 
-def _session_id_from_access_token(token_service: JwtTokenService, access_token: str) -> str:
-    payload = token_service.validate_access_token(access_token)
+def _session_id_from_access_token(
+    token_service: JwtTokenService,
+    access_token: str,
+    current_time: datetime,
+) -> str:
+    payload = token_service.validate_access_token(access_token, current_time=current_time)
     assert payload is not None
     session_id = payload["session_id"]
     assert isinstance(session_id, str)

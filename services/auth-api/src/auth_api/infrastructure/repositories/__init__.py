@@ -11,6 +11,7 @@ from auth_api.infrastructure.repositories.in_memory_session_repository import (
     InMemorySessionRepository,
 )
 from auth_api.infrastructure.repositories.in_memory_user_repository import InMemoryUserRepository
+from auth_api.infrastructure.repositories.postgres_audit_repository import PostgresAuditRepository
 from auth_api.infrastructure.repositories.postgres_refresh_token_repository import (
     PostgresRefreshTokenRepository,
 )
@@ -26,6 +27,7 @@ __all__ = [
     "InMemoryRefreshTokenRepository",
     "InMemorySessionRepository",
     "InMemoryUserRepository",
+    "PostgresAuditRepository",
     "PostgresRefreshTokenRepository",
     "PostgresSessionRepository",
     "PostgresUserRepository",

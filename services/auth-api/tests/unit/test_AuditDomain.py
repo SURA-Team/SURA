@@ -28,3 +28,22 @@ def test_AuditEventRegistraDadosEstruturadosSemCredenciais() -> None:
     assert "password" not in repr(event)
     assert "refresh-token-bruto" not in repr(event)
 
+
+def test_AuditEventReprEStrNaoExpoemMetadataSensivel() -> None:
+    event = AuditEvent(
+        event_id="audit-sensitive",
+        event_type=AuditEventType.LOGIN_FAILED,
+        metadata={
+            "password": "senha-secreta",
+            "RefreshToken": "refresh-token-bruto",
+            "token_hash": "hash-sensivel",
+        },
+    )
+
+    assert "senha-secreta" not in repr(event)
+    assert "refresh-token-bruto" not in repr(event)
+    assert "hash-sensivel" not in repr(event)
+    assert "senha-secreta" not in str(event)
+    assert "refresh-token-bruto" not in str(event)
+    assert "hash-sensivel" not in str(event)
+
