@@ -2,7 +2,7 @@
 name = "sura-common"
 version = "0.0.1"
 description = "Utilitarios Python compartilhados do monorepo S.U.R.A."
-requires-python = ">=3.12.10,<3.13"
+requires-python = ">=3.12,<3.13"
 dependencies = []
 
 [project.optional-dependencies]
