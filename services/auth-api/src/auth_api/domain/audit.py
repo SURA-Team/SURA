@@ -42,3 +42,20 @@ class AuditEvent:
     success: bool | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
+    def __repr__(self) -> str:
+        return (
+            "AuditEvent("
+            f"event_id={self.event_id!r}, "
+            f"event_type={self.event_type!r}, "
+            f"created_at={self.created_at!r}, "
+            f"user_id={self.user_id!r}, "
+            f"session_id={self.session_id!r}, "
+            f"refresh_token_id={self.refresh_token_id!r}, "
+            f"reason={self.reason!r}, "
+            f"success={self.success!r}, "
+            "metadata=<redacted>"
+            ")"
+        )
+
+    __str__ = __repr__
+

@@ -18,7 +18,10 @@ from auth_api.application.auth_service import (
     UserRepository,
 )
 from auth_api.application.password_service import PasswordService
+from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.ports.rate_limiter import RateLimiter
+from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
+from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
@@ -27,14 +30,25 @@ from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
+    PostgresAuditRepository,
+    PostgresRefreshTokenRepository,
+    PostgresSessionRepository,
+    PostgresUserRepository,
     RedisRateLimiter,
 )
+from auth_api.infrastructure.database import create_database_engine, create_session_factory
 from auth_api.settings import AuthSettings, load_auth_settings
 
 
-_session_repository = InMemorySessionRepository()
-_refresh_token_repository = InMemoryRefreshTokenRepository()
-_audit_repository = InMemoryAuditRepository()
+_session_repository: SessionRepository | None = None
+_session_repository_config: tuple[str, str, str] | None = None
+_session_repository_lock = RLock()
+_refresh_token_repository: RefreshTokenRepository | None = None
+_refresh_token_repository_config: tuple[str, str] | None = None
+_refresh_token_repository_lock = RLock()
+_audit_repository: AuditRepository | None = None
+_audit_repository_config: tuple[str, str] | None = None
+_audit_repository_lock = RLock()
 _user_repository: UserRepository | None = None
 _user_repository_config: tuple[str, ...] | None = None
 _user_repository_lock = RLock()
@@ -54,9 +68,10 @@ def get_auth_service() -> AuthService:
 
     settings = get_auth_settings()
     password_service = PasswordService()
+    refresh_token_repository = _get_or_create_refresh_token_repository(settings)
     token_service = JwtTokenService(
         settings=settings,
-        refresh_token_repository=_refresh_token_repository,
+        refresh_token_repository=refresh_token_repository,
     )
 
     return AuthService(
@@ -64,9 +79,90 @@ def get_auth_service() -> AuthService:
         password_service,
         token_service,
         settings=settings,
-        session_repository=_session_repository,
-        refresh_token_repository=_refresh_token_repository,
-        audit_repository=_audit_repository,
+        session_repository=_get_or_create_session_repository(settings),
+        refresh_token_repository=refresh_token_repository,
+        audit_repository=_get_or_create_audit_repository(settings),
+    )
+
+
+def _get_or_create_audit_repository(settings: AuthSettings) -> AuditRepository:
+    global _audit_repository, _audit_repository_config
+
+    config = (settings.audit_repository_backend, settings.database_url)
+
+    with _audit_repository_lock:
+        if _audit_repository is None or _audit_repository_config != config:
+            _audit_repository = _build_audit_repository(settings)
+            _audit_repository_config = config
+
+        return _audit_repository
+
+
+def _build_audit_repository(settings: AuthSettings) -> AuditRepository:
+    if settings.audit_repository_backend == "postgres":
+        engine = create_database_engine(settings.database_url)
+        return PostgresAuditRepository(create_session_factory(engine))
+
+    if settings.audit_repository_backend != "memory":
+        raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+
+    return InMemoryAuditRepository()
+
+
+def _get_or_create_refresh_token_repository(settings: AuthSettings) -> RefreshTokenRepository:
+    global _refresh_token_repository, _refresh_token_repository_config
+
+    config = (settings.refresh_token_repository_backend, settings.database_url)
+
+    with _refresh_token_repository_lock:
+        if _refresh_token_repository is None or _refresh_token_repository_config != config:
+            _refresh_token_repository = _build_refresh_token_repository(settings)
+            _refresh_token_repository_config = config
+
+        return _refresh_token_repository
+
+
+def _build_refresh_token_repository(settings: AuthSettings) -> RefreshTokenRepository:
+    if settings.refresh_token_repository_backend == "postgres":
+        engine = create_database_engine(settings.database_url)
+        return PostgresRefreshTokenRepository(create_session_factory(engine))
+
+    if settings.refresh_token_repository_backend != "memory":
+        raise ValueError("REFRESH_TOKEN_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+
+    return InMemoryRefreshTokenRepository()
+
+
+def _get_or_create_session_repository(settings: AuthSettings) -> SessionRepository:
+    global _session_repository, _session_repository_config
+
+    config = (
+        settings.session_repository_backend,
+        settings.database_url,
+        str(settings.session_activity_prompt_after_seconds),
+    )
+
+    with _session_repository_lock:
+        if _session_repository is None or _session_repository_config != config:
+            _session_repository = _build_session_repository(settings)
+            _session_repository_config = config
+
+        return _session_repository
+
+
+def _build_session_repository(settings: AuthSettings) -> SessionRepository:
+    if settings.session_repository_backend == "postgres":
+        engine = create_database_engine(settings.database_url)
+        return PostgresSessionRepository(
+            create_session_factory(engine),
+            activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+        )
+
+    if settings.session_repository_backend != "memory":
+        raise ValueError("SESSION_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+
+    return InMemorySessionRepository(
+        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds
     )
 
 
@@ -77,6 +173,8 @@ def _get_or_create_user_repository(
     global _user_repository, _user_repository_config
 
     config = (
+        settings.user_repository_backend,
+        settings.database_url,
         str(settings.auth_dev_user_enabled),
         settings.auth_dev_user_id,
         settings.auth_dev_user_email,
@@ -97,6 +195,13 @@ def _build_user_repository(
     settings: AuthSettings,
     password_service: PasswordService,
 ) -> UserRepository:
+    if settings.user_repository_backend == "postgres":
+        engine = create_database_engine(settings.database_url)
+        return PostgresUserRepository(create_session_factory(engine))
+
+    if settings.user_repository_backend != "memory":
+        raise ValueError("USER_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+
     if not settings.auth_dev_user_enabled:
         return InMemoryUserRepository()
 

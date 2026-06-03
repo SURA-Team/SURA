@@ -15,6 +15,11 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         session_activity_prompt_after_seconds=2700,
         jwt_secret="dev-only-jwt-secret",
         refresh_secret="dev-only-refresh-secret",
+        database_url="",
+        user_repository_backend="memory",
+        session_repository_backend="memory",
+        refresh_token_repository_backend="memory",
+        audit_repository_backend="memory",
         jwt_algorithm="HS256",
         refresh_rotation_enabled=True,
         rate_limit_backend="redis",
@@ -47,6 +52,11 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS": "2701",
             "JWT_SECRET": "jwt-secret-test",
             "REFRESH_SECRET": "refresh-secret-test",
+            "DATABASE_URL": "postgresql://sura:sura@postgres:5432/sura",
+            "USER_REPOSITORY_BACKEND": "postgres",
+            "SESSION_REPOSITORY_BACKEND": "postgres",
+            "REFRESH_TOKEN_REPOSITORY_BACKEND": "postgres",
+            "AUDIT_REPOSITORY_BACKEND": "postgres",
             "JWT_ALGORITHM": "HS256",
             "REFRESH_ROTATION_ENABLED": "false",
             "RATE_LIMIT_BACKEND": "memory",
@@ -76,6 +86,11 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.session_activity_prompt_after_seconds == 2701
     assert settings.jwt_secret == "jwt-secret-test"
     assert settings.refresh_secret == "refresh-secret-test"
+    assert settings.database_url == "postgresql+psycopg://sura:sura@postgres:5432/sura"
+    assert settings.user_repository_backend == "postgres"
+    assert settings.session_repository_backend == "postgres"
+    assert settings.refresh_token_repository_backend == "postgres"
+    assert settings.audit_repository_backend == "postgres"
     assert settings.jwt_algorithm == "HS256"
     assert settings.refresh_rotation_enabled is False
     assert settings.rate_limit_backend == "memory"
@@ -155,6 +170,46 @@ def test_LoadAuthSettingsRejeitaBackendDeRateLimitInvalido() -> None:
         load_auth_settings({"RATE_LIMIT_BACKEND": "arquivo"})
 
 
+def test_LoadAuthSettingsRejeitaBackendDeUsuarioInvalido() -> None:
+    with pytest.raises(ValueError, match="USER_REPOSITORY_BACKEND"):
+        load_auth_settings({"USER_REPOSITORY_BACKEND": "arquivo"})
+
+
+def test_LoadAuthSettingsRejeitaBackendDeSessaoInvalido() -> None:
+    with pytest.raises(ValueError, match="SESSION_REPOSITORY_BACKEND"):
+        load_auth_settings({"SESSION_REPOSITORY_BACKEND": "arquivo"})
+
+
+def test_LoadAuthSettingsRejeitaBackendDeRefreshTokenInvalido() -> None:
+    with pytest.raises(ValueError, match="REFRESH_TOKEN_REPOSITORY_BACKEND"):
+        load_auth_settings({"REFRESH_TOKEN_REPOSITORY_BACKEND": "arquivo"})
+
+
+def test_LoadAuthSettingsRejeitaBackendDeAuditoriaInvalido() -> None:
+    with pytest.raises(ValueError, match="AUDIT_REPOSITORY_BACKEND"):
+        load_auth_settings({"AUDIT_REPOSITORY_BACKEND": "arquivo"})
+
+
+def test_LoadAuthSettingsRejeitaBackendPostgresSemDatabaseUrl() -> None:
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        load_auth_settings({"USER_REPOSITORY_BACKEND": "postgres"})
+
+
+def test_LoadAuthSettingsRejeitaBackendDeSessaoPostgresSemDatabaseUrl() -> None:
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        load_auth_settings({"SESSION_REPOSITORY_BACKEND": "postgres"})
+
+
+def test_LoadAuthSettingsRejeitaBackendDeRefreshTokenPostgresSemDatabaseUrl() -> None:
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        load_auth_settings({"REFRESH_TOKEN_REPOSITORY_BACKEND": "postgres"})
+
+
+def test_LoadAuthSettingsRejeitaBackendDeAuditoriaPostgresSemDatabaseUrl() -> None:
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        load_auth_settings({"AUDIT_REPOSITORY_BACKEND": "postgres"})
+
+
 def test_LoadAuthSettingsRejeitaUsuarioDevHabilitadoSemEmailOuSenha() -> None:
     with pytest.raises(ValueError, match="AUTH_DEV_USER_EMAIL"):
         load_auth_settings(
@@ -188,6 +243,17 @@ def test_AuthSettingsReprNaoExpoeSenhaDoUsuarioDev() -> None:
     )
 
     assert "Admin@123456" not in repr(settings)
+
+
+def test_AuthSettingsReprNaoExpoeDatabaseUrl() -> None:
+    settings = load_auth_settings(
+        {
+            "DATABASE_URL": "postgresql+psycopg://sura:senha@postgres:5432/sura",
+        }
+    )
+
+    assert "senha" not in repr(settings)
+    assert "DATABASE_URL" not in repr(settings)
 
 
 def _field_name_for_env(env_name: str) -> str:
