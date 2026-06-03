@@ -10,6 +10,7 @@ DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 900
 DEFAULT_REFRESH_TOKEN_TTL_SECONDS = 86400
 DEFAULT_SESSION_TTL_SECONDS = 3600
 DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS = 2700
+DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS = 1800
 DEFAULT_JWT_ALGORITHM = "HS256"
 DEFAULT_REFRESH_ROTATION_ENABLED = True
 DEFAULT_JWT_SECRET = "dev-only-jwt-secret"
@@ -19,6 +20,7 @@ DEFAULT_USER_REPOSITORY_BACKEND = "memory"
 DEFAULT_SESSION_REPOSITORY_BACKEND = "memory"
 DEFAULT_REFRESH_TOKEN_REPOSITORY_BACKEND = "memory"
 DEFAULT_AUDIT_REPOSITORY_BACKEND = "memory"
+DEFAULT_PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND = "memory"
 DEFAULT_RATE_LIMIT_BACKEND = "redis"
 DEFAULT_REDIS_URL = "redis://localhost:6379/0"
 DEFAULT_AUTH_DEV_USER_ENABLED = False
@@ -47,6 +49,7 @@ class AuthSettings:
     refresh_token_ttl_seconds: int = DEFAULT_REFRESH_TOKEN_TTL_SECONDS
     session_ttl_seconds: int = DEFAULT_SESSION_TTL_SECONDS
     session_activity_prompt_after_seconds: int = DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS
+    password_reset_token_ttl_seconds: int = DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS
     jwt_secret: str = DEFAULT_JWT_SECRET
     refresh_secret: str = DEFAULT_REFRESH_SECRET
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
@@ -54,6 +57,7 @@ class AuthSettings:
     session_repository_backend: str = DEFAULT_SESSION_REPOSITORY_BACKEND
     refresh_token_repository_backend: str = DEFAULT_REFRESH_TOKEN_REPOSITORY_BACKEND
     audit_repository_backend: str = DEFAULT_AUDIT_REPOSITORY_BACKEND
+    password_reset_token_repository_backend: str = DEFAULT_PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND
     jwt_algorithm: str = DEFAULT_JWT_ALGORITHM
     refresh_rotation_enabled: bool = DEFAULT_REFRESH_ROTATION_ENABLED
     rate_limit_backend: str = DEFAULT_RATE_LIMIT_BACKEND
@@ -107,6 +111,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
     session_repository_backend = _read_session_repository_backend(source)
     refresh_token_repository_backend = _read_refresh_token_repository_backend(source)
     audit_repository_backend = _read_audit_repository_backend(source)
+    password_reset_token_repository_backend = _read_password_reset_token_repository_backend(source)
 
     _validate_auth_dev_user_settings(
         enabled=auth_dev_user_enabled,
@@ -127,6 +132,10 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
     )
     _validate_audit_repository_settings(
         backend=audit_repository_backend,
+        database_url=database_url,
+    )
+    _validate_password_reset_token_repository_settings(
+        backend=password_reset_token_repository_backend,
         database_url=database_url,
     )
 
@@ -151,6 +160,11 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS",
             DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS,
         ),
+        password_reset_token_ttl_seconds=_read_positive_int(
+            source,
+            "PASSWORD_RESET_TOKEN_TTL_SECONDS",
+            DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS,
+        ),
         jwt_secret=_read_string(source, "JWT_SECRET", DEFAULT_JWT_SECRET),
         refresh_secret=_read_string(source, "REFRESH_SECRET", DEFAULT_REFRESH_SECRET),
         database_url=database_url,
@@ -158,6 +172,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         session_repository_backend=session_repository_backend,
         refresh_token_repository_backend=refresh_token_repository_backend,
         audit_repository_backend=audit_repository_backend,
+        password_reset_token_repository_backend=password_reset_token_repository_backend,
         jwt_algorithm=_read_string(source, "JWT_ALGORITHM", DEFAULT_JWT_ALGORITHM),
         refresh_rotation_enabled=_read_bool(
             source,
@@ -346,6 +361,21 @@ def _read_audit_repository_backend(source: Mapping[str, str]) -> str:
     raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
 
 
+def _read_password_reset_token_repository_backend(source: Mapping[str, str]) -> str:
+    backend = _read_string(
+        source,
+        "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND",
+        DEFAULT_PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND,
+    ).lower()
+
+    if backend in {"memory", "postgres"}:
+        return backend
+
+    raise ValueError(
+        "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'."
+    )
+
+
 def _read_csv_tuple(
     source: Mapping[str, str],
     name: str,
@@ -422,3 +452,18 @@ def _validate_audit_repository_settings(*, backend: str, database_url: str) -> N
 
     if not database_url:
         raise ValueError("DATABASE_URL deve ser informado quando AUDIT_REPOSITORY_BACKEND=postgres.")
+
+
+def _validate_password_reset_token_repository_settings(
+    *,
+    backend: str,
+    database_url: str,
+) -> None:
+    if backend != "postgres":
+        return
+
+    if not database_url:
+        raise ValueError(
+            "DATABASE_URL deve ser informado quando "
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND=postgres."
+        )

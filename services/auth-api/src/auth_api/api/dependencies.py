@@ -19,6 +19,9 @@ from auth_api.application.auth_service import (
 )
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.password_reset_token_repository import (
+    PasswordResetTokenRepository,
+)
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
@@ -26,11 +29,13 @@ from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
+    InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
     PostgresAuditRepository,
+    PostgresPasswordResetTokenRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresUserRepository,
@@ -49,6 +54,9 @@ _refresh_token_repository_lock = RLock()
 _audit_repository: AuditRepository | None = None
 _audit_repository_config: tuple[str, str] | None = None
 _audit_repository_lock = RLock()
+_password_reset_token_repository: PasswordResetTokenRepository | None = None
+_password_reset_token_repository_config: tuple[str, str] | None = None
+_password_reset_token_repository_lock = RLock()
 _user_repository: UserRepository | None = None
 _user_repository_config: tuple[str, ...] | None = None
 _user_repository_lock = RLock()
@@ -107,6 +115,39 @@ def _build_audit_repository(settings: AuthSettings) -> AuditRepository:
         raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
 
     return InMemoryAuditRepository()
+
+
+def _get_or_create_password_reset_token_repository(
+    settings: AuthSettings,
+) -> PasswordResetTokenRepository:
+    global _password_reset_token_repository, _password_reset_token_repository_config
+
+    config = (settings.password_reset_token_repository_backend, settings.database_url)
+
+    with _password_reset_token_repository_lock:
+        if (
+            _password_reset_token_repository is None
+            or _password_reset_token_repository_config != config
+        ):
+            _password_reset_token_repository = _build_password_reset_token_repository(settings)
+            _password_reset_token_repository_config = config
+
+        return _password_reset_token_repository
+
+
+def _build_password_reset_token_repository(
+    settings: AuthSettings,
+) -> PasswordResetTokenRepository:
+    if settings.password_reset_token_repository_backend == "postgres":
+        engine = create_database_engine(settings.database_url)
+        return PostgresPasswordResetTokenRepository(create_session_factory(engine))
+
+    if settings.password_reset_token_repository_backend != "memory":
+        raise ValueError(
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'."
+        )
+
+    return InMemoryPasswordResetTokenRepository()
 
 
 def _get_or_create_refresh_token_repository(settings: AuthSettings) -> RefreshTokenRepository:
