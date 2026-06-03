@@ -1,0 +1,211 @@
+from __future__ import annotations
+
+import pytest
+
+from auth_api.settings import AuthSettings, load_auth_settings
+
+
+def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
+    settings = load_auth_settings({})
+
+    assert settings == AuthSettings(
+        access_token_ttl_seconds=900,
+        refresh_token_ttl_seconds=86400,
+        session_ttl_seconds=3600,
+        session_activity_prompt_after_seconds=2700,
+        jwt_secret="dev-only-jwt-secret",
+        refresh_secret="dev-only-refresh-secret",
+        jwt_algorithm="HS256",
+        refresh_rotation_enabled=True,
+        rate_limit_backend="redis",
+        redis_url="redis://localhost:6379/0",
+        auth_dev_user_enabled=False,
+        auth_dev_user_id="dev-user",
+        auth_dev_user_email="",
+        auth_dev_user_password="",
+        auth_dev_user_roles=(),
+        auth_dev_user_status="ACTIVE",
+        login_rate_limit_max_requests=5,
+        login_rate_limit_window_seconds=60,
+        refresh_rate_limit_max_requests=10,
+        refresh_rate_limit_window_seconds=60,
+        confirm_activity_rate_limit_max_requests=10,
+        confirm_activity_rate_limit_window_seconds=60,
+        refresh_ip_rate_limit_max_requests=30,
+        refresh_ip_rate_limit_window_seconds=60,
+        confirm_activity_ip_rate_limit_max_requests=30,
+        confirm_activity_ip_rate_limit_window_seconds=60,
+    )
+
+
+def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
+    settings = load_auth_settings(
+        {
+            "ACCESS_TOKEN_TTL_SECONDS": "901",
+            "REFRESH_TOKEN_TTL_SECONDS": "86401",
+            "SESSION_TTL_SECONDS": "3601",
+            "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS": "2701",
+            "JWT_SECRET": "jwt-secret-test",
+            "REFRESH_SECRET": "refresh-secret-test",
+            "JWT_ALGORITHM": "HS256",
+            "REFRESH_ROTATION_ENABLED": "false",
+            "RATE_LIMIT_BACKEND": "memory",
+            "REDIS_URL": "redis://redis:6379/1",
+            "AUTH_DEV_USER_ENABLED": "true",
+            "AUTH_DEV_USER_ID": "dev-admin",
+            "AUTH_DEV_USER_EMAIL": "admin@sura.local",
+            "AUTH_DEV_USER_PASSWORD": "Admin@123456",
+            "AUTH_DEV_USER_ROLES": "admin, operador",
+            "AUTH_DEV_USER_STATUS": "ACTIVE",
+            "LOGIN_RATE_LIMIT_MAX_REQUESTS": "6",
+            "LOGIN_RATE_LIMIT_WINDOW_SECONDS": "61",
+            "REFRESH_RATE_LIMIT_MAX_REQUESTS": "11",
+            "REFRESH_RATE_LIMIT_WINDOW_SECONDS": "62",
+            "CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS": "12",
+            "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS": "63",
+            "REFRESH_IP_RATE_LIMIT_MAX_REQUESTS": "31",
+            "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "64",
+            "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "32",
+            "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": "65",
+        }
+    )
+
+    assert settings.access_token_ttl_seconds == 901
+    assert settings.refresh_token_ttl_seconds == 86401
+    assert settings.session_ttl_seconds == 3601
+    assert settings.session_activity_prompt_after_seconds == 2701
+    assert settings.jwt_secret == "jwt-secret-test"
+    assert settings.refresh_secret == "refresh-secret-test"
+    assert settings.jwt_algorithm == "HS256"
+    assert settings.refresh_rotation_enabled is False
+    assert settings.rate_limit_backend == "memory"
+    assert settings.redis_url == "redis://redis:6379/1"
+    assert settings.auth_dev_user_enabled is True
+    assert settings.auth_dev_user_id == "dev-admin"
+    assert settings.auth_dev_user_email == "admin@sura.local"
+    assert settings.auth_dev_user_password == "Admin@123456"
+    assert settings.auth_dev_user_roles == ("admin", "operador")
+    assert settings.auth_dev_user_status == "ACTIVE"
+    assert settings.login_rate_limit_max_requests == 6
+    assert settings.login_rate_limit_window_seconds == 61
+    assert settings.refresh_rate_limit_max_requests == 11
+    assert settings.refresh_rate_limit_window_seconds == 62
+    assert settings.confirm_activity_rate_limit_max_requests == 12
+    assert settings.confirm_activity_rate_limit_window_seconds == 63
+    assert settings.refresh_ip_rate_limit_max_requests == 31
+    assert settings.refresh_ip_rate_limit_window_seconds == 64
+    assert settings.confirm_activity_ip_rate_limit_max_requests == 32
+    assert settings.confirm_activity_ip_rate_limit_window_seconds == 65
+
+
+@pytest.mark.parametrize(
+    ("EnvName", "EnvValue"),
+    [
+        ("ACCESS_TOKEN_TTL_SECONDS", "0"),
+        ("REFRESH_TOKEN_TTL_SECONDS", "-1"),
+        ("SESSION_TTL_SECONDS", "abc"),
+        ("SESSION_ACTIVITY_PROMPT_AFTER_SECONDS", ""),
+        ("LOGIN_RATE_LIMIT_MAX_REQUESTS", "0"),
+        ("LOGIN_RATE_LIMIT_WINDOW_SECONDS", "-1"),
+        ("REFRESH_RATE_LIMIT_MAX_REQUESTS", "abc"),
+        ("REFRESH_RATE_LIMIT_WINDOW_SECONDS", ""),
+        ("CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS", "0"),
+        ("CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS", "abc"),
+        ("REFRESH_IP_RATE_LIMIT_MAX_REQUESTS", "0"),
+        ("REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS", "-1"),
+        ("CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS", "abc"),
+        ("CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS", "0"),
+    ],
+)
+def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvValue: str) -> None:
+    env = {
+        "ACCESS_TOKEN_TTL_SECONDS": "900",
+        "REFRESH_TOKEN_TTL_SECONDS": "86400",
+        "SESSION_TTL_SECONDS": "3600",
+        "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS": "2700",
+        "LOGIN_RATE_LIMIT_MAX_REQUESTS": "5",
+        "LOGIN_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "REFRESH_RATE_LIMIT_MAX_REQUESTS": "10",
+        "REFRESH_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS": "10",
+        "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "REFRESH_IP_RATE_LIMIT_MAX_REQUESTS": "30",
+        "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "30",
+        "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": "60",
+        EnvName: EnvValue,
+    }
+
+    if not EnvValue:
+        settings = load_auth_settings(env)
+        assert getattr(settings, _field_name_for_env(EnvName)) > 0
+        return
+
+    with pytest.raises(ValueError):
+        load_auth_settings(env)
+
+
+def test_LoadAuthSettingsRejeitaBooleanoInvalido() -> None:
+    with pytest.raises(ValueError):
+        load_auth_settings({"REFRESH_ROTATION_ENABLED": "talvez"})
+
+
+def test_LoadAuthSettingsRejeitaBackendDeRateLimitInvalido() -> None:
+    with pytest.raises(ValueError, match="RATE_LIMIT_BACKEND"):
+        load_auth_settings({"RATE_LIMIT_BACKEND": "arquivo"})
+
+
+def test_LoadAuthSettingsRejeitaUsuarioDevHabilitadoSemEmailOuSenha() -> None:
+    with pytest.raises(ValueError, match="AUTH_DEV_USER_EMAIL"):
+        load_auth_settings(
+            {
+                "AUTH_DEV_USER_ENABLED": "true",
+                "AUTH_DEV_USER_PASSWORD": "Admin@123456",
+            }
+        )
+
+    with pytest.raises(ValueError, match="AUTH_DEV_USER_PASSWORD"):
+        load_auth_settings(
+            {
+                "AUTH_DEV_USER_ENABLED": "true",
+                "AUTH_DEV_USER_EMAIL": "admin@sura.local",
+            }
+        )
+
+
+def test_LoadAuthSettingsRejeitaStatusInvalidoDoUsuarioDev() -> None:
+    with pytest.raises(ValueError, match="AUTH_DEV_USER_STATUS"):
+        load_auth_settings({"AUTH_DEV_USER_STATUS": "PENDING"})
+
+
+def test_AuthSettingsReprNaoExpoeSenhaDoUsuarioDev() -> None:
+    settings = load_auth_settings(
+        {
+            "AUTH_DEV_USER_ENABLED": "true",
+            "AUTH_DEV_USER_EMAIL": "admin@sura.local",
+            "AUTH_DEV_USER_PASSWORD": "Admin@123456",
+        }
+    )
+
+    assert "Admin@123456" not in repr(settings)
+
+
+def _field_name_for_env(env_name: str) -> str:
+    return {
+        "ACCESS_TOKEN_TTL_SECONDS": "access_token_ttl_seconds",
+        "REFRESH_TOKEN_TTL_SECONDS": "refresh_token_ttl_seconds",
+        "SESSION_TTL_SECONDS": "session_ttl_seconds",
+        "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS": "session_activity_prompt_after_seconds",
+        "LOGIN_RATE_LIMIT_MAX_REQUESTS": "login_rate_limit_max_requests",
+        "LOGIN_RATE_LIMIT_WINDOW_SECONDS": "login_rate_limit_window_seconds",
+        "REFRESH_RATE_LIMIT_MAX_REQUESTS": "refresh_rate_limit_max_requests",
+        "REFRESH_RATE_LIMIT_WINDOW_SECONDS": "refresh_rate_limit_window_seconds",
+        "CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS": "confirm_activity_rate_limit_max_requests",
+        "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS": "confirm_activity_rate_limit_window_seconds",
+        "REFRESH_IP_RATE_LIMIT_MAX_REQUESTS": "refresh_ip_rate_limit_max_requests",
+        "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "refresh_ip_rate_limit_window_seconds",
+        "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "confirm_activity_ip_rate_limit_max_requests",
+        "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": (
+            "confirm_activity_ip_rate_limit_window_seconds"
+        ),
+    }[env_name]

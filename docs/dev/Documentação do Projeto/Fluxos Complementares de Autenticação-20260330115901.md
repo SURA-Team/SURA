@@ -76,6 +76,7 @@ Este fluxo ocorre quando o usuário informa senha inválida durante o processo d
    - sistema reservar requisição.
    - sistema retorna erro padronizado.
 5. O cliente deve utilizar **Refresh Token** para solicitar novo token de acesso.
+6. A renovação bem-sucedida deve rotacionar o refresh token e retornar novo access token e novo refresh token.
 
 ---
 
@@ -85,21 +86,47 @@ Este fluxo ocorre quando o usuário informa senha inválida durante o processo d
 2. Sistema válido:
    - assinatura do token
    - validade do token
-   - queda do token
+   - status do token
+   - vínculo com sessão
+   - validade da sessão de 1 hora
    - status do usuário.
 3. Caso todas as validações sejam aprovadas:
    - sistema gera novo token de acesso.
+   - sistema revoga/substitui o refresh token atual.
+   - sistema gera novo refresh token com validade de 1 dia.
 4. Sistema de registro de evento de auditoria **token_renovado** .
+5. A renovação deve acontecer como fallback quando o access token expirar ou quando uma requisição protegida receber HTTP 401 por token expirado.
+6. O cliente não deve chamar refresh proativamente por timer apenas porque se passaram 15 minutos.
+7. A renovação por expiração/401 não estende a sessão; somente confirmação explícita de atividade estende a sessão.
 
 ---
 
 ## 7\. Fluxo de Refresh Token Inválido
 
 1. Cliente solicita atualização de token.
-2. Sistema identifica token de atualização inválido ou revogado.
+2. Sistema identifica token de atualização inválido, expirado, revogado, já rotacionado ou reutilizado.
 3. Sistema rejeita a solicitação.
 4. Sistema de registro de eventos de auditoria **token_renovacao_falha** .
-5. O sistema retorna erro padronizado.
+5. Em caso de reuse suspeito, a sessão pode ser revogada ou marcada como comprometida.
+6. O sistema retorna erro padronizado.
+
+## 7.1\. Fluxo de Sessão Expirada
+
+1. Cliente solicita atualização com refresh token ainda dentro do TTL de 1 dia.
+2. Sistema valida o refresh token, mas identifica que a sessão de 1 hora expirou.
+3. Sistema rejeita a renovação.
+4. Frontend deve efetuar logout local.
+5. Backend deve negar novos refreshes para aquela sessão.
+
+## 7.2\. Fluxo de Confirmação de Atividade
+
+1. Entre 45 e 60 minutos de sessão, frontend exibe popup: "Você ainda está aí, {Nome}?"
+2. O nome deve vir de contexto autenticado seguro.
+3. Se o usuário confirmar antes da expiração, frontend chama endpoint de confirmação de atividade.
+4. Backend valida a sessão ou o contexto autenticado definido na implementação.
+5. Backend estende a sessão por mais 1 hora a partir da confirmação.
+6. Backend retorna nova expiração de sessão sem gerar novo access token, sem gerar novo refresh token e sem revogar/substituir o refresh token atual.
+7. Se o usuário não confirmar até a expiração, a sessão expira e o usuário deve ser deslogado.
 
 ---
 

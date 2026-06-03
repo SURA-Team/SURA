@@ -1,26 +1,33 @@
-"""Resumo: contrato de persistencia de sessoes de refresh token."""
+"""Port de persistencia de refresh tokens."""
 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Protocol
+from typing import Protocol
 
-if TYPE_CHECKING:
-    from auth_api.domain.entities.refresh_token_session import RefreshTokenSession
+from auth_api.domain.refresh_token import RefreshToken
 
 
-class RefreshTokenRepositoryPort(Protocol):
-    """Porta para persistir e invalidar sessoes de refresh token.
+class RefreshTokenRepository(Protocol):
+    """Contrato esperado para persistencia de refresh tokens rotativos."""
 
-    O contrato trabalha com hash do refresh token, nunca com o token bruto.
-    Quando a implementacao real de JWT estiver disponivel, `session_id` podera
-    vir das claims do refresh token validado.
-    """
+    def save(self, refresh_token: RefreshToken) -> None: ...
 
-    def save(self, session: RefreshTokenSession) -> None: ...
+    def find_by_hash(self, token_hash: str) -> RefreshToken | None: ...
 
-    def get_by_token_hash(self, token_hash: str) -> RefreshTokenSession | None: ...
+    def find_active_by_hash(self, token_hash: str) -> RefreshToken | None: ...
 
-    def get_by_session_id(self, session_id: str) -> RefreshTokenSession | None: ...
+    def mark_rotated(
+        self,
+        refresh_token_id: str,
+        replaced_by_token_id: str,
+        rotated_at: datetime,
+    ) -> bool: ...
 
-    def revoke(self, session_id: str, revoked_at: datetime) -> bool: ...
+    def mark_revoked(self, refresh_token_id: str, revoked_at: datetime, reason: str) -> bool: ...
+
+    def mark_reused(self, refresh_token_id: str, reused_at: datetime) -> bool: ...
+
+    def find_active_by_session(self, session_id: str) -> list[RefreshToken]: ...
+
+    def revoke_all_by_session(self, session_id: str, revoked_at: datetime, reason: str) -> int: ...

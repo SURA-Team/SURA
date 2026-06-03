@@ -2,37 +2,217 @@
 
 from __future__ import annotations
 
-from auth_api.application.ports.audit_event import AuditEventPort
-from auth_api.application.ports.refresh_token_repository import RefreshTokenRepositoryPort
-from auth_api.application.services.logout_service import LogoutService
-from auth_api.infrastructure.persistence import MemoryRefreshTokenRepository
-from auth_api.infrastructure.security.audit_service import LoggingAuditService
+from threading import RLock
+from typing import Annotated, NoReturn
 
-_refresh_token_repository = MemoryRefreshTokenRepository()
-_audit_event = LoggingAuditService()
+from fastapi import Depends, Header, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from sura_common.responses import ErrorResponse, build_error_response
+
+from auth_api.application.auth_service import (
+    AUTH_ACCESS_TOKEN_FAILED_CODE,
+    AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+    AuthenticatedContext,
+    AuthService,
+    UserRepository,
+)
+from auth_api.application.password_service import PasswordService
+from auth_api.application.ports.rate_limiter import RateLimiter
+from auth_api.application.token_service import JwtTokenService
+from auth_api.domain.user import User, UserStatus
+from auth_api.infrastructure.repositories import (
+    InMemoryAuditRepository,
+    InMemoryRateLimiter,
+    InMemoryRefreshTokenRepository,
+    InMemorySessionRepository,
+    InMemoryUserRepository,
+    RedisRateLimiter,
+)
+from auth_api.settings import AuthSettings, load_auth_settings
 
 
-def get_refresh_token_repository() -> RefreshTokenRepositoryPort:
-    """Retorna o repositorio de sessoes usado pela API.
-
-    A implementacao em memoria e temporaria. Quando a persistencia definitiva
-    estiver pronta, este ponto de injecao podera trocar a implementacao sem
-    alterar a rota nem o caso de uso.
-    """
-
-    return _refresh_token_repository
-
-
-def get_audit_event() -> AuditEventPort:
-    """Retorna o registrador de auditoria usado pelo logout."""
-
-    return _audit_event
+_session_repository = InMemorySessionRepository()
+_refresh_token_repository = InMemoryRefreshTokenRepository()
+_audit_repository = InMemoryAuditRepository()
+_user_repository: UserRepository | None = None
+_user_repository_config: tuple[str, ...] | None = None
+_user_repository_lock = RLock()
+_rate_limiter: RateLimiter | None = None
+_rate_limiter_config: tuple[str, str] | None = None
+_rate_limiter_lock = RLock()
 
 
-def get_logout_service() -> LogoutService:
-    """Monta o caso de uso de logout com as dependencias atuais."""
+def get_auth_settings() -> AuthSettings:
+    """Carrega configuracoes de auth para dependencias HTTP."""
 
-    return LogoutService(
-        refresh_token_repository=get_refresh_token_repository(),
-        audit_event=get_audit_event(),
+    return load_auth_settings()
+
+
+def get_auth_service() -> AuthService:
+    """Monta AuthService com dependencias substituiveis nos testes HTTP."""
+
+    settings = get_auth_settings()
+    password_service = PasswordService()
+    token_service = JwtTokenService(
+        settings=settings,
+        refresh_token_repository=_refresh_token_repository,
+    )
+
+    return AuthService(
+        _get_or_create_user_repository(settings, password_service),
+        password_service,
+        token_service,
+        settings=settings,
+        session_repository=_session_repository,
+        refresh_token_repository=_refresh_token_repository,
+        audit_repository=_audit_repository,
+    )
+
+
+def _get_or_create_user_repository(
+    settings: AuthSettings,
+    password_service: PasswordService,
+) -> UserRepository:
+    global _user_repository, _user_repository_config
+
+    config = (
+        str(settings.auth_dev_user_enabled),
+        settings.auth_dev_user_id,
+        settings.auth_dev_user_email,
+        settings.auth_dev_user_password,
+        ",".join(settings.auth_dev_user_roles),
+        settings.auth_dev_user_status,
+    )
+
+    with _user_repository_lock:
+        if _user_repository is None or _user_repository_config != config:
+            _user_repository = _build_user_repository(settings, password_service)
+            _user_repository_config = config
+
+        return _user_repository
+
+
+def _build_user_repository(
+    settings: AuthSettings,
+    password_service: PasswordService,
+) -> UserRepository:
+    if not settings.auth_dev_user_enabled:
+        return InMemoryUserRepository()
+
+    user = User(
+        user_id=settings.auth_dev_user_id,
+        email=settings.auth_dev_user_email.strip().lower(),
+        password_hash=password_service.hash_password(settings.auth_dev_user_password),
+        status=_dev_user_status(settings.auth_dev_user_status),
+        roles=settings.auth_dev_user_roles,
+    )
+
+    return InMemoryUserRepository([user])
+
+
+def _dev_user_status(status: str) -> UserStatus:
+    return {
+        "ACTIVE": UserStatus.ACTIVE,
+        "INACTIVE": UserStatus.INACTIVE,
+        "BLOCKED": UserStatus.BLOCKED,
+    }[status]
+
+
+def get_rate_limiter() -> RateLimiter:
+    """Retorna rate limiter compartilhado para rotas sensiveis."""
+
+    settings = get_auth_settings()
+
+    return _get_or_create_rate_limiter(settings)
+
+
+def _get_or_create_rate_limiter(settings: AuthSettings) -> RateLimiter:
+    global _rate_limiter, _rate_limiter_config
+
+    config = (settings.rate_limit_backend, settings.redis_url)
+
+    with _rate_limiter_lock:
+        if _rate_limiter is None or _rate_limiter_config != config:
+            _rate_limiter = _build_rate_limiter(settings)
+            _rate_limiter_config = config
+
+        return _rate_limiter
+
+
+def _build_rate_limiter(settings: AuthSettings) -> RateLimiter:
+    if settings.rate_limit_backend == "memory":
+        return InMemoryRateLimiter()
+
+    if settings.rate_limit_backend == "redis":
+        return RedisRateLimiter.from_url(settings.redis_url)
+
+    raise ValueError("RATE_LIMIT_BACKEND deve ser 'memory' ou 'redis'.")
+
+
+class AuthenticationRequiredError(Exception):
+    """Erro HTTP seguro para falhas de autenticacao de rotas protegidas."""
+
+    def __init__(self, response: ErrorResponse) -> None:
+        self.response = response
+
+
+async def authentication_required_exception_handler(
+    request: Request,
+    exc: AuthenticationRequiredError,
+) -> JSONResponse:
+    """Converte falhas de autenticacao no envelope padrao do projeto."""
+
+    del request
+
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content=jsonable_encoder(exc.response),
+    )
+
+
+def get_current_auth_context(
+    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+    auth_service: AuthService = Depends(get_auth_service),
+) -> AuthenticatedContext:
+    """Valida Authorization Bearer e retorna contexto autenticado reutilizavel."""
+
+    access_token = _extract_bearer_token(authorization)
+
+    if access_token is None:
+        _raise_authentication_required()
+
+    context = auth_service.get_authenticated_context(access_token)
+
+    if context is None:
+        _raise_authentication_required()
+
+    return context
+
+
+def _extract_bearer_token(authorization: str | None) -> str | None:
+    """Extrai token Bearer sem aceitar header ausente, invalido ou vazio."""
+
+    if authorization is None:
+        return None
+
+    scheme, separator, token = authorization.partition(" ")
+
+    if not separator or scheme.lower() != "bearer":
+        return None
+
+    normalized_token = token.strip()
+
+    if not normalized_token:
+        return None
+
+    return normalized_token
+
+
+def _raise_authentication_required() -> NoReturn:
+    raise AuthenticationRequiredError(
+        build_error_response(
+            code=AUTH_ACCESS_TOKEN_FAILED_CODE,
+            message=AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+        )
     )

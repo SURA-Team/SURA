@@ -1,0 +1,169 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+
+pytest.importorskip("fastapi.testclient")
+
+from fastapi.testclient import TestClient
+
+from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
+from auth_api.application.auth_service import AuthService
+from auth_api.application.token_service import JwtTokenService
+from auth_api.domain.user import User, UserStatus
+from auth_api.infrastructure.repositories import (
+    InMemoryRateLimiter,
+    InMemoryRefreshTokenRepository,
+    InMemorySessionRepository,
+)
+from auth_api.main import app
+from auth_api.settings import AuthSettings
+
+
+@dataclass
+class ContractUserRepository:
+    UserByEmail: dict[str, User] = field(default_factory=dict)
+
+    def get_by_email(self, email: str) -> User | None:
+        return self.UserByEmail.get(email)
+
+
+@dataclass
+class ContractPasswordService:
+    VerificationResult: bool = True
+    VerificationCalls: int = 0
+
+    def verify_password(self, plain_password: str, stored_password_hash: str) -> bool:
+        del plain_password, stored_password_hash
+
+        self.VerificationCalls += 1
+
+        return self.VerificationResult
+
+
+@dataclass
+class ContractClock:
+    CurrentTime: datetime
+
+    def __call__(self) -> datetime:
+        return self.CurrentTime
+
+
+@dataclass
+class AuthHttpContext:
+    Client: TestClient
+    User: User
+    TokenService: JwtTokenService
+    SessionRepository: InMemorySessionRepository
+    RefreshTokenRepository: InMemoryRefreshTokenRepository
+    RateLimiter: InMemoryRateLimiter
+    Clock: ContractClock
+    PasswordService: ContractPasswordService
+
+    def login(self, *, email: str | None = None, password: str = "senha-segura") -> dict[str, Any]:
+        response = self.Client.post(
+            "/auth/login",
+            json={
+                "Email": email or self.User.email,
+                "Password": password,
+            },
+        )
+
+        assert response.status_code == 200
+
+        body = response.json()
+        assert body["success"] is True
+
+        return body["data"]
+
+
+@pytest.fixture
+def auth_http_context() -> AuthHttpContext:
+    try:
+        yield _build_auth_http_context()
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def auth_http_request_scoped_context() -> AuthHttpContext:
+    try:
+        yield _build_auth_http_context(service_per_request=True)
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def auth_http_request_scoped_context_without_roles() -> AuthHttpContext:
+    try:
+        yield _build_auth_http_context(
+            user_roles=(),
+            service_per_request=True,
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+
+def _build_auth_http_context(
+    *,
+    user_roles: tuple[str, ...] = ("OPERADOR",),
+    service_per_request: bool = False,
+) -> AuthHttpContext:
+    settings = AuthSettings()
+    user = User(
+        user_id="user-001",
+        email="alice@example.com",
+        password_hash="hashed-password",
+        status=UserStatus.ACTIVE,
+        roles=user_roles,
+    )
+    clock = ContractClock(datetime(2026, 5, 9, 15, 0, tzinfo=UTC))
+    password_service = ContractPasswordService()
+    session_repository = InMemorySessionRepository(
+        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+    )
+    refresh_token_repository = InMemoryRefreshTokenRepository()
+    rate_limiter = InMemoryRateLimiter()
+    token_service = JwtTokenService(
+        settings=settings,
+        refresh_token_repository=refresh_token_repository,
+    )
+
+    def build_auth_service() -> AuthService:
+        request_token_service = JwtTokenService(
+            settings=settings,
+            refresh_token_repository=refresh_token_repository,
+        )
+
+        return AuthService(
+            ContractUserRepository(UserByEmail={user.email: user}),
+            password_service,
+            request_token_service,
+            settings=settings,
+            session_repository=session_repository,
+            refresh_token_repository=refresh_token_repository,
+            clock=clock,
+        )
+
+    if service_per_request:
+        app.dependency_overrides[get_auth_service] = build_auth_service
+    else:
+        auth_service = build_auth_service()
+        app.dependency_overrides[get_auth_service] = lambda: auth_service
+
+    app.dependency_overrides[get_auth_settings] = lambda: settings
+    app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
+
+    return AuthHttpContext(
+        Client=TestClient(app),
+        User=user,
+        TokenService=token_service,
+        SessionRepository=session_repository,
+        RefreshTokenRepository=refresh_token_repository,
+        RateLimiter=rate_limiter,
+        Clock=clock,
+        PasswordService=password_service,
+    )

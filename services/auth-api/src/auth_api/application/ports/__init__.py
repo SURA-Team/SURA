@@ -1,15 +1,13 @@
-"""Ports used by the auth application layer."""
+"""Ports da camada de aplicacao do auth-api."""
 
-from auth_api.application.ports.audit_event import AuditEventPort
-from auth_api.application.ports.password_service import PasswordServicePort
-from auth_api.application.ports.refresh_token_repository import RefreshTokenRepositoryPort
-from auth_api.application.ports.token_service import TokenServicePort
-from auth_api.application.ports.user_repository import UserRepositoryPort
+from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.rate_limiter import RateLimiter
+from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
+from auth_api.application.ports.session_repository import SessionRepository
 
 __all__ = [
-    "AuditEventPort",
-    "PasswordServicePort",
-    "RefreshTokenRepositoryPort",
-    "TokenServicePort",
-    "UserRepositoryPort",
+    "AuditRepository",
+    "RateLimiter",
+    "RefreshTokenRepository",
+    "SessionRepository",
 ]

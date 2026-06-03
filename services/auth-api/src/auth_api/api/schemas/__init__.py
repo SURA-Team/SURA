@@ -1,18 +1,26 @@
 """Schemas e contratos HTTP do auth-api."""
 
-from auth_api.api.schemas.logout import (
-    LogoutData,
-    LogoutErrorContent,
-    LogoutErrorResponse,
-    LogoutRequest,
-    LogoutSuccessResponse,
+from auth_api.api.schemas.auth import (
+    AuthTokenResponse,
+    AuthUserResponse,
+    CurrentUserResponse,
+    CurrentUserSessionData,
+    CurrentUserUserData,
+    LoginRequest,
+    LogoutResponse,
+    RefreshTokenRequest,
+    SessionActivityResponse,
 )
 
 __all__ = [
-    "LogoutData",
-    "LogoutErrorContent",
-    "LogoutErrorResponse",
-    "LogoutRequest",
-    "LogoutSuccessResponse",
+    "AuthTokenResponse",
+    "AuthUserResponse",
+    "CurrentUserResponse",
+    "CurrentUserSessionData",
+    "CurrentUserUserData",
+    "LoginRequest",
+    "LogoutResponse",
+    "RefreshTokenRequest",
+    "SessionActivityResponse",
 ]
 

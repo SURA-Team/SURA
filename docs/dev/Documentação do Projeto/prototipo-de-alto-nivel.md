@@ -30,7 +30,7 @@ O módulo contempla:
 - **Login/Logout**;
 - **Emissão e validação de tokens** (Access Token JWT e Refresh Token persistido);
 - **Controle de sessão** (sessões por dispositivo/origem);
-- **Renovação de sessão** via refresh token (com política de rotação);
+- **Renovação de tokens** via refresh token como fallback após expiração do access token ou HTTP 401 por token expirado;
 - **Redefinição e alteração de senha**;
 - **Rate limiting e bloqueio** por tentativas inválidas;
 - **Auditoria e logs** de eventos de autenticação/autorizações.
@@ -51,15 +51,16 @@ O módulo não contempla:
 - **Frontend:** React
 - **Backend:** Python
 - **Banco de Dados:** PostgreSQL
-- **Tokens:** JWT (Access Token) + Refresh Token persistido e rotacionável
+- **Tokens:** JWT (Access Token) + Refresh Token persistido por hash e rotacionado a cada refresh bem-sucedido
 - **Cache/Rate Limit:** Redis
 - **Observabilidade:** CloudWatch Logs
 
 ### 3.2 Estratégia de tokens e sessão
 
-- **Access Token (JWT):** curto (ex.: 15 minutos), assinado e validado a cada requisição.
-- **Refresh Token:** armazenado de forma segura (hash), **vinculado a User + Session**, com validade (ex.: 1 hora) e **rotação** em refresh.
-- **Sessão:** representa o contexto do login/dispositivo (IP, user-agent, timestamps, status).
+- **Access Token (JWT):** curto, com validade de 15 minutos (900 segundos), assinado e validado a cada requisição protegida. Deve estar vinculado à sessão, preferencialmente por `sessionId` ou claim equivalente.
+- **Refresh Token:** armazenado de forma segura por hash, **vinculado a User + Session**, com validade de 1 dia (86400 segundos). Todo refresh bem-sucedido deve rotacionar o refresh token e retornar o novo valor ao frontend.
+- **Sessão:** representa o contexto do login/dispositivo (IP, user-agent, timestamps, status) e possui validade de 1 hora (3600 segundos). A sessão é diferente do refresh token; sessão expirada bloqueia refresh mesmo quando o refresh token ainda está dentro do TTL de 1 dia.
+- **Cronômetro no frontend:** apenas UX. O backend é a fonte de verdade sobre validade da sessão.
 
 ### 3.3 Modelo de dados (visão macro)
 
@@ -98,7 +99,7 @@ Arquitetura de solução — C4 Nível 3: Componentes (Auth API)
 Principais componentes internos:
 
 - **Controllers**
-  - `AuthController` — endpoints de login, refresh, logout, reset/alteração de senha
+  - `AuthController` — endpoints de login, refresh, confirmação de atividade, logout, reset/alteração de senha
 - **Services**
   - `AuthService` — orquestra o login e decisões de autenticação
   - `AuthorizationService` — validações RBAC/permissões
@@ -143,7 +144,7 @@ Principais componentes internos:
 
 - `access_token` (JWT)
 - `refresh_token` (string opaca; somente hash é persistido)
-- `expires_in`, `token_type`, `session_id` (opcional)
+- `expires_in`, `refresh_expires_in`, `token_type`, `session_id`, `session_expires_at`, `session_expires_in`, `activity_prompt_after`
 
 ### 5.2 Geração de Access Token e Refresh Token
 
@@ -159,14 +160,16 @@ Principais componentes internos:
 - Assinatura:
   - HMAC (HS256)
 - Expiração:
-  - Ex.: 15 minutos.
+  - 15 minutos (900 segundos).
 
 **Refresh Token:**
 
-- Token opaco gerado por CSPRNG;
+- Token opaco gerado por CSPRNG ou mecanismo equivalente seguro;
 - Persistência: **somente hash** (`tokenHash`);
+- Expiração: 1 dia (86400 segundos);
+- Rotação: obrigatória em todo refresh bem-sucedido;
 - Campos típicos:
-  - `issuedAt`, `expiresAt`, `revokedAt`, `replacedByTokenId`, `sessionId`, `userId`.
+  - `issuedAt`, `expiresAt`, `revokedAt`, `replacedByTokenId`, `reuseDetectedAt`, `sessionId`, `userId`, `status`.
 
 ### 5.3 Refresh de sessão
 
@@ -174,31 +177,97 @@ Principais componentes internos:
 
 **Endpoint sugerido:** `POST /auth/refresh`
 
-**Política:**
+**Política atualizada:**
 
 - Requer refresh token válido, não expirado e não revogado;
 - Deve estar **vinculado ao usuário + sessão**;
+- Deve validar que a sessão continua ativa e dentro da validade de 1 hora;
+- Deve negar refresh quando a sessão estiver expirada, revogada ou comprometida, mesmo se o refresh token ainda estiver dentro do TTL de 1 dia;
+- Deve rotacionar o refresh token em todo refresh bem-sucedido;
+- Deve ser acionado como fallback quando o access token expirar ou quando uma requisição protegida receber HTTP 401 por token expirado;
+- Não deve ser chamado proativamente por timer apenas porque se passaram 15 minutos;
 - Se usuário estiver INATIVO/BLOQUEADO → negar.
 
 **Passos macro:**
 
-1. Frontend envia refresh token.
-2. Auth API valida estrutura e faz lookup por `tokenHash`.
+1. Frontend envia o refresh token atual no body JSON.
+2. Auth API valida estrutura, assinatura e faz lookup por `tokenHash`.
 3. Valida:
    - expiração/revogação;
    - vínculo com sessão e usuário;
+   - status da sessão;
+   - expiração da sessão;
    - status do usuário.
 4. **Detecção de reuse**:
    - se token já foi rotacionado/replaced → tratar como possível comprometimento:
      - revogar cadeia de tokens da sessão;
-     - encerrar sessão;
+     - encerrar e marcar sessão como comprometida;
      - emitir auditoria de segurança.
-5. Emite novo access token.
-6. **Rotaciona refresh token**:
-   - marca token anterior como revogado/substituído;
-   - cria novo refresh token.
-7. Registra auditoria: `token_renovado`/`token_refreshed`.
-8. Retorna `200` com novos tokens.
+5. Marca o refresh token atual como rotacionado, revogado ou substituído e registra `replacedByTokenId` quando o modelo suportar.
+6. Emite novo refresh token vinculado à mesma sessão.
+7. Emite novo access token vinculado à sessão.
+8. Aplica rate limit por Redis, com limite inicial de 5 tentativas por minuto por combinação de UserId e IP. Quando o UserId não puder ser identificado, utiliza IP e identificador do refresh token, quando disponível.
+9. Registra auditoria: `token_renovado`/`token_refreshed`, `TokenRefreshSucceeded`, `RefreshTokenRotated` ou falha técnica detalhada.
+10. Retorna `200` com novo access token, novo refresh token e metadados da sessão (`SessionExpiresAt`, `SessionExpiresIn`, `ActivityPromptAfter`, `RequiresActivityConfirmation`).
+
+**Resposta conceitual:**
+
+```json
+{
+  "AccessToken": "novo-access-token",
+  "RefreshToken": "novo-refresh-token",
+  "TokenType": "Bearer",
+  "ExpiresIn": 900,
+  "RefreshExpiresIn": 86400,
+  "SessionExpiresAt": "2026-05-16T15:30:00Z",
+  "SessionExpiresIn": 2400,
+  "ActivityPromptAfter": 2700,
+  "RequiresActivityConfirmation": false
+}
+```
+
+O refresh acionado por expiração/401 não deve resetar `SessionExpiresAt`. A sessão só é estendida por confirmação explícita de atividade.
+
+### 5.3.1 Confirmação de atividade da sessão
+
+**Endpoint sugerido:** `POST /auth/session/confirm-activity`
+
+**Motivo:** separar refresh por expiração/401 da confirmação explícita do usuário, facilitar auditoria e testes, e deixar claro que confirmação de atividade estende apenas a sessão.
+
+**Política:**
+
+1. A sessão dura 60 minutos.
+2. Entre 45 e 60 minutos, o frontend deve exibir um popup perguntando: `Você ainda está aí, {Nome}?`.
+3. O nome deve vir de contexto autenticado seguro, não de dados sensíveis gravados no cronômetro.
+4. O cronômetro do frontend é apenas UX; o backend é a fonte de verdade.
+5. Se o usuário confirmar antes da sessão expirar, o backend estende a sessão por mais 1 hora a partir da confirmação.
+6. A confirmação deve validar a sessão ou o contexto autenticado definido na implementação.
+7. A confirmação não deve gerar novo access token, não deve gerar novo refresh token e não deve revogar nem substituir o refresh token atual.
+8. Se a sessão já expirou, a confirmação deve ser negada.
+
+**Resposta conceitual:**
+
+```json
+{
+  "SessionExpiresAt": "2026-05-16T16:15:00Z",
+  "SessionExpiresIn": 3600,
+  "ActivityPromptAfter": 2700,
+  "RequiresActivityConfirmation": false
+}
+```
+
+### 5.3.2 Concorrência, múltiplas requisições e múltiplas abas
+
+Como o refresh token é rotacionado a cada renovação, o frontend deve evitar múltiplas chamadas simultâneas com o mesmo refresh token. Estratégias esperadas:
+
+- single-flight refresh;
+- fila de requests aguardando uma única Promise de refresh;
+- retry único da requisição original;
+- atualização atômica dos tokens;
+- `BroadcastChannel` para sincronizar tokens/sessão entre abas;
+- prevenção de múltiplos popups simultâneos;
+- sincronização de logout entre abas;
+- cuidado para não enfraquecer reuse detection no backend.
 
 ### 5.4 Alteração e redefinição de senha
 
@@ -289,6 +358,18 @@ Opções:
 - `login_success`, `login_failure`
 - `usuario_bloqueado`, `usuario_desbloqueado`
 - `token_emitido`, `token_renovado`/`token_refreshed`
+- `TokenRefreshSucceeded`
+- `TokenRefreshDeniedExpiredToken`
+- `TokenRefreshDeniedRevokedToken`
+- `TokenRefreshDeniedInvalidToken`
+- `TokenRefreshDeniedInactiveUser`
+- `TokenRefreshDeniedBlockedUser`
+- `TokenRefreshDeniedRateLimited`
+- `RefreshTokenRotated`
+- `RefreshTokenReuseDetected`
+- `TokenRefreshDeniedExpiredSession`
+- `SessionActivityConfirmationRequested`
+- `SessionActivityConfirmed`
 - `logout`
 - `senha_reset_solicitada`, `senha_alterada`, `senha_reset_falha`
 - `acesso_negado_autenticacao`, `acesso_negado_autorizacao`
@@ -308,6 +389,8 @@ Formato **JSON** com campos:
 - `metadata` (sanitizada)
 
 **Regras:** nunca registrar senha, refresh token/access token completos.
+
+Para eventos de renovação de token, os campos mínimos esperados são: `UserId` quando disponível, `RefreshTokenId` quando disponível, `IpAddress`, `UserAgent`, `EventType`, `FailureReason` quando aplicável, `CreatedAt` e `CorrelationId` ou `RequestId` quando disponível. Motivos de falha devem ser claros para auditoria, sem expor o valor completo do access token ou refresh token.
 
 ### 8.3 Retenção e imutabilidade
 
@@ -537,29 +620,43 @@ Diretrizes de segregação:
 - DC — Diagrama de Classes
 - Diagramas de Sequência — Login e Refresh Token
 - Diagramas C4 — Contexto, Containers e Componentes
-## Atualização complementar do refresh token
+- Contrato OpenAPI — `docs/dev/Contratos de API/auth-api-refresh-token.openapi.yaml`
+## Atualização complementar do refresh token e sessão
 
-Este complemento prevalece sobre sugestões anteriores deste documento que indiquem rotação em toda renovação ou persistência definitivamente fechada para o refresh token.
+Este complemento substitui a política anterior que indicava refresh token de 1 hora, renovação simples sem rotação e rotação somente após confirmação de atividade. A política vigente separa renovação de tokens por expiração/401 da confirmação explícita de atividade da sessão.
 
 ### Decisões formalizadas
 
-- O refresh token possui validade de 1 hora.
-- O refresh token deve ser aceito quando utilizado antes de completar 1 hora de validade.
-- O refresh token deve ser aceito quando utilizado exatamente no instante em que completa 1 hora de validade.
-- O refresh token deve ser rejeitado quando utilizado após completar 1 hora de validade.
-- O refresh token não deve ser rotacionado a cada renovação do access token.
-- A rotação do refresh token deve ocorrer somente quando ele estiver próximo do vencimento e o usuário confirmar que está online, conforme a política de verificação de identidade vigente.
-- Na renovação com refresh token válido, o sistema deve emitir novo access token e manter o mesmo refresh token por padrão.
+- O access token possui validade de 15 minutos (900 segundos).
+- O refresh token possui validade de 1 dia (86400 segundos).
+- A sessão possui validade de 1 hora (3600 segundos).
+- O refresh token deve ser rotacionado a cada refresh bem-sucedido.
+- Todo refresh bem-sucedido deve validar refresh token, validar sessão, revogar/substituir o refresh token atual, emitir novo refresh token, emitir novo access token e retornar o novo refresh token.
+- O refresh token bruto nunca deve ser salvo; somente hash e metadados não sensíveis devem ser persistidos.
+- O refresh token deve estar vinculado à sessão.
+- O conceito/campo `replacedByTokenId` deve rastrear a rotação quando o modelo suportar.
+- Reuse de refresh token antigo deve ser tratado como suspeita de comprometimento e deve permitir revogar ou marcar a sessão como comprometida.
+- Sessão expirada, revogada ou comprometida deve bloquear refresh mesmo quando o refresh token ainda estiver dentro do TTL de 1 dia.
+- A renovação deve ocorrer como fallback quando o access token expirar ou quando uma requisição protegida receber HTTP 401 por token expirado.
+- O frontend não deve chamar refresh automaticamente por timer apenas porque se passaram 15 minutos.
+- O refresh acionado por expiração/401 não deve estender `SessionExpiresAt`.
+- A confirmação explícita de atividade deve estender a sessão por mais 1 hora a partir da confirmação.
+- A confirmação explícita de atividade não deve gerar novo access token, não deve gerar novo refresh token e não deve revogar/substituir o refresh token atual.
+- Entre 45 e 60 minutos de sessão, o frontend deve exibir popup de atividade usando texto como `Você ainda está aí, {Nome}?`.
+- O cronômetro do frontend é apenas UX e não é fonte de verdade para segurança.
+- O frontend não deve armazenar dados sensíveis no cronômetro; pode armazenar `SessionExpiresAt`, `SessionExpiresIn`, `ActivityPromptAfter`, estado local de popup e tempo restante visual.
+- A implementação frontend deve prever single-flight refresh, fila de requests, retry único, sincronização por `BroadcastChannel`, prevenção de múltiplos popups e sincronização de logout entre abas.
+- A rota de renovação deve possuir controle de rate limit por Redis. Inicialmente, deve permitir no máximo 5 tentativas por minuto por combinação de UserId e IP. Quando o usuário não puder ser identificado, o controle deve considerar IP e identificador do refresh token, quando disponível. Ao exceder o limite, o sistema deve retornar HTTP 429 Too Many Requests e não deve emitir novo access token.
+- Toda tentativa de renovação de token deve gerar evento de auditoria. Eventos de sucesso e falha devem ser registrados em logs estruturados e enviados para o mecanismo de observabilidade vigente, incluindo CloudWatch Logs quando aplicável. Em caso de falha, o motivo da negativa deve ser registrado de forma objetiva, sem expor dados sensíveis do token.
 
 ### Pendências abertas
 
-- Definir objetivamente o intervalo considerado “próximo do vencimento” para permitir a rotação do refresh token.
-- Definir a política de rate limit da renovação do access token via refresh token, incluindo chave de controle, janela de tempo, limite de tentativas e resposta esperada em caso de bloqueio.
-- Definir o contrato técnico de auditoria/logging da renovação via refresh token, incluindo interface utilizada, campos obrigatórios, formato do evento, mascaramento de dados sensíveis e nome final do evento.
-- Confirmar formalmente se o refresh token deve ser sempre armazenado por hash.
-- Definir os campos mínimos obrigatórios do modelo persistido do refresh token, como identificador do token, usuário, sessão, data de criação, data de expiração, status, data de revogação e metadados de auditoria, caso aplicável.
+- Definir a implementação final de persistência: banco real com migrations ou repositório estruturado em memória enquanto o padrão de banco do auth-api não estiver definido.
+- Definir a fonte segura do nome do usuário usado no popup de atividade.
 
 ### Observação sobre auditoria e logging
 
 - Para fins de regra de negócio, a referência atual de evento para renovação permanece `token_renovado`.
-- O contrato técnico final de auditoria/logging da renovação via refresh token permanece pendente.
+- A nomenclatura técnica mínima dos eventos de renovação é: `TokenRefreshSucceeded`, `RefreshTokenRotated`, `RefreshTokenReuseDetected`, `TokenRefreshDeniedExpiredToken`, `TokenRefreshDeniedExpiredSession`, `TokenRefreshDeniedRevokedToken`, `TokenRefreshDeniedInvalidToken`, `TokenRefreshDeniedInactiveUser`, `TokenRefreshDeniedBlockedUser`, `TokenRefreshDeniedRateLimited`, `SessionActivityConfirmationRequested` e `SessionActivityConfirmed`.
+- Os eventos devem conter, quando disponível: UserId, RefreshTokenId, IpAddress, UserAgent, EventType, FailureReason, CreatedAt e CorrelationId ou RequestId.
+- O valor completo do access token e do refresh token não deve ser registrado em logs.

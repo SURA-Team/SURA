@@ -1,0 +1,44 @@
+"""Eventos de auditoria estruturados do auth-api."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from enum import Enum
+from typing import Any
+
+
+class AuditEventType(str, Enum):
+    """Tipos de eventos de seguranca/autenticacao emitidos pelo auth-api."""
+
+    LOGIN_SUCCEEDED = "LoginSucceeded"
+    LOGIN_FAILED = "LoginFailed"
+    SESSION_CREATED = "SessionCreated"
+    SESSION_ACTIVITY_CONFIRMED = "SessionActivityConfirmed"
+    SESSION_EXPIRED = "SessionExpired"
+    SESSION_LOGGED_OUT = "SessionLoggedOut"
+    SESSION_REVOKED = "SessionRevoked"
+    SESSION_COMPROMISED = "SessionCompromised"
+    TOKEN_REFRESH_SUCCEEDED = "TokenRefreshSucceeded"
+    TOKEN_REFRESH_DENIED = "TokenRefreshDenied"
+    REFRESH_TOKEN_ROTATED = "RefreshTokenRotated"
+    REFRESH_TOKEN_REUSE_DETECTED = "RefreshTokenReuseDetected"
+    LOGOUT_SUCCEEDED = "LogoutSucceeded"
+    LOGOUT_FAILED = "LogoutFailed"
+    ACCESS_TOKEN_VALIDATION_FAILED = "AccessTokenValidationFailed"
+
+
+@dataclass(frozen=True, slots=True)
+class AuditEvent:
+    """Evento de auditoria sem tokens, hashes ou credenciais."""
+
+    event_id: str
+    event_type: AuditEventType
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    user_id: str | None = None
+    session_id: str | None = None
+    refresh_token_id: str | None = None
+    reason: str | None = None
+    success: bool | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
+

@@ -1,0 +1,369 @@
+openapi: 3.0.3
+info:
+  title: SURA AuthApi - Renovacao de Token
+  version: 1.1.0
+  description: >
+    Contrato documental da renovacao de AccessToken por RefreshToken.
+    Esta versao substitui a politica anterior de refresh simples sem rotacao:
+    todo refresh bem-sucedido deve rotacionar o RefreshToken, emitir novo
+    AccessToken e retornar metadados atualizados da sessao. A sessao dura 1 hora
+    e o backend e a fonte de verdade sobre sua validade.
+servers:
+  - url: https://api.sura.example.com
+    description: Ambiente de referencia
+tags:
+  - name: Auth
+    description: Autenticacao, tokens e sessao
+paths:
+  /auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Renovar tokens
+      description: >
+        Renova o AccessToken usando um RefreshToken valido como fallback quando
+        o AccessToken expira ou quando uma requisicao protegida recebe HTTP 401
+        por token expirado. O frontend nao deve chamar esta rota de forma
+        proativa por timer, para reduzir chamadas desnecessarias. O RefreshToken
+        e enviado no body JSON. Em todo refresh bem-sucedido, o backend valida o RefreshToken,
+        valida a sessao, revoga/substitui o RefreshToken atual, emite novo
+        RefreshToken, emite novo AccessToken e retorna os metadados da sessao.
+        Este fluxo nao estende a sessao por si so; a sessao so deve ser estendida
+        por confirmacao explicita de atividade do usuario. Tokens completos
+        nunca devem ser registrados em logs.
+      operationId: RefreshAccessToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRefreshRequest"
+            examples:
+              Default:
+                summary: RefreshToken atual obrigatorio
+                value:
+                  RefreshToken: refresh-token-atual
+      responses:
+        "200":
+          description: Renovacao realizada com sucesso, com rotacao obrigatoria do RefreshToken.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshResponse"
+              examples:
+                RotatedRefreshToken:
+                  summary: Refresh bem-sucedido com token rotacionado
+                  value:
+                    AccessToken: novo-access-token
+                    RefreshToken: novo-refresh-token
+                    TokenType: Bearer
+                    ExpiresIn: 900
+                    RefreshExpiresIn: 86400
+                    SessionExpiresAt: "2026-05-16T15:30:00Z"
+                    SessionExpiresIn: 2400
+                    ActivityPromptAfter: 2700
+                    RequiresActivityConfirmation: false
+                ActivityWindow:
+                  summary: Refresh dentro da janela de confirmacao de atividade
+                  value:
+                    AccessToken: novo-access-token
+                    RefreshToken: novo-refresh-token
+                    TokenType: Bearer
+                    ExpiresIn: 900
+                    RefreshExpiresIn: 86400
+                    SessionExpiresAt: "2026-05-16T15:30:00Z"
+                    SessionExpiresIn: 600
+                    ActivityPromptAfter: 2700
+                    RequiresActivityConfirmation: true
+        "400":
+          description: Payload invalido, RefreshToken ausente ou malformado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+              examples:
+                MissingRefreshToken:
+                  value:
+                    Code: TokenRefreshDenied
+                    Message: Nao foi possivel renovar o token de acesso.
+                    Details: RefreshToken ausente.
+                MalformedRefreshToken:
+                  value:
+                    Code: TokenRefreshDenied
+                    Message: Nao foi possivel renovar o token de acesso.
+                    Details: RefreshToken malformado.
+        "401":
+          description: RefreshToken invalido/expirado/revogado/rotacionado, reuse detectado ou sessao invalida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+              examples:
+                InvalidRefreshToken:
+                  value:
+                    Code: TokenRefreshDenied
+                    Message: Nao foi possivel renovar o token de acesso.
+                    Details: RefreshToken invalido, expirado, revogado ou nao autorizado.
+                ReusedRefreshToken:
+                  value:
+                    Code: TokenRefreshReuseDetected
+                    Message: Nao foi possivel renovar o token de acesso.
+                    Details: RefreshToken antigo ja rotacionado ou reutilizado.
+                ExpiredSession:
+                  value:
+                    Code: TokenRefreshDeniedExpiredSession
+                    Message: Nao foi possivel renovar o token de acesso.
+                    Details: Sessao expirada. O usuario deve autenticar novamente.
+                RevokedOrCompromisedSession:
+                  value:
+                    Code: TokenRefreshDeniedInvalidSession
+                    Message: Nao foi possivel renovar o token de acesso.
+                    Details: Sessao revogada ou marcada como comprometida.
+        "403":
+          description: Usuario vinculado ao RefreshToken esta INATIVO ou BLOQUEADO.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+              examples:
+                InactiveOrBlockedUser:
+                  value:
+                    Code: TokenRefreshDeniedUserNotAllowed
+                    Message: Nao foi possivel renovar o token de acesso.
+                    Details: Usuario sem status ATIVO nao pode renovar tokens.
+        "429":
+          description: Limite de tentativas excedido.
+          headers:
+            Retry-After:
+              description: Tempo sugerido, em segundos, antes de nova tentativa.
+              schema:
+                type: integer
+                example: 60
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+              examples:
+                RateLimited:
+                  value:
+                    Code: TokenRefreshDeniedRateLimited
+                    Message: Nao foi possivel renovar o token de acesso.
+                    Details: Limite de tentativas excedido.
+        "500":
+          description: Erro interno inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+              examples:
+                InternalError:
+                  value:
+                    Code: TokenRefreshError
+                    Message: Erro interno ao renovar o token de acesso.
+                    Details: Tente novamente mais tarde.
+  /auth/session/confirm-activity:
+    post:
+      tags:
+        - Auth
+      summary: Confirmar atividade da sessao
+      description: >
+        Endpoint para confirmacao explicita de atividade do usuario durante a
+        janela final da sessao. Nesta etapa, a rota recebe o RefreshToken atual
+        apenas para validar/autorizar a sessao; esse uso nao consome o token.
+        A confirmacao estende a sessao por mais 1 hora a partir da confirmacao.
+        Esta rota nao deve gerar novo AccessToken, nao deve gerar novo
+        RefreshToken, nao deve rotacionar RefreshToken e nao deve
+        revogar/substituir o RefreshToken atual. A rota deve negar confirmacao
+        se a sessao ja estiver expirada, revogada ou comprometida.
+      operationId: ConfirmSessionActivity
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionActivityConfirmationRequest"
+            examples:
+              Default:
+                summary: Confirmacao com RefreshToken apenas para validacao
+                value:
+                  RefreshToken: refresh-token-atual
+      responses:
+        "200":
+          description: Atividade confirmada e sessao estendida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionActivityConfirmationResponse"
+              examples:
+                Confirmed:
+                  value:
+                    SessionExpiresAt: "2026-05-16T16:15:00Z"
+                    SessionExpiresIn: 3600
+                    ActivityPromptAfter: 2700
+                    RequiresActivityConfirmation: false
+        "400":
+          description: Payload invalido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+        "401":
+          description: Sessao expirada/revogada/comprometida ou contexto de autenticacao invalido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+        "403":
+          description: Usuario sem status ATIVO.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+        "429":
+          description: Limite de tentativas excedido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+        "500":
+          description: Erro interno inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenRefreshErrorResponse"
+components:
+  schemas:
+    TokenRefreshRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - RefreshToken
+      properties:
+        RefreshToken:
+          type: string
+          minLength: 1
+          description: RefreshToken atual usado para solicitar novo AccessToken e novo RefreshToken.
+          example: refresh-token-atual
+    TokenRefreshResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - AccessToken
+        - RefreshToken
+        - TokenType
+        - ExpiresIn
+        - RefreshExpiresIn
+        - SessionExpiresAt
+        - SessionExpiresIn
+        - ActivityPromptAfter
+        - RequiresActivityConfirmation
+      properties:
+        AccessToken:
+          type: string
+          description: Novo AccessToken JWT emitido apos renovacao autorizada.
+          example: novo-access-token
+        RefreshToken:
+          type: string
+          description: Novo RefreshToken emitido em todo refresh bem-sucedido, pois a rotacao e obrigatoria.
+          example: novo-refresh-token
+        TokenType:
+          type: string
+          description: Tipo do token de acesso.
+          example: Bearer
+        ExpiresIn:
+          type: integer
+          format: int32
+          description: TTL do AccessToken em segundos.
+          example: 900
+        RefreshExpiresIn:
+          type: integer
+          format: int32
+          description: TTL do novo RefreshToken em segundos.
+          example: 86400
+        SessionExpiresAt:
+          type: string
+          format: date-time
+          description: Data/hora em que a sessao atual expira. O backend e a fonte de verdade.
+          example: "2026-05-16T15:30:00Z"
+        SessionExpiresIn:
+          type: integer
+          format: int32
+          description: Segundos restantes ate a expiracao da sessao atual.
+          example: 2400
+        ActivityPromptAfter:
+          type: integer
+          format: int32
+          description: Ponto da sessao, em segundos desde seu inicio, em que o frontend deve exibir o popup de atividade.
+          example: 2700
+        RequiresActivityConfirmation:
+          type: boolean
+          description: Indica se a sessao ja esta na janela de confirmacao de atividade.
+          example: false
+    SessionActivityConfirmationRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - RefreshToken
+      description: >
+        Payload para confirmacao de atividade. O RefreshToken e usado apenas
+        para validar/autorizar a sessao nesta etapa. Ele nao e consumido,
+        rotacionado, revogado ou substituido por esta rota.
+      properties:
+        RefreshToken:
+          type: string
+          minLength: 1
+          description: >
+            RefreshToken atual usado apenas para validar/autorizar a sessao
+            durante a confirmacao de atividade. A rotacao/revogacao acontece
+            somente em POST /auth/refresh.
+          example: refresh-token-atual
+    SessionActivityConfirmationResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - SessionExpiresAt
+        - SessionExpiresIn
+        - ActivityPromptAfter
+        - RequiresActivityConfirmation
+      properties:
+        SessionExpiresAt:
+          type: string
+          format: date-time
+          description: Nova data/hora de expiracao da sessao. O backend e a fonte de verdade.
+          example: "2026-05-16T16:15:00Z"
+        SessionExpiresIn:
+          type: integer
+          format: int32
+          description: Segundos restantes ate a nova expiracao da sessao.
+          example: 3600
+        ActivityPromptAfter:
+          type: integer
+          format: int32
+          description: Ponto da sessao, em segundos desde seu inicio, em que o frontend deve exibir o popup de atividade.
+          example: 2700
+        RequiresActivityConfirmation:
+          type: boolean
+          description: Indica se a sessao ainda exige confirmacao de atividade.
+          example: false
+    TokenRefreshErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - Code
+        - Message
+        - Details
+      properties:
+        Code:
+          type: string
+          description: Codigo padronizado do erro de renovacao.
+          example: TokenRefreshDenied
+        Message:
+          type: string
+          description: Mensagem segura para o consumidor da API.
+          example: Nao foi possivel renovar o token de acesso.
+        Details:
+          type: string
+          description: Detalhe seguro, sem exposicao de tokens completos.
+          example: RefreshToken invalido, expirado, revogado ou nao autorizado.

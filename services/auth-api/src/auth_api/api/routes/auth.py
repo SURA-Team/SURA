@@ -2,39 +2,326 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+import hashlib
+from collections.abc import Callable
+from typing import Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
-from sura_common.responses import SuccessResponse
-
-from auth_api.api.dependencies import get_logout_service
-from auth_api.api.schemas.logout import (
-    LogoutErrorResponse,
-    LogoutRequest,
-    LogoutSuccessResponse,
+from sura_common.responses import (
+    ErrorResponse,
+    SuccessResponse,
+    build_error_response,
+    build_success_response,
 )
-from auth_api.application.services.logout_service import LogoutService
+
+from auth_api.api.dependencies import (
+    get_auth_service,
+    get_auth_settings,
+    get_current_auth_context,
+    get_rate_limiter,
+)
+from auth_api.api.schemas import LoginRequest, RefreshTokenRequest
+from auth_api.application.ports.rate_limiter import RateLimiter
+from auth_api.application.auth_service import AuthenticatedContext, AuthService
+from auth_api.settings import AuthSettings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+AUTH_RATE_LIMIT_EXCEEDED_CODE = "AUTH_RATE_LIMIT_EXCEEDED"
+AUTH_RATE_LIMIT_EXCEEDED_MESSAGE = "Muitas tentativas. Tente novamente mais tarde."
+AUTH_RATE_LIMIT_UNAVAILABLE_CODE = "AUTH_RATE_LIMIT_UNAVAILABLE"
+AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE = "Nao foi possivel validar tentativas agora."
 
-@router.post(
-    "/logout",
-    response_model=LogoutSuccessResponse | LogoutErrorResponse,
-    responses={status.HTTP_401_UNAUTHORIZED: {"model": LogoutErrorResponse}},
-)
-def logout(
-    request: LogoutRequest,
-    logout_service: Annotated[LogoutService, Depends(get_logout_service)],
+
+@router.post("/login", response_model=None)
+def login(
+    request: LoginRequest,
+    http_request: Request,
+    auth_service: AuthService = Depends(get_auth_service),
+    settings: AuthSettings = Depends(get_auth_settings),
+    rate_limiter: RateLimiter = Depends(get_rate_limiter),
 ) -> SuccessResponse | JSONResponse:
-    """Encerra a sessao associada ao refresh token informado."""
+    """Autentica usuario e retorna tokens vinculados a sessao."""
 
-    response = logout_service.logout(request.refresh_token)
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=_login_rate_limit_key(http_request, request.Email),
+        max_requests=settings.login_rate_limit_max_requests,
+        window_seconds=settings.login_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    response = auth_service.login(request.Email, request.Password)
+
+    return _auth_http_response(response, _to_auth_token_payload)
+
+
+@router.post("/refresh", response_model=None)
+def refresh(
+    request: RefreshTokenRequest,
+    http_request: Request,
+    auth_service: AuthService = Depends(get_auth_service),
+    settings: AuthSettings = Depends(get_auth_settings),
+    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+) -> SuccessResponse | JSONResponse:
+    """Rotaciona refresh token e emite novo access token."""
+
+    rate_limit_response = _enforce_token_flow_rate_limits(
+        rate_limiter,
+        flow="refresh",
+        http_request=http_request,
+        token=request.RefreshToken,
+        ip_max_requests=settings.refresh_ip_rate_limit_max_requests,
+        ip_window_seconds=settings.refresh_ip_rate_limit_window_seconds,
+        token_max_requests=settings.refresh_rate_limit_max_requests,
+        token_window_seconds=settings.refresh_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    response = auth_service.refresh(request.RefreshToken)
+
+    return _auth_http_response(response, _to_auth_token_payload)
+
+
+@router.post("/session/confirm-activity", response_model=None)
+def confirm_activity(
+    request: RefreshTokenRequest,
+    http_request: Request,
+    auth_service: AuthService = Depends(get_auth_service),
+    settings: AuthSettings = Depends(get_auth_settings),
+    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+) -> SuccessResponse | JSONResponse:
+    """Confirma atividade de sessao sem gerar ou rotacionar tokens."""
+
+    rate_limit_response = _enforce_token_flow_rate_limits(
+        rate_limiter,
+        flow="confirm_activity",
+        http_request=http_request,
+        token=request.RefreshToken,
+        ip_max_requests=settings.confirm_activity_ip_rate_limit_max_requests,
+        ip_window_seconds=settings.confirm_activity_ip_rate_limit_window_seconds,
+        token_max_requests=settings.confirm_activity_rate_limit_max_requests,
+        token_window_seconds=settings.confirm_activity_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    response = auth_service.confirm_activity_with_refresh_token(request.RefreshToken)
+
+    return _auth_http_response(response, _to_session_activity_payload)
+
+
+@router.get("/me", response_model=None)
+def me(
+    auth_context: AuthenticatedContext = Depends(get_current_auth_context),
+) -> SuccessResponse:
+    """Retorna usuario e sessao associados ao access token validado."""
+
+    return build_success_response(_to_current_user_payload(auth_context))
+
+
+@router.post("/logout", response_model=None)
+def logout(
+    auth_context: AuthenticatedContext = Depends(get_current_auth_context),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> SuccessResponse | JSONResponse:
+    """Revoga a sessao autenticada atual."""
+
+    response = auth_service.logout(auth_context)
+
+    return _auth_http_response(response, _to_logout_payload)
+
+
+def _auth_http_response(
+    response: SuccessResponse | ErrorResponse,
+    mapper: Callable[[dict[str, Any]], dict[str, Any]],
+) -> SuccessResponse | JSONResponse:
+    """Converte resposta interna em contrato HTTP PascalCase."""
+
     if response["success"]:
-        return response
+        return build_success_response(mapper(response["data"]))
 
     return JSONResponse(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        content=response,
+        content=jsonable_encoder(response),
     )
+
+
+def _enforce_rate_limit(
+    rate_limiter: RateLimiter,
+    *,
+    key: str,
+    max_requests: int,
+    window_seconds: int,
+) -> JSONResponse | None:
+    """Aplica rate limit e monta resposta segura quando excedido."""
+
+    try:
+        result = rate_limiter.hit(
+            key,
+            max_requests=max_requests,
+            window_seconds=window_seconds,
+        )
+    except Exception:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=jsonable_encoder(
+                build_error_response(
+                    code=AUTH_RATE_LIMIT_UNAVAILABLE_CODE,
+                    message=AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE,
+                )
+            ),
+        )
+
+    if result.allowed:
+        return None
+
+    return JSONResponse(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        content=jsonable_encoder(
+            build_error_response(
+                code=AUTH_RATE_LIMIT_EXCEEDED_CODE,
+                message=AUTH_RATE_LIMIT_EXCEEDED_MESSAGE,
+            )
+        ),
+        headers={"Retry-After": str(result.retry_after_seconds)},
+    )
+
+
+def _enforce_token_flow_rate_limits(
+    rate_limiter: RateLimiter,
+    *,
+    flow: str,
+    http_request: Request,
+    token: str,
+    ip_max_requests: int,
+    ip_window_seconds: int,
+    token_max_requests: int,
+    token_window_seconds: int,
+) -> JSONResponse | None:
+    """Aplica limite grosso por IP antes do limite por fingerprint do token."""
+
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=_token_flow_ip_rate_limit_key(flow, http_request),
+        max_requests=ip_max_requests,
+        window_seconds=ip_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    return _enforce_rate_limit(
+        rate_limiter,
+        key=_token_flow_rate_limit_key(flow, http_request, token),
+        max_requests=token_max_requests,
+        window_seconds=token_window_seconds,
+    )
+
+
+def _login_rate_limit_key(http_request: Request, email: str) -> str:
+    """Monta chave de login sem incluir senha."""
+
+    normalized_email = email.strip().lower() or "email-ausente"
+
+    return f"login:{_client_ip(http_request)}:{normalized_email}"
+
+
+def _token_flow_ip_rate_limit_key(flow: str, http_request: Request) -> str:
+    """Monta chave geral por IP para fluxos baseados em refresh token."""
+
+    return f"{flow}_ip:{_client_ip(http_request)}"
+
+
+def _token_flow_rate_limit_key(flow: str, http_request: Request, token: str) -> str:
+    """Monta chave de fluxo baseado em token sem armazenar token bruto."""
+
+    return f"{flow}:{_client_ip(http_request)}:{_safe_token_fingerprint(token)}"
+
+
+def _client_ip(http_request: Request) -> str:
+    """Retorna IP observado diretamente pelo ASGI/TestClient."""
+
+    if http_request.client is None:
+        return "unknown"
+
+    return http_request.client.host or "unknown"
+
+
+def _safe_token_fingerprint(token: str) -> str:
+    """Gera fingerprint curto interno sem expor o token bruto."""
+
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
+
+
+def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
+    """Converte payload interno de tokens para PascalCase."""
+
+    payload = {
+        "AccessToken": data["access_token"],
+        "RefreshToken": data["refresh_token"],
+        "TokenType": data["token_type"],
+        "ExpiresIn": data["expires_in"],
+        "RefreshExpiresIn": data["refresh_expires_in"],
+        "SessionExpiresAt": data["session_expires_at"],
+        "SessionExpiresIn": data["session_expires_in"],
+        "ActivityPromptAfter": data["activity_prompt_after"],
+        "RequiresActivityConfirmation": data["requires_activity_confirmation"],
+    }
+
+    if "user" in data:
+        payload["User"] = {
+            "Id": data["user"]["id"],
+            "Email": data["user"]["email"],
+        }
+
+    return payload
+
+
+def _to_session_activity_payload(data: dict[str, Any]) -> dict[str, Any]:
+    """Converte payload interno de sessao para PascalCase."""
+
+    return {
+        "SessionExpiresAt": data["session_expires_at"],
+        "SessionExpiresIn": data["session_expires_in"],
+        "ActivityPromptAfter": data["activity_prompt_after"],
+        "RequiresActivityConfirmation": data["requires_activity_confirmation"],
+    }
+
+
+def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, Any]:
+    """Converte contexto autenticado para o contrato PascalCase de /auth/me."""
+
+    session = auth_context.session
+
+    return {
+        "User": {
+            "Id": auth_context.user_id,
+            "Roles": list(auth_context.roles),
+        },
+        "Session": {
+            "SessionId": auth_context.session_id,
+            "SessionExpiresAt": session.expires_at.isoformat(),
+            "SessionExpiresIn": session.seconds_remaining(auth_context.authenticated_at),
+            "ActivityPromptAfter": auth_context.activity_prompt_after_seconds,
+            "RequiresActivityConfirmation": session.requires_activity_confirmation(
+                auth_context.authenticated_at
+            ),
+        },
+    }
+
+
+def _to_logout_payload(data: dict[str, Any]) -> dict[str, Any]:
+    """Converte payload interno de logout para PascalCase."""
+
+    return {
+        "LoggedOut": data["logged_out"],
+        "SessionId": data["session_id"],
+    }

@@ -56,6 +56,32 @@ Permite:
 - Controle de múltiplos dispositivos
 - Encerramento individual de sessão
 - Rastreabilidade por contexto (IP, user-agent)
+- Controle da validade de 1 hora da sessão
+- Separação entre validade da sessão e validade do refresh token
+- Marcação de sessões expiradas, revogadas, encerradas por logout ou comprometidas por reuse de refresh token
+
+Campos conceituais esperados:
+
+- `id`
+- `userId`
+- `status`
+- `startedAt`
+- `expiresAt`
+- `lastActivityAt`
+- `activityConfirmationRequiredAt`
+- `confirmedAt`
+- `endedAt`
+- `endReason`
+- `createdAt`
+- `updatedAt`
+
+Status sugeridos:
+
+- `ACTIVE`
+- `EXPIRED`
+- `REVOKED`
+- `COMPROMISED`
+- `LOGGED_OUT`
 
 ### **4.3 RefreshToken**
 
@@ -64,7 +90,43 @@ Características:
 
 - Vinculado a User e Session
 - Pode ser revogado
-- Pode existir múltiplas versões (rotação)
+- Possui validade de 1 dia
+- É rotacionado a cada refresh bem-sucedido
+- O valor bruto nunca deve ser armazenado
+- Apenas `tokenHash` e metadados não sensíveis devem ser persistidos
+- Cada rotação deve registrar vínculo com o token substituído por `replacedByTokenId`, quando o modelo suportar
+- Reuse de token antigo já rotacionado deve ser detectado e pode marcar a sessão como comprometida
+
+Campos conceituais esperados:
+
+- `id`
+- `userId`
+- `sessionId`
+- `tokenHash`
+- `status`
+- `issuedAt`
+- `expiresAt`
+- `revokedAt`
+- `replacedByTokenId`
+- `reuseDetectedAt`
+- `createdAt`
+- `updatedAt`
+
+Status sugeridos:
+
+- `ACTIVE`
+- `ROTATED`
+- `REVOKED`
+- `EXPIRED`
+- `REUSED`
+
+Índices conceituais esperados:
+
+- `tokenHash`
+- `sessionId`
+- `userId`
+- `status`
+- `expiresAt`
 
 ###
 
@@ -189,9 +251,13 @@ Permite modelar relacionamento N:N:
 1. Email de usuário deve ser único.
 2. Senha nunca pode ser armazenada em texto puro.
 3. Refresh token deve estar vinculado a usuário e sessão.
-4. Logout deve invalidar o refresh token.
-5. Reset de senha deve invalidar sessões ativas.
-6. Logs não devem armazenar senha ou token completo.
-7. Usuário deve possuir ao menos um Role ativo.
-8. Bloqueio automático após 5 tentativas inválidas.
-9. Reset de senha possui uso único e expiração.
+4. Refresh token deve durar 1 dia e ser rotacionado a cada refresh bem-sucedido.
+5. Sessão deve durar 1 hora e bloquear refresh quando expirada, mesmo que o refresh token ainda esteja válido.
+6. Logout deve invalidar a sessão e os refresh tokens ativos da sessão.
+7. Reset de senha deve invalidar sessões ativas.
+8. Logs não devem armazenar senha ou token completo.
+9. Usuário deve possuir ao menos um Role ativo.
+10. Bloqueio automático após 5 tentativas inválidas.
+11. Reset de senha possui uso único e expiração.
+12. Reuse de refresh token antigo deve ser detectado e tratado como suspeita de comprometimento.
+13. Confirmação explícita de atividade deve estender a sessão por mais 1 hora a partir da confirmação.
