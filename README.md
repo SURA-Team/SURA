@@ -60,7 +60,7 @@ O **S.U.R.A.** integra **pessoas, processos, comunicação, documentos e conheci
 
 ## Status
 
-### V1.0 - Módulo de Autenticação e Acesso
+### V1.0 - Módulo de Cadastros
 
 📌 **Em desenvolvimento**
 
