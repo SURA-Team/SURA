@@ -39,6 +39,7 @@ DEFAULT_REFRESH_IP_RATE_LIMIT_MAX_REQUESTS = 30
 DEFAULT_REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS = 30
 DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS = 60
+DEFAULT_SURA_ENV = "local"
 
 
 @dataclass(frozen=True)
@@ -83,6 +84,7 @@ class AuthSettings:
     confirm_activity_ip_rate_limit_window_seconds: int = (
         DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS
     )
+    sura_env: str = DEFAULT_SURA_ENV
 
 
 def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
@@ -112,6 +114,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
     refresh_token_repository_backend = _read_refresh_token_repository_backend(source)
     audit_repository_backend = _read_audit_repository_backend(source)
     password_reset_token_repository_backend = _read_password_reset_token_repository_backend(source)
+    sura_env = _read_sura_env(source)
 
     _validate_auth_dev_user_settings(
         enabled=auth_dev_user_enabled,
@@ -137,6 +140,10 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
     _validate_password_reset_token_repository_settings(
         backend=password_reset_token_repository_backend,
         database_url=database_url,
+    )
+    _validate_password_reset_token_backend_in_production(
+        sura_env=sura_env,
+        backend=password_reset_token_repository_backend,
     )
 
     return AuthSettings(
@@ -245,6 +252,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS,
         ),
+        sura_env=sura_env,
     )
 
 
@@ -466,4 +474,27 @@ def _validate_password_reset_token_repository_settings(
         raise ValueError(
             "DATABASE_URL deve ser informado quando "
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND=postgres."
+        )
+
+
+def _read_sura_env(source: Mapping[str, str]) -> str:
+    env = _read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower()
+
+    if env in {"local", "test", "development", "production"}:
+        return env
+
+    raise ValueError("SURA_ENV deve ser local, test, development ou production.")
+
+
+def _validate_password_reset_token_backend_in_production(
+    *,
+    sura_env: str,
+    backend: str,
+) -> None:
+    if sura_env != "production":
+        return
+
+    if backend == "memory":
+        raise ValueError(
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND=memory nao e permitido em SURA_ENV=production."
         )

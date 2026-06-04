@@ -102,27 +102,137 @@ def test_FindActiveByUserListaSomenteTokensAtivosDoUsuario() -> None:
 def test_MarkUsedExpiredRevokedEIncrementAttemptCountAtualizamStatus() -> None:
     repositorio = InMemoryPasswordResetTokenRepository()
     now = datetime.now(UTC)
-    repositorio.save(CriarPasswordResetToken())
 
-    assert repositorio.increment_attempt_count("reset-001", now) is True
-    assert repositorio.mark_used("reset-001", now + timedelta(seconds=1)) is True
-
-    token_usado = repositorio.find_by_hash(CriarHash("valor-simulado-reset-001"))
+    token_used = CriarPasswordResetToken(ResetTokenId="used")
+    repositorio.save(token_used)
+    assert repositorio.increment_attempt_count("used", now) is True
+    assert repositorio.mark_used("used", now + timedelta(seconds=1)) is True
+    token_usado = repositorio.find_by_hash(token_used.token_hash)
     assert token_usado is not None
     assert token_usado.attempt_count == 1
     assert token_usado.status == PasswordResetTokenStatus.USED
     assert token_usado.used_at == now + timedelta(seconds=1)
 
-    assert repositorio.mark_expired("reset-001", now + timedelta(seconds=2)) is True
-    token_expirado = repositorio.find_by_hash(CriarHash("valor-simulado-reset-001"))
+    token_exp = CriarPasswordResetToken(ResetTokenId="expired")
+    repositorio.save(token_exp)
+    assert repositorio.mark_expired("expired", now + timedelta(seconds=2)) is True
+    token_expirado = repositorio.find_by_hash(token_exp.token_hash)
     assert token_expirado is not None
     assert token_expirado.status == PasswordResetTokenStatus.EXPIRED
 
-    assert repositorio.mark_revoked("reset-001", now + timedelta(seconds=3), "manual") is True
-    token_revogado = repositorio.find_by_hash(CriarHash("valor-simulado-reset-001"))
+    token_rev = CriarPasswordResetToken(ResetTokenId="revoked")
+    repositorio.save(token_rev)
+    assert repositorio.mark_revoked("revoked", now + timedelta(seconds=3), "manual") is True
+    token_revogado = repositorio.find_by_hash(token_rev.token_hash)
     assert token_revogado is not None
     assert token_revogado.status == PasswordResetTokenStatus.REVOKED
     assert token_revogado.revoked_at == now + timedelta(seconds=3)
+
+
+def test_EstadoFinalNaoEhSobrescrito() -> None:
+    repositorio = InMemoryPasswordResetTokenRepository()
+    now = datetime.now(UTC)
+    later = now + timedelta(seconds=60)
+
+    token_used = CriarPasswordResetToken(ResetTokenId="used")
+    repositorio.save(token_used)
+    repositorio.mark_used("used", now)
+    assert repositorio.mark_expired("used", later) is False
+    assert repositorio.mark_revoked("used", later, "motivo") is False
+    assert repositorio.find_by_hash(token_used.token_hash).status == PasswordResetTokenStatus.USED
+
+    token_exp = CriarPasswordResetToken(ResetTokenId="exp")
+    repositorio.save(token_exp)
+    repositorio.mark_expired("exp", now)
+    assert repositorio.mark_used("exp", later) is False
+    assert repositorio.mark_revoked("exp", later, "motivo") is False
+    assert repositorio.find_by_hash(token_exp.token_hash).status == PasswordResetTokenStatus.EXPIRED
+
+    token_rev = CriarPasswordResetToken(ResetTokenId="rev")
+    repositorio.save(token_rev)
+    repositorio.mark_revoked("rev", now, "motivo")
+    assert repositorio.mark_used("rev", later) is False
+    assert repositorio.mark_expired("rev", later) is False
+    assert repositorio.find_by_hash(token_rev.token_hash).status == PasswordResetTokenStatus.REVOKED
+
+
+def test_ConsumeActiveByHashConsomeTokenAtivo() -> None:
+    repositorio = InMemoryPasswordResetTokenRepository()
+    now = datetime.now(UTC)
+    token = CriarPasswordResetToken()
+    repositorio.save(token)
+
+    consumido = repositorio.consume_active_by_hash(token.token_hash, now)
+
+    assert consumido is not None
+    assert consumido.status == PasswordResetTokenStatus.USED
+    assert consumido.used_at == now
+    assert repositorio.find_by_hash(token.token_hash).status == PasswordResetTokenStatus.USED
+
+
+def test_ConsumeActiveByHashSegundaChamadaRetornaNone() -> None:
+    repositorio = InMemoryPasswordResetTokenRepository()
+    now = datetime.now(UTC)
+    token = CriarPasswordResetToken()
+    repositorio.save(token)
+
+    primeiro = repositorio.consume_active_by_hash(token.token_hash, now)
+    segundo = repositorio.consume_active_by_hash(token.token_hash, now)
+
+    assert primeiro is not None
+    assert segundo is None
+
+
+def test_ConsumeActiveByHashTokenExpiradoRetornaNone() -> None:
+    repositorio = InMemoryPasswordResetTokenRepository()
+    now = datetime.now(UTC)
+    token = CriarPasswordResetToken(
+        RequestedAt=now - timedelta(seconds=10),
+        TtlSeconds=1,
+    )
+    repositorio.save(token)
+
+    assert repositorio.consume_active_by_hash(token.token_hash, now) is None
+
+
+def test_ConsumeActiveByHashTokenUsadoOuRevogadoRetornaNone() -> None:
+    repositorio = InMemoryPasswordResetTokenRepository()
+    now = datetime.now(UTC)
+    token_used = CriarPasswordResetToken(ResetTokenId="used")
+    token_rev = CriarPasswordResetToken(ResetTokenId="rev")
+    repositorio.save(token_used)
+    repositorio.save(token_rev)
+    repositorio.mark_used("used", now)
+    repositorio.mark_revoked("rev", now, "motivo")
+
+    assert repositorio.consume_active_by_hash(token_used.token_hash, now) is None
+    assert repositorio.consume_active_by_hash(token_rev.token_hash, now) is None
+
+
+def test_RevokeActiveByUserPreencheRevokedReason() -> None:
+    repositorio = InMemoryPasswordResetTokenRepository()
+    now = datetime.now(UTC)
+    token = CriarPasswordResetToken()
+    repositorio.save(token)
+
+    repositorio.revoke_active_by_user("user-001", now, "nova_solicitacao")
+
+    token_revogado = repositorio.find_by_hash(token.token_hash)
+    assert token_revogado is not None
+    assert token_revogado.revoked_reason == "nova_solicitacao"
+
+
+def test_RevokeActiveByUserNaoAlteraTokensFinais() -> None:
+    repositorio = InMemoryPasswordResetTokenRepository()
+    now = datetime.now(UTC)
+    token_used = CriarPasswordResetToken(ResetTokenId="used")
+    repositorio.save(token_used)
+    repositorio.mark_used("used", now - timedelta(seconds=1))
+
+    total = repositorio.revoke_active_by_user("user-001", now, "nova_solicitacao")
+
+    assert total == 0
+    assert repositorio.find_by_hash(token_used.token_hash).status == PasswordResetTokenStatus.USED
 
 
 def test_RevokeActiveByUserRevogaSomenteTokensAtivosDoUsuario() -> None:
