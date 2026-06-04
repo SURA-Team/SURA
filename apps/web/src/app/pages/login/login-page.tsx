@@ -1,5 +1,8 @@
 import type { ChangeEvent, FormEvent } from "react";
 import { useState } from "react";
+import rocketWhite from "../../../assets/foguete-branco.svg";
+import rocketPurple from "../../../assets/foguete-roxo.svg";
+import loginPlanet from "../../../assets/login/planeta.svg";
 import { Button } from "../../components/ui/button/button";
 import Input from "../../components/ui/input/input";
 import { login, LoginRequestError } from "../../services/auth/login";
@@ -45,7 +48,36 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
-      <section className="login-page__visual" aria-hidden="true" />
+      <section className="login-page__visual" aria-hidden="true">
+        <div className="login-page__visual-inner">
+          <div className="login-page__welcome-row">
+            <img
+              alt=""
+              aria-hidden="true"
+              className="login-page__rocket"
+              src={rocketWhite}
+            />
+
+            <div className="login-page__welcome">
+              <strong className="login-page__welcome-title">BEM-VINDO!</strong>
+            </div>
+          </div>
+
+          <img
+            alt=""
+            aria-hidden="true"
+            className="login-page__rocket-mobile"
+            src={rocketPurple}
+          />
+
+          <img
+            alt=""
+            aria-hidden="true"
+            className="login-page__planet"
+            src={loginPlanet}
+          />
+        </div>
+      </section>
 
       <section className="login-page__content" aria-labelledby="login-title">
         <div className="login-page__content-inner">
