@@ -17,6 +17,7 @@ from auth_api.application.auth_service import (
     AuthService,
     UserRepository,
 )
+from auth_api.application.admin_user_bootstrap import build_configured_user
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.ports.password_reset_token_repository import (
@@ -26,7 +27,6 @@ from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.token_service import JwtTokenService
-from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryPasswordResetTokenRepository,
@@ -246,23 +246,9 @@ def _build_user_repository(
     if not settings.auth_dev_user_enabled:
         return InMemoryUserRepository()
 
-    user = User(
-        user_id=settings.auth_dev_user_id,
-        email=settings.auth_dev_user_email.strip().lower(),
-        password_hash=password_service.hash_password(settings.auth_dev_user_password),
-        status=_dev_user_status(settings.auth_dev_user_status),
-        roles=settings.auth_dev_user_roles,
-    )
+    user = build_configured_user(settings, password_service)
 
     return InMemoryUserRepository([user])
-
-
-def _dev_user_status(status: str) -> UserStatus:
-    return {
-        "ACTIVE": UserStatus.ACTIVE,
-        "INACTIVE": UserStatus.INACTIVE,
-        "BLOCKED": UserStatus.BLOCKED,
-    }[status]
 
 
 def get_rate_limiter() -> RateLimiter:
