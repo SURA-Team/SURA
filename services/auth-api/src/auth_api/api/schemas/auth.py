@@ -18,6 +18,12 @@ class RefreshTokenRequest(BaseModel):
     RefreshToken: str = Field(min_length=1)
 
 
+class PasswordForgotRequest(BaseModel):
+    """Payload para solicitar reset de senha sem autenticacao."""
+
+    Email: str = Field(min_length=1)
+
+
 class AuthUserResponse(BaseModel):
     """Usuario retornado no login."""
 
@@ -78,3 +84,9 @@ class LogoutResponse(BaseModel):
 
     LoggedOut: bool
     SessionId: str
+
+
+class PasswordForgotResponse(BaseModel):
+    """Resposta HTTP generica de POST /auth/password/forgot."""
+
+    Message: str

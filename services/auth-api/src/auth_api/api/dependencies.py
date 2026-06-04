@@ -27,6 +27,7 @@ from auth_api.application.ports.refresh_token_repository import RefreshTokenRepo
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User, UserStatus
+from auth_api.infrastructure.email_senders import NoOpPasswordResetEmailSender
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryPasswordResetTokenRepository,
@@ -89,6 +90,8 @@ def get_auth_service() -> AuthService:
         settings=settings,
         session_repository=_get_or_create_session_repository(settings),
         refresh_token_repository=refresh_token_repository,
+        password_reset_token_repository=_get_or_create_password_reset_token_repository(settings),
+        password_reset_email_sender=NoOpPasswordResetEmailSender(),
         audit_repository=_get_or_create_audit_repository(settings),
     )
 

@@ -39,6 +39,8 @@ DEFAULT_REFRESH_IP_RATE_LIMIT_MAX_REQUESTS = 30
 DEFAULT_REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS = 30
 DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS = 60
+DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS = 5
+DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS = 300
 
 
 @dataclass(frozen=True)
@@ -82,6 +84,10 @@ class AuthSettings:
     confirm_activity_ip_rate_limit_max_requests: int = DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS
     confirm_activity_ip_rate_limit_window_seconds: int = (
         DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS
+    )
+    password_forgot_rate_limit_max_requests: int = DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS
+    password_forgot_rate_limit_window_seconds: int = (
+        DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS
     )
 
 
@@ -244,6 +250,16 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             source,
             "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS,
+        ),
+        password_forgot_rate_limit_max_requests=_read_positive_int(
+            source,
+            "PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS",
+            DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS,
+        ),
+        password_forgot_rate_limit_window_seconds=_read_positive_int(
+            source,
+            "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS",
+            DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS,
         ),
     )
 
