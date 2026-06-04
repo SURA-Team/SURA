@@ -90,3 +90,16 @@ class PasswordForgotResponse(BaseModel):
     """Resposta HTTP generica de POST /auth/password/forgot."""
 
     Message: str
+
+
+class PasswordResetRequest(BaseModel):
+    """Payload para confirmar reset de senha com token recebido por e-mail."""
+
+    ResetToken: str = Field(min_length=1)
+    NewPassword: str = Field(min_length=8)
+
+
+class PasswordResetResponse(BaseModel):
+    """Resposta HTTP de POST /auth/password/reset."""
+
+    Message: str

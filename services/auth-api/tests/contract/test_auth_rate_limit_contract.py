@@ -16,6 +16,7 @@ class CountingAuthService:
         self.RefreshCalls: list[str] = []
         self.ConfirmActivityCalls: list[str] = []
         self.PasswordResetCalls: list[str] = []
+        self.ConfirmPasswordResetCalls: list[tuple[str, str]] = []
 
     def refresh(self, refresh_token: str):
         self.RefreshCalls.append(refresh_token)
@@ -43,6 +44,14 @@ class CountingAuthService:
                     "para redefinir a senha."
                 )
             }
+        )
+
+    def confirm_password_reset(self, raw_token: str, new_password: str):
+        self.ConfirmPasswordResetCalls.append((raw_token, new_password))
+
+        return build_error_response(
+            code="AUTH_PASSWORD_RESET_FAILED",
+            message="negado em teste",
         )
 
 
@@ -505,3 +514,48 @@ def test_rate_limit_de_refresh_nao_afeta_auth_me_logout_ou_health(auth_http_cont
     assert me_response.status_code == 200
     assert health_response.status_code == 200
     assert logout_response.status_code == 200
+
+
+def test_auth_password_reset_falha_fechado_quando_rate_limiter_falha(
+    auth_http_context,
+) -> None:
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+    auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
+
+    response = auth_http_context.Client.post(
+        "/auth/password/reset",
+        json={"ResetToken": "qualquer-token", "NewPassword": "NovaSenha@123"},
+    )
+
+    _assert_rate_limit_unavailable(response)
+    assert counting_service.ConfirmPasswordResetCalls == []
+
+
+def test_auth_password_reset_rate_limit_por_ip_bloqueia_e_nao_chama_service(
+    auth_http_context,
+) -> None:
+    _override_settings(
+        auth_http_context,
+        AuthSettings(password_reset_rate_limit_max_requests=2),
+    )
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+    tokens = ["token-a", "token-b", "token-c"]
+
+    responses = [
+        auth_http_context.Client.post(
+            "/auth/password/reset",
+            json={"ResetToken": token, "NewPassword": "NovaSenha@123"},
+        )
+        for token in tokens
+    ]
+
+    assert [r.status_code for r in responses[:2]] == [400, 400]
+    _assert_rate_limited(responses[2])
+    assert len(counting_service.ConfirmPasswordResetCalls) == 2
+
+    keys = _rate_limiter_keys(auth_http_context)
+    for token in tokens:
+        assert token not in keys
+        assert token not in responses[2].text
