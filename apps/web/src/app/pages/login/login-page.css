@@ -91,6 +91,14 @@
   gap: var(--space-4);
 }
 
+.login-form__error {
+  margin: 0;
+  color: var(--color-danger-600);
+  font-size: var(--font-size-body-3);
+  line-height: var(--line-height-body-3);
+  text-align: center;
+}
+
 .login-form__actions .button {
   width: 100%;
 }

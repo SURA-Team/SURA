@@ -1,12 +1,46 @@
-import type { FormEvent } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+import { useState } from "react";
 import { Button } from "../../components/ui/button/button";
 import Input from "../../components/ui/input/input";
+import { login, LoginRequestError } from "../../services/auth/login";
 import "./login-page.css";
 
 export function LoginPage() {
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setEmail(event.target.value);
+  };
+
+  const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setPassword(event.target.value);
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // TODO: Integrar com o fluxo real de autenticacao.
+    setErrorMessage(null);
+    setIsSubmitting(true);
+
+    try {
+      const response = await login({
+        Email: email,
+        Password: password,
+      });
+
+      void response;
+      // TODO: Persistir sessao/token e redirecionar apos definicao do fluxo autenticado.
+    } catch (error) {
+      if (error instanceof LoginRequestError) {
+        setErrorMessage("E-mail ou senha invalidos.");
+      } else {
+        setErrorMessage("Nao foi possivel realizar o login. Tente novamente.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -24,27 +58,39 @@ export function LoginPage() {
               <div className="login-form__fields">
                 <Input
                   autoComplete="email"
+                  disabled={isSubmitting}
                   id="email"
                   label="E-mail"
                   name="email"
+                  onChange={handleEmailChange}
                   placeholder="Digite seu e-mail"
                   type="email"
+                  value={email}
                 />
 
                 <Input
                   autoComplete="current-password"
+                  disabled={isSubmitting}
                   id="password"
                   label="Senha"
                   name="password"
+                  onChange={handlePasswordChange}
                   placeholder="Digite sua senha"
                   type="password"
+                  value={password}
                 />
               </div>
 
               <div className="login-form__actions">
+                {errorMessage ? (
+                  <p className="login-form__error" role="alert">
+                    {errorMessage}
+                  </p>
+                ) : null}
                 <Button
                   aria-label="Acessar o sistema"
-                  label="Acessar"
+                  disabled={isSubmitting}
+                  label={isSubmitting ? "Acessando..." : "Acessar"}
                   size="large"
                   type="submit"
                   variant="primary"
