@@ -1,30 +1,71 @@
 import type { ChangeEvent, FormEvent } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import rocketWhite from "../../../assets/foguete-branco.svg";
 import rocketPurple from "../../../assets/foguete-roxo.svg";
 import loginPlanet from "../../../assets/login/planeta.svg";
 import { Button } from "../../components/ui/button/button";
 import Input from "../../components/ui/input/input";
-import { login, LoginRequestError } from "../../services/auth/login";
+import starErrorIcon from "../../../assets/icons/star/star-error.svg";
+import starWarningIcon from "../../../assets/icons/star/star-warning.svg";
+import { login } from "../../services/auth/login";
+import {
+  type LoginAlertState,
+  mapLoginErrorToAlert,
+} from "./map-login-error";
 import "./login-page.css";
 
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [loginAlert, setLoginAlert] = useState<LoginAlertState | null>(null);
+  const [inputErrorState, setInputErrorState] = useState<
+    LoginAlertState["inputState"] | undefined
+  >(undefined);
+  const [isAlertExiting, setIsAlertExiting] = useState(false);
+
+  const clearLoginAlert = () => {
+    setIsAlertExiting(false);
+    setLoginAlert(null);
+  };
+
+  const resetLoginFeedback = () => {
+    clearLoginAlert();
+    setInputErrorState(undefined);
+  };
+
+  useEffect(() => {
+    if (!loginAlert) {
+      return;
+    }
+
+    const exitTimeoutId = window.setTimeout(() => {
+      setIsAlertExiting(true);
+    }, 2400);
+
+    const timeoutId = window.setTimeout(() => {
+      clearLoginAlert();
+    }, 3000);
+
+    return () => {
+      window.clearTimeout(exitTimeoutId);
+      window.clearTimeout(timeoutId);
+    };
+  }, [loginAlert]);
 
   const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
+    resetLoginFeedback();
     setEmail(event.target.value);
   };
 
   const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
+    resetLoginFeedback();
     setPassword(event.target.value);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setErrorMessage(null);
+    resetLoginFeedback();
     setIsSubmitting(true);
 
     try {
@@ -36,15 +77,17 @@ export function LoginPage() {
       void response;
       // TODO: Persistir sessao/token e redirecionar apos definicao do fluxo autenticado.
     } catch (error) {
-      if (error instanceof LoginRequestError) {
-        setErrorMessage("E-mail ou senha invalidos.");
-      } else {
-        setErrorMessage("Nao foi possivel realizar o login. Tente novamente.");
-      }
+      const mappedAlert = mapLoginErrorToAlert(error);
+      setIsAlertExiting(false);
+      setLoginAlert(mappedAlert);
+      setInputErrorState(mappedAlert.inputState);
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const alertIcon =
+    loginAlert?.variant === "warning" ? starWarningIcon : starErrorIcon;
 
   return (
     <main className="login-page">
@@ -81,6 +124,24 @@ export function LoginPage() {
 
       <section className="login-page__content" aria-labelledby="login-title">
         <div className="login-page__content-inner">
+          {loginAlert ? (
+            <div
+              aria-live="assertive"
+              className={`login-alert login-alert--${loginAlert.variant} ${
+                isAlertExiting ? "login-alert--exit" : "login-alert--enter"
+              }`}
+              role="alert"
+            >
+              <img
+                alt=""
+                aria-hidden="true"
+                className="login-alert__icon"
+                src={alertIcon}
+              />
+              <p className="login-alert__message">{loginAlert.message}</p>
+            </div>
+          ) : null}
+
           <article className="login-card">
             <form className="login-form" onSubmit={handleSubmit}>
               <header className="login-form__header">
@@ -96,6 +157,7 @@ export function LoginPage() {
                   name="email"
                   onChange={handleEmailChange}
                   placeholder="Digite seu e-mail"
+                  state={inputErrorState}
                   type="email"
                   value={email}
                 />
@@ -108,17 +170,13 @@ export function LoginPage() {
                   name="password"
                   onChange={handlePasswordChange}
                   placeholder="Digite sua senha"
+                  state={inputErrorState}
                   type="password"
                   value={password}
                 />
               </div>
 
               <div className="login-form__actions">
-                {errorMessage ? (
-                  <p className="login-form__error" role="alert">
-                    {errorMessage}
-                  </p>
-                ) : null}
                 <Button
                   aria-label="Acessar o sistema"
                   disabled={isSubmitting}

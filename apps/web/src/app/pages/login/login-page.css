@@ -106,9 +106,83 @@
 
 .login-page__content-inner {
   width: min(100%, 25rem);
+  position: relative;
   display: grid;
   gap: var(--space-6);
   justify-items: center;
+}
+
+.login-alert {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 2;
+  width: min(100%, 28rem);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-500);
+  opacity: 0;
+  transform: translate(-50%, -72%);
+  will-change: transform, opacity;
+}
+
+.login-alert--danger {
+  background: linear-gradient(180deg, #e24843 0%, #c93430 100%);
+  color: var(--color-white);
+}
+
+.login-alert--warning {
+  background: linear-gradient(180deg, #ffcb57 0%, #f2a928 100%);
+  color: var(--color-gray-900);
+}
+
+.login-alert--enter {
+  animation: login-alert-enter 320ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+.login-alert--exit {
+  animation: login-alert-exit 420ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.login-alert__icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+}
+
+.login-alert__message {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--font-size-body-3);
+  line-height: var(--line-height-body-2);
+}
+
+@keyframes login-alert-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -72%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, -42%);
+  }
+}
+
+@keyframes login-alert-exit {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -42%);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, -72%);
+  }
 }
 
 .login-card {
@@ -146,14 +220,6 @@
 .login-form__actions {
   display: grid;
   gap: var(--space-4);
-}
-
-.login-form__error {
-  margin: 0;
-  color: var(--color-danger-600);
-  font-size: var(--font-size-body-3);
-  line-height: var(--line-height-body-3);
-  text-align: center;
 }
 
 .login-form__actions .button {
@@ -240,6 +306,10 @@
     position: relative;
     z-index: 1;
   }
+
+  .login-alert {
+    top: var(--space-2);
+  }
 }
 
 @media (max-width: 520px) {
@@ -264,5 +334,10 @@
   .login-page__content-inner {
     width: 100%;
     gap: var(--space-5);
+  }
+
+  .login-alert {
+    width: calc(100% - var(--space-4));
+    padding: var(--space-4);
   }
 }
