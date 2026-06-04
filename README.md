@@ -151,7 +151,7 @@ Portas locais:
 | Servico | Porta | Health check |
 | --- | --- | --- |
 | Web | `5173` | `http://localhost:5173` |
-| Auth API | `8000g` | `http://localhost:8000/health` |
+| Auth API | `8000` | `http://localhost:8000/health` |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 
