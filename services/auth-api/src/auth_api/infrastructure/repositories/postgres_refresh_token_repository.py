@@ -134,3 +134,25 @@ class PostgresRefreshTokenRepository:
                 revoked_count += 1
 
             return revoked_count
+
+    def revoke_active_by_user(self, user_id: str, revoked_at: datetime, reason: str) -> int:
+        """Revoga todos os refresh tokens ativos de um usuario."""
+
+        del reason
+
+        with self._session_factory.begin() as session:
+            refresh_token_models = session.scalars(
+                select(RefreshTokenModel).where(RefreshTokenModel.user_id == user_id)
+            ).all()
+            revoked_count = 0
+
+            for refresh_token_model in refresh_token_models:
+                if not refresh_token_model.to_domain().is_active(revoked_at):
+                    continue
+
+                refresh_token_model.status = RefreshTokenStatus.REVOKED.value
+                refresh_token_model.revoked_at = revoked_at
+                refresh_token_model.updated_at = revoked_at
+                revoked_count += 1
+
+            return revoked_count

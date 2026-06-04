@@ -13,6 +13,7 @@ class InMemoryUserRepository:
 
     def __init__(self, users: Iterable[User] = ()) -> None:
         self._users_by_email: dict[str, User] = {}
+        self._users_by_id: dict[str, User] = {}
         self._lock = RLock()
 
         for user in users:
@@ -24,12 +25,18 @@ class InMemoryUserRepository:
         with self._lock:
             return self._users_by_email.get(normalized_email)
 
+    def get_by_id(self, user_id: str) -> User | None:
+        with self._lock:
+            return self._users_by_id.get(user_id)
+
     def save(self, user: User) -> None:
         normalized_email = user.email.strip().lower()
 
         with self._lock:
             self._users_by_email[normalized_email] = user
+            self._users_by_id[user.user_id] = user
 
     def clear(self) -> None:
         with self._lock:
             self._users_by_email.clear()
+            self._users_by_id.clear()
