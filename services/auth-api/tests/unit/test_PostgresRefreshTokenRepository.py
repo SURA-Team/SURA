@@ -148,6 +148,40 @@ def test_OperacoesRetornamFalseOuVazioParaRefreshTokenInexistente() -> None:
     assert repository.revoke_all_by_session("missing", now, "logout") == 0
 
 
+def test_RevokeActiveByUserRevogaTokensAtivosDoUsuario() -> None:
+    repository = _build_repository()
+    now = datetime.now(UTC)
+
+    repository.save(_create_refresh_token(RefreshTokenId="rt-a", TokenHash="hash-a", SessionId="session-001"))
+    repository.save(_create_refresh_token(RefreshTokenId="rt-b", TokenHash="hash-b", SessionId="session-002"))
+
+    revogados = repository.revoke_active_by_user("user-001", now, "password_reset")
+
+    assert revogados == 2
+    assert repository.find_by_hash("hash-a").status == RefreshTokenStatus.REVOKED
+    assert repository.find_by_hash("hash-b").status == RefreshTokenStatus.REVOKED
+
+
+def test_RevokeActiveByUserNaoRevogaTokenJaRevogado() -> None:
+    repository = _build_repository()
+    now = datetime.now(UTC)
+
+    repository.save(_create_refresh_token(RefreshTokenId="rt-a", TokenHash="hash-a"))
+    repository.mark_revoked("rt-a", now - timedelta(seconds=1), "logout")
+
+    revogados = repository.revoke_active_by_user("user-001", now, "password_reset")
+
+    assert revogados == 0
+    assert repository.find_by_hash("hash-a").status == RefreshTokenStatus.REVOKED
+
+
+def test_RevokeActiveByUserRetornaZeroParaUsuarioSemTokens() -> None:
+    repository = _build_repository()
+    now = datetime.now(UTC)
+
+    assert repository.revoke_active_by_user("user-inexistente", now, "password_reset") == 0
+
+
 def _build_repository() -> PostgresRefreshTokenRepository:
     engine = create_database_engine(
         "sqlite+pysqlite:///:memory:",

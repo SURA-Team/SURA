@@ -109,6 +109,40 @@ def test_OperacoesRetornamFalseParaSessaoInexistente() -> None:
     assert repository.update_last_activity("missing", now) is False
 
 
+def test_RevokeActiveByUserRevogaSessoesAtivasDoUsuario() -> None:
+    repository = _build_repository()
+    now = datetime.now(UTC)
+    repository.save(_create_session("session-a"))
+    repository.save(_create_session("session-b"))
+
+    revogadas = repository.revoke_active_by_user("user-001", now, "password_reset")
+
+    assert revogadas == 2
+    assert repository.get_by_id("session-a").status == SessionStatus.REVOKED
+    assert repository.get_by_id("session-a").end_reason == "password_reset"
+    assert repository.get_by_id("session-b").status == SessionStatus.REVOKED
+
+
+def test_RevokeActiveByUserNaoRevogaSessaoJaRevogada() -> None:
+    repository = _build_repository()
+    now = datetime.now(UTC)
+    repository.save(_create_session("session-001"))
+    repository.revoke("session-001", "motivo-anterior")
+
+    revogadas = repository.revoke_active_by_user("user-001", now, "password_reset")
+
+    assert revogadas == 0
+    assert repository.get_by_id("session-001").status == SessionStatus.REVOKED
+    assert repository.get_by_id("session-001").end_reason == "motivo-anterior"
+
+
+def test_RevokeActiveByUserRetornaZeroParaUsuarioSemSessoes() -> None:
+    repository = _build_repository()
+    now = datetime.now(UTC)
+
+    assert repository.revoke_active_by_user("user-inexistente", now, "password_reset") == 0
+
+
 def _build_repository(*, activity_prompt_after_seconds: int = 2700) -> PostgresSessionRepository:
     engine = create_database_engine(
         "sqlite+pysqlite:///:memory:",
