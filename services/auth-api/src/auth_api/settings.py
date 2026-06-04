@@ -37,6 +37,7 @@ DEFAULT_REFRESH_IP_RATE_LIMIT_MAX_REQUESTS = 30
 DEFAULT_REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS = 30
 DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS = 60
+DEFAULT_CORS_ALLOWED_ORIGINS: tuple[str, ...] = ("http://localhost:5173",)
 
 
 @dataclass(frozen=True)
@@ -79,6 +80,7 @@ class AuthSettings:
     confirm_activity_ip_rate_limit_window_seconds: int = (
         DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS
     )
+    cors_allowed_origins: tuple[str, ...] = DEFAULT_CORS_ALLOWED_ORIGINS
 
 
 def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
@@ -229,6 +231,11 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             source,
             "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS,
+        ),
+        cors_allowed_origins=_read_csv_tuple(
+            source,
+            "CORS_ALLOWED_ORIGINS",
+            DEFAULT_CORS_ALLOWED_ORIGINS,
         ),
     )
 

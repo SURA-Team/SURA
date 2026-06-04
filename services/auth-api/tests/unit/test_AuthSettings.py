@@ -40,6 +40,7 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_ip_rate_limit_window_seconds=60,
         confirm_activity_ip_rate_limit_max_requests=30,
         confirm_activity_ip_rate_limit_window_seconds=60,
+        cors_allowed_origins=("http://localhost:5173",),
     )
 
 
@@ -77,6 +78,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "64",
             "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "32",
             "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": "65",
+            "CORS_ALLOWED_ORIGINS": "http://localhost:5173, http://127.0.0.1:5173",
         }
     )
 
@@ -111,6 +113,10 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.refresh_ip_rate_limit_window_seconds == 64
     assert settings.confirm_activity_ip_rate_limit_max_requests == 32
     assert settings.confirm_activity_ip_rate_limit_window_seconds == 65
+    assert settings.cors_allowed_origins == (
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    )
 
 
 @pytest.mark.parametrize(
