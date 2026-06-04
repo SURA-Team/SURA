@@ -43,6 +43,7 @@ class PasswordResetTokenModel(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
     attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -67,6 +68,7 @@ class PasswordResetTokenModel(Base):
             expires_at=reset_token.expires_at,
             used_at=reset_token.used_at,
             revoked_at=reset_token.revoked_at,
+            revoked_reason=reset_token.revoked_reason,
             attempt_count=reset_token.attempt_count,
             created_at=reset_token.created_at,
             updated_at=reset_token.updated_at,
@@ -80,6 +82,7 @@ class PasswordResetTokenModel(Base):
         self.expires_at = reset_token.expires_at
         self.used_at = reset_token.used_at
         self.revoked_at = reset_token.revoked_at
+        self.revoked_reason = reset_token.revoked_reason
         self.attempt_count = reset_token.attempt_count
         self.created_at = reset_token.created_at
         self.updated_at = reset_token.updated_at
@@ -96,6 +99,7 @@ class PasswordResetTokenModel(Base):
             status=PasswordResetTokenStatus(self.status),
             used_at=_ensure_optional_aware_utc(self.used_at),
             revoked_at=_ensure_optional_aware_utc(self.revoked_at),
+            revoked_reason=self.revoked_reason,
             attempt_count=self.attempt_count,
         )
 
