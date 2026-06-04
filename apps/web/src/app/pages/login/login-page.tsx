@@ -14,9 +14,74 @@ import {
 } from "./map-login-error";
 import "./login-page.css";
 
+function EyeIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="18"
+      viewBox="0 0 24 24"
+      width="18"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M2 12C3.9 8.6 7.4 6.5 12 6.5C16.6 6.5 20.1 8.6 22 12C20.1 15.4 16.6 17.5 12 17.5C7.4 17.5 3.9 15.4 2 12Z"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+      <circle cx="12" cy="12" r="3.2" stroke="currentColor" strokeWidth="1.7" />
+    </svg>
+  );
+}
+
+function EyeSlashIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="18"
+      viewBox="0 0 24 24"
+      width="18"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M3 3L21 21"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+      <path
+        d="M10.6 6.7C11.05 6.57 11.52 6.5 12 6.5C16.6 6.5 20.1 8.6 22 12C21.16 13.51 20.05 14.75 18.68 15.68"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+      <path
+        d="M14.12 14.12C13.58 14.66 12.82 15 12 15C10.34 15 9 13.66 9 12C9 11.18 9.34 10.42 9.88 9.88"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+      <path
+        d="M6.1 6.11C4.41 7.15 3.03 8.42 2 12C3.9 15.4 7.4 17.5 12 17.5C13.78 17.5 15.4 17.19 16.84 16.62"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+    </svg>
+  );
+}
+
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginAlert, setLoginAlert] = useState<LoginAlertState | null>(null);
   const [inputErrorState, setInputErrorState] = useState<
@@ -61,6 +126,16 @@ export function LoginPage() {
   const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
     resetLoginFeedback();
     setPassword(event.target.value);
+  };
+
+  const handlePasswordVisibilityMouseDown = (
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) => {
+    event.preventDefault();
+  };
+
+  const togglePasswordVisibility = () => {
+    setIsPasswordVisible((currentValue) => !currentValue);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -170,8 +245,22 @@ export function LoginPage() {
                   name="password"
                   onChange={handlePasswordChange}
                   placeholder="Digite sua senha"
+                  rightAction={
+                    <button
+                      aria-label={
+                        isPasswordVisible ? "Ocultar senha" : "Mostrar senha"
+                      }
+                      className="input-field__action"
+                      disabled={isSubmitting}
+                      onClick={togglePasswordVisibility}
+                      onMouseDown={handlePasswordVisibilityMouseDown}
+                      type="button"
+                    >
+                      {isPasswordVisible ? <EyeIcon /> : <EyeSlashIcon />}
+                    </button>
+                  }
                   state={inputErrorState}
-                  type="password"
+                  type={isPasswordVisible ? "text" : "password"}
                   value={password}
                 />
               </div>
