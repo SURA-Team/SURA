@@ -57,7 +57,7 @@ describe("LoginPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Esqueci minha senha" }),
-    ).toBeInTheDocument();
+    ).toHaveAttribute("href", "/esqueci-minha-senha");
     expect(
       screen.getByRole("link", { name: "Precisa de ajuda?" }),
     ).toBeInTheDocument();
