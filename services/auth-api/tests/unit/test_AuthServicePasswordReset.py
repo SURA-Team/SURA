@@ -53,6 +53,28 @@ class CapturingPasswordResetEmailSender:
 
 
 @dataclass
+class FailingPasswordResetEmailSender:
+    Emails: list[CapturedPasswordResetEmail] = field(default_factory=list)
+
+    def send_password_reset_email(
+        self,
+        *,
+        email: str,
+        raw_token: str,
+        expires_at: datetime,
+    ) -> None:
+        self.Emails.append(
+            CapturedPasswordResetEmail(
+                Email=email,
+                RawToken=raw_token,
+                ExpiresAt=expires_at,
+            )
+        )
+
+        raise RuntimeError("smtp indisponivel em teste")
+
+
+@dataclass
 class MutableClock:
     CurrentTime: datetime
 
@@ -184,6 +206,41 @@ def test_AuditoriaNaoContemTokenBrutoNemTokenHash() -> None:
     assert "password_hash" not in serialized_metadata
 
 
+def test_FalhaNoEnvioDoEmailRevogaTokenCriadoEMantemRespostaPublicaGenerica() -> None:
+    failing_sender = FailingPasswordResetEmailSender()
+    auth_service, reset_repository, audit_repository, _, clock, user = _build_service(
+        EmailSenderInstance=failing_sender,
+    )
+
+    response = auth_service.request_password_reset(user.email)
+
+    assert response["success"] is True
+    assert response["data"]["message"] == AUTH_PASSWORD_FORGOT_MESSAGE
+    assert len(failing_sender.Emails) == 1
+
+    raw_token = failing_sender.Emails[0].RawToken
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    reset_token = reset_repository.find_by_hash(token_hash)
+
+    assert reset_token is not None
+    assert reset_token.status == PasswordResetTokenStatus.REVOKED
+    assert reset_token.revoked_at == clock.CurrentTime
+    assert reset_repository.find_active_by_hash(token_hash) is None
+    assert reset_repository.find_active_by_user(user.user_id) == []
+
+    event_types = [event.event_type for event in audit_repository.list_events()]
+    serialized_metadata = repr([event.metadata for event in audit_repository.list_events()])
+    serialized_events = repr(audit_repository.list_events())
+
+    assert AuditEventType.PASSWORD_RESET_REQUEST_DENIED in event_types
+    assert AuditEventType.PASSWORD_RESET_TOKEN_CREATED not in event_types
+    assert raw_token not in serialized_metadata
+    assert token_hash not in serialized_metadata
+    assert raw_token not in serialized_events
+    assert token_hash not in serialized_events
+    assert "password_hash" not in serialized_metadata
+
+
 def test_FalhaNoRepositorioDeAuditoriaNaoDerrubaSolicitacao() -> None:
     auth_service, _, _, email_sender, _, user = _build_service(
         AuditRepositoryInstance=FailingAuditRepository(),
@@ -200,11 +257,12 @@ def _build_service(
     Users: tuple[User, ...] | None = None,
     Settings: AuthSettings | None = None,
     AuditRepositoryInstance: InMemoryAuditRepository | FailingAuditRepository | None = None,
+    EmailSenderInstance: CapturingPasswordResetEmailSender | FailingPasswordResetEmailSender | None = None,
 ) -> tuple[
     AuthService,
     InMemoryPasswordResetTokenRepository,
     InMemoryAuditRepository | FailingAuditRepository,
-    CapturingPasswordResetEmailSender,
+    CapturingPasswordResetEmailSender | FailingPasswordResetEmailSender,
     MutableClock,
     User,
 ]:
@@ -213,7 +271,7 @@ def _build_service(
     users = Users or (user,)
     reset_repository = InMemoryPasswordResetTokenRepository()
     audit_repository = AuditRepositoryInstance or InMemoryAuditRepository()
-    email_sender = CapturingPasswordResetEmailSender()
+    email_sender = EmailSenderInstance or CapturingPasswordResetEmailSender()
     clock = MutableClock(datetime(2026, 6, 4, 10, 0, tzinfo=UTC))
     auth_service = AuthService(
         PasswordResetUserRepository(UsersByEmail={item.email: item for item in users}),

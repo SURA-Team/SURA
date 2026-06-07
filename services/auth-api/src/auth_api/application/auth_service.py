@@ -231,11 +231,28 @@ class AuthService:
         )
 
         self._password_reset_token_repository.save(reset_token)
-        self._password_reset_email_sender.send_password_reset_email(
-            email=user.email,
-            raw_token=raw_token,
-            expires_at=reset_token.expires_at,
-        )
+
+        try:
+            self._password_reset_email_sender.send_password_reset_email(
+                email=user.email,
+                raw_token=raw_token,
+                expires_at=reset_token.expires_at,
+            )
+        except Exception:
+            self._password_reset_token_repository.mark_revoked(
+                reset_token.reset_token_id,
+                now,
+                "email_send_failed",
+            )
+            self._record_audit_event(
+                AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
+                user_id=user.user_id,
+                reason="email_send_failed",
+                success=False,
+                metadata={"reset_token_id": reset_token.reset_token_id},
+            )
+            return self._build_password_forgot_response()
+
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_TOKEN_CREATED,
             user_id=user.user_id,

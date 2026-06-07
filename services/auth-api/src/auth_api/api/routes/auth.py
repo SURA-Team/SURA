@@ -295,11 +295,17 @@ def _password_forgot_ip_rate_limit_key(http_request: Request) -> str:
 
 
 def _password_forgot_email_rate_limit_key(email: str) -> str:
-    """Monta chave de forgot password por e-mail normalizado."""
+    """Monta chave de forgot password por fingerprint do e-mail normalizado, sem PII em claro."""
 
     normalized_email = email.strip().lower() or "email-ausente"
 
-    return f"password_forgot_email:{normalized_email}"
+    return f"password_forgot_email:{_safe_email_fingerprint(normalized_email)}"
+
+
+def _safe_email_fingerprint(email: str) -> str:
+    """Gera fingerprint estavel do e-mail normalizado sem expor o valor em claro."""
+
+    return hashlib.sha256(email.encode("utf-8")).hexdigest()
 
 
 def _token_flow_ip_rate_limit_key(flow: str, http_request: Request) -> str:
