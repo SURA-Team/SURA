@@ -8,10 +8,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from auth_api.domain.password_reset_token import (
+    FINAL_STATUSES,
     PasswordResetToken,
     PasswordResetTokenStatus,
 )
 from auth_api.infrastructure.database.models import PasswordResetTokenModel
+
+_FINAL_STATUS_VALUES: frozenset[str] = frozenset(s.value for s in FINAL_STATUSES)
 
 
 class PostgresPasswordResetTokenRepository:
@@ -57,6 +60,33 @@ class PostgresPasswordResetTokenRepository:
 
         return reset_token
 
+    def consume_active_by_hash(self, token_hash: str, used_at: datetime) -> PasswordResetToken | None:
+        """Consome atomicamente um token ativo marcando-o como USED."""
+
+        if not token_hash:
+            return None
+
+        with self._session_factory.begin() as session:
+            reset_token_model = session.scalar(
+                select(PasswordResetTokenModel).where(
+                    PasswordResetTokenModel.token_hash == token_hash
+                )
+            )
+
+            if reset_token_model is None:
+                return None
+
+            domain = reset_token_model.to_domain()
+
+            if not domain.is_active(used_at):
+                return None
+
+            reset_token_model.status = PasswordResetTokenStatus.USED.value
+            reset_token_model.used_at = used_at
+            reset_token_model.updated_at = used_at
+
+            return reset_token_model.to_domain()
+
     def find_active_by_user(self, user_id: str) -> list[PasswordResetToken]:
         if not user_id:
             return []
@@ -85,6 +115,9 @@ class PostgresPasswordResetTokenRepository:
             if reset_token_model is None:
                 return False
 
+            if reset_token_model.status in _FINAL_STATUS_VALUES:
+                return False
+
             reset_token_model.status = PasswordResetTokenStatus.USED.value
             reset_token_model.used_at = used_at
             reset_token_model.updated_at = used_at
@@ -98,29 +131,32 @@ class PostgresPasswordResetTokenRepository:
             if reset_token_model is None:
                 return False
 
+            if reset_token_model.status in _FINAL_STATUS_VALUES:
+                return False
+
             reset_token_model.status = PasswordResetTokenStatus.EXPIRED.value
             reset_token_model.updated_at = expired_at
 
             return True
 
     def mark_revoked(self, reset_token_id: str, revoked_at: datetime, reason: str) -> bool:
-        del reason
-
         with self._session_factory.begin() as session:
             reset_token_model = session.get(PasswordResetTokenModel, reset_token_id)
 
             if reset_token_model is None:
                 return False
 
+            if reset_token_model.status in _FINAL_STATUS_VALUES:
+                return False
+
             reset_token_model.status = PasswordResetTokenStatus.REVOKED.value
             reset_token_model.revoked_at = revoked_at
+            reset_token_model.revoked_reason = reason
             reset_token_model.updated_at = revoked_at
 
             return True
 
     def revoke_active_by_user(self, user_id: str, revoked_at: datetime, reason: str) -> int:
-        del reason
-
         if not user_id:
             return 0
 
@@ -138,6 +174,7 @@ class PostgresPasswordResetTokenRepository:
 
                 reset_token_model.status = PasswordResetTokenStatus.REVOKED.value
                 reset_token_model.revoked_at = revoked_at
+                reset_token_model.revoked_reason = reason
                 reset_token_model.updated_at = revoked_at
                 revoked_count += 1
 

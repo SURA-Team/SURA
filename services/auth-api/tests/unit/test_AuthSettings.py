@@ -44,6 +44,7 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         confirm_activity_ip_rate_limit_window_seconds=60,
         password_forgot_rate_limit_max_requests=5,
         password_forgot_rate_limit_window_seconds=300,
+        sura_env="local",
     )
 
 
@@ -281,6 +282,65 @@ def test_AuthSettingsReprNaoExpoeDatabaseUrl() -> None:
 
     assert "senha" not in repr(settings)
     assert "DATABASE_URL" not in repr(settings)
+
+
+def test_SuraEnvDefaultEhLocal() -> None:
+    settings = load_auth_settings({})
+
+    assert settings.sura_env == "local"
+
+
+def test_SuraEnvLeVariavelDeAmbiente() -> None:
+    for env_value in ("local", "test", "development", "production"):
+        settings = load_auth_settings(
+            {
+                "SURA_ENV": env_value,
+                "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
+                "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
+            }
+        )
+        assert settings.sura_env == env_value
+
+
+def test_LoadAuthSettingsRejeitaSuraEnvInvalido() -> None:
+    with pytest.raises(ValueError, match="SURA_ENV"):
+        load_auth_settings({"SURA_ENV": "staging"})
+
+
+def test_ProductionComMemoryFalha() -> None:
+    with pytest.raises(ValueError, match="PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND"):
+        load_auth_settings(
+            {
+                "SURA_ENV": "production",
+                "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "memory",
+            }
+        )
+
+
+def test_ProductionComPostgresEhAceito() -> None:
+    settings = load_auth_settings(
+        {
+            "SURA_ENV": "production",
+            "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
+        }
+    )
+
+    assert settings.sura_env == "production"
+    assert settings.password_reset_token_repository_backend == "postgres"
+
+
+@pytest.mark.parametrize("env_value", ["local", "test", "development"])
+def test_MemoryEhAceitoEmAmbientesNaoProducao(env_value: str) -> None:
+    settings = load_auth_settings(
+        {
+            "SURA_ENV": env_value,
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "memory",
+        }
+    )
+
+    assert settings.sura_env == env_value
+    assert settings.password_reset_token_repository_backend == "memory"
 
 
 def _field_name_for_env(env_name: str) -> str:

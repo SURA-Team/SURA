@@ -54,6 +54,40 @@ def test_auth_password_forgot_payload_invalido_retorna_validacao(auth_http_conte
     assert response.status_code == 422
 
 
+def test_auth_password_forgot_email_com_formato_invalido_retorna_422(auth_http_context) -> None:
+    response = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": "isto-nao-e-um-email"},
+    )
+
+    assert response.status_code == 422
+    assert auth_http_context.PasswordResetEmailSender.Emails == []
+
+
+def test_auth_password_forgot_email_acima_de_254_caracteres_retorna_422(auth_http_context) -> None:
+    email_muito_longo = f"{'a' * 250}@example.com"
+    assert len(email_muito_longo) > 254
+
+    response = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": email_muito_longo},
+    )
+
+    assert response.status_code == 422
+    assert auth_http_context.PasswordResetEmailSender.Emails == []
+
+
+def test_auth_password_forgot_normaliza_email_valido_antes_de_processar(auth_http_context) -> None:
+    response = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": f"  {auth_http_context.User.email.upper()}  "},
+    )
+
+    assert response.status_code == 200
+    assert len(auth_http_context.PasswordResetEmailSender.Emails) == 1
+    assert auth_http_context.PasswordResetEmailSender.Emails[0].Email == auth_http_context.User.email
+
+
 def test_auth_password_forgot_audita_eventos_sem_token_ou_hash(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/auth/password/forgot",
