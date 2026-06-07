@@ -2,6 +2,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import { useState } from "react";
 import forgotPasswordDesktopBackground from "../../../assets/esqueci-minha-senha/ESQUECI MINHA SENHA - DESKTOP.svg";
 import forgotPasswordMobileBackground from "../../../assets/esqueci-minha-senha/ESQUECI MINHA SENHA - MOBILE.svg";
+import backButtonIcon from "../../../assets/icons/BOTÃO VOLTAR.svg";
 import rocketWhite from "../../../assets/foguete-branco.svg";
 import { Button } from "../../components/ui/button/button";
 import Input from "../../components/ui/input/input";
@@ -60,11 +61,32 @@ export function ForgotPasswordPage() {
         className="forgot-password-page__form-area"
         aria-labelledby="forgot-password-form-title"
       >
+        <button
+          aria-label="Voltar para o login"
+          className="forgot-password-page__mobile-back"
+          onClick={handleBackToLogin}
+          type="button"
+        >
+          <img alt="" aria-hidden="true" src={backButtonIcon} />
+        </button>
+
         <form className="forgot-password-form" onSubmit={handleSubmit}>
           <header className="forgot-password-form__header">
-            <h2 id="forgot-password-form-title">Redefinir sua senha</h2>
-            <p>
+            <h2 id="forgot-password-form-title">
+              <span className="forgot-password-form__title-desktop">
+                Redefinir sua senha
+              </span>
+              <span className="forgot-password-form__title-mobile">
+                Redefinir Senha
+              </span>
+            </h2>
+            <p className="forgot-password-form__description-desktop">
               Informe seu e-mail cadastrado ou número de telefone.
+              <br />
+              Um link para redefinição de senha será enviado.
+            </p>
+            <p className="forgot-password-form__description-mobile">
+              Informe o e-mail cadastrado.
               <br />
               Um link para redefinição de senha será enviado.
             </p>
@@ -77,6 +99,7 @@ export function ForgotPasswordPage() {
             name="contact"
             onChange={handleContactChange}
             placeholder="Digite seu e-mail ou número de telefone"
+            size="medium"
             type="text"
             value={contact}
           />
@@ -85,7 +108,7 @@ export function ForgotPasswordPage() {
             <Button
               aria-label="Enviar link de redefinição"
               label="Enviar link de redefinição"
-              size="large"
+              size="medium"
               type="submit"
               variant="primary"
             />
@@ -93,7 +116,7 @@ export function ForgotPasswordPage() {
               aria-label="Voltar ao login"
               label="Voltar ao login"
               onClick={handleBackToLogin}
-              size="large"
+              size="medium"
               type="button"
               variant="secondary"
             />

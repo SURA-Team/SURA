@@ -33,14 +33,16 @@ describe("ForgotPasswordPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders the recovery form in the right area", () => {
-    render(<ForgotPasswordPage />);
+  it("renders the recovery form controls", () => {
+    const { container } = render(<ForgotPasswordPage />);
 
-    expect(
-      screen.getByRole("heading", { name: "Redefinir sua senha" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Redefinir sua senha")).toBeInTheDocument();
+    expect(screen.getByText("Redefinir Senha")).toBeInTheDocument();
     expect(
       screen.getByText(/Informe seu e-mail cadastrado ou número de telefone/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Informe o e-mail cadastrado/i),
     ).toBeInTheDocument();
     expect(
       screen.getByLabelText("E-mail ou número de telefone"),
@@ -53,6 +55,9 @@ describe("ForgotPasswordPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Voltar ao login" }),
+    ).toBeInTheDocument();
+    expect(
+      container.querySelector(".forgot-password-page__mobile-back"),
     ).toBeInTheDocument();
   });
 
