@@ -84,6 +84,7 @@ class TokenService(Protocol):
         user: User,
         session_id: str | None = None,
         issued_at: datetime | None = None,
+        persist: bool = True,
     ) -> str: ...
 
     def validate_refresh_token(
@@ -480,6 +481,7 @@ class AuthService:
             user,
             session_id=session.session_id,
             issued_at=now,
+            persist=False,
         )
         self._persist_refresh_token(refresh_token, user, session.session_id, now)
         self._record_audit_event(
@@ -606,18 +608,29 @@ class AuthService:
             user,
             session_id=session.session_id,
             issued_at=now,
+            persist=False,
         )
-        new_refresh_token_record = self._persist_refresh_token(
+        new_refresh_token_record = self._build_refresh_token_record(
             new_refresh_token,
             user,
             session.session_id,
             now,
         )
-        self._refresh_token_repository.mark_rotated(
-            refresh_token_record.refresh_token_id,
+        consumed_refresh_token_record = self._refresh_token_repository.consume_active_by_hash(
+            token_hash,
             new_refresh_token_record.refresh_token_id,
             now,
         )
+
+        if consumed_refresh_token_record is None:
+            return self._deny_refresh(
+                "refresh_token_rotation_conflict",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
+
+        self._refresh_token_repository.save(new_refresh_token_record)
         self._session_repository.update_last_activity(session.session_id, now)
         self._record_audit_event(
             AuditEventType.REFRESH_TOKEN_ROTATED,
@@ -652,9 +665,28 @@ class AuthService:
         session_id: str,
         issued_at: datetime,
     ) -> RefreshToken:
-        """Salva apenas o hash do refresh token no repositorio estruturado."""
+        """Monta e salva o registro de refresh token no repositorio estruturado."""
 
         assert self._refresh_token_repository is not None
+
+        refresh_token_record = self._build_refresh_token_record(
+            refresh_token,
+            user,
+            session_id,
+            issued_at,
+        )
+        self._refresh_token_repository.save(refresh_token_record)
+
+        return refresh_token_record
+
+    def _build_refresh_token_record(
+        self,
+        refresh_token: str,
+        user: User,
+        session_id: str,
+        issued_at: datetime,
+    ) -> RefreshToken:
+        """Monta o registro de refresh token sem persisti-lo, sem armazenar o token bruto."""
 
         payload = self._token_service.decode_refresh_token_payload(
             refresh_token,
@@ -664,7 +696,7 @@ class AuthService:
         if payload is None:
             raise ValueError("Refresh token gerado nao pode ser validado.")
 
-        refresh_token_record = RefreshToken.create(
+        return RefreshToken.create(
             refresh_token_id=str(payload["token_id"]),
             user_id=user.user_id,
             session_id=session_id,
@@ -673,9 +705,6 @@ class AuthService:
             refresh_token_ttl_seconds=self._refresh_token_expires_in,
             user_roles=tuple(user.roles),
         )
-        self._refresh_token_repository.save(refresh_token_record)
-
-        return refresh_token_record
 
     def _payload_matches_refresh_record(
         self,
