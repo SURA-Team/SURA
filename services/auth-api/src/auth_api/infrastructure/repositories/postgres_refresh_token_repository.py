@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
@@ -136,23 +136,24 @@ class PostgresRefreshTokenRepository:
             return revoked_count
 
     def revoke_active_by_user(self, user_id: str, revoked_at: datetime, reason: str) -> int:
-        """Revoga todos os refresh tokens ativos de um usuario."""
+        """Revoga via UPDATE direto os refresh tokens ativos e nao expirados de um usuario."""
 
         del reason
 
         with self._session_factory.begin() as session:
-            refresh_token_models = session.scalars(
-                select(RefreshTokenModel).where(RefreshTokenModel.user_id == user_id)
-            ).all()
-            revoked_count = 0
+            result = session.execute(
+                update(RefreshTokenModel)
+                .where(
+                    RefreshTokenModel.user_id == user_id,
+                    RefreshTokenModel.status == RefreshTokenStatus.ACTIVE.value,
+                    RefreshTokenModel.expires_at > revoked_at,
+                )
+                .values(
+                    status=RefreshTokenStatus.REVOKED.value,
+                    revoked_at=revoked_at,
+                    updated_at=revoked_at,
+                )
+                .execution_options(synchronize_session=False)
+            )
 
-            for refresh_token_model in refresh_token_models:
-                if not refresh_token_model.to_domain().is_active(revoked_at):
-                    continue
-
-                refresh_token_model.status = RefreshTokenStatus.REVOKED.value
-                refresh_token_model.revoked_at = revoked_at
-                refresh_token_model.updated_at = revoked_at
-                revoked_count += 1
-
-            return revoked_count
+            return result.rowcount

@@ -33,6 +33,11 @@ class InMemoryUserRepository:
         normalized_email = user.email.strip().lower()
 
         with self._lock:
+            existing_user = self._users_by_email.get(normalized_email)
+
+            if existing_user is not None and existing_user.user_id != user.user_id:
+                self._users_by_id.pop(existing_user.user_id, None)
+
             self._users_by_email[normalized_email] = user
             self._users_by_id[user.user_id] = user
 

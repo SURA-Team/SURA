@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import update
 from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.orm import sessionmaker
 
@@ -119,25 +119,26 @@ class PostgresSessionRepository:
             return True
 
     def revoke_active_by_user(self, user_id: str, revoked_at: datetime, reason: str) -> int:
-        """Revoga todas as sessoes ativas de um usuario."""
+        """Revoga via UPDATE direto as sessoes ativas e nao expiradas de um usuario."""
 
         with self._session_factory.begin() as db_session:
-            session_models = db_session.scalars(
-                select(SessionModel).where(SessionModel.user_id == user_id)
-            ).all()
-            revoked_count = 0
+            result = db_session.execute(
+                update(SessionModel)
+                .where(
+                    SessionModel.user_id == user_id,
+                    SessionModel.status == SessionStatus.ACTIVE.value,
+                    SessionModel.expires_at > revoked_at,
+                )
+                .values(
+                    status=SessionStatus.REVOKED.value,
+                    ended_at=revoked_at,
+                    end_reason=reason,
+                    updated_at=revoked_at,
+                )
+                .execution_options(synchronize_session=False)
+            )
 
-            for session_model in session_models:
-                if not session_model.to_domain().is_active(revoked_at):
-                    continue
-
-                session_model.status = SessionStatus.REVOKED.value
-                session_model.ended_at = revoked_at
-                session_model.end_reason = reason
-                session_model.updated_at = revoked_at
-                revoked_count += 1
-
-            return revoked_count
+            return result.rowcount
 
     def _finish_session(
         self,
