@@ -1,13 +1,31 @@
+import type { ChangeEvent, FormEvent } from "react";
+import { useState } from "react";
 import forgotPasswordDesktopBackground from "../../../assets/esqueci-minha-senha/ESQUECI MINHA SENHA - DESKTOP.svg";
 import forgotPasswordMobileBackground from "../../../assets/esqueci-minha-senha/ESQUECI MINHA SENHA - MOBILE.svg";
 import rocketWhite from "../../../assets/foguete-branco.svg";
+import { Button } from "../../components/ui/button/button";
+import Input from "../../components/ui/input/input";
 import "./forgot-password-page.css";
 
 export function ForgotPasswordPage() {
+  const [contact, setContact] = useState("");
+
+  const handleContactChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setContact(event.target.value);
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+  };
+
+  const handleBackToLogin = () => {
+    window.location.href = "/";
+  };
+
   return (
     <main
       className="forgot-password-page"
-      aria-labelledby="forgot-password-title"
+      aria-labelledby="forgot-password-intro-title"
     >
       <picture className="forgot-password-page__background" aria-hidden="true">
         <source
@@ -28,7 +46,7 @@ export function ForgotPasswordPage() {
         </div>
 
         <div className="forgot-password-page__copy">
-          <h1 id="forgot-password-title">
+          <h1 id="forgot-password-intro-title">
             Sua conta está a um passo de voltar.
           </h1>
           <p>
@@ -36,7 +54,51 @@ export function ForgotPasswordPage() {
             link de redefinição e concluir o acesso com segurança.
           </p>
         </div>
+      </section>
 
+      <section
+        className="forgot-password-page__form-area"
+        aria-labelledby="forgot-password-form-title"
+      >
+        <form className="forgot-password-form" onSubmit={handleSubmit}>
+          <header className="forgot-password-form__header">
+            <h2 id="forgot-password-form-title">Redefinir sua senha</h2>
+            <p>
+              Informe seu e-mail cadastrado ou número de telefone.
+              <br />
+              Um link para redefinição de senha será enviado.
+            </p>
+          </header>
+
+          <Input
+            autoComplete="email"
+            id="forgot-password-contact"
+            label="E-mail ou número de telefone"
+            name="contact"
+            onChange={handleContactChange}
+            placeholder="Digite seu e-mail ou número de telefone"
+            type="text"
+            value={contact}
+          />
+
+          <div className="forgot-password-form__actions">
+            <Button
+              aria-label="Enviar link de redefinição"
+              label="Enviar link de redefinição"
+              size="large"
+              type="submit"
+              variant="primary"
+            />
+            <Button
+              aria-label="Voltar ao login"
+              label="Voltar ao login"
+              onClick={handleBackToLogin}
+              size="large"
+              type="button"
+              variant="secondary"
+            />
+          </div>
+        </form>
       </section>
     </main>
   );

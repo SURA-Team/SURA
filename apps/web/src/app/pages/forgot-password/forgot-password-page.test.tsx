@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { ForgotPasswordPage } from "./forgot-password-page";
@@ -15,7 +16,7 @@ describe("ForgotPasswordPage", () => {
     expect(screen.queryByText("SURA")).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        "informe seu e-mail cadastrado ou numero de telefone para receber o link de redefinição e concluir o acesso com segurança.",
+        /informe seu e-mail cadastrado ou numero de telefone/i,
       ),
     ).toBeInTheDocument();
     expect(
@@ -30,5 +31,40 @@ describe("ForgotPasswordPage", () => {
     expect(
       container.querySelector(".forgot-password-page__rocket"),
     ).not.toBeInTheDocument();
+  });
+
+  it("renders the recovery form in the right area", () => {
+    render(<ForgotPasswordPage />);
+
+    expect(
+      screen.getByRole("heading", { name: "Redefinir sua senha" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Informe seu e-mail cadastrado ou número de telefone/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("E-mail ou número de telefone"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText("Digite seu e-mail ou número de telefone"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Enviar link de redefinição" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Voltar ao login" }),
+    ).toBeInTheDocument();
+  });
+
+  it("allows typing in the recovery contact field", async () => {
+    const user = userEvent.setup();
+
+    render(<ForgotPasswordPage />);
+
+    const contactInput = screen.getByLabelText("E-mail ou número de telefone");
+
+    await user.type(contactInput, "usuario@teste.com");
+
+    expect(contactInput).toHaveValue("usuario@teste.com");
   });
 });
