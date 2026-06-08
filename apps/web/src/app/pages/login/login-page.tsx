@@ -152,7 +152,7 @@ export function LoginPage() {
       });
 
       void response;
-      // TODO: Persistir sessao/token e redirecionar apos definicao do fluxo autenticado.
+      window.location.href = "/dashboard";
     } catch (error) {
       const mappedAlert = mapLoginErrorToAlert(error);
       setIsAlertExiting(false);

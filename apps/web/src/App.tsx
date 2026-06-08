@@ -1,4 +1,5 @@
 import "./App.css";
+import { DashboardPage } from "./app/pages/dashboard/dashboard-page";
 import { ForgotPasswordPage } from "./app/pages/forgot-password/forgot-password-page";
 import { LoginPage } from "./app/pages/login/login-page";
 import { ResetPasswordPage } from "./app/pages/reset-password/reset-password-page";
@@ -12,6 +13,10 @@ function App() {
 
   if (pathname === "/reset-password") {
     return <ResetPasswordPage />;
+  }
+
+  if (pathname === "/dashboard") {
+    return <DashboardPage />;
   }
 
   return <LoginPage />;

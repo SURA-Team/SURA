@@ -70,10 +70,10 @@ describe("ResetPasswordPage", () => {
     expect(screen.getByText("Pelo menos 1 letra maiúscula")).toBeInTheDocument();
     expect(screen.getByText("Pelo menos 1 número")).toBeInTheDocument();
     expect(
-      container.querySelector(".reset-password-page__background img"),
+      container.querySelector(".forgot-password-page__background img"),
     ).toBeInTheDocument();
     expect(
-      container.querySelector(".reset-password-page__brand-mark"),
+      container.querySelector(".forgot-password-page__brand-mark"),
     ).toBeInTheDocument();
   });
 

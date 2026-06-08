@@ -142,7 +142,7 @@ export function ResetPasswordPage({
   };
 
   const renderIntroCopy = () => (
-    <div className="reset-password-page__copy">
+    <div className="forgot-password-page__copy">
       <h1 id="reset-password-intro-title">
         Crie uma senha segura para sua conta.
       </h1>
@@ -311,9 +311,9 @@ export function ResetPasswordPage({
   return (
     <main
       aria-labelledby="reset-password-intro-title"
-      className="reset-password-page"
+      className="forgot-password-page forgot-password-page--new-password"
     >
-      <picture aria-hidden="true" className="reset-password-page__background">
+      <picture aria-hidden="true" className="forgot-password-page__background">
         <source
           media="(max-width: 640px)"
           srcSet={forgotPasswordMobileBackground}
@@ -321,12 +321,12 @@ export function ResetPasswordPage({
         <img alt="" src={forgotPasswordDesktopBackground} />
       </picture>
 
-      <section className="reset-password-page__intro">
-        <div aria-hidden="true" className="reset-password-page__brand">
+      <section className="forgot-password-page__intro">
+        <div aria-hidden="true" className="forgot-password-page__brand">
           <img
             alt=""
             aria-hidden="true"
-            className="reset-password-page__brand-mark"
+            className="forgot-password-page__brand-mark"
             src={rocketWhite}
           />
         </div>
@@ -335,11 +335,11 @@ export function ResetPasswordPage({
 
       <section
         aria-labelledby="reset-password-form-title"
-        className="reset-password-page__form-area"
+        className="forgot-password-page__form-area"
       >
         <button
           aria-label="Voltar para o login"
-          className="reset-password-page__mobile-back"
+          className="forgot-password-page__mobile-back"
           onClick={() => navigate("/")}
           type="button"
         >
