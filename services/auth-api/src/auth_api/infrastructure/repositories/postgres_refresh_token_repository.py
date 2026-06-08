@@ -190,3 +190,26 @@ class PostgresRefreshTokenRepository:
                 revoked_count += 1
 
             return revoked_count
+
+    def revoke_active_by_user(self, user_id: str, revoked_at: datetime, reason: str) -> int:
+        """Revoga via UPDATE direto os refresh tokens ativos e nao expirados de um usuario."""
+
+        del reason
+
+        with self._session_factory.begin() as session:
+            result = session.execute(
+                update(RefreshTokenModel)
+                .where(
+                    RefreshTokenModel.user_id == user_id,
+                    RefreshTokenModel.status == RefreshTokenStatus.ACTIVE.value,
+                    RefreshTokenModel.expires_at > revoked_at,
+                )
+                .values(
+                    status=RefreshTokenStatus.REVOKED.value,
+                    revoked_at=revoked_at,
+                    updated_at=revoked_at,
+                )
+                .execution_options(synchronize_session=False)
+            )
+
+            return result.rowcount

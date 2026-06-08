@@ -279,3 +279,61 @@ def test_OperacoesRetornamFalseParaRefreshTokenInexistente() -> None:
     assert repositorio.mark_rotated("rt-inexistente", "rt-novo", now) is False
     assert repositorio.mark_revoked("rt-inexistente", now, "motivo") is False
     assert repositorio.mark_reused("rt-inexistente", now) is False
+
+
+def test_RevokeActiveByUserRevogaTokensAtivosDoUsuario() -> None:
+    repositorio = InMemoryRefreshTokenRepository()
+    now = datetime.now(UTC)
+    token_1 = CriarRefreshToken(RefreshTokenId="rt-001", SessionId="session-001")
+    token_2 = CriarRefreshToken(RefreshTokenId="rt-002", SessionId="session-002")
+    repositorio.save(token_1)
+    repositorio.save(token_2)
+
+    revogados = repositorio.revoke_active_by_user("user-001", now, "password_reset")
+
+    assert revogados == 2
+    assert repositorio.find_by_hash(token_1.token_hash).status == RefreshTokenStatus.REVOKED
+    assert repositorio.find_by_hash(token_2.token_hash).status == RefreshTokenStatus.REVOKED
+
+
+def test_RevokeActiveByUserNaoRevogaTokensDeOutroUsuario() -> None:
+    from auth_api.domain.refresh_token import RefreshToken
+
+    repositorio = InMemoryRefreshTokenRepository()
+    now = datetime.now(UTC)
+    token_alvo = CriarRefreshToken(RefreshTokenId="rt-alvo")
+    token_outro = RefreshToken.create(
+        refresh_token_id="rt-outro",
+        user_id="user-outro",
+        session_id="session-outro",
+        token_hash=CriarHash("outro-valor"),
+        issued_at=now - timedelta(seconds=10),
+        refresh_token_ttl_seconds=86400,
+    )
+    repositorio.save(token_alvo)
+    repositorio.save(token_outro)
+
+    revogados = repositorio.revoke_active_by_user("user-001", now, "password_reset")
+
+    assert revogados == 1
+    assert repositorio.find_by_hash(token_alvo.token_hash).status == RefreshTokenStatus.REVOKED
+    assert repositorio.find_by_hash(token_outro.token_hash).status == RefreshTokenStatus.ACTIVE
+
+
+def test_RevokeActiveByUserNaoRevogaTokenJaRevogado() -> None:
+    repositorio = InMemoryRefreshTokenRepository()
+    now = datetime.now(UTC)
+    token = CriarRefreshToken()
+    token.mark_revoked(revoked_at=now - timedelta(minutes=1))
+    repositorio.save(token)
+
+    revogados = repositorio.revoke_active_by_user("user-001", now, "password_reset")
+
+    assert revogados == 0
+
+
+def test_RevokeActiveByUserRetornaZeroParaUsuarioSemTokens() -> None:
+    repositorio = InMemoryRefreshTokenRepository()
+    now = datetime.now(UTC)
+
+    assert repositorio.revoke_active_by_user("user-inexistente", now, "password_reset") == 0

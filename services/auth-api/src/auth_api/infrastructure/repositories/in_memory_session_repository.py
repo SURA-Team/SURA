@@ -97,6 +97,21 @@ class InMemorySessionRepository:
 
             return True
 
+    def revoke_active_by_user(self, user_id: str, revoked_at: datetime, reason: str) -> int:
+        """Revoga todas as sessoes ativas de um usuario."""
+
+        with self._lock:
+            revoked_count = 0
+
+            for session in self._sessions_by_id.values():
+                if session.user_id != user_id or not session.is_active(revoked_at):
+                    continue
+
+                session.revoke(at=revoked_at, reason=reason)
+                revoked_count += 1
+
+            return revoked_count
+
     def mark_logged_out(self, session_id: str, reason: str) -> bool:
         """Marca uma sessao como encerrada por logout voluntario."""
 

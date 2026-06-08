@@ -187,3 +187,57 @@ def test_OperacoesRetornamFalseParaSessaoInexistente() -> None:
     assert repositorio.mark_logged_out("session-inexistente", "motivo") is False
     assert repositorio.mark_compromised("session-inexistente", "motivo") is False
     assert repositorio.update_last_activity("session-inexistente", now) is False
+
+
+def test_RevokeActiveByUserRevogaSessoesAtivasDoUsuario() -> None:
+    repositorio = InMemorySessionRepository()
+    started_at = datetime.now(UTC)
+    revoked_at = started_at + timedelta(minutes=5)
+    sessao_1 = CriarSessao(SessionId="session-001", UserId="user-alvo", StartedAt=started_at)
+    sessao_2 = CriarSessao(SessionId="session-002", UserId="user-alvo", StartedAt=started_at)
+    repositorio.save(sessao_1)
+    repositorio.save(sessao_2)
+
+    revogadas = repositorio.revoke_active_by_user("user-alvo", revoked_at, "password_reset")
+    sessao_1_revogada = repositorio.get_by_id("session-001")
+    sessao_2_revogada = repositorio.get_by_id("session-002")
+
+    assert revogadas == 2
+    assert sessao_1_revogada.status == SessionStatus.REVOKED
+    assert sessao_2_revogada.status == SessionStatus.REVOKED
+    assert sessao_1_revogada.ended_at == revoked_at
+    assert sessao_2_revogada.ended_at == revoked_at
+
+
+def test_RevokeActiveByUserNaoRevogaSessoesDeOutroUsuario() -> None:
+    repositorio = InMemorySessionRepository()
+    now = datetime.now(UTC)
+    sessao_alvo = CriarSessao(SessionId="session-alvo", UserId="user-alvo")
+    sessao_outro = CriarSessao(SessionId="session-outro", UserId="user-outro")
+    repositorio.save(sessao_alvo)
+    repositorio.save(sessao_outro)
+
+    revogadas = repositorio.revoke_active_by_user("user-alvo", now, "password_reset")
+
+    assert revogadas == 1
+    assert repositorio.get_by_id("session-alvo").status == SessionStatus.REVOKED
+    assert repositorio.get_by_id("session-outro").status == SessionStatus.ACTIVE
+
+
+def test_RevokeActiveByUserNaoRevogaSessaoJaRevogada() -> None:
+    repositorio = InMemorySessionRepository()
+    now = datetime.now(UTC)
+    sessao = CriarSessao(UserId="user-001")
+    repositorio.save(sessao)
+    repositorio.revoke(sessao.session_id, "motivo-anterior")
+
+    revogadas = repositorio.revoke_active_by_user("user-001", now, "password_reset")
+
+    assert revogadas == 0
+
+
+def test_RevokeActiveByUserRetornaZeroParaUsuarioSemSessoes() -> None:
+    repositorio = InMemorySessionRepository()
+    now = datetime.now(UTC)
+
+    assert repositorio.revoke_active_by_user("user-inexistente", now, "password_reset") == 0
