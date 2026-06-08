@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { forgotPassword } from "../../services/auth/forgot-password";
 import { ForgotPasswordPage } from "./forgot-password-page";
@@ -10,6 +10,14 @@ vi.mock("../../services/auth/forgot-password", () => ({
 }));
 
 const mockedForgotPassword = vi.mocked(forgotPassword);
+
+const successResponse = {
+  success: true,
+  data: {
+    Message:
+      "Se o e-mail estiver cadastrado, enviaremos instrucoes para redefinir a senha.",
+  },
+} as const;
 
 function createDeferredPromise<T>() {
   let resolve!: (value: T | PromiseLike<T>) => void;
@@ -27,9 +35,25 @@ function createDeferredPromise<T>() {
   };
 }
 
+async function submitForgotPassword(email = "usuario@teste.com") {
+  const user = userEvent.setup();
+
+  await user.type(screen.getByRole("textbox"), email);
+  await user.click(
+    screen.getByRole("button", { name: "Enviar link de redefinição" }),
+  );
+
+  return user;
+}
+
 describe("ForgotPasswordPage", () => {
   beforeEach(() => {
     mockedForgotPassword.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.pushState({}, "", "/");
   });
 
   it("renders the initial password recovery screen", () => {
@@ -116,32 +140,29 @@ describe("ForgotPasswordPage", () => {
     expect(screen.getByRole("textbox")).toHaveClass("input--state-error");
   });
 
-  it("submits the typed email to the forgot password endpoint service", async () => {
-    const user = userEvent.setup();
-
-    mockedForgotPassword.mockResolvedValue({
-      success: true,
-      data: {
-        Message:
-          "Se o e-mail estiver cadastrado, enviaremos instrucoes para redefinir a senha.",
-      },
-    });
+  it("submits the typed email and shows the confirmation screen after success", async () => {
+    mockedForgotPassword.mockResolvedValue(successResponse);
 
     render(<ForgotPasswordPage />);
 
-    await user.type(screen.getByRole("textbox"), "usuario@teste.com");
-    await user.click(
-      screen.getByRole("button", { name: "Enviar link de redefinição" }),
-    );
+    await submitForgotPassword();
 
     await waitFor(() => {
       expect(mockedForgotPassword).toHaveBeenCalledWith({
         Email: "usuario@teste.com",
       });
     });
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Se o e-mail estiver cadastrado, enviaremos instruções para redefinir a senha.",
-    );
+
+    expect(
+      await screen.findByRole("heading", { name: /Enviamos seu link ou SMS/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Próximos passos")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reenviar link" }),
+    ).toHaveTextContent("Reenviar link (30s)");
+    expect(
+      screen.getByRole("button", { name: "Reenviar link" }),
+    ).toBeDisabled();
   });
 
   it("keeps the submit button disabled and prevents repeated submits while loading", async () => {
@@ -171,19 +192,11 @@ describe("ForgotPasswordPage", () => {
 
     expect(mockedForgotPassword).toHaveBeenCalledTimes(1);
 
-    deferred.resolve({
-      success: true,
-      data: {
-        Message:
-          "Se o e-mail estiver cadastrado, enviaremos instrucoes para redefinir a senha.",
-      },
-    });
+    deferred.resolve(successResponse);
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Enviar link de redefinição" }),
-      ).not.toBeDisabled();
-    });
+    expect(
+      await screen.findByRole("heading", { name: /Enviamos seu link ou SMS/i }),
+    ).toBeInTheDocument();
   });
 
   it("shows a friendly error when the request fails", async () => {
@@ -205,5 +218,83 @@ describe("ForgotPasswordPage", () => {
     );
     expect(alert).not.toHaveTextContent("network error");
     expect(screen.getByRole("textbox")).toHaveClass("input--state-error");
+  });
+
+  it("reenables resend after 30 seconds and resends using the stored email", async () => {
+    vi.useFakeTimers();
+
+    mockedForgotPassword.mockResolvedValue(successResponse);
+
+    render(<ForgotPasswordPage resendCooldownSeconds={1} />);
+
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "usuario@teste.com" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Enviar link de redefinição" }),
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(
+      screen.getByRole("heading", { name: /Enviamos seu link ou SMS/i }),
+    ).toBeInTheDocument();
+
+    const resendButton = screen.getByRole("button", { name: "Reenviar link" });
+
+    expect(resendButton).toBeDisabled();
+    expect(resendButton).toHaveTextContent("Reenviar link (1s)");
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(resendButton).not.toBeDisabled();
+
+    fireEvent.click(resendButton);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(mockedForgotPassword).toHaveBeenCalledTimes(2);
+    expect(mockedForgotPassword).toHaveBeenLastCalledWith({
+      Email: "usuario@teste.com",
+    });
+    expect(resendButton).toHaveTextContent("Reenviar link (1s)");
+    expect(resendButton).toBeDisabled();
+  });
+
+  it("keeps the confirmation action order as resend first and back second", async () => {
+    mockedForgotPassword.mockResolvedValue(successResponse);
+
+    render(<ForgotPasswordPage />);
+
+    await submitForgotPassword();
+
+    await screen.findByRole("heading", { name: /Enviamos seu link ou SMS/i });
+
+    const buttons = screen.getAllByRole("button");
+    const actionLabels = buttons
+      .map((button) => button.textContent)
+      .filter((label) => label?.includes("link") || label?.includes("login"));
+
+    expect(actionLabels).toEqual(["Reenviar link (30s)", "Voltar ao login"]);
+  });
+
+  it("renders the back to login action on the confirmation screen", async () => {
+    mockedForgotPassword.mockResolvedValue(successResponse);
+    window.history.pushState({}, "", "/esqueci-minha-senha");
+
+    render(<ForgotPasswordPage />);
+
+    await submitForgotPassword();
+    await screen.findByRole("heading", { name: /Enviamos seu link ou SMS/i });
+
+    expect(
+      screen.getByRole("button", { name: "Voltar ao login" }),
+    ).toBeInTheDocument();
   });
 });
