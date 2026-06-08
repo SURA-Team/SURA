@@ -28,7 +28,10 @@ from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.token_service import JwtTokenService
-from auth_api.infrastructure.email_senders import NoOpPasswordResetEmailSender
+from auth_api.infrastructure.email_senders import (
+    NoOpPasswordResetEmailSender,
+    SmtpPasswordResetEmailSender,
+)
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryPasswordResetTokenRepository,
@@ -98,15 +101,33 @@ def get_auth_service() -> AuthService:
 
 
 def _build_password_reset_email_sender(settings: AuthSettings) -> PasswordResetEmailSender:
-    """Monta o sender de e-mail de reset, restringindo o NoOp a ambientes nao produtivos."""
+    """Monta o sender de e-mail de reset conforme PASSWORD_RESET_EMAIL_SENDER_BACKEND."""
 
-    if settings.sura_env == "production":
-        raise ValueError(
-            "NoOpPasswordResetEmailSender nao e permitido em SURA_ENV=production. "
-            "Configure um sender real de e-mail antes de habilitar producao."
-        )
+    backend = settings.password_reset_email_sender_backend
 
-    return NoOpPasswordResetEmailSender()
+    if backend == "noop":
+        if settings.sura_env == "production":
+            raise ValueError(
+                "NoOpPasswordResetEmailSender nao e permitido em SURA_ENV=production. "
+                "Configure PASSWORD_RESET_EMAIL_SENDER_BACKEND=smtp antes de habilitar producao."
+            )
+
+        return NoOpPasswordResetEmailSender()
+
+    if backend != "smtp":
+        raise ValueError("PASSWORD_RESET_EMAIL_SENDER_BACKEND deve ser 'noop' ou 'smtp'.")
+
+    return SmtpPasswordResetEmailSender(
+        host=settings.smtp_host,
+        port=settings.smtp_port,
+        sender_address=settings.password_reset_email_from,
+        reset_url_base=settings.password_reset_url_base,
+        username=settings.smtp_username,
+        password=settings.smtp_password,
+        use_tls=settings.smtp_use_tls,
+        starttls=settings.smtp_starttls,
+        timeout_seconds=settings.smtp_timeout_seconds,
+    )
 
 
 def _get_or_create_audit_repository(settings: AuthSettings) -> AuditRepository:
