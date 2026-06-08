@@ -50,6 +50,18 @@ def _build_sender(client: FakeSmtpClient, **overrides: object) -> SmtpPasswordRe
     return SmtpPasswordResetEmailSender(**params)
 
 
+def _plain_text_body(message: EmailMessage) -> str:
+    part = message.get_body(preferencelist=("plain",))
+    assert part is not None
+    return part.get_content()
+
+
+def _html_body(message: EmailMessage) -> str:
+    part = message.get_body(preferencelist=("html",))
+    assert part is not None
+    return part.get_content()
+
+
 def test_SendPasswordResetEmailMontaDestinatarioRemetenteEAssunto() -> None:
     client = FakeSmtpClient()
     sender = _build_sender(client)
@@ -68,7 +80,29 @@ def test_SendPasswordResetEmailMontaDestinatarioRemetenteEAssunto() -> None:
     assert message["Subject"]
 
 
-def test_CorpoDoEmailContemLinkComTokenBruto() -> None:
+def test_MensagemEhMultipartComVersaoTextoSimplesEHtml() -> None:
+    client = FakeSmtpClient()
+    sender = _build_sender(client)
+
+    sender.send_password_reset_email(
+        email="usuario@sura.local",
+        raw_token="token-bruto-123",
+        expires_at=datetime.now(UTC),
+    )
+
+    message = client.SentMessages[0]
+    plain_part = message.get_body(preferencelist=("plain",))
+    html_part = message.get_body(preferencelist=("html",))
+
+    assert message.is_multipart()
+    assert message.get_content_type() == "multipart/alternative"
+    assert plain_part is not None
+    assert html_part is not None
+    assert plain_part.get_content_type() == "text/plain"
+    assert html_part.get_content_type() == "text/html"
+
+
+def test_CorpoEmTextoSimplesContemLinkComTokenBruto() -> None:
     client = FakeSmtpClient()
     sender = _build_sender(client)
     expires_at = datetime(2026, 6, 8, 12, 30, tzinfo=UTC)
@@ -79,12 +113,12 @@ def test_CorpoDoEmailContemLinkComTokenBruto() -> None:
         expires_at=expires_at,
     )
 
-    body = client.SentMessages[0].get_content()
+    body = _plain_text_body(client.SentMessages[0])
 
     assert "http://localhost:5173/reset-password?token=token-bruto-123" in body
 
 
-def test_CorpoDoEmailContemInformacaoDeExpiracao() -> None:
+def test_CorpoEmHtmlContemLinkComTokenBruto() -> None:
     client = FakeSmtpClient()
     sender = _build_sender(client)
     expires_at = datetime(2026, 6, 8, 12, 30, tzinfo=UTC)
@@ -95,9 +129,40 @@ def test_CorpoDoEmailContemInformacaoDeExpiracao() -> None:
         expires_at=expires_at,
     )
 
-    body = client.SentMessages[0].get_content()
+    body = _html_body(client.SentMessages[0])
 
-    assert expires_at.isoformat() in body
+    assert "http://localhost:5173/reset-password?token=token-bruto-123" in body
+    assert 'href="http://localhost:5173/reset-password?token=token-bruto-123"' in body
+
+
+def test_CorpoEmTextoSimplesContemInformacaoDeExpiracao() -> None:
+    client = FakeSmtpClient()
+    sender = _build_sender(client)
+
+    sender.send_password_reset_email(
+        email="usuario@sura.local",
+        raw_token="token-bruto-123",
+        expires_at=datetime.now(UTC),
+    )
+
+    body = _plain_text_body(client.SentMessages[0])
+
+    assert "30 minutos" in body
+
+
+def test_CorpoEmHtmlContemInformacaoDeExpiracao() -> None:
+    client = FakeSmtpClient()
+    sender = _build_sender(client)
+
+    sender.send_password_reset_email(
+        email="usuario@sura.local",
+        raw_token="token-bruto-123",
+        expires_at=datetime.now(UTC),
+    )
+
+    body = _html_body(client.SentMessages[0])
+
+    assert "30 minutos" in body
 
 
 def test_FalhaDoSmtpPropagaExcecao() -> None:
