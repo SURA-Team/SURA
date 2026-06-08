@@ -68,17 +68,17 @@ O **S.U.R.A.** integra **pessoas, processos, comunicação, documentos e conheci
 
 ## Convencao de Comandos
 
-Os comandos de desenvolvimento devem ser expostos a partir da raiz do monorepo
-sempre que possivel. O frontend fica em `apps/web/` e pode ser acionado pelo
-workspace npm raiz.
+Os comandos de desenvolvimento devem ser executados de acordo com a estrutura
+real de cada projeto. O frontend fica em `apps/web/` e, no estado atual do
+repositorio, deve ser acionado com `npm --prefix apps/web`.
 
 ### Frontend
 
 ```bash
-npm run web:dev
-npm run web:test
-npm run web:build
-npm run web:lint
+npm --prefix apps/web run dev
+npm --prefix apps/web run test
+npm --prefix apps/web run build
+npm --prefix apps/web run lint
 ```
 
 ### Backend
@@ -232,6 +232,5 @@ SURA/
 |       `-- pyproject.toml
 |-- scripts/
 |-- .env.example
-|-- package.json
 `-- README.md
 ```
