@@ -27,6 +27,7 @@ export type InputProps = Omit<
   helperText?: string;
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
+  rightAction?: ReactNode;
 };
 
 const INPUT_BASE_CLASS = "input";
@@ -117,6 +118,7 @@ export default function Input(props: InputProps) {
     helperText,
     leftIcon,
     rightIcon,
+    rightAction,
     className,
     id,
     ...restProps
@@ -158,6 +160,13 @@ export default function Input(props: InputProps) {
         {rightIcon ? (
           <span className={`${INPUT_ICON_CLASS} ${INPUT_ICON_CLASS}--right`}>
             {renderDecorativeIcon(rightIcon, "right-icon")}
+          </span>
+        ) : null}
+        {rightAction ? (
+          <span
+            className={`${INPUT_ICON_CLASS} ${INPUT_ICON_CLASS}--right ${INPUT_ICON_CLASS}--interactive`}
+          >
+            {rightAction}
           </span>
         ) : null}
       </div>
