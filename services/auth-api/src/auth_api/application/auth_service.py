@@ -7,6 +7,8 @@ abaixo replica o comportamento esperado sem depender do pacote legado em
 
 from __future__ import annotations
 
+import hashlib
+import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -16,9 +18,14 @@ from uuid import uuid4
 
 from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.password_service import PasswordService
+from auth_api.application.ports.password_reset_email_sender import PasswordResetEmailSender
+from auth_api.application.ports.password_reset_token_repository import (
+    PasswordResetTokenRepository,
+)
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.domain.audit import AuditEvent, AuditEventType
+from auth_api.domain.password_reset_token import PasswordResetToken
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
@@ -40,6 +47,9 @@ AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Nao foi possivel autenticar com o token informado."
 AUTH_LOGOUT_FAILED_CODE = "AUTH_LOGOUT_FAILED"
 AUTH_LOGOUT_FAILED_MESSAGE = "Nao foi possivel encerrar a sessao atual."
+AUTH_PASSWORD_FORGOT_MESSAGE = (
+    "Se o e-mail estiver cadastrado, enviaremos instrucoes para redefinir a senha."
+)
 _SENSITIVE_AUDIT_METADATA_KEYS = {
     "accesstoken",
     "access_token",
@@ -57,6 +67,10 @@ _SENSITIVE_AUDIT_METADATA_KEYS = {
     "refresh_secret",
     "refreshtoken",
     "refresh_token",
+    "reset_token",
+    "resettoken",
+    "reset_token_hash",
+    "resettokenhash",
     "token",
     "tokenhash",
     "token_hash",
@@ -137,6 +151,8 @@ class AuthService:
         settings: AuthSettings | None = None,
         session_repository: SessionRepository | None = None,
         refresh_token_repository: RefreshTokenRepository | None = None,
+        password_reset_token_repository: PasswordResetTokenRepository | None = None,
+        password_reset_email_sender: PasswordResetEmailSender | None = None,
         audit_repository: AuditRepository | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
@@ -149,10 +165,107 @@ class AuthService:
         self._refresh_token_expires_in = auth_settings.refresh_token_ttl_seconds
         self._session_ttl_seconds = auth_settings.session_ttl_seconds
         self._activity_prompt_after_seconds = auth_settings.session_activity_prompt_after_seconds
+        self._password_reset_token_ttl_seconds = auth_settings.password_reset_token_ttl_seconds
         self._session_repository = session_repository
         self._refresh_token_repository = refresh_token_repository
+        self._password_reset_token_repository = password_reset_token_repository
+        self._password_reset_email_sender = password_reset_email_sender
         self._audit_repository = audit_repository
         self._clock = clock or (lambda: datetime.now(UTC))
+
+    def request_password_reset(self, email: str) -> SuccessResponse:
+        """Solicita reset de senha sem revelar se o e-mail existe."""
+
+        normalized_email = email.strip().lower()
+
+        if not normalized_email:
+            self._record_audit_event(
+                AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
+                reason="invalid_email",
+                success=False,
+            )
+            return self._build_password_forgot_response()
+
+        self._record_audit_event(
+            AuditEventType.PASSWORD_RESET_REQUESTED,
+            reason="password_reset_requested",
+            success=True,
+        )
+
+        user = self._user_repository.get_by_email(normalized_email)
+
+        if user is None or user.status != UserStatus.ACTIVE:
+            self._record_audit_event(
+                AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
+                user_id=user.user_id if user is not None else None,
+                reason="user_not_eligible",
+                success=False,
+            )
+            return self._build_password_forgot_response()
+
+        if (
+            self._password_reset_token_repository is None
+            or self._password_reset_email_sender is None
+        ):
+            self._record_audit_event(
+                AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
+                user_id=user.user_id,
+                reason="password_reset_not_available",
+                success=False,
+            )
+            return self._build_password_forgot_response()
+
+        now = self._clock()
+        raw_token = self._generate_password_reset_token()
+        token_hash = self._hash_password_reset_token(raw_token)
+        revoked_previous_tokens = self._password_reset_token_repository.revoke_active_by_user(
+            user.user_id,
+            now,
+            "new_password_reset_requested",
+        )
+        reset_token = PasswordResetToken.create(
+            reset_token_id=str(uuid4()),
+            user_id=user.user_id,
+            token_hash=token_hash,
+            requested_at=now,
+            reset_token_ttl_seconds=self._password_reset_token_ttl_seconds,
+        )
+
+        self._password_reset_token_repository.save(reset_token)
+
+        try:
+            self._password_reset_email_sender.send_password_reset_email(
+                email=user.email,
+                raw_token=raw_token,
+                expires_at=reset_token.expires_at,
+            )
+        except Exception:
+            self._password_reset_token_repository.mark_revoked(
+                reset_token.reset_token_id,
+                now,
+                "email_send_failed",
+            )
+            self._record_audit_event(
+                AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
+                user_id=user.user_id,
+                reason="email_send_failed",
+                success=False,
+                metadata={"reset_token_id": reset_token.reset_token_id},
+            )
+            return self._build_password_forgot_response()
+
+        self._record_audit_event(
+            AuditEventType.PASSWORD_RESET_TOKEN_CREATED,
+            user_id=user.user_id,
+            reason="password_reset_token_created",
+            success=True,
+            metadata={
+                "reset_token_id": reset_token.reset_token_id,
+                "revoked_previous_reset_tokens": revoked_previous_tokens,
+            },
+        )
+
+        return self._build_password_forgot_response()
 
     def login(self, email: str, password: str) -> SuccessResponse | ErrorResponse:
         """Executa o login preservando resposta neutra em falhas."""
@@ -914,6 +1027,16 @@ class AuthService:
             if key.lower() not in _SENSITIVE_AUDIT_METADATA_KEYS
         }
 
+    def _generate_password_reset_token(self) -> str:
+        """Gera token bruto forte para envio por e-mail."""
+
+        return secrets.token_urlsafe(48)
+
+    def _hash_password_reset_token(self, raw_token: str) -> str:
+        """Gera hash persistivel do token de reset sem salvar o valor bruto."""
+
+        return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
     def _build_session_token_response(
         self,
         *,
@@ -976,6 +1099,11 @@ class AuthService:
                 },
             }
         )
+
+    def _build_password_forgot_response(self) -> SuccessResponse:
+        """Cria resposta generica para evitar enumeracao de e-mail."""
+
+        return build_success_response({"message": AUTH_PASSWORD_FORGOT_MESSAGE})
 
     def _build_login_failed_response(self) -> ErrorResponse:
         """Cria a resposta neutra de falha de autenticacao do RF-A01."""

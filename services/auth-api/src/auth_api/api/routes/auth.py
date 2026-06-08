@@ -22,7 +22,7 @@ from auth_api.api.dependencies import (
     get_current_auth_context,
     get_rate_limiter,
 )
-from auth_api.api.schemas import LoginRequest, RefreshTokenRequest
+from auth_api.api.schemas import LoginRequest, PasswordForgotRequest, RefreshTokenRequest
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.auth_service import AuthenticatedContext, AuthService
 from auth_api.settings import AuthSettings
@@ -58,6 +58,32 @@ def login(
     response = auth_service.login(request.Email, request.Password)
 
     return _auth_http_response(response, _to_auth_token_payload)
+
+
+@router.post("/password/forgot", response_model=None)
+def forgot_password(
+    request: PasswordForgotRequest,
+    http_request: Request,
+    auth_service: AuthService = Depends(get_auth_service),
+    settings: AuthSettings = Depends(get_auth_settings),
+    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+) -> SuccessResponse | JSONResponse:
+    """Solicita reset de senha sem exigir autenticacao."""
+
+    rate_limit_response = _enforce_password_forgot_rate_limits(
+        rate_limiter,
+        http_request=http_request,
+        email=request.Email,
+        max_requests=settings.password_forgot_rate_limit_max_requests,
+        window_seconds=settings.password_forgot_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    response = auth_service.request_password_reset(request.Email)
+
+    return build_success_response(_to_password_forgot_payload(response["data"]))
 
 
 @router.post("/refresh", response_model=None)
@@ -226,12 +252,60 @@ def _enforce_token_flow_rate_limits(
     )
 
 
+def _enforce_password_forgot_rate_limits(
+    rate_limiter: RateLimiter,
+    *,
+    http_request: Request,
+    email: str,
+    max_requests: int,
+    window_seconds: int,
+) -> JSONResponse | None:
+    """Aplica rate limit por IP e por e-mail normalizado."""
+
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=_password_forgot_ip_rate_limit_key(http_request),
+        max_requests=max_requests,
+        window_seconds=window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    return _enforce_rate_limit(
+        rate_limiter,
+        key=_password_forgot_email_rate_limit_key(email),
+        max_requests=max_requests,
+        window_seconds=window_seconds,
+    )
+
+
 def _login_rate_limit_key(http_request: Request, email: str) -> str:
     """Monta chave de login sem incluir senha."""
 
     normalized_email = email.strip().lower() or "email-ausente"
 
     return f"login:{_client_ip(http_request)}:{normalized_email}"
+
+
+def _password_forgot_ip_rate_limit_key(http_request: Request) -> str:
+    """Monta chave de forgot password por IP."""
+
+    return f"password_forgot_ip:{_client_ip(http_request)}"
+
+
+def _password_forgot_email_rate_limit_key(email: str) -> str:
+    """Monta chave de forgot password por fingerprint do e-mail normalizado, sem PII em claro."""
+
+    normalized_email = email.strip().lower() or "email-ausente"
+
+    return f"password_forgot_email:{_safe_email_fingerprint(normalized_email)}"
+
+
+def _safe_email_fingerprint(email: str) -> str:
+    """Gera fingerprint estavel do e-mail normalizado sem expor o valor em claro."""
+
+    return hashlib.sha256(email.encode("utf-8")).hexdigest()
 
 
 def _token_flow_ip_rate_limit_key(flow: str, http_request: Request) -> str:
@@ -325,3 +399,9 @@ def _to_logout_payload(data: dict[str, Any]) -> dict[str, Any]:
         "LoggedOut": data["logged_out"],
         "SessionId": data["session_id"],
     }
+
+
+def _to_password_forgot_payload(data: dict[str, Any]) -> dict[str, Any]:
+    """Converte payload interno de forgot password para PascalCase."""
+
+    return {"Message": data["message"]}
