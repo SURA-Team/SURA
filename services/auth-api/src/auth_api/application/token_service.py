@@ -122,8 +122,16 @@ class JwtTokenService:
         session_id: str | None = None,
         issued_at: datetime | None = None,
         access_context: str | None = None,
+        persist: bool = True,
     ) -> str:
-        """Gera um refresh token opaco, assinado e persistido por hash."""
+        """Gera um refresh token opaco, assinado e, por padrao, persistido por hash.
+
+        Use ``persist=False`` quando o chamador precisar montar/validar o registro
+        antes de decidir se ele deve mesmo ser salvo (ex.: rotacao atomica, em que o
+        novo token so pode ser persistido depois que o consumo do token antigo vencer
+        a corrida). Nesse caso nada e gravado no repositorio nem no rastreamento local
+        do servico - cabe ao chamador persistir o registro explicitamente.
+        """
 
         current_time = issued_at or datetime.now(UTC)
         expiration_time = current_time + timedelta(seconds=self._refresh_token_ttl_seconds)
@@ -168,8 +176,9 @@ class JwtTokenService:
         if access_context is not None:
             record["accessContext"] = access_context
 
-        # Salva o registro de refresh token em memoria e no repositorio externo.
-        self._persist_refresh_token_record(record, domain_record)
+        if persist:
+            # Salva o registro de refresh token em memoria e no repositorio externo.
+            self._persist_refresh_token_record(record, domain_record)
 
         return refresh_token
 

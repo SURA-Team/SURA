@@ -52,6 +52,47 @@ def test_FindActiveByHashRetornaSomenteTokenAtivoENaoExpirado() -> None:
     assert repository.find_active_by_hash("missing") is None
 
 
+def test_ConsumeActiveByHashRotacionaTokenAtivoUmaUnicaVez() -> None:
+    repository = _build_repository()
+    consumed_at = datetime.now(UTC)
+    repository.save(_create_refresh_token())
+
+    primeiro_consumo = repository.consume_active_by_hash("hash-seguro", "refresh-substituto", consumed_at)
+    segundo_consumo = repository.consume_active_by_hash(
+        "hash-seguro", "refresh-outro-substituto", consumed_at
+    )
+
+    token_persistido = repository.find_by_hash("hash-seguro")
+
+    assert primeiro_consumo is not None
+    assert primeiro_consumo.status == RefreshTokenStatus.ROTATED
+    assert primeiro_consumo.replaced_by_token_id == "refresh-substituto"
+    assert segundo_consumo is None
+    assert token_persistido is not None
+    assert token_persistido.status == RefreshTokenStatus.ROTATED
+    assert token_persistido.replaced_by_token_id == "refresh-substituto"
+    assert token_persistido.revoked_at == consumed_at
+
+
+def test_ConsumeActiveByHashRetornaNoneParaTokenInativoOuExpiradoOuInexistente() -> None:
+    repository = _build_repository()
+    now = datetime.now(UTC)
+
+    repository.save(
+        _create_refresh_token(
+            RefreshTokenId="expirado",
+            TokenHash="hash-expirado",
+            IssuedAt=now - timedelta(days=2),
+        )
+    )
+    repository.save(_create_refresh_token(RefreshTokenId="revogado", TokenHash="hash-revogado"))
+    repository.mark_revoked("revogado", now, "logout")
+
+    assert repository.consume_active_by_hash("hash-expirado", "refresh-novo", now) is None
+    assert repository.consume_active_by_hash("hash-revogado", "refresh-novo", now) is None
+    assert repository.consume_active_by_hash("hash-inexistente", "refresh-novo", now) is None
+
+
 def test_MarkRotatedRevokedEReusedAtualizamStatus() -> None:
     repository = _build_repository()
     now = datetime.now(UTC)
@@ -142,6 +183,7 @@ def test_OperacoesRetornamFalseOuVazioParaRefreshTokenInexistente() -> None:
     assert repository.find_by_hash("missing") is None
     assert repository.find_active_by_hash("missing") is None
     assert repository.find_active_by_session("missing") == []
+    assert repository.consume_active_by_hash("missing", "replacement", now) is None
     assert repository.mark_rotated("missing", "replacement", now) is False
     assert repository.mark_revoked("missing", now, "logout") is False
     assert repository.mark_reused("missing", now) is False
