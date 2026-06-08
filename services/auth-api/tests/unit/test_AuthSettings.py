@@ -42,6 +42,8 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_ip_rate_limit_window_seconds=60,
         confirm_activity_ip_rate_limit_max_requests=30,
         confirm_activity_ip_rate_limit_window_seconds=60,
+        password_forgot_rate_limit_max_requests=5,
+        password_forgot_rate_limit_window_seconds=300,
         sura_env="local",
     )
 
@@ -82,6 +84,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "64",
             "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "32",
             "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": "65",
+            "PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS": "7",
+            "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS": "301",
         }
     )
 
@@ -118,6 +122,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.refresh_ip_rate_limit_window_seconds == 64
     assert settings.confirm_activity_ip_rate_limit_max_requests == 32
     assert settings.confirm_activity_ip_rate_limit_window_seconds == 65
+    assert settings.password_forgot_rate_limit_max_requests == 7
+    assert settings.password_forgot_rate_limit_window_seconds == 301
 
 
 @pytest.mark.parametrize(
@@ -138,6 +144,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
         ("REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS", "-1"),
         ("CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS", "abc"),
         ("CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS", "0"),
+        ("PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS", "0"),
+        ("PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS", "abc"),
     ],
 )
 def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvValue: str) -> None:
@@ -156,6 +164,8 @@ def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvV
         "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "60",
         "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "30",
         "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS": "5",
+        "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS": "300",
         EnvName: EnvValue,
     }
 
@@ -351,5 +361,9 @@ def _field_name_for_env(env_name: str) -> str:
         "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "confirm_activity_ip_rate_limit_max_requests",
         "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": (
             "confirm_activity_ip_rate_limit_window_seconds"
+        ),
+        "PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS": "password_forgot_rate_limit_max_requests",
+        "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS": (
+            "password_forgot_rate_limit_window_seconds"
         ),
     }[env_name]

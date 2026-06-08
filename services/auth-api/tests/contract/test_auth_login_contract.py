@@ -45,6 +45,7 @@ def test_auth_routes_estao_registradas_e_health_continua_funcionando(auth_http_c
 
     assert "/health" in paths
     assert "/auth/login" in paths
+    assert "/auth/password/forgot" in paths
     assert "/auth/refresh" in paths
     assert "/auth/me" in paths
     assert "/auth/logout" in paths
