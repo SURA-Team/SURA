@@ -359,6 +359,96 @@ def test_MemoryEhAceitoEmAmbientesNaoProducao(env_value: str) -> None:
     assert settings.password_reset_token_repository_backend == "memory"
 
 
+@pytest.mark.parametrize("backend", ["noop", "smtp"])
+def test_LoadAuthSettingsAceitaBackendDeEnvioDeEmailDeResetConhecido(backend: str) -> None:
+    env = {"PASSWORD_RESET_EMAIL_SENDER_BACKEND": backend}
+
+    if backend == "smtp":
+        env["SMTP_HOST"] = "mailpit"
+        env["PASSWORD_RESET_EMAIL_FROM"] = "no-reply@sura.local"
+
+    settings = load_auth_settings(env)
+
+    assert settings.password_reset_email_sender_backend == backend
+
+
+def test_LoadAuthSettingsRejeitaBackendDeEnvioDeEmailDeResetInvalido() -> None:
+    with pytest.raises(ValueError, match="PASSWORD_RESET_EMAIL_SENDER_BACKEND"):
+        load_auth_settings({"PASSWORD_RESET_EMAIL_SENDER_BACKEND": "ses"})
+
+
+def test_LoadAuthSettingsRejeitaSmtpSemConfiguracoesMinimas() -> None:
+    with pytest.raises(ValueError, match="SMTP_HOST"):
+        load_auth_settings(
+            {
+                "PASSWORD_RESET_EMAIL_SENDER_BACKEND": "smtp",
+                "PASSWORD_RESET_EMAIL_FROM": "no-reply@sura.local",
+            }
+        )
+
+    with pytest.raises(ValueError, match="PASSWORD_RESET_EMAIL_FROM"):
+        load_auth_settings(
+            {
+                "PASSWORD_RESET_EMAIL_SENDER_BACKEND": "smtp",
+                "SMTP_HOST": "mailpit",
+            }
+        )
+
+
+def test_LoadAuthSettingsRejeitaSmtpComUseTlsEStarttlsSimultaneos() -> None:
+    with pytest.raises(ValueError, match="SMTP_USE_TLS e SMTP_STARTTLS"):
+        load_auth_settings(
+            {
+                "PASSWORD_RESET_EMAIL_SENDER_BACKEND": "smtp",
+                "SMTP_HOST": "mailpit",
+                "PASSWORD_RESET_EMAIL_FROM": "no-reply@sura.local",
+                "SMTP_USE_TLS": "true",
+                "SMTP_STARTTLS": "true",
+            }
+        )
+
+
+def test_LoadAuthSettingsLeVariaveisDeEnvioDeEmailDeReset() -> None:
+    settings = load_auth_settings(
+        {
+            "PASSWORD_RESET_EMAIL_SENDER_BACKEND": "smtp",
+            "PASSWORD_RESET_EMAIL_FROM": "no-reply@sura.local",
+            "PASSWORD_RESET_URL_BASE": "http://localhost:5173/reset-password",
+            "SMTP_HOST": "mailpit",
+            "SMTP_PORT": "1025",
+            "SMTP_USERNAME": "smtp-user",
+            "SMTP_PASSWORD": "smtp-pass",
+            "SMTP_USE_TLS": "true",
+            "SMTP_STARTTLS": "false",
+            "SMTP_TIMEOUT_SECONDS": "15",
+        }
+    )
+
+    assert settings.password_reset_email_sender_backend == "smtp"
+    assert settings.password_reset_email_from == "no-reply@sura.local"
+    assert settings.password_reset_url_base == "http://localhost:5173/reset-password"
+    assert settings.smtp_host == "mailpit"
+    assert settings.smtp_port == 1025
+    assert settings.smtp_username == "smtp-user"
+    assert settings.smtp_password == "smtp-pass"
+    assert settings.smtp_use_tls is True
+    assert settings.smtp_starttls is False
+    assert settings.smtp_timeout_seconds == 15
+
+
+def test_AuthSettingsReprNaoExpoeSenhaSmtp() -> None:
+    settings = load_auth_settings(
+        {
+            "PASSWORD_RESET_EMAIL_SENDER_BACKEND": "smtp",
+            "PASSWORD_RESET_EMAIL_FROM": "no-reply@sura.local",
+            "SMTP_HOST": "mailpit",
+            "SMTP_PASSWORD": "segredo-smtp",
+        }
+    )
+
+    assert "segredo-smtp" not in repr(settings)
+
+
 def _field_name_for_env(env_name: str) -> str:
     return {
         "ACCESS_TOKEN_TTL_SECONDS": "access_token_ttl_seconds",

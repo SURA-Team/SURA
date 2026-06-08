@@ -45,6 +45,16 @@ DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS = 300
 DEFAULT_PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS = 300
 DEFAULT_SURA_ENV = "local"
+DEFAULT_PASSWORD_RESET_EMAIL_SENDER_BACKEND = "noop"
+DEFAULT_PASSWORD_RESET_EMAIL_FROM = ""
+DEFAULT_PASSWORD_RESET_URL_BASE = "http://localhost:5173/reset-password"
+DEFAULT_SMTP_HOST = ""
+DEFAULT_SMTP_PORT = 1025
+DEFAULT_SMTP_USERNAME = ""
+DEFAULT_SMTP_PASSWORD = ""
+DEFAULT_SMTP_USE_TLS = False
+DEFAULT_SMTP_STARTTLS = False
+DEFAULT_SMTP_TIMEOUT_SECONDS = 10
 
 
 @dataclass(frozen=True)
@@ -99,6 +109,16 @@ class AuthSettings:
         DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS
     )
     sura_env: str = DEFAULT_SURA_ENV
+    password_reset_email_sender_backend: str = DEFAULT_PASSWORD_RESET_EMAIL_SENDER_BACKEND
+    password_reset_email_from: str = DEFAULT_PASSWORD_RESET_EMAIL_FROM
+    password_reset_url_base: str = DEFAULT_PASSWORD_RESET_URL_BASE
+    smtp_host: str = DEFAULT_SMTP_HOST
+    smtp_port: int = DEFAULT_SMTP_PORT
+    smtp_username: str = DEFAULT_SMTP_USERNAME
+    smtp_password: str = field(default=DEFAULT_SMTP_PASSWORD, repr=False)
+    smtp_use_tls: bool = DEFAULT_SMTP_USE_TLS
+    smtp_starttls: bool = DEFAULT_SMTP_STARTTLS
+    smtp_timeout_seconds: int = DEFAULT_SMTP_TIMEOUT_SECONDS
 
 
 def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
@@ -129,6 +149,15 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
     audit_repository_backend = _read_audit_repository_backend(source)
     password_reset_token_repository_backend = _read_password_reset_token_repository_backend(source)
     sura_env = _read_sura_env(source)
+    password_reset_email_sender_backend = _read_password_reset_email_sender_backend(source)
+    smtp_host = _read_string(source, "SMTP_HOST", DEFAULT_SMTP_HOST)
+    smtp_use_tls = _read_bool(source, "SMTP_USE_TLS", DEFAULT_SMTP_USE_TLS)
+    smtp_starttls = _read_bool(source, "SMTP_STARTTLS", DEFAULT_SMTP_STARTTLS)
+    password_reset_email_from = _read_string(
+        source,
+        "PASSWORD_RESET_EMAIL_FROM",
+        DEFAULT_PASSWORD_RESET_EMAIL_FROM,
+    )
 
     _validate_auth_dev_user_settings(
         enabled=auth_dev_user_enabled,
@@ -158,6 +187,13 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
     _validate_password_reset_token_backend_in_production(
         sura_env=sura_env,
         backend=password_reset_token_repository_backend,
+    )
+    _validate_password_reset_email_sender_settings(
+        backend=password_reset_email_sender_backend,
+        smtp_host=smtp_host,
+        sender_address=password_reset_email_from,
+        smtp_use_tls=smtp_use_tls,
+        smtp_starttls=smtp_starttls,
     )
 
     return AuthSettings(
@@ -292,6 +328,24 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS,
         ),
         sura_env=sura_env,
+        password_reset_email_sender_backend=password_reset_email_sender_backend,
+        password_reset_email_from=password_reset_email_from,
+        password_reset_url_base=_read_string(
+            source,
+            "PASSWORD_RESET_URL_BASE",
+            DEFAULT_PASSWORD_RESET_URL_BASE,
+        ),
+        smtp_host=smtp_host,
+        smtp_port=_read_positive_int(source, "SMTP_PORT", DEFAULT_SMTP_PORT),
+        smtp_username=_read_string(source, "SMTP_USERNAME", DEFAULT_SMTP_USERNAME),
+        smtp_password=_read_string(source, "SMTP_PASSWORD", DEFAULT_SMTP_PASSWORD),
+        smtp_use_tls=smtp_use_tls,
+        smtp_starttls=smtp_starttls,
+        smtp_timeout_seconds=_read_positive_int(
+            source,
+            "SMTP_TIMEOUT_SECONDS",
+            DEFAULT_SMTP_TIMEOUT_SECONDS,
+        ),
     )
 
 
@@ -423,6 +477,19 @@ def _read_password_reset_token_repository_backend(source: Mapping[str, str]) -> 
     )
 
 
+def _read_password_reset_email_sender_backend(source: Mapping[str, str]) -> str:
+    backend = _read_string(
+        source,
+        "PASSWORD_RESET_EMAIL_SENDER_BACKEND",
+        DEFAULT_PASSWORD_RESET_EMAIL_SENDER_BACKEND,
+    ).lower()
+
+    if backend in {"noop", "smtp"}:
+        return backend
+
+    raise ValueError("PASSWORD_RESET_EMAIL_SENDER_BACKEND deve ser 'noop' ou 'smtp'.")
+
+
 def _read_csv_tuple(
     source: Mapping[str, str],
     name: str,
@@ -523,6 +590,36 @@ def _read_sura_env(source: Mapping[str, str]) -> str:
         return env
 
     raise ValueError("SURA_ENV deve ser local, test, development ou production.")
+
+
+def _validate_password_reset_email_sender_settings(
+    *,
+    backend: str,
+    smtp_host: str,
+    sender_address: str,
+    smtp_use_tls: bool,
+    smtp_starttls: bool,
+) -> None:
+    if backend != "smtp":
+        return
+
+    if smtp_use_tls and smtp_starttls:
+        raise ValueError(
+            "SMTP_USE_TLS e SMTP_STARTTLS nao podem ser true ao mesmo tempo: "
+            "SMTP_USE_TLS=true significa TLS implicito e SMTP_STARTTLS=true significa "
+            "conectar sem TLS e negociar STARTTLS depois. Escolha apenas uma estrategia."
+        )
+
+    if not smtp_host:
+        raise ValueError(
+            "SMTP_HOST deve ser informado quando PASSWORD_RESET_EMAIL_SENDER_BACKEND=smtp."
+        )
+
+    if not sender_address:
+        raise ValueError(
+            "PASSWORD_RESET_EMAIL_FROM deve ser informado quando "
+            "PASSWORD_RESET_EMAIL_SENDER_BACKEND=smtp."
+        )
 
 
 def _validate_password_reset_token_backend_in_production(

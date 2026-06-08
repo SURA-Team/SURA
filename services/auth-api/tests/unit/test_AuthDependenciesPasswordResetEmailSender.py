@@ -3,7 +3,10 @@ from __future__ import annotations
 import pytest
 
 from auth_api.api import dependencies
-from auth_api.infrastructure.email_senders import NoOpPasswordResetEmailSender
+from auth_api.infrastructure.email_senders import (
+    NoOpPasswordResetEmailSender,
+    SmtpPasswordResetEmailSender,
+)
 from auth_api.settings import AuthSettings
 
 
@@ -17,3 +20,37 @@ def test_BuildPasswordResetEmailSenderRetornaNoOpForaDeProducao(sura_env: str) -
 def test_BuildPasswordResetEmailSenderBloqueiaNoOpEmProducao() -> None:
     with pytest.raises(ValueError, match="SURA_ENV=production"):
         dependencies._build_password_reset_email_sender(AuthSettings(sura_env="production"))
+
+
+def test_BuildPasswordResetEmailSenderCriaSmtpQuandoBackendEhSmtp() -> None:
+    settings = AuthSettings(
+        password_reset_email_sender_backend="smtp",
+        smtp_host="mailpit",
+        smtp_port=1025,
+        password_reset_email_from="no-reply@sura.local",
+    )
+
+    sender = dependencies._build_password_reset_email_sender(settings)
+
+    assert isinstance(sender, SmtpPasswordResetEmailSender)
+
+
+def test_BuildPasswordResetEmailSenderPermiteSmtpEmProducao() -> None:
+    settings = AuthSettings(
+        sura_env="production",
+        password_reset_email_sender_backend="smtp",
+        smtp_host="mailpit",
+        smtp_port=1025,
+        password_reset_email_from="no-reply@sura.local",
+    )
+
+    sender = dependencies._build_password_reset_email_sender(settings)
+
+    assert isinstance(sender, SmtpPasswordResetEmailSender)
+
+
+def test_BuildPasswordResetEmailSenderRejeitaBackendDesconhecido() -> None:
+    settings = AuthSettings(password_reset_email_sender_backend="ses")
+
+    with pytest.raises(ValueError, match="PASSWORD_RESET_EMAIL_SENDER_BACKEND"):
+        dependencies._build_password_reset_email_sender(settings)
