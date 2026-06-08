@@ -28,7 +28,6 @@ from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.token_service import JwtTokenService
-from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.email_senders import NoOpPasswordResetEmailSender
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
