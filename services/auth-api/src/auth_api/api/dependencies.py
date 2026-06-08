@@ -20,6 +20,7 @@ from auth_api.application.auth_service import (
 from auth_api.application.admin_user_bootstrap import build_configured_user
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.password_reset_email_sender import PasswordResetEmailSender
 from auth_api.application.ports.password_reset_token_repository import (
     PasswordResetTokenRepository,
 )
@@ -27,6 +28,8 @@ from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.token_service import JwtTokenService
+from auth_api.domain.user import User, UserStatus
+from auth_api.infrastructure.email_senders import NoOpPasswordResetEmailSender
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryPasswordResetTokenRepository,
@@ -89,8 +92,22 @@ def get_auth_service() -> AuthService:
         settings=settings,
         session_repository=_get_or_create_session_repository(settings),
         refresh_token_repository=refresh_token_repository,
+        password_reset_token_repository=_get_or_create_password_reset_token_repository(settings),
+        password_reset_email_sender=_build_password_reset_email_sender(settings),
         audit_repository=_get_or_create_audit_repository(settings),
     )
+
+
+def _build_password_reset_email_sender(settings: AuthSettings) -> PasswordResetEmailSender:
+    """Monta o sender de e-mail de reset, restringindo o NoOp a ambientes nao produtivos."""
+
+    if settings.sura_env == "production":
+        raise ValueError(
+            "NoOpPasswordResetEmailSender nao e permitido em SURA_ENV=production. "
+            "Configure um sender real de e-mail antes de habilitar producao."
+        )
+
+    return NoOpPasswordResetEmailSender()
 
 
 def _get_or_create_audit_repository(settings: AuthSettings) -> AuditRepository:

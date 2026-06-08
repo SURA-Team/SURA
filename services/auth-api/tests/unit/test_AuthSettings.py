@@ -42,6 +42,9 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_ip_rate_limit_window_seconds=60,
         confirm_activity_ip_rate_limit_max_requests=30,
         confirm_activity_ip_rate_limit_window_seconds=60,
+        password_forgot_rate_limit_max_requests=5,
+        password_forgot_rate_limit_window_seconds=300,
+        sura_env="local",
     )
 
 
@@ -81,6 +84,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "64",
             "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "32",
             "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": "65",
+            "PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS": "7",
+            "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS": "301",
         }
     )
 
@@ -117,6 +122,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.refresh_ip_rate_limit_window_seconds == 64
     assert settings.confirm_activity_ip_rate_limit_max_requests == 32
     assert settings.confirm_activity_ip_rate_limit_window_seconds == 65
+    assert settings.password_forgot_rate_limit_max_requests == 7
+    assert settings.password_forgot_rate_limit_window_seconds == 301
 
 
 @pytest.mark.parametrize(
@@ -137,6 +144,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
         ("REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS", "-1"),
         ("CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS", "abc"),
         ("CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS", "0"),
+        ("PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS", "0"),
+        ("PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS", "abc"),
     ],
 )
 def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvValue: str) -> None:
@@ -155,6 +164,8 @@ def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvV
         "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS": "60",
         "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "30",
         "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": "60",
+        "PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS": "5",
+        "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS": "300",
         EnvName: EnvValue,
     }
 
@@ -273,6 +284,65 @@ def test_AuthSettingsReprNaoExpoeDatabaseUrl() -> None:
     assert "DATABASE_URL" not in repr(settings)
 
 
+def test_SuraEnvDefaultEhLocal() -> None:
+    settings = load_auth_settings({})
+
+    assert settings.sura_env == "local"
+
+
+def test_SuraEnvLeVariavelDeAmbiente() -> None:
+    for env_value in ("local", "test", "development", "production"):
+        settings = load_auth_settings(
+            {
+                "SURA_ENV": env_value,
+                "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
+                "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
+            }
+        )
+        assert settings.sura_env == env_value
+
+
+def test_LoadAuthSettingsRejeitaSuraEnvInvalido() -> None:
+    with pytest.raises(ValueError, match="SURA_ENV"):
+        load_auth_settings({"SURA_ENV": "staging"})
+
+
+def test_ProductionComMemoryFalha() -> None:
+    with pytest.raises(ValueError, match="PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND"):
+        load_auth_settings(
+            {
+                "SURA_ENV": "production",
+                "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "memory",
+            }
+        )
+
+
+def test_ProductionComPostgresEhAceito() -> None:
+    settings = load_auth_settings(
+        {
+            "SURA_ENV": "production",
+            "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
+        }
+    )
+
+    assert settings.sura_env == "production"
+    assert settings.password_reset_token_repository_backend == "postgres"
+
+
+@pytest.mark.parametrize("env_value", ["local", "test", "development"])
+def test_MemoryEhAceitoEmAmbientesNaoProducao(env_value: str) -> None:
+    settings = load_auth_settings(
+        {
+            "SURA_ENV": env_value,
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "memory",
+        }
+    )
+
+    assert settings.sura_env == env_value
+    assert settings.password_reset_token_repository_backend == "memory"
+
+
 def _field_name_for_env(env_name: str) -> str:
     return {
         "ACCESS_TOKEN_TTL_SECONDS": "access_token_ttl_seconds",
@@ -291,5 +361,9 @@ def _field_name_for_env(env_name: str) -> str:
         "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS": "confirm_activity_ip_rate_limit_max_requests",
         "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS": (
             "confirm_activity_ip_rate_limit_window_seconds"
+        ),
+        "PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS": "password_forgot_rate_limit_max_requests",
+        "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS": (
+            "password_forgot_rate_limit_window_seconds"
         ),
     }[env_name]
