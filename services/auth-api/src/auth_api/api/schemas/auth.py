@@ -2,7 +2,23 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+import re
+
+from pydantic import BaseModel, Field, field_validator
+
+_EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_EMAIL_MAX_LENGTH = 254
+
+
+def _normalize_and_validate_email(value: str) -> str:
+    """Normaliza (strip/lower) e valida o formato real de um e-mail."""
+
+    normalized = value.strip().lower()
+
+    if not _EMAIL_PATTERN.fullmatch(normalized):
+        raise ValueError("Email deve ter um formato valido.")
+
+    return normalized
 
 
 class LoginRequest(BaseModel):
@@ -16,6 +32,17 @@ class RefreshTokenRequest(BaseModel):
     """Payload para fluxos baseados no refresh token atual."""
 
     RefreshToken: str = Field(min_length=1)
+
+
+class PasswordForgotRequest(BaseModel):
+    """Payload para solicitar reset de senha sem autenticacao."""
+
+    Email: str = Field(min_length=1, max_length=_EMAIL_MAX_LENGTH)
+
+    @field_validator("Email")
+    @classmethod
+    def _validar_email(cls, value: str) -> str:
+        return _normalize_and_validate_email(value)
 
 
 class AuthUserResponse(BaseModel):
@@ -78,3 +105,22 @@ class LogoutResponse(BaseModel):
 
     LoggedOut: bool
     SessionId: str
+
+
+class PasswordForgotResponse(BaseModel):
+    """Resposta HTTP generica de POST /auth/password/forgot."""
+
+    Message: str
+
+
+class PasswordResetRequest(BaseModel):
+    """Payload para confirmar reset de senha com token recebido por e-mail."""
+
+    ResetToken: str = Field(min_length=1, max_length=256)
+    NewPassword: str = Field(min_length=8, max_length=128)
+
+
+class PasswordResetResponse(BaseModel):
+    """Resposta HTTP de POST /auth/password/reset."""
+
+    Message: str

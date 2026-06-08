@@ -15,6 +15,8 @@ from auth_api.application.auth_service import AuthService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
+    InMemoryAuditRepository,
+    InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
@@ -26,9 +28,18 @@ from auth_api.settings import AuthSettings
 @dataclass
 class ContractUserRepository:
     UserByEmail: dict[str, User] = field(default_factory=dict)
+    UserById: dict[str, User] = field(default_factory=dict)
 
     def get_by_email(self, email: str) -> User | None:
         return self.UserByEmail.get(email)
+
+    def get_by_id(self, user_id: str) -> User | None:
+        return self.UserById.get(user_id)
+
+    def save(self, user: User) -> None:
+        normalized = user.email.strip().lower()
+        self.UserByEmail[normalized] = user
+        self.UserById[user.user_id] = user
 
 
 @dataclass
@@ -43,6 +54,11 @@ class ContractPasswordService:
 
         return self.VerificationResult
 
+    def hash_password(self, plain_password: str) -> str:
+        del plain_password
+
+        return "hashed-by-contract-password-service"
+
 
 @dataclass
 class ContractClock:
@@ -53,12 +69,42 @@ class ContractClock:
 
 
 @dataclass
+class ContractPasswordResetEmail:
+    Email: str
+    RawToken: str
+    ExpiresAt: datetime
+
+
+@dataclass
+class ContractPasswordResetEmailSender:
+    Emails: list[ContractPasswordResetEmail] = field(default_factory=list)
+
+    def send_password_reset_email(
+        self,
+        *,
+        email: str,
+        raw_token: str,
+        expires_at: datetime,
+    ) -> None:
+        self.Emails.append(
+            ContractPasswordResetEmail(
+                Email=email,
+                RawToken=raw_token,
+                ExpiresAt=expires_at,
+            )
+        )
+
+
+@dataclass
 class AuthHttpContext:
     Client: TestClient
     User: User
     TokenService: JwtTokenService
     SessionRepository: InMemorySessionRepository
     RefreshTokenRepository: InMemoryRefreshTokenRepository
+    PasswordResetTokenRepository: InMemoryPasswordResetTokenRepository
+    PasswordResetEmailSender: ContractPasswordResetEmailSender
+    AuditRepository: InMemoryAuditRepository
     RateLimiter: InMemoryRateLimiter
     Clock: ContractClock
     PasswordService: ContractPasswordService
@@ -120,12 +166,15 @@ def _build_auth_http_context(
         status=UserStatus.ACTIVE,
         roles=user_roles,
     )
-    clock = ContractClock(datetime(2026, 5, 9, 15, 0, tzinfo=UTC))
+    clock = ContractClock(datetime.now(UTC))
     password_service = ContractPasswordService()
     session_repository = InMemorySessionRepository(
         activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
+    password_reset_token_repository = InMemoryPasswordResetTokenRepository()
+    password_reset_email_sender = ContractPasswordResetEmailSender()
+    audit_repository = InMemoryAuditRepository()
     rate_limiter = InMemoryRateLimiter()
     token_service = JwtTokenService(
         settings=settings,
@@ -139,12 +188,15 @@ def _build_auth_http_context(
         )
 
         return AuthService(
-            ContractUserRepository(UserByEmail={user.email: user}),
+            ContractUserRepository(UserByEmail={user.email: user}, UserById={user.user_id: user}),
             password_service,
             request_token_service,
             settings=settings,
             session_repository=session_repository,
             refresh_token_repository=refresh_token_repository,
+            password_reset_token_repository=password_reset_token_repository,
+            password_reset_email_sender=password_reset_email_sender,
+            audit_repository=audit_repository,
             clock=clock,
         )
 
@@ -163,6 +215,9 @@ def _build_auth_http_context(
         TokenService=token_service,
         SessionRepository=session_repository,
         RefreshTokenRepository=refresh_token_repository,
+        PasswordResetTokenRepository=password_reset_token_repository,
+        PasswordResetEmailSender=password_reset_email_sender,
+        AuditRepository=audit_repository,
         RateLimiter=rate_limiter,
         Clock=clock,
         PasswordService=password_service,

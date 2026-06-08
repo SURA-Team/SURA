@@ -17,20 +17,27 @@ from auth_api.application.auth_service import (
     AuthService,
     UserRepository,
 )
+from auth_api.application.admin_user_bootstrap import build_configured_user
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.password_reset_email_sender import PasswordResetEmailSender
+from auth_api.application.ports.password_reset_token_repository import (
+    PasswordResetTokenRepository,
+)
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.token_service import JwtTokenService
-from auth_api.domain.user import User, UserStatus
+from auth_api.infrastructure.email_senders import NoOpPasswordResetEmailSender
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
+    InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
     PostgresAuditRepository,
+    PostgresPasswordResetTokenRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresUserRepository,
@@ -49,6 +56,9 @@ _refresh_token_repository_lock = RLock()
 _audit_repository: AuditRepository | None = None
 _audit_repository_config: tuple[str, str] | None = None
 _audit_repository_lock = RLock()
+_password_reset_token_repository: PasswordResetTokenRepository | None = None
+_password_reset_token_repository_config: tuple[str, str] | None = None
+_password_reset_token_repository_lock = RLock()
 _user_repository: UserRepository | None = None
 _user_repository_config: tuple[str, ...] | None = None
 _user_repository_lock = RLock()
@@ -81,8 +91,22 @@ def get_auth_service() -> AuthService:
         settings=settings,
         session_repository=_get_or_create_session_repository(settings),
         refresh_token_repository=refresh_token_repository,
+        password_reset_token_repository=_get_or_create_password_reset_token_repository(settings),
+        password_reset_email_sender=_build_password_reset_email_sender(settings),
         audit_repository=_get_or_create_audit_repository(settings),
     )
+
+
+def _build_password_reset_email_sender(settings: AuthSettings) -> PasswordResetEmailSender:
+    """Monta o sender de e-mail de reset, restringindo o NoOp a ambientes nao produtivos."""
+
+    if settings.sura_env == "production":
+        raise ValueError(
+            "NoOpPasswordResetEmailSender nao e permitido em SURA_ENV=production. "
+            "Configure um sender real de e-mail antes de habilitar producao."
+        )
+
+    return NoOpPasswordResetEmailSender()
 
 
 def _get_or_create_audit_repository(settings: AuthSettings) -> AuditRepository:
@@ -107,6 +131,39 @@ def _build_audit_repository(settings: AuthSettings) -> AuditRepository:
         raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
 
     return InMemoryAuditRepository()
+
+
+def _get_or_create_password_reset_token_repository(
+    settings: AuthSettings,
+) -> PasswordResetTokenRepository:
+    global _password_reset_token_repository, _password_reset_token_repository_config
+
+    config = (settings.password_reset_token_repository_backend, settings.database_url)
+
+    with _password_reset_token_repository_lock:
+        if (
+            _password_reset_token_repository is None
+            or _password_reset_token_repository_config != config
+        ):
+            _password_reset_token_repository = _build_password_reset_token_repository(settings)
+            _password_reset_token_repository_config = config
+
+        return _password_reset_token_repository
+
+
+def _build_password_reset_token_repository(
+    settings: AuthSettings,
+) -> PasswordResetTokenRepository:
+    if settings.password_reset_token_repository_backend == "postgres":
+        engine = create_database_engine(settings.database_url)
+        return PostgresPasswordResetTokenRepository(create_session_factory(engine))
+
+    if settings.password_reset_token_repository_backend != "memory":
+        raise ValueError(
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'."
+        )
+
+    return InMemoryPasswordResetTokenRepository()
 
 
 def _get_or_create_refresh_token_repository(settings: AuthSettings) -> RefreshTokenRepository:
@@ -205,23 +262,9 @@ def _build_user_repository(
     if not settings.auth_dev_user_enabled:
         return InMemoryUserRepository()
 
-    user = User(
-        user_id=settings.auth_dev_user_id,
-        email=settings.auth_dev_user_email.strip().lower(),
-        password_hash=password_service.hash_password(settings.auth_dev_user_password),
-        status=_dev_user_status(settings.auth_dev_user_status),
-        roles=settings.auth_dev_user_roles,
-    )
+    user = build_configured_user(settings, password_service)
 
     return InMemoryUserRepository([user])
-
-
-def _dev_user_status(status: str) -> UserStatus:
-    return {
-        "ACTIVE": UserStatus.ACTIVE,
-        "INACTIVE": UserStatus.INACTIVE,
-        "BLOCKED": UserStatus.BLOCKED,
-    }[status]
 
 
 def get_rate_limiter() -> RateLimiter:

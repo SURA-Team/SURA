@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 from datetime import timedelta
 
-from sura_common.responses import build_error_response
+from sura_common.responses import build_error_response, build_success_response
 
 from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
 from auth_api.domain.refresh_token import RefreshTokenStatus
@@ -14,6 +15,8 @@ class CountingAuthService:
     def __init__(self) -> None:
         self.RefreshCalls: list[str] = []
         self.ConfirmActivityCalls: list[str] = []
+        self.PasswordResetCalls: list[str] = []
+        self.ConfirmPasswordResetCalls: list[tuple[str, str]] = []
 
     def refresh(self, refresh_token: str):
         self.RefreshCalls.append(refresh_token)
@@ -29,6 +32,26 @@ class CountingAuthService:
         return build_error_response(
             code="AUTH_CONFIRM_ACTIVITY_FAILED",
             message="confirmacao negada em teste",
+        )
+
+    def request_password_reset(self, email: str):
+        self.PasswordResetCalls.append(email)
+
+        return build_success_response(
+            {
+                "message": (
+                    "Se o e-mail estiver cadastrado, enviaremos instrucoes "
+                    "para redefinir a senha."
+                )
+            }
+        )
+
+    def confirm_password_reset(self, raw_token: str, new_password: str):
+        self.ConfirmPasswordResetCalls.append((raw_token, new_password))
+
+        return build_error_response(
+            code="AUTH_PASSWORD_RESET_FAILED",
+            message="negado em teste",
         )
 
 
@@ -127,6 +150,112 @@ def test_auth_confirm_activity_falha_fechado_quando_rate_limiter_falha(
 
     _assert_rate_limit_unavailable(response)
     assert counting_service.ConfirmActivityCalls == []
+
+
+def test_auth_password_forgot_falha_fechado_quando_rate_limiter_falha(auth_http_context) -> None:
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+    auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
+
+    response = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": auth_http_context.User.email},
+    )
+
+    _assert_rate_limit_unavailable(response)
+    assert counting_service.PasswordResetCalls == []
+    assert auth_http_context.PasswordResetEmailSender.Emails == []
+
+
+def test_auth_password_forgot_rate_limit_por_ip_bloqueia_e_nao_chama_service(
+    auth_http_context,
+) -> None:
+    _override_settings(
+        auth_http_context,
+        AuthSettings(password_forgot_rate_limit_max_requests=2),
+    )
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+    emails = [
+        "alice-1@example.com",
+        "alice-2@example.com",
+        "alice-3@example.com",
+    ]
+
+    responses = [
+        auth_http_context.Client.post("/auth/password/forgot", json={"Email": email})
+        for email in emails
+    ]
+
+    assert [response.status_code for response in responses[:2]] == [200, 200]
+    _assert_rate_limited(responses[2])
+    assert counting_service.PasswordResetCalls == emails[:2]
+
+
+def test_auth_password_forgot_rate_limit_bloqueado_nao_cria_token(auth_http_context) -> None:
+    _override_settings(
+        auth_http_context,
+        AuthSettings(password_forgot_rate_limit_max_requests=1),
+    )
+
+    first_response = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": auth_http_context.User.email},
+    )
+    second_response = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": auth_http_context.User.email},
+    )
+
+    assert first_response.status_code == 200
+    _assert_rate_limited(second_response)
+    assert len(auth_http_context.PasswordResetEmailSender.Emails) == 1
+
+    raw_token = auth_http_context.PasswordResetEmailSender.Emails[0].RawToken
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+    assert auth_http_context.PasswordResetTokenRepository.find_by_hash(token_hash) is not None
+
+
+def test_auth_password_forgot_rate_limit_nao_usa_email_em_claro_na_chave(auth_http_context) -> None:
+    response = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": " ALICE@EXAMPLE.COM "},
+    )
+    keys = _rate_limiter_keys(auth_http_context)
+    normalized_email = "alice@example.com"
+    fingerprint = hashlib.sha256(normalized_email.encode("utf-8")).hexdigest()
+
+    assert response.status_code == 200
+    assert f"password_forgot_email:{fingerprint}" in keys
+    assert "alice@example.com" not in keys
+    assert "ALICE@EXAMPLE.COM" not in keys
+
+
+def test_auth_password_forgot_rate_limit_usa_fingerprint_estavel_por_email_normalizado(
+    auth_http_context,
+) -> None:
+    _override_settings(
+        auth_http_context,
+        AuthSettings(password_forgot_rate_limit_max_requests=2),
+    )
+
+    primeira_resposta = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": "alice@example.com"},
+    )
+    segunda_resposta = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": "  ALICE@EXAMPLE.COM  "},
+    )
+    terceira_resposta = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": "Alice@Example.com"},
+    )
+
+    assert primeira_resposta.status_code == 200
+    assert segunda_resposta.status_code == 200
+    _assert_rate_limited(terceira_resposta)
 
 
 def test_auth_refresh_rate_limit_grosso_por_ip_bloqueia_tokens_diferentes_e_nao_chama_service(
@@ -414,3 +543,48 @@ def test_rate_limit_de_refresh_nao_afeta_auth_me_logout_ou_health(auth_http_cont
     assert me_response.status_code == 200
     assert health_response.status_code == 200
     assert logout_response.status_code == 200
+
+
+def test_auth_password_reset_falha_fechado_quando_rate_limiter_falha(
+    auth_http_context,
+) -> None:
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+    auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
+
+    response = auth_http_context.Client.post(
+        "/auth/password/reset",
+        json={"ResetToken": "qualquer-token", "NewPassword": "NovaSenha@123"},
+    )
+
+    _assert_rate_limit_unavailable(response)
+    assert counting_service.ConfirmPasswordResetCalls == []
+
+
+def test_auth_password_reset_rate_limit_por_ip_bloqueia_e_nao_chama_service(
+    auth_http_context,
+) -> None:
+    _override_settings(
+        auth_http_context,
+        AuthSettings(password_reset_rate_limit_max_requests=2),
+    )
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+    tokens = ["token-a", "token-b", "token-c"]
+
+    responses = [
+        auth_http_context.Client.post(
+            "/auth/password/reset",
+            json={"ResetToken": token, "NewPassword": "NovaSenha@123"},
+        )
+        for token in tokens
+    ]
+
+    assert [r.status_code for r in responses[:2]] == [400, 400]
+    _assert_rate_limited(responses[2])
+    assert len(counting_service.ConfirmPasswordResetCalls) == 2
+
+    keys = _rate_limiter_keys(auth_http_context)
+    for token in tokens:
+        assert token not in keys
+        assert token not in responses[2].text

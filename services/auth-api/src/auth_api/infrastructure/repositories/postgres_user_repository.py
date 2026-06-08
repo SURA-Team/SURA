@@ -31,6 +31,18 @@ class PostgresUserRepository:
 
             return _to_domain_user(user_model)
 
+    def get_by_id(self, user_id: str) -> User | None:
+        if not user_id:
+            return None
+
+        with self._session_factory() as session:
+            user_model = session.get(UserModel, user_id)
+
+            if user_model is None:
+                return None
+
+            return _to_domain_user(user_model)
+
     def save(self, user: User) -> None:
         normalized_email = user.email.strip().lower()
 

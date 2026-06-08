@@ -42,6 +42,32 @@ class InMemoryRefreshTokenRepository:
 
             return None
 
+    def consume_active_by_hash(
+        self,
+        token_hash: str,
+        replaced_by_token_id: str,
+        consumed_at: datetime,
+    ) -> RefreshToken | None:
+        """Consome atomicamente um refresh token ativo, rotacionando-o em uma unica operacao."""
+
+        with self._lock:
+            for refresh_token in self._tokens_by_id.values():
+                if refresh_token.token_hash != token_hash:
+                    continue
+
+                if not refresh_token.is_active(consumed_at):
+                    return None
+
+                refresh_token.mark_rotated(
+                    replaced_by_token_id=replaced_by_token_id,
+                    rotated_at=consumed_at,
+                )
+                refresh_token.revoked_at = consumed_at
+
+                return deepcopy(refresh_token)
+
+            return None
+
     def mark_rotated(
         self,
         refresh_token_id: str,
@@ -114,6 +140,23 @@ class InMemoryRefreshTokenRepository:
 
             for refresh_token in self._tokens_by_id.values():
                 if refresh_token.session_id != session_id or not refresh_token.is_active(revoked_at):
+                    continue
+
+                refresh_token.mark_revoked(revoked_at=revoked_at)
+                revoked_count += 1
+
+            return revoked_count
+
+    def revoke_active_by_user(self, user_id: str, revoked_at: datetime, reason: str) -> int:
+        """Revoga todos os refresh tokens ativos de um usuario."""
+
+        del reason
+
+        with self._lock:
+            revoked_count = 0
+
+            for refresh_token in self._tokens_by_id.values():
+                if refresh_token.user_id != user_id or not refresh_token.is_active(revoked_at):
                     continue
 
                 refresh_token.mark_revoked(revoked_at=revoked_at)

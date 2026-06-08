@@ -17,6 +17,13 @@ class RefreshTokenRepository(Protocol):
 
     def find_active_by_hash(self, token_hash: str) -> RefreshToken | None: ...
 
+    def consume_active_by_hash(
+        self,
+        token_hash: str,
+        replaced_by_token_id: str,
+        consumed_at: datetime,
+    ) -> RefreshToken | None: ...
+
     def mark_rotated(
         self,
         refresh_token_id: str,
@@ -31,3 +38,5 @@ class RefreshTokenRepository(Protocol):
     def find_active_by_session(self, session_id: str) -> list[RefreshToken]: ...
 
     def revoke_all_by_session(self, session_id: str, revoked_at: datetime, reason: str) -> int: ...
+
+    def revoke_active_by_user(self, user_id: str, revoked_at: datetime, reason: str) -> int: ...
