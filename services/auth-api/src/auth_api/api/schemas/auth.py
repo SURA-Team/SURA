@@ -95,8 +95,8 @@ class PasswordForgotResponse(BaseModel):
 class PasswordResetRequest(BaseModel):
     """Payload para confirmar reset de senha com token recebido por e-mail."""
 
-    ResetToken: str = Field(min_length=1)
-    NewPassword: str = Field(min_length=8)
+    ResetToken: str = Field(min_length=1, max_length=256)
+    NewPassword: str = Field(min_length=8, max_length=128)
 
 
 class PasswordResetResponse(BaseModel):

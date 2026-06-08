@@ -62,6 +62,24 @@ def test_auth_password_reset_senha_curta_retorna_422(auth_http_context) -> None:
     assert response.status_code == 422
 
 
+def test_auth_password_reset_senha_muito_longa_retorna_422(auth_http_context) -> None:
+    response = auth_http_context.Client.post(
+        "/auth/password/reset",
+        json={"ResetToken": "qualquer-token", "NewPassword": "a" * 129},
+    )
+
+    assert response.status_code == 422
+
+
+def test_auth_password_reset_token_muito_longo_retorna_422(auth_http_context) -> None:
+    response = auth_http_context.Client.post(
+        "/auth/password/reset",
+        json={"ResetToken": "a" * 257, "NewPassword": "NovaSenha@123"},
+    )
+
+    assert response.status_code == 422
+
+
 def test_auth_password_reset_token_invalido_retorna_erro_seguro(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/auth/password/reset",
