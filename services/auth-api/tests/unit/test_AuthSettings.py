@@ -13,6 +13,7 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_token_ttl_seconds=86400,
         session_ttl_seconds=3600,
         session_activity_prompt_after_seconds=2700,
+        password_reset_token_ttl_seconds=1800,
         jwt_secret="dev-only-jwt-secret",
         refresh_secret="dev-only-refresh-secret",
         database_url="",
@@ -20,6 +21,7 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         session_repository_backend="memory",
         refresh_token_repository_backend="memory",
         audit_repository_backend="memory",
+        password_reset_token_repository_backend="memory",
         jwt_algorithm="HS256",
         refresh_rotation_enabled=True,
         rate_limit_backend="redis",
@@ -40,6 +42,7 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_ip_rate_limit_window_seconds=60,
         confirm_activity_ip_rate_limit_max_requests=30,
         confirm_activity_ip_rate_limit_window_seconds=60,
+        sura_env="local",
     )
 
 
@@ -50,6 +53,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REFRESH_TOKEN_TTL_SECONDS": "86401",
             "SESSION_TTL_SECONDS": "3601",
             "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS": "2701",
+            "PASSWORD_RESET_TOKEN_TTL_SECONDS": "1801",
             "JWT_SECRET": "jwt-secret-test",
             "REFRESH_SECRET": "refresh-secret-test",
             "DATABASE_URL": "postgresql://sura:sura@postgres:5432/sura",
@@ -57,6 +61,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "SESSION_REPOSITORY_BACKEND": "postgres",
             "REFRESH_TOKEN_REPOSITORY_BACKEND": "postgres",
             "AUDIT_REPOSITORY_BACKEND": "postgres",
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
             "JWT_ALGORITHM": "HS256",
             "REFRESH_ROTATION_ENABLED": "false",
             "RATE_LIMIT_BACKEND": "memory",
@@ -84,6 +89,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.refresh_token_ttl_seconds == 86401
     assert settings.session_ttl_seconds == 3601
     assert settings.session_activity_prompt_after_seconds == 2701
+    assert settings.password_reset_token_ttl_seconds == 1801
     assert settings.jwt_secret == "jwt-secret-test"
     assert settings.refresh_secret == "refresh-secret-test"
     assert settings.database_url == "postgresql+psycopg://sura:sura@postgres:5432/sura"
@@ -91,6 +97,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.session_repository_backend == "postgres"
     assert settings.refresh_token_repository_backend == "postgres"
     assert settings.audit_repository_backend == "postgres"
+    assert settings.password_reset_token_repository_backend == "postgres"
     assert settings.jwt_algorithm == "HS256"
     assert settings.refresh_rotation_enabled is False
     assert settings.rate_limit_backend == "memory"
@@ -120,6 +127,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
         ("REFRESH_TOKEN_TTL_SECONDS", "-1"),
         ("SESSION_TTL_SECONDS", "abc"),
         ("SESSION_ACTIVITY_PROMPT_AFTER_SECONDS", ""),
+        ("PASSWORD_RESET_TOKEN_TTL_SECONDS", "0"),
         ("LOGIN_RATE_LIMIT_MAX_REQUESTS", "0"),
         ("LOGIN_RATE_LIMIT_WINDOW_SECONDS", "-1"),
         ("REFRESH_RATE_LIMIT_MAX_REQUESTS", "abc"),
@@ -190,6 +198,11 @@ def test_LoadAuthSettingsRejeitaBackendDeAuditoriaInvalido() -> None:
         load_auth_settings({"AUDIT_REPOSITORY_BACKEND": "arquivo"})
 
 
+def test_LoadAuthSettingsRejeitaBackendDePasswordResetTokenInvalido() -> None:
+    with pytest.raises(ValueError, match="PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND"):
+        load_auth_settings({"PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "arquivo"})
+
+
 def test_LoadAuthSettingsRejeitaBackendPostgresSemDatabaseUrl() -> None:
     with pytest.raises(ValueError, match="DATABASE_URL"):
         load_auth_settings({"USER_REPOSITORY_BACKEND": "postgres"})
@@ -208,6 +221,11 @@ def test_LoadAuthSettingsRejeitaBackendDeRefreshTokenPostgresSemDatabaseUrl() ->
 def test_LoadAuthSettingsRejeitaBackendDeAuditoriaPostgresSemDatabaseUrl() -> None:
     with pytest.raises(ValueError, match="DATABASE_URL"):
         load_auth_settings({"AUDIT_REPOSITORY_BACKEND": "postgres"})
+
+
+def test_LoadAuthSettingsRejeitaBackendDePasswordResetTokenPostgresSemDatabaseUrl() -> None:
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        load_auth_settings({"PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres"})
 
 
 def test_LoadAuthSettingsRejeitaUsuarioDevHabilitadoSemEmailOuSenha() -> None:
@@ -256,12 +274,72 @@ def test_AuthSettingsReprNaoExpoeDatabaseUrl() -> None:
     assert "DATABASE_URL" not in repr(settings)
 
 
+def test_SuraEnvDefaultEhLocal() -> None:
+    settings = load_auth_settings({})
+
+    assert settings.sura_env == "local"
+
+
+def test_SuraEnvLeVariavelDeAmbiente() -> None:
+    for env_value in ("local", "test", "development", "production"):
+        settings = load_auth_settings(
+            {
+                "SURA_ENV": env_value,
+                "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
+                "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
+            }
+        )
+        assert settings.sura_env == env_value
+
+
+def test_LoadAuthSettingsRejeitaSuraEnvInvalido() -> None:
+    with pytest.raises(ValueError, match="SURA_ENV"):
+        load_auth_settings({"SURA_ENV": "staging"})
+
+
+def test_ProductionComMemoryFalha() -> None:
+    with pytest.raises(ValueError, match="PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND"):
+        load_auth_settings(
+            {
+                "SURA_ENV": "production",
+                "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "memory",
+            }
+        )
+
+
+def test_ProductionComPostgresEhAceito() -> None:
+    settings = load_auth_settings(
+        {
+            "SURA_ENV": "production",
+            "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
+        }
+    )
+
+    assert settings.sura_env == "production"
+    assert settings.password_reset_token_repository_backend == "postgres"
+
+
+@pytest.mark.parametrize("env_value", ["local", "test", "development"])
+def test_MemoryEhAceitoEmAmbientesNaoProducao(env_value: str) -> None:
+    settings = load_auth_settings(
+        {
+            "SURA_ENV": env_value,
+            "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "memory",
+        }
+    )
+
+    assert settings.sura_env == env_value
+    assert settings.password_reset_token_repository_backend == "memory"
+
+
 def _field_name_for_env(env_name: str) -> str:
     return {
         "ACCESS_TOKEN_TTL_SECONDS": "access_token_ttl_seconds",
         "REFRESH_TOKEN_TTL_SECONDS": "refresh_token_ttl_seconds",
         "SESSION_TTL_SECONDS": "session_ttl_seconds",
         "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS": "session_activity_prompt_after_seconds",
+        "PASSWORD_RESET_TOKEN_TTL_SECONDS": "password_reset_token_ttl_seconds",
         "LOGIN_RATE_LIMIT_MAX_REQUESTS": "login_rate_limit_max_requests",
         "LOGIN_RATE_LIMIT_WINDOW_SECONDS": "login_rate_limit_window_seconds",
         "REFRESH_RATE_LIMIT_MAX_REQUESTS": "refresh_rate_limit_max_requests",
