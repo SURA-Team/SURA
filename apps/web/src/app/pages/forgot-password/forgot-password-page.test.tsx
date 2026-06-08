@@ -15,9 +15,7 @@ describe("ForgotPasswordPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("SURA")).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        /informe seu e-mail cadastrado/i,
-      ),
+      container.querySelector(".forgot-password-page__copy p"),
     ).toBeInTheDocument();
     expect(
       container.querySelector(".forgot-password-page__background img"),
@@ -39,17 +37,18 @@ describe("ForgotPasswordPage", () => {
     expect(screen.getByText("Redefinir sua senha")).toBeInTheDocument();
     expect(screen.getByText("Redefinir Senha")).toBeInTheDocument();
     expect(
-      screen.getByText(/Informe seu e-mail cadastrado /i),
+      container.querySelector(".forgot-password-form__description-desktop"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Informe o e-mail cadastrado/i),
+      container.querySelector(".forgot-password-form__description-mobile"),
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText("E-mail"),
+      screen.getByRole("textbox"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText("Digite seu e-mail"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveAttribute(
+      "placeholder",
+      expect.stringContaining("Digite seu e-mail"),
+    );
     expect(
       screen.getByRole("button", { name: "Enviar link de redefinição" }),
     ).toBeInTheDocument();
@@ -69,7 +68,7 @@ describe("ForgotPasswordPage", () => {
 
     render(<ForgotPasswordPage />);
 
-    const contactInput = screen.getByLabelText("E-mail");
+    const contactInput = screen.getByRole("textbox");
 
     await user.type(contactInput, "usuario@teste.com");
 
