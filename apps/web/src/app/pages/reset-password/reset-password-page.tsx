@@ -239,11 +239,13 @@ export function ResetPasswordPage({
         rightAction={
           <button
             aria-label={showNewPassword ? "Ocultar senha" : "Mostrar senha"}
+            className="input-field__action"
+            disabled={isSubmitting}
             onClick={() => setShowNewPassword((v) => !v)}
-            tabIndex={-1}
+            onMouseDown={(e) => e.preventDefault()}
             type="button"
           >
-            {showNewPassword ? <EyeSlashIcon /> : <EyeIcon />}
+            {showNewPassword ? <EyeIcon /> : <EyeSlashIcon />}
           </button>
         }
         size="medium"
@@ -263,11 +265,13 @@ export function ResetPasswordPage({
           rightAction={
             <button
               aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
+              className="input-field__action"
+              disabled={isSubmitting}
               onClick={() => setShowConfirmPassword((v) => !v)}
-              tabIndex={-1}
+              onMouseDown={(e) => e.preventDefault()}
               type="button"
             >
-              {showConfirmPassword ? <EyeSlashIcon /> : <EyeIcon />}
+              {showConfirmPassword ? <EyeIcon /> : <EyeSlashIcon />}
             </button>
           }
           size="medium"
