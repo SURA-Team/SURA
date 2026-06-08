@@ -44,6 +44,8 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         confirm_activity_ip_rate_limit_window_seconds=60,
         password_forgot_rate_limit_max_requests=5,
         password_forgot_rate_limit_window_seconds=300,
+        password_reset_rate_limit_max_requests=5,
+        password_reset_rate_limit_window_seconds=300,
         sura_env="local",
     )
 
