@@ -107,7 +107,7 @@ class InMemorySessionRepository:
                 if session.user_id != user_id or not session.is_active(revoked_at):
                     continue
 
-                session.revoke(reason=reason)
+                session.revoke(at=revoked_at, reason=reason)
                 revoked_count += 1
 
             return revoked_count

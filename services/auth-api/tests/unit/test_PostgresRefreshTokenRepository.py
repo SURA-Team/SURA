@@ -175,6 +175,45 @@ def test_RevokeActiveByUserNaoRevogaTokenJaRevogado() -> None:
     assert repository.find_by_hash("hash-a").status == RefreshTokenStatus.REVOKED
 
 
+def test_RevokeActiveByUserNaoRevogaTokensDeOutroUsuario() -> None:
+    repository = _build_repository()
+    now = datetime.now(UTC)
+    token_alvo = _create_refresh_token(RefreshTokenId="rt-alvo", TokenHash="hash-alvo")
+    token_outro = RefreshToken.create(
+        refresh_token_id="rt-outro",
+        user_id="user-outro",
+        session_id="session-outro",
+        token_hash="hash-outro",
+        issued_at=now - timedelta(seconds=10),
+        refresh_token_ttl_seconds=86400,
+    )
+
+    repository.save(token_alvo)
+    repository.save(token_outro)
+
+    revogados = repository.revoke_active_by_user("user-001", now, "password_reset")
+
+    assert revogados == 1
+    assert repository.find_by_hash("hash-alvo").status == RefreshTokenStatus.REVOKED
+    assert repository.find_by_hash("hash-outro").status == RefreshTokenStatus.ACTIVE
+
+
+def test_RevokeActiveByUserNaoRevogaTokenExpirado() -> None:
+    repository = _build_repository()
+    now = datetime.now(UTC)
+    expired_refresh_token = _create_refresh_token(
+        RefreshTokenId="rt-expirado",
+        TokenHash="hash-expirado",
+        IssuedAt=now - timedelta(days=2),
+    )
+    repository.save(expired_refresh_token)
+
+    revogados = repository.revoke_active_by_user("user-001", now, "password_reset")
+
+    assert revogados == 0
+    assert repository.find_by_hash("hash-expirado").status == RefreshTokenStatus.ACTIVE
+
+
 def test_RevokeActiveByUserRetornaZeroParaUsuarioSemTokens() -> None:
     repository = _build_repository()
     now = datetime.now(UTC)

@@ -217,16 +217,45 @@ def test_auth_password_forgot_rate_limit_bloqueado_nao_cria_token(auth_http_cont
     assert auth_http_context.PasswordResetTokenRepository.find_by_hash(token_hash) is not None
 
 
-def test_auth_password_forgot_rate_limit_usa_email_normalizado(auth_http_context) -> None:
+def test_auth_password_forgot_rate_limit_nao_usa_email_em_claro_na_chave(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/auth/password/forgot",
         json={"Email": " ALICE@EXAMPLE.COM "},
     )
     keys = _rate_limiter_keys(auth_http_context)
+    normalized_email = "alice@example.com"
+    fingerprint = hashlib.sha256(normalized_email.encode("utf-8")).hexdigest()
 
     assert response.status_code == 200
-    assert "password_forgot_email:alice@example.com" in keys
+    assert f"password_forgot_email:{fingerprint}" in keys
+    assert "alice@example.com" not in keys
     assert "ALICE@EXAMPLE.COM" not in keys
+
+
+def test_auth_password_forgot_rate_limit_usa_fingerprint_estavel_por_email_normalizado(
+    auth_http_context,
+) -> None:
+    _override_settings(
+        auth_http_context,
+        AuthSettings(password_forgot_rate_limit_max_requests=2),
+    )
+
+    primeira_resposta = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": "alice@example.com"},
+    )
+    segunda_resposta = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": "  ALICE@EXAMPLE.COM  "},
+    )
+    terceira_resposta = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": "Alice@Example.com"},
+    )
+
+    assert primeira_resposta.status_code == 200
+    assert segunda_resposta.status_code == 200
+    _assert_rate_limited(terceira_resposta)
 
 
 def test_auth_refresh_rate_limit_grosso_por_ip_bloqueia_tokens_diferentes_e_nao_chama_service(

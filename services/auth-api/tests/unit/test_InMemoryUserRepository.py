@@ -44,6 +44,27 @@ def test_SaveSubstituiUsuarioDoMesmoEmailNormalizado() -> None:
     assert repository.get_by_email("admin@sura.local") == second_user
 
 
+def test_SaveComMesmoEmailNormalizadoENovoUserIdRemoveIdAntigoDoIndicePorId() -> None:
+    repository = InMemoryUserRepository()
+    first_user = User(
+        user_id="user-001",
+        email="admin@sura.local",
+        password_hash="hash-1",
+    )
+    second_user = User(
+        user_id="user-002",
+        email="Admin@Sura.Local",
+        password_hash="hash-2",
+    )
+
+    repository.save(first_user)
+    repository.save(second_user)
+
+    assert repository.get_by_id("user-001") is None
+    assert repository.get_by_id("user-002") == second_user
+    assert repository.get_by_email("admin@sura.local") == second_user
+
+
 def test_GetByIdRetornaUsuarioPorId() -> None:
     user = User(
         user_id="user-001",

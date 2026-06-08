@@ -16,6 +16,13 @@ class PasswordResetTokenStatus(str, Enum):
     REVOKED = "REVOKED"
 
 
+FINAL_STATUSES: frozenset[PasswordResetTokenStatus] = frozenset({
+    PasswordResetTokenStatus.USED,
+    PasswordResetTokenStatus.EXPIRED,
+    PasswordResetTokenStatus.REVOKED,
+})
+
+
 @dataclass(slots=True)
 class PasswordResetToken:
     """Representa um token de reset sem armazenar o valor bruto."""
@@ -30,6 +37,7 @@ class PasswordResetToken:
     status: PasswordResetTokenStatus = PasswordResetTokenStatus.ACTIVE
     used_at: datetime | None = None
     revoked_at: datetime | None = None
+    revoked_reason: str | None = None
     attempt_count: int = 0
 
     @classmethod
@@ -71,7 +79,10 @@ class PasswordResetToken:
         return self.status == PasswordResetTokenStatus.EXPIRED or now >= self.expires_at
 
     def mark_used(self, *, used_at: datetime | None = None) -> None:
-        """Marca o token como usado uma unica vez."""
+        """Marca o token como usado. Nao sobrescreve estados finais."""
+
+        if self.status in FINAL_STATUSES:
+            return
 
         current_time = used_at or datetime.now(UTC)
         self.status = PasswordResetTokenStatus.USED
@@ -79,18 +90,25 @@ class PasswordResetToken:
         self.updated_at = current_time
 
     def mark_expired(self, *, expired_at: datetime | None = None) -> None:
-        """Marca o token como expirado."""
+        """Marca o token como expirado. Nao sobrescreve estados finais."""
+
+        if self.status in FINAL_STATUSES:
+            return
 
         current_time = expired_at or datetime.now(UTC)
         self.status = PasswordResetTokenStatus.EXPIRED
         self.updated_at = current_time
 
-    def mark_revoked(self, *, revoked_at: datetime | None = None) -> None:
-        """Marca o token como revogado."""
+    def mark_revoked(self, *, revoked_at: datetime | None = None, reason: str | None = None) -> None:
+        """Marca o token como revogado. Nao sobrescreve estados finais."""
+
+        if self.status in FINAL_STATUSES:
+            return
 
         current_time = revoked_at or datetime.now(UTC)
         self.status = PasswordResetTokenStatus.REVOKED
         self.revoked_at = current_time
+        self.revoked_reason = reason
         self.updated_at = current_time
 
     def increment_attempt_count(self, *, attempted_at: datetime | None = None) -> None:

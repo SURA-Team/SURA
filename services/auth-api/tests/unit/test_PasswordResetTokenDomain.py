@@ -47,23 +47,80 @@ def test_StatusNaoAtivosNaoSaoTratadosComoAtivos() -> None:
 
 def test_MarkUsedExpiredRevokedEIncrementAttemptCountAtualizamCampos() -> None:
     now = datetime.now(UTC)
-    reset_token = _create_reset_token()
 
-    reset_token.increment_attempt_count(attempted_at=now)
-    assert reset_token.attempt_count == 1
-    assert reset_token.updated_at == now
+    token_usado = _create_reset_token(ResetTokenId="used")
+    token_usado.increment_attempt_count(attempted_at=now)
+    assert token_usado.attempt_count == 1
+    assert token_usado.updated_at == now
+    token_usado.mark_used(used_at=now + timedelta(seconds=1))
+    assert token_usado.status == PasswordResetTokenStatus.USED
+    assert token_usado.used_at == now + timedelta(seconds=1)
 
-    reset_token.mark_used(used_at=now + timedelta(seconds=1))
-    assert reset_token.status == PasswordResetTokenStatus.USED
-    assert reset_token.used_at == now + timedelta(seconds=1)
+    token_expirado = _create_reset_token(ResetTokenId="expired")
+    token_expirado.mark_expired(expired_at=now + timedelta(seconds=2))
+    assert token_expirado.status == PasswordResetTokenStatus.EXPIRED
+    assert token_expirado.updated_at == now + timedelta(seconds=2)
 
-    reset_token.mark_expired(expired_at=now + timedelta(seconds=2))
-    assert reset_token.status == PasswordResetTokenStatus.EXPIRED
-    assert reset_token.updated_at == now + timedelta(seconds=2)
+    token_revogado = _create_reset_token(ResetTokenId="revoked")
+    token_revogado.mark_revoked(revoked_at=now + timedelta(seconds=3), reason="manual")
+    assert token_revogado.status == PasswordResetTokenStatus.REVOKED
+    assert token_revogado.revoked_at == now + timedelta(seconds=3)
 
-    reset_token.mark_revoked(revoked_at=now + timedelta(seconds=3))
-    assert reset_token.status == PasswordResetTokenStatus.REVOKED
-    assert reset_token.revoked_at == now + timedelta(seconds=3)
+
+def test_EstadoFinalNaoEhSobrescritoPoMarkUsedExpiredOuRevoked() -> None:
+    now = datetime.now(UTC)
+    later = now + timedelta(seconds=60)
+
+    token_used = _create_reset_token(ResetTokenId="used")
+    token_used.mark_used(used_at=now)
+    token_used.mark_expired(expired_at=later)
+    assert token_used.status == PasswordResetTokenStatus.USED
+
+    token_used2 = _create_reset_token(ResetTokenId="used2")
+    token_used2.mark_used(used_at=now)
+    token_used2.mark_revoked(revoked_at=later)
+    assert token_used2.status == PasswordResetTokenStatus.USED
+
+    token_expired = _create_reset_token(ResetTokenId="expired")
+    token_expired.mark_expired(expired_at=now)
+    token_expired.mark_used(used_at=later)
+    assert token_expired.status == PasswordResetTokenStatus.EXPIRED
+
+    token_expired2 = _create_reset_token(ResetTokenId="expired2")
+    token_expired2.mark_expired(expired_at=now)
+    token_expired2.mark_revoked(revoked_at=later)
+    assert token_expired2.status == PasswordResetTokenStatus.EXPIRED
+
+    token_revoked = _create_reset_token(ResetTokenId="revoked")
+    token_revoked.mark_revoked(revoked_at=now)
+    token_revoked.mark_used(used_at=later)
+    assert token_revoked.status == PasswordResetTokenStatus.REVOKED
+
+    token_revoked2 = _create_reset_token(ResetTokenId="revoked2")
+    token_revoked2.mark_revoked(revoked_at=now)
+    token_revoked2.mark_expired(expired_at=later)
+    assert token_revoked2.status == PasswordResetTokenStatus.REVOKED
+
+
+def test_RevokedReasonEhPreenchidoAoRevogar() -> None:
+    now = datetime.now(UTC)
+    token = _create_reset_token()
+
+    token.mark_revoked(revoked_at=now, reason="nova_solicitacao")
+
+    assert token.revoked_reason == "nova_solicitacao"
+
+
+def test_RevokedReasonEhNoneParaUsedEExpired() -> None:
+    now = datetime.now(UTC)
+    token_used = _create_reset_token(ResetTokenId="used")
+    token_expired = _create_reset_token(ResetTokenId="expired")
+
+    token_used.mark_used(used_at=now)
+    token_expired.mark_expired(expired_at=now)
+
+    assert token_used.revoked_reason is None
+    assert token_expired.revoked_reason is None
 
 
 def test_ReprEStrNaoExpoemTokenHashOuTokenBruto() -> None:
