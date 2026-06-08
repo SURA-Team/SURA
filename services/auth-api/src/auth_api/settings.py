@@ -41,6 +41,8 @@ DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS = 30
 DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS = 300
+DEFAULT_PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS = 5
+DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS = 300
 DEFAULT_SURA_ENV = "local"
 
 
@@ -89,6 +91,10 @@ class AuthSettings:
     password_forgot_rate_limit_max_requests: int = DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS
     password_forgot_rate_limit_window_seconds: int = (
         DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS
+    )
+    password_reset_rate_limit_max_requests: int = DEFAULT_PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS
+    password_reset_rate_limit_window_seconds: int = (
+        DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS
     )
     sura_env: str = DEFAULT_SURA_ENV
 
@@ -267,6 +273,16 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             source,
             "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS,
+        ),
+        password_reset_rate_limit_max_requests=_read_positive_int(
+            source,
+            "PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS",
+            DEFAULT_PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS,
+        ),
+        password_reset_rate_limit_window_seconds=_read_positive_int(
+            source,
+            "PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS",
+            DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS,
         ),
         sura_env=sura_env,
     )
