@@ -6,17 +6,59 @@ import backButtonIcon from "../../../assets/icons/BOTÃO VOLTAR.svg";
 import rocketWhite from "../../../assets/foguete-branco.svg";
 import { Button } from "../../components/ui/button/button";
 import Input from "../../components/ui/input/input";
+import { forgotPassword } from "../../services/auth/forgot-password";
 import "./forgot-password-page.css";
+
+type ForgotPasswordFeedback = {
+  message: string;
+  variant: "error" | "success";
+};
 
 export function ForgotPasswordPage() {
   const [contact, setContact] = useState("");
+  const [feedback, setFeedback] = useState<ForgotPasswordFeedback | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleContactChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setFeedback(null);
     setContact(event.target.value);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    const email = contact.trim();
+
+    if (!email) {
+      setFeedback({
+        message: "Informe seu e-mail para receber o link de redefinição.",
+        variant: "error",
+      });
+      return;
+    }
+
+    setFeedback(null);
+    setIsSubmitting(true);
+
+    try {
+      await forgotPassword({
+        Email: email,
+      });
+
+      setFeedback({
+        message:
+          "Se o e-mail estiver cadastrado, enviaremos instruções para redefinir a senha.",
+        variant: "success",
+      });
+    } catch {
+      setFeedback({
+        message:
+          "Não foi possível enviar o link de redefinição. Tente novamente em instantes.",
+        variant: "error",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleBackToLogin = () => {
@@ -51,7 +93,7 @@ export function ForgotPasswordPage() {
             Sua conta está a um passo de voltar.
           </h1>
           <p>
-            informe seu e-mail cadastrado ou numero de telefone para receber o
+            informe seu e-mail cadastrado ou número de telefone para receber o
             link de redefinição e concluir o acesso com segurança.
           </p>
         </div>
@@ -94,20 +136,36 @@ export function ForgotPasswordPage() {
 
           <Input
             autoComplete="email"
+            disabled={isSubmitting}
             id="forgot-password-contact"
             label="E-mail ou número de telefone"
             name="contact"
             onChange={handleContactChange}
             placeholder="Digite seu e-mail ou número de telefone"
             size="medium"
+            state={feedback?.variant === "error" ? "error" : undefined}
             type="text"
             value={contact}
           />
 
+          {feedback ? (
+            <p
+              className={`forgot-password-form__feedback forgot-password-form__feedback--${feedback.variant}`}
+              role={feedback.variant === "error" ? "alert" : "status"}
+            >
+              {feedback.message}
+            </p>
+          ) : null}
+
           <div className="forgot-password-form__actions">
             <Button
               aria-label="Enviar link de redefinição"
-              label="Enviar link de redefinição"
+              disabled={isSubmitting}
+              label={
+                isSubmitting
+                  ? "Enviando..."
+                  : "Enviar link de redefinição"
+              }
               size="medium"
               type="submit"
               variant="primary"
