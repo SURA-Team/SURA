@@ -231,7 +231,7 @@
 }
 
 .login-page__support-link {
-  color: var(--color-text-soft);
+  display: none;
 }
 
 .login-page__support-icon {
@@ -452,13 +452,7 @@
   }
 
   .login-page__support-link {
-    position: fixed;
-    right: var(--space-6);
-    bottom: var(--space-6);
-    z-index: 3;
-    display: inline-flex;
-    width: 3.25rem;
-    height: 3.25rem;
+    display: none;
   }
 
   .login-page__support-text {

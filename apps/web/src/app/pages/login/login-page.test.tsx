@@ -58,9 +58,6 @@ describe("LoginPage", () => {
     expect(
       screen.getByRole("link", { name: "Esqueci minha senha" }),
     ).toHaveAttribute("href", "/esqueci-minha-senha");
-    expect(
-      screen.getByRole("link", { name: "Precisa de ajuda?" }),
-    ).toBeInTheDocument();
     expect(container.querySelector(".login-page__visual")).toBeInTheDocument();
     expect(
       container.querySelector(".login-page__visual-background img"),
