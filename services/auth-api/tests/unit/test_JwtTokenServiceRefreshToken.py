@@ -294,6 +294,45 @@ def test_GenerateRefreshTokenPersisteEntidadeDeDominioQuandoRepositorioSuportaHa
     assert token_hash not in repr(registro)
 
 
+def test_GenerateRefreshTokenComPersistFalseNaoSalvaNoRepositorio() -> None:
+    # persist=False deve gerar um token assinado e valido sem nenhum efeito colateral de
+    # persistencia - nem no repositorio legado baseado em dict, nem no repositorio de
+    # dominio que suporta find_by_hash. Quem decide se/quando salvar e o chamador.
+    usuario = CriarUsuario()
+    repositorio_legado = InMemoryRefreshTokenRepository()
+    repositorio_dominio = DomainRefreshTokenRepository()
+    instante_de_emissao = datetime(2026, 5, 9, 15, 0, tzinfo=UTC)
+
+    token_service_legado = JwtTokenService(
+        secret_key="refresh-secret",
+        refresh_token_repository=repositorio_legado,
+    )
+    token_service_dominio = JwtTokenService(refresh_token_repository=repositorio_dominio)
+
+    refresh_token_legado = token_service_legado.generate_refresh_token(
+        user=usuario,
+        session_id="session-001",
+        issued_at=instante_de_emissao,
+        persist=False,
+    )
+    refresh_token_dominio = token_service_dominio.generate_refresh_token(
+        user=usuario,
+        session_id="session-001",
+        issued_at=instante_de_emissao,
+        persist=False,
+    )
+
+    assert refresh_token_legado
+    assert refresh_token_dominio
+    assert repositorio_legado.SavedRecords == []
+    assert (
+        repositorio_dominio.find_by_hash(
+            token_service_dominio.hash_refresh_token(refresh_token_dominio)
+        )
+        is None
+    )
+
+
 def test_GenerateRefreshTokenEmSequenciaGeraTokensDiferentes() -> None:
     usuario = CriarUsuario()
     repositorio = InMemoryRefreshTokenRepository()

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from threading import Barrier
 from typing import Any
 
 from auth_api.application.auth_service import AUTH_REFRESH_FAILED_CODE, AuthService
@@ -218,6 +220,135 @@ def test_RefreshValidoRotacionaRefreshTokenSemEstenderSessao() -> None:
     assert data["session_expires_at"] == session_original.expires_at.isoformat()
     assert data["session_expires_in"] == 3000
     assert data["requires_activity_confirmation"] is False
+
+
+def test_RefreshConcorrenteComMesmoTokenAntigoApenasUmaChamadaRotacionaERestamSemFilhosDuplicados() -> None:
+    auth_service, token_service, _, refresh_repository, relogio, usuario = CriarAuthService()
+    login_data = LoginValido(auth_service, usuario)
+    refresh_token_antigo = login_data["refresh_token"]
+    refresh_record_antigo = BuscarRegistroRefresh(
+        refresh_repository,
+        token_service,
+        refresh_token_antigo,
+    )
+    relogio.CurrentTime += timedelta(minutes=10)
+
+    # Trava as duas threads logo apos a leitura inicial do token (find_by_hash), garantindo
+    # que ambas observem o registro ainda ACTIVE antes de qualquer uma seguir para o
+    # consumo atomico. Isso reproduz a corrida real (duas requests quase simultaneas que
+    # leem o mesmo estado) em vez de depender de uma janela de timing nao determinista -
+    # sem alterar nenhuma regra de producao.
+    leitura_inicial_sincronizada = Barrier(2)
+    find_by_hash_original = refresh_repository.find_by_hash
+
+    def find_by_hash_apos_sincronizar_leitura(token_hash: str):
+        registro = find_by_hash_original(token_hash)
+        leitura_inicial_sincronizada.wait()
+        return registro
+
+    refresh_repository.find_by_hash = find_by_hash_apos_sincronizar_leitura
+    try:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futuro_um = executor.submit(auth_service.refresh, refresh_token_antigo)
+            futuro_dois = executor.submit(auth_service.refresh, refresh_token_antigo)
+            resposta_um = futuro_um.result()
+            resposta_dois = futuro_dois.result()
+    finally:
+        refresh_repository.find_by_hash = find_by_hash_original
+
+    respostas = [resposta_um, resposta_dois]
+    sucessos = [resposta for resposta in respostas if resposta["success"] is True]
+    falhas = [resposta for resposta in respostas if resposta["success"] is False]
+
+    assert len(sucessos) == 1
+    assert len(falhas) == 1
+    assert falhas[0]["error"]["code"] == AUTH_REFRESH_FAILED_CODE
+
+    refresh_token_novo = sucessos[0]["data"]["refresh_token"]
+    refresh_record_antigo_atualizado = BuscarRegistroRefresh(
+        refresh_repository,
+        token_service,
+        refresh_token_antigo,
+    )
+    refresh_record_novo = BuscarRegistroRefresh(
+        refresh_repository,
+        token_service,
+        refresh_token_novo,
+    )
+
+    assert refresh_record_antigo.refresh_token_id == refresh_record_antigo_atualizado.refresh_token_id
+    assert refresh_record_antigo_atualizado.status == RefreshTokenStatus.ROTATED
+    assert refresh_record_antigo_atualizado.replaced_by_token_id == refresh_record_novo.refresh_token_id
+    assert refresh_record_novo.status == RefreshTokenStatus.ACTIVE
+    assert refresh_record_novo.refresh_token_id != refresh_record_antigo_atualizado.refresh_token_id
+
+
+def test_RefreshConcorrenteComTokenServiceCompartilhandoRepositorioNaoDeixaFilhoOrfaoAtivo() -> None:
+    # Reproduz a composicao real do runtime HTTP: get_auth_service injeta o MESMO
+    # refresh_token_repository tanto no JwtTokenService quanto no AuthService. Sem
+    # persist=False em generate_refresh_token, o token novo seria salvo ACTIVE pelo
+    # JwtTokenService antes mesmo do consumo atomico do token antigo - e a chamada
+    # perdedora deixaria um filho orfao ativo.
+    relogio = MutableClock(datetime.now(UTC))
+    auth_service, token_service, _, refresh_repository, relogio, usuario = CriarAuthService(
+        Relogio=relogio,
+        TokenServiceUsesRefreshRepository=True,
+    )
+    login_data = LoginValido(auth_service, usuario)
+    refresh_token_antigo = login_data["refresh_token"]
+    refresh_record_antigo = BuscarRegistroRefresh(
+        refresh_repository,
+        token_service,
+        refresh_token_antigo,
+    )
+    relogio.CurrentTime += timedelta(minutes=10)
+
+    leitura_inicial_sincronizada = Barrier(2)
+    find_by_hash_original = refresh_repository.find_by_hash
+
+    def find_by_hash_apos_sincronizar_leitura(token_hash: str):
+        registro = find_by_hash_original(token_hash)
+        leitura_inicial_sincronizada.wait()
+        return registro
+
+    refresh_repository.find_by_hash = find_by_hash_apos_sincronizar_leitura
+    try:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futuro_um = executor.submit(auth_service.refresh, refresh_token_antigo)
+            futuro_dois = executor.submit(auth_service.refresh, refresh_token_antigo)
+            resposta_um = futuro_um.result()
+            resposta_dois = futuro_dois.result()
+    finally:
+        refresh_repository.find_by_hash = find_by_hash_original
+
+    respostas = [resposta_um, resposta_dois]
+    sucessos = [resposta for resposta in respostas if resposta["success"] is True]
+    falhas = [resposta for resposta in respostas if resposta["success"] is False]
+
+    assert len(sucessos) == 1
+    assert len(falhas) == 1
+    assert falhas[0]["error"]["code"] == AUTH_REFRESH_FAILED_CODE
+
+    refresh_token_novo = sucessos[0]["data"]["refresh_token"]
+    refresh_record_antigo_atualizado = BuscarRegistroRefresh(
+        refresh_repository,
+        token_service,
+        refresh_token_antigo,
+    )
+    refresh_record_novo = BuscarRegistroRefresh(
+        refresh_repository,
+        token_service,
+        refresh_token_novo,
+    )
+    tokens_ativos_da_sessao = refresh_repository.find_active_by_session(refresh_record_antigo.session_id)
+
+    assert refresh_record_antigo_atualizado.status == RefreshTokenStatus.ROTATED
+    assert refresh_record_antigo_atualizado.replaced_by_token_id == refresh_record_novo.refresh_token_id
+    assert refresh_record_novo.status == RefreshTokenStatus.ACTIVE
+    # Nenhum filho orfao: a unica entrada ACTIVE da sessao e o token vencedor.
+    assert [token.refresh_token_id for token in tokens_ativos_da_sessao] == [
+        refresh_record_novo.refresh_token_id
+    ]
 
 
 def test_RefreshValidoPreservaRolesComRepositorioEstruturado() -> None:
