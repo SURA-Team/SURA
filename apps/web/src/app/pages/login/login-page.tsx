@@ -1,8 +1,10 @@
 import type { ChangeEvent, FormEvent } from "react";
 import { useEffect, useState } from "react";
+import loginDesktopBackground from "../../../assets/login/LOGIN - DESKTOP.svg";
+import loginMobileBackground from "../../../assets/login/LOGIN - MOBILE.svg";
+import helpButtonIcon from "../../../assets/icons/BOTÃO PRECISA DE AJUDA.svg";
 import rocketWhite from "../../../assets/foguete-branco.svg";
 import rocketPurple from "../../../assets/foguete-roxo.svg";
-import loginPlanet from "../../../assets/login/planeta.svg";
 import { Button } from "../../components/ui/button/button";
 import Input from "../../components/ui/input/input";
 import starErrorIcon from "../../../assets/icons/star/star-error.svg";
@@ -167,6 +169,11 @@ export function LoginPage() {
   return (
     <main className="login-page">
       <section className="login-page__visual" aria-hidden="true">
+        <picture className="login-page__visual-background">
+          <source media="(max-width: 1200px)" srcSet={loginMobileBackground} />
+          <img alt="" src={loginDesktopBackground} />
+        </picture>
+
         <div className="login-page__visual-inner">
           <div className="login-page__welcome-row">
             <img
@@ -186,13 +193,6 @@ export function LoginPage() {
             aria-hidden="true"
             className="login-page__rocket-mobile"
             src={rocketPurple}
-          />
-
-          <img
-            alt=""
-            aria-hidden="true"
-            className="login-page__planet"
-            src={loginPlanet}
           />
         </div>
       </section>
@@ -282,7 +282,13 @@ export function LoginPage() {
           </article>
 
           <a className="login-page__support-link" href="/ajuda">
-            Precisa de ajuda?
+            <span className="login-page__support-text">Precisa de ajuda?</span>
+            <img
+              alt=""
+              aria-hidden="true"
+              className="login-page__support-icon"
+              src={helpButtonIcon}
+            />
           </a>
         </div>
       </section>

@@ -62,6 +62,9 @@ describe("LoginPage", () => {
       screen.getByRole("link", { name: "Precisa de ajuda?" }),
     ).toBeInTheDocument();
     expect(container.querySelector(".login-page__visual")).toBeInTheDocument();
+    expect(
+      container.querySelector(".login-page__visual-background img"),
+    ).toBeInTheDocument();
   });
 
   it("allows filling email and password fields", async () => {
