@@ -92,6 +92,10 @@ class AuthSettings:
     password_forgot_rate_limit_window_seconds: int = (
         DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS
     )
+    password_reset_rate_limit_max_requests: int = DEFAULT_PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS
+    password_reset_rate_limit_window_seconds: int = (
+        DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS
+    )
     sura_env: str = DEFAULT_SURA_ENV
 
 
