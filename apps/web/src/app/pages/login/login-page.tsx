@@ -2,6 +2,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import { useEffect, useState } from "react";
 import loginDesktopBackground from "../../../assets/login/LOGIN - DESKTOP.svg";
 import loginMobileBackground from "../../../assets/login/LOGIN - MOBILE.svg";
+import helpButtonIcon from "../../../assets/icons/BOTÃO PRECISA DE AJUDA.svg";
 import rocketWhite from "../../../assets/foguete-branco.svg";
 import rocketPurple from "../../../assets/foguete-roxo.svg";
 import { Button } from "../../components/ui/button/button";
@@ -281,7 +282,13 @@ export function LoginPage() {
           </article>
 
           <a className="login-page__support-link" href="/ajuda">
-            Precisa de ajuda?
+            <span className="login-page__support-text">Precisa de ajuda?</span>
+            <img
+              alt=""
+              aria-hidden="true"
+              className="login-page__support-icon"
+              src={helpButtonIcon}
+            />
           </a>
         </div>
       </section>
