@@ -9,6 +9,11 @@ from datetime import datetime
 from email.message import EmailMessage
 from typing import Any
 
+from auth_api.infrastructure.email_senders.password_reset_email_templates import (
+    render_password_reset_email_html,
+    render_password_reset_email_text,
+)
+
 
 class SmtpPasswordResetEmailSender:
     """Monta e envia, via smtplib (stdlib), o e-mail com o link de reset e o token bruto."""
@@ -68,10 +73,11 @@ class SmtpPasswordResetEmailSender:
         message["From"] = self._sender_address
         message["To"] = email
         message.set_content(
-            "Recebemos uma solicitacao para redefinir a sua senha.\n\n"
-            f"Para continuar, acesse o link a seguir:\n{reset_link}\n\n"
-            f"Este link expira em {expires_at.isoformat()}.\n\n"
-            "Se voce nao solicitou esta redefinicao, ignore esta mensagem."
+            render_password_reset_email_text(reset_link=reset_link)
+        )
+        message.add_alternative(
+            render_password_reset_email_html(reset_link=reset_link),
+            subtype="html",
         )
 
         return message
