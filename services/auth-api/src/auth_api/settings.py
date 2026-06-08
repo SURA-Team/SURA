@@ -284,6 +284,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS,
         ),
+        sura_env=sura_env,
     )
 
 
