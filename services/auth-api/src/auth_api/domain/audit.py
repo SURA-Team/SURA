@@ -29,6 +29,8 @@ class AuditEventType(str, Enum):
     PASSWORD_RESET_REQUESTED = "PasswordResetRequested"
     PASSWORD_RESET_REQUEST_DENIED = "PasswordResetRequestDenied"
     PASSWORD_RESET_TOKEN_CREATED = "PasswordResetTokenCreated"
+    PASSWORD_RESET_SUCCEEDED = "PasswordResetSucceeded"
+    PASSWORD_RESET_DENIED = "PasswordResetDenied"
 
 
 @dataclass(frozen=True, slots=True)

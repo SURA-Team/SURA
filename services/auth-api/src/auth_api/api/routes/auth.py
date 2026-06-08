@@ -22,7 +22,7 @@ from auth_api.api.dependencies import (
     get_current_auth_context,
     get_rate_limiter,
 )
-from auth_api.api.schemas import LoginRequest, PasswordForgotRequest, RefreshTokenRequest
+from auth_api.api.schemas import LoginRequest, PasswordForgotRequest, PasswordResetRequest, RefreshTokenRequest
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.auth_service import AuthenticatedContext, AuthService
 from auth_api.settings import AuthSettings
@@ -84,6 +84,38 @@ def forgot_password(
     response = auth_service.request_password_reset(request.Email)
 
     return build_success_response(_to_password_forgot_payload(response["data"]))
+
+
+@router.post("/password/reset", response_model=None)
+def reset_password(
+    request: PasswordResetRequest,
+    http_request: Request,
+    auth_service: AuthService = Depends(get_auth_service),
+    settings: AuthSettings = Depends(get_auth_settings),
+    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+) -> SuccessResponse | JSONResponse:
+    """Confirma reset de senha com token recebido por e-mail."""
+
+    rate_limit_response = _enforce_password_reset_rate_limits(
+        rate_limiter,
+        http_request=http_request,
+        reset_token=request.ResetToken,
+        max_requests=settings.password_reset_rate_limit_max_requests,
+        window_seconds=settings.password_reset_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    response = auth_service.confirm_password_reset(request.ResetToken, request.NewPassword)
+
+    if response["success"]:
+        return build_success_response(_to_password_reset_payload(response["data"]))
+
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content=jsonable_encoder(response),
+    )
 
 
 @router.post("/refresh", response_model=None)
@@ -252,6 +284,34 @@ def _enforce_token_flow_rate_limits(
     )
 
 
+def _enforce_password_reset_rate_limits(
+    rate_limiter: RateLimiter,
+    *,
+    http_request: Request,
+    reset_token: str,
+    max_requests: int,
+    window_seconds: int,
+) -> JSONResponse | None:
+    """Aplica rate limit por IP e por fingerprint do token de reset."""
+
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=f"password_reset_ip:{_client_ip(http_request)}",
+        max_requests=max_requests,
+        window_seconds=window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    return _enforce_rate_limit(
+        rate_limiter,
+        key=f"password_reset:{_client_ip(http_request)}:{_safe_token_fingerprint(reset_token)}",
+        max_requests=max_requests,
+        window_seconds=window_seconds,
+    )
+
+
 def _enforce_password_forgot_rate_limits(
     rate_limiter: RateLimiter,
     *,
@@ -403,5 +463,11 @@ def _to_logout_payload(data: dict[str, Any]) -> dict[str, Any]:
 
 def _to_password_forgot_payload(data: dict[str, Any]) -> dict[str, Any]:
     """Converte payload interno de forgot password para PascalCase."""
+
+    return {"Message": data["message"]}
+
+
+def _to_password_reset_payload(data: dict[str, Any]) -> dict[str, Any]:
+    """Converte payload interno de reset de senha para PascalCase."""
 
     return {"Message": data["message"]}

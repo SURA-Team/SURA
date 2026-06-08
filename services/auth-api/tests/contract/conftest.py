@@ -28,9 +28,18 @@ from auth_api.settings import AuthSettings
 @dataclass
 class ContractUserRepository:
     UserByEmail: dict[str, User] = field(default_factory=dict)
+    UserById: dict[str, User] = field(default_factory=dict)
 
     def get_by_email(self, email: str) -> User | None:
         return self.UserByEmail.get(email)
+
+    def get_by_id(self, user_id: str) -> User | None:
+        return self.UserById.get(user_id)
+
+    def save(self, user: User) -> None:
+        normalized = user.email.strip().lower()
+        self.UserByEmail[normalized] = user
+        self.UserById[user.user_id] = user
 
 
 @dataclass
@@ -44,6 +53,11 @@ class ContractPasswordService:
         self.VerificationCalls += 1
 
         return self.VerificationResult
+
+    def hash_password(self, plain_password: str) -> str:
+        del plain_password
+
+        return "hashed-by-contract-password-service"
 
 
 @dataclass
@@ -152,7 +166,7 @@ def _build_auth_http_context(
         status=UserStatus.ACTIVE,
         roles=user_roles,
     )
-    clock = ContractClock(datetime(2026, 5, 9, 15, 0, tzinfo=UTC))
+    clock = ContractClock(datetime.now(UTC))
     password_service = ContractPasswordService()
     session_repository = InMemorySessionRepository(
         activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
@@ -174,7 +188,7 @@ def _build_auth_http_context(
         )
 
         return AuthService(
-            ContractUserRepository(UserByEmail={user.email: user}),
+            ContractUserRepository(UserByEmail={user.email: user}, UserById={user.user_id: user}),
             password_service,
             request_token_service,
             settings=settings,
