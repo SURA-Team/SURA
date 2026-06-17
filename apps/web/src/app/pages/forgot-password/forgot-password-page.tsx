@@ -102,7 +102,7 @@ export function ForgotPasswordPage({
 
     if (!email) {
       setFeedback({
-        message: "Informe seu e-mail para receber o link de redefinição.",
+        message: "Informe seu e-mail para receber o link de redefinicao.",
         variant: "error",
       });
       return;
@@ -117,7 +117,7 @@ export function ForgotPasswordPage({
     } catch {
       setFeedback({
         message:
-          "Não foi possível enviar o link de redefinição. Tente novamente em instantes.",
+          "Nao foi possivel enviar o link de redefinicao. Tente novamente em instantes.",
         variant: "error",
       });
     } finally {
@@ -137,14 +137,14 @@ export function ForgotPasswordPage({
     try {
       await requestPasswordReset(submittedEmail);
       setConfirmationFeedback({
-        message: "Reenviamos as instruções para o e-mail informado.",
+        message: "Reenviamos as instrucoes para o e-mail informado.",
         variant: "success",
       });
       setResendCountdown(resendCooldownSeconds);
     } catch {
       setConfirmationFeedback({
         message:
-          "Não foi possível reenviar o link. Tente novamente em instantes.",
+          "Nao foi possivel reenviar o link. Tente novamente em instantes.",
         variant: "error",
       });
     } finally {
@@ -162,17 +162,18 @@ export function ForgotPasswordPage({
   const renderIntroCopy = () => (
     <div className="forgot-password-page__copy">
       <h1 id="forgot-password-intro-title">
-        Sua conta está a um passo de voltar.
+        Sua conta esta a um passo de voltar.
       </h1>
       {isConfirmationVisible ? (
         <p>
-          O sistema enviou as instruções de recuperação pelo canal disponível.
-          Agora basta abrir a mensagem e concluir a redefinição com segurança.
+          O sistema enviou as instrucoes de recuperacao para o e-mail
+          informado. Agora basta abrir a mensagem e concluir a redefinicao com
+          seguranca.
         </p>
       ) : (
         <p>
-          informe seu e-mail cadastrado ou número de telefone para receber o
-          link de redefinição e concluir o acesso com segurança.
+          Informe seu e-mail cadastrado para receber o link de redefinicao e
+          concluir o acesso com seguranca.
         </p>
       )}
     </div>
@@ -190,14 +191,14 @@ export function ForgotPasswordPage({
           </span>
         </h2>
         <p className="forgot-password-form__description-desktop">
-          Informe seu e-mail cadastrado ou número de telefone.
+          Informe seu e-mail cadastrado.
           <br />
-          Um link para redefinição de senha será enviado.
+          Um link para redefinicao de senha sera enviado.
         </p>
         <p className="forgot-password-form__description-mobile">
-          Informe o e-mail cadastrado.
+          Informe seu e-mail cadastrado.
           <br />
-          Um link para redefinição de senha será enviado.
+          Um link para redefinicao de senha sera enviado.
         </p>
       </header>
 
@@ -205,10 +206,10 @@ export function ForgotPasswordPage({
         autoComplete="email"
         disabled={isSubmitting}
         id="forgot-password-contact"
-        label="E-mail ou número de telefone"
+        label="E-mail"
         name="contact"
         onChange={handleContactChange}
-        placeholder="Digite seu e-mail ou número de telefone"
+        placeholder="Digite seu e-mail"
         size="medium"
         state={feedback?.variant === "error" ? "error" : undefined}
         type="text"
@@ -226,9 +227,9 @@ export function ForgotPasswordPage({
 
       <div className="forgot-password-form__actions">
         <Button
-          aria-label="Enviar link de redefinição"
+          aria-label="Enviar link de redefinicao"
           disabled={isSubmitting}
-          label={isSubmitting ? "Enviando..." : "Enviar link de redefinição"}
+          label={isSubmitting ? "Enviando..." : "Enviar link de redefinicao"}
           size="medium"
           type="submit"
           variant="primary"
@@ -253,7 +254,7 @@ export function ForgotPasswordPage({
       <div className="forgot-password-confirmation__main">
         <h2 id="forgot-password-confirmation-title">
           <span className="forgot-password-confirmation__title-desktop">
-            Enviamos seu link ou SMS
+            Enviamos seu link
           </span>
           <span className="forgot-password-confirmation__title-mobile">
             Link enviado
@@ -264,15 +265,15 @@ export function ForgotPasswordPage({
 
         <div className="forgot-password-confirmation__copy">
           <p className="forgot-password-confirmation__copy-desktop">
-            As instruções para redefinir sua senha já foram encaminhadas pelo
-            canal disponível para a conta informada.
+            As instrucoes para redefinir sua senha ja foram encaminhadas para o
+            e-mail informado.
           </p>
           <p className="forgot-password-confirmation__copy-mobile">
-            Um link para redefinição de senha foi enviado para o e-mail
+            Um link para redefinicao de senha foi enviado para o e-mail
             informado. Verifique sua caixa de entrada.
           </p>
           <p>
-            Não recebeu o e-mail?
+            Nao recebeu o e-mail?
             <br />
             Verifique a caixa de spam ou solicite o reenvio abaixo.
           </p>
@@ -310,7 +311,7 @@ export function ForgotPasswordPage({
 
       <aside
         className="forgot-password-confirmation__steps"
-        aria-label="Próximos passos"
+        aria-label="Proximos passos"
       >
         <h3>Proximos passos</h3>
         <p>Use este painel para orientar o usuario ate a conclusao.</p>
@@ -318,7 +319,7 @@ export function ForgotPasswordPage({
         <article className="forgot-password-confirmation__step-card">
           <span>1</span>
           <h4>Verifique sua caixa</h4>
-          <p>Procure no e-mail principal, spam ou no aplicativo de mensagens.</p>
+          <p>Procure no e-mail principal ou na caixa de spam.</p>
         </article>
 
         <article className="forgot-password-confirmation__step-card">

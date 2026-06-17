@@ -25,7 +25,7 @@ describe("App", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Sua conta está a um passo de voltar.",
+        name: "Sua conta esta a um passo de voltar.",
       }),
     ).toBeInTheDocument();
   });

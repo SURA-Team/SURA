@@ -40,7 +40,7 @@ async function submitForgotPassword(email = "usuario@teste.com") {
 
   await user.type(screen.getByRole("textbox"), email);
   await user.click(
-    screen.getByRole("button", { name: "Enviar link de redefinição" }),
+    screen.getByRole("button", { name: "Enviar link de redefinicao" }),
   );
 
   return user;
@@ -61,7 +61,7 @@ describe("ForgotPasswordPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Sua conta está a um passo de voltar.",
+        name: "Sua conta esta a um passo de voltar.",
       }),
     ).toBeInTheDocument();
     expect(screen.queryByText("SURA")).not.toBeInTheDocument();
@@ -94,12 +94,13 @@ describe("ForgotPasswordPage", () => {
       container.querySelector(".forgot-password-form__description-mobile"),
     ).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toBeInTheDocument();
+    expect(screen.getByLabelText("E-mail")).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toHaveAttribute(
       "placeholder",
       expect.stringContaining("Digite seu e-mail"),
     );
     expect(
-      screen.getByRole("button", { name: "Enviar link de redefinição" }),
+      screen.getByRole("button", { name: "Enviar link de redefinicao" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Voltar ao login" }),
@@ -130,12 +131,12 @@ describe("ForgotPasswordPage", () => {
     render(<ForgotPasswordPage />);
 
     await user.click(
-      screen.getByRole("button", { name: "Enviar link de redefinição" }),
+      screen.getByRole("button", { name: "Enviar link de redefinicao" }),
     );
 
     expect(mockedForgotPassword).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Informe seu e-mail para receber o link de redefinição.",
+      "Informe seu e-mail para receber o link de redefinicao.",
     );
     expect(screen.getByRole("textbox")).toHaveClass("input--state-error");
   });
@@ -154,9 +155,9 @@ describe("ForgotPasswordPage", () => {
     });
 
     expect(
-      await screen.findByRole("heading", { name: /Enviamos seu link ou SMS/i }),
+      await screen.findByRole("heading", { name: /Enviamos seu link/i }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Próximos passos")).toBeInTheDocument();
+    expect(screen.getByLabelText("Proximos passos")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Reenviar link" }),
     ).toHaveTextContent("Reenviar link (30s)");
@@ -176,18 +177,18 @@ describe("ForgotPasswordPage", () => {
     await user.type(screen.getByRole("textbox"), "usuario@teste.com");
 
     const submitButton = screen.getByRole("button", {
-      name: "Enviar link de redefinição",
+      name: "Enviar link de redefinicao",
     });
 
     await user.click(submitButton);
 
     expect(
-      screen.getByRole("button", { name: "Enviar link de redefinição" }),
+      screen.getByRole("button", { name: "Enviar link de redefinicao" }),
     ).toBeDisabled();
     expect(screen.getByText("Enviando...")).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", { name: "Enviar link de redefinição" }),
+      screen.getByRole("button", { name: "Enviar link de redefinicao" }),
     );
 
     expect(mockedForgotPassword).toHaveBeenCalledTimes(1);
@@ -195,7 +196,7 @@ describe("ForgotPasswordPage", () => {
     deferred.resolve(successResponse);
 
     expect(
-      await screen.findByRole("heading", { name: /Enviamos seu link ou SMS/i }),
+      await screen.findByRole("heading", { name: /Enviamos seu link/i }),
     ).toBeInTheDocument();
   });
 
@@ -208,13 +209,13 @@ describe("ForgotPasswordPage", () => {
 
     await user.type(screen.getByRole("textbox"), "usuario@teste.com");
     await user.click(
-      screen.getByRole("button", { name: "Enviar link de redefinição" }),
+      screen.getByRole("button", { name: "Enviar link de redefinicao" }),
     );
 
     const alert = await screen.findByRole("alert");
 
     expect(alert).toHaveTextContent(
-      "Não foi possível enviar o link de redefinição. Tente novamente em instantes.",
+      "Nao foi possivel enviar o link de redefinicao. Tente novamente em instantes.",
     );
     expect(alert).not.toHaveTextContent("network error");
     expect(screen.getByRole("textbox")).toHaveClass("input--state-error");
@@ -231,7 +232,7 @@ describe("ForgotPasswordPage", () => {
       target: { value: "usuario@teste.com" },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Enviar link de redefinição" }),
+      screen.getByRole("button", { name: "Enviar link de redefinicao" }),
     );
 
     await act(async () => {
@@ -239,7 +240,7 @@ describe("ForgotPasswordPage", () => {
     });
 
     expect(
-      screen.getByRole("heading", { name: /Enviamos seu link ou SMS/i }),
+      screen.getByRole("heading", { name: /Enviamos seu link/i }),
     ).toBeInTheDocument();
 
     const resendButton = screen.getByRole("button", { name: "Reenviar link" });
@@ -274,7 +275,7 @@ describe("ForgotPasswordPage", () => {
 
     await submitForgotPassword();
 
-    await screen.findByRole("heading", { name: /Enviamos seu link ou SMS/i });
+    await screen.findByRole("heading", { name: /Enviamos seu link/i });
 
     const buttons = screen.getAllByRole("button");
     const actionLabels = buttons
@@ -291,7 +292,7 @@ describe("ForgotPasswordPage", () => {
     render(<ForgotPasswordPage />);
 
     await submitForgotPassword();
-    await screen.findByRole("heading", { name: /Enviamos seu link ou SMS/i });
+    await screen.findByRole("heading", { name: /Enviamos seu link/i });
 
     expect(
       screen.getByRole("button", { name: "Voltar ao login" }),
