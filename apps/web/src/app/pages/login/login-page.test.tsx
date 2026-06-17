@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LoginPage } from "./login-page";
 import { LoginRequestError } from "../../services/auth/login";
 import { login } from "../../services/auth/login";
+import { clearAuthSession, getAuthSession } from "../../services/auth/session";
 
 vi.mock("../../services/auth/login", async () => {
   const actual = await vi.importActual<typeof import("../../services/auth/login")>(
@@ -42,6 +43,7 @@ describe("LoginPage", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    clearAuthSession();
   });
 
   it("renders the initial login screen", () => {
@@ -137,6 +139,12 @@ describe("LoginPage", () => {
         Email: "usuario@teste.com",
         Password: "senhaTeste123",
       });
+    });
+
+    expect(getAuthSession()).toMatchObject({
+      accessToken: "token",
+      refreshToken: "refresh",
+      tokenType: "Bearer",
     });
   });
 

@@ -10,6 +10,7 @@ import Input from "../../components/ui/input/input";
 import starErrorIcon from "../../../assets/icons/star/star-error.svg";
 import starWarningIcon from "../../../assets/icons/star/star-warning.svg";
 import { login } from "../../services/auth/login";
+import { saveAuthSession } from "../../services/auth/session";
 import {
   type LoginAlertState,
   mapLoginErrorToAlert,
@@ -151,7 +152,7 @@ export function LoginPage() {
         Password: password,
       });
 
-      void response;
+      saveAuthSession(response.data);
       window.location.href = "/dashboard";
     } catch (error) {
       const mappedAlert = mapLoginErrorToAlert(error);
