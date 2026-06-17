@@ -40,7 +40,11 @@ def test_auth_login_sem_campos_obrigatorios_retorna_validacao(auth_http_context)
 
 
 def test_auth_routes_estao_registradas_e_health_continua_funcionando(auth_http_context) -> None:
-    paths = {route.path for route in auth_http_context.Client.app.routes}
+    paths = {
+        route.path
+        for route in auth_http_context.Client.app.routes
+        if hasattr(route, "path")
+    }
     health_response = auth_http_context.Client.get("/health")
 
     assert "/health" in paths
