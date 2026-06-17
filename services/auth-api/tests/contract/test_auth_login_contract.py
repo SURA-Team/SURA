@@ -1,23 +1,6 @@
 from __future__ import annotations
 
 
-def _collect_paths(routes) -> set[str]:
-    paths: set[str] = set()
-
-    for route in routes:
-        path = getattr(route, "path", None)
-
-        if isinstance(path, str):
-            paths.add(path)
-
-        nested_routes = getattr(route, "routes", None)
-
-        if nested_routes:
-            paths.update(_collect_paths(nested_routes))
-
-    return paths
-
-
 def test_auth_login_valido_retorna_contrato_pascal_case(auth_http_context) -> None:
     data = auth_http_context.login()
 
@@ -57,7 +40,7 @@ def test_auth_login_sem_campos_obrigatorios_retorna_validacao(auth_http_context)
 
 
 def test_auth_routes_estao_registradas_e_health_continua_funcionando(auth_http_context) -> None:
-    paths = _collect_paths(auth_http_context.Client.app.routes)
+    paths = set(auth_http_context.Client.app.openapi()["paths"].keys())
     health_response = auth_http_context.Client.get("/health")
 
     assert "/health" in paths
