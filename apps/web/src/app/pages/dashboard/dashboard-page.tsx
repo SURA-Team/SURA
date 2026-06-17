@@ -2,8 +2,16 @@ import { useEffect, useState } from "react";
 import forgotPasswordDesktopBackground from "../../../assets/esqueci-minha-senha/ESQUECI MINHA SENHA - DESKTOP.svg";
 import forgotPasswordMobileBackground from "../../../assets/esqueci-minha-senha/ESQUECI MINHA SENHA - MOBILE.svg";
 import rocketWhite from "../../../assets/foguete-branco.svg";
-import { getCurrentUser } from "../../services/auth/current-user";
-import { clearAuthSession, getAuthSession } from "../../services/auth/session";
+import {
+  CurrentUserRequestError,
+  getCurrentUser,
+} from "../../services/auth/current-user";
+import { refreshSession } from "../../services/auth/refresh-session";
+import {
+  clearAuthSession,
+  getAuthSession,
+  updateAuthSessionTokens,
+} from "../../services/auth/session";
 import "./dashboard-page.css";
 
 type DashboardPageProps = {
@@ -20,6 +28,31 @@ export function DashboardPage({
   useEffect(() => {
     let isMounted = true;
 
+    const redirectToLogin = () => {
+      clearAuthSession();
+      navigate("/");
+    };
+
+    const validateWithAccessToken = async (accessToken: string, tokenType: string) => {
+      await getCurrentUser(accessToken, tokenType);
+    };
+
+    const tryRefreshSession = async () => {
+      const currentSession = getAuthSession();
+
+      if (!currentSession?.refreshToken) {
+        return null;
+      }
+
+      const refreshResponse = await refreshSession({
+        RefreshToken: currentSession.refreshToken,
+      });
+
+      updateAuthSessionTokens(refreshResponse.data);
+
+      return getAuthSession();
+    };
+
     const validateAccess = async () => {
       const session = getAuthSession();
 
@@ -29,14 +62,58 @@ export function DashboardPage({
       }
 
       try {
-        await getCurrentUser(session.accessToken, session.tokenType);
+        if (!session.accessToken) {
+          const refreshedSession = await tryRefreshSession();
+
+          if (!refreshedSession?.accessToken) {
+            redirectToLogin();
+            return;
+          }
+
+          await validateWithAccessToken(
+            refreshedSession.accessToken,
+            refreshedSession.tokenType ?? "Bearer",
+          );
+        } else {
+          await validateWithAccessToken(
+            session.accessToken,
+            session.tokenType ?? "Bearer",
+          );
+        }
 
         if (isMounted) {
           setIsValidatingSession(false);
         }
-      } catch {
-        clearAuthSession();
-        navigate("/");
+      } catch (error) {
+        const isUnauthorized =
+          error instanceof CurrentUserRequestError && error.status === 401;
+
+        if (isUnauthorized) {
+          try {
+            const refreshedSession = await tryRefreshSession();
+
+            if (!refreshedSession?.accessToken) {
+              redirectToLogin();
+              return;
+            }
+
+            await validateWithAccessToken(
+              refreshedSession.accessToken,
+              refreshedSession.tokenType ?? "Bearer",
+            );
+
+            if (isMounted) {
+              setIsValidatingSession(false);
+            }
+
+            return;
+          } catch {
+            redirectToLogin();
+            return;
+          }
+        }
+
+        redirectToLogin();
       }
     };
 

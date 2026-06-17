@@ -3,15 +3,15 @@ import type { LoginResponseData, LoginUser } from "./login";
 const AUTH_SESSION_STORAGE_KEY = "sura.auth.session";
 
 export type StoredAuthSession = {
-  accessToken: string;
+  accessToken?: string | null;
   refreshToken: string;
-  tokenType: string;
-  expiresIn: number;
-  refreshExpiresIn: number;
-  sessionExpiresAt: string;
-  sessionExpiresIn: number;
-  activityPromptAfter: number;
-  requiresActivityConfirmation: boolean;
+  tokenType?: string | null;
+  expiresIn?: number;
+  refreshExpiresIn?: number;
+  sessionExpiresAt?: string;
+  sessionExpiresIn?: number;
+  activityPromptAfter?: number;
+  requiresActivityConfirmation?: boolean;
   user?: LoginUser | null;
 };
 
@@ -57,7 +57,7 @@ export function getAuthSession(): StoredAuthSession | null {
   try {
     const parsedSession = JSON.parse(rawSession) as StoredAuthSession;
 
-    if (!parsedSession.accessToken || !parsedSession.tokenType) {
+    if (!parsedSession.refreshToken) {
       clearAuthSession();
       return null;
     }
@@ -71,6 +71,15 @@ export function getAuthSession(): StoredAuthSession | null {
 
 export function hasAuthSession() {
   return getAuthSession() !== null;
+}
+
+export function updateAuthSessionTokens(session: LoginResponseData) {
+  const currentSession = getAuthSession();
+
+  saveAuthSession({
+    ...session,
+    User: session.User ?? currentSession?.user ?? null,
+  });
 }
 
 export function clearAuthSession() {
