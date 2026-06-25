@@ -1,58 +1,111 @@
 # Frontend SURA
 
-## Visao geral
+## Visão Geral
 
-Aplicacao frontend em `React + Vite + TypeScript`.
+Aplicação web em React + Vite + TypeScript. Responsável pela interface do usuário do sistema SURA.
 
-Atualmente, a aplicacao renderiza a tela de Login como fluxo principal do frontend, com:
+---
 
-- layout em duas areas no desktop
-- area visual/decorativa responsiva
-- formulario de autenticacao integrado ao endpoint `/auth/login`
-- tratamento visual de erros com alert em overlay
-- estados visuais de erro nos inputs
-- alternancia de visibilidade da senha
-- testes automatizados com `Vitest` e `Testing Library`
+## Telas Implementadas
 
-## Funcionalidades implementadas na LoginPage
+| Rota                          | Tela                                            |
+|-------------------------------|-------------------------------------------------|
+| `/`                           | Login                                           |
+| `/esqueci-minha-senha`        | Solicitação de reset de senha + confirmação     |
+| `/reset-password?token=...`   | Criação de nova senha via token de reset        |
+| `/dashboard`                  | Área autenticada (próximo módulo de entrega)    |
 
-- titulo `Acesso ao sistema`
-- campo `E-mail`
-- campo `Senha`
-- botao `Acessar`
-- links `Esqueci minha senha` e `Precisa de ajuda?`
-- envio de login via `POST` para `/auth/login`
-- loading no submit com bloqueio de multiplos envios
-- alert visual animado para falhas de login
-- fechamento automatico do alert em 3 segundos
-- persistencia do estado visual dos inputs ate nova interacao do usuario
-- alternancia de senha entre oculto e visivel com botao acessivel
+---
 
-## Estrutura principal
+## Estrutura Principal
 
-- `src/App.tsx`: entrada atual da aplicacao
-- `src/app/pages/login/login-page.tsx`: tela de Login
-- `src/app/pages/login/login-page.css`: estilos da tela
-- `src/app/pages/login/map-login-error.ts`: mapeamento de erros da API para estados visuais
-- `src/app/services/auth/login.ts`: chamada de login
-- `src/app/components/ui/input/input.tsx`: input reutilizavel
-- `src/app/components/ui/button/button.tsx`: botao reutilizavel
+```text
+src/
+├── App.tsx                                   # Roteamento por pathname
+└── app/
+    ├── pages/
+    │   ├── login/
+    │   │   ├── login-page.tsx
+    │   │   ├── login-page.css
+    │   │   ├── login-page.test.tsx
+    │   │   └── map-login-error.ts
+    │   ├── forgot-password/
+    │   │   ├── forgot-password-page.tsx
+    │   │   ├── forgot-password-page.css
+    │   │   └── forgot-password-page.test.tsx
+    │   ├── reset-password/
+    │   │   ├── reset-password-page.tsx
+    │   │   ├── reset-password-page.css
+    │   │   └── reset-password-page.test.tsx
+    │   └── dashboard/
+    │       ├── dashboard-page.tsx
+    │       └── dashboard-page.css
+    ├── services/auth/
+    │   ├── login.ts
+    │   ├── forgot-password.ts
+    │   └── reset-password.ts
+    └── components/ui/
+        ├── input/input.tsx
+        └── button/button.tsx
+```
+
+---
+
+## Funcionalidades Implementadas
+
+### Tela de Login (`/`)
+
+- Campo `E-mail` e campo `Senha`
+- Botão `Acessar o sistema`
+- Link `Esqueci minha senha`
+- Alternância de visibilidade da senha com botão acessível
+- Envio via `POST /auth/login`
+- Alert animado para falhas de login (fecha automaticamente após 3 segundos)
+- Bloqueio de múltiplos envios durante o carregamento
+- Layout em duas colunas no desktop; fundo decorativo adaptado em mobile
+
+### Tela de Solicitação de Reset (`/esqueci-minha-senha`)
+
+- Campo de e-mail ou número de telefone
+- Envio via `POST /auth/password/forgot`
+- Resposta genérica (não revela se o e-mail existe)
+- Tela de confirmação após envio com opção de reenvio
+- Cooldown de 30 segundos entre reenvios
+
+### Tela de Nova Senha (`/reset-password?token=...`)
+
+- Token lido da query string no momento da montagem da página
+- Bloco visual de regras da senha (mínimo 8 caracteres, letra maiúscula, número)
+- Campos `Nova senha` e `Confirmar nova senha` com botão de olhinho
+- Envio via `POST /auth/password/reset` com `{ "ResetToken": "...", "NewPassword": "..." }`
+- Exibe estado de "Link inválido ou expirado" quando o token está ausente
+- Redireciona para o login após sucesso
+
+### Tela de Dashboard (`/dashboard`)
+
+- Exibe confirmação de autenticação bem-sucedida
+- Área em desenvolvimento; será expandida no próximo módulo de entrega
+
+---
 
 ## Scripts
 
 ```bash
-npm run dev
-npm run build
-npm run preview
-npm test
-npm run test:watch
-npm run storybook
-npm run build-storybook
+npm run dev            # Servidor de desenvolvimento Vite
+npm run build          # Build de produção (TypeScript + Vite)
+npm run preview        # Preview do build de produção
+npm test               # Executa os testes uma única vez (Vitest)
+npm run test:watch     # Executa os testes em modo watch
+npm run lint           # Lint com ESLint
+npm run storybook      # Storybook local na porta 6006
+npm run build-storybook # Gera o build estático do Storybook
 ```
 
-## Variaveis de ambiente
+---
 
-Use o arquivo `.env.example` como base para criar o seu `.env`.
+## Variáveis de Ambiente
+
+Use o arquivo `.env.example` como base para criar o seu `.env` local.
 
 ```env
 VITE_APP_TITLE=SURA Frontend
@@ -60,54 +113,47 @@ VITE_API_BASE_URL=http://localhost:8000
 VITE_APP_ENV=development
 ```
 
-## Execucao local
+A variável `VITE_API_BASE_URL` define a URL base da API consumida pelo frontend. Em desenvolvimento local, aponta para `http://localhost:8000`.
+
+---
+
+## Execução Local
 
 ```bash
 npm install
 npm run dev
 ```
 
-O Vite iniciara o frontend localmente.
+O Vite iniciará o servidor em `http://localhost:5173`.
 
-## Login
+---
 
-O formulario envia:
+## Integração com a API
+
+Todas as chamadas à API são feitas pelos services em `src/app/services/auth/`. Cada service segue o mesmo padrão: função assíncrona que lança um erro tipado em caso de falha.
+
+**Login:**
 
 ```json
-{
-  "Email": "usuario@teste.com",
-  "Password": "senhaTeste123"
-}
+POST /auth/login
+{ "Email": "usuario@exemplo.com", "Password": "Senha@123" }
 ```
 
-para:
+**Solicitar reset:**
 
-```text
-${VITE_API_BASE_URL}/auth/login
+```json
+POST /auth/password/forgot
+{ "Email": "usuario@exemplo.com" }
 ```
 
-### Tratamento de erro
+**Confirmar nova senha:**
 
-O frontend mapeia falhas de login para estados visuais amigaveis:
+```json
+POST /auth/password/reset
+{ "ResetToken": "<token-do-email>", "NewPassword": "NovaSenha@123" }
+```
 
-- `danger`: credenciais invalidas ou erro inesperado
-- `warning`: usuario inativo, bloqueado ou sem acesso ativo quando esse sinal estiver disponivel
-
-Mensagens tecnicas da API nao sao exibidas diretamente para o usuario.
-
-## Campo de senha
-
-O campo de senha possui:
-
-- estado inicial com `type="password"`
-- botao acessivel para `Mostrar senha`
-- alternancia para `Ocultar senha`
-- preservacao do valor digitado durante a troca
-
-## Responsividade
-
-- desktop: divisao visual lateral + card de login
-- tablet e mobile: fundo decorativo adaptado, com formulario centralizado
+---
 
 ## Testes
 
@@ -115,48 +161,35 @@ O campo de senha possui:
 npm test
 ```
 
-Os testes atuais cobrem:
+**Cobertura atual:**
 
-- renderizacao inicial da LoginPage
-- preenchimento dos campos
-- alternancia de visibilidade da senha
-- envio do formulario
-- loading e bloqueio de multiplos submits
-- erros de credenciais invalidas
-- erros de usuario inativo/sem acesso
-- erro inesperado
-- reset do feedback visual
-- desaparecimento do alert apos 3 segundos
-- acessibilidade basica
+- `login-page.test.tsx`: renderização, preenchimento de campos, alternância de senha, envio, loading, erros de credenciais, usuário inativo, erro inesperado, reset de feedback, desaparecimento do alert
+- `forgot-password-page.test.tsx`: renderização, envio, tela de confirmação, reenvio, cooldown
+- `reset-password-page.test.tsx`: renderização, leitura do token, link inválido, validações de senha, confirmação de senha, payload correto, bloqueio de múltiplos submits, redirect após sucesso, mensagem de erro da API
 
-O setup de testes fica em:
+---
 
-- `src/test/setup.ts`
-
-## Build e preview
+## Build e Preview
 
 ```bash
 npm run build
 npm run preview
 ```
 
-O build de producao e gerado em `dist/build`.
+O build de produção é gerado em `dist/build`.
+
+---
 
 ## Storybook
 
-Para abrir a documentacao local:
-
 ```bash
-npm run storybook
+npm run storybook          # Abre a documentação local de componentes
+npm run build-storybook    # Gera a versão estática
 ```
 
-Para gerar a versao estatica:
+---
 
-```bash
-npm run build-storybook
-```
-
-## Validacao recomendada
+## Validação Recomendada
 
 ```bash
 npm test
