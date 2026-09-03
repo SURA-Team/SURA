@@ -21,6 +21,7 @@ export default function ScreenBackground({ children }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+    overflow: "hidden",
   },
   gradient: {
     position: "absolute",

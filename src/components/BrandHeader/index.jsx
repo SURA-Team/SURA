@@ -1,27 +1,37 @@
 import { StyleSheet, Text, View } from "react-native";
 import Logo from "../Logo";
+import SecureAccessBadge from "../SecureAccessBadge";
 
-export default function BrandHeader() {
+export default function BrandHeader({ showSecureAccess = false }) {
   return (
     <View style={styles.container}>
-      <Logo style={styles.icon} />
+      <View style={styles.brand}>
+        <Logo style={styles.icon} />
 
-      <View style={styles.textContainer}>
-        <Text style={styles.name}>S.U.R.A.</Text>
-        <Text style={styles.subtitle}>Rede Andrade</Text>
+        <View style={styles.textContainer}>
+          <Text style={styles.name}>S.U.R.A.</Text>
+          <Text style={styles.subtitle}>Rede Andrade</Text>
+        </View>
       </View>
+
+      {showSecureAccess && <SecureAccessBadge />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    alignSelf: "flex-start",
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  brand: {
     flexDirection: "row",
     alignItems: "center",
   },
   icon: {
-    width: 37,
+    width: 38,
     height: 45,
     marginRight: 15,
   },
@@ -29,9 +39,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   name: {
-    color: "#FFFFFF",
+    color: "#F1F0FF",
     fontFamily: "Montserrat_700Bold",
-    fontSize: 24,
+    fontSize: 25,
     marginRight: 13,
   },
   subtitle: {

@@ -1,5 +1,9 @@
 import { StyleSheet, Text, View } from "react-native";
-import PrimaryButton from "../PrimaryButton";
+import Button, {
+  BUTTON_CONTENTS,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} from "../Button";
 
 export default function HeroContent({ onContinue }) {
   return (
@@ -10,7 +14,14 @@ export default function HeroContent({ onContinue }) {
         Encontre o que precisa e acompanhe o que acontece na Rede Andrade.
       </Text>
 
-      <PrimaryButton title="Continuar" onPress={onContinue} />
+      <Button
+        label="Continuar"
+        size={BUTTON_SIZES.GIANT}
+        content={BUTTON_CONTENTS.ICON_TEXT}
+        buttonStyle={BUTTON_STYLES.SECONDARY}
+        style={styles.continueButton}
+        onPress={onContinue}
+      />
     </View>
   );
 }
@@ -31,5 +42,9 @@ const styles = StyleSheet.create({
     color: "#DEDDFE",
     fontFamily: "Montserrat_400Regular",
     fontSize: 16,
+  },
+  continueButton: {
+    marginTop: 28,
+    marginBottom: 48,
   },
 });

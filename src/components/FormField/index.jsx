@@ -1,0 +1,120 @@
+import { useRef, useState } from "react";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import Icon from "../Icon";
+import { useLoginPanelKeyboard } from "../LoginPanel/KeyboardContext";
+
+export default function FormField({
+  label,
+  placeholder,
+  value,
+  onChangeText,
+  secureTextEntry = false,
+  keyboardType = "default",
+  autoCapitalize = "sentences",
+  inputRef,
+  onFocus,
+  iconRight,
+  inputContainerStyle,
+  inputStyle,
+  ...textInputProps
+}) {
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const internalInputRef = useRef(null);
+  const effectiveInputRef = inputRef ?? internalInputRef;
+  const registerFocusedInput = useLoginPanelKeyboard();
+
+  function handleFocus(event) {
+    registerFocusedInput?.(effectiveInputRef.current);
+    onFocus?.(event);
+  }
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={[styles.inputContainer, inputContainerStyle]}>
+        <TextInput
+          ref={effectiveInputRef}
+          style={[styles.input, inputStyle]}
+          placeholder={placeholder}
+          placeholderTextColor="#131927"
+          value={value}
+          onChangeText={onChangeText}
+          secureTextEntry={secureTextEntry && !isPasswordVisible}
+          keyboardType={keyboardType}
+          autoCapitalize={autoCapitalize}
+          onFocus={handleFocus}
+          {...textInputProps}
+        />
+
+        {secureTextEntry && (
+          <TouchableOpacity
+            style={styles.iconButton}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={
+              isPasswordVisible ? "Ocultar senha" : "Mostrar senha"
+            }
+            onPress={() => setIsPasswordVisible((currentValue) => !currentValue)}
+          >
+            <Icon
+              name={isPasswordVisible ? "eye-off" : "eye"}
+              size={21}
+              color="#697080"
+            />
+          </TouchableOpacity>
+        )}
+
+        {!secureTextEntry && iconRight ? (
+          <Icon
+            name={iconRight}
+            size={20}
+            color="#4A45C0"
+            style={styles.trailingIcon}
+          />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    gap: 8,
+  },
+  label: {
+    color: "#131927",
+    fontFamily: "Montserrat_500Medium",
+    fontSize: 16,
+  },
+  inputContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 48,
+    borderWidth: 1,
+    borderColor: "#4A45C0",
+    borderRadius: 14,
+    paddingHorizontal: 12,
+  },
+  input: {
+    flex: 1,
+    height: "100%",
+    color: "#131927",
+    fontFamily: "Montserrat_400Regular",
+    fontSize: 15,
+  },
+  iconButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    height: "100%",
+    marginRight: -2,
+  },
+  trailingIcon: {
+    marginLeft: 8,
+  },
+});

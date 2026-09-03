@@ -1,9 +1,32 @@
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import AppModal from "../components/AppModal";
+import AuthFlow from "../components/AuthFlow";
 import BrandHeader from "../components/BrandHeader";
 import HeroContent from "../components/HeroContent";
 import ScreenBackground from "../components/ScreenBackground";
 
 export default function HomeScreen() {
+  const [isLoginVisible, setIsLoginVisible] = useState(false);
+  const [modalConfig, setModalConfig] = useState(null);
+
+  function handleLogin() {
+    setModalConfig({
+      title: "Login",
+      description: "Fluxo de autenticação ainda não configurado.",
+      primaryAction: { label: "Fechar" },
+    });
+  }
+
+  function handleContactSubmit() {
+    setModalConfig({
+      iconName: "confirmed",
+      title: "Mensagem enviada",
+      description: "Sua solicitação foi recebida.",
+      primaryAction: { label: "Fechar" },
+    });
+  }
+
   return (
     <ScreenBackground>
       <ScrollView
@@ -11,10 +34,23 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
       >
         <View style={styles.container}>
-          <BrandHeader />
-          <HeroContent onContinue={() => Alert.alert("Pressed!")} />
+          <BrandHeader showSecureAccess={isLoginVisible} />
+          <HeroContent onContinue={() => setIsLoginVisible(true)} />
         </View>
       </ScrollView>
+
+      <AuthFlow
+        visible={isLoginVisible}
+        onClose={() => setIsLoginVisible(false)}
+        onLogin={handleLogin}
+        onContactSubmit={handleContactSubmit}
+      />
+
+      <AppModal
+        visible={Boolean(modalConfig)}
+        {...(modalConfig ?? {})}
+        onRequestClose={() => setModalConfig(null)}
+      />
     </ScreenBackground>
   );
 }
@@ -25,7 +61,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingTop: 55,
+    paddingTop: 20,
     paddingHorizontal: 24,
   },
   container: {
