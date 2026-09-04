@@ -5,17 +5,31 @@ import AuthFlow from "../components/AuthFlow";
 import BrandHeader from "../components/BrandHeader";
 import HeroContent from "../components/HeroContent";
 import ScreenBackground from "../components/ScreenBackground";
+import useAuth from "../hooks/useAuth";
+import { getLoginErrorMessage } from "../services/http/errors";
 
 export default function HomeScreen() {
+  const { signIn } = useAuth();
   const [isLoginVisible, setIsLoginVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState(null);
 
-  function handleLogin() {
-    setModalConfig({
-      title: "Login",
-      description: "Fluxo de autenticação ainda não configurado.",
-      primaryAction: { label: "Fechar" },
-    });
+  async function handleLogin(credentials) {
+    try {
+      await signIn(credentials);
+      setIsLoginVisible(false);
+      setModalConfig({
+        iconName: "confirmed",
+        title: "Login realizado",
+        description: "Sua sessão foi iniciada com segurança.",
+        primaryAction: { label: "Continuar" },
+      });
+    } catch (error) {
+      setModalConfig({
+        title: "Não foi possível entrar",
+        description: getLoginErrorMessage(error),
+        primaryAction: { label: "Fechar" },
+      });
+    }
   }
 
   function handleContactSubmit() {
