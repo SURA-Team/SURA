@@ -33,9 +33,9 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
       await forgotPassword({ email });
       setModalConfig({
         iconName: "confirmed",
-        title: "Link enviado",
+        title: "Solicitação recebida",
         description:
-          "Enviamos um link para o e-mail ou telefone informado. Abra a mensagem para criar uma nova senha.",
+          "Se os dados informados estiverem cadastrados, enviaremos um link para você criar uma nova senha.",
         primaryAction: { label: "Fechar" },
         secondaryAction: {
           label: "Reenviar link",
