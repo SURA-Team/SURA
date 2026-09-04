@@ -143,6 +143,27 @@ const icons = {
       </>
     ),
   },
+  error: {
+    viewBox: "0 0 64 64",
+    content: () => (
+      <>
+        <Path
+          d="M32 63C49.1208 63 63 49.1208 63 32C63 14.8792 49.1208 1 32 1C14.8792 1 1 14.8792 1 32C1 49.1208 14.8792 63 32 63Z"
+          fill="#FDECEC"
+        />
+        <Path
+          d="M32 62.5C48.8447 62.5 62.5 48.8447 62.5 32C62.5 15.1553 48.8447 1.5 32 1.5C15.1553 1.5 1.5 15.1553 1.5 32C1.5 48.8447 15.1553 62.5 32 62.5Z"
+          stroke="#D93E39"
+        />
+        <Path
+          d="M22 22.5L42.5 43M42.5 22.5L22 43"
+          stroke="#D93E39"
+          strokeWidth={4}
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
   lock: {
     viewBox: "0 0 256 256",
     content: (color) => (
@@ -267,6 +288,27 @@ const icons = {
           strokeWidth={16}
         />
       </>
+    ),
+  },
+  menu: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M4 7H20M4 12H20M4 17H20" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    ),
+  },
+  close: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={7} stroke={color} strokeWidth={1.7} />
+        <Path d="M9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
+      </>
+    ),
+  },
+  home: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M4.5 10.5L12 4.5L19.5 10.5V19H14.5V14H9.5V19H4.5V10.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
     ),
   },
 };

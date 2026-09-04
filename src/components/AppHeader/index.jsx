@@ -1,0 +1,485 @@
+import { LinearGradient } from "expo-linear-gradient";
+import { useMemo, useRef, useState } from "react";
+import {
+  Animated,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Icon from "../Icon";
+import Logo from "../Logo";
+
+const HEADER_VERTICAL_GAP = 26;
+const HEADER_CONTENT_HEIGHT = 52 + HEADER_VERTICAL_GAP * 2;
+
+// Inclua novas telas aqui somente quando a respectiva rota for implementada.
+const AVAILABLE_SCREENS = [
+  { key: "home", label: "Tela Inicial", icon: "home", permission: null },
+];
+
+function Brand() {
+  return (
+    <View style={styles.brand}>
+      <Logo
+        background
+        backgroundColor="#FFFDF5"
+        backgroundRadius={16}
+        iconColor="#786CF3"
+        iconSize={34}
+        size={52}
+      />
+      <View>
+        <Text style={styles.brandName}>S.U.R.A.</Text>
+        <Text style={styles.brandSubtitle}>Rede Andrade</Text>
+      </View>
+    </View>
+  );
+}
+
+function RoundButton({ icon, label, onPress }) {
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      disabled={!onPress}
+      hitSlop={8}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.roundButton,
+        pressed && styles.buttonPressed,
+      ]}
+    >
+      <Icon name={icon} size={24} color="#FFFFFF" />
+    </Pressable>
+  );
+}
+
+function UserCard({ user, onPress }) {
+  const name = user?.name || user?.fullName || "Usuário";
+  const detail =
+    user?.role || user?.position || user?.email || "Dados não informados";
+  const initials =
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "U";
+
+  return (
+    <Pressable
+      accessibilityHint="Abre as opções da conta"
+      accessibilityLabel={`Opções de ${name}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.userCard,
+        pressed && styles.buttonPressed,
+      ]}
+    >
+      <View style={styles.avatar}>
+        <Text style={styles.avatarText}>{initials}</Text>
+        <View style={styles.onlineDot} />
+      </View>
+      <View style={styles.userText}>
+        <Text numberOfLines={1} style={styles.userName}>
+          {name}
+        </Text>
+        <Text numberOfLines={1} style={styles.userDetail}>
+          {detail}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function AccountModal({ visible, onClose, onLogout }) {
+  return (
+    <Modal
+      animationType="fade"
+      onRequestClose={onClose}
+      statusBarTranslucent
+      transparent
+      visible={visible}
+    >
+      <View style={styles.modalOverlay}>
+        <View accessibilityRole="alert" style={styles.modalCard}>
+          <Text style={styles.modalTitle}>Opções da conta</Text>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={onLogout}
+            style={({ pressed }) => [
+              styles.logoutButton,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <Text style={styles.logoutButtonText}>Sair da conta</Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={onClose}
+            style={({ pressed }) => [
+              styles.closeModalButton,
+              pressed && styles.buttonPressed,
+            ]}
+          >
+            <Text style={styles.closeModalButtonText}>Fechar</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+export default function AppHeader({
+  user,
+  permissions,
+  onLogout,
+}) {
+  const { height: screenHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const collapsedHeight = insets.top + HEADER_CONTENT_HEIGHT;
+  const expansion = useRef(new Animated.Value(0)).current;
+  const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const [isAccountModalVisible, setIsAccountModalVisible] = useState(false);
+  const [overlayHeight, setOverlayHeight] = useState(screenHeight);
+
+  const visibleScreens = useMemo(
+    () =>
+      AVAILABLE_SCREENS.filter(
+        (screen) =>
+          !screen.permission || permissions?.includes(screen.permission),
+      ),
+    [permissions],
+  );
+
+  function openMenu() {
+    expansion.stopAnimation();
+    expansion.setValue(0);
+    setIsMenuVisible(true);
+
+    requestAnimationFrame(() => {
+      Animated.timing(expansion, {
+        toValue: 1,
+        duration: 320,
+        useNativeDriver: false,
+      }).start();
+    });
+  }
+
+  function closeMenu() {
+    expansion.stopAnimation();
+    Animated.timing(expansion, {
+      toValue: 0,
+      duration: 260,
+      useNativeDriver: false,
+    }).start(({ finished }) => {
+      if (finished) setIsMenuVisible(false);
+    });
+  }
+
+  const animatedHeight = expansion.interpolate({
+    inputRange: [0, 1],
+    outputRange: [collapsedHeight, overlayHeight],
+  });
+  const animatedRadius = expansion.interpolate({
+    inputRange: [0, 1],
+    outputRange: [24, 0],
+  });
+  const expandedContentOpacity = expansion.interpolate({
+    inputRange: [0, 0.35, 1],
+    outputRange: [0, 0, 1],
+  });
+
+  async function handleLogout() {
+    setIsAccountModalVisible(false);
+    closeMenu();
+    await onLogout?.();
+  }
+
+  return (
+    <>
+      <View style={[styles.collapsedHeader, { height: collapsedHeight }]}>
+        <LinearGradient
+          colors={["#211071", "#17085F", "#12064D"]}
+          locations={[0, 0.58, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+
+        <View style={[styles.headerTop, { height: collapsedHeight }]}>
+          <Brand />
+          <RoundButton icon="menu" label="Abrir menu" onPress={openMenu} />
+        </View>
+      </View>
+
+      <Modal
+        animationType="none"
+        navigationBarTranslucent
+        onRequestClose={closeMenu}
+        statusBarTranslucent
+        transparent
+        visible={isMenuVisible}
+      >
+        <View
+          onLayout={(event) => setOverlayHeight(event.nativeEvent.layout.height)}
+          style={styles.menuOverlay}
+        >
+          <Animated.View
+            style={[
+              styles.expandingHeader,
+              {
+                height: animatedHeight,
+                borderBottomLeftRadius: animatedRadius,
+                borderBottomRightRadius: animatedRadius,
+              },
+            ]}
+          >
+            <LinearGradient
+              colors={["#211071", "#17085F", "#12064D"]}
+              locations={[0, 0.58, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+
+            <View style={[styles.headerTop, { height: collapsedHeight }]}>
+              <Brand />
+              <RoundButton
+                icon="close"
+                label="Fechar menu"
+                onPress={closeMenu}
+              />
+            </View>
+
+            <Animated.View
+              style={[styles.expandedContent, { opacity: expandedContentOpacity }]}
+            >
+              <ScrollView
+                bounces={false}
+                contentContainerStyle={[
+                  styles.expandedScrollContent,
+                  { paddingBottom: Math.max(20, insets.bottom + 12) },
+                ]}
+                showsVerticalScrollIndicator={false}
+              >
+                <View style={styles.menuContent}>
+                  {visibleScreens.map((screen) => (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: screen.key === "home" }}
+                      key={screen.key}
+                      onPress={closeMenu}
+                      style={({ pressed }) => [
+                        styles.menuItem,
+                        screen.key === "home" && styles.menuItemActive,
+                        pressed && styles.buttonPressed,
+                      ]}
+                    >
+                      <Icon name={screen.icon} size={20} color="#FFFFFF" />
+                      <Text style={styles.menuLabel}>{screen.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                <UserCard
+                  onPress={() => setIsAccountModalVisible(true)}
+                  user={user}
+                />
+              </ScrollView>
+            </Animated.View>
+          </Animated.View>
+        </View>
+      </Modal>
+
+      <AccountModal
+        onClose={() => setIsAccountModalVisible(false)}
+        onLogout={handleLogout}
+        visible={isAccountModalVisible}
+      />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  collapsedHeader: {
+    zIndex: 10,
+    overflow: "hidden",
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+  },
+  menuOverlay: {
+    flex: 1,
+  },
+  expandingHeader: {
+    overflow: "hidden",
+  },
+  headerTop: {
+    paddingHorizontal: 16,
+    paddingBottom: HEADER_VERTICAL_GAP,
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  brand: {
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  brandName: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat_700Bold",
+    fontSize: 20,
+    lineHeight: 23,
+  },
+  brandSubtitle: {
+    color: "#D7D2FA",
+    fontFamily: "Montserrat_400Regular",
+    fontSize: 12,
+  },
+  roundButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.10)",
+  },
+  buttonPressed: {
+    opacity: 0.72,
+    transform: [{ scale: 0.98 }],
+  },
+  expandedContent: {
+    flex: 1,
+  },
+  expandedScrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    justifyContent: "space-between",
+  },
+  menuContent: {
+    paddingTop: 8,
+  },
+  menuItem: {
+    minHeight: 46,
+    borderRadius: 23,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  menuItemActive: {
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.16)",
+    backgroundColor: "rgba(122,105,244,0.28)",
+  },
+  menuLabel: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat_600SemiBold",
+    fontSize: 13,
+  },
+  userCard: {
+    minHeight: 66,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    backgroundColor: "rgba(255,255,255,0.10)",
+  },
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#786CF3",
+  },
+  avatarText: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat_700Bold",
+    fontSize: 14,
+  },
+  onlineDot: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 2,
+    borderColor: "#35237E",
+    backgroundColor: "#49D17D",
+  },
+  userText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  userName: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat_600SemiBold",
+    fontSize: 12,
+  },
+  userDetail: {
+    marginTop: 2,
+    color: "#C8C2EC",
+    fontFamily: "Montserrat_400Regular",
+    fontSize: 10,
+  },
+  modalOverlay: {
+    flex: 1,
+    padding: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(10,8,28,0.56)",
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 340,
+    padding: 24,
+    borderRadius: 24,
+    backgroundColor: "#FFFFFF",
+  },
+  modalTitle: {
+    marginBottom: 20,
+    color: "#201B3D",
+    fontFamily: "Montserrat_700Bold",
+    fontSize: 20,
+    textAlign: "center",
+  },
+  logoutButton: {
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#D83B46",
+  },
+  logoutButtonText: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat_600SemiBold",
+    fontSize: 14,
+  },
+  closeModalButton: {
+    minHeight: 48,
+    marginTop: 10,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#4A45C0",
+  },
+  closeModalButtonText: {
+    color: "#4A45C0",
+    fontFamily: "Montserrat_600SemiBold",
+    fontSize: 14,
+  },
+});
