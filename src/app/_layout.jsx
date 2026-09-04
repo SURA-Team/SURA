@@ -42,9 +42,31 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
+import { StyleSheet, View } from "react-native";
+import Loading from "../components/Loading";
+import useAuth from "../hooks/useAuth";
 import AuthProvider from "../providers/AuthProvider";
 
 SplashScreen.preventAutoHideAsync();
+
+function AppNavigator() {
+  const { isRestoringSession } = useAuth();
+
+  if (isRestoringSession) {
+    return (
+      <View style={styles.loadingScreen}>
+        <Loading accessibilityLabel="Restaurando sessão" />
+      </View>
+    );
+  }
+
+  return (
+    <Stack>
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="home" options={{ headerShown: false }} />
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -98,10 +120,16 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <Stack>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="home" options={{ headerShown: false }} />
-      </Stack>
+      <AppNavigator />
     </AuthProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  loadingScreen: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FDFBF5",
+  },
+});

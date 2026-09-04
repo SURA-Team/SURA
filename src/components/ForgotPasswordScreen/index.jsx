@@ -1,16 +1,20 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Keyboard, StyleSheet, Text, View } from "react-native";
 import AppModal from "../AppModal";
 import AuthScreenHeader from "../AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "../Button";
 import FormField from "../FormField";
+import LoadingOverlay from "../LoadingOverlay";
 import { forgotPassword } from "../../services/auth/auth-service";
 
 export default function ForgotPasswordScreen({ onBackToLogin }) {
   const [destination, setDestination] = useState("");
   const [modalConfig, setModalConfig] = useState(null);
+  const [isSending, setIsSending] = useState(false);
 
   async function handleSendLink() {
+    if (isSending) return;
+
     const email = destination.trim();
 
     if (!email) {
@@ -23,6 +27,8 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
       return;
     }
 
+    Keyboard.dismiss();
+    setIsSending(true);
     try {
       await forgotPassword({ email });
       setModalConfig({
@@ -45,6 +51,8 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
           "Não foi possível enviar o link de redefinição. Tente novamente em instantes.",
         primaryAction: { label: "Fechar" },
       });
+    } finally {
+      setIsSending(false);
     }
   }
 
@@ -86,6 +94,10 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
         visible={Boolean(modalConfig)}
         {...(modalConfig ?? {})}
         onRequestClose={() => setModalConfig(null)}
+      />
+      <LoadingOverlay
+        accessibilityLabel="Enviando link"
+        visible={isSending && !modalConfig}
       />
     </View>
   );

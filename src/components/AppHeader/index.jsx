@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Animated,
   Modal,
@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Icon from "../Icon";
+import Loading from "../Loading";
 import Logo from "../Logo";
 
 const HEADER_VERTICAL_GAP = 26;
@@ -99,41 +100,47 @@ function UserCard({ user, onPress }) {
   );
 }
 
-function AccountModal({ visible, onClose, onLogout }) {
+function AccountModal({ visible, onClose, onLogout, isLoggingOut }) {
   return (
     <Modal
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={isLoggingOut ? () => {} : onClose}
       statusBarTranslucent
       transparent
       visible={visible}
     >
-      <View style={styles.modalOverlay}>
-        <View accessibilityRole="alert" style={styles.modalCard}>
-          <Text style={styles.modalTitle}>Opções da conta</Text>
+      <View
+        style={[styles.modalOverlay, isLoggingOut && styles.loadingOverlay]}
+      >
+        {isLoggingOut ? (
+          <Loading accessibilityLabel="Saindo da conta" />
+        ) : (
+          <View accessibilityRole="alert" style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Opções da conta</Text>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={onLogout}
-            style={({ pressed }) => [
-              styles.logoutButton,
-              pressed && styles.buttonPressed,
-            ]}
-          >
-            <Text style={styles.logoutButtonText}>Sair da conta</Text>
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onLogout}
+              style={({ pressed }) => [
+                styles.logoutButton,
+                pressed && styles.buttonPressed,
+              ]}
+            >
+              <Text style={styles.logoutButtonText}>Sair da conta</Text>
+            </Pressable>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={onClose}
-            style={({ pressed }) => [
-              styles.closeModalButton,
-              pressed && styles.buttonPressed,
-            ]}
-          >
-            <Text style={styles.closeModalButtonText}>Fechar</Text>
-          </Pressable>
-        </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={onClose}
+              style={({ pressed }) => [
+                styles.closeModalButton,
+                pressed && styles.buttonPressed,
+              ]}
+            >
+              <Text style={styles.closeModalButtonText}>Fechar</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     </Modal>
   );
@@ -147,9 +154,10 @@ export default function AppHeader({
   const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const collapsedHeight = insets.top + HEADER_CONTENT_HEIGHT;
-  const expansion = useRef(new Animated.Value(0)).current;
+  const [expansion] = useState(() => new Animated.Value(0));
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [isAccountModalVisible, setIsAccountModalVisible] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [overlayHeight, setOverlayHeight] = useState(screenHeight);
 
   const visibleScreens = useMemo(
@@ -200,9 +208,16 @@ export default function AppHeader({
   });
 
   async function handleLogout() {
-    setIsAccountModalVisible(false);
-    closeMenu();
-    await onLogout?.();
+    if (isLoggingOut) return;
+
+    setIsLoggingOut(true);
+    try {
+      await onLogout?.();
+      setIsAccountModalVisible(false);
+      closeMenu();
+    } finally {
+      setIsLoggingOut(false);
+    }
   }
 
   return (
@@ -298,6 +313,7 @@ export default function AppHeader({
       </Modal>
 
       <AccountModal
+        isLoggingOut={isLoggingOut}
         onClose={() => setIsAccountModalVisible(false)}
         onLogout={handleLogout}
         visible={isAccountModalVisible}
@@ -441,6 +457,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(10,8,28,0.56)",
+  },
+  loadingOverlay: {
+    backgroundColor: "rgba(14, 13, 32, 0.68)",
   },
   modalCard: {
     width: "100%",
