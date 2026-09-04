@@ -22,10 +22,19 @@ export default function HomeScreen() {
     } catch (error) {
       setModalConfig({
         iconName: "error",
-        title: "Não foi possível entrar",
+        title: "Não foi possível conectar",
         description: getLoginErrorMessage(error),
         primaryAction: { label: "Fechar" },
       });
+      return {
+        fieldErrors:
+          error?.status === 400 || error?.status === 401
+            ? {
+                email: "Confira seu e-mail.",
+                password: "Confira sua senha.",
+              }
+            : null,
+      };
     }
   }
 

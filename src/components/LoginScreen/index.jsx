@@ -9,14 +9,48 @@ export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  function handleEmailChange(value) {
+    setEmail(value);
+    if (fieldErrors.email) {
+      setFieldErrors((current) => ({ ...current, email: undefined }));
+    }
+  }
+
+  function handlePasswordChange(value) {
+    setPassword(value);
+    if (fieldErrors.password) {
+      setFieldErrors((current) => ({ ...current, password: undefined }));
+    }
+  }
 
   async function handleSubmit() {
     if (isSubmitting) return;
 
+    const nextErrors = {};
+    const normalizedEmail = email.trim();
+
+    if (!normalizedEmail) {
+      nextErrors.email = "Digite seu e-mail.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      nextErrors.email = "Digite um e-mail válido.";
+    }
+
+    if (!password) {
+      nextErrors.password = "Digite sua senha.";
+    }
+
+    if (Object.keys(nextErrors).length) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
     Keyboard.dismiss();
     setIsSubmitting(true);
     try {
-      await onSubmit?.({ email, password });
+      const result = await onSubmit?.({ email: normalizedEmail, password });
+      if (result?.fieldErrors) setFieldErrors(result.fieldErrors);
     } finally {
       setIsSubmitting(false);
     }
@@ -34,7 +68,8 @@ export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
           label="E-mail"
           placeholder="Digite seu e-mail"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={handleEmailChange}
+          error={fieldErrors.email}
           keyboardType="email-address"
           autoCapitalize="none"
           autoComplete="email"
@@ -43,7 +78,8 @@ export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
           label="Senha"
           placeholder="Digite sua senha"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={handlePasswordChange}
+          error={fieldErrors.password}
           secureTextEntry
           autoCapitalize="none"
           autoComplete="current-password"

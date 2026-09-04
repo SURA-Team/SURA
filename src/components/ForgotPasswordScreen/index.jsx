@@ -11,6 +11,12 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
   const [destination, setDestination] = useState("");
   const [modalConfig, setModalConfig] = useState(null);
   const [isSending, setIsSending] = useState(false);
+  const [destinationError, setDestinationError] = useState(null);
+
+  function handleDestinationChange(value) {
+    setDestination(value);
+    if (destinationError) setDestinationError(null);
+  }
 
   async function handleSendLink() {
     if (isSending) return;
@@ -18,12 +24,18 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
     const email = destination.trim();
 
     if (!email) {
+      setDestinationError("Digite seu e-mail.");
       setModalConfig({
         iconName: "error",
         title: "Informe seus dados",
         description: "Digite seu e-mail para continuar.",
         primaryAction: { label: "Fechar" },
       });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setDestinationError("Digite um e-mail válido.");
       return;
     }
 
@@ -67,7 +79,8 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
         label="E-mail"
         placeholder="E-mail"
         value={destination}
-        onChangeText={setDestination}
+        onChangeText={handleDestinationChange}
+        error={destinationError}
         autoCapitalize="none"
       />
       <View style={styles.buttonGroup}>
