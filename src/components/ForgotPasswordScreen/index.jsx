@@ -20,8 +20,8 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
     if (!email) {
       setModalConfig({
         iconName: "error",
-        title: "Informe seu e-mail",
-        description: "Digite o e-mail cadastrado para receber o link.",
+        title: "Informe seus dados",
+        description: "Digite seu e-mail para continuar.",
         primaryAction: { label: "Fechar" },
       });
       return;
@@ -33,9 +33,9 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
       await forgotPassword({ email });
       setModalConfig({
         iconName: "confirmed",
-        title: "Solicitação recebida",
+        title: "Pedido recebido",
         description:
-          "Se os dados informados estiverem cadastrados, enviaremos um link para você criar uma nova senha.",
+          "Se seus dados estiverem cadastrados, você receberá um link para criar uma nova senha.",
         primaryAction: { label: "Fechar" },
         secondaryAction: {
           label: "Reenviar link",
@@ -48,7 +48,7 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
         iconName: "error",
         title: "Não foi possível enviar",
         description:
-          "Não foi possível enviar o link de redefinição. Tente novamente em instantes.",
+          "Houve um problema ao enviar seu pedido. Tente novamente em alguns instantes.",
         primaryAction: { label: "Fechar" },
       });
     } finally {
@@ -61,11 +61,11 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
       <AuthScreenHeader
         eyebrow="Recuperar acesso"
         title="Redefinir sua senha"
-        description="Informe seu e-mail ou telefone. Vamos enviar um link para você criar uma nova senha."
+        description="Informe seu e-mail. Será enviado um link para você criar uma nova senha."
       />
       <FormField
-        label="E-mail ou telefone"
-        placeholder="E-mail ou telefone"
+        label="E-mail"
+        placeholder="E-mail"
         value={destination}
         onChangeText={setDestination}
         autoCapitalize="none"

@@ -72,7 +72,7 @@ export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
 
 const styles = StyleSheet.create({
   container: { gap: 20 },
-  fieldsSection: { marginTop: -20 },
+  fieldsSection: { marginTop: -20, gap: 20, },
   forgotLink: {
     alignSelf: "flex-end",
     color: "#4A45C0",
