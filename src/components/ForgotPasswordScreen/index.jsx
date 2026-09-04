@@ -4,10 +4,47 @@ import AppModal from "../AppModal";
 import AuthScreenHeader from "../AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "../Button";
 import FormField from "../FormField";
+import { forgotPassword } from "../../services/auth/auth-service";
 
 export default function ForgotPasswordScreen({ onBackToLogin }) {
   const [destination, setDestination] = useState("");
-  const [isConfirmationVisible, setIsConfirmationVisible] = useState(false);
+  const [modalConfig, setModalConfig] = useState(null);
+
+  async function handleSendLink() {
+    const email = destination.trim();
+
+    if (!email) {
+      setModalConfig({
+        title: "Informe seu e-mail",
+        description: "Digite o e-mail cadastrado para receber o link.",
+        primaryAction: { label: "Fechar" },
+      });
+      return;
+    }
+
+    try {
+      await forgotPassword({ email });
+      setModalConfig({
+        iconName: "confirmed",
+        title: "Link enviado",
+        description:
+          "Enviamos um link para o e-mail ou telefone informado. Abra a mensagem para criar uma nova senha.",
+        primaryAction: { label: "Fechar" },
+        secondaryAction: {
+          label: "Reenviar link",
+          closeOnPress: false,
+          onPress: handleSendLink,
+        },
+      });
+    } catch {
+      setModalConfig({
+        title: "Não foi possível enviar",
+        description:
+          "Não foi possível enviar o link de redefinição. Tente novamente em instantes.",
+        primaryAction: { label: "Fechar" },
+      });
+    }
+  }
 
   return (
     <View style={styles.container}>
@@ -28,7 +65,7 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
           label="Enviar link"
           size={BUTTON_SIZES.LARGE}
           buttonStyle={BUTTON_STYLES.PRIMARY}
-          onPress={() => setIsConfirmationVisible(true)}
+          onPress={handleSendLink}
         />
         <Button
           label="Voltar à tela de entrada"
@@ -44,16 +81,9 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
       </View>
 
       <AppModal
-        visible={isConfirmationVisible}
-        iconName="confirmed"
-        title="Link enviado"
-        description="Enviamos um link para o e-mail ou telefone informado. Abra a mensagem para criar uma nova senha."
-        primaryAction={{ label: "Fechar" }}
-        secondaryAction={{
-          label: "Reenviar link",
-          closeOnPress: false,
-        }}
-        onRequestClose={() => setIsConfirmationVisible(false)}
+        visible={Boolean(modalConfig)}
+        {...(modalConfig ?? {})}
+        onRequestClose={() => setModalConfig(null)}
       />
     </View>
   );
