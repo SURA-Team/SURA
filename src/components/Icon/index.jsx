@@ -269,6 +269,27 @@ const icons = {
       </>
     ),
   },
+  menu: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M4 7H20M4 12H20M4 17H20" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    ),
+  },
+  close: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={7} stroke={color} strokeWidth={1.7} />
+        <Path d="M9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
+      </>
+    ),
+  },
+  home: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M4.5 10.5L12 4.5L19.5 10.5V19H14.5V14H9.5V19H4.5V10.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+    ),
+  },
 };
 
 export const iconNames = Object.keys(icons);

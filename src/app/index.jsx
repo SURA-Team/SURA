@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import AppModal from "../components/AppModal";
 import AuthFlow from "../components/AuthFlow";
@@ -21,7 +22,10 @@ export default function HomeScreen() {
         iconName: "confirmed",
         title: "Login realizado",
         description: "Sua sessão foi iniciada com segurança.",
-        primaryAction: { label: "Continuar" },
+        primaryAction: {
+          label: "Continuar",
+          onPress: () => router.replace("/home"),
+        },
       });
     } catch (error) {
       setModalConfig({
