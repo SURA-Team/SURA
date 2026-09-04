@@ -15,6 +15,7 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
 
     if (!email) {
       setModalConfig({
+        iconName: "error",
         title: "Informe seu e-mail",
         description: "Digite o e-mail cadastrado para receber o link.",
         primaryAction: { label: "Fechar" },
@@ -38,6 +39,7 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
       });
     } catch {
       setModalConfig({
+        iconName: "error",
         title: "Não foi possível enviar",
         description:
           "Não foi possível enviar o link de redefinição. Tente novamente em instantes.",
