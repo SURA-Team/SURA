@@ -17,8 +17,10 @@ import Icon from "../Icon";
 import Loading from "../Loading";
 import Logo from "../Logo";
 
+const HEADER_ELEMENT_HEIGHT = 52;
 const HEADER_VERTICAL_GAP = 26;
-const HEADER_CONTENT_HEIGHT = 52 + HEADER_VERTICAL_GAP * 2;
+const HEADER_CONTENT_HEIGHT =
+  HEADER_ELEMENT_HEIGHT + HEADER_VERTICAL_GAP * 2;
 
 // Inclua novas telas aqui somente quando a respectiva rota for implementada.
 const AVAILABLE_SCREENS = [
@@ -168,7 +170,12 @@ export default function AppHeader({ user, permissions, onLogout }) {
   const effectivePermissions = permissions ?? requestedPermissions;
   const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const usesEdgeToEdgeInsets = insets.top > 0;
   const collapsedHeight = insets.top + HEADER_CONTENT_HEIGHT;
+  const headerTopLayoutStyle = {
+    height: collapsedHeight,
+    paddingTop: insets.top + HEADER_VERTICAL_GAP,
+  };
   const [expansion] = useState(() => new Animated.Value(0));
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [isAccountModalVisible, setIsAccountModalVisible] = useState(false);
@@ -260,7 +267,9 @@ export default function AppHeader({ user, permissions, onLogout }) {
           style={StyleSheet.absoluteFill}
         />
 
-        <View style={[styles.headerTop, { height: collapsedHeight }]}>
+        <View
+          style={[styles.headerTop, headerTopLayoutStyle]}
+        >
           <Brand />
           <RoundButton icon="menu" label="Abrir menu" onPress={openMenu} />
         </View>
@@ -268,9 +277,9 @@ export default function AppHeader({ user, permissions, onLogout }) {
 
       <Modal
         animationType="none"
-        navigationBarTranslucent
+        navigationBarTranslucent={usesEdgeToEdgeInsets && insets.bottom > 0}
         onRequestClose={closeMenu}
-        statusBarTranslucent
+        statusBarTranslucent={usesEdgeToEdgeInsets}
         transparent
         visible={isMenuVisible}
       >
@@ -296,7 +305,9 @@ export default function AppHeader({ user, permissions, onLogout }) {
               style={StyleSheet.absoluteFill}
             />
 
-            <View style={[styles.headerTop, { height: collapsedHeight }]}>
+            <View
+              style={[styles.headerTop, headerTopLayoutStyle]}
+            >
               <Brand />
               <RoundButton
                 icon="close"
@@ -429,7 +440,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: HEADER_VERTICAL_GAP,
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
   },
