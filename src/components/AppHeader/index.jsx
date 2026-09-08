@@ -1,4 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
+import { router, usePathname } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   Animated,
@@ -14,13 +15,28 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Icon from "../Icon";
 import Loading from "../Loading";
 import Logo from "../Logo";
+import useUserPermissions from "../../hooks/useUserPermissions";
 
 const HEADER_VERTICAL_GAP = 26;
 const HEADER_CONTENT_HEIGHT = 52 + HEADER_VERTICAL_GAP * 2;
 
 // Inclua novas telas aqui somente quando a respectiva rota for implementada.
 const AVAILABLE_SCREENS = [
-  { key: "home", label: "Tela Inicial", icon: "home", permission: null },
+  { key: "home", label: "Tela Inicial", icon: "home", path: "/home" },
+  {
+    key: "structures",
+    label: "Estruturas",
+    icon: "structure",
+    children: [
+      {
+        key: "properties",
+        label: "Propriedades",
+        icon: "building",
+        path: "/properties",
+        permission: "structures.properties.read",
+      },
+    ],
+  },
 ];
 
 function Brand() {
@@ -151,6 +167,9 @@ export default function AppHeader({
   permissions,
   onLogout,
 }) {
+  const pathname = usePathname();
+  const requestedPermissions = useUserPermissions();
+  const effectivePermissions = permissions ?? requestedPermissions;
   const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const collapsedHeight = insets.top + HEADER_CONTENT_HEIGHT;
@@ -159,15 +178,28 @@ export default function AppHeader({
   const [isAccountModalVisible, setIsAccountModalVisible] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [overlayHeight, setOverlayHeight] = useState(screenHeight);
+  const [expandedSections, setExpandedSections] = useState(() => ({
+    structures: pathname === "/properties",
+  }));
 
   const visibleScreens = useMemo(
-    () =>
-      AVAILABLE_SCREENS.filter(
-        (screen) =>
-          !screen.permission || permissions?.includes(screen.permission),
+    () => AVAILABLE_SCREENS.map((screen) => ({
+      ...screen,
+      children: screen.children?.filter(
+        (child) => !child.permission || effectivePermissions.includes(child.permission),
       ),
-    [permissions],
+    })).filter((screen) => !screen.children || screen.children.length > 0),
+    [effectivePermissions],
   );
+
+  function toggleSection(key) {
+    setExpandedSections((current) => ({ ...current, [key]: !current[key] }));
+  }
+
+  function navigateTo(path) {
+    closeMenu();
+    if (path !== pathname) router.replace(path);
+  }
 
   function openMenu() {
     expansion.stopAnimation();
@@ -284,22 +316,61 @@ export default function AppHeader({
                 showsVerticalScrollIndicator={false}
               >
                 <View style={styles.menuContent}>
-                  {visibleScreens.map((screen) => (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: screen.key === "home" }}
-                      key={screen.key}
-                      onPress={closeMenu}
-                      style={({ pressed }) => [
-                        styles.menuItem,
-                        screen.key === "home" && styles.menuItemActive,
-                        pressed && styles.buttonPressed,
-                      ]}
-                    >
-                      <Icon name={screen.icon} size={20} color="#FFFFFF" />
-                      <Text style={styles.menuLabel}>{screen.label}</Text>
-                    </Pressable>
-                  ))}
+                  {visibleScreens.map((screen) => {
+                    const hasChildren = Boolean(screen.children);
+                    const isExpanded = Boolean(expandedSections[screen.key]);
+                    const isActive = screen.path === pathname;
+
+                    return (
+                      <View key={screen.key}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: hasChildren ? isExpanded : undefined, selected: isActive }}
+                          onPress={() => hasChildren ? toggleSection(screen.key) : navigateTo(screen.path)}
+                          style={({ pressed }) => [
+                            styles.menuItem,
+                            isActive && styles.menuItemActive,
+                            pressed && styles.buttonPressed,
+                          ]}
+                        >
+                          <Icon name={screen.icon} size={20} color="#FFFFFF" />
+                          <Text style={styles.menuLabel}>{screen.label}</Text>
+                          {hasChildren && (
+                            <Icon
+                              color="#FFFFFF"
+                              name={isExpanded ? "arrow-up" : "arrow-down"}
+                              size={17}
+                              style={styles.sectionArrow}
+                            />
+                          )}
+                        </Pressable>
+
+                        {hasChildren && isExpanded && (
+                          <View style={styles.submenu}>
+                            {screen.children.map((child) => {
+                              const isChildActive = child.path === pathname;
+                              return (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityState={{ selected: isChildActive }}
+                                  key={child.key}
+                                  onPress={() => navigateTo(child.path)}
+                                  style={({ pressed }) => [
+                                    styles.submenuItem,
+                                    isChildActive && styles.menuItemActive,
+                                    pressed && styles.buttonPressed,
+                                  ]}
+                                >
+                                  <Icon name={child.icon} size={18} color="#FFFFFF" />
+                                  <Text style={styles.submenuLabel}>{child.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })}
                 </View>
 
                 <UserCard
@@ -397,9 +468,30 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(122,105,244,0.28)",
   },
   menuLabel: {
+    flex: 1,
     color: "#FFFFFF",
     fontFamily: "Montserrat_600SemiBold",
     fontSize: 13,
+  },
+  sectionArrow: {
+    marginLeft: "auto",
+  },
+  submenu: {
+    marginBottom: 2,
+  },
+  submenuItem: {
+    minHeight: 43,
+    marginLeft: 18,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  submenuLabel: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat_600SemiBold",
+    fontSize: 12,
   },
   userCard: {
     minHeight: 66,

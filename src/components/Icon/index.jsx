@@ -311,6 +311,57 @@ const icons = {
       <Path d="M4.5 10.5L12 4.5L19.5 10.5V19H14.5V14H9.5V19H4.5V10.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
     ),
   },
+  structure: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={7.5} stroke={color} strokeWidth={1.7} />
+        <Path
+          d="M12 4.5V12L6.7 17.3M12 12H19.5"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </>
+    ),
+  },
+  building: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M5 20V5H15V20M15 10H19V20M3 20H21" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M8 8H9M12 8H13M8 11H9M12 11H13M8 14H9M12 14H13M9 20V17H12V20" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
+  plus: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M12 5V19M5 12H19" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    ),
+  },
+  edit: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path d="M5 19L6 14.5L15.7 4.8C16.5 4 17.8 4 18.6 4.8L19.2 5.4C20 6.2 20 7.5 19.2 8.3L9.5 18L5 19Z" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M14.5 6L18 9.5" stroke={color} strokeWidth={1.8} />
+      </>
+    ),
+  },
+  "chevron-left": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M14.5 6.5L9 12L14.5 17.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    ),
+  },
+  "chevron-right": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M9.5 6.5L15 12L9.5 17.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    ),
+  },
 };
 
 export const iconNames = Object.keys(icons);
