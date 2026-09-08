@@ -311,6 +311,21 @@ const icons = {
       <Path d="M4.5 10.5L12 4.5L19.5 10.5V19H14.5V14H9.5V19H4.5V10.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
     ),
   },
+  search: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={10.5} cy={10.5} r={5.8} stroke={color} strokeWidth={1.8} />
+        <Path d="M15 15L20 20" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      </>
+    ),
+  },
+  filter: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M5 7H19M7.5 12H16.5M10 17H14" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+    ),
+  },
   structure: {
     viewBox: "0 0 24 24",
     content: (color) => (

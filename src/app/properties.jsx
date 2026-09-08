@@ -7,10 +7,38 @@ import AppHeader from "../components/AppHeader";
 import Button, { BUTTON_SIZES } from "../components/Button";
 import Loading from "../components/Loading";
 import Pagination from "../components/Pagination";
+import PropertyFilterSection from "../components/PropertyFilterSection";
 import PropertiesScreenHeader from "../components/PropertiesScreenHeader";
 import PropertyList from "../components/PropertyList";
+import PropertySearchSection from "../components/PropertySearchSection";
 import useAuth from "../hooks/useAuth";
 import { listProperties } from "../services/properties/properties-service";
+
+const FILTER_FIELDS = [
+  {
+    key: "type",
+    label: "Tipo de propriedade",
+    placeholder: "Todos os tipos",
+    options: [
+      { label: "Todos os tipos", value: "" },
+      { label: "Hotel", value: "hotel" },
+      { label: "Sede administrativa", value: "headquarters" },
+    ],
+  },
+  {
+    key: "region",
+    label: "Região",
+    placeholder: "Todas as regiões",
+    options: [
+      { label: "Todas as regiões", value: "" },
+      { label: "Norte", value: "north" },
+      { label: "Nordeste", value: "northeast" },
+      { label: "Centro-Oeste", value: "midwest" },
+      { label: "Sudeste", value: "southeast" },
+      { label: "Sul", value: "south" },
+    ],
+  },
+];
 
 export default function PropertiesScreen() {
   const { signOut, user } = useAuth();
@@ -18,12 +46,16 @@ export default function PropertiesScreen() {
   const [page, setPage] = useState(1);
   const [response, setResponse] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [filtersVisible, setFiltersVisible] = useState(false);
+  const [draftFilters, setDraftFilters] = useState({ type: "", region: "" });
+  const [appliedFilters, setAppliedFilters] = useState({ type: "", region: "" });
 
   useEffect(() => {
     let isMounted = true;
     setIsLoading(true);
 
-    listProperties({ page }).then((nextResponse) => {
+    listProperties({ page, search, filters: appliedFilters }).then((nextResponse) => {
       if (!isMounted) return;
       setResponse(nextResponse);
       setIsLoading(false);
@@ -32,7 +64,28 @@ export default function PropertiesScreen() {
     return () => {
       isMounted = false;
     };
-  }, [page]);
+  }, [appliedFilters, page, search]);
+
+  function handleSearchChange(value) {
+    setSearch(value);
+    setPage(1);
+  }
+
+  function handleFilterChange(key, value) {
+    setDraftFilters((current) => ({ ...current, [key]: value }));
+  }
+
+  function handleClearFilters() {
+    const clearedFilters = { type: "", region: "" };
+    setDraftFilters(clearedFilters);
+    setAppliedFilters(clearedFilters);
+    setPage(1);
+  }
+
+  function handleApplyFilters() {
+    setAppliedFilters({ ...draftFilters });
+    setPage(1);
+  }
 
   async function handleLogout() {
     await signOut();
@@ -48,6 +101,7 @@ export default function PropertiesScreen() {
           styles.content,
           { paddingBottom: Math.max(insets.bottom) },
         ]}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <PropertiesScreenHeader />
@@ -58,6 +112,21 @@ export default function PropertiesScreen() {
           size={BUTTON_SIZES.MEDIUM}
           style={styles.addButton}
         />
+        <PropertySearchSection
+          filtersVisible={filtersVisible}
+          onChangeText={handleSearchChange}
+          onFilterPress={() => setFiltersVisible((visible) => !visible)}
+          value={search}
+        />
+        {filtersVisible && (
+          <PropertyFilterSection
+            fields={FILTER_FIELDS}
+            onApply={handleApplyFilters}
+            onChange={handleFilterChange}
+            onClear={handleClearFilters}
+            values={draftFilters}
+          />
+        )}
         {isLoading || !response ? (
           <View style={styles.loadingContainer}>
             <Loading accessibilityLabel="Carregando propriedades" />

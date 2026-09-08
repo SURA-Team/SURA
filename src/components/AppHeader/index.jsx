@@ -12,10 +12,10 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import useUserPermissions from "../../hooks/useUserPermissions";
 import Icon from "../Icon";
 import Loading from "../Loading";
 import Logo from "../Logo";
-import useUserPermissions from "../../hooks/useUserPermissions";
 
 const HEADER_VERTICAL_GAP = 26;
 const HEADER_CONTENT_HEIGHT = 52 + HEADER_VERTICAL_GAP * 2;
@@ -162,11 +162,7 @@ function AccountModal({ visible, onClose, onLogout, isLoggingOut }) {
   );
 }
 
-export default function AppHeader({
-  user,
-  permissions,
-  onLogout,
-}) {
+export default function AppHeader({ user, permissions, onLogout }) {
   const pathname = usePathname();
   const requestedPermissions = useUserPermissions();
   const effectivePermissions = permissions ?? requestedPermissions;
@@ -183,12 +179,15 @@ export default function AppHeader({
   }));
 
   const visibleScreens = useMemo(
-    () => AVAILABLE_SCREENS.map((screen) => ({
-      ...screen,
-      children: screen.children?.filter(
-        (child) => !child.permission || effectivePermissions.includes(child.permission),
-      ),
-    })).filter((screen) => !screen.children || screen.children.length > 0),
+    () =>
+      AVAILABLE_SCREENS.map((screen) => ({
+        ...screen,
+        children: screen.children?.filter(
+          (child) =>
+            !child.permission ||
+            effectivePermissions.includes(child.permission),
+        ),
+      })).filter((screen) => !screen.children || screen.children.length > 0),
     [effectivePermissions],
   );
 
@@ -276,7 +275,9 @@ export default function AppHeader({
         visible={isMenuVisible}
       >
         <View
-          onLayout={(event) => setOverlayHeight(event.nativeEvent.layout.height)}
+          onLayout={(event) =>
+            setOverlayHeight(event.nativeEvent.layout.height)
+          }
           style={styles.menuOverlay}
         >
           <Animated.View
@@ -305,7 +306,10 @@ export default function AppHeader({
             </View>
 
             <Animated.View
-              style={[styles.expandedContent, { opacity: expandedContentOpacity }]}
+              style={[
+                styles.expandedContent,
+                { opacity: expandedContentOpacity },
+              ]}
             >
               <ScrollView
                 bounces={false}
@@ -325,8 +329,15 @@ export default function AppHeader({
                       <View key={screen.key}>
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityState={{ expanded: hasChildren ? isExpanded : undefined, selected: isActive }}
-                          onPress={() => hasChildren ? toggleSection(screen.key) : navigateTo(screen.path)}
+                          accessibilityState={{
+                            expanded: hasChildren ? isExpanded : undefined,
+                            selected: isActive,
+                          }}
+                          onPress={() =>
+                            hasChildren
+                              ? toggleSection(screen.key)
+                              : navigateTo(screen.path)
+                          }
                           style={({ pressed }) => [
                             styles.menuItem,
                             isActive && styles.menuItemActive,
@@ -339,7 +350,7 @@ export default function AppHeader({
                             <Icon
                               color="#FFFFFF"
                               name={isExpanded ? "arrow-up" : "arrow-down"}
-                              size={17}
+                              size={18}
                               style={styles.sectionArrow}
                             />
                           )}
@@ -352,7 +363,9 @@ export default function AppHeader({
                               return (
                                 <Pressable
                                   accessibilityRole="button"
-                                  accessibilityState={{ selected: isChildActive }}
+                                  accessibilityState={{
+                                    selected: isChildActive,
+                                  }}
                                   key={child.key}
                                   onPress={() => navigateTo(child.path)}
                                   style={({ pressed }) => [
@@ -361,8 +374,14 @@ export default function AppHeader({
                                     pressed && styles.buttonPressed,
                                   ]}
                                 >
-                                  <Icon name={child.icon} size={18} color="#FFFFFF" />
-                                  <Text style={styles.submenuLabel}>{child.label}</Text>
+                                  <Icon
+                                    name={child.icon}
+                                    size={18}
+                                    color="#FFFFFF"
+                                  />
+                                  <Text style={styles.submenuLabel}>
+                                    {child.label}
+                                  </Text>
                                 </Pressable>
                               );
                             })}
