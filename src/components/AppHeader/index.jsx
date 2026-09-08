@@ -388,7 +388,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
                                   <Icon
                                     name={child.icon}
                                     size={18}
-                                    color="#FFFFFF"
+                                    color="#F1F0FF"
                                   />
                                   <Text style={styles.submenuLabel}>
                                     {child.label}

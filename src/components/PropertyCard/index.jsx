@@ -59,7 +59,7 @@ export default function PropertyCard({ property, onEdit }) {
           onPress={() => onEdit?.(property)}
           style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
         >
-          <Icon color="#5147D8" name="edit" size={19} />
+          <Icon color="#4A45C0" name="edit" size={14} />
         </Pressable>
       </View>
     </View>

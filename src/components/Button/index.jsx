@@ -31,6 +31,7 @@ export default function Button({
   iconLeft,
   iconRight,
   iconColor,
+  iconSize,
   disabled = false,
   loading = false,
   style,
@@ -53,6 +54,7 @@ export default function Button({
   ].includes(normalizedContent);
   const iconOnlyName = iconLeft ?? iconRight;
   const resolvedIconColor = iconColor ?? buttonStyleConfig.iconColor;
+  const resolvedIconSize = iconSize ?? sizeConfig.iconSize;
   const isDisabled = disabled || loading;
 
   return (
@@ -77,13 +79,13 @@ export default function Button({
         <Loading
           accessible={false}
           color={resolvedIconColor}
-          size={sizeConfig.iconSize}
+          size={resolvedIconSize}
         />
       ) : isIconOnly ? (
         iconOnlyName && (
           <Icon
             name={iconOnlyName}
-            size={sizeConfig.iconSize}
+            size={resolvedIconSize}
             color={resolvedIconColor}
           />
         )
@@ -92,7 +94,7 @@ export default function Button({
           {iconLeft && (
             <Icon
               name={iconLeft}
-              size={sizeConfig.iconSize}
+              size={resolvedIconSize}
               color={resolvedIconColor}
             />
           )}
@@ -114,7 +116,7 @@ export default function Button({
           {iconRight && (
             <Icon
               name={iconRight}
-              size={sizeConfig.iconSize}
+              size={resolvedIconSize}
               color={resolvedIconColor}
             />
           )}

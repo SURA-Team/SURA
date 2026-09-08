@@ -42,6 +42,7 @@ export default function PropertySearchSection({
         }
         iconColor={filtersVisible ? "#FFFFFF" : "#5147D8"}
         iconLeft="filter"
+        iconSize={17}
         label={filterLabel}
         onPress={onFilterPress}
         size={BUTTON_SIZES.LARGE}
