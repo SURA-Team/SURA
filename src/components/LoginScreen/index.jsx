@@ -1,12 +1,26 @@
 import { useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Keyboard, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import AuthScreenHeader from "../AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "../Button";
 import FormField from "../FormField";
+import LoadingOverlay from "../LoadingOverlay";
 
 export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit() {
+    if (isSubmitting) return;
+
+    Keyboard.dismiss();
+    setIsSubmitting(true);
+    try {
+      await onSubmit?.({ email, password });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <View style={styles.container}>
@@ -42,7 +56,7 @@ export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
         label="Entrar"
         size={BUTTON_SIZES.LARGE}
         buttonStyle={BUTTON_STYLES.PRIMARY}
-        onPress={() => onSubmit?.({ email, password })}
+        onPress={handleSubmit}
       />
       <View style={styles.helpRow}>
         <Text style={styles.helpText}>Está com dificuldade? </Text>
@@ -50,6 +64,8 @@ export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
           <Text style={styles.helpLink}>Fale com o suporte</Text>
         </TouchableOpacity>
       </View>
+
+      <LoadingOverlay accessibilityLabel="Entrando" visible={isSubmitting} />
     </View>
   );
 }

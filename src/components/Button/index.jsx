@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 import Icon from "../Icon";
+import Loading from "../Loading";
 
 export const BUTTON_SIZES = Object.freeze({
   GIANT: "giant",
@@ -31,6 +32,7 @@ export default function Button({
   iconRight,
   iconColor,
   disabled = false,
+  loading = false,
   style,
   textStyle,
   accessibilityLabel,
@@ -51,6 +53,7 @@ export default function Button({
   ].includes(normalizedContent);
   const iconOnlyName = iconLeft ?? iconRight;
   const resolvedIconColor = iconColor ?? buttonStyleConfig.iconColor;
+  const isDisabled = disabled || loading;
 
   return (
     <Pressable
@@ -59,17 +62,24 @@ export default function Button({
         sizeConfig.button,
         buttonStyleConfig.button,
         isIconOnly && sizeConfig.iconOnly,
-        pressed && !disabled && styles.pressed,
-        disabled && styles.disabled,
+        pressed && !isDisabled && styles.pressed,
+        disabled && !loading && styles.disabled,
         style,
       ]}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      disabled={disabled}
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
+      disabled={isDisabled}
       onPress={onPress}
       {...pressableProps}
     >
-      {isIconOnly ? (
+      {loading ? (
+        <Loading
+          accessible={false}
+          color={resolvedIconColor}
+          size={sizeConfig.iconSize}
+        />
+      ) : isIconOnly ? (
         iconOnlyName && (
           <Icon
             name={iconOnlyName}
