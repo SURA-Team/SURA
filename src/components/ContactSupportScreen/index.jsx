@@ -9,6 +9,38 @@ export default function ContactSupportScreen({ onSubmit }) {
   const [subject, setSubject] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  function updateField(field, setter) {
+    return (value) => {
+      setter(value);
+      if (fieldErrors[field]) {
+        setFieldErrors((current) => ({ ...current, [field]: undefined }));
+      }
+    };
+  }
+
+  function handleSubmit() {
+    const nextErrors = {};
+    const normalizedEmail = email.trim();
+
+    if (!subject.trim()) nextErrors.subject = "Informe o assunto.";
+    if (!normalizedEmail) {
+      nextErrors.email = "Digite seu e-mail.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      nextErrors.email = "Digite um e-mail válido.";
+    }
+    if (!message.trim()) nextErrors.message = "Conte o que aconteceu.";
+
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
+    onSubmit?.({
+      subject: subject.trim(),
+      email: normalizedEmail,
+      message: message.trim(),
+    });
+  }
 
   return (
     <View style={styles.container}>
@@ -30,14 +62,16 @@ export default function ContactSupportScreen({ onSubmit }) {
         label="Assunto"
         placeholder="Selecione o assunto"
         value={subject}
-        onChangeText={setSubject}
+        onChangeText={updateField("subject", setSubject)}
+        error={fieldErrors.subject}
         iconRight="arrow-down"
       />
       <FormField
         label="E-mail para contato"
         placeholder="seuemail@exemplo.com"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={updateField("email", setEmail)}
+        error={fieldErrors.email}
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
@@ -46,7 +80,8 @@ export default function ContactSupportScreen({ onSubmit }) {
         label="O que aconteceu?"
         placeholder="Descreva o que você tentou fazer e o que apareceu na tela."
         value={message}
-        onChangeText={setMessage}
+        onChangeText={updateField("message", setMessage)}
+        error={fieldErrors.message}
         multiline
         numberOfLines={5}
         textAlignVertical="top"
@@ -72,7 +107,7 @@ export default function ContactSupportScreen({ onSubmit }) {
         label="Enviar mensagem"
         size={BUTTON_SIZES.LARGE}
         buttonStyle={BUTTON_STYLES.PRIMARY}
-        onPress={() => onSubmit?.({ subject, email, message })}
+        onPress={handleSubmit}
       />
       <Text style={styles.privacyText}>
         Usaremos essas informações apenas para ajudar com sua solicitação.

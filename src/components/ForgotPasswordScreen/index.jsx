@@ -11,6 +11,12 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
   const [destination, setDestination] = useState("");
   const [modalConfig, setModalConfig] = useState(null);
   const [isSending, setIsSending] = useState(false);
+  const [destinationError, setDestinationError] = useState(null);
+
+  function handleDestinationChange(value) {
+    setDestination(value);
+    if (destinationError) setDestinationError(null);
+  }
 
   async function handleSendLink() {
     if (isSending) return;
@@ -18,12 +24,18 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
     const email = destination.trim();
 
     if (!email) {
+      setDestinationError("Digite seu e-mail.");
       setModalConfig({
         iconName: "error",
-        title: "Informe seu e-mail",
-        description: "Digite o e-mail cadastrado para receber o link.",
+        title: "Informe seus dados",
+        description: "Digite seu e-mail para continuar.",
         primaryAction: { label: "Fechar" },
       });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setDestinationError("Digite um e-mail válido.");
       return;
     }
 
@@ -33,9 +45,9 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
       await forgotPassword({ email });
       setModalConfig({
         iconName: "confirmed",
-        title: "Link enviado",
+        title: "Pedido recebido",
         description:
-          "Enviamos um link para o e-mail ou telefone informado. Abra a mensagem para criar uma nova senha.",
+          "Se seus dados estiverem cadastrados, você receberá um link para criar uma nova senha.",
         primaryAction: { label: "Fechar" },
         secondaryAction: {
           label: "Reenviar link",
@@ -48,7 +60,7 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
         iconName: "error",
         title: "Não foi possível enviar",
         description:
-          "Não foi possível enviar o link de redefinição. Tente novamente em instantes.",
+          "Houve um problema ao enviar seu pedido. Tente novamente em alguns instantes.",
         primaryAction: { label: "Fechar" },
       });
     } finally {
@@ -61,13 +73,14 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
       <AuthScreenHeader
         eyebrow="Recuperar acesso"
         title="Redefinir sua senha"
-        description="Informe seu e-mail ou telefone. Vamos enviar um link para você criar uma nova senha."
+        description="Informe seu e-mail. Será enviado um link para você criar uma nova senha."
       />
       <FormField
-        label="E-mail ou telefone"
-        placeholder="E-mail ou telefone"
+        label="E-mail"
+        placeholder="E-mail"
         value={destination}
-        onChangeText={setDestination}
+        onChangeText={handleDestinationChange}
+        error={destinationError}
         autoCapitalize="none"
       />
       <View style={styles.buttonGroup}>

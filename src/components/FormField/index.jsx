@@ -20,8 +20,10 @@ export default function FormField({
   inputRef,
   onFocus,
   iconRight,
+  error,
   inputContainerStyle,
   inputStyle,
+  accessibilityState,
   ...textInputProps
 }) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -37,7 +39,13 @@ export default function FormField({
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
-      <View style={[styles.inputContainer, inputContainerStyle]}>
+      <View
+        style={[
+          styles.inputContainer,
+          inputContainerStyle,
+          error && styles.inputContainerError,
+        ]}
+      >
         <TextInput
           ref={effectiveInputRef}
           style={[styles.input, inputStyle]}
@@ -48,6 +56,10 @@ export default function FormField({
           secureTextEntry={secureTextEntry && !isPasswordVisible}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
+          accessibilityState={{
+            ...accessibilityState,
+            invalid: Boolean(error),
+          }}
           onFocus={handleFocus}
           {...textInputProps}
         />
@@ -79,6 +91,11 @@ export default function FormField({
           />
         ) : null}
       </View>
+      {error ? (
+        <Text accessibilityLiveRegion="polite" style={styles.errorText}>
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -101,6 +118,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingHorizontal: 12,
   },
+  inputContainerError: {
+    borderColor: "#A9302D",
+    borderWidth: 2,
+  },
   input: {
     flex: 1,
     height: "100%",
@@ -116,5 +137,12 @@ const styles = StyleSheet.create({
   },
   trailingIcon: {
     marginLeft: 8,
+  },
+  errorText: {
+    marginTop: -2,
+    color: "#4D5461",
+    fontFamily: "Montserrat_400Regular",
+    fontSize: 12,
+    lineHeight: 16,
   },
 });
