@@ -63,7 +63,14 @@ function AppNavigator() {
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="home" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="home"
+        options={{ animation: "none", headerShown: false }}
+      />
+      <Stack.Screen
+        name="properties"
+        options={{ animation: "none", headerShown: false }}
+      />
     </Stack>
   );
 }
