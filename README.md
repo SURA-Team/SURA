@@ -131,4 +131,7 @@ O script `reset-project` existente em `package.json` não deve ser usado: o arqu
 
 ## Licença
 
-Este repositório está licenciado conforme o arquivo [LICENSE](LICENSE).
+Este é um projeto proprietário e confidencial da SURA Team. O código-fonte não
+é open source e não pode ser copiado, modificado, distribuído ou utilizado sem
+autorização expressa do titular. Consulte o arquivo [LICENSE](LICENSE) e os
+[avisos de terceiros](THIRD_PARTY_NOTICES.md).
