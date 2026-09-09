@@ -10,6 +10,11 @@ A URL base é fornecida por `EXPO_PUBLIC_API_BASE_URL`. O cliente acrescenta `/`
 ao início do caminho quando necessário, envia e aceita JSON, usa timeout padrão
 de 15 segundos e adiciona o cabeçalho Bearer apenas em chamadas autenticadas.
 
+Com `EXPO_PUBLIC_USE_MOCKS=true`, este contrato não é exercitado: o aplicativo
+usa a camada de mocks local e nenhuma requisição HTTP é feita. Os mocks produzem
+os mesmos `status` e `code` descritos aqui, para que o tratamento de erros seja
+idêntico nos dois modos. Ver [mocks.md](mocks.md).
+
 ## Envelope de resposta
 
 O cliente aceita uma resposta JSON direta ou o envelope:

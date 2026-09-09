@@ -16,9 +16,11 @@ Componentes e fluxos de interface
 AuthProvider / hooks
         |
         v
-Serviços de autenticação e HTTP
+Fachada dos serviços (escolhe a implementação)
         |
-        +--> API remota
+        +--> Implementação real --> cliente HTTP --> API remota
+        |
+        +--> Implementação mock --> fixtures locais (sem rede)
         |
         +--> SecureStore (native) / sessionStorage (web)
 ```
@@ -62,15 +64,36 @@ os dados persistidos.
   normaliza falhas como `ApiRequestError`.
 - `services/http/errors.js`: representa erros da API e converte falhas de login
   em mensagens voltadas ao usuário.
-- `services/auth/auth-service.js`: conhece endpoints e converte a resposta da API
-  para o modelo interno de sessão.
+- `services/auth/auth-service.js`: fachada pública do fluxo de autenticação.
+  Delega para `auth-service.api.js` (HTTP) ou `auth-service.mock.js` conforme o
+  modo configurado.
+- `services/auth/normalize-login-response.js`: converte a resposta PascalCase de
+  login para o modelo interno de sessão. Compartilhado pelas duas implementações.
 - `services/storage/token-storage.js`: persiste e restaura tokens e metadados.
+- `services/service-mode.js`: único ponto de escolha entre implementação real e
+  mockada.
+- `services/mocks/`: latência artificial e fixtures do modo mock.
+
+Telas, componentes, hooks e providers nunca decidem entre mock e API: importam
+sempre a fachada do serviço, que resolve a implementação internamente.
 
 ## Configuração
 
-`src/config/env.js` lê `EXPO_PUBLIC_API_BASE_URL`, exige protocolo HTTP/HTTPS e
-remove barras finais. A variável é pública e deve conter somente o endereço base
-da API.
+`src/config/env.js` concentra a leitura das variáveis públicas:
+
+- `getApiBaseUrl()` lê `EXPO_PUBLIC_API_BASE_URL`, exige protocolo HTTP/HTTPS e
+  remove barras finais. Só é chamada pela implementação real, então a variável
+  não é exigida no modo mock.
+- `isMockModeEnabled()` interpreta `EXPO_PUBLIC_USE_MOCKS`. Valores não
+  reconhecidos são tratados como `false`.
+- `getMockLatencyMs()` interpreta `EXPO_PUBLIC_MOCK_LATENCY_MS`, com padrão de
+  250 ms e limite de 10000 ms.
+
+As variáveis são públicas e nunca devem conter segredos. Como o Metro as embute
+literalmente no bundle, cada uma é lida com notação de ponto em `process.env`.
+
+Os detalhes do modo mock, incluindo credenciais e cenários, estão em
+[mocks.md](mocks.md).
 
 `app.json` define a identidade e os plugins do projeto. Antes de uma distribuição
 real, ainda precisam ser confirmados nome público e slug, pacote Android, bundle
@@ -80,7 +103,10 @@ ambiente.
 ## Decisões e limitações atuais
 
 - O armazenamento é diferente por plataforma: SecureStore em native e
-  `sessionStorage` na web.
+  `sessionStorage` na web. Ele não é mockado: é armazenamento local e continua
+  real mesmo com `EXPO_PUBLIC_USE_MOCKS=true`.
+- Propriedades e permissões ainda não possuem endpoint no backend, então usam
+  dados locais nos dois modos. Ver limitações em [mocks.md](mocks.md).
 - Não há refresh automático do access token.
 - Somente `sessionExpiresAt` é usado para invalidar uma sessão restaurada.
 - O cliente HTTP não implementa retry.

@@ -2,19 +2,46 @@
 
 ## Situação atual
 
-Não há testes automatizados ou pipeline de CI versionados. O comando de lint não
-é reproduzível sem configurar ESLint, e o TypeScript inclui o diretório local
-ignorado `example/`, produzindo erros que não representam o app principal.
+Existem testes automatizados da camada de serviços, executados com Jest e o
+preset `jest-expo`:
 
-Até a automação ser criada, toda entrega deve executar o checklist manual deste
-documento e registrar plataforma e resultado no pull request.
+```bash
+npm test            # execução única
+npm run test:watch  # modo interativo
+```
+
+O ESLint está configurado em `eslint.config.js` (`eslint-config-expo`) e roda com
+`npm run lint`. Ainda não há pipeline de CI versionado, testes de componentes,
+nem verificação de tipos com escopo correto — o TypeScript inclui o diretório
+local ignorado `example/`, produzindo erros que não representam o app principal.
+
+O lint também ainda reporta erros pré-existentes de `react-hooks` em `AuthFlow`,
+`LoginPanel` e `src/app/properties.jsx`, além de um import não utilizado em
+`PropertySearchSection`.
+
+Para o que não é automatizado, toda entrega deve executar o checklist manual
+deste documento e registrar plataforma e resultado no pull request.
 
 ## Pirâmide sugerida
 
 ### Testes unitários
 
-Priorizar validação da URL da API, normalização da resposta de login, conversão de
-erros, expiração e restauração da sessão e limpeza após falha de persistência.
+Cobertos hoje em `src/services/__tests__`:
+
+- seleção entre implementação real e mockada, e leitura segura das variáveis de
+  ambiente;
+- login mockado: sucesso, credenciais inválidas, usuário inativo, erro interno,
+  timeout e validação de entrada;
+- normalização da sessão entregue ao `AuthProvider`;
+- recuperação de senha, incluindo o cenário determinístico de erro;
+- redefinição de senha com token válido, inválido e expirado;
+- paginação, pesquisa e filtros de propriedades;
+- permissões do usuário;
+- garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
+  acontece quando os mocks estão desligados.
+
+Ainda faltam: expiração e restauração da sessão e limpeza após falha de
+persistência.
 
 ### Testes de componentes
 
@@ -23,8 +50,8 @@ mensagens, estados de loading e filtros de menu por permissão.
 
 ### Testes de integração
 
-Usar uma API simulada para verificar login bem-sucedido, credenciais inválidas,
-conta inativa, timeout, recuperação, expiração, refresh e logout.
+Os cenários de login bem-sucedido, credenciais inválidas, conta inativa e timeout
+já são exercitados pela camada de mocks. Faltam expiração, refresh e logout.
 
 ### Testes ponta a ponta
 
@@ -40,7 +67,9 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] O app inicia sem tela branca ou erro no console.
 - [ ] Splash e fontes terminam de carregar.
 - [ ] A landing page se adapta a diferentes tamanhos de tela.
-- [ ] A ausência da variável de API produz erro compreensível.
+- [ ] Com `EXPO_PUBLIC_USE_MOCKS=false`, a ausência da variável de API produz
+      erro compreensível.
+- [ ] Com `EXPO_PUBLIC_USE_MOCKS=true`, o app inicia e navega sem backend.
 
 ### Login
 
@@ -80,11 +109,11 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 Quando configurada, a CI deve executar em instalação limpa:
 
 1. instalação determinística com `npm ci`;
-2. lint sem perguntas ou alterações automáticas;
+2. `npm run lint` sem perguntas ou alterações automáticas;
 3. verificação de tipos com escopo correto;
-4. testes unitários e de componentes;
+4. `npm test` — testes unitários e, quando existirem, de componentes;
 5. validação da configuração do Expo;
 6. build ou exportação de fumaça para as plataformas suportadas.
 
-As ferramentas e scripts definitivos ainda precisam ser escolhidos e adicionados
-ao `package.json` antes que esses comandos sejam tratados como obrigatórios.
+Os itens 1, 2 e 4 já são executáveis. O item 3 depende de corrigir o escopo do
+`tsconfig.json`, e os itens 5 e 6 ainda precisam ser definidos.
