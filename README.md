@@ -9,7 +9,8 @@ sistema.
 Estão implementados:
 
 - tela inicial e abertura do fluxo de autenticação;
-- login integrado à API;
+- login integrado à API, com [modo mock](docs/mocks.md) para desenvolvimento sem
+  backend;
 - persistência local da sessão;
 - solicitação de recuperação de senha;
 - central de ajuda;
@@ -36,7 +37,8 @@ ao alterar dependências, configuração ou APIs do Expo.
 
 - Node.js 22.13 ou superior;
 - npm;
-- API de autenticação acessível pela máquina, emulador ou dispositivo usado.
+- API de autenticação acessível pela máquina, emulador ou dispositivo usado —
+  desnecessária no [modo mock](docs/mocks.md).
 
 O projeto foi verificado localmente com Node.js 24. A versão de Node ainda não é
 fixada por `.nvmrc`, `.node-version` ou pelo campo `engines`.
@@ -55,9 +57,23 @@ fixada por `.nvmrc`, `.node-version` ou pelo campo `engines`.
    Copy-Item .env.example .env.local
    ```
 
-3. Ajuste `EXPO_PUBLIC_API_BASE_URL` para o ambiente usado:
+3. Escolha entre desenvolver com mocks ou contra a API real.
+
+   **Sem backend (padrão do `.env.example`):**
 
    ```dotenv
+   EXPO_PUBLIC_USE_MOCKS=true
+   ```
+
+   Nesse modo nenhuma chamada de rede acontece, `EXPO_PUBLIC_API_BASE_URL` não é
+   necessária e login, recuperação de senha, propriedades e permissões funcionam
+   offline. Consulte [docs/mocks.md](docs/mocks.md) para credenciais de teste e
+   cenários de erro.
+
+   **Com a API real:**
+
+   ```dotenv
+   EXPO_PUBLIC_USE_MOCKS=false
    EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:8000
    ```
 
@@ -97,22 +113,35 @@ src/
   config/       Leitura e validação de configuração
   hooks/        Hooks compartilhados
   providers/    Estado global, incluindo autenticação
-  services/     Integrações HTTP, autenticação e armazenamento
+  services/     Integrações HTTP, autenticação, mocks e armazenamento
+    mocks/      Fixtures e latência artificial do modo mock
 assets/         Ícones, splash e imagens do aplicativo
 docs/           Documentação técnica e operacional
 ```
 
 ## Qualidade e validação
 
-Ainda não existe uma rotina completa e reproduzível de validação:
+```bash
+npm test          # testes automatizados (Jest + jest-expo)
+npm run lint      # ESLint com eslint-config-expo
+npx tsc --noEmit  # verificação de tipos
+```
 
-- `npm run lint` está declarado, mas falta versionar a configuração e as
-  dependências do ESLint;
+Os testes cobrem a camada de serviços: seleção entre implementação real e
+mockada, os cenários de login, recuperação e redefinição de senha, paginação,
+pesquisa e filtros de propriedades, permissões e a garantia de que `fetch` não é
+chamado no modo mock.
+
+Lacunas conhecidas:
+
+- `npm run lint` ainda reporta erros pré-existentes de `react-hooks` em
+  `AuthFlow`, `LoginPanel` e `src/app/properties.jsx`, além de um import não
+  utilizado em `PropertySearchSection`;
 - `npx tsc --noEmit` encontra arquivos do diretório local ignorado `example/` e
   não verifica adequadamente todo o código `.jsx`;
-- ainda não há testes automatizados ou CI.
+- não há testes de componentes nem CI.
 
-Até essas lacunas serem resolvidas, use o checklist manual descrito em
+Para o que ainda não é automatizado, use o checklist manual descrito em
 [docs/testing.md](docs/testing.md).
 
 O script `reset-project` existente em `package.json` não deve ser usado: o arquivo
@@ -122,6 +151,7 @@ O script `reset-project` existente em `package.json` não deve ser usado: o arqu
 
 - [Arquitetura](docs/architecture.md)
 - [Contrato da API](docs/api-contract.md)
+- [Modo mock](docs/mocks.md)
 - [Segurança e dados](docs/security-and-data.md)
 - [Estado do produto](docs/product-status.md)
 - [Testes](docs/testing.md)

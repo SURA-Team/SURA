@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "../components/AppHeader";
 import Button, { BUTTON_SIZES } from "../components/Button";
@@ -46,6 +46,7 @@ export default function PropertiesScreen() {
   const [page, setPage] = useState(1);
   const [response, setResponse] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState("");
   const [filtersVisible, setFiltersVisible] = useState(false);
   const [draftFilters, setDraftFilters] = useState({ type: "", region: "" });
@@ -54,12 +55,18 @@ export default function PropertiesScreen() {
   useEffect(() => {
     let isMounted = true;
     setIsLoading(true);
+    setLoadError(false);
 
-    listProperties({ page, search, filters: appliedFilters }).then((nextResponse) => {
-      if (!isMounted) return;
-      setResponse(nextResponse);
-      setIsLoading(false);
-    });
+    listProperties({ page, search, filters: appliedFilters })
+      .then((nextResponse) => {
+        if (isMounted) setResponse(nextResponse);
+      })
+      .catch(() => {
+        if (isMounted) setLoadError(true);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoading(false);
+      });
 
     return () => {
       isMounted = false;
@@ -127,9 +134,16 @@ export default function PropertiesScreen() {
             values={draftFilters}
           />
         )}
-        {isLoading || !response ? (
+        {isLoading ? (
           <View style={styles.loadingContainer}>
             <Loading accessibilityLabel="Carregando propriedades" />
+          </View>
+        ) : loadError || !response ? (
+          <View style={styles.loadingContainer}>
+            <Text style={styles.errorText}>
+              Não foi possível carregar as propriedades. Tente novamente em
+              alguns instantes.
+            </Text>
           </View>
         ) : (
           <>
@@ -157,5 +171,12 @@ const styles = StyleSheet.create({
     minHeight: 260,
     alignItems: "center",
     justifyContent: "center",
+  },
+  errorText: {
+    color: "#7A2E2E",
+    fontFamily: "Montserrat_400Regular",
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
   },
 });

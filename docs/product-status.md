@@ -18,6 +18,7 @@ sempre que um fluxo mudar de estado.
 | --- | --- | --- |
 | Landing page | Implementado | Abre o painel de autenticação |
 | Login | Implementado | Chama `/auth/login`, persiste a sessão e navega para `/home` |
+| Modo mock de desenvolvimento | Implementado | `EXPO_PUBLIC_USE_MOCKS=true` faz o app rodar offline; ver [mocks.md](mocks.md) |
 | Restauração da sessão | Parcial | Restaura dados, mas não governa a navegação |
 | Logout | Parcial | Limpa a sessão local; não há revogação remota |
 | Recuperação de senha | Parcial | Solicita o link, mas o app não conclui o reset |
@@ -35,11 +36,14 @@ sempre que um fluxo mudar de estado.
 
 ### M1 — Base de engenharia reproduzível
 
-- configurar ESLint sem instalação interativa;
+- ~~configurar ESLint sem instalação interativa~~ — feito: `eslint.config.js`
+  versionado, com `eslint` e `eslint-config-expo` em `devDependencies`;
+- corrigir os erros de `react-hooks` reportados em `AuthFlow`, `LoginPanel` e
+  `src/app/properties.jsx`;
 - corrigir o escopo do TypeScript;
 - remover ou corrigir o script `reset-project`;
 - fixar a versão suportada de Node;
-- adicionar CI com validações mínimas.
+- adicionar CI com validações mínimas (`npm run lint` e `npm test` já existem).
 
 ### M2 — Autenticação completa
 
