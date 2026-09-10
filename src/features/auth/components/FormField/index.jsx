@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import Icon from "@/components/ui/Icon";
 import { useLoginPanelKeyboard } from "@/features/auth/components/LoginPanel/KeyboardContext";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function FormField({
   label,
@@ -103,10 +103,10 @@ export default function FormField({
 
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.sm,
+    gap: 8,
   },
   label: {
-    ...typography.h6,
+    ...typography.p,
     ...fontVariants.montserrat.medium,
     color: colors.text.input,
   },
@@ -116,15 +116,15 @@ const styles = StyleSheet.create({
     height: 48,
     borderWidth: 1,
     borderColor: colors.brand.primary,
-    borderRadius: radii.r14,
-    paddingHorizontal: spacing.md,
+    borderRadius: 14,
+    paddingHorizontal: 12,
   },
   inputContainerError: {
     borderColor: colors.status.dangerBorder,
     borderWidth: 2,
   },
   input: {
-    ...typography.h6,
+    ...typography.p,
     ...fontVariants.montserrat.regular,
     flex: 1,
     height: "100%",
@@ -137,12 +137,12 @@ const styles = StyleSheet.create({
     marginRight: -2,
   },
   trailingIcon: {
-    marginLeft: spacing.sm,
+    marginLeft: 8,
   },
   errorText: {
     ...typography.small,
     ...fontVariants.montserrat.regular,
     marginTop: -2,
-    color: colors.text.secondary,
+    color: colors.status.dangerText,
   },
 });

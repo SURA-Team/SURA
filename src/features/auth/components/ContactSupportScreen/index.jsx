@@ -4,7 +4,7 @@ import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormField from "@/features/auth/components/FormField";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function ContactSupportScreen({ onSubmit }) {
   const [subject, setSubject] = useState("");
@@ -118,15 +118,15 @@ export default function ContactSupportScreen({ onSubmit }) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.xxl },
+  container: { gap: 24 },
   responseBox: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: 12,
     borderWidth: 1,
     borderColor: colors.border.lavenderStrong,
-    borderRadius: radii.r16,
-    padding: spacing.lg,
+    borderRadius: 16,
+    padding: 16,
     backgroundColor: colors.surface.tint,
     marginTop: -24,
   },
@@ -144,14 +144,14 @@ const styles = StyleSheet.create({
   messageInputContainer: {
     height: 156,
     alignItems: "flex-start",
-    padding: spacing.md,
+    padding: 12,
     marginBottom: -15,
   },
   messageInput: { minHeight: 86 },
   securityNoteRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
+    gap: 4,
   },
   securityNote: {
     ...typography.small,
@@ -162,13 +162,13 @@ const styles = StyleSheet.create({
   attachmentButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: 12,
     minHeight: 52,
     borderWidth: 1,
     borderStyle: "dashed",
     borderColor: colors.border.lavender,
-    borderRadius: radii.r16,
-    padding: spacing.lg,
+    borderRadius: 16,
+    padding: 16,
   },
   attachmentCopy: { flex: 1, gap: 2 },
   attachmentTitle: {

@@ -3,7 +3,7 @@ import AccordionItem from "@/components/ui/AccordionItem";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 const FAQ_ITEMS = [
   {
@@ -71,24 +71,24 @@ export default function HelpScreen({ onForgotPassword, onContactSupport }) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.md },
+  container: { gap: 12 },
   sectionTitle: {
-    ...typography.h5,
+    ...typography.h4,
     ...fontVariants.montserrat.semiBold,
     color: colors.text.black,
     marginTop: -12,
   },
-  list: { gap: spacing.md },
+  list: { gap: 12 },
   supportCard: {
-    gap: spacing.lg,
+    gap: 16,
     borderWidth: 1,
     borderColor: colors.border.lavender,
-    borderRadius: radii.r20,
-    padding: spacing.xl,
+    borderRadius: 20,
+    padding: 20,
     backgroundColor: colors.surface.tintStrong,
-    marginBottom: spacing.xl,
+    marginBottom: 20,
   },
-  supportCopy: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  supportCopy: { flexDirection: "row", alignItems: "center", gap: 12 },
   supportTextContainer: { flex: 1, gap: 2 },
   supportTitle: {
     ...typography.h6,

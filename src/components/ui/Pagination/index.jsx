@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 function getVisiblePages(currentPage, totalPages) {
   if (totalPages <= 4)
@@ -91,22 +91,22 @@ export default function Pagination({
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxl,
+    paddingTop: 16,
+    paddingBottom: 24,
     alignItems: "center",
-    gap: spacing.md,
+    gap: 12,
   },
   summary: { ...typography.p, ...fontVariants.inter.regular, color: colors.text.muted },
   controls: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.xs,
+    gap: 4,
   },
   pageButton: {
     width: 36,
     height: 36,
-    borderRadius: radii.r18,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
   },

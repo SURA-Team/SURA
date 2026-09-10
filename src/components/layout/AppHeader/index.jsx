@@ -16,7 +16,7 @@ import useUserPermissions from "@/hooks/useUserPermissions";
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
 import Logo from "@/components/ui/Logo";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 const HEADER_ELEMENT_HEIGHT = 52;
 const HEADER_VERTICAL_GAP = 26;
@@ -428,8 +428,8 @@ const styles = StyleSheet.create({
   collapsedHeader: {
     zIndex: 10,
     overflow: "hidden",
-    borderBottomLeftRadius: radii.r24,
-    borderBottomRightRadius: radii.r24,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   menuOverlay: {
     flex: 1,
@@ -438,18 +438,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   headerTop: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
     paddingBottom: HEADER_VERTICAL_GAP,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing.md,
+    gap: 12,
   },
   brand: {
     minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: 12,
   },
   brandName: {
     ...typography.h4,
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   roundButton: {
     width: 48,
     height: 48,
-    borderRadius: radii.r24,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.overlay.whiteSoft,
@@ -478,16 +478,16 @@ const styles = StyleSheet.create({
   },
   expandedScrollContent: {
     flexGrow: 1,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 20,
     justifyContent: "space-between",
   },
   menuContent: {
-    paddingTop: spacing.sm,
+    paddingTop: 8,
   },
   menuItem: {
     minHeight: 46,
     borderRadius: 23,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
@@ -513,10 +513,10 @@ const styles = StyleSheet.create({
     minHeight: 43,
     marginLeft: 18,
     borderRadius: 22,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.smd,
+    gap: 10,
   },
   submenuLabel: {
     ...typography.small,
@@ -525,11 +525,11 @@ const styles = StyleSheet.create({
   },
   userCard: {
     minHeight: 66,
-    borderRadius: radii.r18,
+    borderRadius: 18,
     paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: 12,
     borderWidth: 1,
     borderColor: colors.border.onDarkSubtle,
     backgroundColor: colors.overlay.whiteSoft,
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    padding: spacing.xxl,
+    padding: 24,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.overlay.scrim,
@@ -586,20 +586,20 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 340,
-    padding: spacing.xxl,
-    borderRadius: radii.r24,
+    padding: 24,
+    borderRadius: 24,
     backgroundColor: colors.surface.default,
   },
   modalTitle: {
     ...typography.h4,
     ...fontVariants.montserrat.bold,
-    marginBottom: spacing.xl,
+    marginBottom: 20,
     color: colors.text.heading,
     textAlign: "center",
   },
   logoutButton: {
     minHeight: 48,
-    borderRadius: radii.r14,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.status.danger,
@@ -611,8 +611,8 @@ const styles = StyleSheet.create({
   },
   closeModalButton: {
     minHeight: 48,
-    marginTop: spacing.smd,
-    borderRadius: radii.r14,
+    marginTop: 10,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,

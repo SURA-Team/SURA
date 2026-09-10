@@ -4,7 +4,7 @@ import Button, {
   BUTTON_SIZES,
   BUTTON_STYLES,
 } from "@/components/ui/Button";
-import { colors, fontVariants, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function HeroContent({ onContinue }) {
   return (
@@ -47,6 +47,6 @@ const styles = StyleSheet.create({
   },
   continueButton: {
     marginTop: 28,
-    marginBottom: spacing.huge,
+    marginBottom: 48,
   },
 });

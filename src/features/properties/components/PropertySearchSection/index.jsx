@@ -4,7 +4,7 @@ import Button, {
   BUTTON_STYLES,
 } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function PropertySearchSection({
   value = "",
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
+    gap: 12,
   },
   inputContainer: {
     minWidth: 0,
@@ -67,10 +67,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.smd,
+    gap: 10,
     borderWidth: 1,
     borderColor: colors.border.default,
-    borderRadius: radii.r13,
+    borderRadius: 13,
     backgroundColor: colors.surface.default,
   },
   input: {
@@ -84,8 +84,8 @@ const styles = StyleSheet.create({
   },
   filterButton: {
     width: 92,
-    paddingHorizontal: spacing.smd,
-    borderRadius: radii.r13,
+    paddingHorizontal: 10,
+    borderRadius: 13,
   },
   filterButtonText: {
     ...typography.p,

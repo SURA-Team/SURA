@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export const BUTTON_SIZES = Object.freeze({
   GIANT: "giant",
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: spacing.sm,
+    gap: 8,
     borderWidth: 1,
   },
   pressed: {
@@ -149,8 +149,8 @@ const styles = StyleSheet.create({
   },
   giantButton: {
     height: 56,
-    borderRadius: radii.r16,
-    paddingHorizontal: spacing.xxl,
+    borderRadius: 16,
+    paddingHorizontal: 24,
   },
   giantIconOnly: {
     alignSelf: "flex-start",
@@ -162,8 +162,8 @@ const styles = StyleSheet.create({
   },
   largeButton: {
     height: 48,
-    borderRadius: radii.r14,
-    paddingHorizontal: spacing.xl,
+    borderRadius: 14,
+    paddingHorizontal: 20,
   },
   largeIconOnly: {
     alignSelf: "flex-start",
@@ -175,8 +175,8 @@ const styles = StyleSheet.create({
   },
   mediumButton: {
     height: 40,
-    borderRadius: radii.r12,
-    paddingHorizontal: spacing.lg,
+    borderRadius: 12,
+    paddingHorizontal: 16,
   },
   mediumIconOnly: {
     alignSelf: "flex-start",
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   },
   smallButton: {
     height: 32,
-    borderRadius: radii.r10,
+    borderRadius: 10,
     paddingHorizontal: 14,
   },
   smallIconOnly: {
@@ -201,8 +201,8 @@ const styles = StyleSheet.create({
   },
   tinyButton: {
     height: 24,
-    borderRadius: radii.r8,
-    paddingHorizontal: spacing.smd,
+    borderRadius: 8,
+    paddingHorizontal: 10,
   },
   tinyIconOnly: {
     alignSelf: "flex-start",

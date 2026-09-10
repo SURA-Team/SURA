@@ -1,6 +1,5 @@
 import { StyleSheet, View } from "react-native";
 import PropertyCard from "@/features/properties/components/PropertyCard";
-import { spacing } from "@/theme";
 
 export default function PropertyList({ properties, onEdit }) {
   return (
@@ -13,5 +12,5 @@ export default function PropertyList({ properties, onEdit }) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: spacing.lg },
+  list: { gap: 16 },
 });

@@ -13,7 +13,7 @@ import PropertyList from "@/features/properties/components/PropertyList";
 import PropertySearchSection from "@/features/properties/components/PropertySearchSection";
 import useAuth from "@/hooks/useAuth";
 import { listProperties } from "@/services/properties/properties-service";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 const FILTER_FIELDS = [
   {
@@ -163,11 +163,11 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xxl,
-    gap: spacing.lg,
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    gap: 16,
   },
-  addButton: { borderRadius: radii.r12 },
+  addButton: { borderRadius: 12 },
   loadingContainer: {
     minHeight: 260,
     alignItems: "center",

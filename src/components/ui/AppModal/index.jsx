@@ -3,7 +3,7 @@ import { Keyboard, Modal, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function AppModal({
   visible,
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: spacing.xxl,
+    padding: 24,
     backgroundColor: colors.overlay.modal,
   },
   loadingOverlay: {
@@ -108,31 +108,31 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 360,
-    borderRadius: radii.r28,
-    padding: spacing.xxl,
+    borderRadius: 28,
+    padding: 24,
     backgroundColor: colors.surface.modal,
   },
   iconContainer: {
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.lg
+    marginBottom: 16
   },
   title: {
     ...typography.h3,
     ...fontVariants.montserrat.bold,
     color: colors.text.black,
     textAlign: "center",
-    marginBottom: spacing.sm
+    marginBottom: 8
   },
   description: {
     ...typography.body,
     ...fontVariants.montserrat.regular,
     color: colors.text.secondaryAlt,
     textAlign: "center",
-    marginBottom: spacing.lg
+    marginBottom: 16
   },
   actions: {
-    gap: spacing.smd,
+    gap: 10,
   },
 });

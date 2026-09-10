@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function SecureAccessBadge() {
   return (
@@ -20,9 +20,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border.onDarkFaint,
     backgroundColor: colors.overlay.onDarkFill,
-    borderRadius: radii.pill,
+    borderRadius: 100,
     paddingVertical: 6,
-    paddingHorizontal: spacing.smd,
+    paddingHorizontal: 10,
   },
   text: {
     ...typography.small,

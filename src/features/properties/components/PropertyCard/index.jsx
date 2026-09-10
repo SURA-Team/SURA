@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, radii, shadows, spacing, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
 
 const STATUS_CONFIG = {
   active: {
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   card: {
     minHeight: 134,
     padding: 15,
-    borderRadius: radii.r17,
+    borderRadius: 17,
     borderWidth: 1,
     borderColor: colors.border.default,
     backgroundColor: colors.surface.default,
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: spacing.smd,
+    gap: 10,
   },
   identity: { flex: 1, minWidth: 0 },
   name: {
@@ -108,8 +108,8 @@ const styles = StyleSheet.create({
   },
   status: {
     minHeight: 22,
-    paddingHorizontal: spacing.smd,
-    borderRadius: radii.r12,
+    paddingHorizontal: 10,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing.md,
+    gap: 12,
   },
   collaborators: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 },
   collaboratorsText: { ...typography.p, ...fontVariants.inter.regular, color: colors.text.subtle },

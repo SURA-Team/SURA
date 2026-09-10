@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function AccordionItem({
   question,
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: colors.border.lavenderStrong,
-    borderRadius: radii.r16,
+    borderRadius: 16,
     backgroundColor: "transparent",
   },
   openContainer: { backgroundColor: colors.surface.tintStrong },
@@ -55,10 +55,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing.md,
+    gap: 12,
     minHeight: 46,
-    paddingVertical: spacing.lg,
-    paddingHorizontal: spacing.lg,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
   },
   question: {
     ...typography.h6,
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.text.black,
   },
-  answerContainer: { gap: spacing.sm, paddingHorizontal: 13, paddingBottom: 13 },
+  answerContainer: { gap: 8, paddingHorizontal: 13, paddingBottom: 13 },
   answer: {
     ...typography.body,
     ...fontVariants.montserrat.regular,

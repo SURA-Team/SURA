@@ -5,7 +5,7 @@ import Button, {
   BUTTON_STYLES,
 } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, radii, shadows, spacing, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
 
 function FilterSelect({ field, value, onChange, isOpen, onToggle }) {
   const options = field.options ?? [];
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     gap: 14,
     borderWidth: 1,
     borderColor: colors.border.default,
-    borderRadius: radii.r17,
+    borderRadius: 17,
     backgroundColor: colors.surface.default,
     ...shadows.card,
   },
@@ -142,13 +142,13 @@ const styles = StyleSheet.create({
   },
   select: {
     minHeight: 46,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: 8,
     borderWidth: 1,
     borderColor: colors.border.default,
-    borderRadius: radii.r12,
+    borderRadius: 12,
     backgroundColor: colors.surface.default,
   },
   selectOpen: {
@@ -166,12 +166,12 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: colors.border.default,
-    borderRadius: radii.r12,
+    borderRadius: 12,
     backgroundColor: colors.surface.default,
   },
   option: {
     minHeight: 40,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 12,
     justifyContent: "center",
   },
   optionSelected: { backgroundColor: colors.surface.tintAlt },
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     paddingTop: 2,
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: spacing.sm,
+    gap: 8,
   },
   actionButton: { width: 148, maxWidth: "48%" },
   pressed: { opacity: 0.72 },

@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import Icon from "@/components/ui/Icon";
 import { LoginPanelKeyboardProvider } from "./KeyboardContext";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function LoginPanel({ visible, screenKey, onBack, children }) {
   const { height } = useWindowDimensions();
@@ -130,7 +130,7 @@ export default function LoginPanel({ visible, screenKey, onBack, children }) {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: spacing.huge + keyboardInset },
+            { paddingBottom: 48 + keyboardInset },
           ]}
         >
           {children}
@@ -148,8 +148,8 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     overflow: "hidden",
-    borderTopLeftRadius: radii.r28,
-    borderTopRightRadius: radii.r28,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     backgroundColor: colors.background.default,
   },
   backButton: {
@@ -157,10 +157,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    gap: spacing.sm,
+    gap: 8,
     minHeight: 48,
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.xxl,
+    paddingTop: 8,
+    paddingHorizontal: 24,
   },
   backText: {
     ...typography.p,
@@ -169,6 +169,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: spacing.xxl,
+    paddingHorizontal: 24,
   },
 });

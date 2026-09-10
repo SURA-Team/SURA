@@ -4,7 +4,7 @@ import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormField from "@/features/auth/components/FormField";
 import LoadingOverlay from "@/components/ui/LoadingOverlay";
-import { colors, fontVariants, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
   const [email, setEmail] = useState("");
@@ -108,8 +108,8 @@ export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: spacing.xl },
-  fieldsSection: { marginTop: -20, gap: spacing.xl, },
+  container: { gap: 20 },
+  fieldsSection: { marginTop: -20, gap: 20, },
   forgotLink: {
     ...typography.p,
     ...fontVariants.montserrat.medium,

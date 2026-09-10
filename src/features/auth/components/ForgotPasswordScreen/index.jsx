@@ -6,7 +6,7 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormField from "@/features/auth/components/FormField";
 import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import { forgotPassword } from "@/services/auth/auth-service";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function ForgotPasswordScreen({ onBackToLogin }) {
   const [destination, setDestination] = useState("");
@@ -119,14 +119,14 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
 
 const styles = StyleSheet.create({
   buttonGroup: {
-    gap: spacing.smd,
-    marginVertical: spacing.xl,
+    gap: 10,
+    marginVertical: 20,
   },
   infoBox: {
     marginTop: 2,
     borderWidth: 1,
     borderColor: colors.border.violet,
-    borderRadius: radii.r14,
+    borderRadius: 14,
     padding: 14,
     backgroundColor: colors.surface.tintSoft,
   },

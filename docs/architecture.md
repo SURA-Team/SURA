@@ -79,17 +79,20 @@ módulos JavaScript simples, importados pelos componentes que precisam deles:
 - `typography.js`: `fontFamilies` (pesos de Inter e Montserrat carregados em
   `src/app/_layout.jsx`) e estilos de texto reutilizáveis (`title`, `heading`,
   `label`, `body`, `bodyMedium`).
-- `spacing.js` e `radii.js`: escalas com os valores de espaçamento e raio de
-  borda que se repetem entre componentes.
 - `shadows.js`: configurações de sombra reutilizadas (ex.: `PropertyCard` e
   `PropertyFilterSection` compartilham a mesma sombra).
 - `index.js`: ponto único de exportação (`import { colors, fontFamilies } from
-  "../../theme"`).
+  "@/theme"`).
 
-Os tokens só substituem valores literais repetidos; não há um "stylesheet
-global" que estilize componentes automaticamente. Medidas estritamente locais
-de um único componente, e as cores decorativas internas dos ícones SVG em
-`Icon`, permanecem como literais no próprio arquivo.
+Espaçamentos (`padding`, `margin`, `gap`) e raios de borda não são tokens: são
+escritos como literais em pixels no `StyleSheet` de cada componente. As escalas
+`spacing` e `radii` existiram e foram removidas, porque a indireção obrigava a
+consultar o token para saber a medida real sem simplificar nada.
+
+Os tokens restantes só substituem valores literais repetidos; não há um
+"stylesheet global" que estilize componentes automaticamente. Medidas
+estritamente locais de um único componente, e as cores decorativas internas dos
+ícones SVG em `Icon`, permanecem como literais no próprio arquivo.
 
 ### Estado de autenticação
 
@@ -153,9 +156,9 @@ ambiente.
 - Somente `sessionExpiresAt` é usado para invalidar uma sessão restaurada.
 - O cliente HTTP não implementa retry.
 - O fluxo de reset de senha não tem uma rota para receber o deep link.
-- Cores, tipografia, espaçamentos, raios e sombras reutilizados entre
-  componentes estão centralizados em `src/theme` (ver seção acima). Valores
-  estritamente locais continuam nos próprios componentes.
+- Cores, tipografia e sombras reutilizadas entre componentes estão centralizadas
+  em `src/theme` (ver seção acima). Espaçamentos, raios e valores estritamente
+  locais continuam como literais nos próprios componentes.
 
 ## Próximas decisões arquiteturais
 

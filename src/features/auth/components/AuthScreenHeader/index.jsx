@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, fontVariants, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function AuthScreenHeader({ eyebrow, title, description }) {
   return (
@@ -21,15 +21,15 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   title: {
-    ...typography.title,
+    ...typography.h2,
     ...fontVariants.montserrat.bold,
     color: colors.text.input,
-    marginBottom: spacing.sm,
+    marginBottom: 8,
   },
   description: {
-    ...typography.body,
+    ...typography.p,
     ...fontVariants.montserrat.regular,
     color: colors.text.secondary,
-    marginBottom: spacing.xl,
+    marginBottom: 20,
   },
 });

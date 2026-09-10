@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import AppHeader from "@/components/layout/AppHeader";
 import useAuth from "@/hooks/useAuth";
-import { colors, fontVariants, radii, spacing, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function HomeScreen() {
   const { signOut, user } = useAuth();
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    paddingHorizontal: spacing.xxl,
+    paddingHorizontal: 24,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.background.alt,
@@ -50,8 +50,8 @@ const styles = StyleSheet.create({
   iconBadge: {
     width: 54,
     height: 54,
-    marginBottom: spacing.xl,
-    borderRadius: radii.r18,
+    marginBottom: 20,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surface.tint,
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   subtitle: {
     ...typography.h6,
     ...fontVariants.inter.regular,
-    marginTop: spacing.sm,
+    marginTop: 8,
     color: colors.text.mutedAlt,
     textAlign: "center",
   },

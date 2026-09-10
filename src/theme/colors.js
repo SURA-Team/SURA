@@ -68,9 +68,9 @@ const colors = {
     warningText: "#8A5A08",
     neutralBackground: "#ECEEF1",
     neutralText: "#5E6470",
-    danger: "#D83B46",
-    dangerText: "#7A2E2E",
-    dangerBorder: "#A9302D",
+    danger: "#D93E39",
+    dangerText: "#DE1F4A",
+    dangerBorder: "#D93E39",
     online: "#49D17D",
   },
   overlay: {

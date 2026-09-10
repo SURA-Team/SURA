@@ -8,7 +8,6 @@ import HeroContent from "@/features/landing/components/HeroContent";
 import ScreenBackground from "@/components/layout/ScreenBackground";
 import useAuth from "@/hooks/useAuth";
 import { getLoginErrorMessage } from "@/services/http/errors";
-import { spacing } from "@/theme";
 
 export default function HomeScreen() {
   const { signIn } = useAuth();
@@ -82,8 +81,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingTop: spacing.xl,
-    paddingHorizontal: spacing.xxl,
+    paddingTop: 20,
+    paddingHorizontal: 24,
   },
   container: {
     flex: 1,
