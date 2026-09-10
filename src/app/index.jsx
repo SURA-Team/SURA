@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
-import AppModal from "../components/AppModal";
-import AuthFlow from "../components/AuthFlow";
-import BrandHeader from "../components/BrandHeader";
-import HeroContent from "../components/HeroContent";
-import ScreenBackground from "../components/ScreenBackground";
-import useAuth from "../hooks/useAuth";
-import { getLoginErrorMessage } from "../services/http/errors";
-import { spacing } from "../theme";
+import AppModal from "@/components/ui/AppModal";
+import AuthFlow from "@/features/auth/components/AuthFlow";
+import BrandHeader from "@/features/landing/components/BrandHeader";
+import HeroContent from "@/features/landing/components/HeroContent";
+import ScreenBackground from "@/components/layout/ScreenBackground";
+import useAuth from "@/hooks/useAuth";
+import { getLoginErrorMessage } from "@/services/http/errors";
+import { spacing } from "@/theme";
 
 export default function HomeScreen() {
   const { signIn } = useAuth();

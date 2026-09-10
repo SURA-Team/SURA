@@ -109,7 +109,13 @@ O projeto usa rotas baseadas em arquivos dentro de `src/app`.
 ```text
 src/
   app/          Rotas e composição das telas
-  components/   Componentes visuais e fluxos de interface
+  components/   Componentes compartilhados entre features
+    ui/         Primitivas de interface (Button, Icon, Loading, ...)
+    layout/     Estruturas de tela compartilhadas (AppHeader, ScreenBackground)
+  features/     Componentes por domínio
+    auth/       Fluxo de login, ajuda, recuperação de senha e suporte
+    landing/    Conteúdo da tela inicial pública
+    properties/ Listagem, busca e filtros de propriedades
   config/       Leitura e validação de configuração
   hooks/        Hooks compartilhados
   providers/    Estado global, incluindo autenticação

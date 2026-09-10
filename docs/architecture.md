@@ -41,9 +41,28 @@ redirecionamento automático após restaurar uma sessão.
 
 ### Interface
 
-Os componentes ficam em `src/components`, um diretório por componente. Parte dos
-componentes representa primitivas reutilizáveis (`Button`, `FormField`, `Icon`) e
-parte representa telas ou fluxos (`AuthFlow`, `ForgotPasswordScreen`).
+Os componentes são organizados por responsabilidade, sempre com um diretório por
+componente (`<Nome>/index.jsx`):
+
+- `src/components/ui`: primitivas reutilizáveis por qualquer tela
+  (`AccordionItem`, `AppModal`, `Button`, `Icon`, `Loading`, `LoadingOverlay`,
+  `Logo`, `Pagination`).
+- `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
+  `ScreenBackground`).
+- `src/features/<domínio>/components`: componentes de um domínio específico.
+  Hoje existem três domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
+  `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
+  `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
+  `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
+  `PropertyFilterSection`, `PropertyList`, `PropertySearchSection`).
+
+Não há barrels (`index.js` agregadores): cada consumidor importa o diretório do
+componente diretamente. As dependências internas usam o alias `@/*`, que aponta
+para `src/*` (por exemplo `@/components/ui/Button`,
+`@/features/auth/components/AuthFlow`, `@/theme`). O alias é resolvido pelo
+Metro através de `tsconfig.json`, sem configuração adicional de Babel ou Metro.
+Imports relativos ficam restritos a arquivos do mesmo diretório, como
+`LoginPanel/index.jsx` importando `./KeyboardContext`.
 
 O `AuthFlow` mantém uma navegação interna animada entre login, recuperação de
 senha, ajuda e contato com o suporte. Essa navegação interna não cria URLs ou

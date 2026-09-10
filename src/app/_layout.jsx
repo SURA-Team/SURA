@@ -43,10 +43,10 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import Loading from "../components/Loading";
-import useAuth from "../hooks/useAuth";
-import AuthProvider from "../providers/AuthProvider";
-import { colors } from "../theme";
+import Loading from "@/components/ui/Loading";
+import useAuth from "@/hooks/useAuth";
+import AuthProvider from "@/providers/AuthProvider";
+import { colors } from "@/theme";
 
 SplashScreen.preventAutoHideAsync();
 

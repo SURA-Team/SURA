@@ -1,0 +1,138 @@
+import { useState } from "react";
+import { Keyboard, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import FormField from "@/features/auth/components/FormField";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
+import { colors, fontVariants, spacing, typography } from "@/theme";
+
+export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  function handleEmailChange(value) {
+    setEmail(value);
+    if (fieldErrors.email) {
+      setFieldErrors((current) => ({ ...current, email: undefined }));
+    }
+  }
+
+  function handlePasswordChange(value) {
+    setPassword(value);
+    if (fieldErrors.password) {
+      setFieldErrors((current) => ({ ...current, password: undefined }));
+    }
+  }
+
+  async function handleSubmit() {
+    if (isSubmitting) return;
+
+    const nextErrors = {};
+    const normalizedEmail = email.trim();
+
+    if (!normalizedEmail) {
+      nextErrors.email = "Digite seu e-mail.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      nextErrors.email = "Digite um e-mail válido.";
+    }
+
+    if (!password) {
+      nextErrors.password = "Digite sua senha.";
+    }
+
+    if (Object.keys(nextErrors).length) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
+    Keyboard.dismiss();
+    setIsSubmitting(true);
+    try {
+      const result = await onSubmit?.({ email: normalizedEmail, password });
+      if (result?.fieldErrors) setFieldErrors(result.fieldErrors);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <View style={styles.container}>
+      <AuthScreenHeader
+        eyebrow="Seu espaço na Rede Andrade"
+        title="Que bom ter você aqui"
+        description="Use seu e-mail e sua senha para continuar."
+      />
+      <View style={styles.fieldsSection}>
+        <FormField
+          label="E-mail"
+          placeholder="Digite seu e-mail"
+          value={email}
+          onChangeText={handleEmailChange}
+          error={fieldErrors.email}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+        />
+        <FormField
+          label="Senha"
+          placeholder="Digite sua senha"
+          value={password}
+          onChangeText={handlePasswordChange}
+          error={fieldErrors.password}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="current-password"
+        />
+      </View>
+      <TouchableOpacity activeOpacity={0.7} onPress={onForgotPassword}>
+        <Text style={styles.forgotLink}>Esqueci minha senha</Text>
+      </TouchableOpacity>
+      <Button
+        label="Entrar"
+        size={BUTTON_SIZES.LARGE}
+        buttonStyle={BUTTON_STYLES.PRIMARY}
+        onPress={handleSubmit}
+      />
+      <View style={styles.helpRow}>
+        <Text style={styles.helpText}>Está com dificuldade? </Text>
+        <TouchableOpacity activeOpacity={0.7} onPress={onHelp}>
+          <Text style={styles.helpLink}>Fale com o suporte</Text>
+        </TouchableOpacity>
+      </View>
+
+      <LoadingOverlay accessibilityLabel="Entrando" visible={isSubmitting} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { gap: spacing.xl },
+  fieldsSection: { marginTop: -20, gap: spacing.xl, },
+  forgotLink: {
+    ...typography.p,
+    ...fontVariants.montserrat.medium,
+    alignSelf: "flex-end",
+    color: colors.brand.primary,
+    textDecorationLine: "underline",
+  },
+  helpRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexWrap: "wrap",
+    marginTop: 2,
+  },
+  helpText: {
+    ...typography.p,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondary,
+  },
+  helpLink: {
+    ...typography.p,
+    ...fontVariants.montserrat.medium,
+    color: colors.brand.primary,
+    textDecorationLine: "underline",
+  },
+});

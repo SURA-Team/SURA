@@ -1,9 +1,9 @@
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
-import AppHeader from "../components/AppHeader";
-import useAuth from "../hooks/useAuth";
-import { colors, fontVariants, radii, spacing, typography } from "../theme";
+import AppHeader from "@/components/layout/AppHeader";
+import useAuth from "@/hooks/useAuth";
+import { colors, fontVariants, radii, spacing, typography } from "@/theme";
 
 export default function HomeScreen() {
   const { signOut, user } = useAuth();
