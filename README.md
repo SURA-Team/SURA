@@ -23,7 +23,28 @@ In the output, you'll find options to open the app in a
 - [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
 - [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+
+## Organização da tela inicial do painel
+
+O botão **Entrar** chama `handleLogin` em `src/app/index.jsx`, que abre a rota `/dashboard` com o Expo Router.
+
+- `src/app/dashboard.jsx`: rota do painel e navegação de saída.
+- `src/components/DashboardScreen/index.jsx`: monta a tela e controla as tarefas, os contadores e o menu.
+- `src/components/DashboardScreen/data.js`: nome, tarefas, lembretes e atividades de exemplo.
+- `src/components/DashboardHeader/index.jsx`: cabeçalho com logo, ícones estáticos de busca e notificações e menu funcional.
+- `src/components/DashboardCard/index.jsx`: estrutura visual compartilhada pelos cartões.
+- `src/components/TaskSummary/index.jsx`: contadores de tarefas.
+- `src/components/WeeklyProgress/index.jsx`: gráfico de progresso semanal.
+- `src/components/ReminderList/index.jsx`: próximos compromissos.
+- `src/components/PriorityTasks/index.jsx`: tarefas com marcação de conclusão e botão “Ver todas”.
+- `src/components/RecentActivity/index.jsx`: atividades estáticas da referência, sem novos registros ao marcar tarefas.
+
+Os componentes seguem o padrão de pastas com `index.jsx` e estilos em `StyleSheet.create`. O painel reutiliza `Logo`, `Icon` e `AppModal`.
+
+Esta etapa é uma demonstração visual: **Entrar ainda não valida credenciais**. As alterações nas tarefas ficam apenas na memória e são reiniciadas ao sair ou recarregar. A integração com uma API fica para uma próxima etapa.
+
+Todas as tarefas começam desmarcadas: **Pendentes** conta essas tarefas desde o início, e **Concluídas** começa em zero. Marcar move uma tarefa de Pendentes para Concluídas; desmarcar faz o caminho inverso. **Andamento** permanece em zero porque a lista não possui uma ação para esse estado. A contagem inclui também as tarefas exibidas por “Ver todas”. O progresso semanal usa `concluídas / (pendentes + concluídas) × 100`: com quatro pendentes fica em 0%, com uma concluída e três pendentes em 25%, e com todas concluídas em 100%. Se não houver tarefas, fica em 0%.
 
 ## Get a fresh project
 

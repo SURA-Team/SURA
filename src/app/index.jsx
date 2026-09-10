@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
 import AppModal from "../components/AppModal";
 import AuthFlow from "../components/AuthFlow";
 import BrandHeader from "../components/BrandHeader";
@@ -7,15 +8,14 @@ import HeroContent from "../components/HeroContent";
 import ScreenBackground from "../components/ScreenBackground";
 
 export default function HomeScreen() {
+  const router = useRouter();
   const [isLoginVisible, setIsLoginVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState(null);
 
   function handleLogin() {
-    setModalConfig({
-      title: "Login",
-      description: "Fluxo de autenticação ainda não configurado.",
-      primaryAction: { label: "Fechar" },
-    });
+    Keyboard.dismiss();
+    setIsLoginVisible(false);
+    router.push("/dashboard");
   }
 
   function handleContactSubmit() {
