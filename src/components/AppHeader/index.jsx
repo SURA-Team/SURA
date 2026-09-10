@@ -16,6 +16,7 @@ import useUserPermissions from "../../hooks/useUserPermissions";
 import Icon from "../Icon";
 import Loading from "../Loading";
 import Logo from "../Logo";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 const HEADER_ELEMENT_HEIGHT = 52;
 const HEADER_VERTICAL_GAP = 26;
@@ -46,9 +47,9 @@ function Brand() {
     <View style={styles.brand}>
       <Logo
         background
-        backgroundColor="#FFFDF5"
+        backgroundColor={colors.surface.brandMark}
         backgroundRadius={16}
-        iconColor="#786CF3"
+        iconColor={colors.brand.accent}
         iconSize={34}
         size={52}
       />
@@ -73,7 +74,7 @@ function RoundButton({ icon, label, onPress }) {
         pressed && styles.buttonPressed,
       ]}
     >
-      <Icon name={icon} size={24} color="#FFFFFF" />
+      <Icon name={icon} size={24} color={colors.text.onBrand} />
     </Pressable>
   );
 }
@@ -262,8 +263,8 @@ export default function AppHeader({ user, permissions, onLogout }) {
     <>
       <View style={[styles.collapsedHeader, { height: collapsedHeight }]}>
         <LinearGradient
-          colors={["#211071", "#17085F", "#12064D"]}
-          locations={[0, 0.58, 1]}
+          colors={colors.gradients.header.colors}
+          locations={colors.gradients.header.locations}
           style={StyleSheet.absoluteFill}
         />
 
@@ -300,8 +301,8 @@ export default function AppHeader({ user, permissions, onLogout }) {
             ]}
           >
             <LinearGradient
-              colors={["#211071", "#17085F", "#12064D"]}
-              locations={[0, 0.58, 1]}
+              colors={colors.gradients.header.colors}
+              locations={colors.gradients.header.locations}
               style={StyleSheet.absoluteFill}
             />
 
@@ -355,11 +356,11 @@ export default function AppHeader({ user, permissions, onLogout }) {
                             pressed && styles.buttonPressed,
                           ]}
                         >
-                          <Icon name={screen.icon} size={20} color="#FFFFFF" />
+                          <Icon name={screen.icon} size={20} color={colors.text.onBrand} />
                           <Text style={styles.menuLabel}>{screen.label}</Text>
                           {hasChildren && (
                             <Icon
-                              color="#FFFFFF"
+                              color={colors.text.onBrand}
                               name={isExpanded ? "arrow-up" : "arrow-down"}
                               size={18}
                               style={styles.sectionArrow}
@@ -388,7 +389,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
                                   <Icon
                                     name={child.icon}
                                     size={18}
-                                    color="#F1F0FF"
+                                    color={colors.text.onBrandSoft}
                                   />
                                   <Text style={styles.submenuLabel}>
                                     {child.label}
@@ -427,8 +428,8 @@ const styles = StyleSheet.create({
   collapsedHeader: {
     zIndex: 10,
     overflow: "hidden",
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    borderBottomLeftRadius: radii.r24,
+    borderBottomRightRadius: radii.r24,
   },
   menuOverlay: {
     flex: 1,
@@ -437,37 +438,36 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   headerTop: {
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
     paddingBottom: HEADER_VERTICAL_GAP,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: spacing.md,
   },
   brand: {
     minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
   },
   brandName: {
-    color: "#FFFFFF",
-    fontFamily: "Montserrat_700Bold",
-    fontSize: 20,
-    lineHeight: 23,
+    ...typography.h4,
+    ...fontVariants.montserrat.bold,
+    color: colors.text.onBrand,
   },
   brandSubtitle: {
-    color: "#D7D2FA",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 12,
+    ...typography.small,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.onBrandMuted,
   },
   roundButton: {
     width: 48,
     height: 48,
-    borderRadius: 24,
+    borderRadius: radii.r24,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.10)",
+    backgroundColor: colors.overlay.whiteSoft,
   },
   buttonPressed: {
     opacity: 0.72,
@@ -478,30 +478,30 @@ const styles = StyleSheet.create({
   },
   expandedScrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.xl,
     justifyContent: "space-between",
   },
   menuContent: {
-    paddingTop: 8,
+    paddingTop: spacing.sm,
   },
   menuItem: {
     minHeight: 46,
     borderRadius: 23,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
   },
   menuItemActive: {
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.16)",
-    backgroundColor: "rgba(122,105,244,0.28)",
+    borderColor: colors.border.onDarkStrong,
+    backgroundColor: colors.overlay.brandActive,
   },
   menuLabel: {
+    ...typography.p,
+    ...fontVariants.montserrat.semiBold,
     flex: 1,
-    color: "#FFFFFF",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 13,
+    color: colors.text.onBrand,
   },
   sectionArrow: {
     marginLeft: "auto",
@@ -513,26 +513,26 @@ const styles = StyleSheet.create({
     minHeight: 43,
     marginLeft: 18,
     borderRadius: 22,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: spacing.smd,
   },
   submenuLabel: {
-    color: "#FFFFFF",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 12,
+    ...typography.small,
+    ...fontVariants.montserrat.semiBold,
+    color: colors.text.onBrand,
   },
   userCard: {
     minHeight: 66,
-    borderRadius: 18,
+    borderRadius: radii.r18,
     paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-    backgroundColor: "rgba(255,255,255,0.10)",
+    borderColor: colors.border.onDarkSubtle,
+    backgroundColor: colors.overlay.whiteSoft,
   },
   avatar: {
     width: 42,
@@ -540,12 +540,12 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#786CF3",
+    backgroundColor: colors.brand.accent,
   },
   avatarText: {
-    color: "#FFFFFF",
-    fontFamily: "Montserrat_700Bold",
-    fontSize: 14,
+    ...typography.p,
+    ...fontVariants.montserrat.bold,
+    color: colors.text.onBrand,
   },
   onlineDot: {
     position: "absolute",
@@ -555,72 +555,72 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
     borderWidth: 2,
-    borderColor: "#35237E",
-    backgroundColor: "#49D17D",
+    borderColor: colors.border.onDark,
+    backgroundColor: colors.status.online,
   },
   userText: {
     flex: 1,
     minWidth: 0,
   },
   userName: {
-    color: "#FFFFFF",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 12,
+    ...typography.small,
+    ...fontVariants.montserrat.semiBold,
+    color: colors.text.onBrand,
   },
   userDetail: {
+    ...typography.small,
+    ...fontVariants.montserrat.regular,
     marginTop: 2,
-    color: "#C8C2EC",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 10,
+    color: colors.text.onBrandDim,
   },
   modalOverlay: {
     flex: 1,
-    padding: 24,
+    padding: spacing.xxl,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(10,8,28,0.56)",
+    backgroundColor: colors.overlay.scrim,
   },
   loadingOverlay: {
-    backgroundColor: "rgba(14, 13, 32, 0.68)",
+    backgroundColor: colors.overlay.loading,
   },
   modalCard: {
     width: "100%",
     maxWidth: 340,
-    padding: 24,
-    borderRadius: 24,
-    backgroundColor: "#FFFFFF",
+    padding: spacing.xxl,
+    borderRadius: radii.r24,
+    backgroundColor: colors.surface.default,
   },
   modalTitle: {
-    marginBottom: 20,
-    color: "#201B3D",
-    fontFamily: "Montserrat_700Bold",
-    fontSize: 20,
+    ...typography.h4,
+    ...fontVariants.montserrat.bold,
+    marginBottom: spacing.xl,
+    color: colors.text.heading,
     textAlign: "center",
   },
   logoutButton: {
     minHeight: 48,
-    borderRadius: 14,
+    borderRadius: radii.r14,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#D83B46",
+    backgroundColor: colors.status.danger,
   },
   logoutButtonText: {
-    color: "#FFFFFF",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 14,
+    ...typography.p,
+    ...fontVariants.montserrat.semiBold,
+    color: colors.text.onBrand,
   },
   closeModalButton: {
     minHeight: 48,
-    marginTop: 10,
-    borderRadius: 14,
+    marginTop: spacing.smd,
+    borderRadius: radii.r14,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#4A45C0",
+    borderColor: colors.brand.primary,
   },
   closeModalButtonText: {
-    color: "#4A45C0",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 14,
+    ...typography.p,
+    ...fontVariants.montserrat.semiBold,
+    color: colors.brand.primary,
   },
 });

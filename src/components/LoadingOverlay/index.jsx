@@ -1,5 +1,6 @@
 import { Modal, StyleSheet, View } from "react-native";
 import Loading from "../Loading";
+import { colors } from "../../theme";
 
 export default function LoadingOverlay({
   visible,
@@ -26,6 +27,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(14, 13, 32, 0.68)",
+    backgroundColor: colors.overlay.loading,
   },
 });

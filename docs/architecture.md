@@ -49,6 +49,29 @@ O `AuthFlow` mantém uma navegação interna animada entre login, recuperação 
 senha, ajuda e contato com o suporte. Essa navegação interna não cria URLs ou
 rotas do Expo Router.
 
+### Design tokens (`src/theme`)
+
+Não existe CSS global em React Native, então a padronização visual é feita por
+módulos JavaScript simples, importados pelos componentes que precisam deles:
+
+- `colors.js`: paleta atual (fundos, superfícies, texto, bordas, cores de
+  marca, estados de feedback, sobreposições e os gradientes usados em
+  `ScreenBackground` e `AppHeader`).
+- `typography.js`: `fontFamilies` (pesos de Inter e Montserrat carregados em
+  `src/app/_layout.jsx`) e estilos de texto reutilizáveis (`title`, `heading`,
+  `label`, `body`, `bodyMedium`).
+- `spacing.js` e `radii.js`: escalas com os valores de espaçamento e raio de
+  borda que se repetem entre componentes.
+- `shadows.js`: configurações de sombra reutilizadas (ex.: `PropertyCard` e
+  `PropertyFilterSection` compartilham a mesma sombra).
+- `index.js`: ponto único de exportação (`import { colors, fontFamilies } from
+  "../../theme"`).
+
+Os tokens só substituem valores literais repetidos; não há um "stylesheet
+global" que estilize componentes automaticamente. Medidas estritamente locais
+de um único componente, e as cores decorativas internas dos ícones SVG em
+`Icon`, permanecem como literais no próprio arquivo.
+
 ### Estado de autenticação
 
 `AuthProvider` é a fonte de verdade da sessão em memória. Ele expõe `session`,
@@ -111,8 +134,9 @@ ambiente.
 - Somente `sessionExpiresAt` é usado para invalidar uma sessão restaurada.
 - O cliente HTTP não implementa retry.
 - O fluxo de reset de senha não tem uma rota para receber o deep link.
-- Cores, tipografia e espaçamentos ainda estão distribuídos pelos componentes,
-  sem um módulo central de design tokens.
+- Cores, tipografia, espaçamentos, raios e sombras reutilizados entre
+  componentes estão centralizados em `src/theme` (ver seção acima). Valores
+  estritamente locais continuam nos próprios componentes.
 
 ## Próximas decisões arquiteturais
 

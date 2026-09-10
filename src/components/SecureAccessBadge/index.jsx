@@ -1,10 +1,11 @@
 import { StyleSheet, Text, View } from "react-native";
 import Icon from "../Icon";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 export default function SecureAccessBadge() {
   return (
     <View style={styles.container}>
-      <Icon name="lock" size={12} color="#FFFFFF" />
+      <Icon name="lock" size={12} color={colors.text.onBrand} />
       <Text style={styles.text}>Acesso seguro</Text>
     </View>
   );
@@ -17,15 +18,15 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     borderWidth: 1,
-    borderColor: "#FFFFFF38",
-    backgroundColor: "#FFFFFF1A",
-    borderRadius: 100,
+    borderColor: colors.border.onDarkFaint,
+    backgroundColor: colors.overlay.onDarkFill,
+    borderRadius: radii.pill,
     paddingVertical: 6,
-    paddingHorizontal: 10,
+    paddingHorizontal: spacing.smd,
   },
   text: {
-    color: "#FFFFFFE0",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 11,
+    ...typography.small,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.onDarkMuted,
   },
 });

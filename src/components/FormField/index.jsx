@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import Icon from "../Icon";
 import { useLoginPanelKeyboard } from "../LoginPanel/KeyboardContext";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 export default function FormField({
   label,
@@ -50,7 +51,7 @@ export default function FormField({
           ref={effectiveInputRef}
           style={[styles.input, inputStyle]}
           placeholder={placeholder}
-          placeholderTextColor="#131927"
+          placeholderTextColor={colors.text.input}
           value={value}
           onChangeText={onChangeText}
           secureTextEntry={secureTextEntry && !isPasswordVisible}
@@ -77,7 +78,7 @@ export default function FormField({
             <Icon
               name={isPasswordVisible ? "eye-off" : "eye"}
               size={21}
-              color="#697080"
+              color={colors.icon.muted}
             />
           </TouchableOpacity>
         )}
@@ -86,7 +87,7 @@ export default function FormField({
           <Icon
             name={iconRight}
             size={20}
-            color="#4A45C0"
+            color={colors.brand.primary}
             style={styles.trailingIcon}
           />
         ) : null}
@@ -102,32 +103,32 @@ export default function FormField({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 8,
+    gap: spacing.sm,
   },
   label: {
-    color: "#131927",
-    fontFamily: "Montserrat_500Medium",
-    fontSize: 16,
+    ...typography.h6,
+    ...fontVariants.montserrat.medium,
+    color: colors.text.input,
   },
   inputContainer: {
     flexDirection: "row",
     alignItems: "center",
     height: 48,
     borderWidth: 1,
-    borderColor: "#4A45C0",
-    borderRadius: 14,
-    paddingHorizontal: 12,
+    borderColor: colors.brand.primary,
+    borderRadius: radii.r14,
+    paddingHorizontal: spacing.md,
   },
   inputContainerError: {
-    borderColor: "#A9302D",
+    borderColor: colors.status.dangerBorder,
     borderWidth: 2,
   },
   input: {
+    ...typography.h6,
+    ...fontVariants.montserrat.regular,
     flex: 1,
     height: "100%",
-    color: "#131927",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 15,
+    color: colors.text.input,
   },
   iconButton: {
     alignItems: "center",
@@ -136,13 +137,12 @@ const styles = StyleSheet.create({
     marginRight: -2,
   },
   trailingIcon: {
-    marginLeft: 8,
+    marginLeft: spacing.sm,
   },
   errorText: {
+    ...typography.small,
+    ...fontVariants.montserrat.regular,
     marginTop: -2,
-    color: "#4D5461",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 12,
-    lineHeight: 16,
+    color: colors.text.secondary,
   },
 });

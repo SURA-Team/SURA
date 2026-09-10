@@ -4,6 +4,7 @@ import AuthScreenHeader from "../AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "../Button";
 import FormField from "../FormField";
 import LoadingOverlay from "../LoadingOverlay";
+import { colors, fontVariants, spacing, typography } from "../../theme";
 
 export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
   const [email, setEmail] = useState("");
@@ -107,13 +108,13 @@ export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 20 },
-  fieldsSection: { marginTop: -20, gap: 20, },
+  container: { gap: spacing.xl },
+  fieldsSection: { marginTop: -20, gap: spacing.xl, },
   forgotLink: {
+    ...typography.p,
+    ...fontVariants.montserrat.medium,
     alignSelf: "flex-end",
-    color: "#4A45C0",
-    fontFamily: "Montserrat_500Medium",
-    fontSize: 14,
+    color: colors.brand.primary,
     textDecorationLine: "underline",
   },
   helpRow: {
@@ -124,14 +125,14 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   helpText: {
-    color: "#4D5461",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 14,
+    ...typography.p,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondary,
   },
   helpLink: {
-    color: "#4A45C0",
-    fontFamily: "Montserrat_500Medium",
-    fontSize: 14,
+    ...typography.p,
+    ...fontVariants.montserrat.medium,
+    color: colors.brand.primary,
     textDecorationLine: "underline",
   },
 });

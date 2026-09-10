@@ -4,6 +4,7 @@ import Button, {
   BUTTON_STYLES,
 } from "../Button";
 import Icon from "../Icon";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 export default function PropertySearchSection({
   value = "",
@@ -19,7 +20,7 @@ export default function PropertySearchSection({
   return (
     <View style={[styles.container, style]}>
       <View style={styles.inputContainer}>
-        <Icon color="#73788B" name="search" size={20} />
+        <Icon color={colors.icon.subtle} name="search" size={20} />
         <TextInput
           accessibilityLabel={placeholder}
           autoCapitalize="none"
@@ -27,7 +28,7 @@ export default function PropertySearchSection({
           onChangeText={onChangeText}
           onSubmitEditing={() => onSubmit?.(value)}
           placeholder={placeholder}
-          placeholderTextColor="#777B8C"
+          placeholderTextColor={colors.text.placeholder}
           returnKeyType="search"
           style={styles.input}
           value={value}
@@ -40,7 +41,7 @@ export default function PropertySearchSection({
         buttonStyle={
           filtersVisible ? BUTTON_STYLES.PRIMARY : BUTTON_STYLES.OUTLINE
         }
-        iconColor={filtersVisible ? "#FFFFFF" : "#5147D8"}
+        iconColor={filtersVisible ? colors.text.onBrand : colors.brand.primaryVivid}
         iconLeft="filter"
         iconSize={17}
         label={filterLabel}
@@ -57,7 +58,7 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
   },
   inputContainer: {
     minWidth: 0,
@@ -66,28 +67,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: spacing.smd,
     borderWidth: 1,
-    borderColor: "#DFE1E8",
-    borderRadius: 13,
-    backgroundColor: "#FFFFFF",
+    borderColor: colors.border.default,
+    borderRadius: radii.r13,
+    backgroundColor: colors.surface.default,
   },
   input: {
+    ...typography.p,
+    ...fontVariants.inter.regular,
     minWidth: 0,
     flex: 1,
     height: "100%",
     paddingVertical: 0,
-    color: "#202534",
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
+    color: colors.text.primary,
   },
   filterButton: {
     width: 92,
-    paddingHorizontal: 10,
-    borderRadius: 13,
+    paddingHorizontal: spacing.smd,
+    borderRadius: radii.r13,
   },
   filterButtonText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 13,
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
   },
 });

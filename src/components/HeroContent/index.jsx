@@ -4,6 +4,7 @@ import Button, {
   BUTTON_SIZES,
   BUTTON_STYLES,
 } from "../Button";
+import { colors, fontVariants, spacing, typography } from "../../theme";
 
 export default function HeroContent({ onContinue }) {
   return (
@@ -28,23 +29,24 @@ export default function HeroContent({ onContinue }) {
 
 const styles = StyleSheet.create({
   eyebrow: {
-    color: "#DEDDFE",
-    fontFamily: "Montserrat_600SemiBold",
+    ...fontVariants.montserrat.semiBold,
+    color: colors.text.onBrandFaint,
     fontSize: 11,
+    letterSpacing: 11 * 0.12,
   },
   title: {
-    color: "#FFFFFF",
-    fontFamily: "Montserrat_700Bold",
-    fontSize: 30,
+    ...typography.h1,
+    ...fontVariants.montserrat.bold,
+    color: colors.text.onBrand,
     marginVertical: 14,
   },
   description: {
-    color: "#DEDDFE",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 16,
+    ...typography.h6,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.onBrandFaint,
   },
   continueButton: {
     marginTop: 28,
-    marginBottom: 48,
+    marginBottom: spacing.huge,
   },
 });

@@ -1,15 +1,16 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { colors } from "../../theme";
 
 export default function ScreenBackground({ children }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <LinearGradient
-        colors={["#170c63", "#24138b", "#12084f"]}
-        locations={[0, 0.48, 1]}
-        start={{ x: 1, y: 0.5 }}
-        end={{ x: 0, y: 0.3 }}
+        colors={colors.gradients.screen.colors}
+        locations={colors.gradients.screen.locations}
+        start={colors.gradients.screen.start}
+        end={colors.gradients.screen.end}
         style={styles.gradient}
       />
 

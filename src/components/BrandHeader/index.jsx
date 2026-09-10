@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import Logo from "../Logo";
 import SecureAccessBadge from "../SecureAccessBadge";
+import { colors, fontVariants, typography } from "../../theme";
 
 export default function BrandHeader({ showSecureAccess = false }) {
   return (
@@ -39,14 +40,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   name: {
-    color: "#F1F0FF",
-    fontFamily: "Montserrat_700Bold",
-    fontSize: 25,
+    ...typography.h2,
+    ...fontVariants.montserrat.bold,
+    color: colors.text.onBrandSoft,
     marginRight: 13,
   },
   subtitle: {
-    color: "#DEDDFE",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 15,
+    ...typography.h6,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.onBrandFaint,
   },
 });

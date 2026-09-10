@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { colors } from "../../theme";
 
 const ICON_ASPECT_RATIO = 38 / 45;
 
@@ -9,7 +10,7 @@ export default function Logo({
   background = false,
   backgroundColor = "transparent",
   backgroundRadius,
-  iconColor = "#FFFFFF",
+  iconColor = colors.text.onBrand,
   color,
   style,
   ...viewProps

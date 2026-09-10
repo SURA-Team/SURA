@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import { colors, fontVariants, spacing, typography } from "../../theme";
 
 export default function AuthScreenHeader({ eyebrow, title, description }) {
   return (
@@ -14,25 +15,21 @@ export default function AuthScreenHeader({ eyebrow, title, description }) {
 
 const styles = StyleSheet.create({
   eyebrow: {
-    color: "#4A45BF",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 12,
-    letterSpacing: 1.2,
+    ...typography.label,
+    ...fontVariants.montserrat.semiBold,
+    color: colors.brand.eyebrow,
     marginBottom: 14,
-    textTransform: "uppercase",
   },
   title: {
-    color: "#131927",
-    fontFamily: "Montserrat_700Bold",
-    fontSize: 28,
-    lineHeight: 34,
-    marginBottom: 8,
+    ...typography.title,
+    ...fontVariants.montserrat.bold,
+    color: colors.text.input,
+    marginBottom: spacing.sm,
   },
   description: {
-    color: "#4D5461",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 20,
+    ...typography.body,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondary,
+    marginBottom: spacing.xl,
   },
 });

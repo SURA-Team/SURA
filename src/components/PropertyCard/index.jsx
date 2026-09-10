@@ -1,10 +1,23 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "../Icon";
+import { colors, fontVariants, radii, shadows, spacing, typography } from "../../theme";
 
 const STATUS_CONFIG = {
-  active: { label: "Ativa", background: "#EAF8F0", color: "#267547" },
-  review: { label: "Em Análise", background: "#FFF6E4", color: "#8A5A08" },
-  inactive: { label: "Inativa", background: "#ECEEF1", color: "#5E6470" },
+  active: {
+    label: "Ativa",
+    background: colors.status.successBackground,
+    color: colors.status.successText,
+  },
+  review: {
+    label: "Em Análise",
+    background: colors.status.warningBackground,
+    color: colors.status.warningText,
+  },
+  inactive: {
+    label: "Inativa",
+    background: colors.status.neutralBackground,
+    color: colors.status.neutralText,
+  },
 };
 
 function CollaboratorAvatars({ count }) {
@@ -12,7 +25,7 @@ function CollaboratorAvatars({ count }) {
 
   return (
     <View accessibilityElementsHidden style={styles.avatars}>
-      {["#E3B78C", "#6E8B82", "#8A6B65"].slice(0, Math.min(count, 3)).map((color, index) => (
+      {colors.avatarPalette.slice(0, Math.min(count, 3)).map((color, index) => (
         <View
           key={color}
           style={[
@@ -59,7 +72,7 @@ export default function PropertyCard({ property, onEdit }) {
           onPress={() => onEdit?.(property)}
           style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
         >
-          <Icon color="#4A45C0" name="edit" size={14} />
+          <Icon color={colors.brand.primary} name="edit" size={14} />
         </Pressable>
       </View>
     </View>
@@ -70,70 +83,64 @@ const styles = StyleSheet.create({
   card: {
     minHeight: 134,
     padding: 15,
-    borderRadius: 17,
+    borderRadius: radii.r17,
     borderWidth: 1,
-    borderColor: "#DFE1E8",
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#17122E",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderColor: colors.border.default,
+    backgroundColor: colors.surface.default,
+    ...shadows.card,
   },
   headerRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
+    gap: spacing.smd,
   },
   identity: { flex: 1, minWidth: 0 },
   name: {
-    color: "#202534",
-    fontFamily: "Inter_700Bold",
-    fontSize: 16,
-    lineHeight: 21,
+    ...typography.h6,
+    ...fontVariants.inter.bold,
+    color: colors.text.primary,
   },
   document: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
     marginTop: 2,
-    color: "#74778A",
-    fontFamily: "Inter_400Regular",
-    fontSize: 12,
-    lineHeight: 17,
+    color: colors.text.muted,
   },
   status: {
     minHeight: 22,
-    paddingHorizontal: 11,
-    borderRadius: 11,
+    paddingHorizontal: spacing.smd,
+    borderRadius: radii.r12,
     alignItems: "center",
     justifyContent: "center",
   },
-  statusText: { fontFamily: "Inter_600SemiBold", fontSize: 11 },
-  divider: { height: 1, marginVertical: 13, backgroundColor: "#E1E2E7" },
+  statusText: { ...typography.small, ...fontVariants.inter.semiBold },
+  divider: { height: 1, marginVertical: 13, backgroundColor: colors.border.subtle },
   footerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: spacing.md,
   },
   collaborators: { flex: 1, flexDirection: "row", alignItems: "center", gap: 9 },
-  collaboratorsText: { color: "#6D7182", fontFamily: "Inter_400Regular", fontSize: 13 },
+  collaboratorsText: { ...typography.p, ...fontVariants.inter.regular, color: colors.text.subtle },
   avatars: { flexDirection: "row", paddingLeft: 1 },
   avatar: {
     width: 22,
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: colors.surface.default,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { color: "#FFFFFF", fontFamily: "Inter_700Bold", fontSize: 8 },
+  avatarText: { ...typography.small, ...fontVariants.inter.bold, color: colors.text.onBrand },
   editButton: {
     width: 34,
     height: 34,
     borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F0EFFF",
+    backgroundColor: colors.surface.tintAlt,
   },
   pressed: { opacity: 0.7, transform: [{ scale: 0.96 }] },
 });

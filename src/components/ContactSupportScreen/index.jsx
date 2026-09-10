@@ -4,6 +4,7 @@ import AuthScreenHeader from "../AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "../Button";
 import FormField from "../FormField";
 import Icon from "../Icon";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 export default function ContactSupportScreen({ onSubmit }) {
   const [subject, setSubject] = useState("");
@@ -50,7 +51,7 @@ export default function ContactSupportScreen({ onSubmit }) {
         description="Conte o que aconteceu e inclua os detalhes que puder para facilitar o atendimento."
       />
       <View style={styles.responseBox}>
-        <Icon name="clock" size={36} color="#4A45C0" />
+        <Icon name="clock" size={36} color={colors.brand.primary} />
         <View style={styles.responseCopy}>
           <Text style={styles.responseTitle}>Resposta por e-mail</Text>
           <Text style={styles.responseText}>
@@ -89,13 +90,13 @@ export default function ContactSupportScreen({ onSubmit }) {
         inputStyle={styles.messageInput}
       />
       <View style={styles.securityNoteRow}>
-        <Icon name="security" size={16} color="#4A45C0" />
+        <Icon name="security" size={16} color={colors.brand.primary} />
         <Text style={styles.securityNote}>
           Não informe sua senha ou outros dados confidenciais.
         </Text>
       </View>
       <TouchableOpacity activeOpacity={0.7} style={styles.attachmentButton}>
-        <Icon name="attachment" size={40} color="#4A45C0" />
+        <Icon name="attachment" size={40} color={colors.brand.primary} />
         <View style={styles.attachmentCopy}>
           <Text style={styles.attachmentTitle}>
             Adicionar uma imagem (opcional)
@@ -117,75 +118,73 @@ export default function ContactSupportScreen({ onSubmit }) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 24 },
+  container: { gap: spacing.xxl },
   responseBox: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
     borderWidth: 1,
-    borderColor: "#DEDAFF",
-    borderRadius: 16,
-    padding: 16,
-    backgroundColor: "#F0EEFF",
+    borderColor: colors.border.lavenderStrong,
+    borderRadius: radii.r16,
+    padding: spacing.lg,
+    backgroundColor: colors.surface.tint,
     marginTop: -24,
   },
   responseCopy: { flex: 1, gap: 2 },
   responseTitle: {
-    color: "#000",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 14,
+    ...typography.p,
+    ...fontVariants.montserrat.semiBold,
+    color: colors.text.black,
   },
   responseText: {
-    color: "#4D5461",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 13,
-    lineHeight: 18,
+    ...typography.p,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondary,
   },
   messageInputContainer: {
     height: 156,
     alignItems: "flex-start",
-    padding: 12,
+    padding: spacing.md,
     marginBottom: -15,
   },
   messageInput: { minHeight: 86 },
   securityNoteRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: spacing.xs,
   },
   securityNote: {
+    ...typography.small,
+    ...fontVariants.montserrat.regular,
     flex: 1,
-    color: "#4D5461",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 12,
+    color: colors.text.secondary,
   },
   attachmentButton: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
     minHeight: 52,
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: "#DEDDFE",
-    borderRadius: 16,
-    padding: 16,
+    borderColor: colors.border.lavender,
+    borderRadius: radii.r16,
+    padding: spacing.lg,
   },
   attachmentCopy: { flex: 1, gap: 2 },
   attachmentTitle: {
-    color: "#000",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 14,
+    ...typography.p,
+    ...fontVariants.montserrat.semiBold,
+    color: colors.text.black,
   },
   attachmentText: {
-    color: "#4D5461",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 12,
+    ...typography.small,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondary,
   },
   privacyText: {
-    color: "#4D5461",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 12,
-    lineHeight: 18,
+    ...typography.small,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondary,
     textAlign: "center",
   },
 });

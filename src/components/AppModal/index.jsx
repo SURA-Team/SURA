@@ -3,6 +3,7 @@ import { Keyboard, Modal, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "../Button";
 import Icon from "../Icon";
 import Loading from "../Loading";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 export default function AppModal({
   visible,
@@ -98,41 +99,40 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
-    backgroundColor: "rgba(14, 13, 32, 0.5)",
+    padding: spacing.xxl,
+    backgroundColor: colors.overlay.modal,
   },
   loadingOverlay: {
-    backgroundColor: "rgba(14, 13, 32, 0.68)",
+    backgroundColor: colors.overlay.loading,
   },
   card: {
     width: "100%",
     maxWidth: 360,
-    borderRadius: 28,
-    padding: 24,
-    backgroundColor: "#FEFCF5",
+    borderRadius: radii.r28,
+    padding: spacing.xxl,
+    backgroundColor: colors.surface.modal,
   },
   iconContainer: {
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16
+    marginBottom: spacing.lg
   },
   title: {
-    color: "#000",
-    fontFamily: "Montserrat_700Bold",
-    fontSize: 24,
+    ...typography.h3,
+    ...fontVariants.montserrat.bold,
+    color: colors.text.black,
     textAlign: "center",
-    marginBottom: 8
+    marginBottom: spacing.sm
   },
   description: {
-    color: "#4F5261",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.body,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondaryAlt,
     textAlign: "center",
-    marginBottom: 16
+    marginBottom: spacing.lg
   },
   actions: {
-    gap: 10,
+    gap: spacing.smd,
   },
 });

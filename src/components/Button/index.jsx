@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 import Icon from "../Icon";
 import Loading from "../Loading";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 export const BUTTON_SIZES = Object.freeze({
   GIANT: "giant",
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: spacing.sm,
     borderWidth: 1,
   },
   pressed: {
@@ -143,13 +144,13 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   text: {
-    fontFamily: "Montserrat_600SemiBold",
+    ...fontVariants.montserrat.semiBold,
     textAlign: "center",
   },
   giantButton: {
     height: 56,
-    borderRadius: 16,
-    paddingHorizontal: 24,
+    borderRadius: radii.r16,
+    paddingHorizontal: spacing.xxl,
   },
   giantIconOnly: {
     alignSelf: "flex-start",
@@ -157,12 +158,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   giantText: {
-    fontSize: 16,
+    ...typography.h6,
   },
   largeButton: {
     height: 48,
-    borderRadius: 14,
-    paddingHorizontal: 20,
+    borderRadius: radii.r14,
+    paddingHorizontal: spacing.xl,
   },
   largeIconOnly: {
     alignSelf: "flex-start",
@@ -170,12 +171,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   largeText: {
-    fontSize: 16,
+    ...typography.h6,
   },
   mediumButton: {
     height: 40,
-    borderRadius: 12,
-    paddingHorizontal: 16,
+    borderRadius: radii.r12,
+    paddingHorizontal: spacing.lg,
   },
   mediumIconOnly: {
     alignSelf: "flex-start",
@@ -183,11 +184,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   mediumText: {
-    fontSize: 14,
+    ...typography.p,
   },
   smallButton: {
     height: 32,
-    borderRadius: 10,
+    borderRadius: radii.r10,
     paddingHorizontal: 14,
   },
   smallIconOnly: {
@@ -196,12 +197,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   smallText: {
-    fontSize: 12,
+    ...typography.small,
   },
   tinyButton: {
     height: 24,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    borderRadius: radii.r8,
+    paddingHorizontal: spacing.smd,
   },
   tinyIconOnly: {
     alignSelf: "flex-start",
@@ -209,35 +210,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   tinyText: {
-    fontSize: 10,
+    ...typography.small,
   },
   primaryButton: {
-    backgroundColor: "#4A45C0",
-    borderColor: "#4A45C0",
+    backgroundColor: colors.brand.primary,
+    borderColor: colors.brand.primary,
   },
   primaryText: {
-    color: "#FFFFFF",
+    color: colors.text.onBrand,
   },
   secondaryButton: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#FFFFFF",
+    backgroundColor: colors.surface.default,
+    borderColor: colors.surface.default,
   },
   secondaryText: {
-    color: "#382BB7",
+    color: colors.brand.primaryDark,
   },
   outlineButton: {
     backgroundColor: "transparent",
-    borderColor: "#4A45C0",
+    borderColor: colors.brand.primary,
   },
   outlineText: {
-    color: "#4A45C0",
+    color: colors.brand.primary,
   },
   clearButton: {
     backgroundColor: "transparent",
     borderColor: "transparent",
   },
   clearText: {
-    color: "#4A45C0",
+    color: colors.brand.primary,
   },
 });
 
@@ -278,21 +279,21 @@ const buttonStyleConfigs = {
   primary: {
     button: styles.primaryButton,
     text: styles.primaryText,
-    iconColor: "#FFFFFF",
+    iconColor: colors.text.onBrand,
   },
   secondary: {
     button: styles.secondaryButton,
     text: styles.secondaryText,
-    iconColor: "#382BB7",
+    iconColor: colors.brand.primaryDark,
   },
   outline: {
     button: styles.outlineButton,
     text: styles.outlineText,
-    iconColor: "#4A45C0",
+    iconColor: colors.brand.primary,
   },
   clear: {
     button: styles.clearButton,
     text: styles.clearText,
-    iconColor: "#4A45C0",
+    iconColor: colors.brand.primary,
   },
 };

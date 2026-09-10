@@ -5,6 +5,7 @@ import Button, {
   BUTTON_STYLES,
 } from "../Button";
 import Icon from "../Icon";
+import { colors, fontVariants, radii, shadows, spacing, typography } from "../../theme";
 
 function FilterSelect({ field, value, onChange, isOpen, onToggle }) {
   const options = field.options ?? [];
@@ -32,7 +33,7 @@ function FilterSelect({ field, value, onChange, isOpen, onToggle }) {
           {hasValue ? selectedOption?.label : field.placeholder}
         </Text>
         <Icon
-          color="#9AA0AE"
+          color={colors.icon.faint}
           name={isOpen ? "arrow-up" : "arrow-down"}
           size={20}
         />
@@ -123,76 +124,71 @@ const styles = StyleSheet.create({
     padding: 15,
     gap: 14,
     borderWidth: 1,
-    borderColor: "#DFE1E8",
-    borderRadius: 17,
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#17122E",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderColor: colors.border.default,
+    borderRadius: radii.r17,
+    backgroundColor: colors.surface.default,
+    ...shadows.card,
   },
   title: {
-    color: "#202534",
-    fontFamily: "Inter_700Bold",
-    fontSize: 16,
-    lineHeight: 21,
+    ...typography.h6,
+    ...fontVariants.inter.bold,
+    color: colors.text.primary,
   },
   fieldContainer: { gap: 7 },
   fieldLabel: {
-    color: "#202534",
-    fontFamily: "Inter_500Medium",
-    fontSize: 12,
+    ...typography.small,
+    ...fontVariants.inter.medium,
+    color: colors.text.primary,
   },
   select: {
     minHeight: 46,
-    paddingHorizontal: 12,
+    paddingHorizontal: spacing.md,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
     borderWidth: 1,
-    borderColor: "#DFE1E8",
-    borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    borderColor: colors.border.default,
+    borderRadius: radii.r12,
+    backgroundColor: colors.surface.default,
   },
   selectOpen: {
-    borderColor: "#6156D9",
+    borderColor: colors.brand.primaryAlt,
   },
   selectText: {
+    ...typography.h6,
+    ...fontVariants.inter.regular,
     minWidth: 0,
     flex: 1,
-    color: "#202534",
-    fontFamily: "Inter_400Regular",
-    fontSize: 15,
+    color: colors.text.primary,
   },
-  placeholderText: { color: "#777B8C" },
+  placeholderText: { color: colors.text.placeholder },
   options: {
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#DFE1E8",
-    borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    borderColor: colors.border.default,
+    borderRadius: radii.r12,
+    backgroundColor: colors.surface.default,
   },
   option: {
     minHeight: 40,
-    paddingHorizontal: 12,
+    paddingHorizontal: spacing.md,
     justifyContent: "center",
   },
-  optionSelected: { backgroundColor: "#F0EFFF" },
+  optionSelected: { backgroundColor: colors.surface.tintAlt },
   optionText: {
-    color: "#565A6C",
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    color: colors.text.faint,
   },
   optionTextSelected: {
-    color: "#5147D8",
-    fontFamily: "Inter_600SemiBold",
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.primaryVivid,
   },
   actions: {
     paddingTop: 2,
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 8,
+    gap: spacing.sm,
   },
   actionButton: { width: 148, maxWidth: "48%" },
   pressed: { opacity: 0.72 },

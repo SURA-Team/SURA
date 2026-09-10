@@ -13,6 +13,7 @@ import PropertyList from "../components/PropertyList";
 import PropertySearchSection from "../components/PropertySearchSection";
 import useAuth from "../hooks/useAuth";
 import { listProperties } from "../services/properties/properties-service";
+import { colors, fontVariants, radii, spacing, typography } from "../theme";
 
 const FILTER_FIELDS = [
   {
@@ -157,26 +158,25 @@ export default function PropertiesScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FDFBF5" },
+  screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    gap: 16,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xxl,
+    gap: spacing.lg,
   },
-  addButton: { borderRadius: 12 },
+  addButton: { borderRadius: radii.r12 },
   loadingContainer: {
     minHeight: 260,
     alignItems: "center",
     justifyContent: "center",
   },
   errorText: {
-    color: "#7A2E2E",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.body,
+    ...fontVariants.montserrat.regular,
+    color: colors.status.dangerText,
     textAlign: "center",
   },
 });

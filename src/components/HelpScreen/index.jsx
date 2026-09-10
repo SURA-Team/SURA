@@ -3,6 +3,7 @@ import AccordionItem from "../AccordionItem";
 import AuthScreenHeader from "../AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "../Button";
 import Icon from "../Icon";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 const FAQ_ITEMS = [
   {
@@ -50,7 +51,7 @@ export default function HelpScreen({ onForgotPassword, onContactSupport }) {
       </View>
       <View style={styles.supportCard}>
         <View style={styles.supportCopy}>
-          <Icon name="support" size={44} color="#4A45C0" />
+          <Icon name="support" size={44} color={colors.brand.primary} />
           <View style={styles.supportTextContainer}>
             <Text style={styles.supportTitle}>Não encontrou o que precisa?</Text>
             <Text style={styles.supportDescription}>
@@ -70,34 +71,33 @@ export default function HelpScreen({ onForgotPassword, onContactSupport }) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 12 },
+  container: { gap: spacing.md },
   sectionTitle: {
-    color: "#000",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 18,
+    ...typography.h5,
+    ...fontVariants.montserrat.semiBold,
+    color: colors.text.black,
     marginTop: -12,
   },
-  list: { gap: 12 },
+  list: { gap: spacing.md },
   supportCard: {
-    gap: 16,
+    gap: spacing.lg,
     borderWidth: 1,
-    borderColor: "#DEDDFE",
-    borderRadius: 20,
-    padding: 20,
-    backgroundColor: "#F1F0FF",
-    marginBottom: 20,
+    borderColor: colors.border.lavender,
+    borderRadius: radii.r20,
+    padding: spacing.xl,
+    backgroundColor: colors.surface.tintStrong,
+    marginBottom: spacing.xl,
   },
-  supportCopy: { flexDirection: "row", alignItems: "center", gap: 12 },
+  supportCopy: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   supportTextContainer: { flex: 1, gap: 2 },
   supportTitle: {
-    color: "#000",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 16,
+    ...typography.h6,
+    ...fontVariants.montserrat.semiBold,
+    color: colors.text.black,
   },
   supportDescription: {
-    color: "#4D5461",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 13,
-    lineHeight: 18,
+    ...typography.p,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondary,
   },
 });

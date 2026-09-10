@@ -6,6 +6,7 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "../Button";
 import FormField from "../FormField";
 import LoadingOverlay from "../LoadingOverlay";
 import { forgotPassword } from "../../services/auth/auth-service";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 export default function ForgotPasswordScreen({ onBackToLogin }) {
   const [destination, setDestination] = useState("");
@@ -118,21 +119,20 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
 
 const styles = StyleSheet.create({
   buttonGroup: {
-    gap: 10,
-    marginVertical: 20,
+    gap: spacing.smd,
+    marginVertical: spacing.xl,
   },
   infoBox: {
     marginTop: 2,
     borderWidth: 1,
-    borderColor: "#C7BFFF",
-    borderRadius: 14,
+    borderColor: colors.border.violet,
+    borderRadius: radii.r14,
     padding: 14,
-    backgroundColor: "#F0EDFF",
+    backgroundColor: colors.surface.tintSoft,
   },
   infoText: {
-    color: "#291C7A",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 13,
-    lineHeight: 18,
+    ...typography.p,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.violetStrong,
   },
 });

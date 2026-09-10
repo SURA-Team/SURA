@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "../Icon";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 function getVisiblePages(currentPage, totalPages) {
   if (totalPages <= 4)
@@ -58,7 +59,7 @@ export default function Pagination({
             pressed && styles.pressed,
           ]}
         >
-          <Icon color="#6156D9" name="chevron-left" size={18} />
+          <Icon color={colors.brand.primaryAlt} name="chevron-left" size={18} />
         </Pressable>
         {visiblePages.map((pageNumber) => (
           <PageButton
@@ -81,7 +82,7 @@ export default function Pagination({
             pressed && styles.pressed,
           ]}
         >
-          <Icon color="#6156D9" name="chevron-right" size={18} />
+          <Icon color={colors.brand.primaryAlt} name="chevron-right" size={18} />
         </Pressable>
       </View>
     </View>
@@ -90,28 +91,28 @@ export default function Pagination({
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 16,
-    paddingBottom: 24,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xxl,
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
   },
-  summary: { color: "#74778A", fontFamily: "Inter_400Regular", fontSize: 13 },
+  summary: { ...typography.p, ...fontVariants.inter.regular, color: colors.text.muted },
   controls: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: spacing.xs,
   },
   pageButton: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: radii.r18,
     alignItems: "center",
     justifyContent: "center",
   },
-  pageButtonSelected: { backgroundColor: "#6156D9" },
-  pageText: { color: "#6156D9", fontFamily: "Inter_500Medium", fontSize: 13 },
-  pageTextSelected: { color: "#FFFFFF", fontFamily: "Inter_600SemiBold" },
+  pageButtonSelected: { backgroundColor: colors.brand.primaryAlt },
+  pageText: { ...typography.p, ...fontVariants.inter.medium, color: colors.brand.primaryAlt },
+  pageTextSelected: { ...fontVariants.inter.semiBold, color: colors.text.onBrand },
   arrowButton: {
     width: 34,
     height: 36,

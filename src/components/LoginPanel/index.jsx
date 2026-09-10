@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import Icon from "../Icon";
 import { LoginPanelKeyboardProvider } from "./KeyboardContext";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 export default function LoginPanel({ visible, screenKey, onBack, children }) {
   const { height } = useWindowDimensions();
@@ -112,7 +113,7 @@ export default function LoginPanel({ visible, screenKey, onBack, children }) {
         onPress={onBack}
         style={styles.backButton}
       >
-        <Icon name="arrow-left" size={20} color="#4A45C0" />
+        <Icon name="arrow-left" size={20} color={colors.brand.primary} />
         <Text style={styles.backText}>Voltar</Text>
       </TouchableOpacity>
 
@@ -129,7 +130,7 @@ export default function LoginPanel({ visible, screenKey, onBack, children }) {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingBottom: 48 + keyboardInset },
+            { paddingBottom: spacing.huge + keyboardInset },
           ]}
         >
           {children}
@@ -147,27 +148,27 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     overflow: "hidden",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    backgroundColor: "#FDFBF5",
+    borderTopLeftRadius: radii.r28,
+    borderTopRightRadius: radii.r28,
+    backgroundColor: colors.background.default,
   },
   backButton: {
     zIndex: 1,
     flexDirection: "row",
     alignItems: "center",
     alignSelf: "flex-start",
-    gap: 8,
+    gap: spacing.sm,
     minHeight: 48,
-    paddingTop: 8,
-    paddingHorizontal: 24,
+    paddingTop: spacing.sm,
+    paddingHorizontal: spacing.xxl,
   },
   backText: {
-    color: "#4A45C0",
-    fontFamily: "Montserrat_500Medium",
-    fontSize: 14,
+    ...typography.p,
+    ...fontVariants.montserrat.medium,
+    color: colors.brand.primary,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xxl,
   },
 });

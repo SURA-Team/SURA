@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import Icon from "../Icon";
+import { colors, fontVariants, radii, spacing, typography } from "../../theme";
 
 export default function AccordionItem({
   question,
@@ -24,7 +25,7 @@ export default function AccordionItem({
         <Icon
           name={isOpen ? "arrow-up" : "arrow-down"}
           size={20}
-          color="#4A45C0"
+          color={colors.brand.primary}
         />
       </TouchableOpacity>
       {isOpen ? (
@@ -45,38 +46,36 @@ const styles = StyleSheet.create({
   container: {
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#DEDAFF",
-    borderRadius: 16,
+    borderColor: colors.border.lavenderStrong,
+    borderRadius: radii.r16,
     backgroundColor: "transparent",
   },
-  openContainer: { backgroundColor: "#F1F0FF" },
+  openContainer: { backgroundColor: colors.surface.tintStrong },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
+    gap: spacing.md,
     minHeight: 46,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.lg,
   },
   question: {
+    ...typography.h6,
+    ...fontVariants.montserrat.semiBold,
     flex: 1,
-    color: "#000",
-    fontFamily: "Montserrat_600SemiBold",
-    fontSize: 15,
-    lineHeight: 22,
+    color: colors.text.black,
   },
-  answerContainer: { gap: 8, paddingHorizontal: 13, paddingBottom: 13 },
+  answerContainer: { gap: spacing.sm, paddingHorizontal: 13, paddingBottom: 13 },
   answer: {
-    color: "#4D5461",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.body,
+    ...fontVariants.montserrat.regular,
+    color: colors.text.secondary,
   },
   link: {
-    color: "#4A45C0",
-    fontFamily: "Montserrat_500Medium",
-    fontSize: 14,
+    ...typography.p,
+    ...fontVariants.montserrat.medium,
+    color: colors.brand.primary,
     textDecorationLine: "underline",
   },
 });

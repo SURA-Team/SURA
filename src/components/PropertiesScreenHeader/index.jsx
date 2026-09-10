@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
+import { colors, fontVariants, typography } from "../../theme";
 
 export default function PropertiesScreenHeader({
   title = "Propriedades",
@@ -17,15 +18,13 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    color: "#202534",
-    fontFamily: "Montserrat_700Bold",
-    fontSize: 22,
-    lineHeight: 29,
+    ...typography.heading,
+    ...fontVariants.montserrat.bold,
+    color: colors.text.primary,
   },
   subtitle: {
-    color: "#74778A",
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    color: colors.text.muted,
   },
 });

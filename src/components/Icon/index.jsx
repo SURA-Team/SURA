@@ -1,4 +1,5 @@
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
+import { colors } from "../../theme";
 
 const icons = {
   "arrow-left": {
@@ -385,7 +386,7 @@ export const iconNames = Object.keys(icons);
 export default function Icon({
   name,
   size = 24,
-  color = "#202534",
+  color = colors.icon.default,
   accessibilityLabel,
   ...props
 }) {
