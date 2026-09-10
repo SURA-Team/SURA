@@ -41,8 +41,9 @@ import {
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import AppOpening from "@/components/ui/AppOpening";
 import Loading from "@/components/ui/Loading";
 import useAuth from "@/hooks/useAuth";
 import AuthProvider from "@/providers/AuthProvider";
@@ -116,24 +117,51 @@ export default function RootLayout() {
     Montserrat_900Black_Italic,
   });
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded, fontError]);
+  const [isOpeningVisible, setIsOpeningVisible] = useState(true);
+  const [isOpeningReady, setIsOpeningReady] = useState(false);
 
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
+  const areFontsReady = fontsLoaded || Boolean(fontError);
+
+  const handleOpeningReady = useCallback(() => setIsOpeningReady(true), []);
+
+  const handleOpeningFinish = useCallback(() => {
+    // Também marca a abertura como pronta: se ela terminar antes do primeiro
+    // layout (redução de movimento, por exemplo), o splash nativo ainda sai.
+    setIsOpeningReady(true);
+    setIsOpeningVisible(false);
+  }, []);
+
+  // O splash nativo só sai quando as fontes resolveram e a abertura já está
+  // montada e pintada, para não haver um quadro em branco entre as duas.
+  useEffect(() => {
+    if (areFontsReady && isOpeningReady) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [areFontsReady, isOpeningReady]);
 
   return (
-    <AuthProvider>
-      <AppNavigator />
-    </AuthProvider>
+    <View style={styles.root}>
+      {areFontsReady ? (
+        <AuthProvider>
+          <AppNavigator />
+        </AuthProvider>
+      ) : null}
+
+      {isOpeningVisible ? (
+        <AppOpening
+          onFinish={handleOpeningFinish}
+          onReady={handleOpeningReady}
+        />
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.background.splash,
+  },
   loadingScreen: {
     flex: 1,
     alignItems: "center",
