@@ -7,8 +7,8 @@ import AppHeader from "@/components/layout/AppHeader";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import Pagination from "@/components/ui/Pagination";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 import PropertyFilterSection from "@/features/properties/components/PropertyFilterSection";
-import PropertiesScreenHeader from "@/features/properties/components/PropertiesScreenHeader";
 import PropertyList from "@/features/properties/components/PropertyList";
 import PropertySearchSection from "@/features/properties/components/PropertySearchSection";
 import useAuth from "@/hooks/useAuth";
@@ -133,7 +133,10 @@ export default function PropertiesScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <PropertiesScreenHeader />
+        <ScreenHeader
+          subtitle="Gerencie todas as propriedades cadastradas."
+          title="Propriedades"
+        />
         {/* Cadastrar é privilégio de quem tem `properties.create`; um perfil
             comum ou de gerente só enxerga a listagem. */}
         {canCreateProperty && (
