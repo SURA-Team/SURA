@@ -1,9 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AppHeader from "@/components/layout/AppHeader";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
@@ -12,7 +10,6 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 import PropertyFilterSection from "@/features/properties/components/PropertyFilterSection";
 import PropertyList from "@/features/properties/components/PropertyList";
 import PropertySearchSection from "@/features/properties/components/PropertySearchSection";
-import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useUserPermissions from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
@@ -46,7 +43,6 @@ const FILTER_FIELDS = [
 ];
 
 export default function PropertiesScreen() {
-  const { signOut, user } = useAuth();
   const permissions = useUserPermissions();
   const insets = useSafeAreaInsets();
   const canCreateProperty = permissions.includes(PERMISSIONS.PROPERTIES_CREATE);
@@ -105,11 +101,6 @@ export default function PropertiesScreen() {
     setPage(1);
   }
 
-  async function handleLogout() {
-    await signOut();
-    router.replace("/");
-  }
-
   // O menu navega com `replace`, então normalmente não há pilha para desempilhar:
   // o voltar do Android cai na tela inicial em vez de minimizar o app.
   const handleHardwareBack = useCallback(() => {
@@ -122,10 +113,6 @@ export default function PropertiesScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      {/* A tela já carregou as permissões; repassá-las evita que o cabeçalho
-          faça a mesma consulta de novo. */}
-      <AppHeader onLogout={handleLogout} permissions={permissions} user={user} />
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
         extraBottomInset={insets.bottom}

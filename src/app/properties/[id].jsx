@@ -1,24 +1,18 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AppHeader from "@/components/layout/AppHeader";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
-import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import useUserPermissions from "@/hooks/useUserPermissions";
 import { getPropertyById } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams();
-  const { signOut, user } = useAuth();
-  const permissions = useUserPermissions();
   const insets = useSafeAreaInsets();
   const propertyId = Array.isArray(id) ? id[0] : id;
   const [property, setProperty] = useState(null);
@@ -56,11 +50,6 @@ export default function PropertyDetailsScreen() {
     };
   }, [propertyId]);
 
-  async function handleLogout() {
-    await signOut();
-    router.replace("/");
-  }
-
   const unavailableTitle = loadError
     ? "Não foi possível carregar a propriedade"
     : "Propriedade não encontrada";
@@ -70,9 +59,6 @@ export default function PropertyDetailsScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <AppHeader onLogout={handleLogout} permissions={permissions} user={user} />
-
       <ScrollView
         contentContainerStyle={[
           styles.content,
