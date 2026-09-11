@@ -43,7 +43,6 @@ const styles = StyleSheet.create({
     ...typography.h2,
     ...fontVariants.montserrat.bold,
     color: colors.text.onBrandSoft,
-    marginRight: 13,
   },
   subtitle: {
     ...typography.h6,
