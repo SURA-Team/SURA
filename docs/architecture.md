@@ -49,8 +49,10 @@ Os componentes são organizados por responsabilidade, sempre com um diretório p
 componente (`<Nome>/index.jsx`):
 
 - `src/components/ui`: primitivas reutilizáveis por qualquer tela
-  (`AccordionItem`, `AppModal`, `Button`, `Icon`, `Loading`, `LoadingOverlay`,
-  `Logo`, `Pagination`, `Stepper`).
+  (`AccordionItem`, `AppModal`, `Breadcrumb`, `Button`, `FormSection`, `Icon`,
+  `ImagePickerField`, `InlineSelect`, `Loading`, `LoadingOverlay`, `Logo`,
+  `Pagination`, `ScreenHeader`, `SearchField`, `SelectField`, `Stepper`,
+  `TextField`).
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
   `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
@@ -59,10 +61,13 @@ componente (`<Nome>/index.jsx`):
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
   `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
   `PropertyFilterSection`, `PropertyList`, `PropertySearchSection`, mais os
-  componentes do cadastro: `PropertyForm`, `PropertyFormBreadcrumb`,
-  `PropertyFormCard`, `PropertyFormField`, `PropertyFormSelect`,
-  `PropertyDataStep`, `PropertyAddressStep`, `PropertyContactStep`,
-  `PropertyPhotoStep` e `PropertyPhotoPicker`).
+  componentes do cadastro: `PropertyForm`, `PropertyDataStep`,
+  `PropertyAddressStep`, `PropertyContactStep` e `PropertyPhotoStep`).
+
+O que fica em cada lado: `ui` tem as peças que não sabem o que estão exibindo —
+um campo, um seletor, uma trilha de navegação. A feature tem a composição e a
+regra: quais campos existem, em que ordem, o que cada texto diz e o que acontece
+ao confirmar. Um componente de `ui` nunca importa de `features`.
 
 Um domínio também pode ter módulos que não são componentes, ao lado de
 `components/`. Hoje existe um: `features/properties/property-form-model.js`, com
