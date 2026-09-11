@@ -1,5 +1,5 @@
+import TextField from "@/components/ui/TextField";
 import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
-import PropertyFormField from "@/features/properties/components/PropertyFormField";
 import PropertyFormSelect from "@/features/properties/components/PropertyFormSelect";
 import { maskPhone } from "@/features/properties/property-form-model";
 
@@ -18,7 +18,7 @@ export default function PropertyContactStep({ values, errors, options, onChange 
         value={values.managerId}
       />
 
-      <PropertyFormField
+      <TextField
         error={errors.phone}
         keyboardType="phone-pad"
         label="Telefone de contato"
@@ -27,7 +27,7 @@ export default function PropertyContactStep({ values, errors, options, onChange 
         value={values.phone}
       />
 
-      <PropertyFormField
+      <TextField
         autoCapitalize="none"
         error={errors.email}
         keyboardType="email-address"
@@ -37,7 +37,7 @@ export default function PropertyContactStep({ values, errors, options, onChange 
         value={values.email}
       />
 
-      <PropertyFormField
+      <TextField
         error={errors.notes}
         label="Observações"
         multiline

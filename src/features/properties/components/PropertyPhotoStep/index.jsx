@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
+import TextField from "@/components/ui/TextField";
 import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
-import PropertyFormField from "@/features/properties/components/PropertyFormField";
 import PropertyPhotoPicker from "@/features/properties/components/PropertyPhotoPicker";
 import { PHOTO_DESCRIPTION_MAX_LENGTH } from "@/features/properties/property-form-model";
 import { colors, fontVariants, typography } from "@/theme";
@@ -23,7 +23,7 @@ export default function PropertyPhotoStep({ values, errors, onChange }) {
         photo={values.photo}
       />
 
-      <PropertyFormField
+      <TextField
         error={errors.photoDescription}
         hint={`Até ${PHOTO_DESCRIPTION_MAX_LENGTH} caracteres, será utilizado como alt text`}
         label="Descrição da foto"

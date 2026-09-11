@@ -2,12 +2,20 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Campo de texto do cadastro de propriedades.
+ * Campo de texto com rótulo, mensagem de erro e texto de apoio.
  *
- * Não reaproveita `features/auth/components/FormField` porque aquele depende do
- * contexto de teclado do `LoginPanel` e usa a moldura arredondada do login.
+ * Abaixo do campo aparece o erro ou a dica, nunca os dois: enquanto houver algo
+ * errado, a correção é a única informação que interessa ali.
+ *
+ * Aceita as props nativas do `TextInput` — `keyboardType`, `maxLength`,
+ * `autoCapitalize`, `onBlur` e afins chegam direto nele.
+ *
+ * @param {string} label rótulo acima do campo, também usado como
+ *   `accessibilityLabel` do input.
+ * @param {string} [error] mensagem de erro. Marca o campo como inválido.
+ * @param {string} [hint] texto de apoio, exibido só quando não há erro.
  */
-export default function PropertyFormField({
+export default function TextField({
   label,
   value,
   onChangeText,
@@ -15,15 +23,17 @@ export default function PropertyFormField({
   error,
   hint,
   multiline = false,
+  accessibilityState,
+  style,
   ...textInputProps
 }) {
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, style]}>
       <Text style={styles.label}>{label}</Text>
 
       <TextInput
         accessibilityLabel={label}
-        accessibilityState={{ invalid: Boolean(error) }}
+        accessibilityState={{ ...accessibilityState, invalid: Boolean(error) }}
         multiline={multiline}
         onChangeText={onChangeText}
         placeholder={placeholder}

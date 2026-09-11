@@ -1,5 +1,5 @@
+import TextField from "@/components/ui/TextField";
 import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
-import PropertyFormField from "@/features/properties/components/PropertyFormField";
 import PropertyFormSelect from "@/features/properties/components/PropertyFormSelect";
 import { maskDocument } from "@/features/properties/property-form-model";
 
@@ -9,7 +9,7 @@ export default function PropertyDataStep({ values, errors, options, onChange }) 
       description="Preencha as informações cadastrais da propriedade."
       title="Dados básicos"
     >
-      <PropertyFormField
+      <TextField
         autoCapitalize="words"
         error={errors.name}
         label="Nome da propriedade"
@@ -27,7 +27,7 @@ export default function PropertyDataStep({ values, errors, options, onChange }) 
         value={values.type}
       />
 
-      <PropertyFormField
+      <TextField
         error={errors.document}
         keyboardType="number-pad"
         label="CNPJ"

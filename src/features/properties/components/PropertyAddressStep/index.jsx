@@ -1,5 +1,5 @@
+import TextField from "@/components/ui/TextField";
 import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
-import PropertyFormField from "@/features/properties/components/PropertyFormField";
 import PropertyFormSelect from "@/features/properties/components/PropertyFormSelect";
 import { maskZipCode } from "@/features/properties/property-form-model";
 
@@ -9,7 +9,7 @@ export default function PropertyAddressStep({ values, errors, options, onChange 
       description="Informe a localização da propriedade."
       title="Endereço"
     >
-      <PropertyFormField
+      <TextField
         error={errors.zipCode}
         keyboardType="number-pad"
         label="CEP"
@@ -27,7 +27,7 @@ export default function PropertyAddressStep({ values, errors, options, onChange 
         value={values.state}
       />
 
-      <PropertyFormField
+      <TextField
         autoCapitalize="words"
         error={errors.city}
         label="Cidade"
@@ -36,7 +36,7 @@ export default function PropertyAddressStep({ values, errors, options, onChange 
         value={values.city}
       />
 
-      <PropertyFormField
+      <TextField
         error={errors.addressLine}
         label="Endereço completo"
         onChangeText={(value) => onChange("addressLine", value)}
