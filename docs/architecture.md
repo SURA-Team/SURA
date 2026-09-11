@@ -34,6 +34,10 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/index.jsx`: landing page e ponto de entrada dos fluxos de login, ajuda,
   recuperação de senha e suporte.
 - `src/app/home.jsx`: primeira rota autenticada. O conteúdo ainda é provisório.
+- `src/app/properties/index.jsx`: listagem de propriedades.
+- `src/app/properties/new.jsx`: cadastro em quatro etapas. É a única rota
+  empilhada sobre outra (as demais navegam com `replace`), então mantém a
+  animação padrão da pilha e volta com `router.back()`.
 
 No estado atual, a navegação para `/home` ocorre depois de um login bem-sucedido,
 mas ainda não existe um guard central para impedir acesso direto à rota nem um
@@ -45,16 +49,40 @@ Os componentes são organizados por responsabilidade, sempre com um diretório p
 componente (`<Nome>/index.jsx`):
 
 - `src/components/ui`: primitivas reutilizáveis por qualquer tela
-  (`AccordionItem`, `AppModal`, `Button`, `Icon`, `Loading`, `LoadingOverlay`,
-  `Logo`, `Pagination`).
+  (`AccordionItem`, `AppModal`, `Breadcrumb`, `Button`, `FormSection`, `Icon`,
+  `ImagePickerField`, `InlineSelect`, `Loading`, `LoadingOverlay`, `Logo`,
+  `Pagination`, `ScreenHeader`, `SearchField`, `SelectField`, `Stepper`,
+  `TextField`).
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
-  `ScreenBackground`).
+  `KeyboardAwareScrollView`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
   Hoje existem três domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
   `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
-  `PropertyFilterSection`, `PropertyList`, `PropertySearchSection`).
+  `PropertyFilterSection`, `PropertyList`, `PropertySearchSection`, mais os
+  componentes do cadastro: `PropertyForm`, `PropertyDataStep`,
+  `PropertyAddressStep`, `PropertyContactStep` e `PropertyPhotoStep`).
+
+O que fica em cada lado: `ui` tem as peças que não sabem o que estão exibindo —
+um campo, um seletor, uma trilha de navegação. A feature tem a composição e a
+regra: quais campos existem, em que ordem, o que cada texto diz e o que acontece
+ao confirmar. Um componente de `ui` nunca importa de `features`.
+
+Um domínio também pode ter módulos que não são componentes, ao lado de
+`components/`. Hoje existe um: `features/properties/property-form-model.js`, com
+as etapas, as máscaras e a validação do cadastro.
+
+O `PropertyForm` concentra o fluxo de quatro etapas: estado dos campos,
+validação por etapa e transição animada entre elas. A rota fica com o que é
+navegação e serviço — carregar as opções, chamar `createProperty` e sair da
+tela.
+
+A barra numerada é o `Stepper`, em `components/ui`: ele anima e desenha, mas não
+guarda a etapa atual nem decide para onde dá para saltar. Recebe `steps`,
+`currentStep` e `furthestStep`, e devolve o toque em `onStepPress` — é o
+`PropertyForm` que valida antes de deixar avançar. Por isso o componente não
+sabe nada sobre propriedades e serve a qualquer fluxo em etapas.
 
 Não há barrels (`index.js` agregadores): cada consumidor importa o diretório do
 componente diretamente. As dependências internas usam o alias `@/*`, que aponta
@@ -67,6 +95,24 @@ Imports relativos ficam restritos a arquivos do mesmo diretório, como
 O `AuthFlow` mantém uma navegação interna animada entre login, recuperação de
 senha, ajuda e contato com o suporte. Essa navegação interna não cria URLs ou
 rotas do Expo Router.
+
+### Campo focado acima do teclado
+
+`KeyboardAwareScrollView` é a rolagem das telas com formulário. Ele escuta o
+teclado, mede o campo focado e o centraliza na faixa que sobra acima do teclado.
+Rolar é responsabilidade dele, e não do input: só o container conhece a área
+visível, o deslocamento atual e o limite da rolagem.
+
+Os campos não sabem em que tela estão. Eles chamam `useKeyboardAwareInput()`,
+que devolve a ref do `TextInput` e um `onFocus` já composto — o do chamador
+continua sendo chamado, e o aviso ao container acontece além dele. O aviso viaja
+por um contexto pequeno; fora do container ele é `null`, e a tela funciona igual,
+só sem a centralização.
+
+A conta em si vive em `center-focused-input.js`, separada da renderização: é a
+parte calculável do comportamento, e é onde estão os limites que erram na prática
+— deslocamento negativo, fim da rolagem, campo que já está no lugar, teclado
+cobrindo tudo. Por isso ela é a parte coberta por testes.
 
 ### Design tokens (`src/theme`)
 
@@ -99,6 +145,12 @@ estritamente locais de um único componente, e as cores decorativas internas dos
 `AuthProvider` é a fonte de verdade da sessão em memória. Ele expõe `session`,
 `user`, `isAuthenticated`, `isRestoringSession`, `signIn()` e `signOut()`.
 
+O `user` carrega `roles`, e é dele que `useUserPermissions()` parte para pedir a
+lista de permissões ao serviço. A interface usa essa lista apenas para esconder
+o que não foi concedido — o botão "Adicionar Propriedade" e a rota
+`/properties/new` exigem `structures.properties.create`. Isso não é controle de
+acesso: quem recusa a operação é o servidor.
+
 Ao iniciar, o provider tenta restaurar a sessão persistida. Ao autenticar, salva
 tokens e metadados antes de atualizar o estado em memória. Ao sair, remove todos
 os dados persistidos.
@@ -115,6 +167,10 @@ os dados persistidos.
 - `services/auth/normalize-login-response.js`: converte a resposta PascalCase de
   login para o modelo interno de sessão. Compartilhado pelas duas implementações.
 - `services/storage/token-storage.js`: persiste e restaura tokens e metadados.
+- `services/properties/properties-service.js`: fachada de propriedades
+  (`listProperties`, `getPropertyFormOptions`, `createProperty`).
+- `services/permissions/permissions-service.js`: fachada de permissões e o
+  vocabulário `PERMISSIONS` consumido pelas telas.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e
   mockada.
 - `services/mocks/`: latência artificial e fixtures do modo mock.
@@ -152,6 +208,9 @@ ambiente.
   real mesmo com `EXPO_PUBLIC_USE_MOCKS=true`.
 - Propriedades e permissões ainda não possuem endpoint no backend, então usam
   dados locais nos dois modos. Ver limitações em [mocks.md](mocks.md).
+- A foto do cadastro é escolhida com `expo-image-picker`, mas não é enviada a
+  lugar nenhum: falta o endpoint de upload. O módulo é nativo, então o
+  aplicativo precisa de um novo build do dev client depois desta mudança.
 - Não há refresh automático do access token.
 - Somente `sessionExpiresAt` é usado para invalidar uma sessão restaurada.
 - O cliente HTTP não implementa retry.

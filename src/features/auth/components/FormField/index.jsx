@@ -7,7 +7,7 @@ import {
   View,
 } from "react-native";
 import Icon from "@/components/ui/Icon";
-import { useLoginPanelKeyboard } from "@/features/auth/components/LoginPanel/KeyboardContext";
+import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import { colors, fontVariants, typography } from "@/theme";
 
 export default function FormField({
@@ -28,14 +28,9 @@ export default function FormField({
   ...textInputProps
 }) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const internalInputRef = useRef(null);
-  const effectiveInputRef = inputRef ?? internalInputRef;
-  const registerFocusedInput = useLoginPanelKeyboard();
-
-  function handleFocus(event) {
-    registerFocusedInput?.(effectiveInputRef.current);
-    onFocus?.(event);
-  }
+  const internalRef = useRef(null);
+  const effectiveRef = inputRef ?? internalRef;
+  const handleFocus = useKeyboardAwareInput(effectiveRef, onFocus);
 
   return (
     <View style={styles.container}>
@@ -48,7 +43,7 @@ export default function FormField({
         ]}
       >
         <TextInput
-          ref={effectiveInputRef}
+          ref={effectiveRef}
           style={[styles.input, inputStyle]}
           placeholder={placeholder}
           placeholderTextColor={colors.text.input}

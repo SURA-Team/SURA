@@ -1,66 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
   Keyboard,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   useWindowDimensions,
 } from "react-native";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Icon from "@/components/ui/Icon";
-import { LoginPanelKeyboardProvider } from "./KeyboardContext";
 import { colors, fontVariants, typography } from "@/theme";
 
 export default function LoginPanel({ visible, screenKey, onBack, children }) {
   const { height } = useWindowDimensions();
-  const panelTranslateY = useRef(new Animated.Value(height)).current;
-  const [keyboardInset, setKeyboardInset] = useState(0);
+  const [panelTranslateY] = useState(() => new Animated.Value(height));
   const scrollViewRef = useRef(null);
-  const focusedInputRef = useRef(null);
-  const keyboardTopRef = useRef(null);
-  const scrollOffsetRef = useRef(0);
-
-  const centerFocusedInput = useCallback(
-    (keyboardTop) => {
-      const input = focusedInputRef.current;
-      if (!input?.measureInWindow || !keyboardTop) return;
-
-      input.measureInWindow((_x, inputY, _width, inputHeight) => {
-        scrollViewRef.current?.measureInWindow(
-          (_scrollX, scrollY, _scrollWidth, scrollHeight) => {
-            const visibleBottom = Math.min(keyboardTop, scrollY + scrollHeight);
-            const visibleCenter = scrollY + (visibleBottom - scrollY) / 2;
-            const inputCenter = inputY + inputHeight / 2;
-            const distanceToCenter = inputCenter - visibleCenter;
-
-            if (Math.abs(distanceToCenter) < 4) return;
-
-            const nextOffset = Math.max(
-              0,
-              scrollOffsetRef.current + distanceToCenter,
-            );
-            scrollViewRef.current?.scrollTo({
-              y: nextOffset,
-              animated: true,
-            });
-          },
-        );
-      });
-    },
-    [],
-  );
-
-  const handleInputFocus = useCallback(
-    (input) => {
-      focusedInputRef.current = input;
-      if (keyboardTopRef.current) {
-        requestAnimationFrame(() => centerFocusedInput(keyboardTopRef.current));
-      }
-    },
-    [centerFocusedInput],
-  );
 
   useEffect(() => {
     Animated.timing(panelTranslateY, {
@@ -71,33 +26,10 @@ export default function LoginPanel({ visible, screenKey, onBack, children }) {
     }).start();
   }, [height, panelTranslateY, visible]);
 
-  useEffect(() => {
-    const showSubscription = Keyboard.addListener("keyboardDidShow", (event) => {
-      keyboardTopRef.current = event.endCoordinates.screenY;
-      setKeyboardInset(event.endCoordinates.height);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() =>
-          centerFocusedInput(event.endCoordinates.screenY),
-        );
-      });
-    });
-    const hideSubscription = Keyboard.addListener("keyboardDidHide", () => {
-      keyboardTopRef.current = null;
-      setKeyboardInset(0);
-    });
-
-    return () => {
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, [centerFocusedInput]);
-
+  // Trocar de sub-tela recomeça do topo, sem teclado: o painel navega por
+  // dentro, então nada aqui é desmontado e a posição anterior ficaria.
   useEffect(() => {
     Keyboard.dismiss();
-    focusedInputRef.current = null;
-    keyboardTopRef.current = null;
-    scrollOffsetRef.current = 0;
-    setKeyboardInset(0);
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
   }, [screenKey]);
 
@@ -117,25 +49,14 @@ export default function LoginPanel({ visible, screenKey, onBack, children }) {
         <Text style={styles.backText}>Voltar</Text>
       </TouchableOpacity>
 
-      <LoginPanelKeyboardProvider onInputFocus={handleInputFocus}>
-        <ScrollView
-          ref={scrollViewRef}
-          automaticallyAdjustKeyboardInsets={false}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          onScroll={(event) => {
-            scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
-          }}
-          scrollEventThrottle={16}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: 48 + keyboardInset },
-          ]}
-        >
-          {children}
-        </ScrollView>
-      </LoginPanelKeyboardProvider>
+      <KeyboardAwareScrollView
+        ref={scrollViewRef}
+        contentContainerStyle={styles.scrollContent}
+        extraBottomInset={48}
+        showsVerticalScrollIndicator={false}
+      >
+        {children}
+      </KeyboardAwareScrollView>
     </Animated.View>
   );
 }

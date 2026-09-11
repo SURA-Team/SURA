@@ -1,20 +1,27 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Icon from "@/components/ui/Icon";
+import { StyleSheet, Text, View } from "react-native";
+import Button, {
+  BUTTON_CONTENTS,
+  BUTTON_SIZES,
+  BUTTON_STYLES,
+} from "@/components/ui/Button";
+import {
+  PROPERTY_STATUS,
+  PROPERTY_STATUS_LABELS,
+} from "@/services/properties/properties-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
-const STATUS_CONFIG = {
-  active: {
-    label: "Ativa",
+// Só as cores vivem aqui; o rótulo vem do vocabulário, que o formulário também
+// usa.
+const STATUS_COLORS = {
+  [PROPERTY_STATUS.ACTIVE]: {
     background: colors.status.successBackground,
     color: colors.status.successText,
   },
-  review: {
-    label: "Em Análise",
+  [PROPERTY_STATUS.IMPLEMENTATION]: {
     background: colors.status.warningBackground,
     color: colors.status.warningText,
   },
-  inactive: {
-    label: "Inativa",
+  [PROPERTY_STATUS.INACTIVE]: {
     background: colors.status.neutralBackground,
     color: colors.status.neutralText,
   },
@@ -41,7 +48,11 @@ function CollaboratorAvatars({ count }) {
 }
 
 export default function PropertyCard({ property, onEdit }) {
-  const status = STATUS_CONFIG[property.status] ?? STATUS_CONFIG.inactive;
+  const statusColors =
+    STATUS_COLORS[property.status] ?? STATUS_COLORS[PROPERTY_STATUS.INACTIVE];
+  const statusLabel =
+    PROPERTY_STATUS_LABELS[property.status] ??
+    PROPERTY_STATUS_LABELS[PROPERTY_STATUS.INACTIVE];
   const collaboratorsLabel = property.collaboratorsCount
     ? `${property.collaboratorsCount} colaborador${property.collaboratorsCount === 1 ? "" : "es"}`
     : "Nenhum colaborador";
@@ -53,8 +64,10 @@ export default function PropertyCard({ property, onEdit }) {
           <Text numberOfLines={1} style={styles.name}>{property.name}</Text>
           <Text style={styles.document}>CNPJ: {property.document}</Text>
         </View>
-        <View style={[styles.status, { backgroundColor: status.background }]}>
-          <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
+        <View style={[styles.status, { backgroundColor: statusColors.background }]}>
+          <Text style={[styles.statusText, { color: statusColors.color }]}>
+            {statusLabel}
+          </Text>
         </View>
       </View>
 
@@ -65,15 +78,18 @@ export default function PropertyCard({ property, onEdit }) {
           <CollaboratorAvatars count={property.collaboratorsCount} />
           <Text style={styles.collaboratorsText}>{collaboratorsLabel}</Text>
         </View>
-        <Pressable
+        <Button
           accessibilityLabel={`Editar ${property.name}`}
-          accessibilityRole="button"
+          buttonStyle={BUTTON_STYLES.CLEAR}
+          content={BUTTON_CONTENTS.ICON_ONLY}
           hitSlop={8}
+          iconColor={colors.brand.primary}
+          iconLeft="edit"
+          iconSize={14}
           onPress={() => onEdit?.(property)}
-          style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}
-        >
-          <Icon color={colors.brand.primary} name="edit" size={14} />
-        </Pressable>
+          size={BUTTON_SIZES.SMALL}
+          style={styles.editButton}
+        />
       </View>
     </View>
   );
@@ -134,13 +150,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   avatarText: { ...typography.small, ...fontVariants.inter.bold, color: colors.text.onBrand },
+  // O `Button` só tem alturas fixas por tamanho, e nenhuma é a deste botão. As
+  // medidas do card vêm daqui; `alignSelf` desfaz o `flex-start` que o tamanho
+  // ícone-só aplica, para o botão continuar centralizado na linha.
   editButton: {
+    alignSelf: "center",
     width: 34,
     height: 34,
     borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
     backgroundColor: colors.surface.tintAlt,
   },
-  pressed: { opacity: 0.7, transform: [{ scale: 0.96 }] },
 });

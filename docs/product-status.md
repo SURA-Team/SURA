@@ -1,6 +1,6 @@
 # Estado do produto
 
-Atualizado em 4 de setembro de 2026.
+Atualizado em 11 de setembro de 2026.
 
 Este inventário diferencia interface pronta de integração funcional. Atualize-o
 sempre que um fluxo mudar de estado.
@@ -27,7 +27,10 @@ sempre que um fluxo mudar de estado.
 | Seleção de assunto | Simulado | Campo visual sem seletor |
 | Anexo de imagem | Simulado | Botão visual sem seleção ou upload |
 | Home autenticada | Planejado | Exibe somente uma mensagem provisória |
-| Menu e permissões | Parcial | Estrutura pronta, apenas a home está disponível |
+| Listagem de propriedades | Simulado | Busca, filtros e paginação sobre dados locais |
+| Cadastro de propriedades | Simulado | Quatro etapas com validação; grava só na memória da execução |
+| Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
+| Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram propriedades |
 | Proteção de rotas | Planejado | Não existe guard central |
 | Refresh de token | Planejado | Refresh token é armazenado, mas não utilizado |
 | Deep link de reset | Planejado | O scheme existe, sem rota de conclusão |
@@ -38,8 +41,9 @@ sempre que um fluxo mudar de estado.
 
 - ~~configurar ESLint sem instalação interativa~~ — feito: `eslint.config.js`
   versionado, com `eslint` e `eslint-config-expo` em `devDependencies`;
-- corrigir os erros de `react-hooks` reportados em `AuthFlow`, `LoginPanel` e
-  `src/app/properties.jsx`;
+- corrigir os erros de `react-hooks` reportados em `AuthFlow` e `LoginPanel`
+  (o padrão `useState(() => new Animated.Value(...))` usado em `AppHeader` e nos
+  componentes do cadastro de propriedades não dispara a regra);
 - corrigir o escopo do TypeScript;
 - remover ou corrigir o script `reset-project`;
 - fixar a versão suportada de Node;

@@ -1,9 +1,15 @@
 import { mockLatency } from "../mocks/mock-latency";
-import { MOCK_USER_PERMISSIONS } from "../mocks/fixtures/permissions-fixtures";
+import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 
-// Mantem o mesmo contrato assincrono que sera usado pela API de permissoes.
-export async function getUserPermissions() {
+/**
+ * Permissoes do usuario da sessao atual.
+ *
+ * O endpoint real vai derivar os papeis do proprio token e ignorar qualquer
+ * coisa enviada pelo cliente; aqui eles chegam por parametro porque o mock nao
+ * tem sessao para consultar. Sem papeis, cai no perfil comum.
+ */
+export async function getUserPermissions({ roles } = {}) {
   await mockLatency();
 
-  return [...MOCK_USER_PERMISSIONS];
+  return findPermissionsByRoles(roles);
 }

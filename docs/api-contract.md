@@ -70,13 +70,20 @@ Resposta esperada dentro de `data`, ou diretamente no corpo:
   "RequiresActivityConfirmation": false,
   "User": {
     "Id": "...",
-    "Email": "usuario@exemplo.com"
+    "Email": "usuario@exemplo.com",
+    "Roles": ["admin"]
   }
 }
 ```
 
 `AccessToken` é obrigatório. Os demais campos são opcionais no normalizador
 atual. Internamente, os nomes são convertidos para camelCase.
+
+`User.Roles` é a lista de papéis do usuário e vira `user.roles`. Quando o campo
+vem ausente, o normalizador entrega uma lista vazia, para que quem lê permissões
+nunca precise tratar `undefined`. Os papéis reconhecidos pelo app hoje são
+`admin`, `hr`, `manager` e `employee`; backend e produto precisam confirmar o
+vocabulário definitivo.
 
 ### Tratamento atual de erros de login
 
@@ -127,6 +134,56 @@ O serviço existe no aplicativo, mas ainda não há tela ou rota que receba o to
 e conclua o fluxo. Permanecem pendentes formato e validade do token, deep link,
 política de senha, códigos de erro e comportamento após o sucesso.
 
+## Propriedades e permissões
+
+Ainda não há endpoint. O aplicativo consome os contratos abaixo por uma
+implementação local, e eles precisam ser confirmados com o backend:
+
+- `listProperties({ page, pageSize, search, filters })` devolve `items` e
+  `pagination` (`page`, `pageSize`, `totalItems`, `totalPages`).
+- `getPropertyFormOptions()` devolve as listas de `types`, `statuses` e `states`,
+  cada opção no formato `{ label, value }`. Responsáveis **não** vêm daqui: são
+  buscados por nome, no contrato abaixo.
+- `searchPropertyManagers({ query, limit })` devolve os responsáveis cujo nome
+  casa com `query`, no máximo `limit` deles (padrão 8). A comparação ignora caixa
+  e acento, e `query` vazia devolve o começo da lista, para o campo já sugerir ao
+  receber o foco. Cada item:
+
+  ```json
+  {
+    "id": "...",
+    "name": "Ana Prado",
+    "phone": "41999990001",
+    "email": "ana-prado@redeandrade.com.br"
+  }
+  ```
+
+  O telefone vem só com dígitos; quem exibe aplica a máscara. Telefone e e-mail
+  viajam junto com o resultado de propósito, para o formulário preencher o
+  contato sem uma segunda chamada.
+
+  **URL pendente** — o backend ainda não definiu o caminho. Quando definir,
+  espera-se algo como `GET /properties/managers?query=&limit=`, com a busca
+  acontecendo no banco e não no cliente. Confirmar também se a resposta é
+  paginada e se há um teto de `limit` imposto pelo servidor.
+- `createProperty(values, { roles })` recebe os campos das quatro etapas do
+  cadastro e devolve a propriedade criada no mesmo formato de `items`. Falhas de
+  negócio são `ApiRequestError` com `details.field` apontando o campo recusado, o
+  que permite ao formulário voltar até ele. Pendentes: como a foto é enviada
+  (upload direto ou URL assinada) e os códigos de erro oficiais.
+
+  O `status` aceita `active`, `implementation` ou `inactive`. Criar já com
+  `inactive` exige o papel `admin`; o mock responde 403
+  `PROPERTY_STATUS_FORBIDDEN`. **No endpoint real essa verificação é do
+  servidor**, que deriva os papéis do token e ignora o contexto enviado pelo
+  cliente — o argumento existe só porque o mock não tem sessão para consultar.
+- `getUserPermissions({ roles })` devolve a lista de permissões. No endpoint real
+  os papéis virão do token, e o argumento deixa de existir.
+
+As permissões são strings no formato `dominio.recurso.acao` — hoje
+`structures.properties.read` e `structures.properties.create`. A interface só
+esconde o que não foi concedido; recusar a operação continua sendo do servidor.
+
 ## Sessão e refresh
 
 O app armazena access token, refresh token e metadados, porém ainda não chama um
@@ -138,3 +195,4 @@ tolerância de relógio, resposta a HTTP 401 e logout remoto.
 | Data | Alteração | Compatibilidade |
 | --- | --- | --- |
 | 2026-09-04 | Registro inicial baseado no cliente existente | Estado inicial |
+| 2026-09-11 | `User.Roles` no login e contratos de propriedades/permissões | Compatível: `Roles` ausente vira lista vazia |

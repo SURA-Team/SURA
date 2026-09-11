@@ -1,74 +1,11 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Button, {
   BUTTON_SIZES,
   BUTTON_STYLES,
 } from "@/components/ui/Button";
-import Icon from "@/components/ui/Icon";
+import InlineSelect from "@/components/ui/InlineSelect";
 import { colors, fontVariants, shadows, typography } from "@/theme";
-
-function FilterSelect({ field, value, onChange, isOpen, onToggle }) {
-  const options = field.options ?? [];
-  const selectedOption = options.find((option) => option.value === value);
-  const hasValue = value !== undefined && value !== null && value !== "";
-
-  return (
-    <View style={styles.fieldContainer}>
-      <Text style={styles.fieldLabel}>{field.label}</Text>
-      <Pressable
-        accessibilityLabel={field.label}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: isOpen }}
-        onPress={onToggle}
-        style={({ pressed }) => [
-          styles.select,
-          isOpen && styles.selectOpen,
-          pressed && styles.pressed,
-        ]}
-      >
-        <Text
-          numberOfLines={1}
-          style={[styles.selectText, !hasValue && styles.placeholderText]}
-        >
-          {hasValue ? selectedOption?.label : field.placeholder}
-        </Text>
-        <Icon
-          color={colors.icon.faint}
-          name={isOpen ? "arrow-up" : "arrow-down"}
-          size={20}
-        />
-      </Pressable>
-
-      {isOpen && (
-        <View style={styles.options}>
-          {options.map((option) => {
-            const selected = option.value === value;
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                key={String(option.value)}
-                onPress={() => {
-                  onChange(option.value);
-                  onToggle();
-                }}
-                style={({ pressed }) => [
-                  styles.option,
-                  selected && styles.optionSelected,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={[styles.optionText, selected && styles.optionTextSelected]}>
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-    </View>
-  );
-}
 
 export default function PropertyFilterSection({
   title = "Filtrar propriedades",
@@ -81,6 +18,8 @@ export default function PropertyFilterSection({
   applyLabel = "Aplicar filtros",
   style,
 }) {
+  // Um seletor por vez: abrir um fecha o anterior, para que a lista expandida
+  // não empurre os campos seguintes para fora da vista.
   const [openField, setOpenField] = useState(null);
 
   return (
@@ -88,14 +27,14 @@ export default function PropertyFilterSection({
       <Text style={styles.title}>{title}</Text>
 
       {fields.map((field) => (
-        <FilterSelect
-          field={field}
+        <InlineSelect
           isOpen={openField === field.key}
           key={field.key}
+          label={field.label}
           onChange={(value) => onChange?.(field.key, value)}
-          onToggle={() =>
-            setOpenField((current) => (current === field.key ? null : field.key))
-          }
+          onOpenChange={(isOpen) => setOpenField(isOpen ? field.key : null)}
+          options={field.options}
+          placeholder={field.placeholder}
           value={values[field.key]}
         />
       ))}
@@ -134,56 +73,6 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.bold,
     color: colors.text.primary,
   },
-  fieldContainer: { gap: 7 },
-  fieldLabel: {
-    ...typography.small,
-    ...fontVariants.inter.medium,
-    color: colors.text.primary,
-  },
-  select: {
-    minHeight: 46,
-    paddingHorizontal: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 12,
-    backgroundColor: colors.surface.default,
-  },
-  selectOpen: {
-    borderColor: colors.brand.primaryAlt,
-  },
-  selectText: {
-    ...typography.h6,
-    ...fontVariants.inter.regular,
-    minWidth: 0,
-    flex: 1,
-    color: colors.text.primary,
-  },
-  placeholderText: { color: colors.text.placeholder },
-  options: {
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 12,
-    backgroundColor: colors.surface.default,
-  },
-  option: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    justifyContent: "center",
-  },
-  optionSelected: { backgroundColor: colors.surface.tintAlt },
-  optionText: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    color: colors.text.faint,
-  },
-  optionTextSelected: {
-    ...fontVariants.inter.semiBold,
-    color: colors.brand.primaryVivid,
-  },
   actions: {
     paddingTop: 2,
     flexDirection: "row",
@@ -191,5 +80,4 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   actionButton: { width: 148, maxWidth: "48%" },
-  pressed: { opacity: 0.72 },
 });

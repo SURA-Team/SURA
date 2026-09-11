@@ -40,13 +40,16 @@ automatizados. Valores inválidos ou negativos voltam ao padrão.
 
 Todas as contas usam a senha `123456`.
 
-| E-mail | Cenário |
-| --- | --- |
-| `admin@sura.test` | Login bem-sucedido. |
-| `gestor@sura.test` | Login bem-sucedido com `requiresActivityConfirmation: true`. |
-| `inativo@sura.test` | Usuário sem acesso ativo (equivalente a HTTP 403). |
-| `erro@sura.test` | Erro interno (equivalente a HTTP 500). |
-| `timeout@sura.test` | Simulação de timeout (equivalente a `status: 0`, código `REQUEST_TIMEOUT`). |
+| E-mail | Papel | Cenário |
+| --- | --- | --- |
+| `admin@sura.test` | `admin` | Login bem-sucedido. |
+| `rh@sura.test` | `hr` | Login bem-sucedido. |
+| `gestor@sura.test` | `manager` | Login bem-sucedido com `requiresActivityConfirmation: true`. |
+| `inativo@sura.test` | `employee` | Usuário sem acesso ativo (equivalente a HTTP 403). |
+| `erro@sura.test` | `employee` | Erro interno (equivalente a HTTP 500). |
+| `timeout@sura.test` | `employee` | Simulação de timeout (equivalente a `status: 0`, código `REQUEST_TIMEOUT`). |
+
+O papel viaja em `User.Roles` e é normalizado para `user.roles`, uma lista.
 
 ## Cenários de erro reproduzíveis
 
@@ -90,11 +93,86 @@ fluxo de redefinição durante o desenvolvimento.
 | Token vazio | `ApiRequestError` 400 `VALIDATION_ERROR`. |
 | Senha com menos de 6 caracteres | `ApiRequestError` 422 `WEAK_PASSWORD`. |
 
-### `listProperties` e `getUserPermissions`
+### `listProperties`, `getPropertyFormOptions` e `getUserPermissions`
 
 Não possuem cenário de erro determinístico: sempre resolvem com sucesso após a
 latência configurada. A tela de propriedades trata rejeições mesmo assim, com
 `catch` e `finally`, exibindo mensagem de erro em vez de loading infinito.
+
+`listProperties` também devolve o que foi criado por `createProperty` na
+execução atual, sempre no topo da lista.
+
+### `searchPropertyManagers({ query, limit })`
+
+Simula a consulta ao banco de responsáveis. Sempre resolve com sucesso após a
+latência configurada, devolvendo no máximo `limit` itens (padrão 8) com `id`,
+`name`, `phone` e `email`. A comparação ignora caixa e acento, então `joao`
+encontra `João Mendonça` e `mendonca` também.
+
+A fixture inteira nunca é exposta: mesmo sem texto, a resposta vem cortada pelo
+limite. O campo de responsável no cadastro consome só isto — não existe mais uma
+lista completa carregada de antemão.
+
+### `getUserPermissions({ roles })`
+
+As permissões são resolvidas a partir dos papéis da sessão. O endpoint real vai
+derivá-los do próprio token e ignorar o que o cliente mandar; no mock eles
+chegam por parâmetro porque não há sessão para consultar. Sem papéis, cai no
+perfil comum.
+
+| Papel | Permissões |
+| --- | --- |
+| `admin` | `structures.properties.read`, `structures.properties.create` |
+| `hr` | `structures.properties.read`, `structures.properties.create` |
+| `manager` | `structures.properties.read` |
+| `employee` | `structures.properties.read` |
+| desconhecido | nenhuma |
+
+Sem `structures.properties.create`, o botão "Adicionar Propriedade" some da
+listagem e a rota `/properties/new` responde com um aviso de acesso negado. A
+interface apenas esconde o que não foi concedido — recusar a operação continua
+sendo responsabilidade do servidor.
+
+### `createProperty(values)`
+
+Assinatura: `createProperty(values, { roles })`. O segundo argumento é o contexto
+de quem está criando.
+
+| Entrada | Resultado |
+| --- | --- |
+| Formulário completo e válido | A propriedade criada, no mesmo formato que a listagem consome. |
+| Campo obrigatório ausente ou inválido | `ApiRequestError` 400 `VALIDATION_ERROR`, com `details.field` apontando o campo. |
+| `status: "inactive"` sem o papel `admin` | `ApiRequestError` 403 `PROPERTY_STATUS_FORBIDDEN`, com `details.field: "status"`. |
+| CNPJ já cadastrado | `ApiRequestError` 409 `PROPERTY_ALREADY_EXISTS`, com `details.field: "document"`. |
+| Nome `Propriedade com erro` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
+
+A autorização roda depois de toda a validação de campo: primeiro o usuário fica
+sabendo o que está errado no formulário, depois o que não lhe é permitido.
+
+### Status de uma propriedade
+
+Os três valores válidos vivem em `src/services/properties/property-status.js`,
+com os rótulos que o formulário e o card da listagem exibem:
+
+| Valor | Rótulo |
+| --- | --- |
+| `active` | Ativa |
+| `implementation` | Em implantação |
+| `inactive` | Inativa |
+
+O valor `review` ("Em análise") não existe mais — não há dado antigo a preservar,
+porque as propriedades nunca saíram das fixtures locais. Quando o backend
+assumir, confirmar se ele usa este mesmo vocabulário.
+
+Cadastrar uma propriedade já como inativa é privilégio do papel `admin`.
+Permissão para criar não basta: o RH cria propriedades, mas só com `active` ou
+`implementation`. A interface esconde a opção e o serviço recusa, porque a função
+é chamável direto. **No backend real essa autorização precisa ser validada no
+servidor** — o que o app faz aqui é só evitar oferecer o que seria negado.
+
+`details.field` é o que permite ao formulário levar o usuário de volta à etapa
+do campo recusado. A região não é preenchida pelo usuário: vem do estado
+escolhido, no mesmo vocabulário do filtro de região da listagem.
 
 ## Organização do código
 
@@ -103,9 +181,10 @@ src/config/env.js                     isMockModeEnabled(), getMockLatencyMs(), g
 src/services/service-mode.js          selectServiceImplementation(real, mock)
 src/services/mocks/
   mock-latency.js                     latência artificial e espera do cenário de timeout
-  fixtures/auth-fixtures.js           contas, cenários, tokens e payload de login
+  fixtures/auth-fixtures.js           contas, papéis, cenários, tokens e payload de login
   fixtures/properties-fixtures.js     dataset de propriedades
-  fixtures/permissions-fixtures.js    permissões do usuário
+  fixtures/property-form-fixtures.js  opções do cadastro (tipos, status, estados, responsáveis)
+  fixtures/permissions-fixtures.js    permissões por papel
 src/services/auth/
   auth-service.js                     fachada pública: escolhe entre API e mock
   auth-service.api.js                 implementação real (HTTP)
@@ -128,7 +207,10 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `forgotPassword({ email })`
 - `resetPassword({ resetToken, newPassword })`
 - `listProperties({ page, pageSize, search, filters })`
-- `getUserPermissions()`
+- `getPropertyFormOptions()`
+- `searchPropertyManagers({ query, limit })`
+- `createProperty(values, { roles })`
+- `getUserPermissions({ roles })`
 
 As implementações real e mockada de login compartilham
 `normalize-login-response.js`, então as duas produzem exatamente a mesma sessão
@@ -142,14 +224,18 @@ armazenamento local do dispositivo e não dependem de rede.
 
 ## Limitações conhecidas
 
-- `listProperties` e `getUserPermissions` já eram dados locais antes desta
-  camada: o backend ainda não expõe esses endpoints. Por isso as duas fachadas
-  usam a implementação local nos dois modos, e não alternam. Quando os endpoints
-  existirem, basta criar `*-service.api.js` e trocar o re-export por
-  `selectServiceImplementation`, como em `auth-service.js`. O contrato consumido
-  pelas telas não muda.
+- O cadastro não envia a foto a lugar nenhum: `createProperty` guarda apenas os
+  campos que a listagem consome, e a URI escolhida pelo seletor fica na memória
+  do formulário. O upload depende do endpoint real.
+- `listProperties`, `getPropertyFormOptions`, `createProperty` e
+  `getUserPermissions` são dados locais: o backend ainda não expõe esses
+  endpoints. Por isso as duas fachadas usam a implementação local nos dois modos,
+  e não alternam. Quando os endpoints existirem, basta criar `*-service.api.js` e
+  trocar o re-export por `selectServiceImplementation`, como em
+  `auth-service.js`. O contrato consumido pelas telas não muda.
 - Não há endpoint de refresh de token, nem no mock nem na API real.
 - Não existe tela ou rota que receba o token de redefinição por deep link, então
   `resetPassword` ainda não é exercitado pela interface — apenas pelos testes.
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta
-  ao estado inicial das fixtures.
+  ao estado inicial das fixtures. Uma propriedade criada vive só na memória da
+  execução atual.

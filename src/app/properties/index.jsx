@@ -1,18 +1,21 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "@/components/layout/AppHeader";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import Pagination from "@/components/ui/Pagination";
+import ScreenHeader from "@/components/ui/ScreenHeader";
 import PropertyFilterSection from "@/features/properties/components/PropertyFilterSection";
-import PropertiesScreenHeader from "@/features/properties/components/PropertiesScreenHeader";
 import PropertyList from "@/features/properties/components/PropertyList";
 import PropertySearchSection from "@/features/properties/components/PropertySearchSection";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
+import useUserPermissions from "@/hooks/useUserPermissions";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { listProperties } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -44,7 +47,9 @@ const FILTER_FIELDS = [
 
 export default function PropertiesScreen() {
   const { signOut, user } = useAuth();
+  const permissions = useUserPermissions();
   const insets = useSafeAreaInsets();
+  const canCreateProperty = permissions.includes(PERMISSIONS.PROPERTIES_CREATE);
   const [page, setPage] = useState(1);
   const [response, setResponse] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,26 +59,30 @@ export default function PropertiesScreen() {
   const [draftFilters, setDraftFilters] = useState({ type: "", region: "" });
   const [appliedFilters, setAppliedFilters] = useState({ type: "", region: "" });
 
-  useEffect(() => {
-    let isMounted = true;
-    setIsLoading(true);
-    setLoadError(false);
+  // Recarrega a cada foco, e não só na montagem: ao voltar do cadastro a lista
+  // precisa mostrar a propriedade recém-criada.
+  useFocusEffect(
+    useCallback(() => {
+      let isMounted = true;
+      setIsLoading(true);
+      setLoadError(false);
 
-    listProperties({ page, search, filters: appliedFilters })
-      .then((nextResponse) => {
-        if (isMounted) setResponse(nextResponse);
-      })
-      .catch(() => {
-        if (isMounted) setLoadError(true);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
+      listProperties({ page, search, filters: appliedFilters })
+        .then((nextResponse) => {
+          if (isMounted) setResponse(nextResponse);
+        })
+        .catch(() => {
+          if (isMounted) setLoadError(true);
+        })
+        .finally(() => {
+          if (isMounted) setIsLoading(false);
+        });
 
-    return () => {
-      isMounted = false;
-    };
-  }, [appliedFilters, page, search]);
+      return () => {
+        isMounted = false;
+      };
+    }, [appliedFilters, page, search]),
+  );
 
   function handleSearchChange(value) {
     setSearch(value);
@@ -114,23 +123,29 @@ export default function PropertiesScreen() {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <AppHeader onLogout={handleLogout} user={user} />
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Math.max(insets.bottom) },
-        ]}
-        keyboardShouldPersistTaps="handled"
+      {/* A tela já carregou as permissões; repassá-las evita que o cabeçalho
+          faça a mesma consulta de novo. */}
+      <AppHeader onLogout={handleLogout} permissions={permissions} user={user} />
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.content}
+        extraBottomInset={insets.bottom}
         showsVerticalScrollIndicator={false}
       >
-        <PropertiesScreenHeader />
-        <Button
-          iconLeft="plus"
-          label="Adicionar Propriedade"
-          onPress={() => {}}
-          size={BUTTON_SIZES.MEDIUM}
-          style={styles.addButton}
+        <ScreenHeader
+          subtitle="Gerencie todas as propriedades cadastradas."
+          title="Propriedades"
         />
+        {/* Cadastrar é privilégio de quem tem `properties.create`; um perfil
+            comum ou de gerente só enxerga a listagem. */}
+        {canCreateProperty && (
+          <Button
+            iconLeft="plus"
+            label="Adicionar Propriedade"
+            onPress={() => router.push("/properties/new")}
+            size={BUTTON_SIZES.MEDIUM}
+            style={styles.addButton}
+          />
+        )}
         <PropertySearchSection
           filtersVisible={filtersVisible}
           onChangeText={handleSearchChange}
@@ -160,10 +175,14 @@ export default function PropertiesScreen() {
         ) : (
           <>
             <PropertyList onEdit={() => {}} properties={response.items} />
-            <Pagination {...response.pagination} onPageChange={setPage} />
+            <Pagination
+              {...response.pagination}
+              itemLabel="propriedades"
+              onPageChange={setPage}
+            />
           </>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
@@ -178,7 +197,9 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  addButton: { borderRadius: 12 },
+  // O `gap: 16` do container já separa o botão da busca; a margem soma a ele
+  // para chegar aos mesmos 24 do respiro no fim da lista e do topo do conteúdo.
+  addButton: { borderRadius: 12, marginBottom: 8 },
   loadingContainer: {
     minHeight: 260,
     alignItems: "center",

@@ -1,14 +1,18 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors, fontVariants, typography } from "@/theme";
 
-export default function PropertiesScreenHeader({
-  title = "Propriedades",
-  subtitle = "Gerencie todas as propriedades cadastradas.",
-}) {
+/**
+ * Título e subtítulo de uma tela da área autenticada, logo abaixo do
+ * `AppHeader`.
+ *
+ * O texto vem sempre de quem usa: um cabeçalho de tela com texto embutido só
+ * serviria para uma tela.
+ */
+export default function ScreenHeader({ title, subtitle, style }) {
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, style]}>
       <Text style={styles.title}>{title}</Text>
-      <Text style={styles.subtitle}>{subtitle}</Text>
+      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
   );
 }

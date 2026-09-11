@@ -4,6 +4,7 @@
  * Os payloads seguem exatamente o formato PascalCase documentado em
  * `docs/api-contract.md`, para que o mesmo normalizador atenda mock e API real.
  */
+import { ROLES } from "../../permissions/roles";
 
 export const MOCK_PASSWORD = "123456";
 
@@ -26,6 +27,16 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,
+    roles: Object.freeze([ROLES.ADMIN]),
+    requiresActivityConfirmation: false,
+  }),
+  Object.freeze({
+    id: "66666666-6666-4666-8666-666666666666",
+    email: "rh@sura.test",
+    password: MOCK_PASSWORD,
+    status: MOCK_ACCOUNT_STATUS.ACTIVE,
+    scenario: MOCK_SCENARIOS.SUCCESS,
+    roles: Object.freeze([ROLES.HR]),
     requiresActivityConfirmation: false,
   }),
   Object.freeze({
@@ -34,6 +45,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,
+    roles: Object.freeze([ROLES.MANAGER]),
     // Exercita o fluxo de confirmacao periodica de atividade.
     requiresActivityConfirmation: true,
   }),
@@ -43,6 +55,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.INACTIVE,
     scenario: MOCK_SCENARIOS.INACTIVE,
+    roles: Object.freeze([ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
   Object.freeze({
@@ -51,6 +64,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SERVER_ERROR,
+    roles: Object.freeze([ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
   Object.freeze({
@@ -59,6 +73,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.TIMEOUT,
+    roles: Object.freeze([ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
 ]);
@@ -114,6 +129,7 @@ export function buildMockLoginPayload(account, { now = Date.now() } = {}) {
     User: {
       Id: account.id,
       Email: account.email,
+      Roles: [...account.roles],
     },
   };
 }

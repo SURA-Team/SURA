@@ -1,0 +1,181 @@
+// Modelo do cadastro de propriedades: etapas, mascaras e validacao por etapa.
+//
+// A validacao daqui e a do formulario: roda a cada "Proximo" para bloquear o
+// avanco e apontar o campo com erro. Ela nao substitui a validacao do servico
+// (`createProperty`), que continua sendo a regra de negocio e responde com
+// `ApiRequestError` como o backend real responderia.
+
+import { MOCK_PHOTO_DESCRIPTION_MAX_LENGTH } from "@/services/mocks/fixtures/property-form-fixtures";
+import { isAdmin } from "@/services/permissions/permissions-service";
+import { PROPERTY_STATUS } from "@/services/properties/properties-service";
+
+export const PHOTO_DESCRIPTION_MAX_LENGTH = MOCK_PHOTO_DESCRIPTION_MAX_LENGTH;
+
+export const PROPERTY_FORM_STEPS = Object.freeze([
+  Object.freeze({ key: "data", label: "Dados", fields: ["name", "type", "document", "status"] }),
+  Object.freeze({ key: "address", label: "Endereço", fields: ["zipCode", "state", "city", "addressLine"] }),
+  Object.freeze({
+    key: "contact",
+    label: "Contato",
+    fields: ["managerId", "managerQuery", "managerName", "phone", "email", "notes"],
+  }),
+  Object.freeze({ key: "photo", label: "Foto", fields: ["photo", "photoDescription"] }),
+]);
+
+/**
+ * Status que o usuário pode escolher no cadastro.
+ *
+ * Marcar uma propriedade como inativa já no cadastro é privilégio de
+ * administrador — poder criar propriedades não basta, então o RH cadastra mas
+ * não desativa. Papéis ausentes ou em formato inesperado contam como não
+ * administrador.
+ *
+ * Devolve sempre uma lista nova: a recebida do serviço é congelada e
+ * compartilhada.
+ */
+export function filterStatusOptionsForRoles(statusOptions = [], roles) {
+  if (isAdmin(roles)) return [...statusOptions];
+
+  return statusOptions.filter(
+    (option) => option.value !== PROPERTY_STATUS.INACTIVE,
+  );
+}
+
+/** Etapa que contém o campo informado, ou `-1` quando ele não é do formulário. */
+export function findStepByField(field) {
+  return PROPERTY_FORM_STEPS.findIndex((step) => step.fields.includes(field));
+}
+
+export const INITIAL_PROPERTY_FORM_VALUES = Object.freeze({
+  name: "",
+  type: "",
+  document: "",
+  status: "active",
+  zipCode: "",
+  state: "",
+  city: "",
+  addressLine: "",
+  managerId: "",
+  // O texto do campo de busca e o nome de quem foi escolhido são coisas
+  // distintas: só `managerId` identifica o responsável, e texto solto não vale.
+  managerQuery: "",
+  managerName: "",
+  phone: "",
+  email: "",
+  notes: "",
+  photo: null,
+  photoDescription: "",
+});
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function digitsOf(value) {
+  return String(value ?? "").replace(/\D/g, "");
+}
+
+/** 00.000.000/0000-00 */
+export function maskDocument(value) {
+  const digits = digitsOf(value).slice(0, 14);
+
+  return digits
+    .replace(/^(\d{2})(\d)/, "$1.$2")
+    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d)/, ".$1/$2")
+    .replace(/(\d{4})(\d)/, "$1-$2");
+}
+
+/** 00000-000 */
+export function maskZipCode(value) {
+  const digits = digitsOf(value).slice(0, 8);
+
+  return digits.replace(/^(\d{5})(\d)/, "$1-$2");
+}
+
+/** (00) 0000-0000 ou (00) 00000-0000 */
+export function maskPhone(value) {
+  const digits = digitsOf(value).slice(0, 11);
+
+  if (digits.length <= 2) return digits.replace(/^(\d{1,2})/, "($1");
+
+  const isMobile = digits.length > 10;
+  const localPattern = isMobile ? /^(\d{2})(\d{5})(\d{0,4})/ : /^(\d{2})(\d{4})(\d{0,4})/;
+
+  return digits
+    .replace(localPattern, "($1) $2-$3")
+    .replace(/^(\d{2})(\d+)$/, "($1) $2")
+    .replace(/-$/, "");
+}
+
+const STEP_VALIDATORS = [
+  function validateDataStep(values) {
+    const errors = {};
+
+    if (!values.name.trim()) errors.name = "Informe o nome da propriedade.";
+    if (!values.type) errors.type = "Selecione o tipo de propriedade.";
+    if (digitsOf(values.document).length !== 14) {
+      errors.document = "Informe um CNPJ com 14 dígitos.";
+    }
+    if (!values.status) errors.status = "Selecione o status.";
+
+    return errors;
+  },
+  function validateAddressStep(values) {
+    const errors = {};
+
+    if (digitsOf(values.zipCode).length !== 8) {
+      errors.zipCode = "Informe um CEP com 8 dígitos.";
+    }
+    if (!values.state) errors.state = "Selecione o estado.";
+    if (!values.city.trim()) errors.city = "Informe a cidade.";
+    if (!values.addressLine.trim()) {
+      errors.addressLine = "Informe o endereço completo.";
+    }
+
+    return errors;
+  },
+  function validateContactStep(values) {
+    const errors = {};
+    const phoneDigits = digitsOf(values.phone);
+    const email = values.email.trim();
+
+    // Texto digitado não identifica ninguém: só vale o que veio de uma sugestão
+    // escolhida. Por isso a mensagem muda conforme o campo esteja vazio ou
+    // preenchido com um nome que ficou pelo caminho.
+    if (!values.managerId) {
+      errors.managerId = values.managerQuery.trim()
+        ? "Escolha um responsável entre as sugestões."
+        : "Busque e selecione o responsável.";
+    }
+    // Telefone e e-mail sao opcionais, mas quando preenchidos precisam ser
+    // utilizaveis: um contato pela metade nao serve para ninguem.
+    if (phoneDigits.length > 0 && phoneDigits.length < 10) {
+      errors.phone = "Informe o DDD e o número completo.";
+    }
+    if (email.length > 0 && !EMAIL_PATTERN.test(email)) {
+      errors.email = "Informe um e-mail válido.";
+    }
+
+    return errors;
+  },
+  function validatePhotoStep(values) {
+    const errors = {};
+
+    if (values.photoDescription.length > PHOTO_DESCRIPTION_MAX_LENGTH) {
+      errors.photoDescription = `Use no máximo ${PHOTO_DESCRIPTION_MAX_LENGTH} caracteres.`;
+    }
+
+    return errors;
+  },
+];
+
+/** Erros da etapa informada, no formato `{ campo: mensagem }`. */
+export function validatePropertyFormStep(stepIndex, values) {
+  return STEP_VALIDATORS[stepIndex]?.(values) ?? {};
+}
+
+/** Indice da primeira etapa com erro, ou `-1` quando o formulario esta valido. */
+export function findFirstInvalidStep(values) {
+  return STEP_VALIDATORS.findIndex(
+    (validator) => Object.keys(validator(values)).length > 0,
+  );
+}

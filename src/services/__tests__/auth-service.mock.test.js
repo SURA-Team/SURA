@@ -43,6 +43,7 @@ describe("login mockado", () => {
       user: {
         id: expect.any(String),
         email: "admin@sura.test",
+        roles: ["admin"],
       },
     });
     expect(Date.parse(session.sessionExpiresAt)).toBeGreaterThan(Date.now());
