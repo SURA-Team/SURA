@@ -22,6 +22,10 @@ const SAFETY_TIMEOUT_MS = DURATION_MS + 1500;
 // da animação fica visível por um instante, em vez de a marca não aparecer.
 const REDUCED_MOTION_HOLD_MS = 900;
 
+// Se a composição demorar demais (ou nunca carregar), a abertura se declara
+// pronta assim mesmo: o splash nativo nunca fica presa na tela por causa disso.
+const READY_FALLBACK_MS = 2500;
+
 /**
  * Abertura do app: o Lottie é desenhado sobre o `ScreenBackground`, o mesmo
  * gradiente da tela `index`, para que a transição entre a abertura e a landing
@@ -49,6 +53,8 @@ export default function AppOpening({
   const lottieRef = useRef(null);
   const hasFinishedRef = useRef(false);
   const hasNotifiedReadyRef = useRef(false);
+  const hasLaidOutRef = useRef(false);
+  const hasCompositionRef = useRef(false);
 
   const finish = useCallback(() => {
     if (hasFinishedRef.current) return;
@@ -56,13 +62,37 @@ export default function AppOpening({
     onFinish?.();
   }, [onFinish]);
 
-  // O primeiro layout garante que o fundo já foi pintado: é o sinal de que o
-  // splash nativo pode sair sem expor uma tela em branco no meio do caminho.
-  const handleLayout = useCallback(() => {
+  // A abertura só se declara pronta quando o fundo já foi pintado (primeiro
+  // layout) e a composição do Lottie já foi parseada. São os dois requisitos
+  // para o splash nativo poder sair: sem o layout apareceria um quadro em
+  // branco, e sem a composição o usuário encararia o gradiente parado durante
+  // o parse do JSON (~900 KB) antes de a animação enfim começar.
+  const notifyReadyIfPossible = useCallback(() => {
     if (hasNotifiedReadyRef.current) return;
+    if (!hasLaidOutRef.current || !hasCompositionRef.current) return;
     hasNotifiedReadyRef.current = true;
     onReady?.();
   }, [onReady]);
+
+  const handleLayout = useCallback(() => {
+    hasLaidOutRef.current = true;
+    notifyReadyIfPossible();
+  }, [notifyReadyIfPossible]);
+
+  const handleCompositionLoaded = useCallback(() => {
+    hasCompositionRef.current = true;
+    notifyReadyIfPossible();
+  }, [notifyReadyIfPossible]);
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      hasLaidOutRef.current = true;
+      hasCompositionRef.current = true;
+      notifyReadyIfPossible();
+    }, READY_FALLBACK_MS);
+
+    return () => clearTimeout(timeoutId);
+  }, [notifyReadyIfPossible]);
 
   useEffect(() => {
     let isMounted = true;
@@ -109,12 +139,10 @@ export default function AppOpening({
             <LottieView
               ref={lottieRef}
               autoPlay={false}
-              // O recorte do "A" no foguete é feito com Merge Paths, que no
-              // Android só é aplicado com esta flag ligada.
-              enableMergePathsAndroidForKitKatAndAbove
               loop={false}
               onAnimationFailure={finish}
               onAnimationFinish={finish}
+              onAnimationLoaded={handleCompositionLoaded}
               // Sem movimento, o Lottie fica parado no último frame.
               progress={prefersReducedMotion ? 1 : 0}
               resizeMode="contain"
