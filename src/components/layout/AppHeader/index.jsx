@@ -183,7 +183,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [overlayHeight, setOverlayHeight] = useState(screenHeight);
   const [expandedSections, setExpandedSections] = useState(() => ({
-    structures: pathname === "/properties",
+    structures: pathname.startsWith("/properties"),
   }));
 
   const visibleScreens = useMemo(
@@ -371,7 +371,7 @@ export default function AppHeader({ user, permissions, onLogout }) {
                         {hasChildren && isExpanded && (
                           <View style={styles.submenu}>
                             {screen.children.map((child) => {
-                              const isChildActive = child.path === pathname;
+                              const isChildActive = pathname.startsWith(child.path);
                               return (
                                 <Pressable
                                   accessibilityRole="button"

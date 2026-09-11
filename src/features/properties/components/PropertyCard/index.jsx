@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button, {
   BUTTON_CONTENTS,
   BUTTON_SIZES,
@@ -47,7 +47,7 @@ function CollaboratorAvatars({ count }) {
   );
 }
 
-export default function PropertyCard({ property, onEdit }) {
+export default function PropertyCard({ property, onEdit, onPress }) {
   const statusColors =
     STATUS_COLORS[property.status] ?? STATUS_COLORS[PROPERTY_STATUS.INACTIVE];
   const statusLabel =
@@ -58,7 +58,13 @@ export default function PropertyCard({ property, onEdit }) {
     : "Nenhum colaborador";
 
   return (
-    <View style={styles.card}>
+    <Pressable
+      accessibilityHint="Abre os detalhes da propriedade"
+      accessibilityLabel={`${property.name}, ${statusLabel}`}
+      accessibilityRole="button"
+      onPress={() => onPress?.(property)}
+      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+    >
       <View style={styles.headerRow}>
         <View style={styles.identity}>
           <Text numberOfLines={1} style={styles.name}>{property.name}</Text>
@@ -86,12 +92,15 @@ export default function PropertyCard({ property, onEdit }) {
           iconColor={colors.brand.primary}
           iconLeft="edit"
           iconSize={14}
-          onPress={() => onEdit?.(property)}
+          onPress={(event) => {
+            event.stopPropagation();
+            onEdit?.(property);
+          }}
           size={BUTTON_SIZES.SMALL}
           style={styles.editButton}
         />
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -105,6 +114,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface.default,
     ...shadows.card,
   },
+  cardPressed: { opacity: 0.84, transform: [{ scale: 0.99 }] },
   headerRow: {
     flexDirection: "row",
     alignItems: "flex-start",

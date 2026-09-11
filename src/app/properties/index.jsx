@@ -174,7 +174,11 @@ export default function PropertiesScreen() {
           </View>
         ) : (
           <>
-            <PropertyList onEdit={() => {}} properties={response.items} />
+            <PropertyList
+              onEdit={() => {}}
+              onPress={(property) => router.push(`/properties/${property.id}`)}
+              properties={response.items}
+            />
             <Pagination
               {...response.pagination}
               itemLabel="propriedades"
