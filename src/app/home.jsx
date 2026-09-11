@@ -1,8 +1,9 @@
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
-import AppHeader from "../components/AppHeader";
-import useAuth from "../hooks/useAuth";
+import AppHeader from "@/components/layout/AppHeader";
+import useAuth from "@/hooks/useAuth";
+import { colors, fontVariants, typography } from "@/theme";
 
 export default function HomeScreen() {
   const { signOut, user } = useAuth();
@@ -33,14 +34,14 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background.alt,
   },
   content: {
     flex: 1,
     paddingHorizontal: 24,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background.alt,
   },
   messageContainer: {
     alignItems: "center",
@@ -53,28 +54,26 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#F0EEFF",
+    backgroundColor: colors.surface.tint,
   },
   iconText: {
+    ...typography.h3,
+    ...fontVariants.montserrat.bold,
     marginTop: -8,
-    color: "#6156D9",
-    fontFamily: "Montserrat_700Bold",
-    fontSize: 22,
+    color: colors.brand.primaryAlt,
     letterSpacing: 2,
   },
   title: {
-    color: "#201B3D",
-    fontFamily: "Montserrat_700Bold",
-    fontSize: 22,
-    lineHeight: 29,
+    ...typography.heading,
+    ...fontVariants.montserrat.bold,
+    color: colors.text.heading,
     textAlign: "center",
   },
   subtitle: {
+    ...typography.h6,
+    ...fontVariants.inter.regular,
     marginTop: 8,
-    color: "#77748A",
-    fontFamily: "Inter_400Regular",
-    fontSize: 15,
-    lineHeight: 22,
+    color: colors.text.mutedAlt,
     textAlign: "center",
   },
 });

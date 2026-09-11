@@ -3,16 +3,17 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AppHeader from "../components/AppHeader";
-import Button, { BUTTON_SIZES } from "../components/Button";
-import Loading from "../components/Loading";
-import Pagination from "../components/Pagination";
-import PropertyFilterSection from "../components/PropertyFilterSection";
-import PropertiesScreenHeader from "../components/PropertiesScreenHeader";
-import PropertyList from "../components/PropertyList";
-import PropertySearchSection from "../components/PropertySearchSection";
-import useAuth from "../hooks/useAuth";
-import { listProperties } from "../services/properties/properties-service";
+import AppHeader from "@/components/layout/AppHeader";
+import Button, { BUTTON_SIZES } from "@/components/ui/Button";
+import Loading from "@/components/ui/Loading";
+import Pagination from "@/components/ui/Pagination";
+import PropertyFilterSection from "@/features/properties/components/PropertyFilterSection";
+import PropertiesScreenHeader from "@/features/properties/components/PropertiesScreenHeader";
+import PropertyList from "@/features/properties/components/PropertyList";
+import PropertySearchSection from "@/features/properties/components/PropertySearchSection";
+import useAuth from "@/hooks/useAuth";
+import { listProperties } from "@/services/properties/properties-service";
+import { colors, fontVariants, typography } from "@/theme";
 
 const FILTER_FIELDS = [
   {
@@ -157,7 +158,7 @@ export default function PropertiesScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FDFBF5" },
+  screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
     width: "100%",
     maxWidth: 720,
@@ -173,10 +174,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   errorText: {
-    color: "#7A2E2E",
-    fontFamily: "Montserrat_400Regular",
-    fontSize: 14,
-    lineHeight: 20,
+    ...typography.body,
+    ...fontVariants.montserrat.regular,
+    color: colors.status.dangerText,
     textAlign: "center",
   },
 });

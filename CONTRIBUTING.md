@@ -26,11 +26,14 @@ Siga a configuração local do README e nunca versione `.env.local`. Variáveis
 
 ## Convenções atuais
 
-- Componentes React são funções e ficam em `src/components/<Nome>/index.jsx`.
+- Componentes React são funções e ficam em `<Nome>/index.jsx`, dentro de
+  `src/components/ui` (primitivas), `src/components/layout` (estruturas de tela)
+  ou `src/features/<domínio>/components` (componentes de um domínio).
 - Rotas ficam em `src/app` e seguem as convenções do Expo Router.
 - Integrações externas ficam em `src/services`.
 - Configuração de ambiente fica em `src/config`.
-- O alias `@/*` aponta para `src/*`, mas seu uso ainda não está padronizado.
+- O alias `@/*` aponta para `src/*` e é o padrão para dependências internas em
+  rotas e componentes; imports relativos apenas dentro do mesmo diretório.
 - Textos voltados ao usuário são escritos em português do Brasil.
 
 Não existe ainda um formatador ou guia de estilo formal versionado. Evite

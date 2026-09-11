@@ -41,13 +41,58 @@ redirecionamento automático após restaurar uma sessão.
 
 ### Interface
 
-Os componentes ficam em `src/components`, um diretório por componente. Parte dos
-componentes representa primitivas reutilizáveis (`Button`, `FormField`, `Icon`) e
-parte representa telas ou fluxos (`AuthFlow`, `ForgotPasswordScreen`).
+Os componentes são organizados por responsabilidade, sempre com um diretório por
+componente (`<Nome>/index.jsx`):
+
+- `src/components/ui`: primitivas reutilizáveis por qualquer tela
+  (`AccordionItem`, `AppModal`, `Button`, `Icon`, `Loading`, `LoadingOverlay`,
+  `Logo`, `Pagination`).
+- `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
+  `ScreenBackground`).
+- `src/features/<domínio>/components`: componentes de um domínio específico.
+  Hoje existem três domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
+  `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
+  `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
+  `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
+  `PropertyFilterSection`, `PropertyList`, `PropertySearchSection`).
+
+Não há barrels (`index.js` agregadores): cada consumidor importa o diretório do
+componente diretamente. As dependências internas usam o alias `@/*`, que aponta
+para `src/*` (por exemplo `@/components/ui/Button`,
+`@/features/auth/components/AuthFlow`, `@/theme`). O alias é resolvido pelo
+Metro através de `tsconfig.json`, sem configuração adicional de Babel ou Metro.
+Imports relativos ficam restritos a arquivos do mesmo diretório, como
+`LoginPanel/index.jsx` importando `./KeyboardContext`.
 
 O `AuthFlow` mantém uma navegação interna animada entre login, recuperação de
 senha, ajuda e contato com o suporte. Essa navegação interna não cria URLs ou
 rotas do Expo Router.
+
+### Design tokens (`src/theme`)
+
+Não existe CSS global em React Native, então a padronização visual é feita por
+módulos JavaScript simples, importados pelos componentes que precisam deles:
+
+- `colors.js`: paleta atual (fundos, superfícies, texto, bordas, cores de
+  marca, estados de feedback, sobreposições e os gradientes usados em
+  `ScreenBackground` e `AppHeader`).
+- `typography.js`: `fontFamilies` (pesos de Inter e Montserrat carregados em
+  `src/app/_layout.jsx`) e estilos de texto reutilizáveis (`title`, `heading`,
+  `label`, `body`, `bodyMedium`).
+- `shadows.js`: configurações de sombra reutilizadas (ex.: `PropertyCard` e
+  `PropertyFilterSection` compartilham a mesma sombra).
+- `index.js`: ponto único de exportação (`import { colors, fontFamilies } from
+  "@/theme"`).
+
+Espaçamentos (`padding`, `margin`, `gap`) e raios de borda não são tokens: são
+escritos como literais em pixels no `StyleSheet` de cada componente. As escalas
+`spacing` e `radii` existiram e foram removidas, porque a indireção obrigava a
+consultar o token para saber a medida real sem simplificar nada.
+
+Os tokens restantes só substituem valores literais repetidos; não há um
+"stylesheet global" que estilize componentes automaticamente. Medidas
+estritamente locais de um único componente, e as cores decorativas internas dos
+ícones SVG em `Icon`, permanecem como literais no próprio arquivo.
 
 ### Estado de autenticação
 
@@ -111,8 +156,9 @@ ambiente.
 - Somente `sessionExpiresAt` é usado para invalidar uma sessão restaurada.
 - O cliente HTTP não implementa retry.
 - O fluxo de reset de senha não tem uma rota para receber o deep link.
-- Cores, tipografia e espaçamentos ainda estão distribuídos pelos componentes,
-  sem um módulo central de design tokens.
+- Cores, tipografia e sombras reutilizadas entre componentes estão centralizadas
+  em `src/theme` (ver seção acima). Espaçamentos, raios e valores estritamente
+  locais continuam como literais nos próprios componentes.
 
 ## Próximas decisões arquiteturais
 
