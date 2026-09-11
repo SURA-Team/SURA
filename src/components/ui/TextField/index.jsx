@@ -1,4 +1,5 @@
 import { StyleSheet, Text, TextInput, View } from "react-native";
+import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -24,9 +25,13 @@ export default function TextField({
   hint,
   multiline = false,
   accessibilityState,
+  inputRef,
+  onFocus,
   style,
   ...textInputProps
 }) {
+  const keyboardAware = useKeyboardAwareInput({ inputRef, onFocus });
+
   return (
     <View style={[styles.container, style]}>
       <Text style={styles.label}>{label}</Text>
@@ -36,8 +41,10 @@ export default function TextField({
         accessibilityState={{ ...accessibilityState, invalid: Boolean(error) }}
         multiline={multiline}
         onChangeText={onChangeText}
+        onFocus={keyboardAware.onFocus}
         placeholder={placeholder}
         placeholderTextColor={colors.text.subtle}
+        ref={keyboardAware.inputRef}
         style={[
           styles.input,
           multiline && styles.inputMultiline,

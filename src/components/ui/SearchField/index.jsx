@@ -1,5 +1,6 @@
 import { StyleSheet, TextInput, View } from "react-native";
 import Icon from "@/components/ui/Icon";
+import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -17,9 +18,13 @@ export default function SearchField({
   onSubmit,
   placeholder = "Buscar",
   accessibilityLabel,
+  inputRef,
+  onFocus,
   style,
   ...textInputProps
 }) {
+  const keyboardAware = useKeyboardAwareInput({ inputRef, onFocus });
+
   return (
     <View style={[styles.container, style]}>
       <Icon color={colors.icon.subtle} name="search" size={20} />
@@ -28,7 +33,9 @@ export default function SearchField({
         autoCapitalize="none"
         autoCorrect={false}
         onChangeText={onChangeText}
+        onFocus={keyboardAware.onFocus}
         onSubmitEditing={() => onSubmit?.(value)}
+        ref={keyboardAware.inputRef}
         placeholder={placeholder}
         placeholderTextColor={colors.text.placeholder}
         returnKeyType="search"

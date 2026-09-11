@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import Icon from "@/components/ui/Icon";
+import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import useAsyncSuggestions from "./useAsyncSuggestions";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -54,6 +55,7 @@ export default function AutocompleteField({
   ...textInputProps
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const keyboardAware = useKeyboardAwareInput({ inputRef, onFocus });
 
   const trimmedQuery = query.trim();
   const {
@@ -88,7 +90,7 @@ export default function AutocompleteField({
 
   function handleFocus(event) {
     setIsOpen(true);
-    onFocus?.(event);
+    keyboardAware.onFocus(event);
   }
 
   const showList = isOpen && (isSearching || searchFailed || suggestions.length > 0 || trimmedQuery.length >= minQueryLength);
@@ -106,7 +108,7 @@ export default function AutocompleteField({
           onFocus={handleFocus}
           placeholder={placeholder}
           placeholderTextColor={colors.text.subtle}
-          ref={inputRef}
+          ref={keyboardAware.inputRef}
           style={styles.input}
           value={query}
           {...textInputProps}

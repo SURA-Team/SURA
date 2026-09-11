@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "@/components/layout/AppHeader";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -102,12 +103,9 @@ export default function NewPropertyScreen() {
         user={user}
       />
 
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Math.max(insets.bottom, 24) },
-        ]}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.content}
+        extraBottomInset={Math.max(insets.bottom, 24)}
         showsVerticalScrollIndicator={false}
       >
         <Breadcrumb
@@ -149,7 +147,7 @@ export default function NewPropertyScreen() {
             />
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <AppModal
         description="Os dados preenchidos serão perdidos."

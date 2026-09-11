@@ -54,7 +54,7 @@ componente (`<Nome>/index.jsx`):
   `Pagination`, `ScreenHeader`, `SearchField`, `SelectField`, `Stepper`,
   `TextField`).
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
-  `ScreenBackground`).
+  `KeyboardAwareScrollView`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
   Hoje existem três domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
@@ -95,6 +95,24 @@ Imports relativos ficam restritos a arquivos do mesmo diretório, como
 O `AuthFlow` mantém uma navegação interna animada entre login, recuperação de
 senha, ajuda e contato com o suporte. Essa navegação interna não cria URLs ou
 rotas do Expo Router.
+
+### Campo focado acima do teclado
+
+`KeyboardAwareScrollView` é a rolagem das telas com formulário. Ele escuta o
+teclado, mede o campo focado e o centraliza na faixa que sobra acima do teclado.
+Rolar é responsabilidade dele, e não do input: só o container conhece a área
+visível, o deslocamento atual e o limite da rolagem.
+
+Os campos não sabem em que tela estão. Eles chamam `useKeyboardAwareInput()`,
+que devolve a ref do `TextInput` e um `onFocus` já composto — o do chamador
+continua sendo chamado, e o aviso ao container acontece além dele. O aviso viaja
+por um contexto pequeno; fora do container ele é `null`, e a tela funciona igual,
+só sem a centralização.
+
+A conta em si vive em `center-focused-input.js`, separada da renderização: é a
+parte calculável do comportamento, e é onde estão os limites que erram na prática
+— deslocamento negativo, fim da rolagem, campo que já está no lugar, teclado
+cobrindo tudo. Por isso ela é a parte coberta por testes.
 
 ### Design tokens (`src/theme`)
 

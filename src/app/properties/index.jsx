@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "@/components/layout/AppHeader";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import Pagination from "@/components/ui/Pagination";
@@ -125,12 +126,9 @@ export default function PropertiesScreen() {
       {/* A tela já carregou as permissões; repassá-las evita que o cabeçalho
           faça a mesma consulta de novo. */}
       <AppHeader onLogout={handleLogout} permissions={permissions} user={user} />
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Math.max(insets.bottom) },
-        ]}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.content}
+        extraBottomInset={insets.bottom}
         showsVerticalScrollIndicator={false}
       >
         <ScreenHeader
@@ -184,7 +182,7 @@ export default function PropertiesScreen() {
             />
           </>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
