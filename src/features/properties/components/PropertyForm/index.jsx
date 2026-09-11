@@ -9,10 +9,10 @@ import {
   View,
 } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Stepper from "@/components/ui/Stepper";
 import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
 import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
 import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
-import PropertyFormStepper from "@/features/properties/components/PropertyFormStepper";
 import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
 import {
   INITIAL_PROPERTY_FORM_VALUES,
@@ -220,7 +220,7 @@ export default function PropertyForm({ options, onSubmit, onCancel, onDirtyChang
 
   return (
     <View style={styles.container}>
-      <PropertyFormStepper
+      <Stepper
         currentStep={currentStep}
         furthestStep={furthestStep}
         onStepPress={handleStepPress}

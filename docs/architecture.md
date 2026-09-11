@@ -50,7 +50,7 @@ componente (`<Nome>/index.jsx`):
 
 - `src/components/ui`: primitivas reutilizáveis por qualquer tela
   (`AccordionItem`, `AppModal`, `Button`, `Icon`, `Loading`, `LoadingOverlay`,
-  `Logo`, `Pagination`).
+  `Logo`, `Pagination`, `Stepper`).
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
   `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
@@ -59,19 +59,25 @@ componente (`<Nome>/index.jsx`):
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
   `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
   `PropertyFilterSection`, `PropertyList`, `PropertySearchSection`, mais os
-  componentes do cadastro: `PropertyForm`, `PropertyFormStepper`,
-  `PropertyFormBreadcrumb`, `PropertyFormCard`, `PropertyFormField`,
-  `PropertyFormSelect`, `PropertyDataStep`, `PropertyAddressStep`,
-  `PropertyContactStep`, `PropertyPhotoStep` e `PropertyPhotoPicker`).
+  componentes do cadastro: `PropertyForm`, `PropertyFormBreadcrumb`,
+  `PropertyFormCard`, `PropertyFormField`, `PropertyFormSelect`,
+  `PropertyDataStep`, `PropertyAddressStep`, `PropertyContactStep`,
+  `PropertyPhotoStep` e `PropertyPhotoPicker`).
 
 Um domínio também pode ter módulos que não são componentes, ao lado de
 `components/`. Hoje existe um: `features/properties/property-form-model.js`, com
 as etapas, as máscaras e a validação do cadastro.
 
 O `PropertyForm` concentra o fluxo de quatro etapas: estado dos campos,
-validação por etapa, transição animada e a barra de progresso clicável. A rota
-fica com o que é navegação e serviço — carregar as opções, chamar
-`createProperty` e sair da tela.
+validação por etapa e transição animada entre elas. A rota fica com o que é
+navegação e serviço — carregar as opções, chamar `createProperty` e sair da
+tela.
+
+A barra numerada é o `Stepper`, em `components/ui`: ele anima e desenha, mas não
+guarda a etapa atual nem decide para onde dá para saltar. Recebe `steps`,
+`currentStep` e `furthestStep`, e devolve o toque em `onStepPress` — é o
+`PropertyForm` que valida antes de deixar avançar. Por isso o componente não
+sabe nada sobre propriedades e serve a qualquer fluxo em etapas.
 
 Não há barrels (`index.js` agregadores): cada consumidor importa o diretório do
 componente diretamente. As dependências internas usam o alias `@/*`, que aponta

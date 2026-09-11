@@ -7,18 +7,28 @@ import { colors, fontVariants, typography } from "@/theme";
 const STEP_TRANSITION_MS = 320;
 
 /**
- * Barra de progresso do cadastro, com os nós clicáveis.
+ * Barra de progresso de um fluxo em etapas, com os nós clicáveis.
  *
  * Uma única `Animated.Value` guarda a etapa atual em ponto flutuante e todo o
  * resto é derivado dela por interpolação. Assim avançar e voltar percorrem o
  * mesmo caminho — só muda o sentido — e nenhum estado precisa ser mantido em
  * sincronia com `currentStep`.
+ *
+ * O componente não guarda a etapa atual: quem o usa continua dono dela e decide,
+ * em `onStepPress`, se o salto é permitido.
+ *
+ * @param {{ key: string, label: string }[]} steps etapas, na ordem de exibição.
+ * @param {number} currentStep índice da etapa atual.
+ * @param {number} [furthestStep] etapa mais avançada já alcançada. Os nós até a
+ *   seguinte ficam clicáveis; o resto fica desabilitado. Padrão: `currentStep`.
+ * @param {(index: number) => void} [onStepPress] toque em um nó liberado.
  */
-export default function PropertyFormStepper({
+export default function Stepper({
   steps,
   currentStep,
   furthestStep = currentStep,
   onStepPress,
+  style,
 }) {
   const [progress] = useState(() => new Animated.Value(currentStep));
   const prefersReducedMotion = useReducedMotion();
@@ -34,7 +44,7 @@ export default function PropertyFormStepper({
   }, [currentStep, prefersReducedMotion, progress]);
 
   return (
-    <View accessibilityRole="tablist" style={styles.container}>
+    <View accessibilityRole="tablist" style={[styles.container, style]}>
       {steps.map((step, index) => (
         <Fragment key={step.key}>
           {index > 0 ? <Connector index={index} progress={progress} /> : null}
@@ -42,9 +52,6 @@ export default function PropertyFormStepper({
           <StepNode
             currentStep={currentStep}
             index={index}
-            // Só é possível saltar para uma etapa já alcançada ou para a
-            // imediatamente seguinte — esta última ainda passa pela validação
-            // da etapa atual, como o botão "Próximo".
             isEnabled={index <= furthestStep + 1}
             onPress={() => onStepPress?.(index)}
             progress={progress}
@@ -130,19 +137,18 @@ function StepNode({
       onPress={onPress}
       style={({ pressed }) => [styles.node, pressed && styles.nodePressed]}
     >
-      {/* Número e check ocupam a mesma camada centralizada, um por cima do
-          outro: assim os dois caem exatamente no meio do círculo e a troca
-          entre eles não desloca nada. */}
       <Animated.View style={[styles.circle, { backgroundColor, borderColor }]}>
-        <Animated.View style={[styles.circleLayer, { opacity: numberOpacity }]}>
-          <Animated.Text style={[styles.circleNumber, { color: numberColor }]}>
-            {index + 1}
-          </Animated.Text>
-        </Animated.View>
+        <Animated.Text
+          style={[styles.circleNumber, { color: numberColor, opacity: numberOpacity }]}
+        >
+          {index + 1}
+        </Animated.Text>
 
+        {/* O check cobre o número em vez de substituí-lo: como não entra no
+            fluxo, os dois ficam no mesmo centro e a troca não desloca nada. */}
         <Animated.View
           pointerEvents="none"
-          style={[styles.circleLayer, { opacity: checkOpacity }]}
+          style={[styles.circleCheck, { opacity: checkOpacity }]}
         >
           <Icon color={colors.text.onBrand} name="check" size={14} />
         </Animated.View>
@@ -198,20 +204,24 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
-  },
-  circleLayer: {
-    ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
   },
+  // Sem `lineHeight`: a escala de `typography` traz 20px para um texto de 14px,
+  // e essa folga é distribuída acima do glifo, empurrando o número para baixo
+  // dentro do círculo. Com a altura natural da fonte e `includeFontPadding`
+  // desligado, o dígito da Inter cai no centro sozinho.
   circleNumber: {
-    ...typography.p,
     ...fontVariants.inter.bold,
-    textAlign: "center",
-    // No Android a fonte reserva um espaço extra acima e abaixo do glifo, que
-    // empurra o número para baixo dentro do círculo.
+    fontSize: 14,
     includeFontPadding: false,
+    textAlign: "center",
     textAlignVertical: "center",
+  },
+  circleCheck: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
   },
   // O peso da fonte não é interpolável, então acompanha o estado discreto.
   label: {
