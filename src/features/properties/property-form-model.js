@@ -14,7 +14,11 @@ export const PHOTO_DESCRIPTION_MAX_LENGTH = MOCK_PHOTO_DESCRIPTION_MAX_LENGTH;
 export const PROPERTY_FORM_STEPS = Object.freeze([
   Object.freeze({ key: "data", label: "Dados", fields: ["name", "type", "document", "status"] }),
   Object.freeze({ key: "address", label: "Endereço", fields: ["zipCode", "state", "city", "addressLine"] }),
-  Object.freeze({ key: "contact", label: "Contato", fields: ["managerId", "phone", "email", "notes"] }),
+  Object.freeze({
+    key: "contact",
+    label: "Contato",
+    fields: ["managerId", "managerQuery", "managerName", "phone", "email", "notes"],
+  }),
   Object.freeze({ key: "photo", label: "Foto", fields: ["photo", "photoDescription"] }),
 ]);
 
@@ -52,6 +56,10 @@ export const INITIAL_PROPERTY_FORM_VALUES = Object.freeze({
   city: "",
   addressLine: "",
   managerId: "",
+  // O texto do campo de busca e o nome de quem foi escolhido são coisas
+  // distintas: só `managerId` identifica o responsável, e texto solto não vale.
+  managerQuery: "",
+  managerName: "",
   phone: "",
   email: "",
   notes: "",
@@ -130,7 +138,14 @@ const STEP_VALIDATORS = [
     const phoneDigits = digitsOf(values.phone);
     const email = values.email.trim();
 
-    if (!values.managerId) errors.managerId = "Selecione o responsável.";
+    // Texto digitado não identifica ninguém: só vale o que veio de uma sugestão
+    // escolhida. Por isso a mensagem muda conforme o campo esteja vazio ou
+    // preenchido com um nome que ficou pelo caminho.
+    if (!values.managerId) {
+      errors.managerId = values.managerQuery.trim()
+        ? "Escolha um responsável entre as sugestões."
+        : "Busque e selecione o responsável.";
+    }
     // Telefone e e-mail sao opcionais, mas quando preenchidos precisam ser
     // utilizaveis: um contato pela metade nao serve para ninguem.
     if (phoneDigits.length > 0 && phoneDigits.length < 10) {

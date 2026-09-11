@@ -68,13 +68,65 @@ export function findRegionByState(state) {
   return REGION_BY_STATE[String(state ?? "").toUpperCase()] ?? null;
 }
 
-export const PROPERTY_MANAGER_OPTIONS = Object.freeze([
-  Object.freeze({ label: "Ana Prado", value: "manager-ana-prado" }),
-  Object.freeze({ label: "Bruno Salgado", value: "manager-bruno-salgado" }),
-  Object.freeze({ label: "Carla Meneses", value: "manager-carla-meneses" }),
-  Object.freeze({ label: "Diego Fontes", value: "manager-diego-fontes" }),
-  Object.freeze({ label: "Helena Vasques", value: "manager-helena-vasques" }),
-]);
+// Base simulada da busca por responsavel. Grande o bastante para que o limite de
+// resultados e a busca parcial signifiquem alguma coisa, e com acento suficiente
+// para exercitar a normalizacao.
+//
+// Telefone vem so com digitos, como um backend costuma devolver: quem exibe
+// aplica a mascara.
+const MANAGER_SEEDS = [
+  ["Ana Prado", "41999990001"],
+  ["André Bittencourt", "41999990002"],
+  ["Bruno Salgado", "11988880003"],
+  ["Camila Antunes", "21977770004"],
+  ["Carla Meneses", "41999990005"],
+  ["Cássio Ferreira", "4133330006"],
+  ["Diego Fontes", "51966660007"],
+  ["Eduarda Nogueira", "31955550008"],
+  ["Fábio Rezende", "71944440009"],
+  ["Gabriel Assunção", "81933330010"],
+  ["Helena Vasques", "41999990011"],
+  ["Inês Carvalho", "48922220012"],
+  ["João Mendonça", "62911110013"],
+  ["Júlia Barreto", "85900000014"],
+  ["Luciana Peçanha", "2133330015"],
+  ["Marcos Vinícius Alencar", "11987650016"],
+  ["Natália Siqueira", "47998760017"],
+  ["Otávio Bastos", "61987650018"],
+  ["Patrícia Coimbra", "27996540019"],
+  ["Rafael Quintanilha", "19995430020"],
+  ["Sônia Delgado", "1633330021"],
+  ["Thiago Albuquerque", "92994320022"],
+  ["Vanessa Portilho", "65993210023"],
+];
+
+function toSlug(name) {
+  return name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Cadastro simulado dos responsaveis, com os contatos de cada um. */
+export const MOCK_PROPERTY_MANAGERS = Object.freeze(
+  MANAGER_SEEDS.map(([name, phone]) =>
+    Object.freeze({
+      id: `manager-${toSlug(name)}`,
+      name,
+      phone,
+      email: `${toSlug(name)}@redeandrade.com.br`,
+    }),
+  ),
+);
+
+/** Mesma base no formato `{ label, value }` usado pela validacao do cadastro. */
+export const PROPERTY_MANAGER_OPTIONS = Object.freeze(
+  MOCK_PROPERTY_MANAGERS.map((manager) =>
+    Object.freeze({ label: manager.name, value: manager.id }),
+  ),
+);
 
 // Cenario de erro deterministico do `createProperty`, equivalente ao
 // `erro@sura.test` do login. Ver `docs/mocks.md`.

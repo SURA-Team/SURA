@@ -9,6 +9,7 @@ import {
 import {
   MOCK_PHOTO_DESCRIPTION_MAX_LENGTH,
   MOCK_PROPERTY_ERROR_NAME,
+  MOCK_PROPERTY_MANAGERS,
   PROPERTY_MANAGER_OPTIONS,
   PROPERTY_STATUS_OPTIONS,
   PROPERTY_TYPE_OPTIONS,
@@ -66,7 +67,10 @@ export async function listProperties({
 }
 
 // Opcoes de preenchimento do formulario. Vem do servico, e nao da tela, porque
-// no backend real sao dados cadastrais (tipos, status e responsaveis).
+// no backend real sao dados cadastrais (tipos, status e estados).
+//
+// Responsaveis nao entram aqui: sao muitos para caber em uma lista e o campo os
+// busca por nome, em `searchPropertyManagers`.
 export async function getPropertyFormOptions() {
   await mockLatency();
 
@@ -74,8 +78,42 @@ export async function getPropertyFormOptions() {
     types: PROPERTY_TYPE_OPTIONS,
     statuses: PROPERTY_STATUS_OPTIONS,
     states: STATE_OPTIONS,
-    managers: PROPERTY_MANAGER_OPTIONS,
   };
+}
+
+/** Quantos resultados a busca devolve quando nao pedem outro limite. */
+export const MANAGER_SEARCH_DEFAULT_LIMIT = 8;
+
+/**
+ * Responsaveis cujo nome casa com o texto buscado.
+ *
+ * Simula uma consulta ao banco: quem chama recebe so a fatia que pediu, nunca a
+ * fixture inteira. A comparacao ignora caixa e acento, para que "jose" encontre
+ * "José".
+ *
+ * Cada resultado ja traz telefone e e-mail cadastrados, para o formulario
+ * preencher o contato sem uma segunda ida ao servico.
+ */
+export async function searchPropertyManagers({
+  query = "",
+  limit = MANAGER_SEARCH_DEFAULT_LIMIT,
+} = {}) {
+  await mockLatency();
+
+  const normalizedQuery = normalizeSearchValue(query);
+  const safeLimit = Math.max(0, Math.trunc(limit));
+
+  const matches = normalizedQuery
+    ? MOCK_PROPERTY_MANAGERS.filter((manager) =>
+        normalizeSearchValue(manager.name).includes(normalizedQuery),
+      )
+    : // Sem texto, devolve o inicio da lista: serve para o campo mostrar
+      // sugestoes assim que recebe o foco.
+      MOCK_PROPERTY_MANAGERS;
+
+  // Copia rasa: a fixture e congelada e compartilhada, e quem consome nao deve
+  // receber a mesma referencia.
+  return matches.slice(0, safeLimit).map((manager) => ({ ...manager }));
 }
 
 function validationError(message, field) {

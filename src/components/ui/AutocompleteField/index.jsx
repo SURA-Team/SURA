@@ -1,0 +1,272 @@
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import Icon from "@/components/ui/Icon";
+import useAsyncSuggestions from "./useAsyncSuggestions";
+import { colors, fontVariants, typography } from "@/theme";
+
+/**
+ * Campo de texto que busca sugestões enquanto se digita.
+ *
+ * Texto e seleção são coisas separadas: `query` é o que está escrito, `selected`
+ * é quem foi de fato escolhido. Digitar depois de escolher desfaz a seleção —
+ * texto solto não identifica ninguém, e deixar o identificador antigo para trás
+ * faria o campo mostrar um nome e enviar outro.
+ *
+ * A busca é assíncrona e cada requisição carrega um número de ordem: só a mais
+ * recente pode escrever no estado, então uma resposta lenta que chega depois de
+ * uma rápida é descartada em vez de sobrescrevê-la.
+ *
+ * @param {string} query texto digitado.
+ * @param {(query: string) => void} onQueryChange
+ * @param {{ id: string, name: string } | null} [selected] item escolhido.
+ * @param {(item: { id: string, name: string } | null) => void} onSelect chamado
+ *   com o item escolhido, e com `null` quando o texto muda ou o campo é limpo.
+ * @param {(query: string) => Promise<{ id: string, name: string }[]>} onSearch
+ *   consulta de fato. Recebe o texto já com espaços aparados.
+ * @param {number} [minQueryLength] a partir de quantos caracteres buscar.
+ */
+export default function AutocompleteField({
+  label,
+  query = "",
+  onQueryChange,
+  selected = null,
+  onSelect,
+  onSearch,
+  placeholder,
+  error,
+  hint,
+  minQueryLength = 0,
+  emptyMessage = "Nenhum resultado encontrado.",
+  errorMessage = "Não foi possível buscar agora.",
+  retryLabel = "Tentar novamente",
+  clearAccessibilityLabel = "Limpar campo",
+  accessibilityState,
+  inputRef,
+  onFocus,
+  style,
+  ...textInputProps
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const trimmedQuery = query.trim();
+  const {
+    suggestions,
+    isSearching,
+    hasFailed: searchFailed,
+    retry,
+  } = useAsyncSuggestions({
+    enabled: isOpen && trimmedQuery.length >= minQueryLength,
+    onSearch,
+    query: trimmedQuery,
+  });
+
+  function handleChangeText(nextQuery) {
+    onQueryChange?.(nextQuery);
+    setIsOpen(true);
+    // Mexeu no texto, a escolha anterior deixa de valer.
+    if (selected) onSelect?.(null);
+  }
+
+  function handleSelect(item) {
+    onSelect?.(item);
+    onQueryChange?.(item.name);
+    setIsOpen(false);
+  }
+
+  function handleClear() {
+    onSelect?.(null);
+    onQueryChange?.("");
+    setIsOpen(false);
+  }
+
+  function handleFocus(event) {
+    setIsOpen(true);
+    onFocus?.(event);
+  }
+
+  const showList = isOpen && (isSearching || searchFailed || suggestions.length > 0 || trimmedQuery.length >= minQueryLength);
+
+  return (
+    <View style={[styles.container, style]}>
+      <Text style={styles.label}>{label}</Text>
+
+      <View style={[styles.inputContainer, error && styles.inputContainerError]}>
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityState={{ ...accessibilityState, invalid: Boolean(error) }}
+          autoCorrect={false}
+          onChangeText={handleChangeText}
+          onFocus={handleFocus}
+          placeholder={placeholder}
+          placeholderTextColor={colors.text.subtle}
+          ref={inputRef}
+          style={styles.input}
+          value={query}
+          {...textInputProps}
+        />
+
+        {isSearching ? (
+          <ActivityIndicator color={colors.brand.primary} size="small" />
+        ) : query.length > 0 ? (
+          <Pressable
+            accessibilityLabel={clearAccessibilityLabel}
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={handleClear}
+            style={({ pressed }) => pressed && styles.pressed}
+          >
+            <Icon color={colors.icon.muted} name="close" size={18} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {showList ? (
+        <View style={styles.suggestions}>
+          {isSearching ? (
+            <View style={styles.state}>
+              <Text style={styles.stateText}>Buscando…</Text>
+            </View>
+          ) : searchFailed ? (
+            <View style={styles.state}>
+              <Text style={styles.stateText}>{errorMessage}</Text>
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={6}
+                onPress={retry}
+                style={({ pressed }) => pressed && styles.pressed}
+              >
+                <Text style={styles.retryText}>{retryLabel}</Text>
+              </Pressable>
+            </View>
+          ) : suggestions.length === 0 ? (
+            <View style={styles.state}>
+              <Text style={styles.stateText}>{emptyMessage}</Text>
+            </View>
+          ) : (
+            suggestions.map((item) => {
+              const isSelected = item.id === selected?.id;
+
+              return (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  key={item.id}
+                  onPress={() => handleSelect(item)}
+                  style={({ pressed }) => [
+                    styles.suggestion,
+                    isSelected && styles.suggestionSelected,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.suggestionText,
+                      isSelected && styles.suggestionTextSelected,
+                    ]}
+                  >
+                    {item.name}
+                  </Text>
+                </Pressable>
+              );
+            })
+          )}
+        </View>
+      ) : null}
+
+      {error ? (
+        <Text accessibilityLiveRegion="polite" style={styles.errorText}>
+          {error}
+        </Text>
+      ) : hint ? (
+        <Text style={styles.hintText}>{hint}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { gap: 6 },
+  label: {
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
+    color: colors.text.input,
+  },
+  // A moldura fica no contêiner, e não no campo, porque o indicador de busca e o
+  // botão de limpar ficam dentro dela.
+  inputContainer: {
+    height: 46,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    borderRadius: 8,
+    backgroundColor: colors.surface.default,
+  },
+  inputContainerError: { borderColor: colors.status.dangerBorder },
+  input: {
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    minWidth: 0,
+    flex: 1,
+    height: "100%",
+    paddingVertical: 0,
+    color: colors.text.input,
+  },
+  suggestions: {
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    borderRadius: 8,
+    backgroundColor: colors.surface.default,
+  },
+  suggestion: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    justifyContent: "center",
+  },
+  suggestionSelected: { backgroundColor: colors.surface.tintAlt },
+  suggestionText: {
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    color: colors.text.secondary,
+  },
+  suggestionTextSelected: {
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.primaryVivid,
+  },
+  state: {
+    padding: 12,
+    gap: 4,
+  },
+  stateText: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.text.subtle,
+  },
+  retryText: {
+    ...typography.small,
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.primary,
+  },
+  errorText: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.status.dangerText,
+  },
+  hintText: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.text.subtle,
+  },
+  pressed: { opacity: 0.72 },
+});

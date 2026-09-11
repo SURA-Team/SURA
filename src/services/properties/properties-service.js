@@ -9,9 +9,11 @@
 // re-export por `selectServiceImplementation`, como em `auth-service.js`.
 // O contrato consumido pelas telas nao muda.
 export {
+  MANAGER_SEARCH_DEFAULT_LIMIT,
   createProperty,
   getPropertyFormOptions,
   listProperties,
+  searchPropertyManagers,
 } from "./properties-service.mock";
 export {
   PROPERTY_STATUS,

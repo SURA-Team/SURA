@@ -69,6 +69,40 @@ describe("validatePropertyFormStep", () => {
     expect(errors).toEqual({});
   });
 
+  describe("responsável", () => {
+    it("recusa texto digitado sem sugestão escolhida", () => {
+      const errors = validatePropertyFormStep(2, {
+        ...VALID_VALUES,
+        managerId: "",
+        managerQuery: "Ana Pra",
+      });
+
+      expect(errors.managerId).toBe(
+        "Escolha um responsável entre as sugestões.",
+      );
+    });
+
+    it("pede a busca quando o campo está vazio", () => {
+      const errors = validatePropertyFormStep(2, {
+        ...VALID_VALUES,
+        managerId: "",
+        managerQuery: "   ",
+      });
+
+      expect(errors.managerId).toBe("Busque e selecione o responsável.");
+    });
+
+    it("aceita quando há um identificador escolhido", () => {
+      const errors = validatePropertyFormStep(2, {
+        ...VALID_VALUES,
+        managerId: "manager-ana-prado",
+        managerQuery: "Ana Prado",
+      });
+
+      expect(errors.managerId).toBeUndefined();
+    });
+  });
+
   it("reclama de telefone e e-mail preenchidos pela metade", () => {
     const errors = validatePropertyFormStep(2, {
       ...VALID_VALUES,

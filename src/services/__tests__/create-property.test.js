@@ -49,7 +49,9 @@ describe("getPropertyFormOptions", () => {
     expect(options.types.length).toBeGreaterThan(0);
     expect(options.statuses.length).toBeGreaterThan(0);
     expect(options.states).toHaveLength(27);
-    expect(options.managers.length).toBeGreaterThan(0);
+    // Responsáveis saíram daqui: são buscados por nome, não escolhidos numa
+    // lista completa.
+    expect(options.managers).toBeUndefined();
     expect(options.types[0]).toEqual({
       label: expect.any(String),
       value: expect.any(String),

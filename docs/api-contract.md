@@ -141,8 +141,31 @@ implementação local, e eles precisam ser confirmados com o backend:
 
 - `listProperties({ page, pageSize, search, filters })` devolve `items` e
   `pagination` (`page`, `pageSize`, `totalItems`, `totalPages`).
-- `getPropertyFormOptions()` devolve as listas de `types`, `statuses`, `states` e
-  `managers`, cada opção no formato `{ label, value }`.
+- `getPropertyFormOptions()` devolve as listas de `types`, `statuses` e `states`,
+  cada opção no formato `{ label, value }`. Responsáveis **não** vêm daqui: são
+  buscados por nome, no contrato abaixo.
+- `searchPropertyManagers({ query, limit })` devolve os responsáveis cujo nome
+  casa com `query`, no máximo `limit` deles (padrão 8). A comparação ignora caixa
+  e acento, e `query` vazia devolve o começo da lista, para o campo já sugerir ao
+  receber o foco. Cada item:
+
+  ```json
+  {
+    "id": "...",
+    "name": "Ana Prado",
+    "phone": "41999990001",
+    "email": "ana-prado@redeandrade.com.br"
+  }
+  ```
+
+  O telefone vem só com dígitos; quem exibe aplica a máscara. Telefone e e-mail
+  viajam junto com o resultado de propósito, para o formulário preencher o
+  contato sem uma segunda chamada.
+
+  **URL pendente** — o backend ainda não definiu o caminho. Quando definir,
+  espera-se algo como `GET /properties/managers?query=&limit=`, com a busca
+  acontecendo no banco e não no cliente. Confirmar também se a resposta é
+  paginada e se há um teto de `limit` imposto pelo servidor.
 - `createProperty(values, { roles })` recebe os campos das quatro etapas do
   cadastro e devolve a propriedade criada no mesmo formato de `items`. Falhas de
   negócio são `ApiRequestError` com `details.field` apontando o campo recusado, o

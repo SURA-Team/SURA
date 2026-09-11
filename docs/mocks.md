@@ -102,6 +102,17 @@ latência configurada. A tela de propriedades trata rejeições mesmo assim, com
 `listProperties` também devolve o que foi criado por `createProperty` na
 execução atual, sempre no topo da lista.
 
+### `searchPropertyManagers({ query, limit })`
+
+Simula a consulta ao banco de responsáveis. Sempre resolve com sucesso após a
+latência configurada, devolvendo no máximo `limit` itens (padrão 8) com `id`,
+`name`, `phone` e `email`. A comparação ignora caixa e acento, então `joao`
+encontra `João Mendonça` e `mendonca` também.
+
+A fixture inteira nunca é exposta: mesmo sem texto, a resposta vem cortada pelo
+limite. O campo de responsável no cadastro consome só isto — não existe mais uma
+lista completa carregada de antemão.
+
 ### `getUserPermissions({ roles })`
 
 As permissões são resolvidas a partir dos papéis da sessão. O endpoint real vai
@@ -197,7 +208,8 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `resetPassword({ resetToken, newPassword })`
 - `listProperties({ page, pageSize, search, filters })`
 - `getPropertyFormOptions()`
-- `createProperty(values)`
+- `searchPropertyManagers({ query, limit })`
+- `createProperty(values, { roles })`
 - `getUserPermissions({ roles })`
 
 As implementações real e mockada de login compartilham

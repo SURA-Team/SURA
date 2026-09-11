@@ -95,18 +95,27 @@ export default function PropertyForm({ options, onSubmit, onCancel, onDirtyChang
     [currentStep, prefersReducedMotion, slide],
   );
 
-  function updateValue(field, value) {
+  /**
+   * Aceita `(campo, valor)` ou um objeto com vários campos de uma vez — escolher
+   * um responsável, por exemplo, grava identificador e nome juntos, e gravá-los
+   * em duas chamadas deixaria um estado intermediário incoerente.
+   */
+  function updateValue(fieldOrPatch, value) {
+    const patch =
+      typeof fieldOrPatch === "string" ? { [fieldOrPatch]: value } : fieldOrPatch;
+
     setSubmitError("");
     // O erro de um campo some assim que ele é editado; o resto do formulário
     // mantém os erros que já estavam à vista.
     setErrors((current) => {
-      if (!current[field]) return current;
+      const touched = Object.keys(patch).filter((field) => current[field]);
+      if (touched.length === 0) return current;
 
       const next = { ...current };
-      delete next[field];
+      touched.forEach((field) => delete next[field]);
       return next;
     });
-    setValues((current) => ({ ...current, [field]: value }));
+    setValues((current) => ({ ...current, ...patch }));
     onDirtyChange?.(true);
   }
 
