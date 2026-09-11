@@ -63,7 +63,7 @@ describe("createProperty", () => {
   it("devolve a propriedade no mesmo formato consumido pela listagem", async () => {
     const property = await createProperty(buildValues());
 
-    expect(property).toEqual({
+    expect(property).toEqual(expect.objectContaining({
       id: expect.any(String),
       name: expect.any(String),
       document: expect.any(String),
@@ -71,7 +71,12 @@ describe("createProperty", () => {
       collaboratorsCount: 0,
       type: "hotel",
       region: "south",
-    });
+      city: expect.any(String),
+      state: expect.any(String),
+      addressLine: expect.any(String),
+      managerName: expect.any(String),
+      photoKey: null,
+    }));
   });
 
   it("deriva a região a partir do estado escolhido", async () => {

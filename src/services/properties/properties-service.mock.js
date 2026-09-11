@@ -66,6 +66,22 @@ export async function listProperties({
   };
 }
 
+// Consulta individual usada pela rota dinamica. Procurar tambem nas criadas em
+// memoria garante que um cadastro novo possa ganhar uma tela de detalhes sem
+// depender de um formato diferente do usado na listagem.
+export async function getPropertyById(id) {
+  await mockLatency();
+
+  const normalizedId = String(id ?? "").trim();
+  if (!normalizedId) return null;
+
+  return (
+    [...createdProperties, ...MOCK_PROPERTIES].find(
+      (property) => property.id === normalizedId,
+    ) ?? null
+  );
+}
+
 // Opcoes de preenchimento do formulario. Vem do servico, e nao da tela, porque
 // no backend real sao dados cadastrais (tipos, status e estados).
 //
@@ -146,6 +162,8 @@ export async function createProperty(input = {}, context = {}) {
   const zipCode = String(input.zipCode ?? "").trim();
   const addressLine = String(input.addressLine ?? "").trim();
   const managerId = String(input.managerId ?? "").trim();
+  const phone = String(input.phone ?? "").trim();
+  const email = String(input.email ?? "").trim();
   const photoDescription = String(input.photoDescription ?? "").trim();
 
   await mockLatency();
@@ -230,6 +248,28 @@ export async function createProperty(input = {}, context = {}) {
     collaboratorsCount: 0,
     type,
     region: findRegionByState(state),
+    city,
+    stateCode: state,
+    state: STATE_OPTIONS.find((option) => option.value === state)?.label
+      .replace(/^.. — /, "") ?? state,
+    zipCode,
+    addressLine,
+    managerName:
+      MOCK_PROPERTY_MANAGERS.find((manager) => manager.id === managerId)?.name ??
+      "Responsável não informado",
+    phone,
+    email,
+    photoKey: null,
+    photoUri: input.photo?.uri ?? null,
+    photoDescription,
+    sectors: Object.freeze([]),
+    rolesCount: 0,
+    history: Object.freeze([
+      Object.freeze({
+        date: new Intl.DateTimeFormat("pt-BR").format(new Date()),
+        description: "Propriedade cadastrada no S.U.R.A.",
+      }),
+    ]),
   });
 
   createdProperties.unshift(property);

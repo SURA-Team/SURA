@@ -7,6 +7,117 @@ const NAME_PREFIX_BY_TYPE = Object.freeze({
   hotel: "Rede Andrade",
 });
 
+// Alem das tres sedes que ja existiam, capitais estrategicas tambem usam o
+// perfil administrativo. Assim o conjunto cobre todas as quatro fotos de sede
+// e ainda preserva um exemplo sem imagem.
+const HEADQUARTERS_INDEXES = new Set([0, 1, 2, 15, 19, 27]);
+
+const LOCATION_BY_INDEX = Object.freeze([
+  ["PR", "Paraná"],
+  ["SP", "São Paulo"],
+  ["PE", "Pernambuco"],
+  ["AM", "Amazonas"],
+  ["PA", "Pará"],
+  ["RO", "Rondônia"],
+  ["TO", "Tocantins"],
+  ["BA", "Bahia"],
+  ["CE", "Ceará"],
+  ["RN", "Rio Grande do Norte"],
+  ["SE", "Sergipe"],
+  ["AL", "Alagoas"],
+  ["MA", "Maranhão"],
+  ["PB", "Paraíba"],
+  ["PI", "Piauí"],
+  ["DF", "Distrito Federal"],
+  ["GO", "Goiás"],
+  ["MS", "Mato Grosso do Sul"],
+  ["MT", "Mato Grosso"],
+  ["RJ", "Rio de Janeiro"],
+  ["MG", "Minas Gerais"],
+  ["ES", "Espírito Santo"],
+  ["SP", "São Paulo"],
+  ["SP", "São Paulo"],
+  ["SP", "São Paulo"],
+  ["MG", "Minas Gerais"],
+  ["SC", "Santa Catarina"],
+  ["RS", "Rio Grande do Sul"],
+  ["PR", "Paraná"],
+  ["SC", "Santa Catarina"],
+]);
+
+const MANAGERS = Object.freeze([
+  ["Ana Prado", "(41) 99999-0001", "ana.prado"],
+  ["Bruno Salgado", "(11) 98888-0003", "bruno.salgado"],
+  ["Camila Antunes", "(21) 97777-0004", "camila.antunes"],
+  ["Diego Fontes", "(51) 96666-0007", "diego.fontes"],
+  ["Helena Vasques", "(41) 99999-0011", "helena.vasques"],
+  ["Thiago Albuquerque", "(92) 99432-0022", "thiago.albuquerque"],
+]);
+
+const SECTORS_BY_TYPE = Object.freeze({
+  headquarters: Object.freeze([
+    "Financeiro",
+    "Compras",
+    "Comercial",
+    "Recursos Humanos",
+    "Tecnologia",
+    "Operações",
+    "Jurídico",
+    "Controladoria",
+  ]),
+  hotel: Object.freeze([
+    "Recepção",
+    "Governança",
+    "Reservas",
+    "Manutenção",
+    "Alimentos e Bebidas",
+    "Eventos",
+  ]),
+});
+
+const PHOTO_KEYS_BY_TYPE = Object.freeze({
+  headquarters: Object.freeze([
+    "headquarters-1",
+    "headquarters-2",
+    "headquarters-3",
+    "headquarters-4",
+  ]),
+  hotel: Object.freeze([
+    "hotel-1",
+    "hotel-2",
+    "hotel-3",
+    "hotel-4",
+    "hotel-5",
+    "hotel-6",
+  ]),
+});
+
+function photoKeyFor(type, ordinal) {
+  const keys = PHOTO_KEYS_BY_TYPE[type];
+  const cycleLength = keys.length + 1;
+  const position = ordinal % cycleLength;
+
+  // O ultimo item de cada ciclo exercita explicitamente o estado sem foto.
+  return position === keys.length ? null : keys[position];
+}
+
+function buildHistory(index, managerName, firstSector) {
+  return Object.freeze([
+    Object.freeze({
+      date: `${String((index % 24) + 1).padStart(2, "0")}/08/2026`,
+      description: `Dados cadastrais revisados por ${managerName}`,
+    }),
+    Object.freeze({
+      date: `${String((index % 20) + 1).padStart(2, "0")}/05/2026`,
+      description: `Setor ${firstSector} vinculado à propriedade`,
+    }),
+    Object.freeze({
+      date: "15/03/2024",
+      description: "Propriedade cadastrada no S.U.R.A.",
+    }),
+  ]);
+}
+
 // [cidade, CNPJ, status, colaboradores, tipo, regiao]
 //
 // A regiao acompanha a cidade de verdade, porque o filtro de regiao da listagem
@@ -46,10 +157,20 @@ const PROPERTY_SEEDS = [
   ["Joinville", "14.562.839/0001-23", "inactive", 0, "hotel", "south"],
 ];
 
+let headquartersOrdinal = 0;
+let hotelOrdinal = 0;
+
 export const MOCK_PROPERTIES = Object.freeze(
   PROPERTY_SEEDS.map(
-    ([city, document, status, collaboratorsCount, type, region], index) =>
-      Object.freeze({
+    ([city, document, status, collaboratorsCount, seedType, region], index) => {
+      const type = HEADQUARTERS_INDEXES.has(index) ? "headquarters" : seedType;
+      const ordinal =
+        type === "headquarters" ? headquartersOrdinal++ : hotelOrdinal++;
+      const [stateCode, state] = LOCATION_BY_INDEX[index];
+      const [managerName, phone, emailPrefix] = MANAGERS[index % MANAGERS.length];
+      const sectors = SECTORS_BY_TYPE[type];
+
+      return Object.freeze({
         id: `property-${index + 1}`,
         name: `${NAME_PREFIX_BY_TYPE[type]} ${city}`,
         document,
@@ -57,6 +178,21 @@ export const MOCK_PROPERTIES = Object.freeze(
         collaboratorsCount,
         type,
         region,
-      }),
+        city,
+        state,
+        stateCode,
+        zipCode: `${String(80000 + index * 137).padStart(5, "0")}-${String(100 + index).slice(-3)}`,
+        addressLine: `Avenida Central, ${120 + index * 17} — Centro`,
+        managerName,
+        phone,
+        email: `${emailPrefix}@redeandrade.com.br`,
+        photoKey: photoKeyFor(type, ordinal),
+        photoUri: null,
+        photoDescription: `Imagem de identificação da ${NAME_PREFIX_BY_TYPE[type].toLowerCase()} em ${city}`,
+        sectors,
+        rolesCount: Math.max(1, Math.ceil(collaboratorsCount / 15)),
+        history: buildHistory(index, managerName, sectors[0]),
+      });
+    },
   ),
 );

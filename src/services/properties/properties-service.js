@@ -11,6 +11,7 @@
 export {
   MANAGER_SEARCH_DEFAULT_LIMIT,
   createProperty,
+  getPropertyById,
   getPropertyFormOptions,
   listProperties,
   searchPropertyManagers,

@@ -1,6 +1,9 @@
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
-const { listProperties } = require("../properties/properties-service");
+const {
+  getPropertyById,
+  listProperties,
+} = require("../properties/properties-service");
 const {
   MOCK_PROPERTIES,
   PROPERTIES_PAGE_SIZE,
@@ -55,7 +58,7 @@ describe("listProperties", () => {
         totalPages: Math.ceil(MOCK_PROPERTIES.length / PROPERTIES_PAGE_SIZE),
       },
     });
-    expect(response.items[0]).toEqual({
+    expect(response.items[0]).toEqual(expect.objectContaining({
       id: expect.any(String),
       name: expect.any(String),
       document: expect.any(String),
@@ -63,7 +66,12 @@ describe("listProperties", () => {
       collaboratorsCount: expect.any(Number),
       type: expect.any(String),
       region: expect.any(String),
-    });
+      city: expect.any(String),
+      state: expect.any(String),
+      managerName: expect.any(String),
+      sectors: expect.any(Array),
+      history: expect.any(Array),
+    }));
   });
 
   describe("paginação", () => {
@@ -168,5 +176,56 @@ describe("listProperties", () => {
         unfiltered.pagination.totalItems,
       );
     });
+  });
+});
+
+describe("getPropertyById", () => {
+  it("devolve todos os dados da propriedade selecionada", async () => {
+    const [expected] = MOCK_PROPERTIES;
+    const property = await getPropertyById(expected.id);
+
+    expect(property).toBe(expected);
+    expect(property).toEqual(
+      expect.objectContaining({
+        city: expect.any(String),
+        state: expect.any(String),
+        addressLine: expect.any(String),
+        managerName: expect.any(String),
+        photoDescription: expect.any(String),
+      }),
+    );
+  });
+
+  it("retorna nulo para uma propriedade inexistente", async () => {
+    await expect(getPropertyById("property-inexistente")).resolves.toBeNull();
+  });
+
+  it("alterna fotos por tipo e mantem propriedades sem imagem", () => {
+    const byType = (type) =>
+      MOCK_PROPERTIES.filter((property) => property.type === type);
+
+    const headquarters = byType("headquarters");
+    const hotels = byType("hotel");
+
+    expect(new Set(headquarters.map(({ photoKey }) => photoKey))).toEqual(
+      new Set([
+        "headquarters-1",
+        "headquarters-2",
+        "headquarters-3",
+        "headquarters-4",
+        null,
+      ]),
+    );
+    expect(new Set(hotels.map(({ photoKey }) => photoKey))).toEqual(
+      new Set([
+        "hotel-1",
+        "hotel-2",
+        "hotel-3",
+        "hotel-4",
+        "hotel-5",
+        "hotel-6",
+        null,
+      ]),
+    );
   });
 });
