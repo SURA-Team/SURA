@@ -5,15 +5,15 @@ const {
   KeyboardFocusProvider,
 } = require("@/components/layout/KeyboardAwareScrollView/KeyboardFocusContext");
 
-function renderHook(props, { onInputFocus } = {}) {
+function renderHook({ inputRef = { current: null }, onFocus } = {}, { onInputFocus } = {}) {
   const result = { current: null };
 
   function Probe(hookProps) {
-    result.current = useKeyboardAwareInput(hookProps);
+    result.current = useKeyboardAwareInput(hookProps.inputRef, hookProps.onFocus);
     return null;
   }
 
-  const element = React.createElement(Probe, props);
+  const element = React.createElement(Probe, { inputRef, onFocus });
   const tree = onInputFocus
     ? React.createElement(KeyboardFocusProvider, { onInputFocus }, element)
     : element;
@@ -33,7 +33,7 @@ describe("useKeyboardAwareInput", () => {
       const result = renderHook({ onFocus }, { onInputFocus });
 
       const event = { nativeEvent: {} };
-      act(() => result.current.onFocus(event));
+      act(() => result.current(event));
 
       expect(onInputFocus).toHaveBeenCalledTimes(1);
       expect(onFocus).toHaveBeenCalledTimes(1);
@@ -44,7 +44,7 @@ describe("useKeyboardAwareInput", () => {
       const onInputFocus = jest.fn();
       const result = renderHook({}, { onInputFocus });
 
-      expect(() => act(() => result.current.onFocus({}))).not.toThrow();
+      expect(() => act(() => result.current({}))).not.toThrow();
       expect(onInputFocus).toHaveBeenCalledTimes(1);
     });
 
@@ -53,7 +53,7 @@ describe("useKeyboardAwareInput", () => {
       const inputRef = { current: { measureInWindow: jest.fn() } };
       const result = renderHook({ inputRef }, { onInputFocus });
 
-      act(() => result.current.onFocus({}));
+      act(() => result.current({}));
 
       expect(onInputFocus).toHaveBeenCalledWith(inputRef.current);
     });
@@ -64,23 +64,8 @@ describe("useKeyboardAwareInput", () => {
       const onFocus = jest.fn();
       const result = renderHook({ onFocus });
 
-      expect(() => act(() => result.current.onFocus({}))).not.toThrow();
+      expect(() => act(() => result.current({}))).not.toThrow();
       expect(onFocus).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe("ref", () => {
-    it("preserva a ref fornecida por quem usa", () => {
-      const inputRef = { current: null };
-      const result = renderHook({ inputRef });
-
-      expect(result.current.inputRef).toBe(inputRef);
-    });
-
-    it("cria uma ref própria quando não recebe uma", () => {
-      const result = renderHook({});
-
-      expect(result.current.inputRef).toEqual({ current: null });
     });
   });
 });
@@ -91,7 +76,7 @@ describe("KeyboardFocusProvider", () => {
     let capturedOnFocus;
 
     function Probe() {
-      capturedOnFocus = useKeyboardAwareInput({}).onFocus;
+      capturedOnFocus = useKeyboardAwareInput({ current: null });
       return null;
     }
 

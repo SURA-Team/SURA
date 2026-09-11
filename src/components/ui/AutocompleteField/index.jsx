@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -55,7 +55,9 @@ export default function AutocompleteField({
   ...textInputProps
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const keyboardAware = useKeyboardAwareInput({ inputRef, onFocus });
+  const internalRef = useRef(null);
+  const effectiveRef = inputRef ?? internalRef;
+  const notifyFocus = useKeyboardAwareInput(effectiveRef, onFocus);
 
   const trimmedQuery = query.trim();
   const {
@@ -90,7 +92,7 @@ export default function AutocompleteField({
 
   function handleFocus(event) {
     setIsOpen(true);
-    keyboardAware.onFocus(event);
+    notifyFocus(event);
   }
 
   const showList = isOpen && (isSearching || searchFailed || suggestions.length > 0 || trimmedQuery.length >= minQueryLength);
@@ -108,7 +110,7 @@ export default function AutocompleteField({
           onFocus={handleFocus}
           placeholder={placeholder}
           placeholderTextColor={colors.text.subtle}
-          ref={keyboardAware.inputRef}
+          ref={effectiveRef}
           style={styles.input}
           value={query}
           {...textInputProps}

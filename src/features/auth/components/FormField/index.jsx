@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   StyleSheet,
   Text,
@@ -28,7 +28,9 @@ export default function FormField({
   ...textInputProps
 }) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
-  const keyboardAware = useKeyboardAwareInput({ inputRef, onFocus });
+  const internalRef = useRef(null);
+  const effectiveRef = inputRef ?? internalRef;
+  const handleFocus = useKeyboardAwareInput(effectiveRef, onFocus);
 
   return (
     <View style={styles.container}>
@@ -41,7 +43,7 @@ export default function FormField({
         ]}
       >
         <TextInput
-          ref={keyboardAware.inputRef}
+          ref={effectiveRef}
           style={[styles.input, inputStyle]}
           placeholder={placeholder}
           placeholderTextColor={colors.text.input}
@@ -54,7 +56,7 @@ export default function FormField({
             ...accessibilityState,
             invalid: Boolean(error),
           }}
-          onFocus={keyboardAware.onFocus}
+          onFocus={handleFocus}
           {...textInputProps}
         />
 
