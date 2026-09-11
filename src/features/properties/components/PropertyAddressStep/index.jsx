@@ -1,11 +1,11 @@
+import FormSection from "@/components/ui/FormSection";
 import SelectField from "@/components/ui/SelectField";
 import TextField from "@/components/ui/TextField";
-import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
 import { maskZipCode } from "@/features/properties/property-form-model";
 
 export default function PropertyAddressStep({ values, errors, options, onChange }) {
   return (
-    <PropertyFormCard
+    <FormSection
       description="Informe a localização da propriedade."
       title="Endereço"
     >
@@ -43,6 +43,6 @@ export default function PropertyAddressStep({ values, errors, options, onChange 
         placeholder="Ex.: R. Bento Viana, 1250 – Batel"
         value={values.addressLine}
       />
-    </PropertyFormCard>
+    </FormSection>
   );
 }

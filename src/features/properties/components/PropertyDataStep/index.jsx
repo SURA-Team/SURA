@@ -1,11 +1,11 @@
+import FormSection from "@/components/ui/FormSection";
 import SelectField from "@/components/ui/SelectField";
 import TextField from "@/components/ui/TextField";
-import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
 import { maskDocument } from "@/features/properties/property-form-model";
 
 export default function PropertyDataStep({ values, errors, options, onChange }) {
   return (
-    <PropertyFormCard
+    <FormSection
       description="Preencha as informações cadastrais da propriedade."
       title="Dados básicos"
     >
@@ -44,6 +44,6 @@ export default function PropertyDataStep({ values, errors, options, onChange }) 
         placeholder="Selecione o status"
         value={values.status}
       />
-    </PropertyFormCard>
+    </FormSection>
   );
 }

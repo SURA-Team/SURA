@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
+import FormSection from "@/components/ui/FormSection";
 import Icon from "@/components/ui/Icon";
 import TextField from "@/components/ui/TextField";
-import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
 import PropertyPhotoPicker from "@/features/properties/components/PropertyPhotoPicker";
 import { PHOTO_DESCRIPTION_MAX_LENGTH } from "@/features/properties/property-form-model";
 import { colors, fontVariants, typography } from "@/theme";
@@ -14,7 +14,7 @@ const PHOTO_GUIDELINES = [
 
 export default function PropertyPhotoStep({ values, errors, onChange }) {
   return (
-    <PropertyFormCard
+    <FormSection
       description="Adicione uma imagem para identificar a propriedade."
       title="Foto da propriedade"
     >
@@ -42,7 +42,7 @@ export default function PropertyPhotoStep({ values, errors, onChange }) {
           </View>
         ))}
       </View>
-    </PropertyFormCard>
+    </FormSection>
   );
 }
 

@@ -1,11 +1,11 @@
+import FormSection from "@/components/ui/FormSection";
 import SelectField from "@/components/ui/SelectField";
 import TextField from "@/components/ui/TextField";
-import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
 import { maskPhone } from "@/features/properties/property-form-model";
 
 export default function PropertyContactStep({ values, errors, options, onChange }) {
   return (
-    <PropertyFormCard
+    <FormSection
       description="Adicione o responsável e informações de contato."
       title="Contato e observações"
     >
@@ -45,6 +45,6 @@ export default function PropertyContactStep({ values, errors, options, onChange 
         placeholder="Informações adicionais sobre a propriedade..."
         value={values.notes}
       />
-    </PropertyFormCard>
+    </FormSection>
   );
 }

@@ -1,10 +1,15 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
-/** Moldura de uma etapa do cadastro: título, descrição e campos. */
-export default function PropertyFormCard({ title, description, children }) {
+/**
+ * Bloco de formulário: um cartão com título, descrição opcional e os campos.
+ *
+ * O espaçamento entre os filhos vem do próprio cartão, então os campos entram
+ * como irmãos diretos, sem precisar de um agrupador.
+ */
+export default function FormSection({ title, description, children, style }) {
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, style]}>
       <View style={styles.header}>
         <Text style={styles.title}>{title}</Text>
         {description ? (
