@@ -2,11 +2,23 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants, typography } from "@/theme";
 
-function getVisiblePages(currentPage, totalPages) {
+export function getVisiblePages(currentPage, totalPages) {
   if (totalPages <= 4)
     return Array.from({ length: totalPages }, (_, index) => index + 1);
   const start = Math.min(Math.max(currentPage - 1, 1), totalPages - 3);
   return Array.from({ length: 4 }, (_, index) => start + index);
+}
+
+/**
+ * Intervalo exibido na página atual, como `[primeiro, último]`.
+ *
+ * Sem itens, o primeiro é zero: não existe "item 1 de 0".
+ */
+export function getVisibleRange({ page, pageSize, totalItems }) {
+  return [
+    totalItems === 0 ? 0 : (page - 1) * pageSize + 1,
+    Math.min(page * pageSize, totalItems),
+  ];
 }
 
 function PageButton({ page, selected, onPress }) {
@@ -29,22 +41,35 @@ function PageButton({ page, selected, onPress }) {
   );
 }
 
+/**
+ * Navegação entre páginas, com o resumo do intervalo exibido.
+ *
+ * O resumo precisa nomear o que está sendo paginado, e só quem usa sabe disso:
+ * `itemLabel` dá esse nome, e `renderSummary` substitui a frase inteira quando
+ * ela precisa de outra forma.
+ *
+ * @param {string} [itemLabel] plural do que é listado, como "propriedades".
+ * @param {(range: { firstItem: number, lastItem: number, totalItems: number })
+ *   => string} [renderSummary] monta a frase do resumo por conta própria.
+ */
 export default function Pagination({
   page,
   pageSize,
   totalItems,
   totalPages,
   onPageChange,
+  itemLabel = "itens",
+  renderSummary,
 }) {
-  const firstItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
-  const lastItem = Math.min(page * pageSize, totalItems);
+  const [firstItem, lastItem] = getVisibleRange({ page, pageSize, totalItems });
   const visiblePages = getVisiblePages(page, totalPages);
+  const summary = renderSummary
+    ? renderSummary({ firstItem, lastItem, totalItems })
+    : `Mostrando ${firstItem}–${lastItem} de ${totalItems} ${itemLabel}`;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.summary}>
-        Mostrando {firstItem}–{lastItem} de {totalItems} propriedades
-      </Text>
+      <Text style={styles.summary}>{summary}</Text>
       <View style={styles.controls}>
         <Pressable
           accessibilityLabel="Página anterior"

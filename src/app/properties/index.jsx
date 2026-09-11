@@ -177,7 +177,11 @@ export default function PropertiesScreen() {
         ) : (
           <>
             <PropertyList onEdit={() => {}} properties={response.items} />
-            <Pagination {...response.pagination} onPageChange={setPage} />
+            <Pagination
+              {...response.pagination}
+              itemLabel="propriedades"
+              onPageChange={setPage}
+            />
           </>
         )}
       </ScrollView>
