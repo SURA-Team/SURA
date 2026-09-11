@@ -1,26 +1,18 @@
-// Fontes carregadas em `src/app/_layout.jsx`.
+// Precisa espelhar exatamente o que `src/app/_layout.jsx` carrega: um peso
+// declarado aqui mas nao carregado la nao gera erro, so cai silenciosamente na
+// fonte do sistema. Para acrescentar um peso, adicione nos dois lugares.
 export const fontFamilies = {
   inter: {
-    thin: "Inter_100Thin",
-    extraLight: "Inter_200ExtraLight",
-    light: "Inter_300Light",
     regular: "Inter_400Regular",
     medium: "Inter_500Medium",
     semiBold: "Inter_600SemiBold",
     bold: "Inter_700Bold",
-    extraBold: "Inter_800ExtraBold",
-    black: "Inter_900Black",
   },
   montserrat: {
-    thin: "Montserrat_100Thin",
-    extraLight: "Montserrat_200ExtraLight",
-    light: "Montserrat_300Light",
     regular: "Montserrat_400Regular",
     medium: "Montserrat_500Medium",
     semiBold: "Montserrat_600SemiBold",
     bold: "Montserrat_700Bold",
-    extraBold: "Montserrat_800ExtraBold",
-    black: "Montserrat_900Black",
   },
 };
 

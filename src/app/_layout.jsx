@@ -1,42 +1,17 @@
+// Só os pesos que `src/theme/typography.js` expõe. Cada arquivo extra aqui é
+// custo de partida: o Android descompacta as fontes do APK para o cache a cada
+// abertura a frio, e o app fica no splash até todas resolverem.
 import {
-  Inter_100Thin,
-  Inter_100Thin_Italic,
-  Inter_200ExtraLight,
-  Inter_200ExtraLight_Italic,
-  Inter_300Light,
-  Inter_300Light_Italic,
   Inter_400Regular,
-  Inter_400Regular_Italic,
   Inter_500Medium,
-  Inter_500Medium_Italic,
   Inter_600SemiBold,
-  Inter_600SemiBold_Italic,
   Inter_700Bold,
-  Inter_700Bold_Italic,
-  Inter_800ExtraBold,
-  Inter_800ExtraBold_Italic,
-  Inter_900Black,
-  Inter_900Black_Italic,
 } from "@expo-google-fonts/inter";
 import {
-  Montserrat_100Thin,
-  Montserrat_100Thin_Italic,
-  Montserrat_200ExtraLight,
-  Montserrat_200ExtraLight_Italic,
-  Montserrat_300Light,
-  Montserrat_300Light_Italic,
   Montserrat_400Regular,
-  Montserrat_400Regular_Italic,
   Montserrat_500Medium,
-  Montserrat_500Medium_Italic,
   Montserrat_600SemiBold,
-  Montserrat_600SemiBold_Italic,
   Montserrat_700Bold,
-  Montserrat_700Bold_Italic,
-  Montserrat_800ExtraBold,
-  Montserrat_800ExtraBold_Italic,
-  Montserrat_900Black,
-  Montserrat_900Black_Italic,
 } from "@expo-google-fonts/montserrat";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -80,45 +55,17 @@ function AppNavigator() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Inter_100Thin,
-    Inter_100Thin_Italic,
-    Inter_200ExtraLight,
-    Inter_200ExtraLight_Italic,
-    Inter_300Light,
-    Inter_300Light_Italic,
     Inter_400Regular,
-    Inter_400Regular_Italic,
     Inter_500Medium,
-    Inter_500Medium_Italic,
     Inter_600SemiBold,
-    Inter_600SemiBold_Italic,
     Inter_700Bold,
-    Inter_700Bold_Italic,
-    Inter_800ExtraBold,
-    Inter_800ExtraBold_Italic,
-    Inter_900Black,
-    Inter_900Black_Italic,
-    Montserrat_100Thin,
-    Montserrat_100Thin_Italic,
-    Montserrat_200ExtraLight,
-    Montserrat_200ExtraLight_Italic,
-    Montserrat_300Light,
-    Montserrat_300Light_Italic,
     Montserrat_400Regular,
-    Montserrat_400Regular_Italic,
     Montserrat_500Medium,
-    Montserrat_500Medium_Italic,
     Montserrat_600SemiBold,
-    Montserrat_600SemiBold_Italic,
     Montserrat_700Bold,
-    Montserrat_700Bold_Italic,
-    Montserrat_800ExtraBold,
-    Montserrat_800ExtraBold_Italic,
-    Montserrat_900Black,
-    Montserrat_900Black_Italic,
   });
 
-  const [isOpeningVisible, setIsOpeningVisible] = useState(true);
+  const [hasOpeningFinished, setHasOpeningFinished] = useState(false);
   const [isOpeningReady, setIsOpeningReady] = useState(false);
   // A abertura só começa a tocar depois que o splash nativo sai: enquanto ele
   // estiver na frente, a animação correria escondida e o usuário veria apenas
@@ -127,24 +74,32 @@ export default function RootLayout() {
 
   const areFontsReady = fontsLoaded || Boolean(fontError);
 
+  // A abertura segue na tela até a animação terminar E as fontes resolverem.
+  // Normalmente as fontes chegam bem antes do fim dos 4,8s de animação; o
+  // segundo termo só cobre o caso de elas demorarem mais que isso.
+  const isOpeningVisible = !hasOpeningFinished || !areFontsReady;
+
   const handleOpeningReady = useCallback(() => setIsOpeningReady(true), []);
 
   const handleOpeningFinish = useCallback(() => {
     // Também marca a abertura como pronta: se ela terminar antes do primeiro
     // layout (redução de movimento, por exemplo), o splash nativo ainda sai.
     setIsOpeningReady(true);
-    setIsOpeningVisible(false);
+    setHasOpeningFinished(true);
   }, []);
 
-  // O splash nativo só sai quando as fontes resolveram e a abertura já está
-  // montada e pintada, para não haver um quadro em branco entre as duas.
+  // O splash nativo sai assim que a abertura esta montada, pintada e com a
+  // composicao do Lottie parseada. As fontes NAO entram nesse gate: a animacao
+  // nao usa nenhuma delas (o Lottie traz os glifos embutidos), entao esperar
+  // pelas 36 famílias aqui so adiava o inicio da abertura. Elas carregam por
+  // baixo, durante a animacao.
   useEffect(() => {
-    if (!areFontsReady || !isOpeningReady) return;
+    if (!isOpeningReady) return;
 
     SplashScreen.hideAsync()
       .catch(() => {})
       .finally(() => setHasSplashHidden(true));
-  }, [areFontsReady, isOpeningReady]);
+  }, [isOpeningReady]);
 
   return (
     <View style={styles.root}>
