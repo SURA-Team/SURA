@@ -1,6 +1,6 @@
+import SelectField from "@/components/ui/SelectField";
 import TextField from "@/components/ui/TextField";
 import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
-import PropertyFormSelect from "@/features/properties/components/PropertyFormSelect";
 import { maskPhone } from "@/features/properties/property-form-model";
 
 export default function PropertyContactStep({ values, errors, options, onChange }) {
@@ -9,7 +9,7 @@ export default function PropertyContactStep({ values, errors, options, onChange 
       description="Adicione o responsável e informações de contato."
       title="Contato e observações"
     >
-      <PropertyFormSelect
+      <SelectField
         error={errors.managerId}
         label="Responsável"
         onChange={(value) => onChange("managerId", value)}

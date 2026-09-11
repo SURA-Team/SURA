@@ -12,13 +12,21 @@ import Icon from "@/components/ui/Icon";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Seleção de valor único do cadastro.
+ * Seleção de valor único, com a lista em uma folha ancorada na base da tela.
  *
- * A lista abre em um modal, e não expandindo no lugar como em
- * `PropertyFilterSection`: a lista de estados tem 27 itens e, dentro da rolagem
- * do formulário, uma segunda rolagem no mesmo eixo fica difícil de usar.
+ * A folha existe porque o campo nasceu dentro de um formulário rolável e com
+ * listas longas — a de estados tem 27 itens. Expandir a lista no lugar criaria
+ * uma segunda rolagem no mesmo eixo, difícil de usar. Para listas curtas fora de
+ * uma rolagem, `InlineSelect` expande no lugar e evita cobrir a tela.
+ *
+ * @param {{ label: string, value: unknown }[]} options opções disponíveis.
+ * @param {unknown} [value] valor selecionado. Quando não corresponde a nenhuma
+ *   opção, o campo mostra o `placeholder`.
+ * @param {(value: unknown) => void} [onChange] chamado com o valor escolhido.
+ *   A folha fecha em seguida.
+ * @param {string} [error] mensagem de erro. Marca o campo como inválido.
  */
-export default function PropertyFormSelect({
+export default function SelectField({
   label,
   placeholder,
   options = [],

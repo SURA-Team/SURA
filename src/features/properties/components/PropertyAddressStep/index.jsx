@@ -1,6 +1,6 @@
+import SelectField from "@/components/ui/SelectField";
 import TextField from "@/components/ui/TextField";
 import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
-import PropertyFormSelect from "@/features/properties/components/PropertyFormSelect";
 import { maskZipCode } from "@/features/properties/property-form-model";
 
 export default function PropertyAddressStep({ values, errors, options, onChange }) {
@@ -18,7 +18,7 @@ export default function PropertyAddressStep({ values, errors, options, onChange 
         value={values.zipCode}
       />
 
-      <PropertyFormSelect
+      <SelectField
         error={errors.state}
         label="Estado"
         onChange={(value) => onChange("state", value)}

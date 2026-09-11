@@ -1,6 +1,6 @@
+import SelectField from "@/components/ui/SelectField";
 import TextField from "@/components/ui/TextField";
 import PropertyFormCard from "@/features/properties/components/PropertyFormCard";
-import PropertyFormSelect from "@/features/properties/components/PropertyFormSelect";
 import { maskDocument } from "@/features/properties/property-form-model";
 
 export default function PropertyDataStep({ values, errors, options, onChange }) {
@@ -18,7 +18,7 @@ export default function PropertyDataStep({ values, errors, options, onChange }) 
         value={values.name}
       />
 
-      <PropertyFormSelect
+      <SelectField
         error={errors.type}
         label="Tipo de propriedade"
         onChange={(value) => onChange("type", value)}
@@ -36,7 +36,7 @@ export default function PropertyDataStep({ values, errors, options, onChange }) 
         value={values.document}
       />
 
-      <PropertyFormSelect
+      <SelectField
         error={errors.status}
         label="Status"
         onChange={(value) => onChange("status", value)}
