@@ -128,10 +128,15 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
 
     const hideSubscription = Keyboard.addListener("keyboardDidHide", () => {
       keyboardTopRef.current = null;
-      focusedInputRef.current = null;
       isSettlingKeyboardRef.current = false;
       clearTimeout(settleTimeoutRef.current);
       setKeyboardInset(0);
+
+      // O campo focado continua anotado de propósito. Fechar o teclado não tira
+      // o foco do input no Android, então tocar nele de novo não dispara um novo
+      // `onFocus` — e sem a anotação não haveria o que centralizar quando o
+      // teclado voltasse. Uma anotação velha não atrapalha: o teclado só reabre
+      // por causa de um foco, e um foco em outro campo sobrescreve esta.
     });
 
     return () => {

@@ -26,7 +26,11 @@ export default function centerFocusedInput({
   maxOffset,
   tolerance = 4,
 }) {
-  if (!input || !scroll || scroll.height <= 0) return null;
+  // Altura zero é campo que saiu da tela: a anotação do último campo focado
+  // sobrevive ao fechamento do teclado, e até o próximo foco ela pode apontar
+  // para algo que já foi desmontado. Medir isso devolve zeros.
+  if (!input || input.height <= 0) return null;
+  if (!scroll || scroll.height <= 0) return null;
 
   const visibleBottom =
     keyboardTop === null || keyboardTop === undefined

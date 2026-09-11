@@ -115,6 +115,9 @@ describe("centerFocusedInput", () => {
         "rolagem sem altura",
         { input: { y: 350, height: 50 }, scroll: { y: 100, height: 0 } },
       ],
+      // O último campo focado continua anotado depois que o teclado fecha, e até
+      // o próximo foco a anotação pode apontar para um campo já desmontado.
+      ["com campo sem altura, que saiu da tela", { input: { y: 0, height: 0 } }],
     ])("não faz nada %s", (_label, overrides) => {
       expect(center(overrides)).toBeNull();
     });
