@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "@/components/layout/AppHeader";
@@ -12,6 +12,7 @@ import PropertiesScreenHeader from "@/features/properties/components/PropertiesS
 import PropertyList from "@/features/properties/components/PropertyList";
 import PropertySearchSection from "@/features/properties/components/PropertySearchSection";
 import useAuth from "@/hooks/useAuth";
+import useHardwareBack from "@/hooks/useHardwareBack";
 import { listProperties } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -99,6 +100,16 @@ export default function PropertiesScreen() {
     await signOut();
     router.replace("/");
   }
+
+  // O menu navega com `replace`, então normalmente não há pilha para desempilhar:
+  // o voltar do Android cai na tela inicial em vez de minimizar o app.
+  const handleHardwareBack = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/home");
+    return true;
+  }, []);
+
+  useHardwareBack(handleHardwareBack);
 
   return (
     <View style={styles.screen}>

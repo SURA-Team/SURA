@@ -5,6 +5,9 @@ const colors = {
   background: {
     default: "#FDFBF5",
     alt: "#FFFFFF",
+    // Mesmo valor do `backgroundColor` do expo-splash-screen em `app.json`.
+    // Manter os dois iguais evita piscada entre o splash nativo e a abertura.
+    splash: "#1A1265",
   },
   surface: {
     default: "#FFFFFF",

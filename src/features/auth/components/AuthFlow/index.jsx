@@ -5,6 +5,7 @@ import ForgotPasswordScreen from "@/features/auth/components/ForgotPasswordScree
 import HelpScreen from "@/features/auth/components/HelpScreen";
 import LoginPanel from "@/features/auth/components/LoginPanel";
 import LoginScreen from "@/features/auth/components/LoginScreen";
+import useHardwareBack from "@/hooks/useHardwareBack";
 
 const SCREENS = Object.freeze({
   LOGIN: "login",
@@ -69,6 +70,16 @@ export default function AuthFlow({ visible, onClose, onLogin, onContactSubmit })
     const previousScreen = historyRef.current.pop() ?? SCREENS.LOGIN;
     changeScreen(previousScreen, "back");
   }, [changeScreen, currentScreen, onClose]);
+
+  // Com o painel aberto, o voltar do Android espelha o botão "Voltar": recua uma
+  // sub-tela ou fecha o painel. Fechado, o hook nem registra o listener e o
+  // padrão volta a valer (minimizar o app na landing).
+  const handleHardwareBack = useCallback(() => {
+    handleBack();
+    return true;
+  }, [handleBack]);
+
+  useHardwareBack(handleHardwareBack, { enabled: visible });
 
   useEffect(() => {
     if (!visible) {
