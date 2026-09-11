@@ -1,9 +1,9 @@
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Button, {
   BUTTON_SIZES,
   BUTTON_STYLES,
 } from "@/components/ui/Button";
-import Icon from "@/components/ui/Icon";
+import SearchField from "@/components/ui/SearchField";
 import { colors, fontVariants, typography } from "@/theme";
 
 export default function PropertySearchSection({
@@ -19,21 +19,12 @@ export default function PropertySearchSection({
 }) {
   return (
     <View style={[styles.container, style]}>
-      <View style={styles.inputContainer}>
-        <Icon color={colors.icon.subtle} name="search" size={20} />
-        <TextInput
-          accessibilityLabel={placeholder}
-          autoCapitalize="none"
-          autoCorrect={false}
-          onChangeText={onChangeText}
-          onSubmitEditing={() => onSubmit?.(value)}
-          placeholder={placeholder}
-          placeholderTextColor={colors.text.placeholder}
-          returnKeyType="search"
-          style={styles.input}
-          value={value}
-        />
-      </View>
+      <SearchField
+        onChangeText={onChangeText}
+        onSubmit={onSubmit}
+        placeholder={placeholder}
+        value={value}
+      />
 
       <Button
         accessibilityLabel={filterAccessibilityLabel}
@@ -59,28 +50,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-  },
-  inputContainer: {
-    minWidth: 0,
-    flex: 1,
-    height: 48,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 13,
-    backgroundColor: colors.surface.default,
-  },
-  input: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    minWidth: 0,
-    flex: 1,
-    height: "100%",
-    paddingVertical: 0,
-    color: colors.text.primary,
   },
   filterButton: {
     width: 92,
