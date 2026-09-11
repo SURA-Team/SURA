@@ -4,6 +4,7 @@
  * Os payloads seguem exatamente o formato PascalCase documentado em
  * `docs/api-contract.md`, para que o mesmo normalizador atenda mock e API real.
  */
+import { ROLES } from "../../permissions/roles";
 
 export const MOCK_PASSWORD = "123456";
 
@@ -19,14 +20,6 @@ export const MOCK_SCENARIOS = Object.freeze({
   TIMEOUT: "timeout",
 });
 
-/** Papeis que o backend devolve em `User.Roles`. */
-export const MOCK_ROLES = Object.freeze({
-  ADMIN: "admin",
-  HR: "hr",
-  MANAGER: "manager",
-  EMPLOYEE: "employee",
-});
-
 export const MOCK_ACCOUNTS = Object.freeze([
   Object.freeze({
     id: "11111111-1111-4111-8111-111111111111",
@@ -34,7 +27,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,
-    roles: Object.freeze([MOCK_ROLES.ADMIN]),
+    roles: Object.freeze([ROLES.ADMIN]),
     requiresActivityConfirmation: false,
   }),
   Object.freeze({
@@ -43,7 +36,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,
-    roles: Object.freeze([MOCK_ROLES.HR]),
+    roles: Object.freeze([ROLES.HR]),
     requiresActivityConfirmation: false,
   }),
   Object.freeze({
@@ -52,7 +45,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,
-    roles: Object.freeze([MOCK_ROLES.MANAGER]),
+    roles: Object.freeze([ROLES.MANAGER]),
     // Exercita o fluxo de confirmacao periodica de atividade.
     requiresActivityConfirmation: true,
   }),
@@ -62,7 +55,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.INACTIVE,
     scenario: MOCK_SCENARIOS.INACTIVE,
-    roles: Object.freeze([MOCK_ROLES.EMPLOYEE]),
+    roles: Object.freeze([ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
   Object.freeze({
@@ -71,7 +64,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SERVER_ERROR,
-    roles: Object.freeze([MOCK_ROLES.EMPLOYEE]),
+    roles: Object.freeze([ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
   Object.freeze({
@@ -80,7 +73,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.TIMEOUT,
-    roles: Object.freeze([MOCK_ROLES.EMPLOYEE]),
+    roles: Object.freeze([ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
 ]);

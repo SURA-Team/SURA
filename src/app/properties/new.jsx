@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "@/components/layout/AppHeader";
@@ -9,6 +9,7 @@ import Breadcrumb from "@/components/ui/Breadcrumb";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import PropertyForm from "@/features/properties/components/PropertyForm";
+import { filterStatusOptionsForRoles } from "@/features/properties/property-form-model";
 import useAuth from "@/hooks/useAuth";
 import {
   PERMISSIONS,
@@ -59,6 +60,17 @@ export default function NewPropertyScreen() {
     permissions?.includes(PERMISSIONS.PROPERTIES_CREATE),
   );
 
+  // Cadastrar como inativa é só de administrador. O serviço recusa de qualquer
+  // forma; esconder a opção evita oferecer o que vai ser negado.
+  const formOptions = useMemo(
+    () =>
+      options && {
+        ...options,
+        statuses: filterStatusOptionsForRoles(options.statuses, roles),
+      },
+    [options, roles],
+  );
+
   function leaveForm() {
     if (router.canGoBack()) router.back();
     else router.replace("/properties");
@@ -71,7 +83,7 @@ export default function NewPropertyScreen() {
   }
 
   async function handleSubmit(values) {
-    const property = await createProperty(values);
+    const property = await createProperty(values, { roles });
     setIsDirty(false);
     setCreatedProperty(property);
   }
@@ -120,7 +132,7 @@ export default function NewPropertyScreen() {
             onCancel={handleCancel}
             onDirtyChange={setIsDirty}
             onSubmit={handleSubmit}
-            options={options}
+            options={formOptions}
           />
         ) : (
           <View style={styles.deniedContainer}>

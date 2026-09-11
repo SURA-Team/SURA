@@ -9,6 +9,11 @@ const { MOCK_PROPERTIES } = require("../mocks/fixtures/properties-fixtures");
 const {
   MOCK_PROPERTY_ERROR_NAME,
 } = require("../mocks/fixtures/property-form-fixtures");
+const { PROPERTY_STATUS } = require("../properties/property-status");
+const { ROLES } = require("../permissions/roles");
+
+const ADMIN = { roles: [ROLES.ADMIN] };
+const HR = { roles: [ROLES.HR] };
 
 // Cada teste precisa de um CNPJ inédito: o mock guarda em memória tudo o que foi
 // criado durante a execução, e um documento repetido responde 409.
@@ -116,6 +121,72 @@ describe("createProperty", () => {
       } catch (error) {
         expect(error.code).toBe("VALIDATION_ERROR");
         expect(error.details.field).toBe("photoDescription");
+      }
+    });
+  });
+
+  describe("status inativa restrita a administrador", () => {
+    it("deixa o administrador cadastrar uma propriedade inativa", async () => {
+      const property = await createProperty(
+        buildValues({ status: PROPERTY_STATUS.INACTIVE }),
+        ADMIN,
+      );
+
+      expect(property.status).toBe(PROPERTY_STATUS.INACTIVE);
+    });
+
+    it("recusa inativa vinda direto do serviço sem papel de administrador", async () => {
+      expect.assertions(3);
+
+      try {
+        await createProperty(
+          buildValues({ status: PROPERTY_STATUS.INACTIVE }),
+          HR,
+        );
+      } catch (error) {
+        expect(error.status).toBe(403);
+        expect(error.code).toBe("PROPERTY_STATUS_FORBIDDEN");
+        expect(error.details.field).toBe("status");
+      }
+    });
+
+    it.each([
+      ["sem contexto", undefined],
+      ["sem papéis", {}],
+      ["papéis em formato inválido", { roles: "admin" }],
+    ])("recusa inativa %s", async (_label, context) => {
+      expect.assertions(1);
+
+      try {
+        await createProperty(
+          buildValues({ status: PROPERTY_STATUS.INACTIVE }),
+          context,
+        );
+      } catch (error) {
+        expect(error.status).toBe(403);
+      }
+    });
+
+    it.each([PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.IMPLEMENTATION])(
+      "deixa quem não é administrador cadastrar com status %s",
+      async (status) => {
+        const property = await createProperty(buildValues({ status }), HR);
+
+        expect(property.status).toBe(status);
+      },
+    );
+
+    it("reclama do campo antes de reclamar da permissão", async () => {
+      expect.assertions(2);
+
+      try {
+        await createProperty(
+          buildValues({ status: PROPERTY_STATUS.INACTIVE, city: "" }),
+          HR,
+        );
+      } catch (error) {
+        expect(error.status).toBe(400);
+        expect(error.details.field).toBe("city");
       }
     });
   });

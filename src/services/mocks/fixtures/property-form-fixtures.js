@@ -1,3 +1,8 @@
+import {
+  PROPERTY_STATUS_LABELS,
+  PROPERTY_STATUS_VALUES,
+} from "../../properties/property-status";
+
 // Opcoes de preenchimento do cadastro de propriedades.
 //
 // `type`, `region` e `status` usam exatamente os mesmos valores que
@@ -9,11 +14,13 @@ export const PROPERTY_TYPE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Sede administrativa", value: "headquarters" }),
 ]);
 
-export const PROPERTY_STATUS_OPTIONS = Object.freeze([
-  Object.freeze({ label: "Ativa", value: "active" }),
-  Object.freeze({ label: "Em análise", value: "review" }),
-  Object.freeze({ label: "Inativa", value: "inactive" }),
-]);
+// Montadas a partir do vocabulario, e nao escritas a mao, para que o rotulo do
+// formulario e o do card da listagem nunca divirjam.
+export const PROPERTY_STATUS_OPTIONS = Object.freeze(
+  PROPERTY_STATUS_VALUES.map((value) =>
+    Object.freeze({ label: PROPERTY_STATUS_LABELS[value], value }),
+  ),
+);
 
 // A regiao nao aparece no formulario: ela e derivada do estado escolhido, com o
 // mesmo vocabulario usado pelo filtro de regiao da listagem.

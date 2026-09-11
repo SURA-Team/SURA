@@ -1,4 +1,6 @@
 import { ApiRequestError } from "../http/errors";
+import { isAdmin } from "../permissions/roles";
+import { PROPERTY_STATUS } from "./property-status";
 import { mockLatency } from "../mocks/mock-latency";
 import {
   MOCK_PROPERTIES,
@@ -88,7 +90,15 @@ function digitsOf(value) {
   return String(value ?? "").replace(/\D/g, "");
 }
 
-export async function createProperty(input = {}) {
+/**
+ * Cria uma propriedade.
+ *
+ * `context.roles` sao os papeis de quem esta criando. O backend real vai
+ * deriva-los do proprio token e ignorar o que o cliente mandar; aqui chegam por
+ * parametro porque o mock nao tem sessao para consultar. Esconder a opcao na
+ * interface nao basta: esta funcao e chamavel direto.
+ */
+export async function createProperty(input = {}, context = {}) {
   const name = String(input.name ?? "").trim();
   const document = String(input.document ?? "").trim();
   const type = String(input.type ?? "").trim();
@@ -138,6 +148,19 @@ export async function createProperty(input = {}) {
     throw validationError(
       `A descrição da foto deve ter no máximo ${MOCK_PHOTO_DESCRIPTION_MAX_LENGTH} caracteres.`,
       "photoDescription",
+    );
+  }
+
+  // Autorização depois de toda a validação de campo: primeiro o usuário fica
+  // sabendo o que está errado no formulário, depois o que não lhe é permitido.
+  if (status === PROPERTY_STATUS.INACTIVE && !isAdmin(context.roles)) {
+    throw new ApiRequestError(
+      "Apenas administradores podem cadastrar uma propriedade como inativa.",
+      {
+        status: 403,
+        code: "PROPERTY_STATUS_FORBIDDEN",
+        details: { field: "status" },
+      },
     );
   }
 

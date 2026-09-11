@@ -41,8 +41,9 @@ function getSubmitErrorMessage(error) {
     return "Não foi possível cadastrar a propriedade. Tente novamente em alguns instantes.";
   }
 
-  // 400 e 409 são recusas de negócio: a mensagem do serviço já diz o que fazer.
-  if (error.status === 400 || error.status === 409) return error.message;
+  // 400, 403 e 409 são recusas de negócio: a mensagem do serviço já diz o que
+  // está errado ou o que não é permitido.
+  if ([400, 403, 409].includes(error.status)) return error.message;
 
   if (error.status === 0) {
     return "Não foi possível conectar. Verifique sua internet e tente novamente.";

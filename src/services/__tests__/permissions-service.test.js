@@ -4,7 +4,7 @@ const { getUserPermissions } = require("../permissions/permissions-service");
 const {
   MOCK_DEFAULT_PERMISSIONS,
 } = require("../mocks/fixtures/permissions-fixtures");
-const { MOCK_ROLES } = require("../mocks/fixtures/auth-fixtures");
+const { ROLES } = require("../permissions/roles");
 
 const CREATE_PERMISSION = "structures.properties.create";
 const READ_PERMISSION = "structures.properties.read";
@@ -30,7 +30,7 @@ describe("getUserPermissions", () => {
   });
 
   describe("cadastro de propriedades", () => {
-    it.each([MOCK_ROLES.ADMIN, MOCK_ROLES.HR])(
+    it.each([ROLES.ADMIN, ROLES.HR])(
       "libera o cadastro para %s",
       async (role) => {
         await expect(getUserPermissions({ roles: [role] })).resolves.toContain(
@@ -39,7 +39,7 @@ describe("getUserPermissions", () => {
       },
     );
 
-    it.each([MOCK_ROLES.MANAGER, MOCK_ROLES.EMPLOYEE])(
+    it.each([ROLES.MANAGER, ROLES.EMPLOYEE])(
       "não libera o cadastro para %s",
       async (role) => {
         const permissions = await getUserPermissions({ roles: [role] });
@@ -57,7 +57,7 @@ describe("getUserPermissions", () => {
 
     it("soma as permissões de todos os papéis, sem repetir", async () => {
       const permissions = await getUserPermissions({
-        roles: [MOCK_ROLES.MANAGER, MOCK_ROLES.HR],
+        roles: [ROLES.MANAGER, ROLES.HR],
       });
 
       expect(permissions).toContain(CREATE_PERMISSION);

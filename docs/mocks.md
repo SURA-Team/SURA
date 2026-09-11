@@ -124,12 +124,40 @@ sendo responsabilidade do servidor.
 
 ### `createProperty(values)`
 
+Assinatura: `createProperty(values, { roles })`. O segundo argumento é o contexto
+de quem está criando.
+
 | Entrada | Resultado |
 | --- | --- |
 | Formulário completo e válido | A propriedade criada, no mesmo formato que a listagem consome. |
 | Campo obrigatório ausente ou inválido | `ApiRequestError` 400 `VALIDATION_ERROR`, com `details.field` apontando o campo. |
+| `status: "inactive"` sem o papel `admin` | `ApiRequestError` 403 `PROPERTY_STATUS_FORBIDDEN`, com `details.field: "status"`. |
 | CNPJ já cadastrado | `ApiRequestError` 409 `PROPERTY_ALREADY_EXISTS`, com `details.field: "document"`. |
 | Nome `Propriedade com erro` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
+
+A autorização roda depois de toda a validação de campo: primeiro o usuário fica
+sabendo o que está errado no formulário, depois o que não lhe é permitido.
+
+### Status de uma propriedade
+
+Os três valores válidos vivem em `src/services/properties/property-status.js`,
+com os rótulos que o formulário e o card da listagem exibem:
+
+| Valor | Rótulo |
+| --- | --- |
+| `active` | Ativa |
+| `implementation` | Em implantação |
+| `inactive` | Inativa |
+
+O valor `review` ("Em análise") não existe mais — não há dado antigo a preservar,
+porque as propriedades nunca saíram das fixtures locais. Quando o backend
+assumir, confirmar se ele usa este mesmo vocabulário.
+
+Cadastrar uma propriedade já como inativa é privilégio do papel `admin`.
+Permissão para criar não basta: o RH cria propriedades, mas só com `active` ou
+`implementation`. A interface esconde a opção e o serviço recusa, porque a função
+é chamável direto. **No backend real essa autorização precisa ser validada no
+servidor** — o que o app faz aqui é só evitar oferecer o que seria negado.
 
 `details.field` é o que permite ao formulário levar o usuário de volta à etapa
 do campo recusado. A região não é preenchida pelo usuário: vem do estado

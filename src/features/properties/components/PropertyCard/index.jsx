@@ -4,21 +4,24 @@ import Button, {
   BUTTON_SIZES,
   BUTTON_STYLES,
 } from "@/components/ui/Button";
+import {
+  PROPERTY_STATUS,
+  PROPERTY_STATUS_LABELS,
+} from "@/services/properties/properties-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
-const STATUS_CONFIG = {
-  active: {
-    label: "Ativa",
+// Só as cores vivem aqui; o rótulo vem do vocabulário, que o formulário também
+// usa.
+const STATUS_COLORS = {
+  [PROPERTY_STATUS.ACTIVE]: {
     background: colors.status.successBackground,
     color: colors.status.successText,
   },
-  review: {
-    label: "Em Análise",
+  [PROPERTY_STATUS.IMPLEMENTATION]: {
     background: colors.status.warningBackground,
     color: colors.status.warningText,
   },
-  inactive: {
-    label: "Inativa",
+  [PROPERTY_STATUS.INACTIVE]: {
     background: colors.status.neutralBackground,
     color: colors.status.neutralText,
   },
@@ -45,7 +48,11 @@ function CollaboratorAvatars({ count }) {
 }
 
 export default function PropertyCard({ property, onEdit }) {
-  const status = STATUS_CONFIG[property.status] ?? STATUS_CONFIG.inactive;
+  const statusColors =
+    STATUS_COLORS[property.status] ?? STATUS_COLORS[PROPERTY_STATUS.INACTIVE];
+  const statusLabel =
+    PROPERTY_STATUS_LABELS[property.status] ??
+    PROPERTY_STATUS_LABELS[PROPERTY_STATUS.INACTIVE];
   const collaboratorsLabel = property.collaboratorsCount
     ? `${property.collaboratorsCount} colaborador${property.collaboratorsCount === 1 ? "" : "es"}`
     : "Nenhum colaborador";
@@ -57,8 +64,10 @@ export default function PropertyCard({ property, onEdit }) {
           <Text numberOfLines={1} style={styles.name}>{property.name}</Text>
           <Text style={styles.document}>CNPJ: {property.document}</Text>
         </View>
-        <View style={[styles.status, { backgroundColor: status.background }]}>
-          <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
+        <View style={[styles.status, { backgroundColor: statusColors.background }]}>
+          <Text style={[styles.statusText, { color: statusColors.color }]}>
+            {statusLabel}
+          </Text>
         </View>
       </View>
 

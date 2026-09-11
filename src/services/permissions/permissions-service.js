@@ -6,6 +6,7 @@
 // Quando o endpoint existir, criar `permissions-service.api.js` e trocar este
 // re-export por `selectServiceImplementation`, como em `auth-service.js`.
 export { getUserPermissions } from "./permissions-service.mock";
+export { ROLES, hasRole, isAdmin } from "./roles";
 
 // Vocabulario de permissoes que o app conhece. Quem decide quais delas o usuario
 // tem e o backend: a interface apenas esconde o que nao foi concedido, e o

@@ -13,3 +13,9 @@ export {
   getPropertyFormOptions,
   listProperties,
 } from "./properties-service.mock";
+export {
+  PROPERTY_STATUS,
+  PROPERTY_STATUS_LABELS,
+  PROPERTY_STATUS_VALUES,
+  isPropertyStatus,
+} from "./property-status";

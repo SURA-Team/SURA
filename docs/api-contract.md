@@ -143,11 +143,17 @@ implementação local, e eles precisam ser confirmados com o backend:
   `pagination` (`page`, `pageSize`, `totalItems`, `totalPages`).
 - `getPropertyFormOptions()` devolve as listas de `types`, `statuses`, `states` e
   `managers`, cada opção no formato `{ label, value }`.
-- `createProperty(values)` recebe os campos das quatro etapas do cadastro e
-  devolve a propriedade criada no mesmo formato de `items`. Falhas de negócio são
-  `ApiRequestError` com `details.field` apontando o campo recusado, o que permite
-  ao formulário voltar até ele. Pendentes: como a foto é enviada (upload direto
-  ou URL assinada) e os códigos de erro oficiais.
+- `createProperty(values, { roles })` recebe os campos das quatro etapas do
+  cadastro e devolve a propriedade criada no mesmo formato de `items`. Falhas de
+  negócio são `ApiRequestError` com `details.field` apontando o campo recusado, o
+  que permite ao formulário voltar até ele. Pendentes: como a foto é enviada
+  (upload direto ou URL assinada) e os códigos de erro oficiais.
+
+  O `status` aceita `active`, `implementation` ou `inactive`. Criar já com
+  `inactive` exige o papel `admin`; o mock responde 403
+  `PROPERTY_STATUS_FORBIDDEN`. **No endpoint real essa verificação é do
+  servidor**, que deriva os papéis do token e ignora o contexto enviado pelo
+  cliente — o argumento existe só porque o mock não tem sessão para consultar.
 - `getUserPermissions({ roles })` devolve a lista de permissões. No endpoint real
   os papéis virão do token, e o argumento deixa de existir.
 

@@ -6,6 +6,8 @@
 // `ApiRequestError` como o backend real responderia.
 
 import { MOCK_PHOTO_DESCRIPTION_MAX_LENGTH } from "@/services/mocks/fixtures/property-form-fixtures";
+import { isAdmin } from "@/services/permissions/permissions-service";
+import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 
 export const PHOTO_DESCRIPTION_MAX_LENGTH = MOCK_PHOTO_DESCRIPTION_MAX_LENGTH;
 
@@ -15,6 +17,25 @@ export const PROPERTY_FORM_STEPS = Object.freeze([
   Object.freeze({ key: "contact", label: "Contato", fields: ["managerId", "phone", "email", "notes"] }),
   Object.freeze({ key: "photo", label: "Foto", fields: ["photo", "photoDescription"] }),
 ]);
+
+/**
+ * Status que o usuário pode escolher no cadastro.
+ *
+ * Marcar uma propriedade como inativa já no cadastro é privilégio de
+ * administrador — poder criar propriedades não basta, então o RH cadastra mas
+ * não desativa. Papéis ausentes ou em formato inesperado contam como não
+ * administrador.
+ *
+ * Devolve sempre uma lista nova: a recebida do serviço é congelada e
+ * compartilhada.
+ */
+export function filterStatusOptionsForRoles(statusOptions = [], roles) {
+  if (isAdmin(roles)) return [...statusOptions];
+
+  return statusOptions.filter(
+    (option) => option.value !== PROPERTY_STATUS.INACTIVE,
+  );
+}
 
 /** Etapa que contém o campo informado, ou `-1` quando ele não é do formulário. */
 export function findStepByField(field) {
