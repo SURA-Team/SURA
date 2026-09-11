@@ -3,6 +3,10 @@ import { Keyboard, ScrollView } from "react-native";
 import { KeyboardFocusProvider } from "./KeyboardFocusContext";
 import centerFocusedInput from "./center-focused-input";
 
+// Prazo para centralizar quando a rolagem não muda de tamanho ao teclado abrir e
+// nenhum evento de layout chega. Curto o bastante para não parecer atraso.
+const SETTLE_FALLBACK_MS = 120;
+
 /**
  * Rolagem que mantém o campo focado visível e centrado acima do teclado.
  *
@@ -34,6 +38,10 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
   const scrollOffsetRef = useRef(0);
   const contentHeightRef = useRef(0);
   const layoutHeightRef = useRef(0);
+  // Verdadeiro entre o teclado avisar que abriu e o conteúdo terminar de se
+  // acomodar ao espaço que sobrou.
+  const isSettlingKeyboardRef = useRef(false);
+  const settleTimeoutRef = useRef(null);
   const [keyboardInset, setKeyboardInset] = useState(0);
 
   useImperativeHandle(ref, () => scrollViewRef.current, []);
@@ -56,9 +64,33 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
         if (nextOffset === null) return;
 
         scrollView.scrollTo({ y: nextOffset, animated: true });
+        // O evento de rolagem é limitado a um a cada 16 ms e só chega depois da
+        // animação andar. Anotar o destino agora faz a próxima centralização
+        // partir do lugar certo quando o foco muda de campo antes disso.
+        scrollOffsetRef.current = nextOffset;
       });
     });
   }, []);
+
+  /**
+   * Centraliza assim que a rolagem terminar de se acomodar ao teclado.
+   *
+   * Acontece uma vez só por abertura de teclado. Repetir não seria inofensivo: a
+   * rolagem é animada, então uma segunda medição feita no meio do caminho veria
+   * o campo ainda no lugar antigo e mandaria rolar de novo, somando o mesmo
+   * deslocamento duas vezes.
+   *
+   * Depois que o teclado assenta, o conteúdo ainda muda de tamanho por outros
+   * motivos — a lista do autocomplete abrindo, por exemplo — e centralizar ali
+   * faria a tela pular a cada resultado de busca.
+   */
+  const centerAfterKeyboardSettles = useCallback(() => {
+    if (!isSettlingKeyboardRef.current) return;
+
+    isSettlingKeyboardRef.current = false;
+    clearTimeout(settleTimeoutRef.current);
+    centerFocused();
+  }, [centerFocused]);
 
   const handleInputFocus = useCallback(
     (input) => {
@@ -78,22 +110,37 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
       keyboardTopRef.current = event.endCoordinates.screenY;
       setKeyboardInset(event.endCoordinates.height);
 
-      // Dois quadros: um para o padding do teclado entrar no layout, outro para
-      // a medição já enxergar a rolagem no tamanho novo.
-      requestAnimationFrame(() => requestAnimationFrame(centerFocused));
+      // O conteúdo ainda vai crescer com o padding do teclado, e só depois disso
+      // há para onde rolar. Medir antes disso encontra o limite de rolagem
+      // antigo, o deslocamento é grampeado e nada acontece — era o que fazia a
+      // centralização funcionar uma vez sim, outra não.
+      //
+      // Por isso quem dispara é o próximo evento de layout, e não um número fixo
+      // de quadros. O prazo abaixo é a rede de segurança para quando a rolagem
+      // não muda de tamanho e evento nenhum chega.
+      isSettlingKeyboardRef.current = true;
+      clearTimeout(settleTimeoutRef.current);
+      settleTimeoutRef.current = setTimeout(
+        centerAfterKeyboardSettles,
+        SETTLE_FALLBACK_MS,
+      );
     });
 
     const hideSubscription = Keyboard.addListener("keyboardDidHide", () => {
       keyboardTopRef.current = null;
       focusedInputRef.current = null;
+      isSettlingKeyboardRef.current = false;
+      clearTimeout(settleTimeoutRef.current);
       setKeyboardInset(0);
     });
 
     return () => {
       showSubscription.remove();
       hideSubscription.remove();
+      // Sem isto o prazo poderia disparar depois da tela sair.
+      clearTimeout(settleTimeoutRef.current);
     };
-  }, [centerFocused]);
+  }, [centerAfterKeyboardSettles]);
 
   return (
     <KeyboardFocusProvider onInputFocus={handleInputFocus}>
@@ -110,9 +157,13 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
         onContentSizeChange={(_width, height) => {
           contentHeightRef.current = height;
+          centerAfterKeyboardSettles();
         }}
         onLayout={(event) => {
+          // No Android a própria rolagem encolhe para caber acima do teclado, e
+          // aí é este evento, e não o do conteúdo, que revela o espaço novo.
           layoutHeightRef.current = event.nativeEvent.layout.height;
+          centerAfterKeyboardSettles();
         }}
         onScroll={(event) => {
           scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
