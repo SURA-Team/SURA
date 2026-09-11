@@ -5,29 +5,37 @@ import appOpeningSource from "@/assets/animations/app-opening.json";
 import ScreenBackground from "@/components/layout/ScreenBackground";
 import { colors } from "@/theme";
 
-// A animação tem 144 frames a 30 fps (4,8s). O timeout cobre a duração cheia
-// com folga para o app abrir mesmo se `onAnimationFinish` nunca disparar.
-const SAFETY_TIMEOUT_MS = 6000;
+// 144 frames a 30 fps = 4,8s.
+const DURATION_MS = (appOpeningSource.op / appOpeningSource.fr) * 1000;
+
+// Rede de segurança: cobre a duração cheia com folga para o app abrir mesmo se
+// `onAnimationFinish` nunca disparar. Só começa a contar quando a abertura
+// passa a ser exibida — antes disso o splash nativo ainda cobre a tela.
+const SAFETY_TIMEOUT_MS = DURATION_MS + 1500;
+
+// Com redução de movimento a abertura vira um quadro estático: o último frame
+// da animação fica visível por um instante, em vez de a marca não aparecer.
+const REDUCED_MOTION_HOLD_MS = 900;
 
 /**
  * Abertura do app: o Lottie é desenhado sobre o `ScreenBackground`, o mesmo
  * gradiente da tela `index`, para que a transição entre a abertura e a landing
- * seja contínua.
+ * seja contínua. Nenhuma camada da composição é opaca (não há solid nem `bg`),
+ * então o fundo do Lottie é transparente e o gradiente real aparece atrás.
  *
- * O JSON exportado ainda traz a camada "01 — Gradiente de referência", que
- * aponta para `images/img_0.jpg` — arquivo que não existe no repositório. Essa
- * camada é apenas a referência de gradiente usada no After Effects e deve sair
- * na reexportação definitiva. Enquanto isso, o asset ausente simplesmente não é
- * desenhado e o gradiente real do app aparece no lugar. Nenhuma outra camada da
- * composição é opaca (não há solid nem `bg`), então o fundo é transparente.
+ * A animação só toca quando `isActive` fica verdadeiro. O `autoPlay` do
+ * `LottieView` começa a tocar assim que o ref é capturado, o que aconteceria
+ * ainda por baixo do splash nativo — o usuário veria apenas o fim da abertura.
  */
 export default function AppOpening({
   accessibilityLabel = "Abertura do aplicativo",
+  isActive = false,
   onFinish,
   onReady,
 }) {
   // `null` enquanto a preferência de acessibilidade ainda não foi lida.
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(null);
+  const lottieRef = useRef(null);
   const hasFinishedRef = useRef(false);
   const hasNotifiedReadyRef = useRef(false);
 
@@ -61,19 +69,18 @@ export default function AppOpening({
     };
   }, []);
 
-  // Rede de segurança: libera o conteúdo mesmo se a animação travar ou se o
-  // callback de término não chegar.
   useEffect(() => {
-    const timeoutId = setTimeout(finish, SAFETY_TIMEOUT_MS);
+    if (!isActive || prefersReducedMotion === null) return undefined;
+
+    if (!prefersReducedMotion) lottieRef.current?.play();
+
+    const timeoutId = setTimeout(
+      finish,
+      prefersReducedMotion ? REDUCED_MOTION_HOLD_MS : SAFETY_TIMEOUT_MS,
+    );
 
     return () => clearTimeout(timeoutId);
-  }, [finish]);
-
-  // Com redução de movimento ativa a animação não é exibida e a abertura é
-  // encerrada assim que a preferência é conhecida.
-  useEffect(() => {
-    if (prefersReducedMotion) finish();
-  }, [finish, prefersReducedMotion]);
+  }, [finish, isActive, prefersReducedMotion]);
 
   return (
     <View onLayout={handleLayout} style={styles.container}>
@@ -84,17 +91,23 @@ export default function AppOpening({
           accessibilityRole="image"
           style={styles.stage}
         >
-          {prefersReducedMotion === false ? (
+          {prefersReducedMotion === null ? null : (
             <LottieView
-              autoPlay
+              ref={lottieRef}
+              autoPlay={false}
+              // O recorte do "A" no foguete é feito com Merge Paths, que no
+              // Android só é aplicado com esta flag ligada.
+              enableMergePathsAndroidForKitKatAndAbove
               loop={false}
               onAnimationFailure={finish}
               onAnimationFinish={finish}
+              // Sem movimento, o Lottie fica parado no último frame.
+              progress={prefersReducedMotion ? 1 : 0}
               resizeMode="contain"
               source={appOpeningSource}
               style={styles.animation}
             />
-          ) : null}
+          )}
         </View>
       </ScreenBackground>
     </View>

@@ -119,6 +119,10 @@ export default function RootLayout() {
 
   const [isOpeningVisible, setIsOpeningVisible] = useState(true);
   const [isOpeningReady, setIsOpeningReady] = useState(false);
+  // A abertura só começa a tocar depois que o splash nativo sai: enquanto ele
+  // estiver na frente, a animação correria escondida e o usuário veria apenas
+  // o último pedaço dela.
+  const [hasSplashHidden, setHasSplashHidden] = useState(false);
 
   const areFontsReady = fontsLoaded || Boolean(fontError);
 
@@ -134,9 +138,11 @@ export default function RootLayout() {
   // O splash nativo só sai quando as fontes resolveram e a abertura já está
   // montada e pintada, para não haver um quadro em branco entre as duas.
   useEffect(() => {
-    if (areFontsReady && isOpeningReady) {
-      SplashScreen.hideAsync().catch(() => {});
-    }
+    if (!areFontsReady || !isOpeningReady) return;
+
+    SplashScreen.hideAsync()
+      .catch(() => {})
+      .finally(() => setHasSplashHidden(true));
   }, [areFontsReady, isOpeningReady]);
 
   return (
@@ -149,6 +155,7 @@ export default function RootLayout() {
 
       {isOpeningVisible ? (
         <AppOpening
+          isActive={hasSplashHidden}
           onFinish={handleOpeningFinish}
           onReady={handleOpeningReady}
         />
