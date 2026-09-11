@@ -7,17 +7,51 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { colors, fontVariants, typography } from "@/theme";
 
-// Mesmo limite anunciado nas orientações da imagem, logo abaixo do seletor.
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
 
-const PICKER_OPTIONS = {
-  mediaTypes: ["images"],
-  allowsEditing: true,
-  aspect: [4, 3],
-  quality: 0.8,
-};
-
-export default function PropertyPhotoPicker({ photo, onChange }) {
+/**
+ * Escolha de uma imagem pela câmera ou pela galeria, com prévia e remoção.
+ *
+ * Os textos vêm todos de fora, porque só quem usa sabe o que está sendo
+ * ilustrado. Os padrões descrevem uma imagem qualquer.
+ *
+ * A imagem escolhida é devolvida em `onChange` como
+ * `{ uri, fileName, fileSize, width, height }`, e `null` quando removida. O
+ * cancelamento do seletor não chama `onChange`: desistir de trocar a imagem
+ * deixa a anterior no lugar.
+ *
+ * @param {number} [maxBytes] tamanho máximo aceito. Arquivos maiores são
+ *   recusados com `sizeErrorMessage`, sem virar seleção.
+ * @param {[number, number]} [aspect] proporção do recorte.
+ * @param {string[]} [mediaTypes] tipos aceitos, no vocabulário do
+ *   `expo-image-picker` do SDK 57 (`"images"`, `"videos"`, `"livePhotos"`).
+ */
+export default function ImagePickerField({
+  image,
+  onChange,
+  maxBytes = DEFAULT_MAX_BYTES,
+  aspect = [4, 3],
+  quality = 0.8,
+  mediaTypes = ["images"],
+  sheetTitle = "Imagem",
+  // Rótulo da prévia/área de toque. Sem ele, o próprio texto visível serve.
+  accessibilityLabel,
+  emptyTitle = "Adicione uma imagem",
+  emptyHint = "Toque para selecionar ou tirar uma foto",
+  selectLabel = "Selecionar imagem",
+  replaceLabel = "Trocar imagem",
+  removeLabel = "Remover imagem",
+  cameraLabel = "Tirar foto",
+  libraryLabel = "Escolher da galeria",
+  cancelLabel = "Cancelar",
+  // Área fora da folha, que também fecha. Descreve o que fecha, não o botão.
+  dismissLabel = "Fechar opções de imagem",
+  cameraPermissionMessage = "Permita o acesso à câmera nas configurações do aparelho para tirar a foto.",
+  libraryPermissionMessage = "Permita o acesso às fotos nas configurações do aparelho para escolher a imagem.",
+  sizeErrorMessage = "A imagem deve ter no máximo 5 MB. Escolha outra.",
+  genericErrorMessage = "Não foi possível abrir a imagem. Tente novamente.",
+  style,
+}) {
   const [isSourceModalVisible, setIsSourceModalVisible] = useState(false);
   const [pickerError, setPickerError] = useState("");
   const insets = useSafeAreaInsets();
@@ -26,33 +60,37 @@ export default function PropertyPhotoPicker({ photo, onChange }) {
     setIsSourceModalVisible(false);
     setPickerError("");
 
+    const isCamera = source === "camera";
+    const pickerOptions = {
+      mediaTypes,
+      allowsEditing: true,
+      aspect,
+      quality,
+    };
+
     try {
-      const permission =
-        source === "camera"
-          ? await ImagePicker.requestCameraPermissionsAsync()
-          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const permission = isCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
         setPickerError(
-          source === "camera"
-            ? "Permita o acesso à câmera nas configurações do aparelho para tirar a foto."
-            : "Permita o acesso às fotos nas configurações do aparelho para escolher a imagem.",
+          isCamera ? cameraPermissionMessage : libraryPermissionMessage,
         );
         return;
       }
 
-      const result =
-        source === "camera"
-          ? await ImagePicker.launchCameraAsync(PICKER_OPTIONS)
-          : await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
+      const result = isCamera
+        ? await ImagePicker.launchCameraAsync(pickerOptions)
+        : await ImagePicker.launchImageLibraryAsync(pickerOptions);
 
       if (result.canceled) return;
 
       const [asset] = result.assets ?? [];
       if (!asset) return;
 
-      if (asset.fileSize && asset.fileSize > MAX_PHOTO_BYTES) {
-        setPickerError("A imagem deve ter no máximo 5 MB. Escolha outra foto.");
+      if (asset.fileSize && asset.fileSize > maxBytes) {
+        setPickerError(sizeErrorMessage);
         return;
       }
 
@@ -64,55 +102,55 @@ export default function PropertyPhotoPicker({ photo, onChange }) {
         height: asset.height,
       });
     } catch {
-      setPickerError("Não foi possível abrir a foto. Tente novamente.");
+      setPickerError(genericErrorMessage);
     }
   }
 
-  function removePhoto() {
+  function removeImage() {
     setPickerError("");
     onChange(null);
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, style]}>
       <Pressable
         accessibilityHint="Abre as opções de câmera e galeria"
-        accessibilityLabel={photo ? "Trocar a foto da propriedade" : "Adicione uma foto"}
+        accessibilityLabel={
+          accessibilityLabel ?? (image ? replaceLabel : emptyTitle)
+        }
         accessibilityRole="button"
         onPress={() => setIsSourceModalVisible(true)}
         style={({ pressed }) => [styles.dropZone, pressed && styles.pressed]}
       >
-        {photo ? (
+        {image ? (
           <Image
             accessibilityIgnoresInvertColors
             contentFit="cover"
-            source={{ uri: photo.uri }}
+            source={{ uri: image.uri }}
             style={styles.preview}
           />
         ) : (
           <>
             <Icon color={colors.brand.primary} name="upload" size={24} />
-            <Text style={styles.dropZoneTitle}>Adicione uma foto</Text>
-            <Text style={styles.dropZoneHint}>
-              Toque para selecionar ou tirar uma foto
-            </Text>
+            <Text style={styles.dropZoneTitle}>{emptyTitle}</Text>
+            <Text style={styles.dropZoneHint}>{emptyHint}</Text>
           </>
         )}
       </Pressable>
 
       <Button
         buttonStyle={BUTTON_STYLES.OUTLINE}
-        label={photo ? "Trocar foto" : "Selecionar foto"}
+        label={image ? replaceLabel : selectLabel}
         onPress={() => setIsSourceModalVisible(true)}
         size={BUTTON_SIZES.LARGE}
         style={styles.selectButton}
       />
 
-      {photo ? (
+      {image ? (
         <Button
           buttonStyle={BUTTON_STYLES.CLEAR}
-          label="Remover foto"
-          onPress={removePhoto}
+          label={removeLabel}
+          onPress={removeImage}
           size={BUTTON_SIZES.SMALL}
         />
       ) : null}
@@ -131,7 +169,7 @@ export default function PropertyPhotoPicker({ photo, onChange }) {
         visible={isSourceModalVisible}
       >
         <Pressable
-          accessibilityLabel="Fechar opções de foto"
+          accessibilityLabel={dismissLabel}
           onPress={() => setIsSourceModalVisible(false)}
           style={styles.overlay}
         >
@@ -141,24 +179,24 @@ export default function PropertyPhotoPicker({ photo, onChange }) {
             style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}
           >
             <View style={styles.handle} />
-            <Text style={styles.sheetTitle}>Foto da propriedade</Text>
+            <Text style={styles.sheetTitle}>{sheetTitle}</Text>
 
             <Button
-              label="Tirar foto"
+              label={cameraLabel}
               onPress={() => pickFrom("camera")}
               size={BUTTON_SIZES.LARGE}
               style={styles.sheetButton}
             />
             <Button
               buttonStyle={BUTTON_STYLES.OUTLINE}
-              label="Escolher da galeria"
+              label={libraryLabel}
               onPress={() => pickFrom("library")}
               size={BUTTON_SIZES.LARGE}
               style={styles.sheetButton}
             />
             <Button
               buttonStyle={BUTTON_STYLES.CLEAR}
-              label="Cancelar"
+              label={cancelLabel}
               onPress={() => setIsSourceModalVisible(false)}
               size={BUTTON_SIZES.LARGE}
               style={styles.sheetButton}
