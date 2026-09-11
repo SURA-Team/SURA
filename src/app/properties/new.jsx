@@ -5,10 +5,10 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "@/components/layout/AppHeader";
 import AppModal from "@/components/ui/AppModal";
+import Breadcrumb from "@/components/ui/Breadcrumb";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import PropertyForm from "@/features/properties/components/PropertyForm";
-import PropertyFormBreadcrumb from "@/features/properties/components/PropertyFormBreadcrumb";
 import useAuth from "@/hooks/useAuth";
 import {
   PERMISSIONS,
@@ -98,7 +98,12 @@ export default function NewPropertyScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <PropertyFormBreadcrumb onPressRoot={handleCancel} />
+        <Breadcrumb
+          items={[
+            { key: "properties", label: "Propriedades", onPress: handleCancel },
+            { key: "new", label: "Adicionar propriedade" },
+          ]}
+        />
         <Text style={styles.title}>Cadastrar nova propriedade</Text>
 
         {loadError ? (
