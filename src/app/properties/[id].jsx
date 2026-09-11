@@ -62,11 +62,11 @@ export default function PropertyDetailsScreen() {
   }
 
   const unavailableTitle = loadError
-    ? "N\u00e3o foi poss\u00edvel carregar a propriedade"
-    : "Propriedade n\u00e3o encontrada";
+    ? "Não foi possível carregar a propriedade"
+    : "Propriedade não encontrada";
   const unavailableDescription = loadError
     ? "Tente novamente em alguns instantes."
-    : "O registro pode ter sido removido ou o endere\u00e7o acessado n\u00e3o existe.";
+    : "O registro pode ter sido removido ou o endereço acessado não existe.";
 
   return (
     <View style={styles.screen}>
@@ -90,7 +90,7 @@ export default function PropertyDetailsScreen() {
           ]}
         />
         <ScreenHeader
-          subtitle="Consulte as informa\u00e7\u00f5es cadastrais e organizacionais desta propriedade."
+          subtitle="Consulte as informações cadastrais e organizacionais desta propriedade."
           title="Detalhes da propriedade"
         />
 

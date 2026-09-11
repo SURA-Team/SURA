@@ -36,5 +36,5 @@ export function getPropertyStatusPresentation(status) {
 }
 
 export function getPropertyTypeLabel(type) {
-  return TYPE_LABELS[type] ?? "Tipo n\u00e3o informado";
+  return TYPE_LABELS[type] ?? "Tipo não informado";
 }

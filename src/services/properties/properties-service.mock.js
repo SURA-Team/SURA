@@ -251,12 +251,12 @@ export async function createProperty(input = {}, context = {}) {
     city,
     stateCode: state,
     state: STATE_OPTIONS.find((option) => option.value === state)?.label
-      .replace(/^.. \u2014 /, "") ?? state,
+      .replace(/^.. — /, "") ?? state,
     zipCode,
     addressLine,
     managerName:
       MOCK_PROPERTY_MANAGERS.find((manager) => manager.id === managerId)?.name ??
-      "Respons\u00e1vel n\u00e3o informado",
+      "Responsável não informado",
     phone,
     email,
     photoKey: null,

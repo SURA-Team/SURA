@@ -13,7 +13,7 @@ function StatusBadge({ status }) {
 
   return (
     <View
-      accessibilityLabel={`Situa\u00e7\u00e3o: ${presentation.label}`}
+      accessibilityLabel={`Situação: ${presentation.label}`}
       style={[
         styles.statusBadge,
         { backgroundColor: presentation.background },
@@ -45,7 +45,7 @@ function DetailItem({ label, value }) {
     <View style={styles.detailItem}>
       <Text style={styles.detailLabel}>{label}</Text>
       <Text selectable style={styles.detailValue}>
-        {value || "N\u00e3o informado"}
+        {value || "Não informado"}
       </Text>
     </View>
   );
@@ -76,7 +76,7 @@ function PropertyPhoto({ property }) {
         </View>
         <Text style={styles.emptyPhotoTitle}>Sem imagem cadastrada</Text>
         <Text style={styles.emptyPhotoDescription}>
-          Esta propriedade ainda n\u00e3o possui uma foto de identifica\u00e7\u00e3o.
+          Esta propriedade ainda não possui uma foto de identificação.
         </Text>
       </View>
     );
@@ -100,14 +100,14 @@ export default function PropertyDetails({ property }) {
   const status = getPropertyStatusPresentation(property.status);
   const typeLabel = getPropertyTypeLabel(property.type);
   const location = [property.city, property.state].filter(Boolean).join(", ");
-  const address = [property.addressLine, location].filter(Boolean).join(" \u2014 ");
+  const address = [property.addressLine, location].filter(Boolean).join(" — ");
 
   const detailItems = [
     ["CNPJ", property.document],
     ["Tipo de propriedade", typeLabel],
-    ["Endere\u00e7o completo", address],
+    ["Endereço completo", address],
     ["CEP", property.zipCode],
-    ["Respons\u00e1vel", property.managerName],
+    ["Responsável", property.managerName],
     ["Telefone de contato", property.phone],
     ["E-mail", property.email],
   ];
@@ -122,7 +122,7 @@ export default function PropertyDetails({ property }) {
             <StatusBadge status={property.status} />
           </View>
           <Text style={styles.propertyMeta}>
-            {typeLabel} {location ? `\u2022 ${location}` : ""}
+            {typeLabel} {location ? `• ${location}` : ""}
           </Text>
           <Text style={styles.document}>CNPJ: {property.document}</Text>
         </View>
@@ -130,7 +130,7 @@ export default function PropertyDetails({ property }) {
 
       <SectionCard
         description="Dados cadastrais e principais contatos."
-        title="Informa\u00e7\u00f5es cadastrais"
+        title="Informações cadastrais"
       >
         <View style={styles.divider} />
         <View>
@@ -154,7 +154,7 @@ export default function PropertyDetails({ property }) {
           </View>
         ) : (
           <Text style={styles.emptySectionText}>
-            Nenhum setor vinculado at\u00e9 o momento.
+            Nenhum setor vinculado até o momento.
           </Text>
         )}
       </SectionCard>
@@ -167,11 +167,11 @@ export default function PropertyDetails({ property }) {
           />
           <SummaryMetric label="Cargos" value={property.rolesCount} />
           <SummaryMetric label="Setores" value={property.sectors.length} />
-          <SummaryMetric label="Situa\u00e7\u00e3o" value={status.label} />
+          <SummaryMetric label="Situação" value={status.label} />
         </View>
       </SectionCard>
 
-      <SectionCard title="Hist\u00f3rico recente">
+      <SectionCard title="Histórico recente">
         <View style={styles.history}>
           {property.history.length ? (
             property.history.map((entry, index) => (
@@ -192,7 +192,7 @@ export default function PropertyDetails({ property }) {
             ))
           ) : (
             <Text style={styles.emptySectionText}>
-              Nenhuma altera\u00e7\u00e3o registrada.
+              Nenhuma alteração registrada.
             </Text>
           )}
         </View>

@@ -12,7 +12,7 @@ describe("apresentacao da propriedade", () => {
   });
 
   it("usa um rotulo seguro para tipo desconhecido", () => {
-    expect(getPropertyTypeLabel("unknown")).toBe("Tipo n\u00e3o informado");
+    expect(getPropertyTypeLabel("unknown")).toBe("Tipo não informado");
   });
 
   it("combina rotulo e cores do status", () => {
