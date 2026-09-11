@@ -137,18 +137,20 @@ function StepNode({
       onPress={onPress}
       style={({ pressed }) => [styles.node, pressed && styles.nodePressed]}
     >
+      {/* Número e check vão em duas camadas idênticas, as duas fora do fluxo e
+          cobrindo o círculo inteiro. Se um deles ficasse no fluxo, os dois
+          seriam empilhados e o círculo dividiria a altura entre eles: o número
+          subiria e o check desceria, cada um para a sua metade. */}
       <Animated.View style={[styles.circle, { backgroundColor, borderColor }]}>
-        <Animated.Text
-          style={[styles.circleNumber, { color: numberColor, opacity: numberOpacity }]}
-        >
-          {index + 1}
-        </Animated.Text>
+        <Animated.View style={[styles.circleContent, { opacity: numberOpacity }]}>
+          <Animated.Text style={[styles.circleNumber, { color: numberColor }]}>
+            {index + 1}
+          </Animated.Text>
+        </Animated.View>
 
-        {/* O check cobre o número em vez de substituí-lo: como não entra no
-            fluxo, os dois ficam no mesmo centro e a troca não desloca nada. */}
         <Animated.View
           pointerEvents="none"
-          style={[styles.circleCheck, { opacity: checkOpacity }]}
+          style={[styles.circleContent, { opacity: checkOpacity }]}
         >
           <Icon color={colors.text.onBrand} name="check" size={14} />
         </Animated.View>
@@ -204,24 +206,27 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
+  },
+  // As duas camadas cobrem o mesmo espaço e centralizam do mesmo jeito, então
+  // número e check caem exatamente no mesmo ponto e a troca não desloca nada.
+  circleContent: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: "center",
     justifyContent: "center",
   },
-  // Sem `lineHeight`: a escala de `typography` traz 20px para um texto de 14px,
-  // e essa folga é distribuída acima do glifo, empurrando o número para baixo
-  // dentro do círculo. Com a altura natural da fonte e `includeFontPadding`
-  // desligado, o dígito da Inter cai no centro sozinho.
+  // Sem o `lineHeight` da escala de `typography` (20px para um texto de 14px):
+  // essa folga vira espaço dentro da caixa do texto e tira o dígito do centro.
+  // Com a altura natural da fonte e `includeFontPadding` desligado, sobra só o
+  // glifo para a camada centralizar.
   circleNumber: {
     ...fontVariants.inter.bold,
     fontSize: 14,
     includeFontPadding: false,
     textAlign: "center",
-    textAlignVertical: "center",
-  },
-  circleCheck: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: "center",
-    justifyContent: "center",
   },
   // O peso da fonte não é interpolável, então acompanha o estado discreto.
   label: {
