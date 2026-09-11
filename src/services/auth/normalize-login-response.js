@@ -22,6 +22,9 @@ export function normalizeLoginResponse(data) {
       ? {
           id: data.User.Id,
           email: data.User.Email,
+          // Sempre uma lista, mesmo quando o backend omite o campo: quem lê
+          // permissões não precisa tratar `undefined`.
+          roles: Array.isArray(data.User.Roles) ? data.User.Roles : [],
         }
       : null,
   };

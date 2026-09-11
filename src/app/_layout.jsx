@@ -46,9 +46,12 @@ function AppNavigator() {
         options={{ animation: "none", headerShown: false }}
       />
       <Stack.Screen
-        name="properties"
+        name="properties/index"
         options={{ animation: "none", headerShown: false }}
       />
+      {/* Diferente das demais, esta rota é empilhada sobre a listagem, então
+          mantém a animação padrão de entrada e saída da pilha. */}
+      <Stack.Screen name="properties/new" options={{ headerShown: false }} />
     </Stack>
   );
 }

@@ -51,6 +51,10 @@ const colors = {
   },
   brand: {
     primary: "#4A45C0",
+    // Mesmo tom do gradiente do cabeçalho, usado quando uma etapa já foi
+    // concluída: precisa ficar mais escuro que `primary` (a etapa atual) para
+    // que os dois estados do passo a passo se distingam sem depender da cor.
+    deep: "#1A1265",
     primaryDark: "#382BB7",
     primaryAlt: "#6156D9",
     primaryVivid: "#5147D8",

@@ -6,3 +6,11 @@
 // Quando o endpoint existir, criar `permissions-service.api.js` e trocar este
 // re-export por `selectServiceImplementation`, como em `auth-service.js`.
 export { getUserPermissions } from "./permissions-service.mock";
+
+// Vocabulario de permissoes que o app conhece. Quem decide quais delas o usuario
+// tem e o backend: a interface apenas esconde o que nao foi concedido, e o
+// servidor continua sendo quem recusa a operacao.
+export const PERMISSIONS = Object.freeze({
+  PROPERTIES_READ: "structures.properties.read",
+  PROPERTIES_CREATE: "structures.properties.create",
+});

@@ -19,6 +19,14 @@ export const MOCK_SCENARIOS = Object.freeze({
   TIMEOUT: "timeout",
 });
 
+/** Papeis que o backend devolve em `User.Roles`. */
+export const MOCK_ROLES = Object.freeze({
+  ADMIN: "admin",
+  HR: "hr",
+  MANAGER: "manager",
+  EMPLOYEE: "employee",
+});
+
 export const MOCK_ACCOUNTS = Object.freeze([
   Object.freeze({
     id: "11111111-1111-4111-8111-111111111111",
@@ -26,6 +34,16 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,
+    roles: Object.freeze([MOCK_ROLES.ADMIN]),
+    requiresActivityConfirmation: false,
+  }),
+  Object.freeze({
+    id: "66666666-6666-4666-8666-666666666666",
+    email: "rh@sura.test",
+    password: MOCK_PASSWORD,
+    status: MOCK_ACCOUNT_STATUS.ACTIVE,
+    scenario: MOCK_SCENARIOS.SUCCESS,
+    roles: Object.freeze([MOCK_ROLES.HR]),
     requiresActivityConfirmation: false,
   }),
   Object.freeze({
@@ -34,6 +52,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,
+    roles: Object.freeze([MOCK_ROLES.MANAGER]),
     // Exercita o fluxo de confirmacao periodica de atividade.
     requiresActivityConfirmation: true,
   }),
@@ -43,6 +62,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.INACTIVE,
     scenario: MOCK_SCENARIOS.INACTIVE,
+    roles: Object.freeze([MOCK_ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
   Object.freeze({
@@ -51,6 +71,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SERVER_ERROR,
+    roles: Object.freeze([MOCK_ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
   Object.freeze({
@@ -59,6 +80,7 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.TIMEOUT,
+    roles: Object.freeze([MOCK_ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
 ]);
@@ -114,6 +136,7 @@ export function buildMockLoginPayload(account, { now = Date.now() } = {}) {
     User: {
       Id: account.id,
       Email: account.email,
+      Roles: [...account.roles],
     },
   };
 }

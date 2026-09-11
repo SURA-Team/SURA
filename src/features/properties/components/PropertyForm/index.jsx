@@ -1,0 +1,305 @@
+import { useCallback, useRef, useState } from "react";
+import {
+  Animated,
+  Easing,
+  Keyboard,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
+import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
+import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
+import PropertyFormStepper from "@/features/properties/components/PropertyFormStepper";
+import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
+import {
+  INITIAL_PROPERTY_FORM_VALUES,
+  PROPERTY_FORM_STEPS,
+  findFirstInvalidStep,
+  findStepByField,
+  validatePropertyFormStep,
+} from "@/features/properties/property-form-model";
+import useHardwareBack from "@/hooks/useHardwareBack";
+import useReducedMotion from "@/hooks/useReducedMotion";
+import { ApiRequestError } from "@/services/http/errors";
+import { colors, fontVariants, typography } from "@/theme";
+
+const SLIDE_DURATION_MS = 320;
+const LAST_STEP = PROPERTY_FORM_STEPS.length - 1;
+
+const STEP_COMPONENTS = [
+  PropertyDataStep,
+  PropertyAddressStep,
+  PropertyContactStep,
+  PropertyPhotoStep,
+];
+
+function getSubmitErrorMessage(error) {
+  if (!(error instanceof ApiRequestError)) {
+    return "Não foi possível cadastrar a propriedade. Tente novamente em alguns instantes.";
+  }
+
+  // 400 e 409 são recusas de negócio: a mensagem do serviço já diz o que fazer.
+  if (error.status === 400 || error.status === 409) return error.message;
+
+  if (error.status === 0) {
+    return "Não foi possível conectar. Verifique sua internet e tente novamente.";
+  }
+
+  return "Não foi possível cadastrar a propriedade. Tente novamente em alguns instantes.";
+}
+
+export default function PropertyForm({ options, onSubmit, onCancel, onDirtyChange }) {
+  const { width } = useWindowDimensions();
+  const prefersReducedMotion = useReducedMotion();
+  const [values, setValues] = useState(INITIAL_PROPERTY_FORM_VALUES);
+  const [errors, setErrors] = useState({});
+  const [currentStep, setCurrentStep] = useState(0);
+  const [furthestStep, setFurthestStep] = useState(0);
+  const [outgoingStep, setOutgoingStep] = useState(null);
+  const [direction, setDirection] = useState("forward");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [slide] = useState(() => new Animated.Value(1));
+  const isSlidingRef = useRef(false);
+
+  const goToStep = useCallback(
+    (nextStep) => {
+      if (nextStep === currentStep || isSlidingRef.current) return;
+
+      Keyboard.dismiss();
+      isSlidingRef.current = true;
+      setDirection(nextStep > currentStep ? "forward" : "back");
+      setOutgoingStep(currentStep);
+      setCurrentStep(nextStep);
+      setFurthestStep((furthest) => Math.max(furthest, nextStep));
+      slide.setValue(0);
+
+      // Um quadro de folga para a etapa que entra montar antes de animar; sem
+      // ele o primeiro quadro já aparece deslocado.
+      requestAnimationFrame(() => {
+        Animated.timing(slide, {
+          toValue: 1,
+          duration: prefersReducedMotion ? 0 : SLIDE_DURATION_MS,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }).start(({ finished }) => {
+          if (finished) setOutgoingStep(null);
+          isSlidingRef.current = false;
+        });
+      });
+    },
+    [currentStep, prefersReducedMotion, slide],
+  );
+
+  function updateValue(field, value) {
+    setSubmitError("");
+    // O erro de um campo some assim que ele é editado; o resto do formulário
+    // mantém os erros que já estavam à vista.
+    setErrors((current) => {
+      if (!current[field]) return current;
+
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    setValues((current) => ({ ...current, [field]: value }));
+    onDirtyChange?.(true);
+  }
+
+  /** Valida da etapa atual até `targetStep - 1`, parando na primeira inválida. */
+  function validateUntil(targetStep) {
+    for (let step = currentStep; step < targetStep; step += 1) {
+      const stepErrors = validatePropertyFormStep(step, values);
+
+      if (Object.keys(stepErrors).length > 0) {
+        setErrors(stepErrors);
+        goToStep(step);
+        return false;
+      }
+    }
+
+    setErrors({});
+    return true;
+  }
+
+  function handleStepPress(step) {
+    // Voltar é sempre livre: o que já foi preenchido continua lá.
+    if (step <= currentStep) {
+      goToStep(step);
+      return;
+    }
+
+    if (validateUntil(step)) goToStep(step);
+  }
+
+  async function handleSubmit() {
+    const invalidStep = findFirstInvalidStep(values);
+
+    if (invalidStep !== -1) {
+      setErrors(validatePropertyFormStep(invalidStep, values));
+      goToStep(invalidStep);
+      return;
+    }
+
+    Keyboard.dismiss();
+    setIsSubmitting(true);
+    setSubmitError("");
+
+    try {
+      await onSubmit(values);
+    } catch (error) {
+      setSubmitError(getSubmitErrorMessage(error));
+
+      // O serviço aponta o campo recusado; leva o usuário até ele.
+      const field = error?.details?.field;
+      const fieldStep = field ? findStepByField(field) : -1;
+
+      if (fieldStep !== -1) {
+        setErrors({ [field]: error.message });
+        goToStep(fieldStep);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleNext() {
+    if (currentStep === LAST_STEP) {
+      handleSubmit();
+      return;
+    }
+
+    const stepErrors = validatePropertyFormStep(currentStep, values);
+
+    if (Object.keys(stepErrors).length > 0) {
+      setErrors(stepErrors);
+      return;
+    }
+
+    setErrors({});
+    goToStep(currentStep + 1);
+  }
+
+  // O voltar do Android recua uma etapa antes de sair do cadastro.
+  const handleHardwareBack = useCallback(() => {
+    if (currentStep > 0) {
+      goToStep(currentStep - 1);
+      return true;
+    }
+
+    onCancel?.();
+    return true;
+  }, [currentStep, goToStep, onCancel]);
+
+  useHardwareBack(handleHardwareBack);
+
+  const incomingTranslateX = slide.interpolate({
+    inputRange: [0, 1],
+    outputRange: [direction === "forward" ? width : -width, 0],
+  });
+  const outgoingTranslateX = slide.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, direction === "forward" ? -width : width],
+  });
+
+  function renderStep(step) {
+    const StepComponent = STEP_COMPONENTS[step];
+
+    return (
+      <StepComponent
+        errors={errors}
+        onChange={updateValue}
+        options={options}
+        values={values}
+      />
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <PropertyFormStepper
+        currentStep={currentStep}
+        furthestStep={furthestStep}
+        onStepPress={handleStepPress}
+        steps={PROPERTY_FORM_STEPS}
+      />
+
+      <View style={styles.viewport}>
+        {outgoingStep !== null ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.outgoingStep,
+              { transform: [{ translateX: outgoingTranslateX }] },
+            ]}
+          >
+            {renderStep(outgoingStep)}
+          </Animated.View>
+        ) : null}
+
+        <Animated.View style={{ transform: [{ translateX: incomingTranslateX }] }}>
+          {renderStep(currentStep)}
+        </Animated.View>
+      </View>
+
+      {submitError ? (
+        <Text accessibilityLiveRegion="polite" style={styles.submitError}>
+          {submitError}
+        </Text>
+      ) : null}
+
+      <View style={styles.actions}>
+        <Button
+          buttonStyle={BUTTON_STYLES.OUTLINE}
+          disabled={isSubmitting}
+          label="Cancelar"
+          onPress={onCancel}
+          size={BUTTON_SIZES.LARGE}
+          style={styles.actionButton}
+        />
+        <Button
+          label={currentStep === LAST_STEP ? "Concluir" : "Próximo"}
+          loading={isSubmitting}
+          onPress={handleNext}
+          size={BUTTON_SIZES.LARGE}
+          style={styles.actionButton}
+        />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { gap: 16 },
+  // A margem negativa devolve à sombra do card o espaço que o recorte da
+  // transição tiraria dela.
+  viewport: {
+    position: "relative",
+    marginHorizontal: -8,
+    paddingHorizontal: 8,
+    overflow: "hidden",
+  },
+  outgoingStep: {
+    position: "absolute",
+    top: 0,
+    right: 8,
+    left: 8,
+  },
+  submitError: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.status.dangerText,
+    textAlign: "center",
+  },
+  actions: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  actionButton: {
+    flex: 1,
+    borderRadius: 8,
+  },
+});

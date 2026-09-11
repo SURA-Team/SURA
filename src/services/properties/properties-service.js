@@ -8,4 +8,8 @@
 // Quando o endpoint existir, criar `properties-service.api.js` e trocar este
 // re-export por `selectServiceImplementation`, como em `auth-service.js`.
 // O contrato consumido pelas telas nao muda.
-export { listProperties } from "./properties-service.mock";
+export {
+  createProperty,
+  getPropertyFormOptions,
+  listProperties,
+} from "./properties-service.mock";
