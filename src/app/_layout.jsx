@@ -51,6 +51,7 @@ import { colors } from "@/theme";
 
 SplashScreen.preventAutoHideAsync();
 
+
 function AppNavigator() {
   const { isRestoringSession } = useAuth();
 

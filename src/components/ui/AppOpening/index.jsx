@@ -1,6 +1,11 @@
 import LottieView from "lottie-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, StyleSheet, View } from "react-native";
+import {
+  AccessibilityInfo,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import appOpeningSource from "@/assets/animations/app-opening.json";
 import ScreenBackground from "@/components/layout/ScreenBackground";
 import { colors } from "@/theme";
@@ -33,6 +38,12 @@ export default function AppOpening({
   onFinish,
   onReady,
 }) {
+  // O `_layout` raiz não repassa altura definida para cá, então um
+  // `position: absolute` com `top: 0`/`bottom: 0` resolvia a largura mas ficava
+  // com altura 0, e o Lottie era medido em 0px sem desenhar nada. A dimensão
+  // vem da janela para não depender disso.
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+
   // `null` enquanto a preferência de acessibilidade ainda não foi lida.
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(null);
   const lottieRef = useRef(null);
@@ -83,7 +94,10 @@ export default function AppOpening({
   }, [finish, isActive, prefersReducedMotion]);
 
   return (
-    <View onLayout={handleLayout} style={styles.container}>
+    <View
+      onLayout={handleLayout}
+      style={[styles.container, { height: windowHeight, width: windowWidth }]}
+    >
       <ScreenBackground>
         <View
           accessible
@@ -122,7 +136,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background.splash,
   },
   stage: {
-    flex: 1,
+    // `flex: 1` aqui dependeria de o pai ter altura definida; o absoluteFill
+    // sobre o container já dimensionado é o que garante os 100% da tela.
+    ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
   },
