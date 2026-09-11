@@ -199,7 +199,9 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  addButton: { borderRadius: 12 },
+  // O `gap: 16` do container já separa o botão da busca; a margem soma a ele
+  // para chegar aos mesmos 24 do respiro no fim da lista e do topo do conteúdo.
+  addButton: { borderRadius: 12, marginBottom: 8 },
   loadingContainer: {
     minHeight: 260,
     alignItems: "center",
