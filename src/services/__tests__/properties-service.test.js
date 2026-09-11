@@ -6,6 +6,42 @@ const {
   PROPERTIES_PAGE_SIZE,
 } = require("../mocks/fixtures/properties-fixtures");
 
+describe("dataset de propriedades", () => {
+  it("nomeia cada propriedade pelo tipo e pela cidade", () => {
+    MOCK_PROPERTIES.forEach(({ name, type }) => {
+      const prefix = type === "headquarters" ? "Sede " : "Rede Andrade ";
+
+      expect(name.startsWith(prefix)).toBe(true);
+      // Sobra cidade depois do prefixo.
+      expect(name.length).toBeGreaterThan(prefix.length);
+    });
+  });
+
+  it("traz os dois tipos de propriedade", () => {
+    const types = new Set(MOCK_PROPERTIES.map((property) => property.type));
+
+    expect([...types].sort()).toEqual(["headquarters", "hotel"]);
+  });
+
+  it("não repete CNPJ", () => {
+    const documents = MOCK_PROPERTIES.map((property) => property.document);
+
+    expect(new Set(documents).size).toBe(documents.length);
+  });
+
+  it("cobre todas as regiões usadas pelo filtro", () => {
+    const regions = new Set(MOCK_PROPERTIES.map((property) => property.region));
+
+    expect([...regions].sort()).toEqual([
+      "midwest",
+      "north",
+      "northeast",
+      "south",
+      "southeast",
+    ]);
+  });
+});
+
 describe("listProperties", () => {
   it("mantém o contrato consumido pela tela de propriedades", async () => {
     const response = await listProperties();
