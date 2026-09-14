@@ -31,7 +31,8 @@ sempre que um fluxo mudar de estado.
 | Detalhes da propriedade | Simulado | Dados cadastrais, setores, resumo e histórico locais |
 | Cadastro de propriedades | Simulado | Quatro etapas com validação; grava só na memória da execução |
 | Edição de propriedades | Simulado | Mesmas quatro etapas, já preenchidas; a alteração vive na memória da execução |
-| Inativação de propriedade | Simulado | Confirmação digitando o nome; exige desvincular usuários antes. A tela de desvínculo é um esboço, ainda sem desenho |
+| Inativação de propriedade | Simulado | Confirmação digitando o nome; exige desvincular usuários antes |
+| Usuários vinculados | Simulado | Lista, busca, mover e inativar usuários; abre pelos detalhes e pela inativação. Esboço, ainda sem desenho |
 | Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
 | Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram e editam propriedades |
 | Proteção de rotas | Planejado | Não existe guard central |

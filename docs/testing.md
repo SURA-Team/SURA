@@ -119,19 +119,24 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
       cancelar não inativa nada.
 - [ ] Após inativar, o selo e o histórico dos detalhes já mostram "Inativa".
 - [ ] Com usuários vinculados, o aviso aparece e "Continuar" abre a tela de
-      desvínculo.
-- [ ] Na tela de desvínculo, "Selecionar todos" respeita a busca e "Limpar
-      seleção" desmarca inclusive o que a busca esconde.
+      usuários vinculados, com o lembrete de que ninguém pode ficar vinculado.
+- [ ] O botão "Usuários vinculados" do resumo organizacional abre a mesma tela,
+      sem o lembrete da inativação, e só aparece para quem pode editar.
+- [ ] Na tela de usuários vinculados, "Selecionar todos" respeita a busca e
+      "Limpar seleção" desmarca inclusive o que a busca esconde.
 - [ ] A lista começa com 10 usuários, cada "Ver mais" acrescenta 10, o botão
       some quando não há mais ninguém e uma busca nova volta aos 10 primeiros.
-- [ ] Mover e inativar usuários atualizam a contagem; sem ninguém restante, a
-      propriedade pode ser inativada ao voltar.
+- [ ] Mover e inativar usuários atualizam a contagem. Quando a ação leva o
+      último usuário, aparece a pergunta de voltar para a propriedade, que
+      então pode ser inativada.
+- [ ] Abrir a tela de uma propriedade que já não tem usuários mostra só
+      "Nenhum usuário vinculado", sem a pergunta de voltar.
 
 ### Teclado
 
 - [ ] Em toda tela ou modal com campo, focar um campo (texto e numérico) o
       centraliza na faixa acima do teclado — inclusive o nome no modal de
-      inativação e a busca da tela de desvínculo.
+      inativação e a busca da tela de usuários vinculados.
 - [ ] Trocar de um campo alfabético para um numérico, com o teclado aberto,
       mantém o campo novo centralizado.
 - [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no

@@ -138,12 +138,14 @@ function PropertyActions({ canInactivate, onEdit, onInactivate }) {
  *   isso as ações do cartão de resumo nem aparecem.
  * @param {() => void} [onInactivate] início do fluxo de inativação. A decisão
  *   entre confirmar e pedir o desvínculo dos usuários é de quem renderiza.
+ * @param {() => void} [onOpenLinkedUsers] abre a tela de usuários vinculados.
  */
 export default function PropertyDetails({
   property,
   canManage,
   onEdit,
   onInactivate,
+  onOpenLinkedUsers,
 }) {
   const status = getPropertyStatusPresentation(property.status);
   const typeLabel = getPropertyTypeLabel(property.type);
@@ -224,6 +226,18 @@ export default function PropertyDetails({
           <SummaryMetric label="Setores" value={property.sectors.length} />
           <SummaryMetric label="Situação" value={status.label} />
         </View>
+        {/* Mesma permissão das outras ações: a tela de usuários vinculados
+            também confere, e o serviço recusa por último. */}
+        {canManage ? (
+          <Button
+            accessibilityHint="Abre a lista para mover ou inativar usuários"
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            label="Usuários vinculados"
+            onPress={onOpenLinkedUsers}
+            size={BUTTON_SIZES.MEDIUM}
+            style={styles.linkedUsersButton}
+          />
+        ) : null}
       </SectionCard>
 
       <SectionCard title="Histórico recente">
@@ -386,6 +400,7 @@ const styles = StyleSheet.create({
     color: colors.text.subtle,
   },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  linkedUsersButton: { borderRadius: 8 },
   metric: {
     minWidth: "47%",
     flexGrow: 1,

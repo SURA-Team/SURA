@@ -10,8 +10,10 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 import InactivatePropertyModal from "@/features/properties/components/InactivatePropertyModal";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
 import {
+  LINKED_USERS_ORIGIN,
   countLinkedUsers,
   describeLinkedUsers,
+  linkedUsersHref,
 } from "@/features/properties/property-inactivation";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -121,8 +123,16 @@ export default function PropertyDetailsScreen() {
     }
   }
 
+  // Vinda do aviso de inativação, a tela lembra por que os usuários precisam
+  // sair; pelo botão do resumo, é só o controle deles.
+  function goToLinkedUsersToInactivate() {
+    router.push(
+      linkedUsersHref(propertyId, LINKED_USERS_ORIGIN.INACTIVATION),
+    );
+  }
+
   function goToLinkedUsers() {
-    router.push(`/properties/${propertyId}/linked-users`);
+    router.push(linkedUsersHref(propertyId));
   }
 
   const unavailableTitle = loadError
@@ -164,6 +174,7 @@ export default function PropertyDetailsScreen() {
             canManage={canUpdateProperty}
             onEdit={() => router.push(`/properties/${propertyId}/edit`)}
             onInactivate={handleInactivatePress}
+            onOpenLinkedUsers={goToLinkedUsers}
             property={property}
           />
         ) : (
@@ -192,7 +203,10 @@ export default function PropertyDetailsScreen() {
         iconName="alert"
         onRequestClose={closeInactivationDialog}
         // O `AppModal` fecha sozinho depois da ação, via `onRequestClose`.
-        primaryAction={{ label: "Continuar", onPress: goToLinkedUsers }}
+        primaryAction={{
+          label: "Continuar",
+          onPress: goToLinkedUsersToInactivate,
+        }}
         secondaryAction={{ label: "Cancelar" }}
         title="Existem usuários vinculados"
         visible={inactivationDialog === INACTIVATION_DIALOG.LINKED_USERS}
