@@ -83,8 +83,10 @@ export default function InactivatePropertyModal({
           extraBottomInset={OVERLAY_PADDING}
         >
           <View accessibilityViewIsModal style={styles.card}>
+            {/* Aviso, e não erro: é uma pergunta antes de seguir. O peso da ação
+                destrutiva fica com o botão vermelho. */}
             <View style={styles.iconContainer}>
-              <Icon color={colors.status.danger} name="minus-circle" size={28} />
+              <Icon name="alert" size={64} />
             </View>
 
             <Text accessibilityRole="header" style={styles.title}>
@@ -179,16 +181,9 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     backgroundColor: colors.surface.modal,
   },
-  iconContainer: {
-    width: 56,
-    height: 56,
-    alignSelf: "center",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: colors.status.dangerBorder,
-  },
+  // Mesmo tamanho e posição do ícone do `AppModal`, para os modais do app
+  // parecerem da mesma família.
+  iconContainer: { alignItems: "center", justifyContent: "center" },
   title: {
     ...typography.h4,
     ...fontVariants.montserrat.bold,
