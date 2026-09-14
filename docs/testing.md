@@ -123,6 +123,16 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] Mover e inativar usuários atualizam a contagem; sem ninguém restante, a
       propriedade pode ser inativada ao voltar.
 
+### Teclado
+
+- [ ] Em toda tela ou modal com campo, focar um campo (texto e numérico) o
+      centraliza na faixa acima do teclado — inclusive o nome no modal de
+      inativação e a busca da tela de desvínculo.
+- [ ] Trocar de um campo alfabético para um numérico, com o teclado aberto,
+      mantém o campo novo centralizado.
+- [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no
+      console.
+
 ### Acessibilidade
 
 - [ ] Botões possuem rótulos compreensíveis por leitor de tela.

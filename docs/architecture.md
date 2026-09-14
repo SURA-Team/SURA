@@ -113,10 +113,43 @@ Rolar é responsabilidade dele, e não do input: só o container conhece a área
 visível, o deslocamento atual e o limite da rolagem.
 
 Os campos não sabem em que tela estão. Eles chamam `useKeyboardAwareInput()`,
-que devolve a ref do `TextInput` e um `onFocus` já composto — o do chamador
-continua sendo chamado, e o aviso ao container acontece além dele. O aviso viaja
-por um contexto pequeno; fora do container ele é `null`, e a tela funciona igual,
-só sem a centralização.
+que devolve um `onFocus` já composto — o do chamador continua sendo chamado, e o
+aviso ao container acontece além dele. O aviso viaja por um contexto pequeno;
+fora do container ele é `null`, e a tela funciona igual, só sem a centralização.
+
+O comportamento é o mesmo para qualquer tipo de campo — texto, número, e-mail,
+telefone, busca —, porque não depende do teclado, e sim do foco. Quando a troca
+de campo muda a altura do teclado (numérico versus alfabético), o recálculo
+depende de a plataforma emitir `keyboardDidShow` de novo com a altura nova; isso
+está no checklist manual de [testing.md](testing.md).
+
+#### Regra: todo campo centraliza
+
+1. **Campos só pelos componentes de input**: `TextField`, `SearchField`,
+   `AutocompleteField` (e `FormField`, na autenticação). O lint proíbe importar
+   `TextInput` do `react-native` fora deles. Um campo novo que não caiba em
+   nenhum vira componente em `src/components/ui`, chama
+   `useKeyboardAwareInput` e entra na lista de exceções do `eslint.config.js`.
+2. **Toda rolagem que contém campo é um container**:
+   - telas e painéis: `KeyboardAwareScrollView`;
+   - listas longas com campo (uma busca no cabeçalho, por exemplo):
+     `KeyboardAwareFlatList`, que usa o container como rolagem da `FlatList` sem
+     perder a virtualização;
+   - **modais**: o modal é outra camada, e a rolagem da tela de trás não o
+     alcança. O conteúdo do modal precisa do próprio `KeyboardAwareScrollView`.
+     Não use `KeyboardAvoidingView` — no Android ele não faz nada com
+     `behavior` indefinido, e os dois disputariam a posição.
+3. **Espaço de baixo por `extraBottomInset`**, nunca por `paddingBottom` no
+   `contentContainerStyle`: o container soma o teclado a esse valor e substitui o
+   padding.
+
+Esquecer o item 2 não quebra nada visível no simulador sem teclado. Por isso, em
+desenvolvimento, o primeiro foco de cada campo fora de um container gera um
+`console.warn`.
+
+O container repassa `onLayout`, `onContentSizeChange` e `onScroll` para quem
+usa, sem abrir mão dos seus — é o que permite a `FlatList`, que sempre manda os
+três, usá-lo como rolagem.
 
 A conta em si vive em `center-focused-input.js`, separada da renderização: é a
 parte calculável do comportamento, e é onde estão os limites que erram na prática
