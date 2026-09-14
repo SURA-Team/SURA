@@ -55,7 +55,7 @@ Os componentes são organizados por responsabilidade, sempre com um diretório p
 componente (`<Nome>/index.jsx`):
 
 - `src/components/ui`: primitivas reutilizáveis por qualquer tela
-  (`AccordionItem`, `AppModal`, `Breadcrumb`, `Button`, `FormSection`, `Icon`,
+  (`AccordionItem`, `AppModal`, `BackButton`, `Button`, `FormSection`, `Icon`,
   `ImagePickerField`, `InlineSelect`, `Loading`, `LoadingOverlay`, `Logo`,
   `Pagination`, `ScreenHeader`, `SearchField`, `SelectField`, `Stepper`,
   `TextField`).
@@ -72,7 +72,7 @@ componente (`<Nome>/index.jsx`):
   `PropertyPhotoStep`).
 
 O que fica em cada lado: `ui` tem as peças que não sabem o que estão exibindo —
-um campo, um seletor, uma trilha de navegação. A feature tem a composição e a
+um campo, um seletor, um botão de voltar. A feature tem a composição e a
 regra: quais campos existem, em que ordem, o que cada texto diz e o que acontece
 ao confirmar. Um componente de `ui` nunca importa de `features`.
 

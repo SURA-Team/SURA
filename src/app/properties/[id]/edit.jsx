@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
-import Breadcrumb from "@/components/ui/Breadcrumb";
+import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import PropertyForm from "@/features/properties/components/PropertyForm";
@@ -159,20 +159,9 @@ export default function EditPropertyScreen() {
         extraBottomInset={Math.max(insets.bottom, 24)}
         showsVerticalScrollIndicator={false}
       >
-        <Breadcrumb
-          items={[
-            {
-              key: "properties",
-              label: "Propriedades",
-              onPress: goToProperties,
-            },
-            {
-              key: "details",
-              label: property?.name || "Propriedade",
-              onPress: handleCancel,
-            },
-            { key: "edit", label: "Editar" },
-          ]}
+        <BackButton
+          accessibilityLabel="Voltar para a propriedade"
+          onPress={handleCancel}
         />
         <Text style={styles.title}>Editar propriedade</Text>
 

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareFlatList from "@/components/layout/KeyboardAwareFlatList";
 import AppModal from "@/components/ui/AppModal";
-import Breadcrumb from "@/components/ui/Breadcrumb";
+import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
@@ -356,21 +356,10 @@ export default function PropertyLinkedUsersScreen() {
     }
   }
 
-  const breadcrumb = (
-    <Breadcrumb
-      items={[
-        {
-          key: "properties",
-          label: "Propriedades",
-          onPress: () => router.dismissTo("/properties"),
-        },
-        {
-          key: "details",
-          label: property?.name || "Propriedade",
-          onPress: leaveScreen,
-        },
-        { key: "linked-users", label: "Colaboradores vinculados" },
-      ]}
+  const backButton = (
+    <BackButton
+      accessibilityLabel="Voltar para a propriedade"
+      onPress={leaveScreen}
     />
   );
 
@@ -383,7 +372,7 @@ export default function PropertyLinkedUsersScreen() {
 
     return (
       <View style={[styles.screen, styles.content]}>
-        {breadcrumb}
+        {backButton}
         <View style={styles.feedbackContainer}>
           {isLoading ? (
             <Loading accessibilityLabel="Carregando colaboradores vinculados" />
@@ -406,7 +395,7 @@ export default function PropertyLinkedUsersScreen() {
 
   const listHeader = (
     <View style={styles.header}>
-      {breadcrumb}
+      {backButton}
       <ScreenHeader
         subtitle="Controle quem está vinculado a esta propriedade. Selecione colaboradores para movê-los para outra propriedade ou inativá-los."
         title="Colaboradores vinculados"

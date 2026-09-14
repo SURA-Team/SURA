@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppModal from "@/components/ui/AppModal";
-import Breadcrumb from "@/components/ui/Breadcrumb";
+import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import ScreenHeader from "@/components/ui/ScreenHeader";
@@ -151,14 +151,9 @@ export default function PropertyDetailsScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <Breadcrumb
-          items={[
-            { key: "properties", label: "Propriedades", onPress: leaveDetails },
-            {
-              key: "details",
-              label: property?.name || "Detalhes da propriedade",
-            },
-          ]}
+        <BackButton
+          accessibilityLabel="Voltar para propriedades"
+          onPress={leaveDetails}
         />
         <ScreenHeader
           subtitle="Consulte as informações cadastrais e organizacionais desta propriedade."
