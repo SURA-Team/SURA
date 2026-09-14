@@ -46,8 +46,11 @@ const MOVE_TARGETS_PAGE_SIZE = 1000;
 // Quantos usuários aparecem de início, e quantos cada "Ver mais" acrescenta.
 const USERS_PAGE_SIZE = 10;
 
+// Respiro abaixo dos botões da barra de ações do rodapé.
+const ACTION_BAR_BOTTOM_MARGIN = 20;
+
 // Altura aproximada da barra de ações do rodapé, reservada no fim da lista.
-const ACTION_BAR_SPACE = 140;
+const ACTION_BAR_SPACE = 140 + ACTION_BAR_BOTTOM_MARGIN;
 
 function ListSeparator() {
   return <View style={styles.separator} />;
@@ -55,6 +58,35 @@ function ListSeparator() {
 
 function pluralizeSelected(count) {
   return count === 1 ? "1 usuário" : `${count} usuários`;
+}
+
+function describeSelection(count) {
+  if (count === 0) return "Nenhum usuário selecionado";
+
+  return `${pluralizeSelected(count)} selecionado${count === 1 ? "" : "s"}`;
+}
+
+/**
+ * Quantos usuários estão na tela e quantos foram selecionados, lado a lado.
+ * Aparece acima e abaixo da lista, sempre com as duas informações: uma não
+ * substitui a outra.
+ */
+function ListStatus({ displayedCount, matchingCount, selectedCount }) {
+  return (
+    <View style={styles.listStatus}>
+      <Text style={styles.listStatusText}>
+        Exibindo {displayedCount} de {matchingCount}
+      </Text>
+      <Text
+        style={[
+          styles.listStatusText,
+          selectedCount > 0 && styles.listStatusTextSelected,
+        ]}
+      >
+        {describeSelection(selectedCount)}
+      </Text>
+    </View>
+  );
 }
 
 /**
@@ -371,11 +403,11 @@ export default function PropertyLinkedUsersScreen() {
                 style={styles.selectionButton}
               />
             </View>
-            <Text style={styles.selectionCount}>
-              {selectedCount
-                ? `${pluralizeSelected(selectedCount)} selecionado${selectedCount === 1 ? "" : "s"}`
-                : `Exibindo ${displayedUsers.length} de ${matchingUsers.length}`}
-            </Text>
+            <ListStatus
+              displayedCount={displayedUsers.length}
+              matchingCount={matchingUsers.length}
+              selectedCount={selectedCount}
+            />
           </View>
         </>
       ) : null}
@@ -401,15 +433,26 @@ export default function PropertyLinkedUsersScreen() {
     </View>
   );
 
-  const showMoreFooter = hiddenCount > 0 ? (
-    <Button
-      accessibilityHint={`Mostra mais ${Math.min(USERS_PAGE_SIZE, hiddenCount)} usuários`}
-      buttonStyle={BUTTON_STYLES.OUTLINE}
-      label="Ver mais"
-      onPress={showMoreUsers}
-      size={BUTTON_SIZES.MEDIUM}
-      style={[styles.roundedButton, styles.showMoreButton]}
-    />
+  // O status se repete no fim para quem rolou a lista não precisar voltar ao
+  // topo para saber quantos já vê e quantos selecionou.
+  const listFooter = displayedUsers.length ? (
+    <View style={styles.footer}>
+      {hiddenCount > 0 ? (
+        <Button
+          accessibilityHint={`Mostra mais ${Math.min(USERS_PAGE_SIZE, hiddenCount)} usuários`}
+          buttonStyle={BUTTON_STYLES.OUTLINE}
+          label="Ver mais"
+          onPress={showMoreUsers}
+          size={BUTTON_SIZES.MEDIUM}
+          style={styles.roundedButton}
+        />
+      ) : null}
+      <ListStatus
+        displayedCount={displayedUsers.length}
+        matchingCount={matchingUsers.length}
+        selectedCount={selectedCount}
+      />
+    </View>
   ) : null;
 
   return (
@@ -419,7 +462,7 @@ export default function PropertyLinkedUsersScreen() {
       <KeyboardAwareFlatList
         ItemSeparatorComponent={ListSeparator}
         ListEmptyComponent={emptyState}
-        ListFooterComponent={showMoreFooter}
+        ListFooterComponent={listFooter}
         ListHeaderComponent={listHeader}
         contentContainerStyle={styles.content}
         data={displayedUsers}
@@ -557,26 +600,38 @@ const styles = StyleSheet.create({
   bannerTextSuccess: { color: colors.status.successText },
   bannerTextError: { color: colors.status.warningText },
   search: { flex: 0 },
-  selectionRow: {
+  selectionRow: { gap: 10 },
+  // "Selecionar todos" numa ponta e "Limpar seleção" na outra.
+  selectionButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  selectionButton: { alignSelf: "auto", borderRadius: 8 },
+  listStatus: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
   },
-  selectionButtons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  selectionButton: { alignSelf: "flex-start", borderRadius: 8 },
+  listStatusText: {
+    ...typography.small,
+    ...fontVariants.inter.medium,
+    color: colors.text.subtle,
+  },
+  listStatusTextSelected: {
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.primary,
+  },
+  footer: { marginTop: 12, gap: 10 },
   actionBarHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   clearInlineButton: { alignSelf: "auto", paddingHorizontal: 4 },
-  selectionCount: {
-    ...typography.small,
-    ...fontVariants.inter.medium,
-    color: colors.text.subtle,
-  },
   separator: { height: 8 },
   feedbackContainer: {
     minHeight: 260,
@@ -591,7 +646,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   roundedButton: { borderRadius: 8 },
-  showMoreButton: { marginTop: 12 },
   doneCard: {
     padding: 24,
     alignItems: "center",
@@ -625,7 +679,11 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.semiBold,
     color: colors.text.input,
   },
-  actionBarButtons: { flexDirection: "row", gap: 12 },
+  actionBarButtons: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: ACTION_BAR_BOTTOM_MARGIN,
+  },
   actionButton: { flex: 1, borderRadius: 8 },
   dangerOutline: { borderColor: colors.status.dangerBorder },
   dangerText: { color: colors.status.danger },
