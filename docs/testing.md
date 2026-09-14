@@ -38,6 +38,9 @@ Cobertos hoje em `src/services/__tests__`:
 - paginação, pesquisa e filtros de propriedades;
 - cadastro e edição de propriedade: validação de campo, autorização por papel,
   CNPJ duplicado e os cenários determinísticos de erro;
+- regra do arrasto dos colaboradores vinculados (limite, arrasto rápido e
+  desistência) e a linha do colaborador, com Gesture Handler e Reanimated
+  mockados;
 - inativação de propriedade e desvínculo de usuários (mover e inativar),
   incluindo a recusa enquanto houver usuários vinculados;
 - permissões do usuário;
@@ -128,6 +131,15 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] Como RH ou admin, a lista mostra CPF e e-mail, e a busca encontra por
       CPF com ou sem pontuação. Para os demais perfis, CPF e e-mail não
       aparecem nem vêm na resposta do serviço.
+- [ ] Arrastar um colaborador para a esquerda revela o fundo vermelho com o
+      ícone de inativar; para a direita, o fundo da marca com o ícone de mover.
+      O fundo fica cinza até o limite e ganha a cor ao cruzá-lo.
+- [ ] Soltar antes do limite devolve o card; soltar depois abre o modal da
+      ação só para aquele colaborador, com o card fora do lugar. Cancelar o
+      modal traz o card de volta, e a seleção não muda.
+- [ ] Rolar a lista na vertical não arrasta cards sem querer.
+- [ ] Com leitor de tela, as ações "Inativar" e "Mover para outra propriedade"
+      aparecem no card.
 - [ ] A lista começa com 10 usuários, cada "Ver mais" acrescenta 10, o botão
       some quando não há mais ninguém e uma busca nova volta aos 10 primeiros.
 - [ ] Mover e inativar usuários atualizam a contagem. Quando a ação leva o
