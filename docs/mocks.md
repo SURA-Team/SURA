@@ -211,7 +211,10 @@ Por ora a inativação usa a mesma permissão da edição. **Se o produto decidi
 inativar é mais restrito que editar**, basta criar uma permissão própria em
 `PERMISSIONS` e trocá-la em `inactivateProperty` e na tela de detalhes.
 
-### Usuários vinculados
+### Colaboradores vinculados
+
+Na interface eles se chamam **colaboradores vinculados**; no código e no
+contrato continuam `linkedUsers`, `userIds` e afins.
 
 Assinaturas:
 

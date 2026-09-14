@@ -62,9 +62,11 @@ export function countLinkedUsers(property) {
   return Math.max(0, Math.trunc(Number(property?.collaboratorsCount) || 0));
 }
 
-/** "1 usuário vinculado" / "12 usuários vinculados" */
+/** "1 colaborador vinculado" / "12 colaboradores vinculados" */
 export function describeLinkedUsers(count) {
-  return count === 1 ? "1 usuário vinculado" : `${count} usuários vinculados`;
+  return count === 1
+    ? "1 colaborador vinculado"
+    : `${count} colaboradores vinculados`;
 }
 
 function normalizeSearchValue(value = "") {
@@ -113,7 +115,7 @@ export function getUnlinkUsersErrorMessage(error) {
     case "TARGET_PROPERTY_INACTIVE":
       return "A propriedade de destino está inativa. Escolha outra.";
     case "PROPERTY_USERS_UPDATE_FORBIDDEN":
-      return "Seu perfil não tem permissão para desvincular usuários.";
+      return "Seu perfil não tem permissão para desvincular colaboradores.";
     case "VALIDATION_ERROR":
       return error.message;
     default:

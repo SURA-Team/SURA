@@ -34,8 +34,8 @@ import {
 } from "@/services/properties/properties-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
-// Controle dos usuários vinculados a uma propriedade: listar, selecionar e
-// mover ou inativar. Abre pelo botão "Usuários vinculados" dos detalhes e pelo
+// Controle dos colaboradores vinculados a uma propriedade: listar, selecionar e
+// mover ou inativar. Abre pelo botão "Colaboradores vinculados" dos detalhes e pelo
 // fluxo de inativação, que precisa da propriedade sem ninguém vinculado.
 //
 // ESBOÇO. Ainda não há desenho desta tela; a estrutura existe para ser refinada.
@@ -64,7 +64,7 @@ function ListSeparator() {
 }
 
 function pluralizeSelected(count) {
-  return count === 1 ? "1 usuário" : `${count} usuários`;
+  return count === 1 ? "1 colaborador" : `${count} colaboradores`;
 }
 
 /**
@@ -293,24 +293,24 @@ export default function PropertyLinkedUsersScreen() {
           label: property?.name || "Propriedade",
           onPress: leaveScreen,
         },
-        { key: "linked-users", label: "Usuários vinculados" },
+        { key: "linked-users", label: "Colaboradores vinculados" },
       ]}
     />
   );
 
   if (isLoading || loadError || !property || !canUpdateProperty) {
     const message = loadError
-      ? "Não foi possível carregar os usuários vinculados. Tente novamente em alguns instantes."
+      ? "Não foi possível carregar os colaboradores vinculados. Tente novamente em alguns instantes."
       : !property
         ? "Propriedade não encontrada. O registro pode ter sido removido ou o endereço acessado não existe."
-        : "Seu perfil não tem permissão para gerenciar usuários vinculados.";
+        : "Seu perfil não tem permissão para gerenciar colaboradores vinculados.";
 
     return (
       <View style={[styles.screen, styles.content]}>
         {breadcrumb}
         <View style={styles.feedbackContainer}>
           {isLoading ? (
-            <Loading accessibilityLabel="Carregando usuários vinculados" />
+            <Loading accessibilityLabel="Carregando colaboradores vinculados" />
           ) : (
             <>
               <Text style={styles.feedbackText}>{message}</Text>
@@ -332,14 +332,14 @@ export default function PropertyLinkedUsersScreen() {
     <View style={styles.header}>
       {breadcrumb}
       <ScreenHeader
-        subtitle="Controle quem está vinculado a esta propriedade. Selecione usuários para movê-los para outra propriedade ou inativá-los."
-        title="Usuários vinculados"
+        subtitle="Controle quem está vinculado a esta propriedade. Selecione colaboradores para movê-los para outra propriedade ou inativá-los."
+        title="Colaboradores vinculados"
       />
 
       {cameFromInactivation && users.length ? (
         <View style={[styles.banner, styles.bannerInfo]}>
           <Text style={[styles.bannerText, styles.bannerTextInfo]}>
-            Para inativar {property.name}, nenhum usuário pode continuar
+            Para inativar {property.name}, nenhum colaborador pode continuar
             vinculado.
           </Text>
         </View>
@@ -356,7 +356,7 @@ export default function PropertyLinkedUsersScreen() {
           <Text style={styles.summaryDescription}>
             {users.length
               ? describeLinkedUsers(users.length)
-              : "Nenhum usuário vinculado"}
+              : "Nenhum colaborador vinculado"}
           </Text>
         </View>
       </View>
@@ -396,8 +396,8 @@ export default function PropertyLinkedUsersScreen() {
               <Button
                 accessibilityLabel={
                   query.trim()
-                    ? `Selecionar os ${matchingUsers.length} usuários encontrados`
-                    : `Selecionar todos os ${users.length} usuários`
+                    ? `Selecionar os ${matchingUsers.length} colaboradores encontrados`
+                    : `Selecionar todos os ${users.length} colaboradores`
                 }
                 buttonStyle={BUTTON_STYLES.OUTLINE}
                 disabled={!matchingUsers.length || areAllMatchingSelected}
@@ -432,14 +432,16 @@ export default function PropertyLinkedUsersScreen() {
   );
 
   const emptyState = users.length ? (
-    <Text style={styles.feedbackText}>Nenhum usuário encontrado para a busca.</Text>
+    <Text style={styles.feedbackText}>
+      Nenhum colaborador encontrado para a busca.
+    </Text>
   ) : (
     // Neutro: quem acabou de esvaziar a lista recebe a pergunta de voltar; quem
     // abriu uma propriedade que já não tinha ninguém só fica sabendo disso.
     <View style={styles.emptyCard}>
-      <Text style={styles.emptyTitle}>Nenhum usuário vinculado</Text>
+      <Text style={styles.emptyTitle}>Nenhum colaborador vinculado</Text>
       <Text style={styles.feedbackText}>
-        {property.name} não tem usuários vinculados no momento.
+        {property.name} não tem colaboradores vinculados no momento.
       </Text>
     </View>
   );
@@ -450,7 +452,7 @@ export default function PropertyLinkedUsersScreen() {
     <View style={styles.footer}>
       {hiddenCount > 0 ? (
         <Button
-          accessibilityHint={`Mostra mais ${Math.min(USERS_PAGE_SIZE, hiddenCount)} usuários`}
+          accessibilityHint={`Mostra mais ${Math.min(USERS_PAGE_SIZE, hiddenCount)} colaboradores`}
           buttonStyle={BUTTON_STYLES.OUTLINE}
           label="Ver mais"
           onPress={showMoreUsers}
@@ -549,13 +551,15 @@ export default function PropertyLinkedUsersScreen() {
         iconName="alert"
         onRequestClose={() => setDialog(null)}
         primaryAction={{
-          label: "Inativar usuários",
+          label: "Inativar colaboradores",
           buttonStyle: BUTTON_STYLES.DANGER,
           onPress: handleInactivateUsers,
         }}
         secondaryAction={{ label: "Cancelar" }}
         title={
-          selectedCount === 1 ? "Inativar usuário?" : "Inativar usuários?"
+          selectedCount === 1
+            ? "Inativar colaborador?"
+            : "Inativar colaboradores?"
         }
         visible={dialog === DIALOG.INACTIVATE}
       />
@@ -564,7 +568,7 @@ export default function PropertyLinkedUsersScreen() {
         description={
           cameFromInactivation
             ? `${property.name} já pode ser inativada. Deseja voltar para a propriedade para concluir a inativação?`
-            : `${property.name} não tem mais usuários vinculados. Deseja voltar para a propriedade?`
+            : `${property.name} não tem mais colaboradores vinculados. Deseja voltar para a propriedade?`
         }
         iconName="confirmed"
         onRequestClose={() => setIsAllUnlinkedPromptVisible(false)}
@@ -573,7 +577,7 @@ export default function PropertyLinkedUsersScreen() {
           onPress: leaveScreen,
         }}
         secondaryAction={{ label: "Continuar aqui" }}
-        title="Todos os usuários foram desvinculados"
+        title="Todos os colaboradores foram desvinculados"
         // Nunca aberta junto com o modal da ação que acabou de rodar.
         visible={isAllUnlinkedPromptVisible && dialog === null}
       />

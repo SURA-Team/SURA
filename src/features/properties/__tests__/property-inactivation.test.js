@@ -12,7 +12,7 @@ const {
 } = require("../property-inactivation");
 
 describe("linkedUsersHref", () => {
-  it("abre sem origem pelo botão de usuários vinculados", () => {
+  it("abre sem origem pelo botão de colaboradores vinculados", () => {
     expect(linkedUsersHref("property-1")).toBe(
       "/properties/property-1/linked-users",
     );
@@ -94,11 +94,11 @@ describe("countLinkedUsers", () => {
 
 describe("describeLinkedUsers", () => {
   it("usa o singular para um", () => {
-    expect(describeLinkedUsers(1)).toBe("1 usuário vinculado");
+    expect(describeLinkedUsers(1)).toBe("1 colaborador vinculado");
   });
 
   it("usa o plural para os demais", () => {
-    expect(describeLinkedUsers(12)).toBe("12 usuários vinculados");
+    expect(describeLinkedUsers(12)).toBe("12 colaboradores vinculados");
   });
 });
 
@@ -147,9 +147,9 @@ describe("getUnlinkUsersErrorMessage", () => {
     expect(
       getUnlinkUsersErrorMessage({
         code: "VALIDATION_ERROR",
-        message: "Selecione ao menos um usuário.",
+        message: "Selecione ao menos um colaborador.",
       }),
-    ).toBe("Selecione ao menos um usuário.");
+    ).toBe("Selecione ao menos um colaborador.");
   });
 
   it("explica o destino inativo", () => {

@@ -70,8 +70,8 @@ export default function MoveUsersModal({
           </Text>
           <Text style={styles.description}>
             {selectedCount === 1
-              ? "O usuário selecionado deixa esta propriedade e passa a constar na escolhida."
-              : `Os ${selectedCount} usuários selecionados deixam esta propriedade e passam a constar na escolhida.`}
+              ? "O colaborador selecionado deixa esta propriedade e passa a constar na escolhida."
+              : `Os ${selectedCount} colaboradores selecionados deixam esta propriedade e passam a constar na escolhida.`}
           </Text>
 
           {hasOptions || isLoadingOptions ? (
@@ -89,7 +89,7 @@ export default function MoveUsersModal({
             />
           ) : (
             <Text style={styles.description}>
-              Não há outra propriedade ativa para receber esses usuários.
+              Não há outra propriedade ativa para receber esses colaboradores.
             </Text>
           )}
 
@@ -102,7 +102,7 @@ export default function MoveUsersModal({
           <View style={styles.actions}>
             <Button
               disabled={!targetId}
-              label="Mover usuários"
+              label="Mover colaboradores"
               loading={isSubmitting}
               onPress={handleConfirm}
               size={BUTTON_SIZES.LARGE}

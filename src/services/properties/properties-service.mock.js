@@ -505,7 +505,7 @@ export async function updateProperty(id, input = {}, context = {}) {
 }
 
 function pluralizeUsers(count) {
-  return count === 1 ? "1 usuário" : `${count} usuários`;
+  return count === 1 ? "1 colaborador" : `${count} colaboradores`;
 }
 
 /**
@@ -556,7 +556,7 @@ export async function inactivateProperty(id, context = {}) {
 
   if (linkedUsersCount > 0) {
     throw new ApiRequestError(
-      "Desvincule os usuários antes de inativar a propriedade.",
+      "Desvincule os colaboradores antes de inativar a propriedade.",
       {
         status: 409,
         code: "PROPERTY_HAS_LINKED_USERS",
@@ -581,14 +581,14 @@ function readUserSelection(property, userIds) {
   const ids = [...new Set(Array.isArray(userIds) ? userIds : [])];
 
   if (ids.length === 0) {
-    throw validationError("Selecione ao menos um usuário.", "userIds");
+    throw validationError("Selecione ao menos um colaborador.", "userIds");
   }
 
   const linkedIds = new Set(linkedUsersOf(property).map((user) => user.id));
 
   if (ids.some((userId) => !linkedIds.has(userId))) {
     throw validationError(
-      "Algum dos usuários selecionados não está vinculado a esta propriedade.",
+      "Algum dos colaboradores selecionados não está vinculado a esta propriedade.",
       "userIds",
     );
   }
@@ -600,7 +600,7 @@ function assertCanUnlinkUsers(context) {
   assertCanUpdate(
     context,
     "PROPERTY_USERS_UPDATE_FORBIDDEN",
-    "Seu perfil não tem permissão para desvincular usuários.",
+    "Seu perfil não tem permissão para desvincular colaboradores.",
   );
 }
 
@@ -666,7 +666,7 @@ export async function moveLinkedUsers(
 
   if (target.status === PROPERTY_STATUS.INACTIVE) {
     throw new ApiRequestError(
-      "Não é possível mover usuários para uma propriedade inativa.",
+      "Não é possível mover colaboradores para uma propriedade inativa.",
       {
         status: 409,
         code: "TARGET_PROPERTY_INACTIVE",

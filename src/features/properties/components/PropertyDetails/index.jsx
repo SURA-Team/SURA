@@ -230,9 +230,9 @@ export default function PropertyDetails({
             também confere, e o serviço recusa por último. */}
         {canManage ? (
           <Button
-            accessibilityHint="Abre a lista para mover ou inativar usuários"
+            accessibilityHint="Abre a lista para mover ou inativar colaboradores"
             buttonStyle={BUTTON_STYLES.OUTLINE}
-            label="Usuários vinculados"
+            label="Colaboradores vinculados"
             onPress={onOpenLinkedUsers}
             size={BUTTON_SIZES.MEDIUM}
             style={styles.linkedUsersButton}

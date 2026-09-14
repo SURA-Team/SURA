@@ -197,7 +197,7 @@ export default function PropertyDetailsScreen() {
       <AppModal
         description={
           property
-            ? `${property.name} tem ${describeLinkedUsers(linkedUsersCount)}. Para inativá-la, é necessário desvinculá-los antes: inative esses usuários ou mova-os para outra propriedade.`
+            ? `${property.name} tem ${describeLinkedUsers(linkedUsersCount)}. Para inativá-la, é necessário desvinculá-los antes: inative esses colaboradores ou mova-os para outra propriedade.`
             : ""
         }
         iconName="alert"
@@ -208,7 +208,7 @@ export default function PropertyDetailsScreen() {
           onPress: goToLinkedUsersToInactivate,
         }}
         secondaryAction={{ label: "Cancelar" }}
-        title="Existem usuários vinculados"
+        title="Existem colaboradores vinculados"
         visible={inactivationDialog === INACTIVATION_DIALOG.LINKED_USERS}
       />
 

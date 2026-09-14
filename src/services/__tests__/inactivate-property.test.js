@@ -203,7 +203,7 @@ describe("inactivateLinkedUsers", () => {
     const updated = await inactivateLinkedUsers(property.id, selected, ADMIN);
 
     expect(updated.collaboratorsCount).toBe(users.length - 2);
-    expect(updated.history[0].description).toMatch(/2 usuários inativados/);
+    expect(updated.history[0].description).toMatch(/2 colaboradores inativados/);
 
     const remaining = await listPropertyLinkedUsers(property.id);
     expect(remaining.map((user) => user.id)).not.toEqual(
