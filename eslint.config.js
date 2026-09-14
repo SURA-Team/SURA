@@ -9,6 +9,33 @@ module.exports = defineConfig([
     ignores: ["dist/*", "example/*"],
   },
   {
+    // Todo campo de texto do app centraliza acima do teclado, e quem garante
+    // isso são os componentes de input, que avisam o container do foco. Um
+    // `TextInput` cru ficaria de fora do padrão sem ninguém perceber.
+    files: ["src/**/*.{js,jsx}"],
+    ignores: [
+      "src/components/ui/TextField/index.jsx",
+      "src/components/ui/SearchField/index.jsx",
+      "src/components/ui/AutocompleteField/index.jsx",
+      "src/features/auth/components/FormField/index.jsx",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "react-native",
+              importNames: ["TextInput"],
+              message:
+                "Use TextField, SearchField ou AutocompleteField. Se nenhum servir, crie um componente em src/components/ui que chame useKeyboardAwareInput e inclua-o na lista de exceções do eslint.config.js.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["**/__tests__/**/*.js", "**/*.test.js"],
     languageOptions: {
       globals: {

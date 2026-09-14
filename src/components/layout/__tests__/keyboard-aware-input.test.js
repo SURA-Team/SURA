@@ -1,6 +1,9 @@
 const React = require("react");
 const { act, create } = require("react-test-renderer");
-const useKeyboardAwareInput = require("@/hooks/useKeyboardAwareInput").default;
+const {
+  default: useKeyboardAwareInput,
+  OUTSIDE_CONTAINER_WARNING,
+} = require("@/hooks/useKeyboardAwareInput");
 const {
   KeyboardFocusProvider,
 } = require("@/components/layout/KeyboardAwareScrollView/KeyboardFocusContext");
@@ -60,12 +63,42 @@ describe("useKeyboardAwareInput", () => {
   });
 
   describe("fora de um container", () => {
+    let warn;
+
+    beforeEach(() => {
+      warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      warn.mockRestore();
+    });
+
     it("continua chamando o onFocus de quem usa", () => {
       const onFocus = jest.fn();
       const result = renderHook({ onFocus });
 
       expect(() => act(() => result.current({}))).not.toThrow();
       expect(onFocus).toHaveBeenCalledTimes(1);
+    });
+
+    // Esquecer o container já passou despercebido uma vez: a tela funciona e
+    // só o teclado denuncia, em aparelho.
+    it("avisa em desenvolvimento, uma vez por campo", () => {
+      const result = renderHook();
+
+      act(() => result.current({}));
+      act(() => result.current({}));
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(OUTSIDE_CONTAINER_WARNING);
+    });
+
+    it("não avisa dentro de um container", () => {
+      const result = renderHook({}, { onInputFocus: jest.fn() });
+
+      act(() => result.current({}));
+
+      expect(warn).not.toHaveBeenCalled();
     });
   });
 });
