@@ -13,28 +13,35 @@ const {
 } = require("@/services/properties/properties-service");
 
 describe("matchesConfirmationName", () => {
-  it("confirma com o nome exato", () => {
-    expect(matchesConfirmationName("Sede Curitiba", "Sede Curitiba")).toBe(true);
-  });
-
-  it("ignora espaços nas pontas", () => {
-    expect(matchesConfirmationName("  Sede Curitiba ", "Sede Curitiba")).toBe(
-      true,
-    );
+  it.each([
+    ["igual ao cadastrado", "Sede Curitiba", "Sede Curitiba"],
+    ["todo em minúsculas", "sede curitiba", "Sede Curitiba"],
+    ["todo em maiúsculas", "SEDE CURITIBA", "Sede Curitiba"],
+    ["com a caixa misturada", "sEdE cUrItIbA", "Sede Curitiba"],
+    ["com acento em maiúscula", "REDE ANDRADE BELÉM", "Rede Andrade Belém"],
+    // "é" como letra única e como "e" + acento combinante: o teclado decide.
+    ["com o acento montado de outro jeito", "Rede Andrade Belém", "Rede Andrade Belém"],
+  ])("confirma %s", (_label, typed, name) => {
+    expect(matchesConfirmationName(typed, name)).toBe(true);
   });
 
   it.each([
-    ["caixa diferente", "sede curitiba", "Sede Curitiba"],
     ["sem acento", "Rede Andrade Belem", "Rede Andrade Belém"],
+    ["com letra trocada", "Sede Curitina", "Sede Curitiba"],
     ["só o começo", "Sede", "Sede Curitiba"],
+    ["sem o espaço entre as palavras", "SedeCuritiba", "Sede Curitiba"],
+    ["com espaço dobrado entre as palavras", "Sede  Curitiba", "Sede Curitiba"],
+    ["com espaço no início", " Sede Curitiba", "Sede Curitiba"],
+    ["com espaço no fim", "Sede Curitiba ", "Sede Curitiba"],
     ["vazio", "", "Sede Curitiba"],
-  ])("não confirma com %s", (_label, typed, name) => {
+  ])("não confirma %s", (_label, typed, name) => {
     expect(matchesConfirmationName(typed, name)).toBe(false);
   });
 
   it("não confirma quando a propriedade não tem nome", () => {
     expect(matchesConfirmationName("", "")).toBe(false);
     expect(matchesConfirmationName("", undefined)).toBe(false);
+    expect(matchesConfirmationName("  ", "  ")).toBe(false);
   });
 });
 

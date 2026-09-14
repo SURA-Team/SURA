@@ -114,7 +114,9 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] Sair com alterações pendentes pede confirmação de descarte.
 - [ ] "Inativar" não aparece para uma propriedade já inativa.
 - [ ] Sem usuários vinculados, "Inativar propriedade" só habilita com o nome
-      digitado igual (maiúsculas e acentos); cancelar não inativa nada.
+      completo: aceita qualquer combinação de maiúsculas e minúsculas, mas
+      exige as mesmas letras, acentos e espaços (inclusive nas pontas);
+      cancelar não inativa nada.
 - [ ] Após inativar, o selo e o histórico dos detalhes já mostram "Inativa".
 - [ ] Com usuários vinculados, o aviso aparece e "Continuar" abre a tela de
       desvínculo.

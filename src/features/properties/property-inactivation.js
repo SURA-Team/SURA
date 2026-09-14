@@ -7,16 +7,33 @@
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 
 /**
+ * Forma do nome usada so para comparar: sem distincao entre maiusculas e
+ * minusculas. A normalizacao NFC nao troca letra nenhuma — so garante que um
+ * "é" digitado como letra unica e um "é" montado com acento combinante contem
+ * como o mesmo caractere, ja que teclados diferentes produzem um ou outro.
+ */
+function toComparableName(value) {
+  return String(value ?? "")
+    .normalize("NFC")
+    .toLocaleLowerCase("pt-BR");
+}
+
+/**
  * Se o texto digitado confirma a inativacao.
  *
- * Como ao apagar um repositorio no GitHub: o nome precisa ser digitado igual,
- * com as mesmas maiusculas e acentos. So os espacos das pontas sao ignorados —
- * um espaco a mais colado pelo teclado nao e hesitacao de ninguem.
+ * Como ao apagar um repositorio no GitHub, o nome precisa ser digitado por
+ * inteiro — mas maiusculas e minusculas nao importam: "SEDE CURITIBA" e
+ * "sede curitiba" confirmam "Sede Curitiba". Todo o resto conta: as mesmas
+ * letras, com os mesmos acentos, e os mesmos espacos, inclusive nas pontas e
+ * entre as palavras.
  */
 export function matchesConfirmationName(typed, propertyName) {
-  const expected = String(propertyName ?? "").trim();
+  const expected = toComparableName(propertyName);
 
-  return expected.length > 0 && String(typed ?? "").trim() === expected;
+  // Um nome feito so de espacos nao pediria confirmacao de verdade.
+  if (!expected.trim()) return false;
+
+  return toComparableName(typed) === expected;
 }
 
 /** Se ainda faz sentido oferecer "Inativar" para esta propriedade. */
