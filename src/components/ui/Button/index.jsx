@@ -21,6 +21,8 @@ export const BUTTON_STYLES = Object.freeze({
   SECONDARY: "secondary",
   OUTLINE: "outline",
   CLEAR: "clear",
+  // Ações destrutivas, como inativar: o vermelho avisa antes do toque.
+  DANGER: "danger",
 });
 
 export default function Button({
@@ -240,6 +242,13 @@ const styles = StyleSheet.create({
   clearText: {
     color: colors.brand.primary,
   },
+  dangerButton: {
+    backgroundColor: colors.status.danger,
+    borderColor: colors.status.danger,
+  },
+  dangerText: {
+    color: colors.text.onBrand,
+  },
 });
 
 const sizeConfigs = {
@@ -295,5 +304,10 @@ const buttonStyleConfigs = {
     button: styles.clearButton,
     text: styles.clearText,
     iconColor: colors.brand.primary,
+  },
+  danger: {
+    button: styles.dangerButton,
+    text: styles.dangerText,
+    iconColor: colors.text.onBrand,
   },
 };
