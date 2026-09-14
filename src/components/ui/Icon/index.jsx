@@ -165,6 +165,30 @@ const icons = {
       </>
     ),
   },
+  // Mesma família visual de `confirmed` e `error`, para as confirmações que não
+  // são nem um sucesso nem uma recusa: uma pergunta antes de seguir.
+  alert: {
+    viewBox: "0 0 64 64",
+    content: () => (
+      <>
+        <Path
+          d="M32 63C49.1208 63 63 49.1208 63 32C63 14.8792 49.1208 1 32 1C14.8792 1 1 14.8792 1 32C1 49.1208 14.8792 63 32 63Z"
+          fill="#FFF6E4"
+        />
+        <Path
+          d="M32 62.5C48.8447 62.5 62.5 48.8447 62.5 32C62.5 15.1553 48.8447 1.5 32 1.5C15.1553 1.5 1.5 15.1553 1.5 32C1.5 48.8447 15.1553 62.5 32 62.5Z"
+          stroke="#E5C68C"
+        />
+        <Path
+          d="M32 18V36"
+          stroke="#8A5A08"
+          strokeWidth={5}
+          strokeLinecap="round"
+        />
+        <Circle cx={32} cy={45} r={3} fill="#8A5A08" />
+      </>
+    ),
+  },
   lock: {
     viewBox: "0 0 256 256",
     content: (color) => (
@@ -365,6 +389,36 @@ const icons = {
         strokeWidth={2}
         strokeLinecap="round"
       />
+    ),
+  },
+  trash: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path
+          d="M4 6.5H20M9.5 6.5V4.5H14.5V6.5M6.5 6.5L7.4 19C7.44 19.84 8.13 20.5 8.97 20.5H15.03C15.87 20.5 16.56 19.84 16.6 19L17.5 6.5"
+          fill="none"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <Path
+          d="M10 10V17M14 10V17"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  "minus-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={8.5} fill="none" stroke={color} strokeWidth={1.7} />
+        <Path d="M8.5 12H15.5" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
+      </>
     ),
   },
   check: {

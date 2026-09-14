@@ -36,6 +36,8 @@ Cobertos hoje em `src/services/__tests__`:
 - recuperação de senha, incluindo o cenário determinístico de erro;
 - redefinição de senha com token válido, inválido e expirado;
 - paginação, pesquisa e filtros de propriedades;
+- cadastro e edição de propriedade: validação de campo, autorização por papel,
+  CNPJ duplicado e os cenários determinísticos de erro;
 - permissões do usuário;
 - garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
   acontece quando os mocks estão desligados.
@@ -95,6 +97,19 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] Reenvio respeita limites definidos pelo backend.
 - [ ] FAQ abre, fecha e navega para o fluxo correto.
 - [ ] Voltar mantém um histórico coerente.
+
+### Propriedades
+
+- [ ] Sem `structures.properties.update`, o lápis da listagem e as ações dos
+      detalhes não aparecem.
+- [ ] A edição abre com todos os campos preenchidos, inclusive responsável e
+      foto atual.
+- [ ] O seletor de status não oferece "Inativa", exceto quando a propriedade já
+      está inativa.
+- [ ] Passar de inativa para ativa ou em implantação pede confirmação, e
+      cancelar não salva nada.
+- [ ] Salvar mostra a confirmação e os detalhes já refletem a alteração.
+- [ ] Sair com alterações pendentes pede confirmação de descarte.
 
 ### Acessibilidade
 

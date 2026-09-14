@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { getPropertyImageSource } from "@/features/properties/property-images";
 import {
@@ -96,7 +97,45 @@ function PropertyPhoto({ property }) {
   );
 }
 
-export default function PropertyDetails({ property }) {
+/**
+ * Ações do cartão de resumo.
+ *
+ * Só aparecem para quem pode editar a propriedade. "Inativar" ainda não tem
+ * comportamento: o fluxo de desativação não foi definido, e um botão que não faz
+ * nada engana menos desabilitado do que respondendo em silêncio.
+ */
+function PropertyActions({ onEdit }) {
+  return (
+    <View style={styles.actions}>
+      <Button
+        accessibilityHint="Disponível em breve"
+        buttonStyle={BUTTON_STYLES.OUTLINE}
+        disabled
+        iconColor={colors.status.danger}
+        iconLeft="minus-circle"
+        iconSize={16}
+        label="Inativar"
+        size={BUTTON_SIZES.MEDIUM}
+        style={[styles.actionButton, styles.inactivateButton]}
+        textStyle={styles.inactivateText}
+      />
+      <Button
+        iconLeft="edit"
+        iconSize={14}
+        label="Editar"
+        onPress={onEdit}
+        size={BUTTON_SIZES.MEDIUM}
+        style={styles.actionButton}
+      />
+    </View>
+  );
+}
+
+/**
+ * @param {boolean} [canManage] se o perfil pode editar esta propriedade. Sem
+ *   isso as ações do cartão de resumo nem aparecem.
+ */
+export default function PropertyDetails({ property, canManage, onEdit }) {
   const status = getPropertyStatusPresentation(property.status);
   const typeLabel = getPropertyTypeLabel(property.type);
   const location = [property.city, property.state].filter(Boolean).join(", ");
@@ -126,6 +165,7 @@ export default function PropertyDetails({ property }) {
           </Text>
           <Text style={styles.document}>CNPJ: {property.document}</Text>
         </View>
+        {canManage ? <PropertyActions onEdit={onEdit} /> : null}
       </View>
 
       <SectionCard
@@ -251,6 +291,11 @@ const styles = StyleSheet.create({
     color: colors.text.subtle,
     textAlign: "center",
   },
+  // O `gap` do cartão já separa as ações do bloco de identificação.
+  actions: { flexDirection: "row", gap: 12 },
+  actionButton: { flex: 1, borderRadius: 8, paddingHorizontal: 10 },
+  inactivateButton: { borderColor: colors.status.dangerBorder },
+  inactivateText: { color: colors.status.danger },
   summaryContent: { gap: 4 },
   summaryTitleRow: {
     flexDirection: "row",

@@ -47,6 +47,11 @@ function CollaboratorAvatars({ count }) {
   );
 }
 
+/**
+ * Cartão de uma propriedade na listagem.
+ *
+ * Sem `onEdit` o lápis não aparece: quem não pode editar não deve ver o atalho.
+ */
 export default function PropertyCard({ property, onEdit, onPress }) {
   const statusColors =
     STATUS_COLORS[property.status] ?? STATUS_COLORS[PROPERTY_STATUS.INACTIVE];
@@ -84,21 +89,23 @@ export default function PropertyCard({ property, onEdit, onPress }) {
           <CollaboratorAvatars count={property.collaboratorsCount} />
           <Text style={styles.collaboratorsText}>{collaboratorsLabel}</Text>
         </View>
-        <Button
-          accessibilityLabel={`Editar ${property.name}`}
-          buttonStyle={BUTTON_STYLES.CLEAR}
-          content={BUTTON_CONTENTS.ICON_ONLY}
-          hitSlop={8}
-          iconColor={colors.brand.primary}
-          iconLeft="edit"
-          iconSize={14}
-          onPress={(event) => {
-            event.stopPropagation();
-            onEdit?.(property);
-          }}
-          size={BUTTON_SIZES.SMALL}
-          style={styles.editButton}
-        />
+        {onEdit ? (
+          <Button
+            accessibilityLabel={`Editar ${property.name}`}
+            buttonStyle={BUTTON_STYLES.CLEAR}
+            content={BUTTON_CONTENTS.ICON_ONLY}
+            hitSlop={8}
+            iconColor={colors.brand.primary}
+            iconLeft="edit"
+            iconSize={14}
+            onPress={(event) => {
+              event.stopPropagation();
+              onEdit(property);
+            }}
+            size={BUTTON_SIZES.SMALL}
+            style={styles.editButton}
+          />
+        ) : null}
       </View>
     </Pressable>
   );

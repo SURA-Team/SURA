@@ -46,6 +46,7 @@ export default function PropertiesScreen() {
   const permissions = useUserPermissions();
   const insets = useSafeAreaInsets();
   const canCreateProperty = permissions.includes(PERMISSIONS.PROPERTIES_CREATE);
+  const canUpdateProperty = permissions.includes(PERMISSIONS.PROPERTIES_UPDATE);
   const [page, setPage] = useState(1);
   const [response, setResponse] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -162,7 +163,13 @@ export default function PropertiesScreen() {
         ) : (
           <>
             <PropertyList
-              onEdit={() => {}}
+              // Sem a permissão o lápis nem aparece; a rota de edição confere
+              // de novo, e o serviço recusa por último.
+              onEdit={
+                canUpdateProperty
+                  ? (property) => router.push(`/properties/${property.id}/edit`)
+                  : undefined
+              }
               onPress={(property) => router.push(`/properties/${property.id}`)}
               properties={response.items}
             />

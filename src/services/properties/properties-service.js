@@ -15,6 +15,7 @@ export {
   getPropertyFormOptions,
   listProperties,
   searchPropertyManagers,
+  updateProperty,
 } from "./properties-service.mock";
 export {
   PROPERTY_STATUS,

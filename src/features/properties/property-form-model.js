@@ -23,12 +23,11 @@ export const PROPERTY_FORM_STEPS = Object.freeze([
 ]);
 
 /**
- * Status que o usuário pode escolher no cadastro.
+ * Status que o usuário pode escolher **no cadastro**.
  *
- * Marcar uma propriedade como inativa já no cadastro é privilégio de
- * administrador — poder criar propriedades não basta, então o RH cadastra mas
- * não desativa. Papéis ausentes ou em formato inesperado contam como não
- * administrador.
+ * Nascer inativa é privilégio de administrador: poder criar propriedades não
+ * basta, então o RH cadastra, mas só como ativa ou em implantação. Papéis
+ * ausentes ou em formato inesperado contam como não administrador.
  *
  * Devolve sempre uma lista nova: a recebida do serviço é congelada e
  * compartilhada.
@@ -38,6 +37,43 @@ export function filterStatusOptionsForRoles(statusOptions = [], roles) {
 
   return statusOptions.filter(
     (option) => option.value !== PROPERTY_STATUS.INACTIVE,
+  );
+}
+
+/**
+ * Status que o usuário pode escolher **na edição**, qualquer que seja o papel.
+ *
+ * Inativar não se faz pelo formulário: é a ação "Inativar" da tela de detalhes,
+ * que tem o seu próprio fluxo. Desativar uma unidade no meio de uma correção de
+ * telefone seria um efeito colateral escondido dentro de "Salvar alterações".
+ *
+ * "Inativa" continua na lista quando esse já é o status gravado — é o valor
+ * selecionado, e tirá-lo deixaria o seletor vazio e obrigaria a reativar a
+ * propriedade só para poder corrigir qualquer outro campo. Reativar, esse sim,
+ * o formulário permite.
+ *
+ * @param {string} [currentStatus] status já gravado na propriedade em edição.
+ */
+export function filterStatusOptionsForEditing(statusOptions = [], currentStatus) {
+  if (currentStatus === PROPERTY_STATUS.INACTIVE) return [...statusOptions];
+
+  return statusOptions.filter(
+    (option) => option.value !== PROPERTY_STATUS.INACTIVE,
+  );
+}
+
+/**
+ * Se salvar com este status tira a propriedade da inatividade.
+ *
+ * Devolver uma unidade ao ar tem consequências fora do cadastro — ela volta à
+ * listagem, aos relatórios e à escala de quem depende dela —, então a edição
+ * pede confirmação antes de fazê-lo. Manter o status ou mexer entre "ativa" e
+ * "em implantação" não é reativação e passa direto.
+ */
+export function isReactivation(currentStatus, nextStatus) {
+  return (
+    currentStatus === PROPERTY_STATUS.INACTIVE &&
+    nextStatus !== PROPERTY_STATUS.INACTIVE
   );
 }
 
@@ -104,6 +140,54 @@ export function maskPhone(value) {
     .replace(localPattern, "($1) $2-$3")
     .replace(/^(\d{2})(\d+)$/, "($1) $2")
     .replace(/-$/, "");
+}
+
+/**
+ * Valores iniciais do formulário para editar uma propriedade que já existe.
+ *
+ * O responsável aparece duas vezes de propósito: `managerQuery` é o texto que o
+ * campo de busca mostra e `managerId` é o que identifica a pessoa. Sem os dois, o
+ * campo abriria vazio ou mostraria um nome sem valer como escolha.
+ *
+ * A foto entra marcada como a atual. Enquanto ela não for trocada nem removida,
+ * o serviço mantém a imagem que já está gravada — o formulário não tem como
+ * reenviar o que nunca saiu do servidor.
+ *
+ * As máscaras são reaplicadas porque o que vem do serviço pode estar em formato
+ * cru, como o telefone só com dígitos.
+ */
+export function toPropertyFormValues(property) {
+  if (!property) return { ...INITIAL_PROPERTY_FORM_VALUES };
+
+  const hasPhoto = Boolean(property.photoKey || property.photoUri);
+
+  return {
+    ...INITIAL_PROPERTY_FORM_VALUES,
+    name: property.name ?? "",
+    type: property.type ?? "",
+    document: maskDocument(property.document),
+    status: property.status ?? "",
+    zipCode: maskZipCode(property.zipCode),
+    // A listagem guarda a sigla em `stateCode`; `state` é o nome por extenso, que
+    // não é o valor da opção.
+    state: property.stateCode ?? "",
+    city: property.city ?? "",
+    addressLine: property.addressLine ?? "",
+    managerId: property.managerId ?? "",
+    managerQuery: property.managerName ?? "",
+    managerName: property.managerName ?? "",
+    phone: maskPhone(property.phone),
+    email: property.email ?? "",
+    notes: property.notes ?? "",
+    photo: hasPhoto
+      ? {
+          isCurrent: true,
+          key: property.photoKey ?? null,
+          uri: property.photoUri ?? null,
+        }
+      : null,
+    photoDescription: property.photoDescription ?? "",
+  };
 }
 
 const STEP_VALIDATORS = [

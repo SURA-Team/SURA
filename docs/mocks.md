@@ -100,7 +100,8 @@ latência configurada. A tela de propriedades trata rejeições mesmo assim, com
 `catch` e `finally`, exibindo mensagem de erro em vez de loading infinito.
 
 `listProperties` também devolve o que foi criado por `createProperty` na
-execução atual, sempre no topo da lista.
+execução atual, sempre no topo da lista, e já com as edições de `updateProperty`
+aplicadas.
 
 ### `searchPropertyManagers({ query, limit })`
 
@@ -122,16 +123,18 @@ perfil comum.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `structures.properties.create` |
-| `hr` | `structures.properties.read`, `structures.properties.create` |
+| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update` |
+| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update` |
 | `manager` | `structures.properties.read` |
 | `employee` | `structures.properties.read` |
 | desconhecido | nenhuma |
 
 Sem `structures.properties.create`, o botão "Adicionar Propriedade" some da
-listagem e a rota `/properties/new` responde com um aviso de acesso negado. A
-interface apenas esconde o que não foi concedido — recusar a operação continua
-sendo responsabilidade do servidor.
+listagem e a rota `/properties/new` responde com um aviso de acesso negado. Sem
+`structures.properties.update`, o lápis do card e os botões de ação dos detalhes
+somem, e a rota `/properties/[id]/edit` responde com o mesmo aviso. A interface
+apenas esconde o que não foi concedido — recusar a operação continua sendo
+responsabilidade do servidor.
 
 ### `createProperty(values)`
 
@@ -149,6 +152,44 @@ de quem está criando.
 A autorização roda depois de toda a validação de campo: primeiro o usuário fica
 sabendo o que está errado no formulário, depois o que não lhe é permitido.
 
+### `updateProperty(id, values)`
+
+Assinatura: `updateProperty(id, values, { roles })`. Grava exatamente os mesmos
+campos do cadastro e recusa as mesmas coisas — a validação é compartilhada.
+
+| Entrada | Resultado |
+| --- | --- |
+| Formulário completo e válido | A propriedade atualizada, no mesmo formato que a listagem consome. |
+| Identificador inexistente | `ApiRequestError` 404 `PROPERTY_NOT_FOUND`. |
+| Papel sem `structures.properties.update` | `ApiRequestError` 403 `PROPERTY_UPDATE_FORBIDDEN`. |
+| Campo obrigatório ausente ou inválido | `ApiRequestError` 400 `VALIDATION_ERROR`, com `details.field`. |
+| Levar o status para `inactive` | `ApiRequestError` 403 `PROPERTY_STATUS_TRANSITION_FORBIDDEN`, com `details.field: "status"`. Vale para qualquer papel. |
+| CNPJ de **outra** propriedade | `ApiRequestError` 409 `PROPERTY_ALREADY_EXISTS`. Salvar mantendo o próprio CNPJ é aceito. |
+| Nome `Propriedade com erro` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
+
+A permissão de editar é conferida **antes** da validação de campo: a recusa é da
+operação inteira, não de um campo. Já a restrição de transição de status vem
+depois, pela mesma razão do cadastro.
+
+Inativar não se faz pela edição, e por papel nenhum — nem o `admin`: é a ação
+"Inativar" da tela de detalhes, que terá o seu próprio fluxo. O que é recusado é
+a **transição** para `inactive`, não o status em si: uma propriedade que já está
+inativa continua podendo ser salva assim, senão corrigir o telefone de uma
+unidade desativada exigiria reativá-la. Reativar pela edição é livre — a regra
+protege a saída de serviço, não a volta. Coerente com isso, o formulário só
+mostra "Inativa" no seletor quando esse já é o status gravado.
+
+Colaboradores, setores e cargos não passam pelo formulário e são preservados. O
+histórico ganha uma entrada `Dados cadastrais atualizados no S.U.R.A.` na data
+corrente, sem apagar o que já havia.
+
+A foto segue o que o formulário devolve: `{ isCurrent: true }` mantém a imagem
+gravada, `{ uri }` troca por uma nova e `null` deixa a propriedade sem foto.
+
+As edições ficam num mapa em memória e substituem a fixture original em
+`listProperties` e `getPropertyById`. Recarregar o aplicativo volta ao estado
+inicial.
+
 ### Status de uma propriedade
 
 Os três valores válidos vivem em `src/services/properties/property-status.js`,
@@ -164,10 +205,17 @@ O valor `review` ("Em análise") não existe mais — não há dado antigo a pre
 porque as propriedades nunca saíram das fixtures locais. Quando o backend
 assumir, confirmar se ele usa este mesmo vocabulário.
 
-Cadastrar uma propriedade já como inativa é privilégio do papel `admin`.
-Permissão para criar não basta: o RH cria propriedades, mas só com `active` ou
-`implementation`. A interface esconde a opção e o serviço recusa, porque a função
-é chamável direto. **No backend real essa autorização precisa ser validada no
+Duas regras diferentes cercam o status `inactive`, uma em cada operação:
+
+- **Cadastro**: nascer inativa é privilégio do papel `admin`. Permissão para
+  criar não basta — o RH cadastra apenas como `active` ou `implementation`.
+- **Edição**: ninguém leva uma propriedade para `inactive` pelo formulário, nem
+  o `admin`. Inativar é a ação "Inativar" da tela de detalhes, que terá o seu
+  próprio fluxo; desativar uma unidade de carona com a correção de outro campo
+  seria um efeito colateral escondido dentro de "Salvar alterações".
+
+Nos dois casos a interface esconde a opção e o serviço recusa, porque as funções
+são chamáveis direto. **No backend real essa autorização precisa ser validada no
 servidor** — o que o app faz aqui é só evitar oferecer o que seria negado.
 
 `details.field` é o que permite ao formulário levar o usuário de volta à etapa
@@ -210,6 +258,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `getPropertyFormOptions()`
 - `searchPropertyManagers({ query, limit })`
 - `createProperty(values, { roles })`
+- `updateProperty(id, values, { roles })`
 - `getUserPermissions({ roles })`
 
 As implementações real e mockada de login compartilham
@@ -224,10 +273,12 @@ armazenamento local do dispositivo e não dependem de rede.
 
 ## Limitações conhecidas
 
-- O cadastro não envia a foto a lugar nenhum: `createProperty` guarda apenas os
-  campos que a listagem consome, e a URI escolhida pelo seletor fica na memória
-  do formulário. O upload depende do endpoint real.
-- `listProperties`, `getPropertyFormOptions`, `createProperty` e
+- O cadastro e a edição não enviam a foto a lugar nenhum: `createProperty` e
+  `updateProperty` guardam apenas os campos que a listagem consome, e a URI
+  escolhida pelo seletor fica na memória do formulário. O upload depende do
+  endpoint real.
+- `listProperties`, `getPropertyFormOptions`, `createProperty`,
+  `updateProperty` e
   `getUserPermissions` são dados locais: o backend ainda não expõe esses
   endpoints. Por isso as duas fachadas usam a implementação local nos dois modos,
   e não alternam. Quando os endpoints existirem, basta criar `*-service.api.js` e

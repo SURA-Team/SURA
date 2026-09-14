@@ -4,17 +4,20 @@ import { ROLES } from "../../permissions/roles";
 // servidor e o app so recebe a lista ja resolvida; aqui ela e explicita para que
 // dê para exercitar os dois lados da regra trocando de conta no login.
 //
-// Cadastrar propriedade e privilegio de administrador e do RH. Gerente e
-// colaborador comum enxergam a listagem, mas nao o botao "Adicionar
-// Propriedade" nem a rota de cadastro.
+// Cadastrar e editar propriedade sao privilegios de administrador e do RH.
+// Gerente e colaborador comum enxergam a listagem e os detalhes, mas nao o botao
+// "Adicionar Propriedade", nem o lapis de edicao, nem as rotas de cadastro e
+// edicao.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
     "structures.properties.create",
+    "structures.properties.update",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
     "structures.properties.create",
+    "structures.properties.update",
   ]),
   [ROLES.MANAGER]: Object.freeze(["structures.properties.read"]),
   [ROLES.EMPLOYEE]: Object.freeze(["structures.properties.read"]),
