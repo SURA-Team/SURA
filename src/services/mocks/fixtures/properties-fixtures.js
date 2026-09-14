@@ -1,3 +1,5 @@
+import { MOCK_PROPERTY_MANAGERS } from "./property-form-fixtures";
+
 export const PROPERTIES_PAGE_SIZE = 6;
 
 // O nome de uma propriedade e sempre o prefixo do tipo mais a cidade. Derivar em
@@ -45,6 +47,9 @@ const LOCATION_BY_INDEX = Object.freeze([
   ["SC", "Santa Catarina"],
 ]);
 
+// Os nomes saem do mesmo cadastro que a busca por responsavel consulta, para que
+// a edicao consiga reencontrar o identificador de quem ja responde pela
+// propriedade e mostrar o campo de responsavel ja preenchido.
 const MANAGERS = Object.freeze([
   ["Ana Prado", "(41) 99999-0001", "ana.prado"],
   ["Bruno Salgado", "(11) 98888-0003", "bruno.salgado"],
@@ -99,6 +104,13 @@ function photoKeyFor(type, ordinal) {
 
   // O ultimo item de cada ciclo exercita explicitamente o estado sem foto.
   return position === keys.length ? null : keys[position];
+}
+
+function managerIdOf(managerName) {
+  return (
+    MOCK_PROPERTY_MANAGERS.find((manager) => manager.name === managerName)?.id ??
+    ""
+  );
 }
 
 function buildHistory(index, managerName, firstSector) {
@@ -183,9 +195,11 @@ export const MOCK_PROPERTIES = Object.freeze(
         stateCode,
         zipCode: `${String(80000 + index * 137).padStart(5, "0")}-${String(100 + index).slice(-3)}`,
         addressLine: `Avenida Central, ${120 + index * 17} — Centro`,
+        managerId: managerIdOf(managerName),
         managerName,
         phone,
         email: `${emailPrefix}@redeandrade.com.br`,
+        notes: "",
         photoKey: photoKeyFor(type, ordinal),
         photoUri: null,
         photoDescription: `Imagem de identificação da ${NAME_PREFIX_BY_TYPE[type].toLowerCase()} em ${city}`,

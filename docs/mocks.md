@@ -100,7 +100,8 @@ latência configurada. A tela de propriedades trata rejeições mesmo assim, com
 `catch` e `finally`, exibindo mensagem de erro em vez de loading infinito.
 
 `listProperties` também devolve o que foi criado por `createProperty` na
-execução atual, sempre no topo da lista.
+execução atual, sempre no topo da lista, e já com as edições de `updateProperty`
+aplicadas.
 
 ### `searchPropertyManagers({ query, limit })`
 
@@ -150,6 +151,36 @@ de quem está criando.
 
 A autorização roda depois de toda a validação de campo: primeiro o usuário fica
 sabendo o que está errado no formulário, depois o que não lhe é permitido.
+
+### `updateProperty(id, values)`
+
+Assinatura: `updateProperty(id, values, { roles })`. Grava exatamente os mesmos
+campos do cadastro e recusa as mesmas coisas — a validação é compartilhada.
+
+| Entrada | Resultado |
+| --- | --- |
+| Formulário completo e válido | A propriedade atualizada, no mesmo formato que a listagem consome. |
+| Identificador inexistente | `ApiRequestError` 404 `PROPERTY_NOT_FOUND`. |
+| Papel sem `structures.properties.update` | `ApiRequestError` 403 `PROPERTY_UPDATE_FORBIDDEN`. |
+| Campo obrigatório ausente ou inválido | `ApiRequestError` 400 `VALIDATION_ERROR`, com `details.field`. |
+| `status: "inactive"` sem o papel `admin` | `ApiRequestError` 403 `PROPERTY_STATUS_FORBIDDEN`, com `details.field: "status"`. |
+| CNPJ de **outra** propriedade | `ApiRequestError` 409 `PROPERTY_ALREADY_EXISTS`. Salvar mantendo o próprio CNPJ é aceito. |
+| Nome `Propriedade com erro` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
+
+A permissão de editar é conferida **antes** da validação de campo: a recusa é da
+operação inteira, não de um campo. Já a restrição de status inativo vem depois,
+pela mesma razão do cadastro.
+
+Colaboradores, setores e cargos não passam pelo formulário e são preservados. O
+histórico ganha uma entrada `Dados cadastrais atualizados no S.U.R.A.` na data
+corrente, sem apagar o que já havia.
+
+A foto segue o que o formulário devolve: `{ isCurrent: true }` mantém a imagem
+gravada, `{ uri }` troca por uma nova e `null` deixa a propriedade sem foto.
+
+As edições ficam num mapa em memória e substituem a fixture original em
+`listProperties` e `getPropertyById`. Recarregar o aplicativo volta ao estado
+inicial.
 
 ### Status de uma propriedade
 
@@ -212,6 +243,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `getPropertyFormOptions()`
 - `searchPropertyManagers({ query, limit })`
 - `createProperty(values, { roles })`
+- `updateProperty(id, values, { roles })`
 - `getUserPermissions({ roles })`
 
 As implementações real e mockada de login compartilham
@@ -226,10 +258,12 @@ armazenamento local do dispositivo e não dependem de rede.
 
 ## Limitações conhecidas
 
-- O cadastro não envia a foto a lugar nenhum: `createProperty` guarda apenas os
-  campos que a listagem consome, e a URI escolhida pelo seletor fica na memória
-  do formulário. O upload depende do endpoint real.
-- `listProperties`, `getPropertyFormOptions`, `createProperty` e
+- O cadastro e a edição não enviam a foto a lugar nenhum: `createProperty` e
+  `updateProperty` guardam apenas os campos que a listagem consome, e a URI
+  escolhida pelo seletor fica na memória do formulário. O upload depende do
+  endpoint real.
+- `listProperties`, `getPropertyFormOptions`, `createProperty`,
+  `updateProperty` e
   `getUserPermissions` são dados locais: o backend ainda não expõe esses
   endpoints. Por isso as duas fachadas usam a implementação local nos dois modos,
   e não alternam. Quando os endpoints existirem, basta criar `*-service.api.js` e
