@@ -232,6 +232,7 @@ const styles = StyleSheet.create({
   label: {
     ...typography.small,
     ...fontVariants.inter.semiBold,
+    width: 72,
     fontSize: 11,
     textAlign: "center",
   },
