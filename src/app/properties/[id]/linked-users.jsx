@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareFlatList from "@/components/layout/KeyboardAwareFlatList";
@@ -11,6 +11,7 @@ import Loading from "@/components/ui/Loading";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import SearchField from "@/components/ui/SearchField";
 import LinkedUserRow from "@/features/properties/components/LinkedUserRow";
+import { SWIPE_ACTION } from "@/features/properties/linked-user-swipe";
 import MoveUsersModal from "@/features/properties/components/MoveUsersModal";
 import {
   LINKED_USERS_ORIGIN,
@@ -40,7 +41,15 @@ import { colors, fontVariants, shadows, typography } from "@/theme";
 //
 // ESBOÇO. Ainda não há desenho desta tela; a estrutura existe para ser refinada.
 
-const DIALOG = Object.freeze({ MOVE: "move", INACTIVATE: "inactivate" });
+// Os mesmos valores das ações do arrasto: arrastar abre o modal da ação direto.
+const DIALOG = Object.freeze({
+  MOVE: SWIPE_ACTION.MOVE,
+  INACTIVATE: SWIPE_ACTION.INACTIVATE,
+});
+
+// Sobre quem o modal age: a seleção da barra de ações ou o colaborador que foi
+// arrastado. Arrastar não mexe na seleção.
+const DIALOG_SOURCE = Object.freeze({ SELECTION: "selection", SWIPE: "swipe" });
 
 // Grande o bastante para trazer todas as propriedades como destino. Quando
 // houver endpoint, trocar por uma busca paginada como a de responsáveis.
@@ -111,7 +120,10 @@ export default function PropertyLinkedUsersScreen() {
   const [query, setQuery] = useState("");
   const [displayLimit, setDisplayLimit] = useState(USERS_PAGE_SIZE);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
+  // `{ type, userIds, source, isOpen }`. Fechar só baixa `isOpen`: o conteúdo
+  // continua ali durante a animação de saída, em vez de virar "0 colaboradores".
   const [dialog, setDialog] = useState(null);
+  const hasRequestedMoveTargetsRef = useRef(false);
   const [moveTargets, setMoveTargets] = useState(null);
   const [feedback, setFeedback] = useState(null);
   // Fora de `dialog` de propósito: o `AppModal` de inativar usuários fecha a si
@@ -242,22 +254,65 @@ export default function PropertyLinkedUsersScreen() {
     setSelectedIds(new Set());
   }
 
-  function openMoveDialog() {
-    setFeedback(null);
-    setDialog(DIALOG.MOVE);
+  const isDialogOpen = Boolean(dialog?.isOpen);
+  const dialogUserIds = dialog?.userIds ?? [];
+  const dialogCount = dialogUserIds.length;
+  // Um colaborador só (um arrasto, ou uma seleção de um) é chamado pelo nome.
+  const dialogSubject =
+    dialogCount === 1
+      ? (users.find((item) => item.id === dialogUserIds[0])?.name ??
+        pluralizeSelected(1))
+      : pluralizeSelected(dialogCount);
 
-    // Os destinos só são buscados na primeira vez que alguém quer mover.
-    if (moveTargets === null) {
-      listProperties({ pageSize: MOVE_TARGETS_PAGE_SIZE })
-        .then(({ items }) =>
-          setMoveTargets(buildMoveTargetOptions(items, propertyId)),
-        )
-        .catch(() => setMoveTargets([]));
-    }
+  // Os destinos só são buscados na primeira vez que alguém quer mover.
+  const loadMoveTargets = useCallback(() => {
+    if (hasRequestedMoveTargetsRef.current) return;
+    hasRequestedMoveTargetsRef.current = true;
+
+    listProperties({ pageSize: MOVE_TARGETS_PAGE_SIZE })
+      .then(({ items }) =>
+        setMoveTargets(buildMoveTargetOptions(items, propertyId)),
+      )
+      .catch(() => setMoveTargets([]));
+  }, [propertyId]);
+
+  const openDialog = useCallback(
+    (type, userIds, source) => {
+      setFeedback(null);
+      setDialog({ type, userIds, source, isOpen: true });
+      if (type === DIALOG.MOVE) loadMoveTargets();
+    },
+    [loadMoveTargets],
+  );
+
+  function closeDialog() {
+    setDialog((current) => current && { ...current, isOpen: false });
   }
 
+  /**
+   * Arrastar um colaborador abre a ação só para ele. Com outro modal aberto não
+   * abre nada, e a linha devolve o card ao lugar.
+   */
+  const handleSwipeAction = useCallback(
+    (userId, action) => {
+      if (isDialogOpen) return false;
+      if (action !== DIALOG.MOVE && action !== DIALOG.INACTIVATE) return false;
+
+      openDialog(action, [userId], DIALOG_SOURCE.SWIPE);
+      return true;
+    },
+    [isDialogOpen, openDialog],
+  );
+
+  // A lista só redesenha as linhas quando algo daqui muda: a seleção marca o
+  // checkbox, e o modal aberto por arrasto decide qual card fica fora do lugar.
+  const listExtraData = useMemo(
+    () => ({ selectedIds, dialog }),
+    [selectedIds, dialog],
+  );
+
   async function handleMove(targetPropertyId) {
-    const ids = [...selectedIds];
+    const ids = dialogUserIds;
     const targetName =
       moveTargets?.find((option) => option.value === targetPropertyId)?.label ??
       "a propriedade escolhida";
@@ -265,7 +320,7 @@ export default function PropertyLinkedUsersScreen() {
     await moveLinkedUsers(propertyId, ids, targetPropertyId, { roles });
     await reloadAfterUnlinking();
 
-    setDialog(null);
+    closeDialog();
     setFeedback({
       type: "success",
       message: `${pluralizeSelected(ids.length)} movido${ids.length === 1 ? "" : "s"} para ${targetName}.`,
@@ -273,7 +328,7 @@ export default function PropertyLinkedUsersScreen() {
   }
 
   async function handleInactivateUsers() {
-    const ids = [...selectedIds];
+    const ids = dialogUserIds;
 
     try {
       await inactivateLinkedUsers(propertyId, ids, { roles });
@@ -495,12 +550,22 @@ export default function PropertyLinkedUsersScreen() {
         extraBottomInset={
           (selectedCount ? ACTION_BAR_SPACE : 24) + insets.bottom
         }
-        extraData={selectedIds}
+        extraData={listExtraData}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <LinkedUserRow
+            onSwipeAction={handleSwipeAction}
             onToggle={toggleUser}
             selected={selectedIds.has(item.id)}
+            // O card arrastado fica fora do lugar enquanto o modal dele está
+            // aberto, e volta quando fecha.
+            swipedAction={
+              isDialogOpen &&
+              dialog.source === DIALOG_SOURCE.SWIPE &&
+              dialog.userIds[0] === item.id
+                ? dialog.type
+                : null
+            }
             user={item}
           />
         )}
@@ -531,17 +596,26 @@ export default function PropertyLinkedUsersScreen() {
               iconLeft="minus-circle"
               iconSize={16}
               label="Inativar"
-              onPress={() => {
-                setFeedback(null);
-                setDialog(DIALOG.INACTIVATE);
-              }}
+              onPress={() =>
+                openDialog(
+                  DIALOG.INACTIVATE,
+                  [...selectedIds],
+                  DIALOG_SOURCE.SELECTION,
+                )
+              }
               size={BUTTON_SIZES.MEDIUM}
               style={[styles.actionButton, styles.dangerOutline]}
               textStyle={styles.dangerText}
             />
             <Button
               label="Mover"
-              onPress={openMoveDialog}
+              onPress={() =>
+                openDialog(
+                  DIALOG.MOVE,
+                  [...selectedIds],
+                  DIALOG_SOURCE.SELECTION,
+                )
+              }
               size={BUTTON_SIZES.MEDIUM}
               style={styles.actionButton}
             />
@@ -552,16 +626,16 @@ export default function PropertyLinkedUsersScreen() {
       <MoveUsersModal
         getErrorMessage={getUnlinkUsersErrorMessage}
         onConfirm={handleMove}
-        onRequestClose={() => setDialog(null)}
+        onRequestClose={closeDialog}
         options={moveTargets}
-        selectedCount={selectedCount}
-        visible={dialog === DIALOG.MOVE}
+        selectedCount={dialogCount}
+        visible={isDialogOpen && dialog.type === DIALOG.MOVE}
       />
 
       <AppModal
-        description={`${pluralizeSelected(selectedCount)} ${selectedCount === 1 ? "perde" : "perdem"} o acesso e ${selectedCount === 1 ? "deixa" : "deixam"} de constar em ${property.name}.`}
+        description={`${dialogSubject} ${dialogCount === 1 ? "perde" : "perdem"} o acesso e ${dialogCount === 1 ? "deixa" : "deixam"} de constar em ${property.name}.`}
         iconName="alert"
-        onRequestClose={() => setDialog(null)}
+        onRequestClose={closeDialog}
         primaryAction={{
           label: "Inativar colaboradores",
           buttonStyle: BUTTON_STYLES.DANGER,
@@ -569,11 +643,11 @@ export default function PropertyLinkedUsersScreen() {
         }}
         secondaryAction={{ label: "Cancelar" }}
         title={
-          selectedCount === 1
+          dialogCount === 1
             ? "Inativar colaborador?"
             : "Inativar colaboradores?"
         }
-        visible={dialog === DIALOG.INACTIVATE}
+        visible={isDialogOpen && dialog.type === DIALOG.INACTIVATE}
       />
 
       <AppModal
@@ -591,7 +665,7 @@ export default function PropertyLinkedUsersScreen() {
         secondaryAction={{ label: "Continuar aqui" }}
         title="Todos os colaboradores foram desvinculados"
         // Nunca aberta junto com o modal da ação que acabou de rodar.
-        visible={isAllUnlinkedPromptVisible && dialog === null}
+        visible={isAllUnlinkedPromptVisible && !isDialogOpen}
       />
     </View>
   );
