@@ -1,8 +1,11 @@
 const {
+  buildMoveTargetOptions,
   canInactivateProperty,
   countLinkedUsers,
   describeLinkedUsers,
+  filterLinkedUsers,
   getInactivationErrorMessage,
+  getUnlinkUsersErrorMessage,
   matchesConfirmationName,
 } = require("../property-inactivation");
 const {
@@ -73,6 +76,63 @@ describe("describeLinkedUsers", () => {
 
   it("usa o plural para os demais", () => {
     expect(describeLinkedUsers(12)).toBe("12 usuários vinculados");
+  });
+});
+
+describe("filterLinkedUsers", () => {
+  const USERS = [
+    { id: "1", name: "João Pereira", email: "joao.pereira@x.com", sector: "Recepção" },
+    { id: "2", name: "Ana Lacerda", email: "ana.lacerda@x.com", sector: "Governança" },
+  ];
+
+  it("devolve todos sem busca", () => {
+    expect(filterLinkedUsers(USERS, "  ")).toBe(USERS);
+  });
+
+  it.each([
+    ["nome sem acento", "joao", "1"],
+    ["e-mail", "lacerda@", "2"],
+    ["setor", "recepcao", "1"],
+  ])("encontra pelo %s", (_label, query, expectedId) => {
+    expect(filterLinkedUsers(USERS, query).map((user) => user.id)).toEqual([
+      expectedId,
+    ]);
+  });
+});
+
+describe("buildMoveTargetOptions", () => {
+  it("tira a própria propriedade e as inativas, em ordem alfabética", () => {
+    const options = buildMoveTargetOptions(
+      [
+        { id: "a", name: "Sede Recife", status: PROPERTY_STATUS.ACTIVE },
+        { id: "b", name: "Rede Andrade Belém", status: PROPERTY_STATUS.IMPLEMENTATION },
+        { id: "c", name: "Rede Andrade Araras", status: PROPERTY_STATUS.INACTIVE },
+        { id: "d", name: "Sede Curitiba", status: PROPERTY_STATUS.ACTIVE },
+      ],
+      "d",
+    );
+
+    expect(options).toEqual([
+      { label: "Rede Andrade Belém", value: "b" },
+      { label: "Sede Recife", value: "a" },
+    ]);
+  });
+});
+
+describe("getUnlinkUsersErrorMessage", () => {
+  it("repassa a mensagem de validação do serviço", () => {
+    expect(
+      getUnlinkUsersErrorMessage({
+        code: "VALIDATION_ERROR",
+        message: "Selecione ao menos um usuário.",
+      }),
+    ).toBe("Selecione ao menos um usuário.");
+  });
+
+  it("explica o destino inativo", () => {
+    expect(
+      getUnlinkUsersErrorMessage({ code: "TARGET_PROPERTY_INACTIVE" }),
+    ).toMatch(/inativa/);
   });
 });
 

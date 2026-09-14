@@ -34,6 +34,60 @@ export function describeLinkedUsers(count) {
   return count === 1 ? "1 usuário vinculado" : `${count} usuários vinculados`;
 }
 
+function normalizeSearchValue(value = "") {
+  return String(value)
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Usuarios cujo nome, e-mail ou setor casam com a busca, ignorando caixa e
+ * acento. A lista vem inteira do servico, entao filtrar aqui basta.
+ */
+export function filterLinkedUsers(users = [], query = "") {
+  const normalizedQuery = normalizeSearchValue(query);
+  if (!normalizedQuery) return users;
+
+  return users.filter((user) =>
+    [user.name, user.email, user.sector].some((value) =>
+      normalizeSearchValue(value).includes(normalizedQuery),
+    ),
+  );
+}
+
+/**
+ * Propriedades que podem receber os usuarios movidos, no formato do
+ * `SelectField`: nem a propria, nem as inativas — o servico recusa as duas.
+ */
+export function buildMoveTargetOptions(properties = [], currentPropertyId) {
+  return properties
+    .filter(
+      (property) =>
+        property.id !== currentPropertyId &&
+        property.status !== PROPERTY_STATUS.INACTIVE,
+    )
+    .map((property) => ({ label: property.name, value: property.id }))
+    .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+}
+
+/**
+ * Mensagem para uma recusa ao mover ou inativar usuarios vinculados.
+ */
+export function getUnlinkUsersErrorMessage(error) {
+  switch (error?.code) {
+    case "TARGET_PROPERTY_INACTIVE":
+      return "A propriedade de destino está inativa. Escolha outra.";
+    case "PROPERTY_USERS_UPDATE_FORBIDDEN":
+      return "Seu perfil não tem permissão para desvincular usuários.";
+    case "VALIDATION_ERROR":
+      return error.message;
+    default:
+      return "Não foi possível concluir a operação. Tente novamente em alguns instantes.";
+  }
+}
+
 /**
  * Mensagem para uma recusa da inativacao.
  *
