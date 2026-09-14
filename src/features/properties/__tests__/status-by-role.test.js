@@ -1,4 +1,5 @@
 const {
+  filterStatusOptionsForEditing,
   filterStatusOptionsForRoles,
   toPropertyFormValues,
 } = require("../property-form-model");
@@ -35,68 +36,6 @@ describe("filterStatusOptionsForRoles", () => {
     ]);
   });
 
-  // Na edição o que restringe é a transição, não o status final.
-  describe("com um status já gravado", () => {
-    it("mantém Inativa para o RH quando a propriedade já está inativa", () => {
-      const options = filterStatusOptionsForRoles(
-        ALL_STATUSES,
-        [ROLES.HR],
-        PROPERTY_STATUS.INACTIVE,
-      );
-
-      expect(valuesOf(options)).toContain(PROPERTY_STATUS.INACTIVE);
-      expect(options).toHaveLength(3);
-    });
-
-    it.each([PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.IMPLEMENTATION])(
-      "esconde Inativa do RH quando a propriedade está %s",
-      (currentStatus) => {
-        const options = filterStatusOptionsForRoles(
-          ALL_STATUSES,
-          [ROLES.HR],
-          currentStatus,
-        );
-
-        expect(valuesOf(options)).not.toContain(PROPERTY_STATUS.INACTIVE);
-      },
-    );
-
-    it("não muda nada para o administrador, que escolhe qualquer status", () => {
-      const options = filterStatusOptionsForRoles(
-        ALL_STATUSES,
-        [ROLES.ADMIN],
-        PROPERTY_STATUS.ACTIVE,
-      );
-
-      expect(options).toHaveLength(3);
-    });
-
-    // Um seletor cujo valor não está entre as opções abre vazio, e o usuário
-    // teria de trocar o status para poder salvar qualquer outra correção.
-    it("sempre oferece ao RH o status atual de cada propriedade do dataset", () => {
-      MOCK_PROPERTIES.forEach((property) => {
-        const { status } = toPropertyFormValues(property);
-        const options = filterStatusOptionsForRoles(
-          ALL_STATUSES,
-          [ROLES.HR],
-          status,
-        );
-
-        expect(valuesOf(options)).toContain(status);
-      });
-    });
-
-    it("continua escondendo Inativa no cadastro, onde não há status anterior", () => {
-      const options = filterStatusOptionsForRoles(
-        ALL_STATUSES,
-        [ROLES.HR],
-        undefined,
-      );
-
-      expect(valuesOf(options)).not.toContain(PROPERTY_STATUS.INACTIVE);
-    });
-  });
-
   it("basta conter admin entre vários papéis", () => {
     const options = filterStatusOptionsForRoles(ALL_STATUSES, [
       ROLES.HR,
@@ -128,5 +67,79 @@ describe("filterStatusOptionsForRoles", () => {
 
   it("aceita lista ausente sem quebrar", () => {
     expect(filterStatusOptionsForRoles(undefined, [ROLES.ADMIN])).toEqual([]);
+  });
+});
+
+describe("filterStatusOptionsForEditing", () => {
+  it.each([PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.IMPLEMENTATION])(
+    "esconde Inativa de uma propriedade %s",
+    (currentStatus) => {
+      const options = filterStatusOptionsForEditing(
+        ALL_STATUSES,
+        currentStatus,
+      );
+
+      expect(valuesOf(options)).toEqual([
+        PROPERTY_STATUS.ACTIVE,
+        PROPERTY_STATUS.IMPLEMENTATION,
+      ]);
+    },
+  );
+
+  // O papel não entra na conta: inativar é a ação da tela de detalhes, e nem o
+  // administrador desativa uma unidade pelo formulário.
+  it("esconde Inativa mesmo de quem cadastra propriedades inativas", () => {
+    const asAdmin = filterStatusOptionsForRoles(ALL_STATUSES, [ROLES.ADMIN]);
+    const editing = filterStatusOptionsForEditing(
+      ALL_STATUSES,
+      PROPERTY_STATUS.ACTIVE,
+    );
+
+    expect(valuesOf(asAdmin)).toContain(PROPERTY_STATUS.INACTIVE);
+    expect(valuesOf(editing)).not.toContain(PROPERTY_STATUS.INACTIVE);
+  });
+
+  it("mantém Inativa quando esse já é o status gravado", () => {
+    const options = filterStatusOptionsForEditing(
+      ALL_STATUSES,
+      PROPERTY_STATUS.INACTIVE,
+    );
+
+    expect(valuesOf(options)).toContain(PROPERTY_STATUS.INACTIVE);
+    expect(options).toHaveLength(3);
+  });
+
+  it("deixa reativar uma propriedade inativa", () => {
+    const options = filterStatusOptionsForEditing(
+      ALL_STATUSES,
+      PROPERTY_STATUS.INACTIVE,
+    );
+
+    expect(valuesOf(options)).toContain(PROPERTY_STATUS.ACTIVE);
+  });
+
+  // Um seletor cujo valor não está entre as opções abre vazio, e o usuário
+  // teria de trocar o status para poder salvar qualquer outra correção.
+  it("sempre oferece o status atual de cada propriedade do dataset", () => {
+    MOCK_PROPERTIES.forEach((property) => {
+      const { status } = toPropertyFormValues(property);
+      const options = filterStatusOptionsForEditing(ALL_STATUSES, status);
+
+      expect(valuesOf(options)).toContain(status);
+    });
+  });
+
+  it("não altera a lista congelada recebida do serviço", () => {
+    const options = filterStatusOptionsForEditing(
+      ALL_STATUSES,
+      PROPERTY_STATUS.INACTIVE,
+    );
+
+    expect(options).not.toBe(ALL_STATUSES);
+    expect(ALL_STATUSES).toHaveLength(3);
+  });
+
+  it("aceita lista ausente sem quebrar", () => {
+    expect(filterStatusOptionsForEditing(undefined)).toEqual([]);
   });
 });

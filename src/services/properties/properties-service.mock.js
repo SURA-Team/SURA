@@ -303,28 +303,46 @@ function assertDocumentIsAvailable(document, ignoredId = null) {
 }
 
 /**
- * Inativar uma propriedade e privilegio de administrador — tanto no cadastro
- * quanto na edicao.
+ * Cadastrar uma propriedade ja como inativa e privilegio de administrador.
  *
- * O que e restrito e a transicao, nao o status final: uma propriedade que ja
- * estava inativa continua inativa quando o RH edita os outros dados. Sem isso,
- * corrigir o telefone de uma unidade desativada exigiria reativa-la. No
- * cadastro nao existe status anterior, e `currentStatus` chega nulo, entao a
- * regra de la nao muda.
+ * A regra e so do cadastro: inativar uma propriedade que existe faz parte de
+ * edita-la, e quem tem `structures.properties.update` pode. O que o RH nao faz e
+ * criar uma unidade que ja nasce desativada.
  *
  * Roda depois de toda a validacao de campo: primeiro o usuario fica sabendo o
  * que esta errado no formulario, depois o que nao lhe e permitido.
  */
-function assertCanSetStatus(status, currentStatus, roles, action) {
-  if (status !== PROPERTY_STATUS.INACTIVE) return;
-  if (currentStatus === PROPERTY_STATUS.INACTIVE) return;
-  if (isAdmin(roles)) return;
+function assertCanCreateAsInactive(status, roles) {
+  if (status !== PROPERTY_STATUS.INACTIVE || isAdmin(roles)) return;
 
   throw new ApiRequestError(
-    `Apenas administradores podem ${action} uma propriedade como inativa.`,
+    "Apenas administradores podem cadastrar uma propriedade como inativa.",
     {
       status: 403,
       code: "PROPERTY_STATUS_FORBIDDEN",
+      details: { field: "status" },
+    },
+  );
+}
+
+/**
+ * Inativar nao se faz pela edicao, e por papel nenhum: e a acao "Inativar" da
+ * tela de detalhes, que tem o seu proprio fluxo. Salvar o formulario nao pode
+ * desativar uma unidade de carona com a correcao de outro campo.
+ *
+ * Quem ja esta inativa continua podendo ser salva assim — nada muda de estado.
+ * Reativar pela edicao e livre: o que a regra protege e a saida de servico, nao
+ * a volta.
+ */
+function assertStatusTransition(status, currentStatus) {
+  if (status !== PROPERTY_STATUS.INACTIVE) return;
+  if (currentStatus === PROPERTY_STATUS.INACTIVE) return;
+
+  throw new ApiRequestError(
+    "Inativar uma propriedade é feito pela ação Inativar, não pela edição.",
+    {
+      status: 403,
+      code: "PROPERTY_STATUS_TRANSITION_FORBIDDEN",
       details: { field: "status" },
     },
   );
@@ -343,9 +361,7 @@ export async function createProperty(input = {}, context = {}) {
 
   const values = readPropertyInput(input);
 
-  // Sem status anterior: no cadastro, escolher "inativa" e sempre uma
-  // transicao, e continua sendo so de administrador.
-  assertCanSetStatus(values.status, null, context.roles, "cadastrar");
+  assertCanCreateAsInactive(values.status, context.roles);
   assertNotTheErrorScenario(values.name);
   assertDocumentIsAvailable(values.document);
 
@@ -429,7 +445,7 @@ export async function updateProperty(id, input = {}, context = {}) {
 
   const values = readPropertyInput(input);
 
-  assertCanSetStatus(values.status, current.status, context.roles, "marcar");
+  assertStatusTransition(values.status, current.status);
   assertNotTheErrorScenario(values.name);
   assertDocumentIsAvailable(values.document, current.id);
 

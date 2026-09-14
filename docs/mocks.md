@@ -163,20 +163,21 @@ campos do cadastro e recusa as mesmas coisas — a validação é compartilhada.
 | Identificador inexistente | `ApiRequestError` 404 `PROPERTY_NOT_FOUND`. |
 | Papel sem `structures.properties.update` | `ApiRequestError` 403 `PROPERTY_UPDATE_FORBIDDEN`. |
 | Campo obrigatório ausente ou inválido | `ApiRequestError` 400 `VALIDATION_ERROR`, com `details.field`. |
-| Inativar sem o papel `admin` | `ApiRequestError` 403 `PROPERTY_STATUS_FORBIDDEN`, com `details.field: "status"`. |
+| Levar o status para `inactive` | `ApiRequestError` 403 `PROPERTY_STATUS_TRANSITION_FORBIDDEN`, com `details.field: "status"`. Vale para qualquer papel. |
 | CNPJ de **outra** propriedade | `ApiRequestError` 409 `PROPERTY_ALREADY_EXISTS`. Salvar mantendo o próprio CNPJ é aceito. |
 | Nome `Propriedade com erro` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
 
 A permissão de editar é conferida **antes** da validação de campo: a recusa é da
-operação inteira, não de um campo. Já a restrição de status inativo vem depois,
-pela mesma razão do cadastro.
+operação inteira, não de um campo. Já a restrição de transição de status vem
+depois, pela mesma razão do cadastro.
 
-O que é restrito é a **transição**, não o status final: quem não é administrador
-não pode levar uma propriedade `active` ou `implementation` para `inactive`, mas
-pode salvar como `inactive` uma que já estava assim. Sem isso, o RH precisaria
-reativar uma unidade desativada só para corrigir o telefone dela. Reativar é
-livre — o formulário mostra "Inativa" no seletor apenas quando esse já é o status
-gravado.
+Inativar não se faz pela edição, e por papel nenhum — nem o `admin`: é a ação
+"Inativar" da tela de detalhes, que terá o seu próprio fluxo. O que é recusado é
+a **transição** para `inactive`, não o status em si: uma propriedade que já está
+inativa continua podendo ser salva assim, senão corrigir o telefone de uma
+unidade desativada exigiria reativá-la. Reativar pela edição é livre — a regra
+protege a saída de serviço, não a volta. Coerente com isso, o formulário só
+mostra "Inativa" no seletor quando esse já é o status gravado.
 
 Colaboradores, setores e cargos não passam pelo formulário e são preservados. O
 histórico ganha uma entrada `Dados cadastrais atualizados no S.U.R.A.` na data
@@ -204,18 +205,18 @@ O valor `review` ("Em análise") não existe mais — não há dado antigo a pre
 porque as propriedades nunca saíram das fixtures locais. Quando o backend
 assumir, confirmar se ele usa este mesmo vocabulário.
 
-Inativar uma propriedade é privilégio do papel `admin`, no cadastro e na edição.
-Permissão para criar ou editar não basta: o RH cria propriedades apenas com
-`active` ou `implementation`, e não desativa nenhuma. A interface esconde a opção
-e o serviço recusa, porque a função é chamável direto. **No backend real essa
-autorização precisa ser validada no servidor** — o que o app faz aqui é só evitar
-oferecer o que seria negado.
+Duas regras diferentes cercam o status `inactive`, uma em cada operação:
 
-O que a regra impede é a transição para `inactive`, não o status em si. Uma
-propriedade que já está inativa continua editável pelo RH sem mudar de status: o
-seletor mostra "Inativa" porque esse é o valor gravado, e salvar assim é aceito.
-Reativar é livre para qualquer perfil com permissão de editar — mas, uma vez
-reativada, só um administrador a inativa de novo.
+- **Cadastro**: nascer inativa é privilégio do papel `admin`. Permissão para
+  criar não basta — o RH cadastra apenas como `active` ou `implementation`.
+- **Edição**: ninguém leva uma propriedade para `inactive` pelo formulário, nem
+  o `admin`. Inativar é a ação "Inativar" da tela de detalhes, que terá o seu
+  próprio fluxo; desativar uma unidade de carona com a correção de outro campo
+  seria um efeito colateral escondido dentro de "Salvar alterações".
+
+Nos dois casos a interface esconde a opção e o serviço recusa, porque as funções
+são chamáveis direto. **No backend real essa autorização precisa ser validada no
+servidor** — o que o app faz aqui é só evitar oferecer o que seria negado.
 
 `details.field` é o que permite ao formulário levar o usuário de volta à etapa
 do campo recusado. A região não é preenchida pelo usuário: vem do estado

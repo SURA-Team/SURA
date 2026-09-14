@@ -31,7 +31,7 @@ sempre que um fluxo mudar de estado.
 | Detalhes da propriedade | Simulado | Dados cadastrais, setores, resumo e histórico locais |
 | Cadastro de propriedades | Simulado | Quatro etapas com validação; grava só na memória da execução |
 | Edição de propriedades | Simulado | Mesmas quatro etapas, já preenchidas; a alteração vive na memória da execução |
-| Inativação de propriedade | Planejado | Botão presente nos detalhes, ainda sem fluxo |
+| Inativação de propriedade | Planejado | Botão presente nos detalhes, ainda sem fluxo; a edição não altera o status para inativa |
 | Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
 | Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram e editam propriedades |
 | Proteção de rotas | Planejado | Não existe guard central |

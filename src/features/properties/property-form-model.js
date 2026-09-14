@@ -23,34 +23,42 @@ export const PROPERTY_FORM_STEPS = Object.freeze([
 ]);
 
 /**
- * Status que o usuário pode escolher no formulário.
+ * Status que o usuário pode escolher **no cadastro**.
  *
- * Inativar é privilégio de administrador — poder cadastrar ou editar não basta,
- * então o RH cadastra e edita, mas não desativa. Papéis ausentes ou em formato
- * inesperado contam como não administrador.
- *
- * O que restringe é a transição, não o status final: uma propriedade que já está
- * inativa mantém "Inativa" na lista mesmo para o RH. Sem isso, abrir a edição de
- * uma propriedade inativa mostraria o seletor vazio e obrigaria a reativá-la para
- * poder corrigir qualquer outro campo. No cadastro não existe status anterior,
- * então a opção continua fora.
+ * Nascer inativa é privilégio de administrador: poder criar propriedades não
+ * basta, então o RH cadastra, mas só como ativa ou em implantação. Papéis
+ * ausentes ou em formato inesperado contam como não administrador.
  *
  * Devolve sempre uma lista nova: a recebida do serviço é congelada e
  * compartilhada.
- *
- * @param {string} [currentStatus] status já gravado na propriedade em edição.
  */
-export function filterStatusOptionsForRoles(
-  statusOptions = [],
-  roles,
-  currentStatus,
-) {
+export function filterStatusOptionsForRoles(statusOptions = [], roles) {
   if (isAdmin(roles)) return [...statusOptions];
 
   return statusOptions.filter(
-    (option) =>
-      option.value !== PROPERTY_STATUS.INACTIVE ||
-      currentStatus === PROPERTY_STATUS.INACTIVE,
+    (option) => option.value !== PROPERTY_STATUS.INACTIVE,
+  );
+}
+
+/**
+ * Status que o usuário pode escolher **na edição**, qualquer que seja o papel.
+ *
+ * Inativar não se faz pelo formulário: é a ação "Inativar" da tela de detalhes,
+ * que tem o seu próprio fluxo. Desativar uma unidade no meio de uma correção de
+ * telefone seria um efeito colateral escondido dentro de "Salvar alterações".
+ *
+ * "Inativa" continua na lista quando esse já é o status gravado — é o valor
+ * selecionado, e tirá-lo deixaria o seletor vazio e obrigaria a reativar a
+ * propriedade só para poder corrigir qualquer outro campo. Reativar, esse sim,
+ * o formulário permite.
+ *
+ * @param {string} [currentStatus] status já gravado na propriedade em edição.
+ */
+export function filterStatusOptionsForEditing(statusOptions = [], currentStatus) {
+  if (currentStatus === PROPERTY_STATUS.INACTIVE) return [...statusOptions];
+
+  return statusOptions.filter(
+    (option) => option.value !== PROPERTY_STATUS.INACTIVE,
   );
 }
 

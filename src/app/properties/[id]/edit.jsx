@@ -9,7 +9,7 @@ import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import PropertyForm from "@/features/properties/components/PropertyForm";
 import {
-  filterStatusOptionsForRoles,
+  filterStatusOptionsForEditing,
   toPropertyFormValues,
 } from "@/features/properties/property-form-model";
 import useAuth from "@/hooks/useAuth";
@@ -75,21 +75,20 @@ export default function EditPropertyScreen() {
     permissions?.includes(PERMISSIONS.PROPERTIES_UPDATE),
   );
 
-  // Inativar é só de administrador, aqui pela mesma razão do cadastro: o serviço
-  // recusa de qualquer forma, e esconder a opção evita oferecer o que vai ser
-  // negado. O status atual entra na conta porque o que é restrito é a transição:
-  // uma propriedade já inativa continua podendo ser salva assim pelo RH.
+  // Inativar é a ação da tela de detalhes, não uma escolha do formulário — nem
+  // para o administrador. O serviço recusa a transição de qualquer forma;
+  // esconder a opção evita oferecer o que vai ser negado. Uma propriedade que já
+  // está inativa mantém a opção, que é o seu valor atual.
   const formOptions = useMemo(
     () =>
       options && {
         ...options,
-        statuses: filterStatusOptionsForRoles(
+        statuses: filterStatusOptionsForEditing(
           options.statuses,
-          roles,
           property?.status,
         ),
       },
-    [options, property?.status, roles],
+    [options, property?.status],
   );
 
   const initialValues = useMemo(
