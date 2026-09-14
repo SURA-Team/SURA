@@ -18,6 +18,7 @@ import {
   STATE_OPTIONS,
   findRegionByState,
 } from "../mocks/fixtures/property-form-fixtures";
+import { buildLinkedUsers } from "../mocks/fixtures/property-users-fixtures";
 
 // Propriedades criadas durante a execucao atual. Como o mock nao tem backend,
 // elas vivem apenas em memoria: recarregar o app volta ao estado das fixtures.
@@ -28,11 +29,73 @@ const createdProperties = [];
 // toda leitura, sem que nada precise ser mutado no lugar.
 const propertyOverrides = new Map();
 
+// Usuarios vinculados, por propriedade. Cada lista nasce da contagem da
+// propriedade na primeira vez que alguem a consulta, e a partir dai e ela quem
+// manda: mover ou inativar alguem atualiza a lista e, junto, `collaboratorsCount`.
+const linkedUsersByProperty = new Map();
+
 /** Base completa da execucao atual, ja com as edicoes aplicadas. */
 function allProperties() {
   return [...createdProperties, ...MOCK_PROPERTIES].map(
     (property) => propertyOverrides.get(property.id) ?? property,
   );
+}
+
+function findProperty(id) {
+  const normalizedId = String(id ?? "").trim();
+
+  return allProperties().find((property) => property.id === normalizedId);
+}
+
+function findPropertyOrThrow(id) {
+  const property = findProperty(id);
+
+  if (!property) {
+    throw new ApiRequestError("Propriedade não encontrada.", {
+      status: 404,
+      code: "PROPERTY_NOT_FOUND",
+    });
+  }
+
+  return property;
+}
+
+/**
+ * Recusa quem nao pode alterar propriedades. `code` muda por operacao para que a
+ * tela saiba exatamente o que foi negado.
+ */
+function assertCanUpdate(context, code, message) {
+  if (
+    findPermissionsByRoles(context?.roles).includes(PERMISSIONS.PROPERTIES_UPDATE)
+  ) {
+    return;
+  }
+
+  throw new ApiRequestError(message, { status: 403, code });
+}
+
+function linkedUsersOf(property) {
+  if (!linkedUsersByProperty.has(property.id)) {
+    linkedUsersByProperty.set(property.id, buildLinkedUsers(property));
+  }
+
+  return linkedUsersByProperty.get(property.id);
+}
+
+/** Grava a nova versao da propriedade, com uma entrada nova no historico. */
+function saveProperty(current, changes, historyDescription) {
+  const property = Object.freeze({
+    ...current,
+    ...changes,
+    history: Object.freeze([
+      Object.freeze({ date: today(), description: historyDescription }),
+      ...current.history,
+    ]),
+  });
+
+  propertyOverrides.set(property.id, property);
+
+  return property;
 }
 
 function normalizeSearchValue(value = "") {
@@ -420,28 +483,13 @@ function resolvePhoto(photo, current) {
 export async function updateProperty(id, input = {}, context = {}) {
   await mockLatency();
 
-  const normalizedId = String(id ?? "").trim();
-  const current = allProperties().find(
-    (property) => property.id === normalizedId,
+  const current = findPropertyOrThrow(id);
+
+  assertCanUpdate(
+    context,
+    "PROPERTY_UPDATE_FORBIDDEN",
+    "Seu perfil não tem permissão para editar propriedades.",
   );
-
-  if (!current) {
-    throw new ApiRequestError("Propriedade não encontrada.", {
-      status: 404,
-      code: "PROPERTY_NOT_FOUND",
-    });
-  }
-
-  if (
-    !findPermissionsByRoles(context.roles).includes(
-      PERMISSIONS.PROPERTIES_UPDATE,
-    )
-  ) {
-    throw new ApiRequestError(
-      "Seu perfil não tem permissão para editar propriedades.",
-      { status: 403, code: "PROPERTY_UPDATE_FORBIDDEN" },
-    );
-  }
 
   const values = readPropertyInput(input);
 
@@ -449,20 +497,205 @@ export async function updateProperty(id, input = {}, context = {}) {
   assertNotTheErrorScenario(values.name);
   assertDocumentIsAvailable(values.document, current.id);
 
-  const property = Object.freeze({
-    ...current,
-    ...toPropertyRecord(values),
-    ...resolvePhoto(input.photo, current),
-    history: Object.freeze([
-      Object.freeze({
-        date: today(),
-        description: "Dados cadastrais atualizados no S.U.R.A.",
-      }),
-      ...current.history,
-    ]),
-  });
+  return saveProperty(
+    current,
+    { ...toPropertyRecord(values), ...resolvePhoto(input.photo, current) },
+    "Dados cadastrais atualizados no S.U.R.A.",
+  );
+}
 
-  propertyOverrides.set(property.id, property);
+function pluralizeUsers(count) {
+  return count === 1 ? "1 usuário" : `${count} usuários`;
+}
 
-  return property;
+/**
+ * Usuarios vinculados a uma propriedade, para a tela de desvinculo.
+ *
+ * Devolve copias rasas: a lista interna e o estado do mock, e quem consome nao
+ * deve conseguir altera-la por referencia.
+ */
+export async function listPropertyLinkedUsers(propertyId) {
+  await mockLatency();
+
+  const property = findPropertyOrThrow(propertyId);
+
+  return linkedUsersOf(property).map((user) => ({ ...user }));
+}
+
+/**
+ * Inativa uma propriedade.
+ *
+ * E o unico caminho para `inactive` depois do cadastro: a edicao recusa essa
+ * transicao. A confirmacao digitando o nome e da interface — o servidor so
+ * precisa saber que a acao foi pedida por quem pode.
+ *
+ * Uma propriedade com usuarios vinculados nao e inativada: eles ficariam presos
+ * a uma unidade fora de servico. A recusa traz a contagem em `details`, para a
+ * tela conduzir o usuario ao desvinculo mesmo que a sua copia esteja
+ * desatualizada.
+ */
+export async function inactivateProperty(id, context = {}) {
+  await mockLatency();
+
+  const current = findPropertyOrThrow(id);
+
+  assertCanUpdate(
+    context,
+    "PROPERTY_INACTIVATE_FORBIDDEN",
+    "Seu perfil não tem permissão para inativar propriedades.",
+  );
+
+  if (current.status === PROPERTY_STATUS.INACTIVE) {
+    throw new ApiRequestError("Esta propriedade já está inativa.", {
+      status: 409,
+      code: "PROPERTY_ALREADY_INACTIVE",
+    });
+  }
+
+  const linkedUsersCount = linkedUsersOf(current).length;
+
+  if (linkedUsersCount > 0) {
+    throw new ApiRequestError(
+      "Desvincule os usuários antes de inativar a propriedade.",
+      {
+        status: 409,
+        code: "PROPERTY_HAS_LINKED_USERS",
+        details: { linkedUsersCount },
+      },
+    );
+  }
+
+  return saveProperty(
+    current,
+    { status: PROPERTY_STATUS.INACTIVE },
+    "Propriedade inativada no S.U.R.A.",
+  );
+}
+
+/**
+ * Confere a selecao de usuarios de uma operacao de desvinculo e devolve os
+ * identificadores sem repeticao. Todos precisam estar vinculados a propriedade:
+ * um id de fora e recusado inteiro, sem aplicar a parte valida.
+ */
+function readUserSelection(property, userIds) {
+  const ids = [...new Set(Array.isArray(userIds) ? userIds : [])];
+
+  if (ids.length === 0) {
+    throw validationError("Selecione ao menos um usuário.", "userIds");
+  }
+
+  const linkedIds = new Set(linkedUsersOf(property).map((user) => user.id));
+
+  if (ids.some((userId) => !linkedIds.has(userId))) {
+    throw validationError(
+      "Algum dos usuários selecionados não está vinculado a esta propriedade.",
+      "userIds",
+    );
+  }
+
+  return new Set(ids);
+}
+
+function assertCanUnlinkUsers(context) {
+  assertCanUpdate(
+    context,
+    "PROPERTY_USERS_UPDATE_FORBIDDEN",
+    "Seu perfil não tem permissão para desvincular usuários.",
+  );
+}
+
+/**
+ * Inativa usuarios vinculados a uma propriedade, tirando-os dela.
+ *
+ * No backend real isso e uma operacao do cadastro de usuarios, que ainda nao
+ * existe no app; aqui a pessoa so deixa de constar na propriedade.
+ *
+ * Devolve a propriedade atualizada.
+ */
+export async function inactivateLinkedUsers(propertyId, userIds, context = {}) {
+  await mockLatency();
+
+  const current = findPropertyOrThrow(propertyId);
+
+  assertCanUnlinkUsers(context);
+
+  const selected = readUserSelection(current, userIds);
+  const remaining = linkedUsersOf(current).filter(
+    (user) => !selected.has(user.id),
+  );
+
+  linkedUsersByProperty.set(current.id, remaining);
+
+  return saveProperty(
+    current,
+    { collaboratorsCount: remaining.length },
+    `${pluralizeUsers(selected.size)} inativado${selected.size === 1 ? "" : "s"}`,
+  );
+}
+
+/**
+ * Move usuarios vinculados para outra propriedade.
+ *
+ * O destino precisa existir, ser outra propriedade e nao estar inativo — mover
+ * alguem para uma unidade desativada so trocaria o problema de lugar. As duas
+ * propriedades ganham uma entrada no historico.
+ *
+ * Devolve a propriedade de origem atualizada.
+ */
+export async function moveLinkedUsers(
+  propertyId,
+  userIds,
+  targetPropertyId,
+  context = {},
+) {
+  await mockLatency();
+
+  const current = findPropertyOrThrow(propertyId);
+
+  assertCanUnlinkUsers(context);
+
+  const selected = readUserSelection(current, userIds);
+  const target = findProperty(targetPropertyId);
+
+  if (!target || target.id === current.id) {
+    throw validationError(
+      "Selecione a propriedade de destino.",
+      "targetPropertyId",
+    );
+  }
+
+  if (target.status === PROPERTY_STATUS.INACTIVE) {
+    throw new ApiRequestError(
+      "Não é possível mover usuários para uma propriedade inativa.",
+      {
+        status: 409,
+        code: "TARGET_PROPERTY_INACTIVE",
+        details: { field: "targetPropertyId" },
+      },
+    );
+  }
+
+  const users = linkedUsersOf(current);
+  const moved = users.filter((user) => selected.has(user.id));
+  const remaining = users.filter((user) => !selected.has(user.id));
+  // Monta a lista do destino antes de acrescentar: se ela ainda nao existisse,
+  // nasceria da contagem ja somada e duplicaria gente.
+  const targetUsers = [...linkedUsersOf(target), ...moved];
+
+  linkedUsersByProperty.set(current.id, remaining);
+  linkedUsersByProperty.set(target.id, targetUsers);
+
+  const movedLabel = pluralizeUsers(moved.length);
+
+  saveProperty(
+    target,
+    { collaboratorsCount: targetUsers.length },
+    `${movedLabel} recebido${moved.length === 1 ? "" : "s"} de ${current.name}`,
+  );
+
+  return saveProperty(
+    current,
+    { collaboratorsCount: remaining.length },
+    `${movedLabel} movido${moved.length === 1 ? "" : "s"} para ${target.name}`,
+  );
 }
