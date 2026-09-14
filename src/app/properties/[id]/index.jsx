@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Breadcrumb from "@/components/ui/Breadcrumb";
@@ -8,13 +8,17 @@ import Loading from "@/components/ui/Loading";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
 import useHardwareBack from "@/hooks/useHardwareBack";
+import useUserPermissions from "@/hooks/useUserPermissions";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { getPropertyById } from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
+  const permissions = useUserPermissions();
   const propertyId = Array.isArray(id) ? id[0] : id;
+  const canUpdateProperty = permissions.includes(PERMISSIONS.PROPERTIES_UPDATE);
   const [property, setProperty] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -31,24 +35,29 @@ export default function PropertyDetailsScreen() {
     }, [leaveDetails]),
   );
 
-  useEffect(() => {
-    let isMounted = true;
+  // Recarrega a cada foco, e não só na montagem: ao voltar da edição a tela
+  // precisa mostrar o que acabou de ser salvo.
+  useFocusEffect(
+    useCallback(() => {
+      let isMounted = true;
+      setLoadError(false);
 
-    getPropertyById(propertyId)
-      .then((nextProperty) => {
-        if (isMounted) setProperty(nextProperty);
-      })
-      .catch(() => {
-        if (isMounted) setLoadError(true);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
+      getPropertyById(propertyId)
+        .then((nextProperty) => {
+          if (isMounted) setProperty(nextProperty);
+        })
+        .catch(() => {
+          if (isMounted) setLoadError(true);
+        })
+        .finally(() => {
+          if (isMounted) setIsLoading(false);
+        });
 
-    return () => {
-      isMounted = false;
-    };
-  }, [propertyId]);
+      return () => {
+        isMounted = false;
+      };
+    }, [propertyId]),
+  );
 
   const unavailableTitle = loadError
     ? "Não foi possível carregar a propriedade"
@@ -85,7 +94,11 @@ export default function PropertyDetailsScreen() {
             <Loading accessibilityLabel="Carregando detalhes da propriedade" />
           </View>
         ) : property ? (
-          <PropertyDetails property={property} />
+          <PropertyDetails
+            canManage={canUpdateProperty}
+            onEdit={() => router.push(`/properties/${propertyId}/edit`)}
+            property={property}
+          />
         ) : (
           <View accessibilityRole="alert" style={styles.feedback}>
             <Text style={styles.feedbackTitle}>{unavailableTitle}</Text>
