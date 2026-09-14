@@ -60,32 +60,15 @@ function pluralizeSelected(count) {
   return count === 1 ? "1 usuário" : `${count} usuários`;
 }
 
-function describeSelection(count) {
-  if (count === 0) return "Nenhum usuário selecionado";
-
-  return `${pluralizeSelected(count)} selecionado${count === 1 ? "" : "s"}`;
-}
-
 /**
- * Quantos usuários estão na tela e quantos foram selecionados, lado a lado.
- * Aparece acima e abaixo da lista, sempre com as duas informações: uma não
- * substitui a outra.
+ * Quantos usuários estão na tela, acima e abaixo da lista. A seleção não entra
+ * aqui: a contagem dela fica só na barra de ações, que aparece ao selecionar.
  */
-function ListStatus({ displayedCount, matchingCount, selectedCount }) {
+function ListStatus({ displayedCount, matchingCount }) {
   return (
-    <View style={styles.listStatus}>
-      <Text style={styles.listStatusText}>
-        Exibindo {displayedCount} de {matchingCount}
-      </Text>
-      <Text
-        style={[
-          styles.listStatusText,
-          selectedCount > 0 && styles.listStatusTextSelected,
-        ]}
-      >
-        {describeSelection(selectedCount)}
-      </Text>
-    </View>
+    <Text style={styles.listStatusText}>
+      Exibindo {displayedCount} de {matchingCount}
+    </Text>
   );
 }
 
@@ -406,7 +389,6 @@ export default function PropertyLinkedUsersScreen() {
             <ListStatus
               displayedCount={displayedUsers.length}
               matchingCount={matchingUsers.length}
-              selectedCount={selectedCount}
             />
           </View>
         </>
@@ -434,7 +416,7 @@ export default function PropertyLinkedUsersScreen() {
   );
 
   // O status se repete no fim para quem rolou a lista não precisar voltar ao
-  // topo para saber quantos já vê e quantos selecionou.
+  // topo para saber quantos já vê.
   const listFooter = displayedUsers.length ? (
     <View style={styles.footer}>
       {hiddenCount > 0 ? (
@@ -450,7 +432,6 @@ export default function PropertyLinkedUsersScreen() {
       <ListStatus
         displayedCount={displayedUsers.length}
         matchingCount={matchingUsers.length}
-        selectedCount={selectedCount}
       />
     </View>
   ) : null;
@@ -609,21 +590,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   selectionButton: { alignSelf: "auto", borderRadius: 8 },
-  listStatus: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
   listStatusText: {
     ...typography.small,
     ...fontVariants.inter.medium,
     color: colors.text.subtle,
-  },
-  listStatusTextSelected: {
-    ...fontVariants.inter.semiBold,
-    color: colors.brand.primary,
   },
   footer: { marginTop: 12, gap: 10 },
   actionBarHeader: {
