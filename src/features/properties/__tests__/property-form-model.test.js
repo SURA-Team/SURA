@@ -6,6 +6,7 @@ const {
   maskDocument,
   maskPhone,
   maskZipCode,
+  toPropertyFormValues,
   validatePropertyFormStep,
 } = require("../property-form-model");
 
@@ -112,6 +113,89 @@ describe("validatePropertyFormStep", () => {
 
     expect(errors.phone).toBeDefined();
     expect(errors.email).toBeDefined();
+  });
+});
+
+describe("toPropertyFormValues", () => {
+  const PROPERTY = Object.freeze({
+    id: "property-1",
+    name: "Sede Curitiba",
+    type: "headquarters",
+    document: "46.905.193/0001-20",
+    status: "active",
+    zipCode: "80420100",
+    stateCode: "PR",
+    state: "Paraná",
+    city: "Curitiba",
+    addressLine: "R. Bento Viana, 1250 — Batel",
+    managerId: "manager-ana-prado",
+    managerName: "Ana Prado",
+    phone: "4133330190",
+    email: "sede.curitiba@redeandrade.com.br",
+    notes: "",
+    photoKey: "headquarters-1",
+    photoUri: null,
+    photoDescription: "Fachada principal",
+  });
+
+  it("preenche o formulário com o que está gravado", () => {
+    expect(toPropertyFormValues(PROPERTY)).toEqual(
+      expect.objectContaining({
+        name: "Sede Curitiba",
+        type: "headquarters",
+        status: "active",
+        city: "Curitiba",
+        email: "sede.curitiba@redeandrade.com.br",
+        photoDescription: "Fachada principal",
+      }),
+    );
+  });
+
+  it("usa a sigla do estado, que é o valor da opção", () => {
+    expect(toPropertyFormValues(PROPERTY).state).toBe("PR");
+  });
+
+  it("reaplica as máscaras sobre o que vem cru do serviço", () => {
+    const values = toPropertyFormValues(PROPERTY);
+
+    expect(values.zipCode).toBe("80420-100");
+    expect(values.phone).toBe("(41) 3333-0190");
+  });
+
+  it("mostra o responsável no campo de busca sem perder o identificador", () => {
+    const values = toPropertyFormValues(PROPERTY);
+
+    expect(values.managerId).toBe("manager-ana-prado");
+    expect(values.managerQuery).toBe("Ana Prado");
+    expect(values.managerName).toBe("Ana Prado");
+  });
+
+  it("marca a foto gravada como a atual", () => {
+    expect(toPropertyFormValues(PROPERTY).photo).toEqual({
+      isCurrent: true,
+      key: "headquarters-1",
+      uri: null,
+    });
+  });
+
+  it("deixa a foto vazia quando a propriedade não tem nenhuma", () => {
+    const values = toPropertyFormValues({
+      ...PROPERTY,
+      photoKey: null,
+      photoUri: null,
+    });
+
+    expect(values.photo).toBeNull();
+  });
+
+  it("resulta num formulário válido em todas as etapas", () => {
+    const values = toPropertyFormValues(PROPERTY);
+
+    expect(findFirstInvalidStep(values)).toBe(-1);
+  });
+
+  it("cai nos valores vazios quando não há propriedade", () => {
+    expect(toPropertyFormValues(null)).toEqual(INITIAL_PROPERTY_FORM_VALUES);
   });
 });
 

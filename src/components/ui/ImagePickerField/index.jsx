@@ -25,9 +25,19 @@ const DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
  * @param {[number, number]} [aspect] proporção do recorte.
  * @param {string[]} [mediaTypes] tipos aceitos, no vocabulário do
  *   `expo-image-picker` do SDK 57 (`"images"`, `"videos"`, `"livePhotos"`).
+ * @param {*} [imageSource] fonte da prévia, quando a imagem não é um arquivo
+ *   recém-escolhido — uma que já estava gravada, por exemplo. Sem ela, a prévia
+ *   usa a URI da seleção.
+ * @param {string} [badgeLabel] etiqueta sobre a prévia, para dizer o que está
+ *   sendo mostrado.
+ * @param {boolean} [inlineActions] põe trocar e remover lado a lado, com o
+ *   remover em destaque de risco.
  */
 export default function ImagePickerField({
   image,
+  imageSource,
+  badgeLabel,
+  inlineActions = false,
   onChange,
   maxBytes = DEFAULT_MAX_BYTES,
   aspect = [4, 3],
@@ -123,12 +133,19 @@ export default function ImagePickerField({
         style={({ pressed }) => [styles.dropZone, pressed && styles.pressed]}
       >
         {image ? (
-          <Image
-            accessibilityIgnoresInvertColors
-            contentFit="cover"
-            source={{ uri: image.uri }}
-            style={styles.preview}
-          />
+          <>
+            <Image
+              accessibilityIgnoresInvertColors
+              contentFit="cover"
+              source={imageSource ?? { uri: image.uri }}
+              style={styles.preview}
+            />
+            {badgeLabel ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{badgeLabel}</Text>
+              </View>
+            ) : null}
+          </>
         ) : (
           <>
             <Icon color={colors.brand.primary} name="upload" size={24} />
@@ -138,22 +155,53 @@ export default function ImagePickerField({
         )}
       </Pressable>
 
-      <Button
-        buttonStyle={BUTTON_STYLES.OUTLINE}
-        label={image ? replaceLabel : selectLabel}
-        onPress={() => setIsSourceModalVisible(true)}
-        size={BUTTON_SIZES.LARGE}
-        style={styles.selectButton}
-      />
+      {inlineActions && image ? (
+        <View style={styles.inlineActions}>
+          <Button
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            iconLeft="upload"
+            iconSize={16}
+            label={replaceLabel}
+            onPress={() => setIsSourceModalVisible(true)}
+            size={BUTTON_SIZES.MEDIUM}
+            style={[styles.selectButton, styles.inlineButton]}
+          />
+          <Button
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            iconColor={colors.status.danger}
+            iconLeft="trash"
+            iconSize={16}
+            label={removeLabel}
+            onPress={removeImage}
+            size={BUTTON_SIZES.MEDIUM}
+            style={[
+              styles.selectButton,
+              styles.inlineButton,
+              styles.removeButton,
+            ]}
+            textStyle={styles.removeButtonText}
+          />
+        </View>
+      ) : (
+        <>
+          <Button
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            label={image ? replaceLabel : selectLabel}
+            onPress={() => setIsSourceModalVisible(true)}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.selectButton}
+          />
 
-      {image ? (
-        <Button
-          buttonStyle={BUTTON_STYLES.CLEAR}
-          label={removeLabel}
-          onPress={removeImage}
-          size={BUTTON_SIZES.SMALL}
-        />
-      ) : null}
+          {image ? (
+            <Button
+              buttonStyle={BUTTON_STYLES.CLEAR}
+              label={removeLabel}
+              onPress={removeImage}
+              size={BUTTON_SIZES.SMALL}
+            />
+          ) : null}
+        </>
+      )}
 
       {pickerError ? (
         <Text accessibilityLiveRegion="polite" style={styles.errorText}>
@@ -237,7 +285,27 @@ const styles = StyleSheet.create({
     color: colors.text.subtle,
     textAlign: "center",
   },
+  // A etiqueta encosta no canto da prévia, que tem o mesmo recorte do contêiner.
+  badge: {
+    position: "absolute",
+    top: 24,
+    left: 24,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: colors.brand.deep,
+  },
+  badgeText: {
+    ...typography.small,
+    ...fontVariants.inter.semiBold,
+    fontSize: 12,
+    color: colors.text.onBrand,
+  },
   selectButton: { borderRadius: 8 },
+  inlineActions: { flexDirection: "row", gap: 10 },
+  inlineButton: { flex: 1, paddingHorizontal: 8 },
+  removeButton: { borderColor: colors.status.dangerBorder },
+  removeButtonText: { color: colors.status.danger },
   errorText: {
     ...typography.small,
     ...fontVariants.inter.regular,

@@ -106,6 +106,54 @@ export function maskPhone(value) {
     .replace(/-$/, "");
 }
 
+/**
+ * Valores iniciais do formulário para editar uma propriedade que já existe.
+ *
+ * O responsável aparece duas vezes de propósito: `managerQuery` é o texto que o
+ * campo de busca mostra e `managerId` é o que identifica a pessoa. Sem os dois, o
+ * campo abriria vazio ou mostraria um nome sem valer como escolha.
+ *
+ * A foto entra marcada como a atual. Enquanto ela não for trocada nem removida,
+ * o serviço mantém a imagem que já está gravada — o formulário não tem como
+ * reenviar o que nunca saiu do servidor.
+ *
+ * As máscaras são reaplicadas porque o que vem do serviço pode estar em formato
+ * cru, como o telefone só com dígitos.
+ */
+export function toPropertyFormValues(property) {
+  if (!property) return { ...INITIAL_PROPERTY_FORM_VALUES };
+
+  const hasPhoto = Boolean(property.photoKey || property.photoUri);
+
+  return {
+    ...INITIAL_PROPERTY_FORM_VALUES,
+    name: property.name ?? "",
+    type: property.type ?? "",
+    document: maskDocument(property.document),
+    status: property.status ?? "",
+    zipCode: maskZipCode(property.zipCode),
+    // A listagem guarda a sigla em `stateCode`; `state` é o nome por extenso, que
+    // não é o valor da opção.
+    state: property.stateCode ?? "",
+    city: property.city ?? "",
+    addressLine: property.addressLine ?? "",
+    managerId: property.managerId ?? "",
+    managerQuery: property.managerName ?? "",
+    managerName: property.managerName ?? "",
+    phone: maskPhone(property.phone),
+    email: property.email ?? "",
+    notes: property.notes ?? "",
+    photo: hasPhoto
+      ? {
+          isCurrent: true,
+          key: property.photoKey ?? null,
+          uri: property.photoUri ?? null,
+        }
+      : null,
+    photoDescription: property.photoDescription ?? "",
+  };
+}
+
 const STEP_VALIDATORS = [
   function validateDataStep(values) {
     const errors = {};

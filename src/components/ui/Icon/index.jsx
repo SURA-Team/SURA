@@ -367,6 +367,36 @@ const icons = {
       />
     ),
   },
+  trash: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path
+          d="M4 6.5H20M9.5 6.5V4.5H14.5V6.5M6.5 6.5L7.4 19C7.44 19.84 8.13 20.5 8.97 20.5H15.03C15.87 20.5 16.56 19.84 16.6 19L17.5 6.5"
+          fill="none"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <Path
+          d="M10 10V17M14 10V17"
+          stroke={color}
+          strokeWidth={1.7}
+          strokeLinecap="round"
+        />
+      </>
+    ),
+  },
+  "minus-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={8.5} fill="none" stroke={color} strokeWidth={1.7} />
+        <Path d="M8.5 12H15.5" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
+      </>
+    ),
+  },
   check: {
     viewBox: "0 0 14 14",
     content: (color) => (

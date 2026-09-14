@@ -36,31 +36,49 @@ const STEP_COMPONENTS = [
   PropertyPhotoStep,
 ];
 
-function getSubmitErrorMessage(error) {
-  if (!(error instanceof ApiRequestError)) {
-    return "Não foi possível cadastrar a propriedade. Tente novamente em alguns instantes.";
-  }
+function getSubmitErrorMessage(error, fallbackMessage) {
+  if (!(error instanceof ApiRequestError)) return fallbackMessage;
 
-  // 400, 403 e 409 são recusas de negócio: a mensagem do serviço já diz o que
-  // está errado ou o que não é permitido.
-  if ([400, 403, 409].includes(error.status)) return error.message;
+  // 400, 403, 404 e 409 são recusas de negócio: a mensagem do serviço já diz o
+  // que está errado, o que não é permitido ou o que não existe mais.
+  if ([400, 403, 404, 409].includes(error.status)) return error.message;
 
   if (error.status === 0) {
     return "Não foi possível conectar. Verifique sua internet e tente novamente.";
   }
 
-  return "Não foi possível cadastrar a propriedade. Tente novamente em alguns instantes.";
+  return fallbackMessage;
 }
 
+/**
+ * Formulário em etapas de uma propriedade, usado pelo cadastro e pela edição.
+ *
+ * A diferença entre os dois é só o que entra e o que sai: `initialValues` traz o
+ * que já está gravado e os rótulos dizem o que o botão faz. As etapas, a
+ * validação e o tratamento de erro são os mesmos.
+ *
+ * @param {object} [initialValues] valores de partida. No cadastro, os vazios.
+ * @param {boolean} [cancelReturnsToPreviousStep] faz o botão secundário recuar
+ *   uma etapa antes de sair do formulário, como o voltar do Android. Usado pela
+ *   edição, onde ele se chama "Voltar".
+ * @param {boolean} [isEditing] repassado às etapas. Só a da foto usa: editar
+ *   parte de uma imagem que já existe, cadastrar parte do nada.
+ */
 export default function PropertyForm({
   options,
+  initialValues = INITIAL_PROPERTY_FORM_VALUES,
+  isEditing = false,
+  cancelLabel = "Cancelar",
+  cancelReturnsToPreviousStep = false,
+  submitLabel = "Concluir",
+  submitErrorFallback = "Não foi possível cadastrar a propriedade. Tente novamente em alguns instantes.",
   onSubmit,
   onCancel,
   onDirtyChange,
 }) {
   const { width } = useWindowDimensions();
   const prefersReducedMotion = useReducedMotion();
-  const [values, setValues] = useState(INITIAL_PROPERTY_FORM_VALUES);
+  const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
   const [currentStep, setCurrentStep] = useState(0);
   const [furthestStep, setFurthestStep] = useState(0);
@@ -168,7 +186,7 @@ export default function PropertyForm({
     try {
       await onSubmit(values);
     } catch (error) {
-      setSubmitError(getSubmitErrorMessage(error));
+      setSubmitError(getSubmitErrorMessage(error, submitErrorFallback));
 
       // O serviço aponta o campo recusado; leva o usuário até ele.
       const field = error?.details?.field;
@@ -201,15 +219,19 @@ export default function PropertyForm({
   }
 
   // O voltar do Android recua uma etapa antes de sair do cadastro.
-  const handleHardwareBack = useCallback(() => {
+  const goBack = useCallback(() => {
     if (currentStep > 0) {
       goToStep(currentStep - 1);
-      return true;
+      return;
     }
 
     onCancel?.();
-    return true;
   }, [currentStep, goToStep, onCancel]);
+
+  const handleHardwareBack = useCallback(() => {
+    goBack();
+    return true;
+  }, [goBack]);
 
   useHardwareBack(handleHardwareBack);
 
@@ -228,6 +250,7 @@ export default function PropertyForm({
     return (
       <StepComponent
         errors={errors}
+        isEditing={isEditing}
         onChange={updateValue}
         options={options}
         values={values}
@@ -274,13 +297,13 @@ export default function PropertyForm({
         <Button
           buttonStyle={BUTTON_STYLES.OUTLINE}
           disabled={isSubmitting}
-          label="Cancelar"
-          onPress={onCancel}
+          label={cancelLabel}
+          onPress={cancelReturnsToPreviousStep ? goBack : onCancel}
           size={BUTTON_SIZES.LARGE}
           style={styles.actionButton}
         />
         <Button
-          label={currentStep === LAST_STEP ? "Concluir" : "Próximo"}
+          label={currentStep === LAST_STEP ? submitLabel : "Próximo"}
           loading={isSubmitting}
           onPress={handleNext}
           size={BUTTON_SIZES.LARGE}
