@@ -1,3 +1,20 @@
+import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Stepper from "@/components/ui/Stepper";
+import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
+import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
+import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
+import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
+import {
+  findFirstInvalidStep,
+  findStepByField,
+  INITIAL_PROPERTY_FORM_VALUES,
+  PROPERTY_FORM_STEPS,
+  validatePropertyFormStep,
+} from "@/features/properties/property-form-model";
+import useHardwareBack from "@/hooks/useHardwareBack";
+import useReducedMotion from "@/hooks/useReducedMotion";
+import { ApiRequestError } from "@/services/http/errors";
+import { colors, fontVariants, typography } from "@/theme";
 import { useCallback, useRef, useState } from "react";
 import {
   Animated,
@@ -8,23 +25,6 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Stepper from "@/components/ui/Stepper";
-import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
-import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
-import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
-import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
-import {
-  INITIAL_PROPERTY_FORM_VALUES,
-  PROPERTY_FORM_STEPS,
-  findFirstInvalidStep,
-  findStepByField,
-  validatePropertyFormStep,
-} from "@/features/properties/property-form-model";
-import useHardwareBack from "@/hooks/useHardwareBack";
-import useReducedMotion from "@/hooks/useReducedMotion";
-import { ApiRequestError } from "@/services/http/errors";
-import { colors, fontVariants, typography } from "@/theme";
 
 const SLIDE_DURATION_MS = 320;
 const LAST_STEP = PROPERTY_FORM_STEPS.length - 1;
@@ -52,7 +52,12 @@ function getSubmitErrorMessage(error) {
   return "Não foi possível cadastrar a propriedade. Tente novamente em alguns instantes.";
 }
 
-export default function PropertyForm({ options, onSubmit, onCancel, onDirtyChange }) {
+export default function PropertyForm({
+  options,
+  onSubmit,
+  onCancel,
+  onDirtyChange,
+}) {
   const { width } = useWindowDimensions();
   const prefersReducedMotion = useReducedMotion();
   const [values, setValues] = useState(INITIAL_PROPERTY_FORM_VALUES);
@@ -102,7 +107,9 @@ export default function PropertyForm({ options, onSubmit, onCancel, onDirtyChang
    */
   function updateValue(fieldOrPatch, value) {
     const patch =
-      typeof fieldOrPatch === "string" ? { [fieldOrPatch]: value } : fieldOrPatch;
+      typeof fieldOrPatch === "string"
+        ? { [fieldOrPatch]: value }
+        : fieldOrPatch;
 
     setSubmitError("");
     // O erro de um campo some assim que ele é editado; o resto do formulário
@@ -250,7 +257,9 @@ export default function PropertyForm({ options, onSubmit, onCancel, onDirtyChang
           </Animated.View>
         ) : null}
 
-        <Animated.View style={{ transform: [{ translateX: incomingTranslateX }] }}>
+        <Animated.View
+          style={{ transform: [{ translateX: incomingTranslateX }] }}
+        >
           {renderStep(currentStep)}
         </Animated.View>
       </View>
@@ -283,7 +292,7 @@ export default function PropertyForm({ options, onSubmit, onCancel, onDirtyChang
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 16 },
+  container: { gap: 16, paddingBottom: 20 },
   // A margem negativa devolve à sombra do card o espaço que o recorte da
   // transição tiraria dela.
   viewport: {

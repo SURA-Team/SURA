@@ -1,9 +1,7 @@
 import { router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AppHeader from "@/components/layout/AppHeader";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Breadcrumb from "@/components/ui/Breadcrumb";
@@ -23,7 +21,7 @@ import {
 import { colors, fontVariants, typography } from "@/theme";
 
 export default function NewPropertyScreen() {
-  const { signOut, user } = useAuth();
+  const { user } = useAuth();
   const roles = user?.roles;
   const insets = useSafeAreaInsets();
   // `null` enquanto carrega: sem isso a tela mostraria "sem permissão" por um
@@ -89,20 +87,8 @@ export default function NewPropertyScreen() {
     setCreatedProperty(property);
   }
 
-  async function handleLogout() {
-    await signOut();
-    router.replace("/");
-  }
-
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-      <AppHeader
-        onLogout={handleLogout}
-        permissions={permissions ?? []}
-        user={user}
-      />
-
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
         extraBottomInset={Math.max(insets.bottom, 24)}
