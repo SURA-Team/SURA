@@ -9,6 +9,9 @@ const {
   toPropertyFormValues,
   validatePropertyFormStep,
 } = require("../property-form-model");
+const {
+  MOCK_PROPERTIES,
+} = require("../../../services/mocks/fixtures/properties-fixtures");
 
 const VALID_VALUES = Object.freeze({
   ...INITIAL_PROPERTY_FORM_VALUES,
@@ -196,6 +199,14 @@ describe("toPropertyFormValues", () => {
 
   it("cai nos valores vazios quando não há propriedade", () => {
     expect(toPropertyFormValues(null)).toEqual(INITIAL_PROPERTY_FORM_VALUES);
+  });
+
+  // Abrir a edição e ser barrado por um campo que o usuário nunca tocou seria um
+  // beco sem saída, então nenhuma propriedade do dataset pode nascer inválida.
+  it("abre qualquer propriedade do dataset num formulário já válido", () => {
+    MOCK_PROPERTIES.forEach((property) => {
+      expect(findFirstInvalidStep(toPropertyFormValues(property))).toBe(-1);
+    });
   });
 });
 

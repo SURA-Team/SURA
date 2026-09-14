@@ -12,6 +12,9 @@ const {
 } = require("../mocks/fixtures/property-form-fixtures");
 const { PROPERTY_STATUS } = require("../properties/property-status");
 const { ROLES } = require("../permissions/roles");
+const {
+  toPropertyFormValues,
+} = require("../../features/properties/property-form-model");
 
 const ADMIN = { roles: [ROLES.ADMIN] };
 const HR = { roles: [ROLES.HR] };
@@ -87,6 +90,36 @@ describe("updateProperty", () => {
         // A região acompanha o estado escolhido, como no cadastro.
         region: "north",
         notes: "Unidade em reforma.",
+      }),
+    );
+  });
+
+  // O caminho mais comum da tela: abrir a edição e salvar sem mexer em nada.
+  // Se o formulário e o serviço discordassem sobre o formato de algum campo,
+  // seria aqui que apareceria.
+  it("aceita de volta o que o formulário recebeu, sem alteração", async () => {
+    const existing = takeFixtureProperty();
+
+    const updated = await updateProperty(
+      existing.id,
+      toPropertyFormValues(existing),
+      ADMIN,
+    );
+
+    expect(updated).toEqual(
+      expect.objectContaining({
+        name: existing.name,
+        document: existing.document,
+        status: existing.status,
+        city: existing.city,
+        stateCode: existing.stateCode,
+        state: existing.state,
+        managerId: existing.managerId,
+        managerName: existing.managerName,
+        phone: existing.phone,
+        email: existing.email,
+        photoKey: existing.photoKey,
+        photoDescription: existing.photoDescription,
       }),
     );
   });
