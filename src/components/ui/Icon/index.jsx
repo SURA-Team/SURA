@@ -421,6 +421,21 @@ const icons = {
       </>
     ),
   },
+  // Duas setas opostas: levar de um lugar para outro, como mover colaboradores
+  // entre propriedades.
+  transfer: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M4 8H18M14.5 4.5L18 8L14.5 11.5M20 16H6M9.5 12.5L6 16L9.5 19.5"
+        fill="none"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
   check: {
     viewBox: "0 0 14 14",
     content: (color) => (
