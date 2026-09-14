@@ -49,8 +49,12 @@ const USERS_PAGE_SIZE = 10;
 // Respiro abaixo dos botões da barra de ações do rodapé.
 const ACTION_BAR_BOTTOM_MARGIN = 20;
 
+// Espaço entre a linha de selecionados e os botões da barra de ações.
+const ACTION_BAR_ROW_GAP = 20;
+
 // Altura aproximada da barra de ações do rodapé, reservada no fim da lista.
-const ACTION_BAR_SPACE = 140 + ACTION_BAR_BOTTOM_MARGIN;
+// A base de 130 é a barra sem o espaço entre linhas nem a margem de baixo.
+const ACTION_BAR_SPACE = 130 + ACTION_BAR_ROW_GAP + ACTION_BAR_BOTTOM_MARGIN;
 
 function ListSeparator() {
   return <View style={styles.separator} />;
@@ -638,7 +642,9 @@ const styles = StyleSheet.create({
     left: 0,
     paddingHorizontal: 16,
     paddingTop: 12,
-    gap: 10,
+    // Separa a linha "N selecionados / Limpar seleção" dos botões Inativar e
+    // Mover — os dois únicos filhos da barra.
+    gap: ACTION_BAR_ROW_GAP,
     borderTopWidth: 1,
     borderTopColor: colors.border.default,
     backgroundColor: colors.surface.default,
