@@ -43,6 +43,9 @@ const DIALOG = Object.freeze({ MOVE: "move", INACTIVATE: "inactivate" });
 // houver endpoint, trocar por uma busca paginada como a de responsáveis.
 const MOVE_TARGETS_PAGE_SIZE = 1000;
 
+// Quantos usuários aparecem de início, e quantos cada "Ver mais" acrescenta.
+const USERS_PAGE_SIZE = 10;
+
 // Altura aproximada da barra de ações do rodapé, reservada no fim da lista.
 const ACTION_BAR_SPACE = 140;
 
@@ -78,6 +81,7 @@ export default function PropertyLinkedUsersScreen() {
   const [users, setUsers] = useState([]);
   const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState("");
+  const [displayLimit, setDisplayLimit] = useState(USERS_PAGE_SIZE);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [dialog, setDialog] = useState(null);
   const [moveTargets, setMoveTargets] = useState(null);
@@ -131,14 +135,21 @@ export default function PropertyLinkedUsersScreen() {
     };
   }, [propertyId, roles]);
 
-  const visibleUsers = useMemo(
+  // Quem casa com a busca, e desses, quem já está na tela. A seleção em massa
+  // olha para os primeiros; a lista desenha só os segundos.
+  const matchingUsers = useMemo(
     () => filterLinkedUsers(users, query),
     [users, query],
   );
+  const displayedUsers = useMemo(
+    () => matchingUsers.slice(0, displayLimit),
+    [matchingUsers, displayLimit],
+  );
+  const hiddenCount = matchingUsers.length - displayedUsers.length;
   const selectedCount = selectedIds.size;
-  const areAllVisibleSelected =
-    visibleUsers.length > 0 &&
-    visibleUsers.every((item) => selectedIds.has(item.id));
+  const areAllMatchingSelected =
+    matchingUsers.length > 0 &&
+    matchingUsers.every((item) => selectedIds.has(item.id));
 
   const isLoading = !loadError && permissions === null;
   const canUpdateProperty = Boolean(
@@ -155,15 +166,26 @@ export default function PropertyLinkedUsersScreen() {
   }, []);
 
   /**
-   * Seleciona todos os usuários visíveis. Com uma busca ativa, são os que ela
-   * encontrou — e quem já estava selecionado fora da busca continua selecionado.
+   * Seleciona todos os usuários que casam com a busca — inclusive os que o
+   * "Ver mais" ainda não mostrou, senão "todos" dependeria de quanto se rolou.
+   * Quem já estava selecionado fora da busca continua selecionado.
    */
-  function selectAllVisible() {
+  function selectAllMatching() {
     setSelectedIds((current) => {
       const next = new Set(current);
-      visibleUsers.forEach((item) => next.add(item.id));
+      matchingUsers.forEach((item) => next.add(item.id));
       return next;
     });
+  }
+
+  // Uma busca nova é outra lista: recomeça dos primeiros.
+  function handleQueryChange(nextQuery) {
+    setQuery(nextQuery);
+    setDisplayLimit(USERS_PAGE_SIZE);
+  }
+
+  function showMoreUsers() {
+    setDisplayLimit((current) => current + USERS_PAGE_SIZE);
   }
 
   /** Limpa a seleção inteira, inclusive o que a busca atual esconde. */
@@ -314,7 +336,7 @@ export default function PropertyLinkedUsersScreen() {
       {users.length ? (
         <>
           <SearchField
-            onChangeText={setQuery}
+            onChangeText={handleQueryChange}
             placeholder="Buscar por nome, e-mail ou setor"
             style={styles.search}
             value={query}
@@ -324,27 +346,25 @@ export default function PropertyLinkedUsersScreen() {
               <Button
                 accessibilityLabel={
                   query.trim()
-                    ? `Selecionar os ${visibleUsers.length} usuários encontrados`
+                    ? `Selecionar os ${matchingUsers.length} usuários encontrados`
                     : `Selecionar todos os ${users.length} usuários`
                 }
                 buttonStyle={BUTTON_STYLES.OUTLINE}
-                disabled={!visibleUsers.length || areAllVisibleSelected}
+                disabled={!matchingUsers.length || areAllMatchingSelected}
                 iconLeft="check"
                 iconSize={12}
                 label={
                   query.trim()
-                    ? `Selecionar encontrados (${visibleUsers.length})`
+                    ? `Selecionar encontrados (${matchingUsers.length})`
                     : "Selecionar todos"
                 }
-                onPress={selectAllVisible}
+                onPress={selectAllMatching}
                 size={BUTTON_SIZES.SMALL}
                 style={styles.selectionButton}
               />
               <Button
                 buttonStyle={BUTTON_STYLES.CLEAR}
                 disabled={!selectedCount}
-                iconLeft="close"
-                iconSize={12}
                 label="Limpar seleção"
                 onPress={clearSelection}
                 size={BUTTON_SIZES.SMALL}
@@ -354,7 +374,7 @@ export default function PropertyLinkedUsersScreen() {
             <Text style={styles.selectionCount}>
               {selectedCount
                 ? `${pluralizeSelected(selectedCount)} selecionado${selectedCount === 1 ? "" : "s"}`
-                : `${visibleUsers.length} de ${users.length}`}
+                : `Exibindo ${displayedUsers.length} de ${matchingUsers.length}`}
             </Text>
           </View>
         </>
@@ -381,6 +401,17 @@ export default function PropertyLinkedUsersScreen() {
     </View>
   );
 
+  const showMoreFooter = hiddenCount > 0 ? (
+    <Button
+      accessibilityHint={`Mostra mais ${Math.min(USERS_PAGE_SIZE, hiddenCount)} usuários`}
+      buttonStyle={BUTTON_STYLES.OUTLINE}
+      label="Ver mais"
+      onPress={showMoreUsers}
+      size={BUTTON_SIZES.MEDIUM}
+      style={[styles.roundedButton, styles.showMoreButton]}
+    />
+  ) : null;
+
   return (
     <View style={styles.screen}>
       {/* A busca fica no cabeçalho da lista: a rolagem precisa ser a do
@@ -388,9 +419,10 @@ export default function PropertyLinkedUsersScreen() {
       <KeyboardAwareFlatList
         ItemSeparatorComponent={ListSeparator}
         ListEmptyComponent={emptyState}
+        ListFooterComponent={showMoreFooter}
         ListHeaderComponent={listHeader}
         contentContainerStyle={styles.content}
-        data={visibleUsers}
+        data={displayedUsers}
         // Espaço para a barra de ações não cobrir o fim da lista. Vai por aqui,
         // e não pelo `paddingBottom`, porque o container soma o teclado a ele.
         extraBottomInset={
@@ -559,6 +591,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   roundedButton: { borderRadius: 8 },
+  showMoreButton: { marginTop: 12 },
   doneCard: {
     padding: 24,
     alignItems: "center",

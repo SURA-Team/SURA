@@ -122,6 +122,8 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
       desvínculo.
 - [ ] Na tela de desvínculo, "Selecionar todos" respeita a busca e "Limpar
       seleção" desmarca inclusive o que a busca esconde.
+- [ ] A lista começa com 10 usuários, cada "Ver mais" acrescenta 10, o botão
+      some quando não há mais ninguém e uma busca nova volta aos 10 primeiros.
 - [ ] Mover e inativar usuários atualizam a contagem; sem ninguém restante, a
       propriedade pode ser inativada ao voltar.
 
