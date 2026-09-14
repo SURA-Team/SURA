@@ -27,6 +27,8 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
     extraBottomInset = 0,
     keyboardDismissMode = "on-drag",
     keyboardShouldPersistTaps = "handled",
+    onContentSizeChange,
+    onLayout,
     onScroll,
     ...scrollViewProps
   },
@@ -160,22 +162,28 @@ const KeyboardAwareScrollView = forwardRef(function KeyboardAwareScrollView(
         ]}
         keyboardDismissMode={keyboardDismissMode}
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
-        onContentSizeChange={(_width, height) => {
+        scrollEventThrottle={16}
+        {...scrollViewProps}
+        // Os três handlers vêm depois do espalhamento e chamam também os de
+        // quem usa. Uma `FlatList` sempre manda os seus — é assim que ela
+        // virtualiza —, e se substituíssem estes a centralização pararia sem
+        // aviso.
+        onContentSizeChange={(width, height) => {
           contentHeightRef.current = height;
+          onContentSizeChange?.(width, height);
           centerAfterKeyboardSettles();
         }}
         onLayout={(event) => {
           // No Android a própria rolagem encolhe para caber acima do teclado, e
           // aí é este evento, e não o do conteúdo, que revela o espaço novo.
           layoutHeightRef.current = event.nativeEvent.layout.height;
+          onLayout?.(event);
           centerAfterKeyboardSettles();
         }}
         onScroll={(event) => {
           scrollOffsetRef.current = event.nativeEvent.contentOffset.y;
           onScroll?.(event);
         }}
-        scrollEventThrottle={16}
-        {...scrollViewProps}
       >
         {children}
       </ScrollView>
