@@ -36,6 +36,22 @@ export function matchesConfirmationName(typed, propertyName) {
   return toComparableName(typed) === expected;
 }
 
+/**
+ * De onde a tela de usuarios vinculados foi aberta. Ela e a mesma nos dois
+ * casos; a origem so muda o que ela explica — vinda da inativacao, lembra por
+ * que os usuarios precisam sair.
+ */
+export const LINKED_USERS_ORIGIN = Object.freeze({
+  INACTIVATION: "inactivation",
+});
+
+/** Rota da tela de usuarios vinculados, com a origem quando houver. */
+export function linkedUsersHref(propertyId, origin) {
+  const path = `/properties/${propertyId}/linked-users`;
+
+  return origin ? `${path}?origin=${encodeURIComponent(origin)}` : path;
+}
+
 /** Se ainda faz sentido oferecer "Inativar" para esta propriedade. */
 export function canInactivateProperty(property) {
   return Boolean(property) && property.status !== PROPERTY_STATUS.INACTIVE;

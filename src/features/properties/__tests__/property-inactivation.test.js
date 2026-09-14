@@ -6,8 +6,24 @@ const {
   filterLinkedUsers,
   getInactivationErrorMessage,
   getUnlinkUsersErrorMessage,
+  LINKED_USERS_ORIGIN,
+  linkedUsersHref,
   matchesConfirmationName,
 } = require("../property-inactivation");
+
+describe("linkedUsersHref", () => {
+  it("abre sem origem pelo botão de usuários vinculados", () => {
+    expect(linkedUsersHref("property-1")).toBe(
+      "/properties/property-1/linked-users",
+    );
+  });
+
+  it("marca a origem quando vem da inativação", () => {
+    expect(
+      linkedUsersHref("property-1", LINKED_USERS_ORIGIN.INACTIVATION),
+    ).toBe("/properties/property-1/linked-users?origin=inactivation");
+  });
+});
 const {
   PROPERTY_STATUS,
 } = require("@/services/properties/properties-service");

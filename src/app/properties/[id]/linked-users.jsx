@@ -13,6 +13,7 @@ import SearchField from "@/components/ui/SearchField";
 import LinkedUserRow from "@/features/properties/components/LinkedUserRow";
 import MoveUsersModal from "@/features/properties/components/MoveUsersModal";
 import {
+  LINKED_USERS_ORIGIN,
   buildMoveTargetOptions,
   describeLinkedUsers,
   filterLinkedUsers,
@@ -33,9 +34,11 @@ import {
 } from "@/services/properties/properties-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
-// ESBOÇO. Ainda não há desenho desta tela: a estrutura cobre o fluxo — listar,
-// selecionar, mover ou inativar e voltar para inativar a propriedade — para ser
-// refinada depois.
+// Controle dos usuários vinculados a uma propriedade: listar, selecionar e
+// mover ou inativar. Abre pelo botão "Usuários vinculados" dos detalhes e pelo
+// fluxo de inativação, que precisa da propriedade sem ninguém vinculado.
+//
+// ESBOÇO. Ainda não há desenho desta tela; a estrutura existe para ser refinada.
 
 const DIALOG = Object.freeze({ MOVE: "move", INACTIVATE: "inactivate" });
 
@@ -89,8 +92,11 @@ async function fetchLinkedUsersData(propertyId) {
 }
 
 export default function PropertyLinkedUsersScreen() {
-  const { id } = useLocalSearchParams();
+  const { id, origin } = useLocalSearchParams();
   const propertyId = Array.isArray(id) ? id[0] : id;
+  const cameFromInactivation =
+    (Array.isArray(origin) ? origin[0] : origin) ===
+    LINKED_USERS_ORIGIN.INACTIVATION;
   const { user } = useAuth();
   const roles = user?.roles;
   const insets = useSafeAreaInsets();
@@ -105,6 +111,10 @@ export default function PropertyLinkedUsersScreen() {
   const [dialog, setDialog] = useState(null);
   const [moveTargets, setMoveTargets] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  // Fora de `dialog` de propósito: o `AppModal` de inativar usuários fecha a si
+  // mesmo depois da ação, e zeraria esta pergunta junto.
+  const [isAllUnlinkedPromptVisible, setIsAllUnlinkedPromptVisible] =
+    useState(false);
 
   const leaveScreen = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -128,8 +138,20 @@ export default function PropertyLinkedUsersScreen() {
     });
   }
 
-  async function reload() {
-    applyData(await fetchLinkedUsersData(propertyId));
+  /**
+   * Relê propriedade e usuários depois de uma ação.
+   *
+   * Se a ação levou o último usuário, pergunta se quer voltar para a
+   * propriedade. Só aqui: abrir a tela de uma propriedade que já não tinha
+   * ninguém não é motivo para sugerir sair.
+   */
+  async function reloadAfterUnlinking() {
+    const data = await fetchLinkedUsersData(propertyId);
+
+    applyData(data);
+    if (data.property && data.users.length === 0) {
+      setIsAllUnlinkedPromptVisible(true);
+    }
   }
 
   useEffect(() => {
@@ -233,7 +255,7 @@ export default function PropertyLinkedUsersScreen() {
       "a propriedade escolhida";
 
     await moveLinkedUsers(propertyId, ids, targetPropertyId, { roles });
-    await reload();
+    await reloadAfterUnlinking();
 
     setDialog(null);
     setFeedback({
@@ -247,7 +269,7 @@ export default function PropertyLinkedUsersScreen() {
 
     try {
       await inactivateLinkedUsers(propertyId, ids, { roles });
-      await reload();
+      await reloadAfterUnlinking();
       setFeedback({
         type: "success",
         message: `${pluralizeSelected(ids.length)} inativado${ids.length === 1 ? "" : "s"}.`,
@@ -281,7 +303,7 @@ export default function PropertyLinkedUsersScreen() {
       ? "Não foi possível carregar os usuários vinculados. Tente novamente em alguns instantes."
       : !property
         ? "Propriedade não encontrada. O registro pode ter sido removido ou o endereço acessado não existe."
-        : "Seu perfil não tem permissão para desvincular usuários.";
+        : "Seu perfil não tem permissão para gerenciar usuários vinculados.";
 
     return (
       <View style={[styles.screen, styles.content]}>
@@ -310,9 +332,18 @@ export default function PropertyLinkedUsersScreen() {
     <View style={styles.header}>
       {breadcrumb}
       <ScreenHeader
-        subtitle={`Para inativar ${property.name}, nenhum usuário pode continuar vinculado. Selecione os usuários e escolha entre inativá-los ou movê-los para outra propriedade.`}
-        title="Desvincular usuários"
+        subtitle="Controle quem está vinculado a esta propriedade. Selecione usuários para movê-los para outra propriedade ou inativá-los."
+        title="Usuários vinculados"
       />
+
+      {cameFromInactivation && users.length ? (
+        <View style={[styles.banner, styles.bannerInfo]}>
+          <Text style={[styles.bannerText, styles.bannerTextInfo]}>
+            Para inativar {property.name}, nenhum usuário pode continuar
+            vinculado.
+          </Text>
+        </View>
+      ) : null}
 
       <View style={styles.summary}>
         <View style={styles.summaryIcon}>
@@ -324,7 +355,7 @@ export default function PropertyLinkedUsersScreen() {
           </Text>
           <Text style={styles.summaryDescription}>
             {users.length
-              ? `Ainda ${users.length === 1 ? "resta" : "restam"} ${describeLinkedUsers(users.length)}`
+              ? describeLinkedUsers(users.length)
               : "Nenhum usuário vinculado"}
           </Text>
         </View>
@@ -403,19 +434,13 @@ export default function PropertyLinkedUsersScreen() {
   const emptyState = users.length ? (
     <Text style={styles.feedbackText}>Nenhum usuário encontrado para a busca.</Text>
   ) : (
-    <View style={styles.doneCard}>
-      <Icon name="confirmed" size={56} />
-      <Text style={styles.doneTitle}>Tudo pronto para inativar</Text>
+    // Neutro: quem acabou de esvaziar a lista recebe a pergunta de voltar; quem
+    // abriu uma propriedade que já não tinha ninguém só fica sabendo disso.
+    <View style={styles.emptyCard}>
+      <Text style={styles.emptyTitle}>Nenhum usuário vinculado</Text>
       <Text style={styles.feedbackText}>
-        {property.name} não tem mais usuários vinculados. Volte aos detalhes e
-        toque em Inativar para concluir.
+        {property.name} não tem usuários vinculados no momento.
       </Text>
-      <Button
-        label="Voltar para a propriedade"
-        onPress={leaveScreen}
-        size={BUTTON_SIZES.LARGE}
-        style={styles.roundedButton}
-      />
     </View>
   );
 
@@ -534,6 +559,24 @@ export default function PropertyLinkedUsersScreen() {
         }
         visible={dialog === DIALOG.INACTIVATE}
       />
+
+      <AppModal
+        description={
+          cameFromInactivation
+            ? `${property.name} já pode ser inativada. Deseja voltar para a propriedade para concluir a inativação?`
+            : `${property.name} não tem mais usuários vinculados. Deseja voltar para a propriedade?`
+        }
+        iconName="confirmed"
+        onRequestClose={() => setIsAllUnlinkedPromptVisible(false)}
+        primaryAction={{
+          label: "Voltar para a propriedade",
+          onPress: leaveScreen,
+        }}
+        secondaryAction={{ label: "Continuar aqui" }}
+        title="Todos os usuários foram desvinculados"
+        // Nunca aberta junto com o modal da ação que acabou de rodar.
+        visible={isAllUnlinkedPromptVisible && dialog === null}
+      />
     </View>
   );
 }
@@ -584,6 +627,8 @@ const styles = StyleSheet.create({
   bannerText: { ...typography.p, ...fontVariants.inter.medium },
   bannerTextSuccess: { color: colors.status.successText },
   bannerTextError: { color: colors.status.warningText },
+  bannerInfo: { backgroundColor: colors.surface.tintStrong },
+  bannerTextInfo: { color: colors.brand.primary },
   search: { flex: 0 },
   selectionRow: { gap: 10 },
   // "Selecionar todos" numa ponta e "Limpar seleção" na outra.
@@ -620,16 +665,16 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   roundedButton: { borderRadius: 8 },
-  doneCard: {
+  emptyCard: {
     padding: 24,
     alignItems: "center",
-    gap: 12,
+    gap: 8,
     borderWidth: 1,
     borderColor: colors.border.default,
     borderRadius: 16,
     backgroundColor: colors.surface.default,
   },
-  doneTitle: {
+  emptyTitle: {
     ...typography.h6,
     ...fontVariants.montserrat.bold,
     color: colors.text.input,
