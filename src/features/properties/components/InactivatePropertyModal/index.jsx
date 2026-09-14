@@ -111,9 +111,6 @@ export default function InactivatePropertyModal({
                 autoComplete="off"
                 autoCorrect={false}
                 editable={!isSubmitting}
-                // Sem dizer a regra, quem digitasse um espaço a mais veria o
-                // botão desabilitado sem entender por quê.
-                hint="Maiúsculas e minúsculas não fazem diferença; letras, acentos e espaços precisam ser os mesmos."
                 label="Nome da propriedade"
                 onChangeText={(text) => {
                   setTypedName(text);
