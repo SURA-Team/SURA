@@ -36,6 +36,8 @@ Cobertos hoje em `src/services/__tests__`:
 - recuperação de senha, incluindo o cenário determinístico de erro;
 - redefinição de senha com token válido, inválido e expirado;
 - paginação, pesquisa e filtros de propriedades;
+- cadastro e edição de propriedade: validação de campo, autorização por papel,
+  CNPJ duplicado e os cenários determinísticos de erro;
 - permissões do usuário;
 - garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
   acontece quando os mocks estão desligados.

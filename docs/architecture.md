@@ -35,9 +35,15 @@ Fachada dos serviços (escolhe a implementação)
   recuperação de senha e suporte.
 - `src/app/home.jsx`: primeira rota autenticada. O conteúdo ainda é provisório.
 - `src/app/properties/index.jsx`: listagem de propriedades.
-- `src/app/properties/new.jsx`: cadastro em quatro etapas. É a única rota
-  empilhada sobre outra (as demais navegam com `replace`), então mantém a
-  animação padrão da pilha e volta com `router.back()`.
+- `src/app/properties/new.jsx`: cadastro em quatro etapas.
+- `src/app/properties/[id]/index.jsx`: detalhes de uma propriedade.
+- `src/app/properties/[id]/edit.jsx`: edição, nas mesmas quatro etapas do
+  cadastro e com o formulário já preenchido. Exige
+  `structures.properties.update`.
+
+As rotas de propriedades são as únicas empilhadas sobre outra (as demais navegam
+com `replace`), então mantêm a animação padrão da pilha e voltam com
+`router.back()`.
 
 No estado atual, a navegação para `/home` ocorre depois de um login bem-sucedido,
 mas ainda não existe um guard central para impedir acesso direto à rota nem um
@@ -60,9 +66,10 @@ componente (`<Nome>/index.jsx`):
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
   `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
-  `PropertyFilterSection`, `PropertyList`, `PropertySearchSection`, mais os
-  componentes do cadastro: `PropertyForm`, `PropertyDataStep`,
-  `PropertyAddressStep`, `PropertyContactStep` e `PropertyPhotoStep`).
+  `PropertyDetails`, `PropertyFilterSection`, `PropertyList`,
+  `PropertySearchSection`, mais os componentes do formulário: `PropertyForm`,
+  `PropertyDataStep`, `PropertyAddressStep`, `PropertyContactStep` e
+  `PropertyPhotoStep`).
 
 O que fica em cada lado: `ui` tem as peças que não sabem o que estão exibindo —
 um campo, um seletor, uma trilha de navegação. A feature tem a composição e a
@@ -71,12 +78,14 @@ ao confirmar. Um componente de `ui` nunca importa de `features`.
 
 Um domínio também pode ter módulos que não são componentes, ao lado de
 `components/`. Hoje existe um: `features/properties/property-form-model.js`, com
-as etapas, as máscaras e a validação do cadastro.
+as etapas, as máscaras, a validação e a tradução de uma propriedade gravada para
+os valores do formulário (`toPropertyFormValues`).
 
 O `PropertyForm` concentra o fluxo de quatro etapas: estado dos campos,
-validação por etapa e transição animada entre elas. A rota fica com o que é
-navegação e serviço — carregar as opções, chamar `createProperty` e sair da
-tela.
+validação por etapa e transição animada entre elas. Cadastro e edição usam o
+mesmo componente — mudam só os valores iniciais e os rótulos dos botões. A rota
+fica com o que é navegação e serviço: carregar as opções, chamar
+`createProperty` ou `updateProperty` e sair da tela.
 
 A barra numerada é o `Stepper`, em `components/ui`: ele anima e desenha, mas não
 guarda a etapa atual nem decide para onde dá para saltar. Recebe `steps`,
@@ -148,8 +157,10 @@ estritamente locais de um único componente, e as cores decorativas internas dos
 O `user` carrega `roles`, e é dele que `useUserPermissions()` parte para pedir a
 lista de permissões ao serviço. A interface usa essa lista apenas para esconder
 o que não foi concedido — o botão "Adicionar Propriedade" e a rota
-`/properties/new` exigem `structures.properties.create`. Isso não é controle de
-acesso: quem recusa a operação é o servidor.
+`/properties/new` exigem `structures.properties.create`, e o lápis da listagem,
+as ações dos detalhes e a rota `/properties/[id]/edit` exigem
+`structures.properties.update`. Isso não é controle de acesso: quem recusa a
+operação é o servidor.
 
 Ao iniciar, o provider tenta restaurar a sessão persistida. Ao autenticar, salva
 tokens e metadados antes de atualizar o estado em memória. Ao sair, remove todos
@@ -168,7 +179,8 @@ os dados persistidos.
   login para o modelo interno de sessão. Compartilhado pelas duas implementações.
 - `services/storage/token-storage.js`: persiste e restaura tokens e metadados.
 - `services/properties/properties-service.js`: fachada de propriedades
-  (`listProperties`, `getPropertyFormOptions`, `createProperty`).
+  (`listProperties`, `getPropertyById`, `getPropertyFormOptions`,
+  `searchPropertyManagers`, `createProperty`, `updateProperty`).
 - `services/permissions/permissions-service.js`: fachada de permissões e o
   vocabulário `PERMISSIONS` consumido pelas telas.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e
