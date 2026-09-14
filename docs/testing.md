@@ -38,6 +38,8 @@ Cobertos hoje em `src/services/__tests__`:
 - paginação, pesquisa e filtros de propriedades;
 - cadastro e edição de propriedade: validação de campo, autorização por papel,
   CNPJ duplicado e os cenários determinísticos de erro;
+- inativação de propriedade e desvínculo de usuários (mover e inativar),
+  incluindo a recusa enquanto houver usuários vinculados;
 - permissões do usuário;
 - garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
   acontece quando os mocks estão desligados.
@@ -110,6 +112,16 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
       cancelar não salva nada.
 - [ ] Salvar mostra a confirmação e os detalhes já refletem a alteração.
 - [ ] Sair com alterações pendentes pede confirmação de descarte.
+- [ ] "Inativar" não aparece para uma propriedade já inativa.
+- [ ] Sem usuários vinculados, "Inativar propriedade" só habilita com o nome
+      digitado igual (maiúsculas e acentos); cancelar não inativa nada.
+- [ ] Após inativar, o selo e o histórico dos detalhes já mostram "Inativa".
+- [ ] Com usuários vinculados, o aviso aparece e "Continuar" abre a tela de
+      desvínculo.
+- [ ] Na tela de desvínculo, "Selecionar todos" respeita a busca e "Limpar
+      seleção" desmarca inclusive o que a busca esconde.
+- [ ] Mover e inativar usuários atualizam a contagem; sem ninguém restante, a
+      propriedade pode ser inativada ao voltar.
 
 ### Acessibilidade
 
