@@ -1,13 +1,6 @@
 import { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Modal, StyleSheet, Text, View } from "react-native";
+import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import TextField from "@/components/ui/TextField";
@@ -16,6 +9,8 @@ import {
   matchesConfirmationName,
 } from "@/features/properties/property-inactivation";
 import { colors, fontVariants, typography } from "@/theme";
+
+const OVERLAY_PADDING = 24;
 
 /**
  * Confirmação da inativação, no molde da exclusão de repositório do GitHub: o
@@ -76,14 +71,16 @@ export default function InactivatePropertyModal({
       transparent
       visible={visible}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.overlay}
-      >
-        <ScrollView
+      <View style={styles.overlay}>
+        {/* O modal é outra camada: a rolagem da tela de trás não alcança este
+            campo, então ele precisa do próprio container para ser centralizado
+            acima do teclado, como qualquer outro input do app. */}
+        <KeyboardAwareScrollView
           bounces={false}
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
+          // O container substitui o `paddingBottom`; o respiro de baixo vem
+          // por aqui, e o teclado é somado a ele.
+          extraBottomInset={OVERLAY_PADDING}
         >
           <View accessibilityViewIsModal style={styles.card}>
             <View style={styles.iconContainer}>
@@ -158,19 +155,21 @@ export default function InactivatePropertyModal({
               />
             </View>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
+      </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: colors.overlay.modal },
+  // `flexGrow` com centro: com o teclado aberto o container soma a altura dele
+  // ao padding de baixo, e o cartão se recentra na faixa que sobra acima.
   scrollContent: {
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
+    padding: OVERLAY_PADDING,
   },
   card: {
     width: "100%",

@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import KeyboardAwareFlatList from "@/components/layout/KeyboardAwareFlatList";
 import AppModal from "@/components/ui/AppModal";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -41,6 +42,13 @@ const DIALOG = Object.freeze({ MOVE: "move", INACTIVATE: "inactivate" });
 // Grande o bastante para trazer todas as propriedades como destino. Quando
 // houver endpoint, trocar por uma busca paginada como a de responsáveis.
 const MOVE_TARGETS_PAGE_SIZE = 1000;
+
+// Altura aproximada da barra de ações do rodapé, reservada no fim da lista.
+const ACTION_BAR_SPACE = 140;
+
+function ListSeparator() {
+  return <View style={styles.separator} />;
+}
 
 function pluralizeSelected(count) {
   return count === 1 ? "1 usuário" : `${count} usuários`;
@@ -375,19 +383,21 @@ export default function PropertyLinkedUsersScreen() {
 
   return (
     <View style={styles.screen}>
-      <FlatList
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+      {/* A busca fica no cabeçalho da lista: a rolagem precisa ser a do
+          container para centralizá-la acima do teclado. */}
+      <KeyboardAwareFlatList
+        ItemSeparatorComponent={ListSeparator}
         ListEmptyComponent={emptyState}
         ListHeaderComponent={listHeader}
-        contentContainerStyle={[
-          styles.content,
-          // Espaço para a barra de ações não cobrir o fim da lista.
-          { paddingBottom: selectedCount ? 140 + insets.bottom : 24 + insets.bottom },
-        ]}
+        contentContainerStyle={styles.content}
         data={visibleUsers}
+        // Espaço para a barra de ações não cobrir o fim da lista. Vai por aqui,
+        // e não pelo `paddingBottom`, porque o container soma o teclado a ele.
+        extraBottomInset={
+          (selectedCount ? ACTION_BAR_SPACE : 24) + insets.bottom
+        }
         extraData={selectedIds}
         keyExtractor={(item) => item.id}
-        keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
           <LinkedUserRow
             onToggle={toggleUser}
