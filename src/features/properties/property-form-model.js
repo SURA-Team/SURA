@@ -62,6 +62,21 @@ export function filterStatusOptionsForEditing(statusOptions = [], currentStatus)
   );
 }
 
+/**
+ * Se salvar com este status tira a propriedade da inatividade.
+ *
+ * Devolver uma unidade ao ar tem consequências fora do cadastro — ela volta à
+ * listagem, aos relatórios e à escala de quem depende dela —, então a edição
+ * pede confirmação antes de fazê-lo. Manter o status ou mexer entre "ativa" e
+ * "em implantação" não é reativação e passa direto.
+ */
+export function isReactivation(currentStatus, nextStatus) {
+  return (
+    currentStatus === PROPERTY_STATUS.INACTIVE &&
+    nextStatus !== PROPERTY_STATUS.INACTIVE
+  );
+}
+
 /** Etapa que contém o campo informado, ou `-1` quando ele não é do formulário. */
 export function findStepByField(field) {
   return PROPERTY_FORM_STEPS.findIndex((step) => step.fields.includes(field));

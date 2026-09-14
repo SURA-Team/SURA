@@ -1,6 +1,7 @@
 const {
   filterStatusOptionsForEditing,
   filterStatusOptionsForRoles,
+  isReactivation,
   toPropertyFormValues,
 } = require("../property-form-model");
 const { ROLES } = require("@/services/permissions/permissions-service");
@@ -141,5 +142,40 @@ describe("filterStatusOptionsForEditing", () => {
 
   it("aceita lista ausente sem quebrar", () => {
     expect(filterStatusOptionsForEditing(undefined)).toEqual([]);
+  });
+});
+
+describe("isReactivation", () => {
+  it.each([PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.IMPLEMENTATION])(
+    "reconhece a saída da inatividade para %s",
+    (nextStatus) => {
+      expect(isReactivation(PROPERTY_STATUS.INACTIVE, nextStatus)).toBe(true);
+    },
+  );
+
+  it("não é reativação manter a propriedade inativa", () => {
+    expect(
+      isReactivation(PROPERTY_STATUS.INACTIVE, PROPERTY_STATUS.INACTIVE),
+    ).toBe(false);
+  });
+
+  it.each([
+    [PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.IMPLEMENTATION],
+    [PROPERTY_STATUS.IMPLEMENTATION, PROPERTY_STATUS.ACTIVE],
+    [PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.ACTIVE],
+  ])("não é reativação ir de %s para %s", (currentStatus, nextStatus) => {
+    expect(isReactivation(currentStatus, nextStatus)).toBe(false);
+  });
+
+  // Inativar não passa pela edição, mas a pergunta aqui é outra: seja qual for
+  // o destino, sair de uma propriedade que já estava no ar não é reativação.
+  it("não é reativação ir para inativa", () => {
+    expect(
+      isReactivation(PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.INACTIVE),
+    ).toBe(false);
+  });
+
+  it("não é reativação quando a propriedade ainda nem carregou", () => {
+    expect(isReactivation(undefined, PROPERTY_STATUS.ACTIVE)).toBe(false);
   });
 });

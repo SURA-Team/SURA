@@ -98,6 +98,19 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] FAQ abre, fecha e navega para o fluxo correto.
 - [ ] Voltar mantém um histórico coerente.
 
+### Propriedades
+
+- [ ] Sem `structures.properties.update`, o lápis da listagem e as ações dos
+      detalhes não aparecem.
+- [ ] A edição abre com todos os campos preenchidos, inclusive responsável e
+      foto atual.
+- [ ] O seletor de status não oferece "Inativa", exceto quando a propriedade já
+      está inativa.
+- [ ] Passar de inativa para ativa ou em implantação pede confirmação, e
+      cancelar não salva nada.
+- [ ] Salvar mostra a confirmação e os detalhes já refletem a alteração.
+- [ ] Sair com alterações pendentes pede confirmação de descarte.
+
 ### Acessibilidade
 
 - [ ] Botões possuem rótulos compreensíveis por leitor de tela.

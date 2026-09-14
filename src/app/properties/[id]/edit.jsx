@@ -10,6 +10,7 @@ import Loading from "@/components/ui/Loading";
 import PropertyForm from "@/features/properties/components/PropertyForm";
 import {
   filterStatusOptionsForEditing,
+  isReactivation,
   toPropertyFormValues,
 } from "@/features/properties/property-form-model";
 import useAuth from "@/hooks/useAuth";
@@ -18,6 +19,7 @@ import {
   getUserPermissions,
 } from "@/services/permissions/permissions-service";
 import {
+  PROPERTY_STATUS_LABELS,
   getPropertyById,
   getPropertyFormOptions,
   updateProperty,
@@ -39,6 +41,9 @@ export default function EditPropertyScreen() {
   const [isDirty, setIsDirty] = useState(false);
   const [savedProperty, setSavedProperty] = useState(null);
   const [isDiscardModalVisible, setIsDiscardModalVisible] = useState(false);
+  // Guarda a decisão pendente sobre reativar: `resolve` devolve a resposta a
+  // quem está esperando em `handleSubmit`.
+  const [reactivation, setReactivation] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -111,7 +116,35 @@ export default function EditPropertyScreen() {
     else leaveForm();
   }
 
+  /**
+   * Pergunta antes de devolver a propriedade ao ar e espera a resposta.
+   *
+   * A promessa fica pendente enquanto o modal está aberto; o botão "Salvar
+   * alterações" segue em carregamento até a decisão, o que também impede um
+   * segundo envio por baixo do modal.
+   */
+  function confirmReactivation(statusLabel) {
+    return new Promise((resolve) => setReactivation({ resolve, statusLabel }));
+  }
+
+  function settleReactivation(isConfirmed) {
+    // O `AppModal` chama `onRequestClose` depois da ação, então este caminho
+    // roda duas vezes ao confirmar. Resolver de novo não muda a resposta.
+    reactivation?.resolve(isConfirmed);
+    setReactivation(null);
+  }
+
   async function handleSubmit(values) {
+    if (isReactivation(property?.status, values.status)) {
+      const isConfirmed = await confirmReactivation(
+        PROPERTY_STATUS_LABELS[values.status] ?? values.status,
+      );
+
+      // Desistir não desfaz o que está no formulário: o status escolhido
+      // continua lá, só não foi salvo.
+      if (!isConfirmed) return;
+    }
+
     const updated = await updateProperty(propertyId, values, { roles });
 
     setIsDirty(false);
@@ -195,6 +228,23 @@ export default function EditPropertyScreen() {
           </View>
         )}
       </KeyboardAwareScrollView>
+
+      <AppModal
+        description={
+          reactivation
+            ? `${property?.name} volta a constar como ${reactivation.statusLabel} na listagem e para todos os setores vinculados.`
+            : ""
+        }
+        iconName="alert"
+        onRequestClose={() => settleReactivation(false)}
+        primaryAction={{
+          label: "Reativar",
+          onPress: () => settleReactivation(true),
+        }}
+        secondaryAction={{ label: "Cancelar" }}
+        title="Reativar a propriedade?"
+        visible={Boolean(reactivation)}
+      />
 
       <AppModal
         description="As alterações feitas serão perdidas."
