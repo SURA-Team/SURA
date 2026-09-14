@@ -104,9 +104,43 @@ describe("describeLinkedUsers", () => {
 
 describe("filterLinkedUsers", () => {
   const USERS = [
-    { id: "1", name: "João Pereira", email: "joao.pereira@x.com", sector: "Recepção" },
-    { id: "2", name: "Ana Lacerda", email: "ana.lacerda@x.com", sector: "Governança" },
+    {
+      id: "1",
+      name: "João Pereira",
+      cpf: "123.456.789-09",
+      email: "joao.pereira.12@x.com",
+      sector: "Recepção",
+    },
+    {
+      id: "2",
+      name: "Ana Lacerda",
+      cpf: "987.654.321-00",
+      email: "ana.lacerda.45@x.com",
+      sector: "Governança",
+    },
   ];
+
+  it.each([
+    ["inteiro e formatado", "123.456.789-09", "1"],
+    ["inteiro só com dígitos", "12345678909", "1"],
+    ["pela metade, com pontuação", "987.654", "2"],
+    ["pela metade, sem pontuação", "987654", "2"],
+    ["com espaços em volta", "  456789 ", "1"],
+  ])("encontra pelo CPF %s", (_label, query, expectedId) => {
+    expect(filterLinkedUsers(USERS, query).map((user) => user.id)).toEqual([
+      expectedId,
+    ]);
+  });
+
+  // "45" está no e-mail da Ana e no CPF do João: sendo só dígitos, a busca é
+  // de CPF, e o número do e-mail não entra.
+  it("trata busca só de dígitos como CPF, e não como texto do e-mail", () => {
+    expect(filterLinkedUsers(USERS, "45").map((user) => user.id)).toEqual(["1"]);
+  });
+
+  it("não encontra ninguém com um CPF que não existe", () => {
+    expect(filterLinkedUsers(USERS, "000.000")).toEqual([]);
+  });
 
   it("devolve todos sem busca", () => {
     expect(filterLinkedUsers(USERS, "  ")).toBe(USERS);
@@ -114,7 +148,7 @@ describe("filterLinkedUsers", () => {
 
   it.each([
     ["nome sem acento", "joao", "1"],
-    ["e-mail", "lacerda@", "2"],
+    ["e-mail", "lacerda.45@", "2"],
     ["setor", "recepcao", "1"],
   ])("encontra pelo %s", (_label, query, expectedId) => {
     expect(filterLinkedUsers(USERS, query).map((user) => user.id)).toEqual([

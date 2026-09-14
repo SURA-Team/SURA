@@ -8,16 +8,20 @@ import { ROLES } from "../../permissions/roles";
 // Gerente e colaborador comum enxergam a listagem e os detalhes, mas nao o botao
 // "Adicionar Propriedade", nem o lapis de edicao, nem as rotas de cadastro e
 // edicao.
+//
+// CPF e e-mail dos colaboradores tambem ficam so com administrador e RH.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
     "structures.properties.create",
     "structures.properties.update",
+    "people.collaborators.personal-data.read",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
     "structures.properties.create",
     "structures.properties.update",
+    "people.collaborators.personal-data.read",
   ]),
   [ROLES.MANAGER]: Object.freeze(["structures.properties.read"]),
   [ROLES.EMPLOYEE]: Object.freeze(["structures.properties.read"]),

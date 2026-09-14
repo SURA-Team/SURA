@@ -50,6 +50,47 @@ function emailSlugOf(value) {
     .toLowerCase();
 }
 
+/** Numero estavel de 0 a 999999 a partir do texto, para derivar dados fixos. */
+function stableNumberOf(text) {
+  let hash = 0;
+
+  for (const char of text) {
+    hash = (hash * 31 + char.charCodeAt(0)) % 1000000;
+  }
+
+  return hash;
+}
+
+function cpfCheckDigit(digits) {
+  const weightStart = digits.length + 1;
+  const sum = digits.reduce(
+    (total, digit, index) => total + digit * (weightStart - index),
+    0,
+  );
+  const rest = (sum * 10) % 11;
+
+  return rest === 10 ? 0 : rest;
+}
+
+/**
+ * CPF ficticio, mas com digitos verificadores corretos: uma validacao de CPF
+ * no formulario ou no backend nao pode recusar os dados de desenvolvimento.
+ *
+ * A base junta a propriedade (seis digitos) e a posicao da pessoa (tres), entao
+ * nao se repete dentro de uma mesma propriedade.
+ */
+export function buildMockCpf(propertyId, ordinal) {
+  const base = String(stableNumberOf(propertyId) * 1000 + (ordinal % 1000))
+    .padStart(9, "0")
+    .split("")
+    .map(Number);
+  const first = cpfCheckDigit(base);
+  const second = cpfCheckDigit([...base, first]);
+  const digits = [...base, first, second].join("");
+
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+}
+
 /**
  * Usuarios vinculados de uma propriedade, na quantidade que ela declara.
  *
@@ -69,6 +110,7 @@ export function buildLinkedUsers(property) {
     return Object.freeze({
       id: `${property.id}-user-${ordinal}`,
       name: `${firstName} ${lastName}`,
+      cpf: buildMockCpf(property.id, ordinal),
       email: `${emailSlugOf(firstName)}.${emailSlugOf(lastName)}.${ordinal}@redeandrade.com.br`,
       sector: sectors[index % sectors.length],
     });

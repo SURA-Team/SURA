@@ -509,17 +509,32 @@ function pluralizeUsers(count) {
 }
 
 /**
- * Usuarios vinculados a uma propriedade, para a tela de desvinculo.
+ * Usuarios vinculados a uma propriedade, para a tela de colaboradores
+ * vinculados.
+ *
+ * CPF e e-mail sao dado pessoal e so vao para quem tem
+ * `people.collaborators.personal-data.read` (administrador e RH). Para os demais
+ * os campos nem existem na resposta — esconder so na tela deixaria o dado
+ * trafegando e guardado no aparelho. O backend real precisa aplicar a mesma
+ * regra no servidor.
  *
  * Devolve copias rasas: a lista interna e o estado do mock, e quem consome nao
  * deve conseguir altera-la por referencia.
  */
-export async function listPropertyLinkedUsers(propertyId) {
+export async function listPropertyLinkedUsers(propertyId, context = {}) {
   await mockLatency();
 
   const property = findPropertyOrThrow(propertyId);
+  const canReadPersonalData = findPermissionsByRoles(context?.roles).includes(
+    PERMISSIONS.COLLABORATORS_PERSONAL_DATA_READ,
+  );
 
-  return linkedUsersOf(property).map((user) => ({ ...user }));
+  return linkedUsersOf(property).map((user) => {
+    if (canReadPersonalData) return { ...user };
+
+    const { cpf, email, ...publicData } = user;
+    return publicData;
+  });
 }
 
 /**

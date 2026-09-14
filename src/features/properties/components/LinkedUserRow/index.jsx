@@ -48,9 +48,18 @@ function LinkedUserRow({ user, selected, onToggle }) {
         <Text numberOfLines={1} style={styles.name}>
           {user.name}
         </Text>
-        <Text numberOfLines={1} style={styles.email}>
-          {user.email}
-        </Text>
+        {/* CPF e e-mail só chegam para quem pode vê-los (RH e administrador);
+            para os demais o serviço nem manda os campos. */}
+        {user.cpf ? (
+          <Text numberOfLines={1} style={styles.email}>
+            CPF {user.cpf}
+          </Text>
+        ) : null}
+        {user.email ? (
+          <Text numberOfLines={1} style={styles.email}>
+            {user.email}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.sectorChip}>

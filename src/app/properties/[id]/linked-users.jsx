@@ -84,9 +84,12 @@ function ListStatus({ displayedCount, matchingCount }) {
  * listar: a tela mostra "não encontrada" em vez de tratar o 404 dos usuários
  * como falha de carregamento.
  */
-async function fetchLinkedUsersData(propertyId) {
+async function fetchLinkedUsersData(propertyId, roles) {
   const property = await getPropertyById(propertyId);
-  const users = property ? await listPropertyLinkedUsers(propertyId) : [];
+  // Os papéis decidem se CPF e e-mail vêm na resposta.
+  const users = property
+    ? await listPropertyLinkedUsers(propertyId, { roles })
+    : [];
 
   return { property, users };
 }
@@ -146,7 +149,7 @@ export default function PropertyLinkedUsersScreen() {
    * ninguém não é motivo para sugerir sair.
    */
   async function reloadAfterUnlinking() {
-    const data = await fetchLinkedUsersData(propertyId);
+    const data = await fetchLinkedUsersData(propertyId, roles);
 
     applyData(data);
     if (data.property && data.users.length === 0) {
@@ -159,7 +162,7 @@ export default function PropertyLinkedUsersScreen() {
 
     Promise.all([
       getUserPermissions({ roles }),
-      fetchLinkedUsersData(propertyId),
+      fetchLinkedUsersData(propertyId, roles),
     ])
       .then(([nextPermissions, data]) => {
         if (!isMounted) return;
@@ -195,6 +198,11 @@ export default function PropertyLinkedUsersScreen() {
   const isLoading = !loadError && permissions === null;
   const canUpdateProperty = Boolean(
     permissions?.includes(PERMISSIONS.PROPERTIES_UPDATE),
+  );
+  // Sem a permissão o serviço nem manda CPF e e-mail; aqui só não se oferece
+  // buscar pelo que não veio.
+  const canReadPersonalData = Boolean(
+    permissions?.includes(PERMISSIONS.COLLABORATORS_PERSONAL_DATA_READ),
   );
 
   const toggleUser = useCallback((userId) => {
@@ -387,7 +395,11 @@ export default function PropertyLinkedUsersScreen() {
         <>
           <SearchField
             onChangeText={handleQueryChange}
-            placeholder="Buscar por nome, e-mail ou setor"
+            placeholder={
+              canReadPersonalData
+                ? "Buscar por nome, CPF, e-mail ou setor"
+                : "Buscar por nome ou setor"
+            }
             style={styles.search}
             value={query}
           />

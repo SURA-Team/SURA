@@ -61,6 +61,24 @@ const withUsers = (property) =>
   property.status !== PROPERTY_STATUS.INACTIVE &&
   property.collaboratorsCount > 0;
 
+// Validação escrita à parte do fixture, de propósito: conferir o CPF com a
+// mesma função que o gerou não provaria nada.
+function isValidCpf(cpf) {
+  const digits = cpf.replace(/\D/g, "").split("").map(Number);
+  if (digits.length !== 11) return false;
+
+  const checkDigit = (length) => {
+    let sum = 0;
+    for (let index = 0; index < length; index += 1) {
+      sum += digits[index] * (length + 1 - index);
+    }
+    const rest = (sum * 10) % 11;
+    return rest === 10 ? 0 : rest;
+  };
+
+  return checkDigit(9) === digits[9] && checkDigit(10) === digits[10];
+}
+
 async function captureError(promise) {
   try {
     await promise;
@@ -81,10 +99,65 @@ describe("listPropertyLinkedUsers", () => {
     expect(new Set(users.map((user) => user.id)).size).toBe(users.length);
   });
 
+  it("gera CPFs formatados, válidos e sem repetição", async () => {
+    const property = takeFixtureProperty(withUsers);
+
+    const users = await listPropertyLinkedUsers(property.id, ADMIN);
+
+    users.forEach((user) => {
+      expect(user.cpf).toMatch(/^\d{3}\.\d{3}\.\d{3}-\d{2}$/);
+      expect(isValidCpf(user.cpf)).toBe(true);
+    });
+    expect(new Set(users.map((user) => user.cpf)).size).toBe(users.length);
+  });
+
+  describe("dados pessoais", () => {
+    // Só leitura: listar não altera nada, então todos os casos daqui podem
+    // usar a mesma propriedade sem gastar fixtures das outras baterias.
+    let property;
+
+    beforeAll(() => {
+      property = takeFixtureProperty(withUsers);
+    });
+
+    it.each([
+      ["o administrador", ADMIN],
+      ["o RH", HR],
+    ])("entrega CPF e e-mail para %s", async (_label, context) => {
+      const [first] = await listPropertyLinkedUsers(property.id, context);
+
+      expect(first.cpf).toEqual(expect.any(String));
+      expect(first.email).toEqual(expect.any(String));
+    });
+
+    // Esconder só na tela deixaria o dado trafegando; quem não pode ver nem
+    // recebe os campos.
+    it.each([
+      ["o gerente", MANAGER],
+      ["o colaborador comum", { roles: [ROLES.EMPLOYEE] }],
+      ["quem vem sem contexto", undefined],
+    ])("omite CPF e e-mail para %s", async (_label, context) => {
+      const users = await listPropertyLinkedUsers(property.id, context);
+
+      expect(users.length).toBeGreaterThan(0);
+      users.forEach((user) => {
+        expect(user).not.toHaveProperty("cpf");
+        expect(user).not.toHaveProperty("email");
+        expect(user).toEqual(
+          expect.objectContaining({
+            id: expect.any(String),
+            name: expect.any(String),
+            sector: expect.any(String),
+          }),
+        );
+      });
+    });
+  });
+
   it("gera e-mails sem acento", async () => {
     const property = takeFixtureProperty(withUsers);
 
-    const users = await listPropertyLinkedUsers(property.id);
+    const users = await listPropertyLinkedUsers(property.id, ADMIN);
 
     users.forEach((user) => expect(user.email).toMatch(/^[\x20-\x7e]+$/));
   });

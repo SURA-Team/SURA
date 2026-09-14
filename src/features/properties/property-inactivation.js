@@ -77,13 +77,35 @@ function normalizeSearchValue(value = "") {
     .toLowerCase();
 }
 
+function digitsOf(value) {
+  return String(value ?? "").replace(/\D/g, "");
+}
+
 /**
- * Usuarios cujo nome, e-mail ou setor casam com a busca, ignorando caixa e
- * acento. A lista vem inteira do servico, entao filtrar aqui basta.
+ * Se a busca e um pedaco de CPF: so digitos e a pontuacao do CPF. Assim "123",
+ * "123.456" e "123.456.789-09" procuram no CPF, mas "joao1" continua sendo
+ * texto — e numeros soltos no e-mail nao viram falso positivo de CPF.
+ */
+function isCpfQuery(query) {
+  return /^[\d.\-\s]+$/.test(query) && digitsOf(query).length > 0;
+}
+
+/**
+ * Colaboradores cujo nome, e-mail, setor ou CPF casam com a busca.
+ *
+ * Texto ignora caixa e acento. CPF compara so os digitos: com ou sem pontos e
+ * traco, digitado inteiro ou pela metade. A lista vem inteira do servico, entao
+ * filtrar aqui basta.
  */
 export function filterLinkedUsers(users = [], query = "") {
   const normalizedQuery = normalizeSearchValue(query);
   if (!normalizedQuery) return users;
+
+  if (isCpfQuery(normalizedQuery)) {
+    const queryDigits = digitsOf(normalizedQuery);
+
+    return users.filter((user) => digitsOf(user.cpf).includes(queryDigits));
+  }
 
   return users.filter((user) =>
     [user.name, user.email, user.sector].some((value) =>
