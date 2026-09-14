@@ -3,10 +3,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   interpolate,
-  interpolateColor,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -25,9 +26,13 @@ const VERTICAL_FAILURE = 10;
 
 const SETTLE_DURATION = 200;
 
-// Cor do fundo antes de o arrasto chegar ao limite. A cor da ação só aparece
-// inteira quando soltar já dispara — é o aviso de "pode soltar".
-const IDLE_BACKGROUND = colors.icon.faint;
+// Demonstração ao abrir a tela: o card vai um pouco para a direita, depois para
+// a esquerda, e volta. A distância fica abaixo do limite de propósito — mostra
+// as duas ações sem parecer que alguma foi disparada.
+const SWIPE_HINT_DELAY = 600;
+const SWIPE_HINT_DISTANCE = 64;
+const SWIPE_HINT_OUT_DURATION = 280;
+const SWIPE_HINT_CROSS_DURATION = 440;
 
 function initialsOf(name = "") {
   const parts = name.trim().split(/\s+/);
@@ -66,8 +71,20 @@ function restingOffsetFor(action, width) {
  *   ação. Deve devolver `false` quando não puder abri-la, e o card volta.
  * @param {string|null} [swipedAction] ação aberta por arrasto para esta linha.
  *   Enquanto houver, o card fica fora do lugar.
+ * @param {boolean} [showSwipeHint] faz o vai e volta que ensina o arrasto.
+ *   Roda uma vez quando passa a `true`; com redução de movimento, não roda.
+ * @param {() => void} [onSwipeHintEnd] avisa que a demonstração acabou (ou nem
+ *   começou), para quem pediu não pedir de novo.
  */
-function LinkedUserRow({ user, selected, onToggle, onSwipeAction, swipedAction }) {
+function LinkedUserRow({
+  user,
+  selected,
+  onToggle,
+  onSwipeAction,
+  swipedAction,
+  showSwipeHint,
+  onSwipeHintEnd,
+}) {
   const translateX = useSharedValue(0);
   const rowWidth = useSharedValue(0);
   const reduceMotion = useReducedMotion();
@@ -80,6 +97,33 @@ function LinkedUserRow({ user, selected, onToggle, onSwipeAction, swipedAction }
       reduceMotion ? target : withTiming(target, { duration: SETTLE_DURATION }),
     );
   }, [reduceMotion, rowWidth, swipedAction, translateX]);
+
+  // Declarado depois do efeito acima para, na montagem, a demonstração ser a
+  // última animação pedida ao card. Se o usuário tocar no meio, o arrasto dele
+  // assume a posição e a demonstração termina ali.
+  useEffect(() => {
+    if (!showSwipeHint) return;
+
+    if (reduceMotion) {
+      onSwipeHintEnd?.();
+      return;
+    }
+
+    translateX.set(
+      withDelay(
+        SWIPE_HINT_DELAY,
+        withSequence(
+          withTiming(SWIPE_HINT_DISTANCE, { duration: SWIPE_HINT_OUT_DURATION }),
+          withTiming(-SWIPE_HINT_DISTANCE, {
+            duration: SWIPE_HINT_CROSS_DURATION,
+          }),
+          withTiming(0, { duration: SWIPE_HINT_OUT_DURATION }, () => {
+            if (onSwipeHintEnd) scheduleOnRN(onSwipeHintEnd);
+          }),
+        ),
+      ),
+    );
+  }, [onSwipeHintEnd, reduceMotion, showSwipeHint, translateX]);
 
   function requestAction(action) {
     const isOpened = onSwipeAction?.(user.id, action) ?? false;
@@ -119,29 +163,26 @@ function LinkedUserRow({ user, selected, onToggle, onSwipeAction, swipedAction }
 
   const backgroundStyle = useAnimatedStyle(() => {
     const offset = translateX.get();
-    const actionColor =
-      offset < 0 ? colors.status.danger : colors.brand.primary;
 
     return {
       // Parado, o fundo some: o card pressionado fica translúcido e não pode
       // deixar a cor da ação aparecer por trás.
       opacity: offset === 0 ? 0 : 1,
-      backgroundColor: interpolateColor(
-        swipeProgress(offset, rowWidth.get()),
-        [0, 1],
-        [IDLE_BACKGROUND, actionColor],
-      ),
+      // A cor da ação vale desde o primeiro movimento: a direção já diz o que
+      // vai acontecer.
+      backgroundColor: offset < 0 ? colors.status.danger : colors.brand.primary,
     };
   });
 
-  // Cada ícone só aparece do lado que o card descobre, e cresce até o limite.
+  // Cada ícone só aparece do lado que o card descobre. Fica inteiro na metade
+  // do caminho até o limite, e termina de crescer no limite.
   const moveIconStyle = useAnimatedStyle(() => {
     const offset = translateX.get();
     const progress = offset > 0 ? swipeProgress(offset, rowWidth.get()) : 0;
 
     return {
-      opacity: progress,
-      transform: [{ scale: interpolate(progress, [0, 1], [0.6, 1]) }],
+      opacity: Math.min(1, progress * 2),
+      transform: [{ scale: interpolate(progress, [0, 1], [0.7, 1]) }],
     };
   });
 
@@ -150,8 +191,8 @@ function LinkedUserRow({ user, selected, onToggle, onSwipeAction, swipedAction }
     const progress = offset < 0 ? swipeProgress(offset, rowWidth.get()) : 0;
 
     return {
-      opacity: progress,
-      transform: [{ scale: interpolate(progress, [0, 1], [0.6, 1]) }],
+      opacity: Math.min(1, progress * 2),
+      transform: [{ scale: interpolate(progress, [0, 1], [0.7, 1]) }],
     };
   });
 

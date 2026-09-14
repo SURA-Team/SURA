@@ -5,10 +5,12 @@ require("react-native-gesture-handler/jestSetup");
 jest.mock("react-native-worklets", () =>
   require("react-native-worklets/lib/module/mock"),
 );
+let mockReduceMotion = false;
+
 jest.mock("react-native-reanimated", () => ({
   ...require("react-native-reanimated/mock"),
   // O mock oficial ainda não traz este hook.
-  useReducedMotion: () => false,
+  useReducedMotion: () => mockReduceMotion,
 }));
 
 const React = require("react");
@@ -108,6 +110,37 @@ describe("LinkedUserRow", () => {
 
     expect(texts.some((text) => text.includes(cpf))).toBe(false);
     expect(texts).not.toContain(email);
+  });
+
+  describe("demonstração do arrasto", () => {
+    afterEach(() => {
+      mockReduceMotion = false;
+    });
+
+    it("não roda sem ser pedida", () => {
+      const onSwipeHintEnd = jest.fn();
+
+      render({ onSwipeHintEnd, showSwipeHint: false });
+
+      expect(onSwipeHintEnd).not.toHaveBeenCalled();
+    });
+
+    // Com redução de movimento o card não se mexe sozinho, mas a tela precisa
+    // saber que a demonstração não vai acontecer para não pedir de novo.
+    it("com redução de movimento, não anima e encerra na hora", () => {
+      mockReduceMotion = true;
+      const onSwipeHintEnd = jest.fn();
+
+      render({ onSwipeHintEnd, showSwipeHint: true });
+
+      expect(onSwipeHintEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it("roda sem quebrar quando pedida", () => {
+      expect(() =>
+        render({ onSwipeHintEnd: jest.fn(), showSwipeHint: true }),
+      ).not.toThrow();
+    });
   });
 
   it("aceita trocar a ação aberta por arrasto sem quebrar", () => {

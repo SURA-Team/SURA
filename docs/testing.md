@@ -131,9 +131,12 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] Como RH ou admin, a lista mostra CPF e e-mail, e a busca encontra por
       CPF com ou sem pontuação. Para os demais perfis, CPF e e-mail não
       aparecem nem vêm na resposta do serviço.
-- [ ] Arrastar um colaborador para a esquerda revela o fundo vermelho com o
-      ícone de inativar; para a direita, o fundo da marca com o ícone de mover.
-      O fundo fica cinza até o limite e ganha a cor ao cruzá-lo.
+- [ ] Arrastar um colaborador para a esquerda revela, desde o primeiro
+      movimento, o fundo vermelho com o ícone de inativar; para a direita, o
+      fundo da marca com o ícone de mover.
+- [ ] Ao abrir a tela, o primeiro colaborador faz uma vez um vai e volta curto
+      mostrando as duas cores, sem abrir modal. Não repete ao buscar, rolar ou
+      voltar à lista, e não acontece com redução de movimento ligada.
 - [ ] Soltar antes do limite devolve o card; soltar depois abre o modal da
       ação só para aquele colaborador, com o card fora do lugar. Cancelar o
       modal traz o card de volta, e a seleção não muda.

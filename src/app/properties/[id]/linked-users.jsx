@@ -124,6 +124,11 @@ export default function PropertyLinkedUsersScreen() {
   // continua ali durante a animação de saída, em vez de virar "0 colaboradores".
   const [dialog, setDialog] = useState(null);
   const hasRequestedMoveTargetsRef = useRef(false);
+  // Quem faz a demonstração do arrasto: o primeiro colaborador, uma vez só por
+  // abertura da tela. Nem ao voltar da busca, nem quando a lista remonta a
+  // linha ao rolar.
+  const [swipeHintUserId, setSwipeHintUserId] = useState(null);
+  const hasScheduledSwipeHintRef = useRef(false);
   const [moveTargets, setMoveTargets] = useState(null);
   const [feedback, setFeedback] = useState(null);
   // Fora de `dialog` de propósito: o `AppModal` de inativar usuários fecha a si
@@ -181,6 +186,11 @@ export default function PropertyLinkedUsersScreen() {
 
         applyData(data);
         setPermissions(nextPermissions);
+
+        if (!hasScheduledSwipeHintRef.current && data.users.length) {
+          hasScheduledSwipeHintRef.current = true;
+          setSwipeHintUserId(data.users[0].id);
+        }
       })
       .catch(() => {
         if (isMounted) setLoadError(true);
@@ -304,11 +314,14 @@ export default function PropertyLinkedUsersScreen() {
     [isDialogOpen, openDialog],
   );
 
+  const handleSwipeHintEnd = useCallback(() => setSwipeHintUserId(null), []);
+
   // A lista só redesenha as linhas quando algo daqui muda: a seleção marca o
-  // checkbox, e o modal aberto por arrasto decide qual card fica fora do lugar.
+  // checkbox, o modal aberto por arrasto decide qual card fica fora do lugar, e
+  // a demonstração diz qual card se mexe sozinho.
   const listExtraData = useMemo(
-    () => ({ selectedIds, dialog }),
-    [selectedIds, dialog],
+    () => ({ selectedIds, dialog, swipeHintUserId }),
+    [selectedIds, dialog, swipeHintUserId],
   );
 
   async function handleMove(targetPropertyId) {
@@ -555,8 +568,10 @@ export default function PropertyLinkedUsersScreen() {
         renderItem={({ item }) => (
           <LinkedUserRow
             onSwipeAction={handleSwipeAction}
+            onSwipeHintEnd={handleSwipeHintEnd}
             onToggle={toggleUser}
             selected={selectedIds.has(item.id)}
+            showSwipeHint={item.id === swipeHintUserId}
             // O card arrastado fica fora do lugar enquanto o modal dele está
             // aberto, e volta quando fecha.
             swipedAction={
