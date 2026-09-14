@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { getPropertyImageSource } from "@/features/properties/property-images";
+import { canInactivateProperty } from "@/features/properties/property-inactivation";
 import {
   getPropertyStatusPresentation,
   getPropertyTypeLabel,
@@ -100,25 +101,26 @@ function PropertyPhoto({ property }) {
 /**
  * Ações do cartão de resumo.
  *
- * Só aparecem para quem pode editar a propriedade. "Inativar" ainda não tem
- * comportamento: o fluxo de desativação não foi definido, e um botão que não faz
- * nada engana menos desabilitado do que respondendo em silêncio.
+ * Só aparecem para quem pode editar a propriedade. "Inativar" some quando a
+ * propriedade já está inativa: a volta é pela edição, que pede confirmação.
  */
-function PropertyActions({ onEdit }) {
+function PropertyActions({ canInactivate, onEdit, onInactivate }) {
   return (
     <View style={styles.actions}>
-      <Button
-        accessibilityHint="Disponível em breve"
-        buttonStyle={BUTTON_STYLES.OUTLINE}
-        disabled
-        iconColor={colors.status.danger}
-        iconLeft="minus-circle"
-        iconSize={16}
-        label="Inativar"
-        size={BUTTON_SIZES.MEDIUM}
-        style={[styles.actionButton, styles.inactivateButton]}
-        textStyle={styles.inactivateText}
-      />
+      {canInactivate ? (
+        <Button
+          accessibilityHint="Pede confirmação antes de inativar"
+          buttonStyle={BUTTON_STYLES.OUTLINE}
+          iconColor={colors.status.danger}
+          iconLeft="minus-circle"
+          iconSize={16}
+          label="Inativar"
+          onPress={onInactivate}
+          size={BUTTON_SIZES.MEDIUM}
+          style={[styles.actionButton, styles.inactivateButton]}
+          textStyle={styles.inactivateText}
+        />
+      ) : null}
       <Button
         iconLeft="edit"
         iconSize={14}
@@ -134,8 +136,17 @@ function PropertyActions({ onEdit }) {
 /**
  * @param {boolean} [canManage] se o perfil pode editar esta propriedade. Sem
  *   isso as ações do cartão de resumo nem aparecem.
+ * @param {() => void} [onInactivate] início do fluxo de inativação. A decisão
+ *   entre confirmar e pedir o desvínculo dos usuários é de quem renderiza.
+ * @param {() => void} [onOpenLinkedUsers] abre a tela de usuários vinculados.
  */
-export default function PropertyDetails({ property, canManage, onEdit }) {
+export default function PropertyDetails({
+  property,
+  canManage,
+  onEdit,
+  onInactivate,
+  onOpenLinkedUsers,
+}) {
   const status = getPropertyStatusPresentation(property.status);
   const typeLabel = getPropertyTypeLabel(property.type);
   const location = [property.city, property.state].filter(Boolean).join(", ");
@@ -165,7 +176,13 @@ export default function PropertyDetails({ property, canManage, onEdit }) {
           </Text>
           <Text style={styles.document}>CNPJ: {property.document}</Text>
         </View>
-        {canManage ? <PropertyActions onEdit={onEdit} /> : null}
+        {canManage ? (
+          <PropertyActions
+            canInactivate={canInactivateProperty(property)}
+            onEdit={onEdit}
+            onInactivate={onInactivate}
+          />
+        ) : null}
       </View>
 
       <SectionCard
@@ -209,6 +226,18 @@ export default function PropertyDetails({ property, canManage, onEdit }) {
           <SummaryMetric label="Setores" value={property.sectors.length} />
           <SummaryMetric label="Situação" value={status.label} />
         </View>
+        {/* Mesma permissão das outras ações: a tela de usuários vinculados
+            também confere, e o serviço recusa por último. */}
+        {canManage ? (
+          <Button
+            accessibilityHint="Abre a lista para mover ou inativar colaboradores"
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            label="Colaboradores vinculados"
+            onPress={onOpenLinkedUsers}
+            size={BUTTON_SIZES.MEDIUM}
+            style={styles.linkedUsersButton}
+          />
+        ) : null}
       </SectionCard>
 
       <SectionCard title="Histórico recente">
@@ -371,6 +400,7 @@ const styles = StyleSheet.create({
     color: colors.text.subtle,
   },
   metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  linkedUsersButton: { borderRadius: 8 },
   metric: {
     minWidth: "47%",
     flexGrow: 1,

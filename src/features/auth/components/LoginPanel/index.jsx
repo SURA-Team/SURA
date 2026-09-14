@@ -4,13 +4,11 @@ import {
   Easing,
   Keyboard,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   useWindowDimensions,
 } from "react-native";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
-import Icon from "@/components/ui/Icon";
-import { colors, fontVariants, typography } from "@/theme";
+import BackButton from "@/components/ui/BackButton";
+import { colors } from "@/theme";
 
 export default function LoginPanel({ visible, screenKey, onBack, children }) {
   const { height } = useWindowDimensions();
@@ -38,16 +36,7 @@ export default function LoginPanel({ visible, screenKey, onBack, children }) {
       pointerEvents={visible ? "auto" : "none"}
       style={[styles.panel, { transform: [{ translateY: panelTranslateY }] }]}
     >
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Voltar"
-        activeOpacity={0.7}
-        onPress={onBack}
-        style={styles.backButton}
-      >
-        <Icon name="arrow-left" size={20} color={colors.brand.primary} />
-        <Text style={styles.backText}>Voltar</Text>
-      </TouchableOpacity>
+      <BackButton onPress={onBack} style={styles.backButton} />
 
       <KeyboardAwareScrollView
         ref={scrollViewRef}
@@ -75,18 +64,8 @@ const styles = StyleSheet.create({
   },
   backButton: {
     zIndex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: 8,
-    minHeight: 48,
     paddingTop: 8,
     paddingHorizontal: 24,
-  },
-  backText: {
-    ...typography.p,
-    ...fontVariants.montserrat.medium,
-    color: colors.brand.primary,
   },
   scrollContent: {
     flexGrow: 1,

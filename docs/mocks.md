@@ -123,8 +123,8 @@ perfil comum.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update` |
-| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update` |
+| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `people.collaborators.personal-data.read` |
+| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `people.collaborators.personal-data.read` |
 | `manager` | `structures.properties.read` |
 | `employee` | `structures.properties.read` |
 | desconhecido | nenhuma |
@@ -172,7 +172,7 @@ operação inteira, não de um campo. Já a restrição de transição de status
 depois, pela mesma razão do cadastro.
 
 Inativar não se faz pela edição, e por papel nenhum — nem o `admin`: é a ação
-"Inativar" da tela de detalhes, que terá o seu próprio fluxo. O que é recusado é
+"Inativar" da tela de detalhes, com o seu próprio fluxo (`inactivateProperty`). O que é recusado é
 a **transição** para `inactive`, não o status em si: uma propriedade que já está
 inativa continua podendo ser salva assim, senão corrigir o telefone de uma
 unidade desativada exigiria reativá-la. Reativar pela edição é livre — a regra
@@ -189,6 +189,67 @@ gravada, `{ uri }` troca por uma nova e `null` deixa a propriedade sem foto.
 As edições ficam num mapa em memória e substituem a fixture original em
 `listProperties` e `getPropertyById`. Recarregar o aplicativo volta ao estado
 inicial.
+
+### `inactivateProperty(id)`
+
+Assinatura: `inactivateProperty(id, { roles })`. É o único caminho para
+`inactive` depois do cadastro.
+
+| Entrada | Resultado |
+| --- | --- |
+| Propriedade ativa ou em implantação, sem usuários vinculados | A propriedade com `status: "inactive"` e a entrada `Propriedade inativada no S.U.R.A.` no histórico. |
+| Identificador inexistente | `ApiRequestError` 404 `PROPERTY_NOT_FOUND`. |
+| Papel sem `structures.properties.update` | `ApiRequestError` 403 `PROPERTY_INACTIVATE_FORBIDDEN`. |
+| Propriedade já inativa | `ApiRequestError` 409 `PROPERTY_ALREADY_INACTIVE`. |
+| Propriedade com usuários vinculados | `ApiRequestError` 409 `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount`. |
+
+A confirmação digitando o nome da propriedade é só da interface: o serviço não
+recebe o texto. A recusa por usuários vinculados traz a contagem para que a tela
+leve ao desvínculo mesmo quando a sua cópia da propriedade está desatualizada.
+
+Por ora a inativação usa a mesma permissão da edição. **Se o produto decidir que
+inativar é mais restrito que editar**, basta criar uma permissão própria em
+`PERMISSIONS` e trocá-la em `inactivateProperty` e na tela de detalhes.
+
+### Colaboradores vinculados
+
+Na interface eles se chamam **colaboradores vinculados**; no código e no
+contrato continuam `linkedUsers`, `userIds` e afins.
+
+Assinaturas:
+
+- `listPropertyLinkedUsers(propertyId, { roles })`
+- `inactivateLinkedUsers(propertyId, userIds, { roles })`
+- `moveLinkedUsers(propertyId, userIds, targetPropertyId, { roles })`
+
+Os usuários são gerados em `fixtures/property-users-fixtures.js` a partir de
+`collaboratorsCount`, com `id`, `name`, `cpf`, `email` e `sector`. O CPF é
+fictício, mas tem dígitos verificadores válidos e não se repete dentro da mesma
+propriedade. A lista de cada propriedade nasce na primeira consulta e, a partir
+daí, é ela quem manda: mover ou inativar alguém atualiza `collaboratorsCount` e
+registra a operação no histórico (das duas propriedades, ao mover).
+
+**CPF e e-mail são dados pessoais.** `listPropertyLinkedUsers` só os devolve
+para quem tem `people.collaborators.personal-data.read` (`admin` e `hr`); para
+os demais papéis, e sem contexto, os dois campos não existem na resposta. A tela
+não mostra o que não veio e não oferece buscar por CPF ou e-mail. **No backend
+real essa omissão precisa acontecer no servidor** — filtrar no app deixaria o
+dado trafegando e em memória no aparelho.
+
+A busca da tela é local: nome, e-mail e setor ignoram caixa e acento; uma busca
+só com dígitos e pontuação de CPF procura apenas no CPF, inteiro ou pela metade.
+
+| Entrada | Resultado |
+| --- | --- |
+| Seleção válida | A propriedade de origem atualizada. |
+| Identificador inexistente | `ApiRequestError` 404 `PROPERTY_NOT_FOUND`. |
+| Papel sem `structures.properties.update` | `ApiRequestError` 403 `PROPERTY_USERS_UPDATE_FORBIDDEN`. |
+| Seleção vazia, fora do formato ou com usuário de outra propriedade | `ApiRequestError` 400 `VALIDATION_ERROR`, `details.field: "userIds"`. Nada é aplicado. |
+| Mover sem destino, para a própria ou para uma inexistente | `ApiRequestError` 400 `VALIDATION_ERROR`, `details.field: "targetPropertyId"`. |
+| Mover para uma propriedade inativa | `ApiRequestError` 409 `TARGET_PROPERTY_INACTIVE`. |
+
+No backend real, inativar um usuário é operação do cadastro de usuários, que o
+app ainda não tem; no mock a pessoa só deixa de constar na propriedade.
 
 ### Status de uma propriedade
 
@@ -210,9 +271,9 @@ Duas regras diferentes cercam o status `inactive`, uma em cada operação:
 - **Cadastro**: nascer inativa é privilégio do papel `admin`. Permissão para
   criar não basta — o RH cadastra apenas como `active` ou `implementation`.
 - **Edição**: ninguém leva uma propriedade para `inactive` pelo formulário, nem
-  o `admin`. Inativar é a ação "Inativar" da tela de detalhes, que terá o seu
-  próprio fluxo; desativar uma unidade de carona com a correção de outro campo
-  seria um efeito colateral escondido dentro de "Salvar alterações".
+  o `admin`. Inativar é a ação "Inativar" da tela de detalhes
+  (`inactivateProperty`); desativar uma unidade de carona com a correção de
+  outro campo seria um efeito colateral escondido dentro de "Salvar alterações".
 
 Nos dois casos a interface esconde a opção e o serviço recusa, porque as funções
 são chamáveis direto. **No backend real essa autorização precisa ser validada no
@@ -233,6 +294,7 @@ src/services/mocks/
   fixtures/properties-fixtures.js     dataset de propriedades
   fixtures/property-form-fixtures.js  opções do cadastro (tipos, status, estados, responsáveis)
   fixtures/permissions-fixtures.js    permissões por papel
+  fixtures/property-users-fixtures.js usuários vinculados, gerados pela contagem
 src/services/auth/
   auth-service.js                     fachada pública: escolhe entre API e mock
   auth-service.api.js                 implementação real (HTTP)
@@ -259,6 +321,10 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `searchPropertyManagers({ query, limit })`
 - `createProperty(values, { roles })`
 - `updateProperty(id, values, { roles })`
+- `inactivateProperty(id, { roles })`
+- `listPropertyLinkedUsers(propertyId, { roles })`
+- `inactivateLinkedUsers(propertyId, userIds, { roles })`
+- `moveLinkedUsers(propertyId, userIds, targetPropertyId, { roles })`
 - `getUserPermissions({ roles })`
 
 As implementações real e mockada de login compartilham
@@ -278,7 +344,7 @@ armazenamento local do dispositivo e não dependem de rede.
   escolhida pelo seletor fica na memória do formulário. O upload depende do
   endpoint real.
 - `listProperties`, `getPropertyFormOptions`, `createProperty`,
-  `updateProperty` e
+  `updateProperty`, `inactivateProperty`, as operações de usuários vinculados e
   `getUserPermissions` são dados locais: o backend ainda não expõe esses
   endpoints. Por isso as duas fachadas usam a implementação local nos dois modos,
   e não alternam. Quando os endpoints existirem, basta criar `*-service.api.js` e

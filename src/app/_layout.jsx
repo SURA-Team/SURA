@@ -18,6 +18,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import AppOpening from "@/components/ui/AppOpening";
 import Loading from "@/components/ui/Loading";
 import useAuth from "@/hooks/useAuth";
@@ -102,7 +103,10 @@ export default function RootLayout() {
   }, [isOpeningReady]);
 
   return (
-    <View style={styles.root}>
+    // Os gestos do Gesture Handler (o arrasto dos colaboradores vinculados, por
+    // exemplo) só são reconhecidos abaixo desta raiz, por isso ela envolve o app
+    // inteiro.
+    <GestureHandlerRootView style={styles.root}>
       {areFontsReady ? (
         <AuthProvider>
           <AppNavigator />
@@ -116,7 +120,7 @@ export default function RootLayout() {
           onReady={handleOpeningReady}
         />
       ) : null}
-    </View>
+    </GestureHandlerRootView>
   );
 }
 

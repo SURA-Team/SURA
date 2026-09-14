@@ -2,26 +2,50 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Breadcrumb from "@/components/ui/Breadcrumb";
+import AppModal from "@/components/ui/AppModal";
+import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import ScreenHeader from "@/components/ui/ScreenHeader";
+import InactivatePropertyModal from "@/features/properties/components/InactivatePropertyModal";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
+import {
+  LINKED_USERS_ORIGIN,
+  countLinkedUsers,
+  describeLinkedUsers,
+  linkedUsersHref,
+} from "@/features/properties/property-inactivation";
+import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useUserPermissions from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
-import { getPropertyById } from "@/services/properties/properties-service";
+import {
+  getPropertyById,
+  inactivateProperty,
+} from "@/services/properties/properties-service";
 import { colors, fontVariants, typography } from "@/theme";
+
+// Etapas do fluxo de inativação. Só uma fica aberta por vez.
+const INACTIVATION_DIALOG = Object.freeze({
+  LINKED_USERS: "linked-users",
+  CONFIRM: "confirm",
+  DONE: "done",
+});
 
 export default function PropertyDetailsScreen() {
   const { id } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
   const permissions = useUserPermissions();
   const propertyId = Array.isArray(id) ? id[0] : id;
   const canUpdateProperty = permissions.includes(PERMISSIONS.PROPERTIES_UPDATE);
   const [property, setProperty] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [inactivationDialog, setInactivationDialog] = useState(null);
+  // Guardada à parte da propriedade: a recusa do serviço pode trazer uma
+  // contagem mais nova que a da cópia carregada na tela.
+  const [linkedUsersCount, setLinkedUsersCount] = useState(0);
 
   const leaveDetails = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -59,6 +83,58 @@ export default function PropertyDetailsScreen() {
     }, [propertyId]),
   );
 
+  function closeInactivationDialog() {
+    setInactivationDialog(null);
+  }
+
+  function askToUnlinkUsers(count) {
+    setLinkedUsersCount(count);
+    setInactivationDialog(INACTIVATION_DIALOG.LINKED_USERS);
+  }
+
+  /**
+   * Com usuários vinculados, nem chega a pedir o nome: a inativação seria
+   * recusada, então o usuário é levado primeiro a desvinculá-los.
+   */
+  function handleInactivatePress() {
+    const count = countLinkedUsers(property);
+
+    if (count > 0) askToUnlinkUsers(count);
+    else setInactivationDialog(INACTIVATION_DIALOG.CONFIRM);
+  }
+
+  async function handleConfirmInactivation() {
+    try {
+      const updated = await inactivateProperty(propertyId, {
+        roles: user?.roles,
+      });
+
+      setProperty(updated);
+      setInactivationDialog(INACTIVATION_DIALOG.DONE);
+    } catch (error) {
+      // Alguém vinculou usuários depois que a tela carregou. Não é falha a
+      // mostrar no modal, é o mesmo caminho de quem já tinha usuários.
+      if (error?.code === "PROPERTY_HAS_LINKED_USERS") {
+        askToUnlinkUsers(error.details?.linkedUsersCount ?? 0);
+        return;
+      }
+
+      throw error;
+    }
+  }
+
+  // Vinda do aviso de inativação, a tela lembra por que os usuários precisam
+  // sair; pelo botão do resumo, é só o controle deles.
+  function goToLinkedUsersToInactivate() {
+    router.push(
+      linkedUsersHref(propertyId, LINKED_USERS_ORIGIN.INACTIVATION),
+    );
+  }
+
+  function goToLinkedUsers() {
+    router.push(linkedUsersHref(propertyId));
+  }
+
   const unavailableTitle = loadError
     ? "Não foi possível carregar a propriedade"
     : "Propriedade não encontrada";
@@ -75,14 +151,9 @@ export default function PropertyDetailsScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <Breadcrumb
-          items={[
-            { key: "properties", label: "Propriedades", onPress: leaveDetails },
-            {
-              key: "details",
-              label: property?.name || "Detalhes da propriedade",
-            },
-          ]}
+        <BackButton
+          accessibilityLabel="Voltar para propriedades"
+          onPress={leaveDetails}
         />
         <ScreenHeader
           subtitle="Consulte as informações cadastrais e organizacionais desta propriedade."
@@ -97,6 +168,8 @@ export default function PropertyDetailsScreen() {
           <PropertyDetails
             canManage={canUpdateProperty}
             onEdit={() => router.push(`/properties/${propertyId}/edit`)}
+            onInactivate={handleInactivatePress}
+            onOpenLinkedUsers={goToLinkedUsers}
             property={property}
           />
         ) : (
@@ -115,6 +188,42 @@ export default function PropertyDetailsScreen() {
           </View>
         )}
       </ScrollView>
+
+      <AppModal
+        description={
+          property
+            ? `${property.name} tem ${describeLinkedUsers(linkedUsersCount)}. Para inativá-la, é necessário desvinculá-los antes: inative esses colaboradores ou mova-os para outra propriedade.`
+            : ""
+        }
+        iconName="alert"
+        onRequestClose={closeInactivationDialog}
+        // O `AppModal` fecha sozinho depois da ação, via `onRequestClose`.
+        primaryAction={{
+          label: "Continuar",
+          onPress: goToLinkedUsersToInactivate,
+        }}
+        secondaryAction={{ label: "Cancelar" }}
+        title="Existem colaboradores vinculados"
+        visible={inactivationDialog === INACTIVATION_DIALOG.LINKED_USERS}
+      />
+
+      <InactivatePropertyModal
+        onConfirm={handleConfirmInactivation}
+        onRequestClose={closeInactivationDialog}
+        propertyName={property?.name}
+        visible={inactivationDialog === INACTIVATION_DIALOG.CONFIRM}
+      />
+
+      <AppModal
+        description={
+          property ? `${property.name} agora consta como inativa.` : ""
+        }
+        iconName="confirmed"
+        onRequestClose={closeInactivationDialog}
+        primaryAction={{ label: "Entendi" }}
+        title="Propriedade inativada"
+        visible={inactivationDialog === INACTIVATION_DIALOG.DONE}
+      />
     </View>
   );
 }

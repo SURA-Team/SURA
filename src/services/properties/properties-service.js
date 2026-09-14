@@ -13,7 +13,11 @@ export {
   createProperty,
   getPropertyById,
   getPropertyFormOptions,
+  inactivateLinkedUsers,
+  inactivateProperty,
   listProperties,
+  listPropertyLinkedUsers,
+  moveLinkedUsers,
   searchPropertyManagers,
   updateProperty,
 } from "./properties-service.mock";

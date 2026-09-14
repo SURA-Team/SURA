@@ -38,6 +38,11 @@ Cobertos hoje em `src/services/__tests__`:
 - paginação, pesquisa e filtros de propriedades;
 - cadastro e edição de propriedade: validação de campo, autorização por papel,
   CNPJ duplicado e os cenários determinísticos de erro;
+- regra do arrasto dos colaboradores vinculados (limite, arrasto rápido e
+  desistência) e a linha do colaborador, com Gesture Handler e Reanimated
+  mockados;
+- inativação de propriedade e desvínculo de usuários (mover e inativar),
+  incluindo a recusa enquanto houver usuários vinculados;
 - permissões do usuário;
 - garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
   acontece quando os mocks estão desligados.
@@ -110,6 +115,51 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
       cancelar não salva nada.
 - [ ] Salvar mostra a confirmação e os detalhes já refletem a alteração.
 - [ ] Sair com alterações pendentes pede confirmação de descarte.
+- [ ] "Inativar" não aparece para uma propriedade já inativa.
+- [ ] Sem colaboradores vinculados, "Inativar propriedade" só habilita com o nome
+      completo: aceita qualquer combinação de maiúsculas e minúsculas, mas
+      exige as mesmas letras, acentos e espaços (inclusive nas pontas);
+      cancelar não inativa nada.
+- [ ] Após inativar, o selo e o histórico dos detalhes já mostram "Inativa".
+- [ ] Com colaboradores vinculados, o aviso aparece e "Continuar" abre a tela de
+      colaboradores vinculados, com o lembrete de que ninguém pode ficar
+      vinculado.
+- [ ] O botão "Colaboradores vinculados" do resumo organizacional abre a mesma tela,
+      sem o lembrete da inativação, e só aparece para quem pode editar.
+- [ ] Na tela de colaboradores vinculados, "Selecionar todos" respeita a busca e
+      "Limpar seleção" desmarca inclusive o que a busca esconde.
+- [ ] Como RH ou admin, a lista mostra CPF e e-mail, e a busca encontra por
+      CPF com ou sem pontuação. Para os demais perfis, CPF e e-mail não
+      aparecem nem vêm na resposta do serviço.
+- [ ] Arrastar um colaborador para a esquerda revela, desde o primeiro
+      movimento, o fundo vermelho com o ícone de inativar; para a direita, o
+      fundo da marca com o ícone de mover.
+- [ ] Ao abrir a tela, o primeiro colaborador faz uma vez um vai e volta curto
+      mostrando as duas cores, sem abrir modal. Não repete ao buscar, rolar ou
+      voltar à lista, e não acontece com redução de movimento ligada.
+- [ ] Soltar antes do limite devolve o card; soltar depois abre o modal da
+      ação só para aquele colaborador, com o card fora do lugar. Cancelar o
+      modal traz o card de volta, e a seleção não muda.
+- [ ] Rolar a lista na vertical não arrasta cards sem querer.
+- [ ] Com leitor de tela, as ações "Inativar" e "Mover para outra propriedade"
+      aparecem no card.
+- [ ] A lista começa com 10 usuários, cada "Ver mais" acrescenta 10, o botão
+      some quando não há mais ninguém e uma busca nova volta aos 10 primeiros.
+- [ ] Mover e inativar usuários atualizam a contagem. Quando a ação leva o
+      último usuário, aparece a pergunta de voltar para a propriedade, que
+      então pode ser inativada.
+- [ ] Abrir a tela de uma propriedade que já não tem usuários mostra só
+      "Nenhum colaborador vinculado", sem a pergunta de voltar.
+
+### Teclado
+
+- [ ] Em toda tela ou modal com campo, focar um campo (texto e numérico) o
+      centraliza na faixa acima do teclado — inclusive o nome no modal de
+      inativação e a busca da tela de colaboradores vinculados.
+- [ ] Trocar de um campo alfabético para um numérico, com o teclado aberto,
+      mantém o campo novo centralizado.
+- [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no
+      console.
 
 ### Acessibilidade
 
