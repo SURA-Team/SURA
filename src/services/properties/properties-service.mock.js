@@ -303,13 +303,22 @@ function assertDocumentIsAvailable(document, ignoredId = null) {
 }
 
 /**
- * Marcar uma propriedade como inativa e privilegio de administrador — tanto no
- * cadastro quanto na edicao. Roda depois de toda a validacao de campo: primeiro
- * o usuario fica sabendo o que esta errado no formulario, depois o que nao lhe e
- * permitido.
+ * Inativar uma propriedade e privilegio de administrador — tanto no cadastro
+ * quanto na edicao.
+ *
+ * O que e restrito e a transicao, nao o status final: uma propriedade que ja
+ * estava inativa continua inativa quando o RH edita os outros dados. Sem isso,
+ * corrigir o telefone de uma unidade desativada exigiria reativa-la. No
+ * cadastro nao existe status anterior, e `currentStatus` chega nulo, entao a
+ * regra de la nao muda.
+ *
+ * Roda depois de toda a validacao de campo: primeiro o usuario fica sabendo o
+ * que esta errado no formulario, depois o que nao lhe e permitido.
  */
-function assertCanSetStatus(status, roles, action) {
-  if (status !== PROPERTY_STATUS.INACTIVE || isAdmin(roles)) return;
+function assertCanSetStatus(status, currentStatus, roles, action) {
+  if (status !== PROPERTY_STATUS.INACTIVE) return;
+  if (currentStatus === PROPERTY_STATUS.INACTIVE) return;
+  if (isAdmin(roles)) return;
 
   throw new ApiRequestError(
     `Apenas administradores podem ${action} uma propriedade como inativa.`,
@@ -334,7 +343,9 @@ export async function createProperty(input = {}, context = {}) {
 
   const values = readPropertyInput(input);
 
-  assertCanSetStatus(values.status, context.roles, "cadastrar");
+  // Sem status anterior: no cadastro, escolher "inativa" e sempre uma
+  // transicao, e continua sendo so de administrador.
+  assertCanSetStatus(values.status, null, context.roles, "cadastrar");
   assertNotTheErrorScenario(values.name);
   assertDocumentIsAvailable(values.document);
 
@@ -418,7 +429,7 @@ export async function updateProperty(id, input = {}, context = {}) {
 
   const values = readPropertyInput(input);
 
-  assertCanSetStatus(values.status, context.roles, "marcar");
+  assertCanSetStatus(values.status, current.status, context.roles, "marcar");
   assertNotTheErrorScenario(values.name);
   assertDocumentIsAvailable(values.document, current.id);
 

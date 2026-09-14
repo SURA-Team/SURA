@@ -23,21 +23,34 @@ export const PROPERTY_FORM_STEPS = Object.freeze([
 ]);
 
 /**
- * Status que o usuário pode escolher no cadastro.
+ * Status que o usuário pode escolher no formulário.
  *
- * Marcar uma propriedade como inativa já no cadastro é privilégio de
- * administrador — poder criar propriedades não basta, então o RH cadastra mas
- * não desativa. Papéis ausentes ou em formato inesperado contam como não
- * administrador.
+ * Inativar é privilégio de administrador — poder cadastrar ou editar não basta,
+ * então o RH cadastra e edita, mas não desativa. Papéis ausentes ou em formato
+ * inesperado contam como não administrador.
+ *
+ * O que restringe é a transição, não o status final: uma propriedade que já está
+ * inativa mantém "Inativa" na lista mesmo para o RH. Sem isso, abrir a edição de
+ * uma propriedade inativa mostraria o seletor vazio e obrigaria a reativá-la para
+ * poder corrigir qualquer outro campo. No cadastro não existe status anterior,
+ * então a opção continua fora.
  *
  * Devolve sempre uma lista nova: a recebida do serviço é congelada e
  * compartilhada.
+ *
+ * @param {string} [currentStatus] status já gravado na propriedade em edição.
  */
-export function filterStatusOptionsForRoles(statusOptions = [], roles) {
+export function filterStatusOptionsForRoles(
+  statusOptions = [],
+  roles,
+  currentStatus,
+) {
   if (isAdmin(roles)) return [...statusOptions];
 
   return statusOptions.filter(
-    (option) => option.value !== PROPERTY_STATUS.INACTIVE,
+    (option) =>
+      option.value !== PROPERTY_STATUS.INACTIVE ||
+      currentStatus === PROPERTY_STATUS.INACTIVE,
   );
 }
 

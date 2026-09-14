@@ -75,16 +75,21 @@ export default function EditPropertyScreen() {
     permissions?.includes(PERMISSIONS.PROPERTIES_UPDATE),
   );
 
-  // Marcar como inativa é só de administrador, aqui pela mesma razão do
-  // cadastro: o serviço recusa de qualquer forma, e esconder a opção evita
-  // oferecer o que vai ser negado.
+  // Inativar é só de administrador, aqui pela mesma razão do cadastro: o serviço
+  // recusa de qualquer forma, e esconder a opção evita oferecer o que vai ser
+  // negado. O status atual entra na conta porque o que é restrito é a transição:
+  // uma propriedade já inativa continua podendo ser salva assim pelo RH.
   const formOptions = useMemo(
     () =>
       options && {
         ...options,
-        statuses: filterStatusOptionsForRoles(options.statuses, roles),
+        statuses: filterStatusOptionsForRoles(
+          options.statuses,
+          roles,
+          property?.status,
+        ),
       },
-    [options, roles],
+    [options, property?.status, roles],
   );
 
   const initialValues = useMemo(

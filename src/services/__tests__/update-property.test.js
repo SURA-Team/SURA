@@ -270,33 +270,101 @@ describe("updateProperty", () => {
       }
     });
 
-    it("deixa o administrador marcar a propriedade como inativa", async () => {
-      const property = await givenAProperty();
+    // O que é privilégio de administrador é inativar, não ter uma propriedade
+    // inativa em mãos: quem já está inativa continua assim enquanto o RH
+    // corrige os outros dados.
+    describe("inativar", () => {
+      it.each([PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.IMPLEMENTATION])(
+        "deixa o administrador inativar uma propriedade %s",
+        async (status) => {
+          const property = await givenAProperty({ status });
 
-      const updated = await updateProperty(
-        property.id,
-        buildValues({ status: PROPERTY_STATUS.INACTIVE }),
-        ADMIN,
+          const updated = await updateProperty(
+            property.id,
+            buildValues({ status: PROPERTY_STATUS.INACTIVE }),
+            ADMIN,
+          );
+
+          expect(updated.status).toBe(PROPERTY_STATUS.INACTIVE);
+        },
       );
 
-      expect(updated.status).toBe(PROPERTY_STATUS.INACTIVE);
-    });
+      it.each([PROPERTY_STATUS.ACTIVE, PROPERTY_STATUS.IMPLEMENTATION])(
+        "recusa o RH inativando uma propriedade %s",
+        async (status) => {
+          expect.assertions(3);
+          const property = await givenAProperty({ status });
 
-    it("recusa inativa para quem não é administrador", async () => {
-      expect.assertions(3);
-      const property = await givenAProperty();
+          try {
+            await updateProperty(
+              property.id,
+              buildValues({ status: PROPERTY_STATUS.INACTIVE }),
+              HR,
+            );
+          } catch (error) {
+            expect(error.status).toBe(403);
+            expect(error.code).toBe("PROPERTY_STATUS_FORBIDDEN");
+            expect(error.details.field).toBe("status");
+          }
+        },
+      );
 
-      try {
-        await updateProperty(
+      it("deixa o RH editar os outros dados de uma propriedade já inativa", async () => {
+        const property = await givenAProperty({
+          status: PROPERTY_STATUS.INACTIVE,
+        });
+
+        const updated = await updateProperty(
           property.id,
-          buildValues({ status: PROPERTY_STATUS.INACTIVE }),
+          buildValues({
+            status: PROPERTY_STATUS.INACTIVE,
+            name: "Rede Andrade Desativada",
+            phone: "(41) 3333-0190",
+          }),
           HR,
         );
-      } catch (error) {
-        expect(error.status).toBe(403);
-        expect(error.code).toBe("PROPERTY_STATUS_FORBIDDEN");
-        expect(error.details.field).toBe("status");
-      }
+
+        expect(updated.status).toBe(PROPERTY_STATUS.INACTIVE);
+        expect(updated.name).toBe("Rede Andrade Desativada");
+        expect(updated.phone).toBe("(41) 3333-0190");
+      });
+
+      it("deixa o RH reativar uma propriedade inativa", async () => {
+        const property = await givenAProperty({
+          status: PROPERTY_STATUS.INACTIVE,
+        });
+
+        const updated = await updateProperty(
+          property.id,
+          buildValues({ status: PROPERTY_STATUS.ACTIVE }),
+          HR,
+        );
+
+        expect(updated.status).toBe(PROPERTY_STATUS.ACTIVE);
+      });
+
+      it("recusa o RH inativando de volta o que ele acabou de reativar", async () => {
+        expect.assertions(1);
+        const property = await givenAProperty({
+          status: PROPERTY_STATUS.INACTIVE,
+        });
+
+        await updateProperty(
+          property.id,
+          buildValues({ status: PROPERTY_STATUS.ACTIVE }),
+          HR,
+        );
+
+        try {
+          await updateProperty(
+            property.id,
+            buildValues({ status: PROPERTY_STATUS.INACTIVE }),
+            HR,
+          );
+        } catch (error) {
+          expect(error.code).toBe("PROPERTY_STATUS_FORBIDDEN");
+        }
+      });
     });
 
     it("reclama do campo antes de reclamar do status", async () => {
