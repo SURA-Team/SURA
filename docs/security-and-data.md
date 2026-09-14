@@ -12,7 +12,15 @@ O app pode processar:
 - access token e refresh token;
 - identificador e e-mail do usuário autenticado;
 - e-mail, assunto e mensagem em um futuro chamado de suporte;
-- uma futura imagem anexada ao chamado.
+- uma futura imagem anexada ao chamado;
+- nome, setor, CPF e e-mail de colaboradores vinculados a uma propriedade.
+
+CPF e e-mail de colaboradores só chegam a quem tem a permissão
+`people.collaborators.personal-data.read` (hoje, administrador e RH). Para os
+demais perfis o serviço omite os campos da resposta, em vez de a tela apenas
+escondê-los. Hoje isso é aplicado no mock; o endpoint real precisa aplicar a
+mesma regra no servidor. Confirmar com o jurídico a base legal e a necessidade
+de exibir o CPF completo, e não mascarado, para esses perfis.
 
 No estado atual, mensagens e anexos de suporte não são enviados a um serviço
 remoto pelo aplicativo.

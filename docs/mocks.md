@@ -123,8 +123,8 @@ perfil comum.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update` |
-| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update` |
+| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `people.collaborators.personal-data.read` |
+| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `people.collaborators.personal-data.read` |
 | `manager` | `structures.properties.read` |
 | `employee` | `structures.properties.read` |
 | desconhecido | nenhuma |
@@ -218,15 +218,26 @@ contrato continuam `linkedUsers`, `userIds` e afins.
 
 Assinaturas:
 
-- `listPropertyLinkedUsers(propertyId)`
+- `listPropertyLinkedUsers(propertyId, { roles })`
 - `inactivateLinkedUsers(propertyId, userIds, { roles })`
 - `moveLinkedUsers(propertyId, userIds, targetPropertyId, { roles })`
 
 Os usuários são gerados em `fixtures/property-users-fixtures.js` a partir de
-`collaboratorsCount`, com `id`, `name`, `email` e `sector`. A lista de cada
-propriedade nasce na primeira consulta e, a partir daí, é ela quem manda: mover
-ou inativar alguém atualiza `collaboratorsCount` e registra a operação no
-histórico (das duas propriedades, ao mover).
+`collaboratorsCount`, com `id`, `name`, `cpf`, `email` e `sector`. O CPF é
+fictício, mas tem dígitos verificadores válidos e não se repete dentro da mesma
+propriedade. A lista de cada propriedade nasce na primeira consulta e, a partir
+daí, é ela quem manda: mover ou inativar alguém atualiza `collaboratorsCount` e
+registra a operação no histórico (das duas propriedades, ao mover).
+
+**CPF e e-mail são dados pessoais.** `listPropertyLinkedUsers` só os devolve
+para quem tem `people.collaborators.personal-data.read` (`admin` e `hr`); para
+os demais papéis, e sem contexto, os dois campos não existem na resposta. A tela
+não mostra o que não veio e não oferece buscar por CPF ou e-mail. **No backend
+real essa omissão precisa acontecer no servidor** — filtrar no app deixaria o
+dado trafegando e em memória no aparelho.
+
+A busca da tela é local: nome, e-mail e setor ignoram caixa e acento; uma busca
+só com dígitos e pontuação de CPF procura apenas no CPF, inteiro ou pela metade.
 
 | Entrada | Resultado |
 | --- | --- |
@@ -311,7 +322,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `createProperty(values, { roles })`
 - `updateProperty(id, values, { roles })`
 - `inactivateProperty(id, { roles })`
-- `listPropertyLinkedUsers(propertyId)`
+- `listPropertyLinkedUsers(propertyId, { roles })`
 - `inactivateLinkedUsers(propertyId, userIds, { roles })`
 - `moveLinkedUsers(propertyId, userIds, targetPropertyId, { roles })`
 - `getUserPermissions({ roles })`

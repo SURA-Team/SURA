@@ -125,6 +125,9 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
       sem o lembrete da inativação, e só aparece para quem pode editar.
 - [ ] Na tela de colaboradores vinculados, "Selecionar todos" respeita a busca e
       "Limpar seleção" desmarca inclusive o que a busca esconde.
+- [ ] Como RH ou admin, a lista mostra CPF e e-mail, e a busca encontra por
+      CPF com ou sem pontuação. Para os demais perfis, CPF e e-mail não
+      aparecem nem vêm na resposta do serviço.
 - [ ] A lista começa com 10 usuários, cada "Ver mais" acrescenta 10, o botão
       some quando não há mais ninguém e uma busca nova volta aos 10 primeiros.
 - [ ] Mover e inativar usuários atualizam a contagem. Quando a ação leva o
