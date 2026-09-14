@@ -8,6 +8,7 @@ const { ROLES } = require("../permissions/roles");
 
 const CREATE_PERMISSION = "structures.properties.create";
 const READ_PERMISSION = "structures.properties.read";
+const UPDATE_PERMISSION = "structures.properties.update";
 
 describe("getUserPermissions", () => {
   it("resolve com as permissões do perfil comum quando não há papel", async () => {
@@ -63,5 +64,26 @@ describe("getUserPermissions", () => {
       expect(permissions).toContain(CREATE_PERMISSION);
       expect(permissions).toEqual([...new Set(permissions)]);
     });
+  });
+
+  describe("edição de propriedades", () => {
+    it.each([ROLES.ADMIN, ROLES.HR])(
+      "libera a edição para %s",
+      async (role) => {
+        await expect(getUserPermissions({ roles: [role] })).resolves.toContain(
+          UPDATE_PERMISSION,
+        );
+      },
+    );
+
+    it.each([ROLES.MANAGER, ROLES.EMPLOYEE])(
+      "não libera a edição para %s",
+      async (role) => {
+        const permissions = await getUserPermissions({ roles: [role] });
+
+        expect(permissions).toContain(READ_PERMISSION);
+        expect(permissions).not.toContain(UPDATE_PERMISSION);
+      },
+    );
   });
 });

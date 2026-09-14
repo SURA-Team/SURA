@@ -14,4 +14,5 @@ export { ROLES, hasRole, isAdmin } from "./roles";
 export const PERMISSIONS = Object.freeze({
   PROPERTIES_READ: "structures.properties.read",
   PROPERTIES_CREATE: "structures.properties.create",
+  PROPERTIES_UPDATE: "structures.properties.update",
 });

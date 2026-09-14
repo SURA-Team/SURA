@@ -122,16 +122,18 @@ perfil comum.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `structures.properties.create` |
-| `hr` | `structures.properties.read`, `structures.properties.create` |
+| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update` |
+| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update` |
 | `manager` | `structures.properties.read` |
 | `employee` | `structures.properties.read` |
 | desconhecido | nenhuma |
 
 Sem `structures.properties.create`, o botão "Adicionar Propriedade" some da
-listagem e a rota `/properties/new` responde com um aviso de acesso negado. A
-interface apenas esconde o que não foi concedido — recusar a operação continua
-sendo responsabilidade do servidor.
+listagem e a rota `/properties/new` responde com um aviso de acesso negado. Sem
+`structures.properties.update`, o lápis do card e os botões de ação dos detalhes
+somem, e a rota `/properties/[id]/edit` responde com o mesmo aviso. A interface
+apenas esconde o que não foi concedido — recusar a operação continua sendo
+responsabilidade do servidor.
 
 ### `createProperty(values)`
 
