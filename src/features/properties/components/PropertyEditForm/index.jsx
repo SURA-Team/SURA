@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import SelectField from "@/components/ui/SelectField";
+import SectionSelect from "@/components/ui/SectionSelect";
 import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
 import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
 import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
@@ -16,7 +16,7 @@ import {
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 const STEP_COMPONENTS = [
   PropertyDataStep,
@@ -159,15 +159,12 @@ export default function PropertyEditForm({
 
   return (
     <View style={styles.container}>
-      <View style={styles.sectionCard}>
-        <SelectField
-          label="Seção da edição"
-          onChange={handleSectionChange}
-          options={SECTION_OPTIONS}
-          value={section}
-          variant="link"
-        />
-      </View>
+      <SectionSelect
+        label="Seção da edição"
+        onChange={handleSectionChange}
+        options={SECTION_OPTIONS}
+        value={section}
+      />
 
       <StepComponent
         errors={errors}
@@ -224,14 +221,6 @@ export default function PropertyEditForm({
 
 const styles = StyleSheet.create({
   container: { gap: 16, paddingBottom: 20 },
-  sectionCard: {
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 12,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
-  },
   submitError: {
     ...typography.small,
     ...fontVariants.inter.regular,

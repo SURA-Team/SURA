@@ -57,7 +57,7 @@ componente (`<Nome>/index.jsx`):
 - `src/components/ui`: primitivas reutilizáveis por qualquer tela
   (`AccordionItem`, `AppModal`, `BackButton`, `Button`, `FormSection`, `Icon`,
   `ImagePickerField`, `InlineSelect`, `Loading`, `LoadingOverlay`, `Logo`,
-  `Pagination`, `ScreenHeader`, `SearchField`, `SelectField`, `Stepper`,
+  `Pagination`, `ScreenHeader`, `SearchField`, `SectionSelect`, `SelectField`, `Stepper`,
   `TextField`).
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
   `KeyboardAwareScrollView`, `ScreenBackground`).
@@ -85,7 +85,7 @@ O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
 campos, validação por etapa e transição animada entre elas.
 
 A edição usa o `PropertyEditForm`, que reaproveita as mesmas etapas como seções
-independentes, escolhidas num `SelectField` e salvas uma de cada vez. Só a seção
+independentes, escolhidas no `SectionSelect` e salvas uma de cada vez. Só a seção
 aberta pode ter alterações pendentes: trocar de seção com algo por salvar abre
 um modal pedindo para salvar ou descartar. Ao salvar, o que vai para
 `updateProperty` é a propriedade gravada com os campos da seção por cima
