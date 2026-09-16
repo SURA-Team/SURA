@@ -25,6 +25,9 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {(value: unknown) => void} [onChange] chamado com o valor escolhido.
  *   A folha fecha em seguida.
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
+ * @param {"field" | "link"} [variant] `field` é o campo com borda dos
+ *   formulários. `link` mostra só o rótulo em caixa alta e o valor como texto
+ *   de destaque — para escolhas que mudam o que a tela exibe, e não um dado.
  */
 export default function SelectField({
   label,
@@ -33,10 +36,12 @@ export default function SelectField({
   value,
   onChange,
   error,
+  variant = "field",
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const selectedOption = options.find((option) => option.value === value);
+  const isLink = variant === "link";
 
   function handleSelect(option) {
     onChange?.(option.value);
@@ -44,28 +49,36 @@ export default function SelectField({
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={[styles.container, isLink && styles.linkContainer]}>
+      <Text style={isLink ? styles.linkLabel : styles.label}>{label}</Text>
 
       <Pressable
         accessibilityLabel={label}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen, invalid: Boolean(error) }}
         accessibilityValue={{ text: selectedOption?.label ?? placeholder }}
+        hitSlop={isLink ? 8 : undefined}
         onPress={() => setIsOpen(true)}
         style={({ pressed }) => [
-          styles.field,
+          isLink ? styles.linkField : styles.field,
           error && styles.fieldError,
           pressed && styles.pressed,
         ]}
       >
         <Text
           numberOfLines={1}
-          style={[styles.value, !selectedOption && styles.placeholder]}
+          style={[
+            isLink ? styles.linkValue : styles.value,
+            !selectedOption && styles.placeholder,
+          ]}
         >
           {selectedOption?.label ?? placeholder}
         </Text>
-        <Icon color={colors.text.subtle} name="arrow-down" size={16} />
+        <Icon
+          color={isLink ? colors.brand.primaryDark : colors.text.subtle}
+          name="arrow-down"
+          size={isLink ? 14 : 16}
+        />
       </Pressable>
 
       {error ? (
@@ -164,6 +177,25 @@ const styles = StyleSheet.create({
     color: colors.text.input,
   },
   placeholder: { color: colors.text.subtle },
+  linkContainer: { gap: 4 },
+  linkLabel: {
+    ...typography.label,
+    ...fontVariants.inter.semiBold,
+    color: colors.text.input,
+  },
+  linkField: {
+    minHeight: 32,
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+  },
+  linkValue: {
+    ...typography.h6,
+    ...fontVariants.inter.semiBold,
+    flexShrink: 1,
+    color: colors.brand.primaryDark,
+  },
   errorText: {
     ...typography.small,
     ...fontVariants.inter.regular,

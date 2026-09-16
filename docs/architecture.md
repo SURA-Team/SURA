@@ -37,8 +37,8 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/properties/index.jsx`: listagem de propriedades.
 - `src/app/properties/new.jsx`: cadastro em quatro etapas.
 - `src/app/properties/[id]/index.jsx`: detalhes de uma propriedade.
-- `src/app/properties/[id]/edit.jsx`: edição, nas mesmas quatro etapas do
-  cadastro e com o formulário já preenchido. Exige
+- `src/app/properties/[id]/edit.jsx`: edição por seção. O usuário escolhe a
+  seção (dados gerais, endereço, contato ou foto) e salva só ela. Exige
   `structures.properties.update`.
 
 As rotas de propriedades são as únicas empilhadas sobre outra (as demais navegam
@@ -68,8 +68,8 @@ componente (`<Nome>/index.jsx`):
   `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
   `PropertyDetails`, `PropertyFilterSection`, `PropertyList`,
   `PropertySearchSection`, mais os componentes do formulário: `PropertyForm`,
-  `PropertyDataStep`, `PropertyAddressStep`, `PropertyContactStep` e
-  `PropertyPhotoStep`).
+  `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,
+  `PropertyContactStep` e `PropertyPhotoStep`).
 
 O que fica em cada lado: `ui` tem as peças que não sabem o que estão exibindo —
 um campo, um seletor, um botão de voltar. A feature tem a composição e a
@@ -81,11 +81,18 @@ Um domínio também pode ter módulos que não são componentes, ao lado de
 as etapas, as máscaras, a validação e a tradução de uma propriedade gravada para
 os valores do formulário (`toPropertyFormValues`).
 
-O `PropertyForm` concentra o fluxo de quatro etapas: estado dos campos,
-validação por etapa e transição animada entre elas. Cadastro e edição usam o
-mesmo componente — mudam só os valores iniciais e os rótulos dos botões. A rota
-fica com o que é navegação e serviço: carregar as opções, chamar
-`createProperty` ou `updateProperty` e sair da tela.
+O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
+campos, validação por etapa e transição animada entre elas.
+
+A edição usa o `PropertyEditForm`, que reaproveita as mesmas etapas como seções
+independentes, escolhidas num `SelectField` e salvas uma de cada vez. Só a seção
+aberta pode ter alterações pendentes: trocar de seção com algo por salvar abre
+um modal pedindo para salvar ou descartar. Ao salvar, o que vai para
+`updateProperty` é a propriedade gravada com os campos da seção por cima
+(`mergeStepValues`), para nada de outra seção ir de carona.
+
+Nos dois casos a rota fica com o que é navegação e serviço: carregar as opções,
+chamar `createProperty` ou `updateProperty` e sair da tela.
 
 A barra numerada é o `Stepper`, em `components/ui`: ele anima e desenha, mas não
 guarda a etapa atual nem decide para onde dá para saltar. Recebe `steps`,
