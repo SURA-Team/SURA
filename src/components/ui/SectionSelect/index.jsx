@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import SelectField from "@/components/ui/SelectField";
 import { colors, shadows } from "@/theme";
 
@@ -27,17 +27,18 @@ export default function SectionSelect({
   placeholder = "Selecione",
   style,
 }) {
+  // O cartão é a própria área de toque do campo: tocar em qualquer parte dele,
+  // rótulo e margem incluídos, abre a lista.
   return (
-    <View style={[styles.card, style]}>
-      <SelectField
-        label={label}
-        onChange={onChange}
-        options={options}
-        placeholder={placeholder}
-        value={value}
-        variant="link"
-      />
-    </View>
+    <SelectField
+      label={label}
+      onChange={onChange}
+      options={options}
+      placeholder={placeholder}
+      style={[styles.card, style]}
+      value={value}
+      variant="link"
+    />
   );
 }
 
