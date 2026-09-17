@@ -7,12 +7,15 @@ import AppModal from "@/components/ui/AppModal";
 import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
-import PropertyForm from "@/features/properties/components/PropertyForm";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
+import PropertyEditForm from "@/features/properties/components/PropertyEditForm";
 import {
   filterStatusOptionsForEditing,
   isReactivation,
+  PROPERTY_EDIT_SECTIONS,
   toPropertyFormValues,
 } from "@/features/properties/property-form-model";
+import { getPropertyTypeLabel } from "@/features/properties/property-presentation";
 import useAuth from "@/hooks/useAuth";
 import {
   PERMISSIONS,
@@ -24,7 +27,24 @@ import {
   getPropertyFormOptions,
   updateProperty,
 } from "@/services/properties/properties-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors, fontVariants, shadows, typography } from "@/theme";
+
+/**
+ * O que a tela diz que dá para fazer em cada seção. "de" e não "da": o nome
+ * pode ser de um hotel, e o artigo não acompanharia.
+ */
+function describeSection(sectionKey, propertyName) {
+  switch (sectionKey) {
+    case "address":
+      return `Atualize a localização de ${propertyName}.`;
+    case "contact":
+      return "Atualize o responsável e as informações de contato.";
+    case "photo":
+      return "Atualize a imagem de identificação da propriedade.";
+    default:
+      return `Atualize as informações cadastrais de ${propertyName}.`;
+  }
+}
 
 export default function EditPropertyScreen() {
   const { id } = useLocalSearchParams();
@@ -38,8 +58,15 @@ export default function EditPropertyScreen() {
   const [options, setOptions] = useState(null);
   const [property, setProperty] = useState(null);
   const [loadError, setLoadError] = useState(false);
+  const [section, setSection] = useState(PROPERTY_EDIT_SECTIONS[0].key);
   const [isDirty, setIsDirty] = useState(false);
-  const [savedProperty, setSavedProperty] = useState(null);
+  // Enquanto a gravação está em curso, a tela inteira fica coberta: o que fosse
+  // digitado depois do envio seria apagado pela resposta, e sair da tela não
+  // impediria a alteração de ser gravada.
+  const [isSaving, setIsSaving] = useState(false);
+  // O rótulo da seção vai junto com o resultado, para a mensagem sempre falar
+  // da seção que foi de fato salva.
+  const [saveResult, setSaveResult] = useState(null);
   const [isDiscardModalVisible, setIsDiscardModalVisible] = useState(false);
   // Guarda a decisão pendente sobre reativar: `resolve` devolve a resposta a
   // quem está esperando em `handleSubmit`.
@@ -96,7 +123,7 @@ export default function EditPropertyScreen() {
     [options, property?.status],
   );
 
-  const initialValues = useMemo(
+  const savedValues = useMemo(
     () => (property ? toPropertyFormValues(property) : null),
     [property],
   );
@@ -110,11 +137,11 @@ export default function EditPropertyScreen() {
     router.dismissTo("/properties");
   }
 
-  function handleCancel() {
+  const handleCancel = useCallback(() => {
     // Só confirma o descarte quando há algo a perder.
     if (isDirty) setIsDiscardModalVisible(true);
     else leaveForm();
-  }
+  }, [isDirty, leaveForm]);
 
   /**
    * Pergunta antes de devolver a propriedade ao ar e espera a resposta.
@@ -134,6 +161,8 @@ export default function EditPropertyScreen() {
     setReactivation(null);
   }
 
+  // Cada seção é salva sozinha, assim que o usuário confirma; a tela continua
+  // aberta para quem quiser editar outra.
   async function handleSubmit(values) {
     if (isReactivation(property?.status, values.status)) {
       const isConfirmed = await confirmReactivation(
@@ -145,12 +174,23 @@ export default function EditPropertyScreen() {
       if (!isConfirmed) return;
     }
 
-    const updated = await updateProperty(propertyId, values, { roles });
+    // O overlay só aparece aqui, depois da confirmação: antes disso cobriria o
+    // modal de reativação.
+    setIsSaving(true);
+    let updated;
+    try {
+      updated = await updateProperty(propertyId, values, { roles });
+    } finally {
+      setIsSaving(false);
+    }
 
-    setIsDirty(false);
     setProperty(updated);
-    setSavedProperty(updated);
+    setSaveResult({ name: updated.name, sectionLabel });
   }
+
+  const sectionLabel =
+    PROPERTY_EDIT_SECTIONS.find((item) => item.key === section)?.label ?? "";
+  const canShowForm = !loadError && !isLoading && property && canUpdateProperty;
 
   return (
     <View style={styles.screen}>
@@ -163,7 +203,14 @@ export default function EditPropertyScreen() {
           accessibilityLabel="Voltar para a propriedade"
           onPress={handleCancel}
         />
-        <Text style={styles.title}>Editar propriedade</Text>
+        <View style={styles.header}>
+          <Text style={styles.title}>Editar propriedade</Text>
+          {canShowForm ? (
+            <Text style={styles.subtitle}>
+              {describeSection(section, property.name)}
+            </Text>
+          ) : null}
+        </View>
 
         {loadError ? (
           <Text style={styles.errorText}>
@@ -189,18 +236,32 @@ export default function EditPropertyScreen() {
             <Loading accessibilityLabel="Carregando o formulário" />
           </View>
         ) : canUpdateProperty ? (
-          <PropertyForm
-            cancelLabel="Voltar"
-            cancelReturnsToPreviousStep
-            initialValues={initialValues}
-            isEditing
-            onCancel={handleCancel}
-            onDirtyChange={setIsDirty}
-            onSubmit={handleSubmit}
-            options={formOptions}
-            submitErrorFallback="Não foi possível salvar as alterações. Tente novamente em alguns instantes."
-            submitLabel="Salvar alterações"
-          />
+          <>
+            <View style={styles.summary}>
+              <Text numberOfLines={2} style={styles.summaryTitle}>
+                {property.name}
+              </Text>
+              <Text style={styles.summaryDescription}>
+                {[
+                  getPropertyTypeLabel(property.type),
+                  [property.city, property.state].filter(Boolean).join(", "),
+                  PROPERTY_STATUS_LABELS[property.status],
+                ]
+                  .filter(Boolean)
+                  .join(" • ")}
+              </Text>
+            </View>
+
+            <PropertyEditForm
+              onCancel={handleCancel}
+              onDirtyChange={setIsDirty}
+              onSectionChange={setSection}
+              onSubmit={handleSubmit}
+              options={formOptions}
+              savedValues={savedValues}
+              section={section}
+            />
+          </>
         ) : (
           <View style={styles.feedbackContainer}>
             <Text style={styles.feedbackText}>
@@ -236,7 +297,7 @@ export default function EditPropertyScreen() {
       />
 
       <AppModal
-        description="As alterações feitas serão perdidas."
+        description="As alterações feitas nesta seção serão perdidas."
         iconName="error"
         onRequestClose={() => setIsDiscardModalVisible(false)}
         primaryAction={{ label: "Descartar", onPress: leaveForm }}
@@ -247,17 +308,21 @@ export default function EditPropertyScreen() {
 
       <AppModal
         description={
-          savedProperty
-            ? `Os dados de ${savedProperty.name} foram atualizados.`
+          saveResult
+            ? `A seção ${saveResult.sectionLabel} de ${saveResult.name} foi atualizada. Você pode continuar editando as demais.`
             : ""
         }
         iconName="confirmed"
-        onRequestClose={leaveForm}
-        // Sem `onPress`: o `AppModal` já chama `onRequestClose` ao acionar a
-        // ação, e sair daqui duas vezes desempilharia duas telas.
-        primaryAction={{ label: "Ver propriedade" }}
+        onRequestClose={() => setSaveResult(null)}
+        primaryAction={{ label: "Continuar editando" }}
+        secondaryAction={{ label: "Ver propriedade", onPress: leaveForm }}
         title="Alterações salvas"
-        visible={Boolean(savedProperty)}
+        visible={Boolean(saveResult)}
+      />
+
+      <LoadingOverlay
+        accessibilityLabel="Salvando alterações"
+        visible={isSaving}
       />
     </View>
   );
@@ -273,10 +338,35 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
+  header: { gap: 4 },
   title: {
     ...typography.h3,
     ...fontVariants.inter.bold,
     color: colors.text.input,
+  },
+  subtitle: {
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    color: colors.text.secondary,
+  },
+  summary: {
+    padding: 16,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    borderRadius: 12,
+    backgroundColor: colors.surface.default,
+    ...shadows.card,
+  },
+  summaryTitle: {
+    ...typography.h4,
+    ...fontVariants.inter.bold,
+    color: colors.text.input,
+  },
+  summaryDescription: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.text.secondary,
   },
   feedbackContainer: {
     minHeight: 260,

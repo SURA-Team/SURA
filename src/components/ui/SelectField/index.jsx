@@ -25,6 +25,13 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {(value: unknown) => void} [onChange] chamado com o valor escolhido.
  *   A folha fecha em seguida.
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
+ * @param {"field" | "link"} [variant] `field` é o campo com borda dos
+ *   formulários. `link` mostra só o rótulo em caixa alta e o valor como texto
+ *   de destaque — para escolhas que mudam o que a tela exibe, e não um dado.
+ *   Nessa variante o rótulo faz parte da área de toque.
+ * @param {object} [style] estilo da área de toque na variante `link` — quem
+ *   envolve o campo num cartão passa o cartão aqui, para que tocar em qualquer
+ *   parte dele abra a lista.
  */
 export default function SelectField({
   label,
@@ -33,40 +40,71 @@ export default function SelectField({
   value,
   onChange,
   error,
+  variant = "field",
+  style,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const selectedOption = options.find((option) => option.value === value);
+  const isLink = variant === "link";
 
   function handleSelect(option) {
     onChange?.(option.value);
     setIsOpen(false);
   }
 
+  const triggerProps = {
+    accessibilityLabel: label,
+    accessibilityRole: "button",
+    accessibilityState: { expanded: isOpen, invalid: Boolean(error) },
+    accessibilityValue: { text: selectedOption?.label ?? placeholder },
+    onPress: () => setIsOpen(true),
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
-
-      <Pressable
-        accessibilityLabel={label}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: isOpen, invalid: Boolean(error) }}
-        accessibilityValue={{ text: selectedOption?.label ?? placeholder }}
-        onPress={() => setIsOpen(true)}
-        style={({ pressed }) => [
-          styles.field,
-          error && styles.fieldError,
-          pressed && styles.pressed,
-        ]}
-      >
-        <Text
-          numberOfLines={1}
-          style={[styles.value, !selectedOption && styles.placeholder]}
+      {isLink ? (
+        <Pressable
+          {...triggerProps}
+          style={({ pressed }) => [
+            styles.linkTrigger,
+            style,
+            pressed && styles.pressed,
+          ]}
         >
-          {selectedOption?.label ?? placeholder}
-        </Text>
-        <Icon color={colors.text.subtle} name="arrow-down" size={16} />
-      </Pressable>
+          <Text style={styles.linkLabel}>{label}</Text>
+          <View style={styles.linkField}>
+            <Text
+              numberOfLines={1}
+              style={[styles.linkValue, !selectedOption && styles.placeholder]}
+            >
+              {selectedOption?.label ?? placeholder}
+            </Text>
+            <Icon color={colors.brand.primaryDark} name="arrow-down" size={14} />
+          </View>
+        </Pressable>
+      ) : (
+        <>
+          <Text style={styles.label}>{label}</Text>
+
+          <Pressable
+            {...triggerProps}
+            style={({ pressed }) => [
+              styles.field,
+              error && styles.fieldError,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text
+              numberOfLines={1}
+              style={[styles.value, !selectedOption && styles.placeholder]}
+            >
+              {selectedOption?.label ?? placeholder}
+            </Text>
+            <Icon color={colors.text.subtle} name="arrow-down" size={16} />
+          </Pressable>
+        </>
+      )}
 
       {error ? (
         <Text accessibilityLiveRegion="polite" style={styles.errorText}>
@@ -164,6 +202,24 @@ const styles = StyleSheet.create({
     color: colors.text.input,
   },
   placeholder: { color: colors.text.subtle },
+  linkTrigger: { gap: 4 },
+  linkLabel: {
+    ...typography.label,
+    ...fontVariants.inter.semiBold,
+    color: colors.text.input,
+  },
+  linkField: {
+    minHeight: 32,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  linkValue: {
+    ...typography.h6,
+    ...fontVariants.inter.semiBold,
+    flexShrink: 1,
+    color: colors.brand.primaryDark,
+  },
   errorText: {
     ...typography.small,
     ...fontVariants.inter.regular,

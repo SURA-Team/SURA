@@ -30,7 +30,7 @@ sempre que um fluxo mudar de estado.
 | Listagem de propriedades | Simulado | Busca, filtros e paginação sobre dados locais |
 | Detalhes da propriedade | Simulado | Dados cadastrais, setores, resumo e histórico locais |
 | Cadastro de propriedades | Simulado | Quatro etapas com validação; grava só na memória da execução |
-| Edição de propriedades | Simulado | Mesmas quatro etapas, já preenchidas; a alteração vive na memória da execução |
+| Edição de propriedades | Simulado | Por seção (dados gerais, endereço, contato ou foto), salva uma de cada vez; a alteração vive na memória da execução |
 | Inativação de propriedade | Simulado | Confirmação digitando o nome; exige desvincular os colaboradores antes |
 | Colaboradores vinculados | Simulado | Lista, busca, mover e inativar colaboradores; abre pelos detalhes e pela inativação. Esboço, ainda sem desenho |
 | Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |

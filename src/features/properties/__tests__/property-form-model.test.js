@@ -1,8 +1,11 @@
 const {
   INITIAL_PROPERTY_FORM_VALUES,
+  PROPERTY_EDIT_SECTIONS,
   PROPERTY_FORM_STEPS,
   findFirstInvalidStep,
   findStepByField,
+  hasStepChanges,
+  mergeStepValues,
   maskDocument,
   maskPhone,
   maskZipCode,
@@ -223,5 +226,41 @@ describe("navegação entre etapas", () => {
     expect(findStepByField("managerId")).toBe(2);
     expect(findStepByField("photoDescription")).toBe(3);
     expect(findStepByField("campo-inexistente")).toBe(-1);
+  });
+});
+
+describe("edição por seção", () => {
+  it("tem uma seção para cada etapa, na mesma ordem", () => {
+    expect(PROPERTY_EDIT_SECTIONS.map((section) => section.key)).toEqual(
+      PROPERTY_FORM_STEPS.map((step) => step.key),
+    );
+    PROPERTY_EDIT_SECTIONS.forEach((section, index) => {
+      expect(section.step).toBe(index);
+    });
+  });
+
+  it("só aponta mudança nos campos da própria seção", () => {
+    const edited = { ...VALID_VALUES, city: "Londrina" };
+
+    expect(hasStepChanges(0, edited, VALID_VALUES)).toBe(false);
+    expect(hasStepChanges(1, edited, VALID_VALUES)).toBe(true);
+    expect(hasStepChanges(1, VALID_VALUES, VALID_VALUES)).toBe(false);
+  });
+
+  it("considera a foto atual inalterada enquanto for o mesmo objeto", () => {
+    const photo = { isCurrent: true, key: "sede", uri: null };
+    const saved = { ...VALID_VALUES, photo };
+
+    expect(hasStepChanges(3, { ...saved }, saved)).toBe(false);
+    expect(hasStepChanges(3, { ...saved, photo: null }, saved)).toBe(true);
+  });
+
+  it("envia só a seção salva, com as demais como estão gravadas", () => {
+    const edited = { ...VALID_VALUES, name: "Outro nome", city: "Londrina" };
+
+    expect(mergeStepValues(1, edited, VALID_VALUES)).toEqual({
+      ...VALID_VALUES,
+      city: "Londrina",
+    });
   });
 });

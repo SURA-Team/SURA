@@ -5,6 +5,7 @@
 // (`createProperty`), que continua sendo a regra de negocio e responde com
 // `ApiRequestError` como o backend real responderia.
 
+import { ApiRequestError } from "@/services/http/errors";
 import { MOCK_PHOTO_DESCRIPTION_MAX_LENGTH } from "@/services/mocks/fixtures/property-form-fixtures";
 import { isAdmin } from "@/services/permissions/permissions-service";
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
@@ -80,6 +81,48 @@ export function isReactivation(currentStatus, nextStatus) {
 /** Etapa que contém o campo informado, ou `-1` quando ele não é do formulário. */
 export function findStepByField(field) {
   return PROPERTY_FORM_STEPS.findIndex((step) => step.fields.includes(field));
+}
+
+/**
+ * Seções da edição. São as mesmas etapas do cadastro — os campos e a validação
+ * de cada uma não mudam —, só que escolhidas uma por vez e salvas em separado.
+ */
+export const PROPERTY_EDIT_SECTIONS = Object.freeze([
+  Object.freeze({ step: 0, key: "data", label: "Dados gerais" }),
+  Object.freeze({ step: 1, key: "address", label: "Endereço" }),
+  Object.freeze({ step: 2, key: "contact", label: "Contato" }),
+  Object.freeze({ step: 3, key: "photo", label: "Foto" }),
+]);
+
+/**
+ * Se algum campo da etapa difere do que está gravado.
+ *
+ * A comparação é por identidade: a foto atual é o mesmo objeto enquanto não for
+ * trocada nem removida, e os demais campos são texto.
+ */
+export function hasStepChanges(stepIndex, values, savedValues) {
+  const fields = PROPERTY_FORM_STEPS[stepIndex]?.fields ?? [];
+
+  return fields.some((field) => values[field] !== savedValues[field]);
+}
+
+/**
+ * O que a edição envia ao salvar uma seção: o que está gravado, com os campos
+ * dessa seção por cima.
+ *
+ * O serviço grava a propriedade inteira, então as demais seções precisam ir
+ * junto — mas sempre como estão gravadas, para que salvar o endereço nunca leve
+ * de carona algo digitado em outra seção.
+ */
+export function mergeStepValues(stepIndex, values, savedValues) {
+  const fields = PROPERTY_FORM_STEPS[stepIndex]?.fields ?? [];
+  const merged = { ...savedValues };
+
+  fields.forEach((field) => {
+    merged[field] = values[field];
+  });
+
+  return merged;
 }
 
 export const INITIAL_PROPERTY_FORM_VALUES = Object.freeze({
@@ -255,6 +298,24 @@ const STEP_VALIDATORS = [
 /** Erros da etapa informada, no formato `{ campo: mensagem }`. */
 export function validatePropertyFormStep(stepIndex, values) {
   return STEP_VALIDATORS[stepIndex]?.(values) ?? {};
+}
+
+/**
+ * Mensagem mostrada quando o serviço recusa o envio do formulário, no cadastro
+ * ou na edição.
+ */
+export function getSubmitErrorMessage(error, fallbackMessage) {
+  if (!(error instanceof ApiRequestError)) return fallbackMessage;
+
+  // 400, 403, 404 e 409 são recusas de negócio: a mensagem do serviço já diz o
+  // que está errado, o que não é permitido ou o que não existe mais.
+  if ([400, 403, 404, 409].includes(error.status)) return error.message;
+
+  if (error.status === 0) {
+    return "Não foi possível conectar. Verifique sua internet e tente novamente.";
+  }
+
+  return fallbackMessage;
 }
 
 /** Indice da primeira etapa com erro, ou `-1` quando o formulario esta valido. */

@@ -7,13 +7,13 @@ import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoSte
 import {
   findFirstInvalidStep,
   findStepByField,
+  getSubmitErrorMessage,
   INITIAL_PROPERTY_FORM_VALUES,
   PROPERTY_FORM_STEPS,
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useReducedMotion from "@/hooks/useReducedMotion";
-import { ApiRequestError } from "@/services/http/errors";
 import { colors, fontVariants, typography } from "@/theme";
 import { useCallback, useRef, useState } from "react";
 import {
@@ -36,40 +36,18 @@ const STEP_COMPONENTS = [
   PropertyPhotoStep,
 ];
 
-function getSubmitErrorMessage(error, fallbackMessage) {
-  if (!(error instanceof ApiRequestError)) return fallbackMessage;
-
-  // 400, 403, 404 e 409 são recusas de negócio: a mensagem do serviço já diz o
-  // que está errado, o que não é permitido ou o que não existe mais.
-  if ([400, 403, 404, 409].includes(error.status)) return error.message;
-
-  if (error.status === 0) {
-    return "Não foi possível conectar. Verifique sua internet e tente novamente.";
-  }
-
-  return fallbackMessage;
-}
-
 /**
- * Formulário em etapas de uma propriedade, usado pelo cadastro e pela edição.
+ * Formulário em etapas do cadastro de uma propriedade.
  *
- * A diferença entre os dois é só o que entra e o que sai: `initialValues` traz o
- * que já está gravado e os rótulos dizem o que o botão faz. As etapas, a
- * validação e o tratamento de erro são os mesmos.
+ * A edição não passa por aqui: ela usa `PropertyEditForm`, que reaproveita as
+ * mesmas etapas como seções independentes, salvas uma de cada vez.
  *
- * @param {object} [initialValues] valores de partida. No cadastro, os vazios.
- * @param {boolean} [cancelReturnsToPreviousStep] faz o botão secundário recuar
- *   uma etapa antes de sair do formulário, como o voltar do Android. Usado pela
- *   edição, onde ele se chama "Voltar".
- * @param {boolean} [isEditing] repassado às etapas. Só a da foto usa: editar
- *   parte de uma imagem que já existe, cadastrar parte do nada.
+ * @param {object} [initialValues] valores de partida. Por padrão, os vazios.
  */
 export default function PropertyForm({
   options,
   initialValues = INITIAL_PROPERTY_FORM_VALUES,
-  isEditing = false,
   cancelLabel = "Cancelar",
-  cancelReturnsToPreviousStep = false,
   submitLabel = "Concluir",
   submitErrorFallback = "Não foi possível cadastrar a propriedade. Tente novamente em alguns instantes.",
   onSubmit,
@@ -250,7 +228,6 @@ export default function PropertyForm({
     return (
       <StepComponent
         errors={errors}
-        isEditing={isEditing}
         onChange={updateValue}
         options={options}
         values={values}
@@ -298,7 +275,7 @@ export default function PropertyForm({
           buttonStyle={BUTTON_STYLES.OUTLINE}
           disabled={isSubmitting}
           label={cancelLabel}
-          onPress={cancelReturnsToPreviousStep ? goBack : onCancel}
+          onPress={onCancel}
           size={BUTTON_SIZES.LARGE}
           style={styles.actionButton}
         />
