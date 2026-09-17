@@ -7,6 +7,7 @@ import AppModal from "@/components/ui/AppModal";
 import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PropertyEditForm from "@/features/properties/components/PropertyEditForm";
 import {
   filterStatusOptionsForEditing,
@@ -59,7 +60,13 @@ export default function EditPropertyScreen() {
   const [loadError, setLoadError] = useState(false);
   const [section, setSection] = useState(PROPERTY_EDIT_SECTIONS[0].key);
   const [isDirty, setIsDirty] = useState(false);
-  const [savedProperty, setSavedProperty] = useState(null);
+  // Enquanto a gravação está em curso, a tela inteira fica coberta: o que fosse
+  // digitado depois do envio seria apagado pela resposta, e sair da tela não
+  // impediria a alteração de ser gravada.
+  const [isSaving, setIsSaving] = useState(false);
+  // O rótulo da seção vai junto com o resultado, para a mensagem sempre falar
+  // da seção que foi de fato salva.
+  const [saveResult, setSaveResult] = useState(null);
   const [isDiscardModalVisible, setIsDiscardModalVisible] = useState(false);
   // Guarda a decisão pendente sobre reativar: `resolve` devolve a resposta a
   // quem está esperando em `handleSubmit`.
@@ -167,10 +174,18 @@ export default function EditPropertyScreen() {
       if (!isConfirmed) return;
     }
 
-    const updated = await updateProperty(propertyId, values, { roles });
+    // O overlay só aparece aqui, depois da confirmação: antes disso cobriria o
+    // modal de reativação.
+    setIsSaving(true);
+    let updated;
+    try {
+      updated = await updateProperty(propertyId, values, { roles });
+    } finally {
+      setIsSaving(false);
+    }
 
     setProperty(updated);
-    setSavedProperty(updated);
+    setSaveResult({ name: updated.name, sectionLabel });
   }
 
   const sectionLabel =
@@ -293,16 +308,21 @@ export default function EditPropertyScreen() {
 
       <AppModal
         description={
-          savedProperty
-            ? `A seção ${sectionLabel} de ${savedProperty.name} foi atualizada. Você pode continuar editando as demais.`
+          saveResult
+            ? `A seção ${saveResult.sectionLabel} de ${saveResult.name} foi atualizada. Você pode continuar editando as demais.`
             : ""
         }
         iconName="confirmed"
-        onRequestClose={() => setSavedProperty(null)}
+        onRequestClose={() => setSaveResult(null)}
         primaryAction={{ label: "Continuar editando" }}
         secondaryAction={{ label: "Ver propriedade", onPress: leaveForm }}
         title="Alterações salvas"
-        visible={Boolean(savedProperty)}
+        visible={Boolean(saveResult)}
+      />
+
+      <LoadingOverlay
+        accessibilityLabel="Salvando alterações"
+        visible={isSaving}
       />
     </View>
   );
