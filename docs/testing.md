@@ -117,9 +117,10 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] Sair com alterações pendentes pede confirmação de descarte.
 - [ ] "Inativar" não aparece para uma propriedade já inativa.
 - [ ] Sem colaboradores vinculados, "Inativar propriedade" só habilita com o nome
-      completo: aceita qualquer combinação de maiúsculas e minúsculas, mas
-      exige as mesmas letras, acentos e espaços (inclusive nas pontas);
-      cancelar não inativa nada.
+      completo: aceita qualquer combinação de maiúsculas e minúsculas e ignora
+      espaços sobrando (nas pontas ou repetidos entre as palavras), mas exige
+      as mesmas letras, acentos e o espaço entre as palavras; cancelar não
+      inativa nada.
 - [ ] Após inativar, o selo e o histórico dos detalhes já mostram "Inativa".
 - [ ] Com colaboradores vinculados, o aviso aparece e "Continuar" abre a tela de
       colaboradores vinculados, com o lembrete de que ninguém pode ficar
@@ -146,8 +147,10 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] A lista começa com 10 usuários, cada "Ver mais" acrescenta 10, o botão
       some quando não há mais ninguém e uma busca nova volta aos 10 primeiros.
 - [ ] Mover e inativar usuários atualizam a contagem. Quando a ação leva o
-      último usuário, aparece a pergunta de voltar para a propriedade, que
-      então pode ser inativada.
+      último usuário, aparece a pergunta de voltar para a propriedade — exceto
+      se a tela veio da inativação: aí abre direto a confirmação da inativação,
+      e ao concluir o aviso "Propriedade inativada" volta para os detalhes, já
+      como "Inativa". Cancelar a confirmação mantém na tela.
 - [ ] Abrir a tela de uma propriedade que já não tem usuários mostra só
       "Nenhum colaborador vinculado", sem a pergunta de voltar.
 

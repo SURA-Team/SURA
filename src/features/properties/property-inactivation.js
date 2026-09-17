@@ -8,13 +8,17 @@ import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 
 /**
  * Forma do nome usada so para comparar: sem distincao entre maiusculas e
- * minusculas. A normalizacao NFC nao troca letra nenhuma — so garante que um
- * "é" digitado como letra unica e um "é" montado com acento combinante contem
- * como o mesmo caractere, ja que teclados diferentes produzem um ou outro.
+ * minusculas, sem espacos nas pontas e com qualquer sequencia de espacos entre
+ * as palavras valendo como um so. A normalizacao NFC nao troca letra nenhuma —
+ * so garante que um "é" digitado como letra unica e um "é" montado com acento
+ * combinante contem como o mesmo caractere, ja que teclados diferentes
+ * produzem um ou outro.
  */
 function toComparableName(value) {
   return String(value ?? "")
     .normalize("NFC")
+    .replace(/\s+/g, " ")
+    .trim()
     .toLocaleLowerCase("pt-BR");
 }
 
@@ -22,16 +26,16 @@ function toComparableName(value) {
  * Se o texto digitado confirma a inativacao.
  *
  * Como ao apagar um repositorio no GitHub, o nome precisa ser digitado por
- * inteiro — mas maiusculas e minusculas nao importam: "SEDE CURITIBA" e
- * "sede curitiba" confirmam "Sede Curitiba". Todo o resto conta: as mesmas
- * letras, com os mesmos acentos, e os mesmos espacos, inclusive nas pontas e
- * entre as palavras.
+ * inteiro — mas maiusculas, minusculas e espacos sobrando nao importam:
+ * "SEDE CURITIBA", "sede curitiba " e "sede  curitiba" confirmam
+ * "Sede Curitiba". Continuam contando as mesmas letras, com os mesmos acentos,
+ * e o espaco que separa as palavras: "SedeCuritiba" nao confirma.
  */
 export function matchesConfirmationName(typed, propertyName) {
   const expected = toComparableName(propertyName);
 
   // Um nome feito so de espacos nao pediria confirmacao de verdade.
-  if (!expected.trim()) return false;
+  if (!expected) return false;
 
   return toComparableName(typed) === expected;
 }
