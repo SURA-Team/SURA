@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Modal, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import Loading from "@/components/ui/Loading";
 import SelectField from "@/components/ui/SelectField";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -22,6 +23,9 @@ export default function MoveUsersModal({
 }) {
   const [targetId, setTargetId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // O estado só troca o cartão pelo loading na próxima renderização; um toque
+  // duplo antes disso moveria os colaboradores duas vezes.
+  const isSubmittingRef = useRef(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   function reset() {
@@ -37,8 +41,9 @@ export default function MoveUsersModal({
   }
 
   async function handleConfirm() {
-    if (!targetId || isSubmitting) return;
+    if (!targetId || isSubmittingRef.current) return;
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     setErrorMessage("");
 
@@ -48,6 +53,7 @@ export default function MoveUsersModal({
     } catch (error) {
       setErrorMessage(getErrorMessage?.(error) ?? error?.message ?? "");
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -63,59 +69,63 @@ export default function MoveUsersModal({
       transparent
       visible={visible}
     >
-      <View style={styles.overlay}>
-        <View accessibilityViewIsModal style={styles.card}>
-          <Text accessibilityRole="header" style={styles.title}>
-            Mover para outra propriedade
-          </Text>
-          <Text style={styles.description}>
-            {selectedCount === 1
-              ? "O colaborador selecionado deixa esta propriedade e passa a constar na escolhida."
-              : `Os ${selectedCount} colaboradores selecionados deixam esta propriedade e passam a constar na escolhida.`}
-          </Text>
-
-          {hasOptions || isLoadingOptions ? (
-            <SelectField
-              label="Propriedade de destino"
-              onChange={(value) => {
-                setTargetId(value);
-                setErrorMessage("");
-              }}
-              options={options ?? []}
-              placeholder={
-                isLoadingOptions ? "Carregando propriedades…" : "Selecione"
-              }
-              value={targetId}
-            />
-          ) : (
+      <View style={[styles.overlay, isSubmitting && styles.loadingOverlay]}>
+        {/* Durante a mudança o cartão sai de cena, como no `AppModal`: trocar o
+            destino ali não mudaria o que já foi enviado. */}
+        {isSubmitting ? (
+          <Loading accessibilityLabel="Movendo colaboradores" />
+        ) : (
+          <View accessibilityViewIsModal style={styles.card}>
+            <Text accessibilityRole="header" style={styles.title}>
+              Mover para outra propriedade
+            </Text>
             <Text style={styles.description}>
-              Não há outra propriedade ativa para receber esses colaboradores.
+              {selectedCount === 1
+                ? "O colaborador selecionado deixa esta propriedade e passa a constar na escolhida."
+                : `Os ${selectedCount} colaboradores selecionados deixam esta propriedade e passam a constar na escolhida.`}
             </Text>
-          )}
 
-          {errorMessage ? (
-            <Text accessibilityRole="alert" style={styles.errorText}>
-              {errorMessage}
-            </Text>
-          ) : null}
+            {hasOptions || isLoadingOptions ? (
+              <SelectField
+                label="Propriedade de destino"
+                onChange={(value) => {
+                  setTargetId(value);
+                  setErrorMessage("");
+                }}
+                options={options ?? []}
+                placeholder={
+                  isLoadingOptions ? "Carregando propriedades…" : "Selecione"
+                }
+                value={targetId}
+              />
+            ) : (
+              <Text style={styles.description}>
+                Não há outra propriedade ativa para receber esses colaboradores.
+              </Text>
+            )}
 
-          <View style={styles.actions}>
-            <Button
-              disabled={!targetId}
-              label="Mover colaboradores"
-              loading={isSubmitting}
-              onPress={handleConfirm}
-              size={BUTTON_SIZES.LARGE}
-            />
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              disabled={isSubmitting}
-              label="Cancelar"
-              onPress={handleClose}
-              size={BUTTON_SIZES.LARGE}
-            />
+            {errorMessage ? (
+              <Text accessibilityRole="alert" style={styles.errorText}>
+                {errorMessage}
+              </Text>
+            ) : null}
+
+            <View style={styles.actions}>
+              <Button
+                disabled={!targetId}
+                label="Mover colaboradores"
+                onPress={handleConfirm}
+                size={BUTTON_SIZES.LARGE}
+              />
+              <Button
+                buttonStyle={BUTTON_STYLES.OUTLINE}
+                label="Cancelar"
+                onPress={handleClose}
+                size={BUTTON_SIZES.LARGE}
+              />
+            </View>
           </View>
-        </View>
+        )}
       </View>
     </Modal>
   );
@@ -129,6 +139,7 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: colors.overlay.modal,
   },
+  loadingOverlay: { backgroundColor: colors.overlay.loading },
   card: {
     width: "100%",
     maxWidth: 380,

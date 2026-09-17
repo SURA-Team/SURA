@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Keyboard, Modal, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
@@ -17,23 +17,43 @@ export default function AppModal({
   onRequestClose,
 }) {
   const [loadingAction, setLoadingAction] = useState(null);
+  // Uma ação por vez. O loading só aparece na próxima renderização, e o cartão
+  // continua tocável durante a animação de saída: sem a trava, um toque duplo
+  // repetiria a ação — inativaria de novo, ou voltaria duas telas.
+  const isHandlingRef = useRef(false);
 
   async function handleAction(action, actionKey) {
-    const result = action?.onPress?.();
+    if (isHandlingRef.current) return;
+    isHandlingRef.current = true;
 
-    if (result && typeof result.then === "function") {
-      setLoadingAction(actionKey);
-      try {
-        await result;
-      } finally {
-        setLoadingAction(null);
+    const closesOnPress = action?.closeOnPress !== false;
+
+    try {
+      const result = action?.onPress?.();
+
+      if (result && typeof result.then === "function") {
+        setLoadingAction(actionKey);
+        try {
+          await result;
+        } finally {
+          setLoadingAction(null);
+        }
       }
+
+      if (closesOnPress) onRequestClose?.();
+    } catch (error) {
+      // O modal continua aberto: precisa aceitar uma nova tentativa.
+      isHandlingRef.current = false;
+      throw error;
     }
 
-    if (action?.closeOnPress !== false) {
-      onRequestClose?.();
-    }
+    // Quando fecha, a trava só sai na próxima abertura.
+    if (!closesOnPress) isHandlingRef.current = false;
   }
+
+  useEffect(() => {
+    if (visible) isHandlingRef.current = false;
+  }, [visible]);
 
   return (
     <Modal

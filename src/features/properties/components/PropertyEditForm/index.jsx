@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -64,6 +64,9 @@ export default function PropertyEditForm({
   const [valuesSource, setValuesSource] = useState(savedValues);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // O estado só chega ao botão na próxima renderização; um toque duplo antes
+  // disso enviaria a seção duas vezes.
+  const isSubmittingRef = useRef(false);
   const [submitError, setSubmitError] = useState("");
   const [pendingSection, setPendingSection] = useState(null);
 
@@ -117,6 +120,8 @@ export default function PropertyEditForm({
   }
 
   async function handleSubmit() {
+    if (isSubmittingRef.current) return;
+
     const stepErrors = validatePropertyFormStep(step, values);
 
     if (Object.keys(stepErrors).length > 0) {
@@ -127,6 +132,7 @@ export default function PropertyEditForm({
     Keyboard.dismiss();
     setErrors({});
     setSubmitError("");
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -146,6 +152,7 @@ export default function PropertyEditForm({
         setErrors({ [field]: error.message });
       }
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   }

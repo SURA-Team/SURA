@@ -164,9 +164,23 @@ export default function PropertyLinkedUsersScreen() {
    * Se a ação levou o último usuário, pergunta se quer voltar para a
    * propriedade. Só aqui: abrir a tela de uma propriedade que já não tinha
    * ninguém não é motivo para sugerir sair.
+   *
+   * Nunca rejeita. A ação já foi gravada quando isto roda; se a releitura
+   * falhar, tratá-la como erro da ação levaria o usuário a repetir o que já
+   * aconteceu. Nesse caso, quem saiu é só retirado da lista que está na tela.
    */
-  async function reloadAfterUnlinking() {
-    const data = await fetchLinkedUsersData(propertyId, roles);
+  async function reloadAfterUnlinking(removedIds) {
+    let data;
+
+    try {
+      data = await fetchLinkedUsersData(propertyId, roles);
+    } catch {
+      const removed = new Set(removedIds);
+      data = {
+        property,
+        users: users.filter((item) => !removed.has(item.id)),
+      };
+    }
 
     applyData(data);
     if (data.property && data.users.length === 0) {
@@ -331,7 +345,7 @@ export default function PropertyLinkedUsersScreen() {
       "a propriedade escolhida";
 
     await moveLinkedUsers(propertyId, ids, targetPropertyId, { roles });
-    await reloadAfterUnlinking();
+    await reloadAfterUnlinking(ids);
 
     closeDialog();
     setFeedback({
@@ -345,15 +359,17 @@ export default function PropertyLinkedUsersScreen() {
 
     try {
       await inactivateLinkedUsers(propertyId, ids, { roles });
-      await reloadAfterUnlinking();
-      setFeedback({
-        type: "success",
-        message: `${pluralizeSelected(ids.length)} inativado${ids.length === 1 ? "" : "s"}.`,
-      });
     } catch (error) {
       // O `AppModal` não mostra erro; a mensagem vai para o topo da tela.
       setFeedback({ type: "error", message: getUnlinkUsersErrorMessage(error) });
+      return;
     }
+
+    await reloadAfterUnlinking(ids);
+    setFeedback({
+      type: "success",
+      message: `${pluralizeSelected(ids.length)} inativado${ids.length === 1 ? "" : "s"}.`,
+    });
   }
 
   const backButton = (
