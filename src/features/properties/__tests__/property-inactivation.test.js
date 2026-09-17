@@ -37,6 +37,10 @@ describe("matchesConfirmationName", () => {
     ["com acento em maiúscula", "REDE ANDRADE BELÉM", "Rede Andrade Belém"],
     // "é" como letra única e como "e" + acento combinante: o teclado decide.
     ["com o acento montado de outro jeito", "Rede Andrade Belém", "Rede Andrade Belém"],
+    ["com espaço no fim", "sede curitiba ", "Sede Curitiba"],
+    ["com espaço no início", " Sede Curitiba", "Sede Curitiba"],
+    ["com espaço dobrado entre as palavras", "Sede  Curitiba", "Sede Curitiba"],
+    ["com espaço sobrando no nome cadastrado", "Sede Curitiba", " Sede  Curitiba "],
   ])("confirma %s", (_label, typed, name) => {
     expect(matchesConfirmationName(typed, name)).toBe(true);
   });
@@ -46,9 +50,7 @@ describe("matchesConfirmationName", () => {
     ["com letra trocada", "Sede Curitina", "Sede Curitiba"],
     ["só o começo", "Sede", "Sede Curitiba"],
     ["sem o espaço entre as palavras", "SedeCuritiba", "Sede Curitiba"],
-    ["com espaço dobrado entre as palavras", "Sede  Curitiba", "Sede Curitiba"],
-    ["com espaço no início", " Sede Curitiba", "Sede Curitiba"],
-    ["com espaço no fim", "Sede Curitiba ", "Sede Curitiba"],
+    ["só com espaços", "   ", "Sede Curitiba"],
     ["vazio", "", "Sede Curitiba"],
   ])("não confirma %s", (_label, typed, name) => {
     expect(matchesConfirmationName(typed, name)).toBe(false);

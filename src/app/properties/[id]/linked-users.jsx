@@ -12,6 +12,7 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 import SearchField from "@/components/ui/SearchField";
 import LinkedUserRow from "@/features/properties/components/LinkedUserRow";
 import { SWIPE_ACTION } from "@/features/properties/linked-user-swipe";
+import InactivatePropertyModal from "@/features/properties/components/InactivatePropertyModal";
 import MoveUsersModal from "@/features/properties/components/MoveUsersModal";
 import {
   LINKED_USERS_ORIGIN,
@@ -29,6 +30,7 @@ import {
 import {
   getPropertyById,
   inactivateLinkedUsers,
+  inactivateProperty,
   listProperties,
   listPropertyLinkedUsers,
   moveLinkedUsers,
@@ -50,6 +52,15 @@ const DIALOG = Object.freeze({
 // Sobre quem o modal age: a seleção da barra de ações ou o colaborador que foi
 // arrastado. Arrastar não mexe na seleção.
 const DIALOG_SOURCE = Object.freeze({ SELECTION: "selection", SWIPE: "swipe" });
+
+// O que aparece quando a última ação deixa a propriedade sem ninguém. Pela
+// inativação, segue direto para a confirmação dela; pelo botão dos detalhes, só
+// pergunta se quer voltar.
+const ALL_UNLINKED_DIALOG = Object.freeze({
+  PROMPT: "prompt",
+  CONFIRM_INACTIVATION: "confirm-inactivation",
+  INACTIVATED: "inactivated",
+});
 
 // Grande o bastante para trazer todas as propriedades como destino. Quando
 // houver endpoint, trocar por uma busca paginada como a de responsáveis.
@@ -132,9 +143,8 @@ export default function PropertyLinkedUsersScreen() {
   const [moveTargets, setMoveTargets] = useState(null);
   const [feedback, setFeedback] = useState(null);
   // Fora de `dialog` de propósito: o `AppModal` de inativar usuários fecha a si
-  // mesmo depois da ação, e zeraria esta pergunta junto.
-  const [isAllUnlinkedPromptVisible, setIsAllUnlinkedPromptVisible] =
-    useState(false);
+  // mesmo depois da ação, e zeraria este modal junto.
+  const [allUnlinkedDialog, setAllUnlinkedDialog] = useState(null);
 
   const leaveScreen = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -161,9 +171,10 @@ export default function PropertyLinkedUsersScreen() {
   /**
    * Relê propriedade e usuários depois de uma ação.
    *
-   * Se a ação levou o último usuário, pergunta se quer voltar para a
-   * propriedade. Só aqui: abrir a tela de uma propriedade que já não tinha
-   * ninguém não é motivo para sugerir sair.
+   * Se a ação levou o último usuário, abre a confirmação da inativação (quando
+   * a tela veio dela) ou pergunta se quer voltar para a propriedade. Só aqui:
+   * abrir a tela de uma propriedade que já não tinha ninguém não é motivo para
+   * nenhum dos dois.
    *
    * Nunca rejeita. A ação já foi gravada quando isto roda; se a releitura
    * falhar, tratá-la como erro da ação levaria o usuário a repetir o que já
@@ -184,8 +195,40 @@ export default function PropertyLinkedUsersScreen() {
 
     applyData(data);
     if (data.property && data.users.length === 0) {
-      setIsAllUnlinkedPromptVisible(true);
+      setAllUnlinkedDialog(
+        cameFromInactivation
+          ? ALL_UNLINKED_DIALOG.CONFIRM_INACTIVATION
+          : ALL_UNLINKED_DIALOG.PROMPT,
+      );
     }
+  }
+
+  function closeAllUnlinkedDialog() {
+    setAllUnlinkedDialog(null);
+  }
+
+  async function handleConfirmInactivation() {
+    try {
+      await inactivateProperty(propertyId, { roles });
+    } catch (error) {
+      // Alguém vinculou colaboradores depois que a lista esvaziou. Não é falha
+      // a mostrar no modal: a lista volta a mostrá-los para serem desvinculados.
+      if (error?.code !== "PROPERTY_HAS_LINKED_USERS") throw error;
+
+      closeAllUnlinkedDialog();
+      setFeedback({
+        type: "error",
+        message: `Novos colaboradores foram vinculados a ${property.name}. Desvincule-os para concluir a inativação.`,
+      });
+      try {
+        applyData(await fetchLinkedUsersData(propertyId, roles));
+      } catch {
+        // A mensagem acima já explica; a lista antiga continua na tela.
+      }
+      return;
+    }
+
+    setAllUnlinkedDialog(ALL_UNLINKED_DIALOG.INACTIVATED);
   }
 
   useEffect(() => {
@@ -671,13 +714,9 @@ export default function PropertyLinkedUsersScreen() {
       />
 
       <AppModal
-        description={
-          cameFromInactivation
-            ? `${property.name} já pode ser inativada. Deseja voltar para a propriedade para concluir a inativação?`
-            : `${property.name} não tem mais colaboradores vinculados. Deseja voltar para a propriedade?`
-        }
+        description={`${property.name} não tem mais colaboradores vinculados. Deseja voltar para a propriedade?`}
         iconName="confirmed"
-        onRequestClose={() => setIsAllUnlinkedPromptVisible(false)}
+        onRequestClose={closeAllUnlinkedDialog}
         primaryAction={{
           label: "Voltar para a propriedade",
           onPress: leaveScreen,
@@ -685,7 +724,31 @@ export default function PropertyLinkedUsersScreen() {
         secondaryAction={{ label: "Continuar aqui" }}
         title="Todos os colaboradores foram desvinculados"
         // Nunca aberta junto com o modal da ação que acabou de rodar.
-        visible={isAllUnlinkedPromptVisible && !isDialogOpen}
+        visible={
+          allUnlinkedDialog === ALL_UNLINKED_DIALOG.PROMPT && !isDialogOpen
+        }
+      />
+
+      <InactivatePropertyModal
+        onConfirm={handleConfirmInactivation}
+        onRequestClose={closeAllUnlinkedDialog}
+        propertyName={property.name}
+        visible={
+          allUnlinkedDialog === ALL_UNLINKED_DIALOG.CONFIRM_INACTIVATION &&
+          !isDialogOpen
+        }
+      />
+
+      {/* Uma propriedade inativa não tem mais colaboradores a controlar: fechar
+          este aviso, de qualquer jeito, volta para os detalhes, que recarregam
+          ao ganhar foco e já mostram "Inativa". */}
+      <AppModal
+        description={`${property.name} agora consta como inativa.`}
+        iconName="confirmed"
+        onRequestClose={leaveScreen}
+        primaryAction={{ label: "Voltar para a propriedade" }}
+        title="Propriedade inativada"
+        visible={allUnlinkedDialog === ALL_UNLINKED_DIALOG.INACTIVATED}
       />
     </View>
   );
