@@ -7,6 +7,7 @@ import AppModal from "@/components/ui/AppModal";
 import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
+import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import PropertyForm from "@/features/properties/components/PropertyForm";
 import { filterStatusOptionsForRoles } from "@/features/properties/property-form-model";
 import useAuth from "@/hooks/useAuth";
@@ -32,6 +33,10 @@ export default function NewPropertyScreen() {
   const [isDirty, setIsDirty] = useState(false);
   const [createdProperty, setCreatedProperty] = useState(null);
   const [isDiscardModalVisible, setIsDiscardModalVisible] = useState(false);
+  // Enquanto o cadastro é gravado, a tela inteira fica coberta: o que fosse
+  // mudado depois do envio não entraria no cadastro, e sair da tela não
+  // impediria a propriedade de ser criada.
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -82,7 +87,14 @@ export default function NewPropertyScreen() {
   }
 
   async function handleSubmit(values) {
-    const property = await createProperty(values, { roles });
+    setIsSaving(true);
+    let property;
+    try {
+      property = await createProperty(values, { roles });
+    } finally {
+      setIsSaving(false);
+    }
+
     setIsDirty(false);
     setCreatedProperty(property);
   }
@@ -156,6 +168,11 @@ export default function NewPropertyScreen() {
         primaryAction={{ label: "Ver propriedades" }}
         title="Propriedade cadastrada"
         visible={Boolean(createdProperty)}
+      />
+
+      <LoadingOverlay
+        accessibilityLabel="Cadastrando propriedade"
+        visible={isSaving}
       />
     </View>
   );

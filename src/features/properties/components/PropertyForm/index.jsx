@@ -66,6 +66,9 @@ export default function PropertyForm({
   const [submitError, setSubmitError] = useState("");
   const [slide] = useState(() => new Animated.Value(1));
   const isSlidingRef = useRef(false);
+  // O estado só chega ao botão na próxima renderização; um toque duplo antes
+  // disso enviaria o cadastro duas vezes.
+  const isSubmittingRef = useRef(false);
 
   const goToStep = useCallback(
     (nextStep) => {
@@ -149,6 +152,8 @@ export default function PropertyForm({
   }
 
   async function handleSubmit() {
+    if (isSubmittingRef.current) return;
+
     const invalidStep = findFirstInvalidStep(values);
 
     if (invalidStep !== -1) {
@@ -158,6 +163,7 @@ export default function PropertyForm({
     }
 
     Keyboard.dismiss();
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError("");
 
@@ -175,6 +181,7 @@ export default function PropertyForm({
         goToStep(fieldStep);
       }
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   }
