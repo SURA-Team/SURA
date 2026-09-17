@@ -1,21 +1,41 @@
 import { useState } from "react";
-import { useRouter } from "expo-router";
-import { Keyboard, ScrollView, StyleSheet, View } from "react-native";
-import AppModal from "../components/AppModal";
-import AuthFlow from "../components/AuthFlow";
-import BrandHeader from "../components/BrandHeader";
-import HeroContent from "../components/HeroContent";
-import ScreenBackground from "../components/ScreenBackground";
+import { router } from "expo-router";
+import { ScrollView, StyleSheet, View } from "react-native";
+import AppModal from "@/components/ui/AppModal";
+import AuthFlow from "@/features/auth/components/AuthFlow";
+import BrandHeader from "@/features/landing/components/BrandHeader";
+import HeroContent from "@/features/landing/components/HeroContent";
+import ScreenBackground from "@/components/layout/ScreenBackground";
+import useAuth from "@/hooks/useAuth";
+import { getLoginErrorMessage } from "@/services/http/errors";
 
 export default function HomeScreen() {
-  const router = useRouter();
+  const { signIn } = useAuth();
   const [isLoginVisible, setIsLoginVisible] = useState(false);
   const [modalConfig, setModalConfig] = useState(null);
 
-  function handleLogin() {
-    Keyboard.dismiss();
-    setIsLoginVisible(false);
-    router.push("/dashboard");
+  async function handleLogin(credentials) {
+    try {
+      await signIn(credentials);
+      setIsLoginVisible(false);
+      router.replace("/home");
+    } catch (error) {
+      setModalConfig({
+        iconName: "error",
+        title: "Não foi possível conectar",
+        description: getLoginErrorMessage(error),
+        primaryAction: { label: "Fechar" },
+      });
+      return {
+        fieldErrors:
+          error?.status === 400 || error?.status === 401
+            ? {
+                email: "Confira seu e-mail.",
+                password: "Confira sua senha.",
+              }
+            : null,
+      };
+    }
   }
 
   function handleContactSubmit() {

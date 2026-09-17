@@ -1,0 +1,21 @@
+import { selectServiceImplementation } from "../service-mode";
+import * as apiImplementation from "./auth-service.api";
+import * as mockImplementation from "./auth-service.mock";
+
+// Fachada publica do servico de autenticacao. As telas e o `AuthProvider`
+// importam sempre este modulo; a escolha entre API real e mock acontece aqui.
+function implementation() {
+  return selectServiceImplementation(apiImplementation, mockImplementation);
+}
+
+export async function login({ email, password }) {
+  return implementation().login({ email, password });
+}
+
+export async function forgotPassword({ email }) {
+  return implementation().forgotPassword({ email });
+}
+
+export async function resetPassword({ resetToken, newPassword }) {
+  return implementation().resetPassword({ resetToken, newPassword });
+}

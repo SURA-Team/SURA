@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import DashboardCard from "../DashboardCard";
-import Icon from "../Icon";
+import Icon from "@/components/ui/Icon";
 
 export default function RecentActivity({ activities }) {
   return (

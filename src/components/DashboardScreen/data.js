@@ -1,6 +1,4 @@
 // Dados de demonstração. Substituir pelas informações da API quando ela estiver disponível.
-export const dashboardUser = { name: "Bianca" };
-
 export const reminders = [
   { id: "meeting", title: "Reunião com equipe de design", time: "Hoje, 14:00", color: "#7057F0" },
   { id: "report", title: "Enviar relatório mensal", time: "Hoje, 17:00", color: "#3478FF" },

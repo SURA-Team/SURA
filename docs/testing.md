@@ -1,0 +1,192 @@
+# Estratégia de testes
+
+## Situação atual
+
+Existem testes automatizados da camada de serviços, executados com Jest e o
+preset `jest-expo`:
+
+```bash
+npm test            # execução única
+npm run test:watch  # modo interativo
+```
+
+O ESLint está configurado em `eslint.config.js` (`eslint-config-expo`) e roda com
+`npm run lint`. Ainda não há pipeline de CI versionado, testes de componentes,
+nem verificação de tipos com escopo correto — o TypeScript inclui o diretório
+local ignorado `example/`, produzindo erros que não representam o app principal.
+
+O lint também ainda reporta erros pré-existentes de `react-hooks` em `AuthFlow`,
+`LoginPanel` e `src/app/properties.jsx`, além de um import não utilizado em
+`PropertySearchSection`.
+
+Para o que não é automatizado, toda entrega deve executar o checklist manual
+deste documento e registrar plataforma e resultado no pull request.
+
+## Pirâmide sugerida
+
+### Testes unitários
+
+Cobertos hoje em `src/services/__tests__`:
+
+- seleção entre implementação real e mockada, e leitura segura das variáveis de
+  ambiente;
+- login mockado: sucesso, credenciais inválidas, usuário inativo, erro interno,
+  timeout e validação de entrada;
+- normalização da sessão entregue ao `AuthProvider`;
+- recuperação de senha, incluindo o cenário determinístico de erro;
+- redefinição de senha com token válido, inválido e expirado;
+- paginação, pesquisa e filtros de propriedades;
+- cadastro e edição de propriedade: validação de campo, autorização por papel,
+  CNPJ duplicado e os cenários determinísticos de erro;
+- regra do arrasto dos colaboradores vinculados (limite, arrasto rápido e
+  desistência) e a linha do colaborador, com Gesture Handler e Reanimated
+  mockados;
+- inativação de propriedade e desvínculo de usuários (mover e inativar),
+  incluindo a recusa enquanto houver usuários vinculados;
+- permissões do usuário;
+- garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
+  acontece quando os mocks estão desligados.
+
+Ainda faltam: expiração e restauração da sessão e limpeza após falha de
+persistência.
+
+### Testes de componentes
+
+Cobrir validação dos formulários, visibilidade da senha, navegação do `AuthFlow`,
+mensagens, estados de loading e filtros de menu por permissão.
+
+### Testes de integração
+
+`src/features/auth/__tests__/home-navigation.test.js` cobre o fluxo entre a
+landing page, o `AuthProvider` e a home: navegação somente após autenticação e
+persistência, falhas de login e armazenamento, usuário entregue ao painel e
+limpeza da sessão antes de sair.
+
+Os cenários de login bem-sucedido, credenciais inválidas, conta inativa e timeout
+já são exercitados pela camada de mocks. Faltam expiração, refresh e logout.
+
+### Testes ponta a ponta
+
+Adicionar depois que as rotas e contratos estabilizarem. O conjunto mínimo deve
+cobrir login, restauração da sessão, logout e redefinição de senha.
+
+## Checklist manual
+
+Executar em Android, iOS e web quando a mudança afetar código compartilhado.
+
+### Inicialização
+
+- [ ] O app inicia sem tela branca ou erro no console.
+- [ ] Splash e fontes terminam de carregar.
+- [ ] A landing page se adapta a diferentes tamanhos de tela.
+- [ ] Com `EXPO_PUBLIC_USE_MOCKS=false`, a ausência da variável de API produz
+      erro compreensível.
+- [ ] Com `EXPO_PUBLIC_USE_MOCKS=true`, o app inicia e navega sem backend.
+
+### Login
+
+- [ ] Teclado não encobre o campo focado.
+- [ ] Mostrar/ocultar senha funciona.
+- [ ] Login válido navega para `/home` e exibe o painel com tarefas, progresso,
+      lembretes e atividades.
+- [ ] O menu permite abrir propriedades e retornar ao mesmo painel em Tela Inicial.
+- [ ] Credenciais inválidas exibem mensagem apropriada.
+- [ ] Conta bloqueada/inativa exibe mensagem apropriada.
+- [ ] Timeout ou API indisponível não trava a interface.
+- [ ] Múltiplos toques não geram requisições duplicadas, quando houver loading.
+
+### Sessão
+
+- [ ] Reabrir o app restaura uma sessão válida.
+- [ ] Uma sessão expirada é removida.
+- [ ] Logout remove os dados e retorna à landing page.
+- [ ] As rotas `/home`, `/dashboard` e `/properties` redirecionam ao acesso sem sessão.
+- [ ] Com sessão válida, `/dashboard` redireciona para `/home`.
+
+### Recuperação e ajuda
+
+- [ ] E-mail vazio é rejeitado.
+- [ ] Solicitação válida mostra confirmação sem enumerar contas.
+- [ ] Reenvio respeita limites definidos pelo backend.
+- [ ] FAQ abre, fecha e navega para o fluxo correto.
+- [ ] Voltar mantém um histórico coerente.
+
+### Propriedades
+
+- [ ] Sem `structures.properties.update`, o lápis da listagem e as ações dos
+      detalhes não aparecem.
+- [ ] A edição abre com todos os campos preenchidos, inclusive responsável e
+      foto atual.
+- [ ] O seletor de status não oferece "Inativa", exceto quando a propriedade já
+      está inativa.
+- [ ] Passar de inativa para ativa ou em implantação pede confirmação, e
+      cancelar não salva nada.
+- [ ] Salvar mostra a confirmação e os detalhes já refletem a alteração.
+- [ ] Sair com alterações pendentes pede confirmação de descarte.
+- [ ] "Inativar" não aparece para uma propriedade já inativa.
+- [ ] Sem colaboradores vinculados, "Inativar propriedade" só habilita com o nome
+      completo: aceita qualquer combinação de maiúsculas e minúsculas, mas
+      exige as mesmas letras, acentos e espaços (inclusive nas pontas);
+      cancelar não inativa nada.
+- [ ] Após inativar, o selo e o histórico dos detalhes já mostram "Inativa".
+- [ ] Com colaboradores vinculados, o aviso aparece e "Continuar" abre a tela de
+      colaboradores vinculados, com o lembrete de que ninguém pode ficar
+      vinculado.
+- [ ] O botão "Colaboradores vinculados" do resumo organizacional abre a mesma tela,
+      sem o lembrete da inativação, e só aparece para quem pode editar.
+- [ ] Na tela de colaboradores vinculados, "Selecionar todos" respeita a busca e
+      "Limpar seleção" desmarca inclusive o que a busca esconde.
+- [ ] Como RH ou admin, a lista mostra CPF e e-mail, e a busca encontra por
+      CPF com ou sem pontuação. Para os demais perfis, CPF e e-mail não
+      aparecem nem vêm na resposta do serviço.
+- [ ] Arrastar um colaborador para a esquerda revela, desde o primeiro
+      movimento, o fundo vermelho com o ícone de inativar; para a direita, o
+      fundo da marca com o ícone de mover.
+- [ ] Ao abrir a tela, o primeiro colaborador faz uma vez um vai e volta curto
+      mostrando as duas cores, sem abrir modal. Não repete ao buscar, rolar ou
+      voltar à lista, e não acontece com redução de movimento ligada.
+- [ ] Soltar antes do limite devolve o card; soltar depois abre o modal da
+      ação só para aquele colaborador, com o card fora do lugar. Cancelar o
+      modal traz o card de volta, e a seleção não muda.
+- [ ] Rolar a lista na vertical não arrasta cards sem querer.
+- [ ] Com leitor de tela, as ações "Inativar" e "Mover para outra propriedade"
+      aparecem no card.
+- [ ] A lista começa com 10 usuários, cada "Ver mais" acrescenta 10, o botão
+      some quando não há mais ninguém e uma busca nova volta aos 10 primeiros.
+- [ ] Mover e inativar usuários atualizam a contagem. Quando a ação leva o
+      último usuário, aparece a pergunta de voltar para a propriedade, que
+      então pode ser inativada.
+- [ ] Abrir a tela de uma propriedade que já não tem usuários mostra só
+      "Nenhum colaborador vinculado", sem a pergunta de voltar.
+
+### Teclado
+
+- [ ] Em toda tela ou modal com campo, focar um campo (texto e numérico) o
+      centraliza na faixa acima do teclado — inclusive o nome no modal de
+      inativação e a busca da tela de colaboradores vinculados.
+- [ ] Trocar de um campo alfabético para um numérico, com o teclado aberto,
+      mantém o campo novo centralizado.
+- [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no
+      console.
+
+### Acessibilidade
+
+- [ ] Botões possuem rótulos compreensíveis por leitor de tela.
+- [ ] Ordem de foco acompanha a ordem visual.
+- [ ] Texto continua legível com fonte ampliada.
+- [ ] Contraste é suficiente em temas claro e escuro.
+- [ ] A interface não depende apenas de cor para comunicar estado.
+
+## Critérios mínimos para CI
+
+Quando configurada, a CI deve executar em instalação limpa:
+
+1. instalação determinística com `npm ci`;
+2. `npm run lint` sem perguntas ou alterações automáticas;
+3. verificação de tipos com escopo correto;
+4. `npm test` — testes unitários e, quando existirem, de componentes;
+5. validação da configuração do Expo;
+6. build ou exportação de fumaça para as plataformas suportadas.
+
+Os itens 1, 2 e 4 já são executáveis. O item 3 depende de corrigir o escopo do
+`tsconfig.json`, e os itens 5 e 6 ainda precisam ser definidos.

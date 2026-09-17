@@ -30,7 +30,14 @@ yarn-error.*
 .DS_Store
 *.pem
 
+# IDEs
+.idea/
+.vscode/
+
 # local env files
+.env
+.env.*
+!.env.example
 .env*.local
 
 # typescript

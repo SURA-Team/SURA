@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import Icon from "../Icon";
+import Icon from "@/components/ui/Icon";
 
 const statuses = [
   { key: "pending", label: "Pendentes", icon: "alert-circle", color: "#FF4B55", background: "#FFF0EE" },

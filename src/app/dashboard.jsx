@@ -1,8 +1,5 @@
-import { useRouter } from "expo-router";
-import DashboardScreen from "../components/DashboardScreen";
+import { Redirect } from "expo-router";
 
 export default function Dashboard() {
-  const router = useRouter();
-
-  return <DashboardScreen onExit={() => router.replace("/")} />;
+  return <Redirect href="/home" />;
 }

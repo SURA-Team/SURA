@@ -1,0 +1,144 @@
+import { ApiRequestError } from "../http/errors";
+import { mockLatency, mockTimeoutLatency } from "../mocks/mock-latency";
+import {
+  MOCK_EXPIRED_RESET_TOKEN,
+  MOCK_FORGOT_PASSWORD_ERROR_EMAIL,
+  MOCK_MIN_PASSWORD_LENGTH,
+  MOCK_SCENARIOS,
+  MOCK_VALID_RESET_TOKEN,
+  buildMockLoginPayload,
+  findMockAccount,
+} from "../mocks/fixtures/auth-fixtures";
+import { normalizeLoginResponse } from "./normalize-login-response";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function invalidCredentialsError() {
+  // Mesma resposta para e-mail inexistente e senha incorreta, para nao permitir
+  // enumeracao de contas.
+  return new ApiRequestError(
+    "E-mail ou senha inválidos.",
+    { status: 401, code: "INVALID_CREDENTIALS" },
+  );
+}
+
+function timeoutError() {
+  return new ApiRequestError("A requisição excedeu o tempo limite.", {
+    status: 0,
+    code: "REQUEST_TIMEOUT",
+  });
+}
+
+export async function login({ email, password } = {}) {
+  const normalizedEmail = String(email ?? "").trim();
+
+  if (!normalizedEmail || !password) {
+    await mockLatency();
+    throw new ApiRequestError("Informe e-mail e senha.", {
+      status: 400,
+      code: "VALIDATION_ERROR",
+    });
+  }
+
+  const account = findMockAccount(normalizedEmail);
+
+  // O cenario de timeout precisa ser avaliado antes da senha, porque simula uma
+  // falha de transporte, anterior a qualquer validacao do servidor.
+  if (account?.scenario === MOCK_SCENARIOS.TIMEOUT) {
+    await mockTimeoutLatency();
+    throw timeoutError();
+  }
+
+  await mockLatency();
+
+  if (!account || account.password !== password) {
+    throw invalidCredentialsError();
+  }
+
+  if (account.scenario === MOCK_SCENARIOS.SERVER_ERROR) {
+    throw new ApiRequestError("Erro interno do servidor.", {
+      status: 500,
+      code: "INTERNAL_SERVER_ERROR",
+    });
+  }
+
+  if (account.scenario === MOCK_SCENARIOS.INACTIVE) {
+    throw new ApiRequestError("Usuário sem acesso ativo.", {
+      status: 403,
+      code: "ACCOUNT_INACTIVE",
+    });
+  }
+
+  return normalizeLoginResponse(buildMockLoginPayload(account));
+}
+
+export async function forgotPassword({ email } = {}) {
+  const normalizedEmail = String(email ?? "").trim();
+
+  if (!EMAIL_PATTERN.test(normalizedEmail)) {
+    await mockLatency();
+    throw new ApiRequestError("Informe um e-mail válido.", {
+      status: 400,
+      code: "VALIDATION_ERROR",
+    });
+  }
+
+  if (normalizedEmail.toLowerCase() === MOCK_FORGOT_PASSWORD_ERROR_EMAIL) {
+    await mockLatency();
+    throw new ApiRequestError("Erro interno do servidor.", {
+      status: 500,
+      code: "INTERNAL_SERVER_ERROR",
+    });
+  }
+
+  await mockLatency();
+
+  // Sucesso para qualquer e-mail valido, sem revelar se a conta existe.
+  return {
+    Message:
+      "Se os dados estiverem cadastrados, um link de redefinição será enviado.",
+    ResetToken: MOCK_VALID_RESET_TOKEN,
+  };
+}
+
+export async function resetPassword({ resetToken, newPassword } = {}) {
+  const normalizedToken = String(resetToken ?? "").trim();
+
+  await mockLatency();
+
+  if (!normalizedToken) {
+    throw new ApiRequestError("Informe o token de redefinição.", {
+      status: 400,
+      code: "VALIDATION_ERROR",
+    });
+  }
+
+  if (normalizedToken === MOCK_EXPIRED_RESET_TOKEN) {
+    throw new ApiRequestError("O link de redefinição expirou.", {
+      status: 410,
+      code: "RESET_TOKEN_EXPIRED",
+    });
+  }
+
+  if (normalizedToken !== MOCK_VALID_RESET_TOKEN) {
+    throw new ApiRequestError("O link de redefinição é inválido.", {
+      status: 400,
+      code: "RESET_TOKEN_INVALID",
+    });
+  }
+
+  if (
+    typeof newPassword !== "string" ||
+    newPassword.length < MOCK_MIN_PASSWORD_LENGTH
+  ) {
+    throw new ApiRequestError(
+      `A nova senha deve ter ao menos ${MOCK_MIN_PASSWORD_LENGTH} caracteres.`,
+      { status: 422, code: "WEAK_PASSWORD" },
+    );
+  }
+
+  return {
+    Message: "Senha redefinida com sucesso.",
+    PasswordChangedAt: new Date().toISOString(),
+  };
+}

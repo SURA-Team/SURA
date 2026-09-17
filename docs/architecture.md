@@ -1,0 +1,283 @@
+# Arquitetura
+
+## Visão geral
+
+O S.U.R.A. é uma aplicação Expo/React Native que atende Android, iOS e web a
+partir do mesmo código. A aplicação usa Expo Router, componentes funcionais React
+e serviços JavaScript para comunicação com a API e persistência da sessão.
+
+```text
+Rotas (`src/app`)
+        |
+        v
+Componentes e fluxos de interface
+        |
+        v
+AuthProvider / hooks
+        |
+        v
+Fachada dos serviços (escolhe a implementação)
+        |
+        +--> Implementação real --> cliente HTTP --> API remota
+        |
+        +--> Implementação mock --> fixtures locais (sem rede)
+        |
+        +--> SecureStore (native) / sessionStorage (web)
+```
+
+## Camadas
+
+### Rotas
+
+- `src/app/_layout.jsx`: carrega fontes, controla a splash screen, instala o
+  `AuthProvider` e declara a pilha de navegação.
+- `src/app/index.jsx`: landing page e ponto de entrada dos fluxos de login, ajuda,
+  recuperação de senha e suporte.
+- `src/app/home.jsx`: primeira rota autenticada. O conteúdo ainda é provisório.
+- `src/app/properties/index.jsx`: listagem de propriedades.
+- `src/app/properties/new.jsx`: cadastro em quatro etapas.
+- `src/app/properties/[id]/index.jsx`: detalhes de uma propriedade.
+- `src/app/properties/[id]/edit.jsx`: edição por seção. O usuário escolhe a
+  seção (dados gerais, endereço, contato ou foto) e salva só ela. Exige
+  `structures.properties.update`.
+
+As rotas de propriedades são as únicas empilhadas sobre outra (as demais navegam
+com `replace`), então mantêm a animação padrão da pilha e voltam com
+`router.back()`.
+
+No estado atual, a navegação para `/home` ocorre depois de um login bem-sucedido,
+mas ainda não existe um guard central para impedir acesso direto à rota nem um
+redirecionamento automático após restaurar uma sessão.
+
+### Interface
+
+Os componentes são organizados por responsabilidade, sempre com um diretório por
+componente (`<Nome>/index.jsx`):
+
+- `src/components/ui`: primitivas reutilizáveis por qualquer tela
+  (`AccordionItem`, `AppModal`, `BackButton`, `Button`, `FormSection`, `Icon`,
+  `ImagePickerField`, `InlineSelect`, `Loading`, `LoadingOverlay`, `Logo`,
+  `Pagination`, `ScreenHeader`, `SearchField`, `SectionSelect`, `SelectField`, `Stepper`,
+  `TextField`).
+- `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
+  `KeyboardAwareScrollView`, `ScreenBackground`).
+- `src/features/<domínio>/components`: componentes de um domínio específico.
+  Hoje existem três domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
+  `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
+  `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
+  `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
+  `PropertyDetails`, `PropertyFilterSection`, `PropertyList`,
+  `PropertySearchSection`, mais os componentes do formulário: `PropertyForm`,
+  `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,
+  `PropertyContactStep` e `PropertyPhotoStep`).
+
+O que fica em cada lado: `ui` tem as peças que não sabem o que estão exibindo —
+um campo, um seletor, um botão de voltar. A feature tem a composição e a
+regra: quais campos existem, em que ordem, o que cada texto diz e o que acontece
+ao confirmar. Um componente de `ui` nunca importa de `features`.
+
+Um domínio também pode ter módulos que não são componentes, ao lado de
+`components/`. Hoje existe um: `features/properties/property-form-model.js`, com
+as etapas, as máscaras, a validação e a tradução de uma propriedade gravada para
+os valores do formulário (`toPropertyFormValues`).
+
+O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
+campos, validação por etapa e transição animada entre elas.
+
+A edição usa o `PropertyEditForm`, que reaproveita as mesmas etapas como seções
+independentes, escolhidas no `SectionSelect` e salvas uma de cada vez. Só a seção
+aberta pode ter alterações pendentes: trocar de seção com algo por salvar abre
+um modal pedindo para salvar ou descartar. Ao salvar, o que vai para
+`updateProperty` é a propriedade gravada com os campos da seção por cima
+(`mergeStepValues`), para nada de outra seção ir de carona.
+
+Nos dois casos a rota fica com o que é navegação e serviço: carregar as opções,
+chamar `createProperty` ou `updateProperty` e sair da tela.
+
+A barra numerada é o `Stepper`, em `components/ui`: ele anima e desenha, mas não
+guarda a etapa atual nem decide para onde dá para saltar. Recebe `steps`,
+`currentStep` e `furthestStep`, e devolve o toque em `onStepPress` — é o
+`PropertyForm` que valida antes de deixar avançar. Por isso o componente não
+sabe nada sobre propriedades e serve a qualquer fluxo em etapas.
+
+Não há barrels (`index.js` agregadores): cada consumidor importa o diretório do
+componente diretamente. As dependências internas usam o alias `@/*`, que aponta
+para `src/*` (por exemplo `@/components/ui/Button`,
+`@/features/auth/components/AuthFlow`, `@/theme`). O alias é resolvido pelo
+Metro através de `tsconfig.json`, sem configuração adicional de Babel ou Metro.
+Imports relativos ficam restritos a arquivos do mesmo diretório, como
+`LoginPanel/index.jsx` importando `./KeyboardContext`.
+
+O `AuthFlow` mantém uma navegação interna animada entre login, recuperação de
+senha, ajuda e contato com o suporte. Essa navegação interna não cria URLs ou
+rotas do Expo Router.
+
+### Campo focado acima do teclado
+
+`KeyboardAwareScrollView` é a rolagem das telas com formulário. Ele escuta o
+teclado, mede o campo focado e o centraliza na faixa que sobra acima do teclado.
+Rolar é responsabilidade dele, e não do input: só o container conhece a área
+visível, o deslocamento atual e o limite da rolagem.
+
+Os campos não sabem em que tela estão. Eles chamam `useKeyboardAwareInput()`,
+que devolve um `onFocus` já composto — o do chamador continua sendo chamado, e o
+aviso ao container acontece além dele. O aviso viaja por um contexto pequeno;
+fora do container ele é `null`, e a tela funciona igual, só sem a centralização.
+
+O comportamento é o mesmo para qualquer tipo de campo — texto, número, e-mail,
+telefone, busca —, porque não depende do teclado, e sim do foco. Quando a troca
+de campo muda a altura do teclado (numérico versus alfabético), o recálculo
+depende de a plataforma emitir `keyboardDidShow` de novo com a altura nova; isso
+está no checklist manual de [testing.md](testing.md).
+
+#### Regra: todo campo centraliza
+
+1. **Campos só pelos componentes de input**: `TextField`, `SearchField`,
+   `AutocompleteField` (e `FormField`, na autenticação). O lint proíbe importar
+   `TextInput` do `react-native` fora deles. Um campo novo que não caiba em
+   nenhum vira componente em `src/components/ui`, chama
+   `useKeyboardAwareInput` e entra na lista de exceções do `eslint.config.js`.
+2. **Toda rolagem que contém campo é um container**:
+   - telas e painéis: `KeyboardAwareScrollView`;
+   - listas longas com campo (uma busca no cabeçalho, por exemplo):
+     `KeyboardAwareFlatList`, que usa o container como rolagem da `FlatList` sem
+     perder a virtualização;
+   - **modais**: o modal é outra camada, e a rolagem da tela de trás não o
+     alcança. O conteúdo do modal precisa do próprio `KeyboardAwareScrollView`.
+     Não use `KeyboardAvoidingView` — no Android ele não faz nada com
+     `behavior` indefinido, e os dois disputariam a posição.
+3. **Espaço de baixo por `extraBottomInset`**, nunca por `paddingBottom` no
+   `contentContainerStyle`: o container soma o teclado a esse valor e substitui o
+   padding.
+
+Esquecer o item 2 não quebra nada visível no simulador sem teclado. Por isso, em
+desenvolvimento, o primeiro foco de cada campo fora de um container gera um
+`console.warn`.
+
+O container repassa `onLayout`, `onContentSizeChange` e `onScroll` para quem
+usa, sem abrir mão dos seus — é o que permite a `FlatList`, que sempre manda os
+três, usá-lo como rolagem.
+
+A conta em si vive em `center-focused-input.js`, separada da renderização: é a
+parte calculável do comportamento, e é onde estão os limites que erram na prática
+— deslocamento negativo, fim da rolagem, campo que já está no lugar, teclado
+cobrindo tudo. Por isso ela é a parte coberta por testes.
+
+### Design tokens (`src/theme`)
+
+Não existe CSS global em React Native, então a padronização visual é feita por
+módulos JavaScript simples, importados pelos componentes que precisam deles:
+
+- `colors.js`: paleta atual (fundos, superfícies, texto, bordas, cores de
+  marca, estados de feedback, sobreposições e os gradientes usados em
+  `ScreenBackground` e `AppHeader`).
+- `typography.js`: `fontFamilies` (pesos de Inter e Montserrat carregados em
+  `src/app/_layout.jsx`) e estilos de texto reutilizáveis (`title`, `heading`,
+  `label`, `body`, `bodyMedium`).
+- `shadows.js`: configurações de sombra reutilizadas (ex.: `PropertyCard` e
+  `PropertyFilterSection` compartilham a mesma sombra).
+- `index.js`: ponto único de exportação (`import { colors, fontFamilies } from
+  "@/theme"`).
+
+Espaçamentos (`padding`, `margin`, `gap`) e raios de borda não são tokens: são
+escritos como literais em pixels no `StyleSheet` de cada componente. As escalas
+`spacing` e `radii` existiram e foram removidas, porque a indireção obrigava a
+consultar o token para saber a medida real sem simplificar nada.
+
+Os tokens restantes só substituem valores literais repetidos; não há um
+"stylesheet global" que estilize componentes automaticamente. Medidas
+estritamente locais de um único componente, e as cores decorativas internas dos
+ícones SVG em `Icon`, permanecem como literais no próprio arquivo.
+
+### Estado de autenticação
+
+`AuthProvider` é a fonte de verdade da sessão em memória. Ele expõe `session`,
+`user`, `isAuthenticated`, `isRestoringSession`, `signIn()` e `signOut()`.
+
+O `user` carrega `roles`, e é dele que `useUserPermissions()` parte para pedir a
+lista de permissões ao serviço. A interface usa essa lista apenas para esconder
+o que não foi concedido — o botão "Adicionar Propriedade" e a rota
+`/properties/new` exigem `structures.properties.create`, e o lápis da listagem,
+as ações dos detalhes e a rota `/properties/[id]/edit` exigem
+`structures.properties.update`. Isso não é controle de acesso: quem recusa a
+operação é o servidor.
+
+Ao iniciar, o provider tenta restaurar a sessão persistida. Ao autenticar, salva
+tokens e metadados antes de atualizar o estado em memória. Ao sair, remove todos
+os dados persistidos.
+
+### Serviços
+
+- `services/http/client.js`: monta URLs, serializa JSON, aplica timeout e
+  normaliza falhas como `ApiRequestError`.
+- `services/http/errors.js`: representa erros da API e converte falhas de login
+  em mensagens voltadas ao usuário.
+- `services/auth/auth-service.js`: fachada pública do fluxo de autenticação.
+  Delega para `auth-service.api.js` (HTTP) ou `auth-service.mock.js` conforme o
+  modo configurado.
+- `services/auth/normalize-login-response.js`: converte a resposta PascalCase de
+  login para o modelo interno de sessão. Compartilhado pelas duas implementações.
+- `services/storage/token-storage.js`: persiste e restaura tokens e metadados.
+- `services/properties/properties-service.js`: fachada de propriedades
+  (`listProperties`, `getPropertyById`, `getPropertyFormOptions`,
+  `searchPropertyManagers`, `createProperty`, `updateProperty`).
+- `services/permissions/permissions-service.js`: fachada de permissões e o
+  vocabulário `PERMISSIONS` consumido pelas telas.
+- `services/service-mode.js`: único ponto de escolha entre implementação real e
+  mockada.
+- `services/mocks/`: latência artificial e fixtures do modo mock.
+
+Telas, componentes, hooks e providers nunca decidem entre mock e API: importam
+sempre a fachada do serviço, que resolve a implementação internamente.
+
+## Configuração
+
+`src/config/env.js` concentra a leitura das variáveis públicas:
+
+- `getApiBaseUrl()` lê `EXPO_PUBLIC_API_BASE_URL`, exige protocolo HTTP/HTTPS e
+  remove barras finais. Só é chamada pela implementação real, então a variável
+  não é exigida no modo mock.
+- `isMockModeEnabled()` interpreta `EXPO_PUBLIC_USE_MOCKS`. Valores não
+  reconhecidos são tratados como `false`.
+- `getMockLatencyMs()` interpreta `EXPO_PUBLIC_MOCK_LATENCY_MS`, com padrão de
+  250 ms e limite de 10000 ms.
+
+As variáveis são públicas e nunca devem conter segredos. Como o Metro as embute
+literalmente no bundle, cada uma é lida com notação de ponto em `process.env`.
+
+Os detalhes do modo mock, incluindo credenciais e cenários, estão em
+[mocks.md](mocks.md).
+
+`app.json` define a identidade e os plugins do projeto. Antes de uma distribuição
+real, ainda precisam ser confirmados nome público e slug, pacote Android, bundle
+identifier do iOS, esquema de deep link, estratégia de versões e configuração por
+ambiente.
+
+## Decisões e limitações atuais
+
+- O armazenamento é diferente por plataforma: SecureStore em native e
+  `sessionStorage` na web. Ele não é mockado: é armazenamento local e continua
+  real mesmo com `EXPO_PUBLIC_USE_MOCKS=true`.
+- Propriedades e permissões ainda não possuem endpoint no backend, então usam
+  dados locais nos dois modos. Ver limitações em [mocks.md](mocks.md).
+- A foto do cadastro é escolhida com `expo-image-picker`, mas não é enviada a
+  lugar nenhum: falta o endpoint de upload. O módulo é nativo, então o
+  aplicativo precisa de um novo build do dev client depois desta mudança.
+- Não há refresh automático do access token.
+- Somente `sessionExpiresAt` é usado para invalidar uma sessão restaurada.
+- O cliente HTTP não implementa retry.
+- O fluxo de reset de senha não tem uma rota para receber o deep link.
+- Cores, tipografia e sombras reutilizadas entre componentes estão centralizadas
+  em `src/theme` (ver seção acima). Espaçamentos, raios e valores estritamente
+  locais continuam como literais nos próprios componentes.
+
+## Próximas decisões arquiteturais
+
+Antes de ampliar a área autenticada, definir e registrar em `docs/adr`:
+
+1. proteção de rotas e comportamento durante a restauração da sessão;
+2. refresh, revogação e expiração de tokens;
+3. deep link para redefinição de senha;
+4. ambientes de desenvolvimento, homologação e produção;
+5. estratégia de tipos para o código atual em JSX;
+6. integração real com o canal de suporte.

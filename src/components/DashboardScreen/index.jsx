@@ -2,19 +2,18 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import AppModal from "../AppModal";
-import DashboardHeader from "../DashboardHeader";
+import AppHeader from "@/components/layout/AppHeader";
 import PriorityTasks from "../PriorityTasks";
 import RecentActivity from "../RecentActivity";
 import ReminderList from "../ReminderList";
 import TaskSummary from "../TaskSummary";
 import WeeklyProgress from "../WeeklyProgress";
-import { dashboardUser, recentActivities, initialTasks, reminders } from "./data";
+import { recentActivities, initialTasks, reminders } from "./data";
 
-export default function DashboardScreen({ onExit }) {
+export default function DashboardScreen({ onExit, user }) {
   const [tasks, setTasks] = useState(initialTasks);
   const [expanded, setExpanded] = useState(false);
-  const [modalConfig, setModalConfig] = useState(null);
+  const userName = user?.name || user?.fullName || user?.email || "Usuário";
   const counts = {
     pending: tasks.filter((task) => !task.completed).length,
     inProgress: 0,
@@ -30,23 +29,14 @@ export default function DashboardScreen({ onExit }) {
     )));
   }
 
-  function handleMenu() {
-    setModalConfig({
-      title: `Olá, ${dashboardUser.name}!`,
-      description: "Seu espaço na Rede Andrade.",
-      primaryAction: { label: "Voltar ao painel" },
-      secondaryAction: { label: "Sair", onPress: onExit },
-    });
-  }
-
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
-      <DashboardHeader onMenu={handleMenu} />
+      <AppHeader onLogout={onExit} user={user} />
       <SafeAreaView edges={["bottom", "left", "right"]} style={styles.body}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           <View style={styles.greeting}>
-            <Text accessibilityRole="header" style={styles.title}>Olá, {dashboardUser.name}!</Text>
+            <Text accessibilityRole="header" style={styles.title}>Olá, {userName}!</Text>
             <Text style={styles.subtitle}>Visão geral do seu dia.</Text>
           </View>
           <TaskSummary counts={counts} />
@@ -58,7 +48,6 @@ export default function DashboardScreen({ onExit }) {
           </View>
         </ScrollView>
       </SafeAreaView>
-      <AppModal visible={Boolean(modalConfig)} {...(modalConfig ?? {})} onRequestClose={() => setModalConfig(null)} />
     </View>
   );
 }

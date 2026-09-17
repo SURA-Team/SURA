@@ -1,77 +1,191 @@
-# Welcome to your Expo app 👋
+# S.U.R.A. App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo mobile e web da Rede Andrade, desenvolvido com Expo e React Native.
+O repositório está em fase inicial e atualmente concentra os fluxos de acesso ao
+sistema.
 
-## Get started
+## Estado atual
 
-1. Install dependencies
+Estão implementados:
+
+- tela inicial e abertura do fluxo de autenticação;
+- login integrado à API, com [modo mock](docs/mocks.md) para desenvolvimento sem
+  backend;
+- persistência local da sessão;
+- solicitação de recuperação de senha;
+- central de ajuda;
+- painel inicial após o login, com resumo de tarefas, progresso, lembretes e
+  atividades de demonstração;
+- menu da área autenticada, com acesso às propriedades e saída da conta.
+
+O envio de mensagens ao suporte, os anexos, a seleção de assunto e o conteúdo da
+área autenticada ainda são parciais ou simulados. Consulte
+[docs/product-status.md](docs/product-status.md) antes de assumir que um fluxo
+visual está integrado ao backend.
+
+## Tecnologias principais
+
+- Expo SDK 57
+- React Native 0.86
+- React 19.2
+- Expo Router
+- Expo SecureStore
+- JavaScript/JSX, com configuração TypeScript ainda parcial
+
+Use sempre a [documentação versionada do Expo SDK 57](https://docs.expo.dev/versions/v57.0.0/)
+ao alterar dependências, configuração ou APIs do Expo.
+
+## Pré-requisitos
+
+- Node.js 22.13 ou superior;
+- npm;
+- API de autenticação acessível pela máquina, emulador ou dispositivo usado —
+  desnecessária no [modo mock](docs/mocks.md).
+
+O projeto foi verificado localmente com Node.js 24. A versão de Node ainda não é
+fixada por `.nvmrc`, `.node-version` ou pelo campo `engines`.
+
+## Configuração local
+
+1. Instale as dependências:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Crie `.env.local` a partir do exemplo:
 
-   ```bash
-   npx expo start
+   ```powershell
+   Copy-Item .env.example .env.local
    ```
 
-In the output, you'll find options to open the app in a
+3. Escolha entre desenvolver com mocks ou contra a API real.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   **Sem backend (padrão do `.env.example`):**
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+   ```dotenv
+   EXPO_PUBLIC_USE_MOCKS=true
+   ```
 
-## Organização da tela inicial do painel
+   Nesse modo nenhuma chamada de rede acontece, `EXPO_PUBLIC_API_BASE_URL` não é
+   necessária e login, recuperação de senha, propriedades e permissões funcionam
+   offline. Consulte [docs/mocks.md](docs/mocks.md) para credenciais de teste e
+   cenários de erro.
 
-O botão **Entrar** chama `handleLogin` em `src/app/index.jsx`, que abre a rota `/dashboard` com o Expo Router.
+   **Com a API real:**
 
-- `src/app/dashboard.jsx`: rota do painel e navegação de saída.
-- `src/components/DashboardScreen/index.jsx`: monta a tela e controla as tarefas, os contadores e o menu.
-- `src/components/DashboardScreen/data.js`: nome, tarefas, lembretes e atividades de exemplo.
-- `src/components/DashboardHeader/index.jsx`: cabeçalho com logo, ícones estáticos de busca e notificações e menu funcional.
-- `src/components/DashboardCard/index.jsx`: estrutura visual compartilhada pelos cartões.
-- `src/components/TaskSummary/index.jsx`: contadores de tarefas.
-- `src/components/WeeklyProgress/index.jsx`: gráfico de progresso semanal.
-- `src/components/ReminderList/index.jsx`: próximos compromissos.
-- `src/components/PriorityTasks/index.jsx`: tarefas com marcação de conclusão e botão “Ver todas”.
-- `src/components/RecentActivity/index.jsx`: atividades estáticas da referência, sem novos registros ao marcar tarefas.
+   ```dotenv
+   EXPO_PUBLIC_USE_MOCKS=false
+   EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:8000
+   ```
 
-Os componentes seguem o padrão de pastas com `index.jsx` e estilos em `StyleSheet.create`. O painel reutiliza `Logo`, `Icon` e `AppModal`.
+Referências usuais:
 
-Esta etapa é uma demonstração visual: **Entrar ainda não valida credenciais**. As alterações nas tarefas ficam apenas na memória e são reiniciadas ao sair ou recarregar. A integração com uma API fica para uma próxima etapa.
+| Execução | Endereço da API |
+| --- | --- |
+| Emulador Android | `http://10.0.2.2:PORTA` |
+| Simulador iOS | `http://localhost:PORTA` |
+| Dispositivo físico | `http://IP_LOCAL_DO_COMPUTADOR:PORTA` |
 
-Todas as tarefas começam desmarcadas: **Pendentes** conta essas tarefas desde o início, e **Concluídas** começa em zero. Marcar move uma tarefa de Pendentes para Concluídas; desmarcar faz o caminho inverso. **Andamento** permanece em zero porque a lista não possui uma ação para esse estado. A contagem inclui também as tarefas exibidas por “Ver todas”. O progresso semanal usa `concluídas / (pendentes + concluídas) × 100`: com quatro pendentes fica em 0%, com uma concluída e três pendentes em 25%, e com todas concluídas em 100%. Se não houver tarefas, fica em 0%.
+Variáveis com o prefixo `EXPO_PUBLIC_` são incorporadas ao aplicativo e nunca
+devem conter senhas, tokens ou outros segredos.
 
-## Get a fresh project
-
-When you're ready, run:
+## Execução
 
 ```bash
-npm run reset-project
+npm start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Atalhos disponíveis:
 
-### Other setup steps
+```bash
+npm run android
+npm run ios
+npm run web
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+O projeto usa rotas baseadas em arquivos dentro de `src/app`.
 
-## Learn more
+## Painel após o login
 
-To learn more about developing your project with Expo, look at the following resources:
+O botão **Entrar** autentica pelo serviço da `dev` (API ou modo mock), persiste
+a sessão e abre `/home`, que exibe o painel criado na `feat-home-page`.
+Credenciais inválidas mantêm o formulário aberto e mostram o erro de login.
+As rotas `/home`, `/dashboard` e `/properties` exigem uma sessão autenticada;
+`/dashboard` redireciona para `/home` para preservar o endereço antigo.
+Uma sessão válida restaurada abre a área autenticada, e **Sair da conta** limpa
+a sessão e retorna à tela de acesso.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+O painel usa `src/components/DashboardScreen` e o `AppHeader` compartilhado com
+as propriedades, preservando o menu e suas permissões. A saudação usa os dados
+da sessão. Tarefas, lembretes e atividades continuam sendo exemplos locais em
+`src/components/DashboardScreen/data.js`: marcar uma tarefa atualiza os contadores
+e o progresso, mas essas alterações são reiniciadas quando o painel é desmontado.
 
-## Join the community
+## Estrutura
 
-Join our community of developers creating universal apps.
+```text
+src/
+  app/          Rotas e composição das telas
+  components/   Componentes compartilhados entre features
+    ui/         Primitivas de interface (Button, Icon, Loading, ...)
+    layout/     Estruturas de tela compartilhadas (AppHeader, ScreenBackground)
+  features/     Componentes por domínio
+    auth/       Fluxo de login, ajuda, recuperação de senha e suporte
+    landing/    Conteúdo da tela inicial pública
+    properties/ Listagem, busca e filtros de propriedades
+  config/       Leitura e validação de configuração
+  hooks/        Hooks compartilhados
+  providers/    Estado global, incluindo autenticação
+  services/     Integrações HTTP, autenticação, mocks e armazenamento
+    mocks/      Fixtures e latência artificial do modo mock
+assets/         Ícones, splash e imagens do aplicativo
+docs/           Documentação técnica e operacional
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Qualidade e validação
+
+```bash
+npm test          # testes automatizados (Jest + jest-expo)
+npm run lint      # ESLint com eslint-config-expo
+npx tsc --noEmit  # verificação de tipos
+```
+
+Os testes cobrem a camada de serviços: seleção entre implementação real e
+mockada, os cenários de login, recuperação e redefinição de senha, paginação,
+pesquisa e filtros de propriedades, permissões e a garantia de que `fetch` não é
+chamado no modo mock.
+
+Lacunas conhecidas:
+
+- `npm run lint` ainda reporta erros pré-existentes de `react-hooks` em
+  `AuthFlow`, `LoginPanel` e `src/app/properties.jsx`, além de um import não
+  utilizado em `PropertySearchSection`;
+- `npx tsc --noEmit` encontra arquivos do diretório local ignorado `example/` e
+  não verifica adequadamente todo o código `.jsx`;
+- não há testes de componentes nem CI.
+
+Para o que ainda não é automatizado, use o checklist manual descrito em
+[docs/testing.md](docs/testing.md).
+
+O script `reset-project` existente em `package.json` não deve ser usado: o arquivo
+`scripts/reset-project.js` não está presente neste repositório.
+
+## Documentação
+
+- [Arquitetura](docs/architecture.md)
+- [Contrato da API](docs/api-contract.md)
+- [Modo mock](docs/mocks.md)
+- [Segurança e dados](docs/security-and-data.md)
+- [Estado do produto](docs/product-status.md)
+- [Testes](docs/testing.md)
+- [Releases](docs/release.md)
+- [Como contribuir](CONTRIBUTING.md)
+- [Registros de decisões arquiteturais](docs/adr/README.md)
+
+## Licença
+
+Este é um projeto proprietário e confidencial da SURA Team. O código-fonte não
+é open source e não pode ser copiado, modificado, distribuído ou utilizado sem
+autorização expressa do titular. Consulte o arquivo [LICENSE](LICENSE) e os
+[avisos de terceiros](THIRD_PARTY_NOTICES.md).
