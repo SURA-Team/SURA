@@ -123,10 +123,10 @@ perfil comum.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `people.collaborators.personal-data.read` |
-| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `people.collaborators.personal-data.read` |
-| `manager` | `structures.properties.read` |
-| `employee` | `structures.properties.read` |
+| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `people.collaborators.personal-data.read` |
+| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `people.collaborators.personal-data.read` |
+| `manager` | `structures.properties.read`, `structures.sectors.read` |
+| `employee` | `structures.properties.read`, `structures.sectors.read` |
 | desconhecido | nenhuma |
 
 Sem `structures.properties.create`, o botão "Adicionar Propriedade" some da
@@ -283,6 +283,41 @@ servidor** — o que o app faz aqui é só evitar oferecer o que seria negado.
 do campo recusado. A região não é preenchida pelo usuário: vem do estado
 escolhido, no mesmo vocabulário do filtro de região da listagem.
 
+### Setores
+
+`src/services/mocks/fixtures/sectors-fixtures.js` traz 20 setores, cada um com
+`id`, `name`, `type` (`operational`, `administrative`, `support`), `presence`
+(`hotels` ou `headquarters`; nenhum setor fica nos dois), `propertiesCount`,
+`collaboratorsCount` e `status` (`active`, `inactive`).
+
+`presence` e `propertiesCount` são contados a partir das propriedades de
+`properties-fixtures.js` que listam o setor (24 hotéis e 6 sedes). Alguns
+setores só existem nas unidades maiores — Manutenção e Lavanderia nos hotéis,
+Operações, Jurídico e Controladoria nas sedes —, por isso as contagens variam.
+
+Os colaboradores são fixos e seguem a proporção da rede: cerca de 1600 nos
+setores operacionais dos hotéis (Recepção, Governança e Copa), 200 nos setores
+das sedes e poucos nos de apoio (Manutenção, Lavanderia, Tecnologia e
+Operações). O Comercial é dividido em Atendimento, Tarifário, Consistência e
+Grupos e Eventos, todos só nas sedes, assim como Reservas, Eventos, Compras,
+Tecnologia e Recursos Humanos.
+
+- `listSectors({ page, pageSize, search, filters })`: mesmo formato paginado de
+  `listProperties`. A busca é pelo nome, ignorando caixa e acento; os filtros são
+  `presence` e `type`. Página fora do intervalo cai na última.
+- `getSectorPresenceRanking({ metric, limit })`: todos os setores **ativos**
+  (ou os `limit` primeiros), do maior para o menor por `propertiesCount` (o
+  padrão) ou `collaboratorsCount` (`"collaborators"`), com `max` para a escala.
+  O gráfico mostra 6 linhas por vez e rola o restante. Métrica desconhecida cai
+  em propriedades.
+- `exportSectorsReport({ search, filters })`: monta um CSV (separado por `;`)
+  com todos os setores que a busca e os filtros selecionam, sem paginar, e
+  devolve `fileName`, `mimeType`, `totalItems` e `content`. A tela só confirma a
+  geração: salvar ou compartilhar o arquivo depende do endpoint real.
+
+Nenhuma das três tem cenário de erro determinístico; a tela trata rejeições
+mesmo assim.
+
 ## Organização do código
 
 ```text
@@ -295,6 +330,7 @@ src/services/mocks/
   fixtures/property-form-fixtures.js  opções do cadastro (tipos, status, estados, responsáveis)
   fixtures/permissions-fixtures.js    permissões por papel
   fixtures/property-users-fixtures.js usuários vinculados, gerados pela contagem
+  fixtures/sectors-fixtures.js        dataset de setores e vocabulário (tipo, presença, status)
 src/services/auth/
   auth-service.js                     fachada pública: escolhe entre API e mock
   auth-service.api.js                 implementação real (HTTP)
@@ -306,6 +342,9 @@ src/services/properties/
 src/services/permissions/
   permissions-service.js              fachada pública
   permissions-service.mock.js         implementação local
+src/services/sectors/
+  sectors-service.js                  fachada pública
+  sectors-service.mock.js             implementação local
 ```
 
 A decisão entre mock e API real acontece **apenas** em
@@ -326,6 +365,9 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `inactivateLinkedUsers(propertyId, userIds, { roles })`
 - `moveLinkedUsers(propertyId, userIds, targetPropertyId, { roles })`
 - `getUserPermissions({ roles })`
+- `listSectors({ page, pageSize, search, filters })`
+- `getSectorPresenceRanking({ metric, limit })`
+- `exportSectorsReport({ search, filters })`
 
 As implementações real e mockada de login compartilham
 `normalize-login-response.js`, então as duas produzem exatamente a mesma sessão
@@ -344,9 +386,9 @@ armazenamento local do dispositivo e não dependem de rede.
   escolhida pelo seletor fica na memória do formulário. O upload depende do
   endpoint real.
 - `listProperties`, `getPropertyFormOptions`, `createProperty`,
-  `updateProperty`, `inactivateProperty`, as operações de usuários vinculados e
-  `getUserPermissions` são dados locais: o backend ainda não expõe esses
-  endpoints. Por isso as duas fachadas usam a implementação local nos dois modos,
+  `updateProperty`, `inactivateProperty`, as operações de usuários vinculados,
+  `getUserPermissions` e as operações de setores são dados locais: o backend
+  ainda não expõe esses endpoints. Por isso essas fachadas usam a implementação local nos dois modos,
   e não alternam. Quando os endpoints existirem, basta criar `*-service.api.js` e
   trocar o re-export por `selectServiceImplementation`, como em
   `auth-service.js`. O contrato consumido pelas telas não muda.

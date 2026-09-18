@@ -9,22 +9,33 @@ import { ROLES } from "../../permissions/roles";
 // "Adicionar Propriedade", nem o lapis de edicao, nem as rotas de cadastro e
 // edicao.
 //
-// CPF e e-mail dos colaboradores tambem ficam so com administrador e RH.
+// CPF e e-mail dos colaboradores, e o cadastro de setores, tambem ficam so com
+// administrador e RH.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
     "structures.properties.create",
     "structures.properties.update",
+    "structures.sectors.read",
+    "structures.sectors.create",
     "people.collaborators.personal-data.read",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
     "structures.properties.create",
     "structures.properties.update",
+    "structures.sectors.read",
+    "structures.sectors.create",
     "people.collaborators.personal-data.read",
   ]),
-  [ROLES.MANAGER]: Object.freeze(["structures.properties.read"]),
-  [ROLES.EMPLOYEE]: Object.freeze(["structures.properties.read"]),
+  [ROLES.MANAGER]: Object.freeze([
+    "structures.properties.read",
+    "structures.sectors.read",
+  ]),
+  [ROLES.EMPLOYEE]: Object.freeze([
+    "structures.properties.read",
+    "structures.sectors.read",
+  ]),
 });
 
 // Usada quando a sessao nao traz papel algum — por exemplo uma sessao antiga,

@@ -38,9 +38,23 @@ const AVAILABLE_SCREENS = [
         path: "/properties",
         permission: "structures.properties.read",
       },
+      {
+        key: "sectors",
+        label: "Setores",
+        icon: "sector",
+        path: "/sectors",
+        permission: "structures.sectors.read",
+      },
     ],
   },
 ];
+
+/** A seção abre expandida quando contém a tela atual. */
+function isInsideSection(screen, pathname) {
+  return Boolean(
+    screen.children?.some((child) => pathname.startsWith(child.path)),
+  );
+}
 
 function Brand() {
   return (
@@ -182,9 +196,14 @@ export default function AppHeader({ user, permissions, onLogout }) {
   const [isAccountModalVisible, setIsAccountModalVisible] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [overlayHeight, setOverlayHeight] = useState(screenHeight);
-  const [expandedSections, setExpandedSections] = useState(() => ({
-    structures: pathname.startsWith("/properties"),
-  }));
+  const [expandedSections, setExpandedSections] = useState(() =>
+    Object.fromEntries(
+      AVAILABLE_SCREENS.filter((screen) => screen.children).map((screen) => [
+        screen.key,
+        isInsideSection(screen, pathname),
+      ]),
+    ),
+  );
 
   const visibleScreens = useMemo(
     () =>

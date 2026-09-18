@@ -7,8 +7,12 @@ import Button, {
 import InlineSelect from "@/components/ui/InlineSelect";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
-export default function PropertyFilterSection({
-  title = "Filtrar propriedades",
+/**
+ * Cartão de filtros: um `InlineSelect` por campo, com limpar e aplicar. `values`
+ * é o rascunho; a lista só muda em `onApply`.
+ */
+export default function FilterPanel({
+  title = "Filtrar",
   fields = [],
   values = {},
   onChange,

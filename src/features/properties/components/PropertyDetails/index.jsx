@@ -2,6 +2,8 @@ import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
+import StatTile from "@/components/ui/StatTile";
+import StatusBadge from "@/components/ui/StatusBadge";
 import { getPropertyImageSource } from "@/features/properties/property-images";
 import { canInactivateProperty } from "@/features/properties/property-inactivation";
 import {
@@ -9,24 +11,6 @@ import {
   getPropertyTypeLabel,
 } from "@/features/properties/property-presentation";
 import { colors, fontVariants, shadows, typography } from "@/theme";
-
-function StatusBadge({ status }) {
-  const presentation = getPropertyStatusPresentation(status);
-
-  return (
-    <View
-      accessibilityLabel={`Situação: ${presentation.label}`}
-      style={[
-        styles.statusBadge,
-        { backgroundColor: presentation.background },
-      ]}
-    >
-      <Text style={[styles.statusText, { color: presentation.color }]}>
-        {presentation.label}
-      </Text>
-    </View>
-  );
-}
 
 function SectionCard({ children, description, title }) {
   return (
@@ -54,14 +38,7 @@ function DetailItem({ label, value }) {
 }
 
 function SummaryMetric({ label, value }) {
-  return (
-    <View style={styles.metric}>
-      <Text numberOfLines={1} style={styles.metricValue}>
-        {value}
-      </Text>
-      <Text style={styles.metricLabel}>{label}</Text>
-    </View>
-  );
+  return <StatTile label={label} style={styles.metric} value={value} />;
 }
 
 function PropertyPhoto({ property }) {
@@ -169,7 +146,11 @@ export default function PropertyDetails({
         <View style={styles.summaryContent}>
           <View style={styles.summaryTitleRow}>
             <Text style={styles.propertyName}>{property.name}</Text>
-            <StatusBadge status={property.status} />
+            <StatusBadge
+              background={status.background}
+              color={status.color}
+              label={status.label}
+            />
           </View>
           <Text style={styles.propertyMeta}>
             {typeLabel} {location ? `• ${location}` : ""}
@@ -338,14 +319,6 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.text.input,
   },
-  statusBadge: {
-    minHeight: 24,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    justifyContent: "center",
-  },
-  statusText: { ...typography.small, ...fontVariants.inter.semiBold },
   propertyMeta: {
     ...typography.p,
     ...fontVariants.inter.semiBold,
@@ -405,22 +378,6 @@ const styles = StyleSheet.create({
     minWidth: "47%",
     flexGrow: 1,
     flexBasis: 150,
-    padding: 12,
-    gap: 5,
-    borderWidth: 1,
-    borderColor: colors.border.lavenderStrong,
-    borderRadius: 12,
-    backgroundColor: colors.surface.tintStrong,
-  },
-  metricValue: {
-    ...typography.h4,
-    ...fontVariants.inter.bold,
-    color: colors.text.input,
-  },
-  metricLabel: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.subtle,
   },
   history: { paddingLeft: 4, gap: 4 },
   historyItem: { minHeight: 58, flexDirection: "row", gap: 12 },

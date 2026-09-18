@@ -1,5 +1,5 @@
 // Sombras reutilizadas entre componentes (ex.: PropertyCard e
-// PropertyFilterSection compartilham exatamente esta configuração).
+// FilterPanel compartilham exatamente esta configuração).
 const shadows = {
   card: {
     shadowColor: "#17122E",

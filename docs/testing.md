@@ -17,7 +17,7 @@ local ignorado `example/`, produzindo erros que não representam o app principal
 
 O lint também ainda reporta erros pré-existentes de `react-hooks` em `AuthFlow`,
 `LoginPanel` e `src/app/properties.jsx`, além de um import não utilizado em
-`PropertySearchSection`.
+`SearchFilterBar`.
 
 Para o que não é automatizado, toda entrega deve executar o checklist manual
 deste documento e registrar plataforma e resultado no pull request.
