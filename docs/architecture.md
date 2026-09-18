@@ -55,10 +55,10 @@ Os componentes são organizados por responsabilidade, sempre com um diretório p
 componente (`<Nome>/index.jsx`):
 
 - `src/components/ui`: primitivas reutilizáveis por qualquer tela
-  (`AccordionItem`, `AppModal`, `BackButton`, `Button`, `FormSection`, `Icon`,
-  `ImagePickerField`, `InlineSelect`, `Loading`, `LoadingOverlay`, `Logo`,
-  `Pagination`, `ScreenHeader`, `SearchField`, `SectionSelect`, `SelectField`, `Stepper`,
-  `TextField`).
+  (`AccordionItem`, `AppModal`, `BackButton`, `Button`, `FilterPanel`,
+  `FormSection`, `Icon`, `ImagePickerField`, `InlineSelect`, `Loading`,
+  `LoadingOverlay`, `Logo`, `Pagination`, `ScreenHeader`, `SearchField`,
+  `SearchFilterBar`, `SectionSelect`, `SelectField`, `Stepper`, `TextField`).
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
   `KeyboardAwareScrollView`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
@@ -66,8 +66,8 @@ componente (`<Nome>/index.jsx`):
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
   `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
-  `PropertyDetails`, `PropertyFilterSection`, `PropertyList`,
-  `PropertySearchSection`, mais os componentes do formulário: `PropertyForm`,
+  `PropertyDetails`, `PropertyList`, mais os componentes do formulário:
+  `PropertyForm`,
   `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,
   `PropertyContactStep` e `PropertyPhotoStep`).
 
@@ -175,7 +175,7 @@ módulos JavaScript simples, importados pelos componentes que precisam deles:
   `src/app/_layout.jsx`) e estilos de texto reutilizáveis (`title`, `heading`,
   `label`, `body`, `bodyMedium`).
 - `shadows.js`: configurações de sombra reutilizadas (ex.: `PropertyCard` e
-  `PropertyFilterSection` compartilham a mesma sombra).
+  `FilterPanel` compartilham a mesma sombra).
 - `index.js`: ponto único de exportação (`import { colors, fontFamilies } from
   "@/theme"`).
 

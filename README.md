@@ -142,7 +142,7 @@ Lacunas conhecidas:
 
 - `npm run lint` ainda reporta erros pré-existentes de `react-hooks` em
   `AuthFlow`, `LoginPanel` e `src/app/properties.jsx`, além de um import não
-  utilizado em `PropertySearchSection`;
+  utilizado em `SearchFilterBar`;
 - `npx tsc --noEmit` encontra arquivos do diretório local ignorado `example/` e
   não verifica adequadamente todo o código `.jsx`;
 - não há testes de componentes nem CI.

@@ -7,9 +7,9 @@ import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
 import Pagination from "@/components/ui/Pagination";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import PropertyFilterSection from "@/features/properties/components/PropertyFilterSection";
+import FilterPanel from "@/components/ui/FilterPanel";
+import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import PropertyList from "@/features/properties/components/PropertyList";
-import PropertySearchSection from "@/features/properties/components/PropertySearchSection";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useUserPermissions from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
@@ -134,18 +134,20 @@ export default function PropertiesScreen() {
             style={styles.addButton}
           />
         )}
-        <PropertySearchSection
+        <SearchFilterBar
           filtersVisible={filtersVisible}
           onChangeText={handleSearchChange}
           onFilterPress={() => setFiltersVisible((visible) => !visible)}
+          placeholder="Buscar propriedade"
           value={search}
         />
         {filtersVisible && (
-          <PropertyFilterSection
+          <FilterPanel
             fields={FILTER_FIELDS}
             onApply={handleApplyFilters}
             onChange={handleFilterChange}
             onClear={handleClearFilters}
+            title="Filtrar propriedades"
             values={draftFilters}
           />
         )}

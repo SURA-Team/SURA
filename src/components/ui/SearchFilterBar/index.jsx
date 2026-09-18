@@ -6,11 +6,20 @@ import Button, {
 import SearchField from "@/components/ui/SearchField";
 import { colors, fontVariants, typography } from "@/theme";
 
-export default function PropertySearchSection({
+/**
+ * Busca com o botão que mostra e esconde os filtros ao lado, no topo de uma
+ * listagem.
+ *
+ * O painel de filtros não mora aqui: quem usa decide onde renderizá-lo (em
+ * geral, o `FilterPanel` logo abaixo) e controla `filtersVisible`.
+ *
+ * @param {string} placeholder o que é buscado, como "Buscar setor".
+ */
+export default function SearchFilterBar({
   value = "",
   onChangeText,
   onSubmit,
-  placeholder = "Buscar propriedade",
+  placeholder = "Buscar",
   filterLabel = "Filtros",
   filterAccessibilityLabel = "Exibir filtros",
   filtersVisible = false,
