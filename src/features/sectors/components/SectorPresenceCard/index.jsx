@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Loading from "@/components/ui/Loading";
 import ProgressBar from "@/components/ui/ProgressBar";
 import SegmentedControl from "@/components/ui/SegmentedControl";
@@ -12,6 +12,12 @@ import {
   SECTOR_PRESENCE_METRICS,
 } from "@/services/sectors/sectors-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
+
+// Linhas de altura fixa: a área visível do gráfico é a de 6 linhas, e o resto
+// fica na rolagem.
+const ROW_HEIGHT = 28;
+const ROW_GAP = 12;
+const VISIBLE_ROWS = 6;
 
 const METRIC_OPTIONS = [
   { label: "Propriedades", value: SECTOR_PRESENCE_METRICS.PROPERTIES },
@@ -102,7 +108,12 @@ export default function SectorPresenceCard({
 
         {ranking.metric === SECTOR_PRESENCE_METRICS.PROPERTIES ? <Legend /> : null}
 
-        <View style={styles.rows}>
+        <ScrollView
+          accessibilityLabel="Setores comparados"
+          contentContainerStyle={styles.rows}
+          nestedScrollEnabled
+          style={styles.rowsViewport}
+        >
           {ranking.items.map((item) => {
             const series = seriesOf(ranking.metric, item);
 
@@ -124,7 +135,7 @@ export default function SectorPresenceCard({
               </View>
             );
           })}
-        </View>
+        </ScrollView>
       </>
     );
   }
@@ -180,8 +191,11 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.medium,
     color: colors.text.subtle,
   },
-  rows: { gap: 12 },
-  row: { gap: 6 },
+  rowsViewport: {
+    maxHeight: VISIBLE_ROWS * ROW_HEIGHT + (VISIBLE_ROWS - 1) * ROW_GAP,
+  },
+  rows: { gap: ROW_GAP },
+  row: { height: ROW_HEIGHT, justifyContent: "space-between" },
   rowText: {
     flexDirection: "row",
     alignItems: "center",

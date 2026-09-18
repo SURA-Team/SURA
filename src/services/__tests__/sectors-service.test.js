@@ -95,32 +95,31 @@ describe("proporção de colaboradores", () => {
 });
 
 describe("getSectorPresenceRanking", () => {
-  it("por propriedades, mostra metade hotéis e metade sedes, do maior para o menor", async () => {
+  it("traz todos os setores ativos, do maior para o menor", async () => {
     const ranking = await getSectorPresenceRanking();
 
     expect(ranking.metric).toBe(SECTOR_PRESENCE_METRICS.PROPERTIES);
     expect(ranking.max).toBe(70);
+    expect(ranking.items).toHaveLength(
+      MOCK_SECTORS.filter((sector) => sector.status === "active").length,
+    );
+    expect(ranking.items[0]).toMatchObject({ name: "Recepção", value: 70 });
+    expect(
+      ranking.items.some((item) => item.presence === SECTOR_PRESENCE.HEADQUARTERS),
+    ).toBe(true);
+
+    const values = ranking.items.map((item) => item.value);
+    expect(values).toEqual([...values].sort((a, b) => b - a));
+  });
+
+  it("respeita o limite quando pedido", async () => {
+    const ranking = await getSectorPresenceRanking({ limit: 3 });
+
     expect(ranking.items.map((item) => item.name)).toEqual([
       "Recepção",
       "Governança",
       "Copa",
-      "Atendimento",
-      "Financeiro",
-      "Grupos e Eventos",
     ]);
-    expect(
-      ranking.items.filter(
-        (item) => item.presence === SECTOR_PRESENCE.HEADQUARTERS,
-      ),
-    ).toHaveLength(3);
-  });
-
-  it("completa com o outro grupo quando um deles não basta", async () => {
-    const ranking = await getSectorPresenceRanking({ limit: 30 });
-
-    expect(ranking.items.length).toBe(
-      MOCK_SECTORS.filter((sector) => sector.status === "active").length,
-    );
   });
 
   it("conta colaboradores quando pedido", async () => {

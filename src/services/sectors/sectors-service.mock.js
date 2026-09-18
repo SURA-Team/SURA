@@ -1,7 +1,6 @@
 import { mockLatency } from "../mocks/mock-latency";
 import {
   MOCK_SECTORS,
-  SECTOR_PRESENCE,
   SECTOR_STATUS,
   SECTORS_PAGE_SIZE,
 } from "../mocks/fixtures/sectors-fixtures";
@@ -78,14 +77,12 @@ function rankBy(sectors, field) {
 }
 
 /**
- * Ranking dos setores ativos para o grafico de presenca, do maior para o menor.
- *
- * Por propriedades, metade vem dos setores de hotel e metade dos de sede: so
- * pelo valor, 70 hoteis sempre ganhariam de 2 sedes e as sedes nunca apareceriam.
+ * Setores ativos para o grafico de presenca, do maior para o menor. Sem `limit`,
+ * vem todos.
  */
 export async function getSectorPresenceRanking({
   metric = SECTOR_PRESENCE_METRICS.PROPERTIES,
-  limit = 6,
+  limit = Infinity,
 } = {}) {
   await mockLatency();
 
@@ -93,40 +90,12 @@ export async function getSectorPresenceRanking({
     ? metric
     : SECTOR_PRESENCE_METRICS.PROPERTIES;
   const field = COUNT_FIELD_BY_METRIC[safeMetric];
-  const safeLimit = Math.max(0, Math.trunc(limit));
+  const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : undefined;
   const active = allSectors().filter(
     (sector) => sector.status === SECTOR_STATUS.ACTIVE,
   );
 
-  let selected;
-
-  if (safeMetric === SECTOR_PRESENCE_METRICS.PROPERTIES) {
-    const headquarters = rankBy(
-      active.filter((sector) => sector.presence === SECTOR_PRESENCE.HEADQUARTERS),
-      field,
-    );
-    const hotels = rankBy(
-      active.filter((sector) => sector.presence !== SECTOR_PRESENCE.HEADQUARTERS),
-      field,
-    );
-    // Se um grupo tiver menos que a metade, o outro completa.
-    const hotelCount = Math.min(
-      hotels.length,
-      Math.max(Math.ceil(safeLimit / 2), safeLimit - headquarters.length),
-    );
-
-    selected = rankBy(
-      [
-        ...hotels.slice(0, hotelCount),
-        ...headquarters.slice(0, safeLimit - hotelCount),
-      ],
-      field,
-    );
-  } else {
-    selected = rankBy(active, field).slice(0, safeLimit);
-  }
-
-  const items = selected.map((sector) => ({
+  const items = rankBy(active, field).slice(0, safeLimit).map((sector) => ({
     id: sector.id,
     name: sector.name,
     presence: sector.presence,
