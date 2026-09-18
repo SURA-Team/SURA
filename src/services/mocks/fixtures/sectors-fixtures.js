@@ -39,12 +39,12 @@ export const MOCK_SECTOR_ERROR_NAME = "erro";
 // Consistencia e Grupos e Eventos, todos nas sedes.
 const SECTOR_SEEDS = [
   // Hoteis: 1600 colaboradores.
-  ["Recepção", "operational", "hotels", 70, 460, "active"],
-  ["Governança", "operational", "hotels", 68, 540, "active"],
-  ["Copa", "operational", "hotels", 66, 420, "active"],
-  ["Reservas", "operational", "hotels", 64, 120, "active"],
+  ["Recepção", "operational", "hotels", 70, 620, "active"],
+  ["Governança", "operational", "hotels", 68, 300, "active"],
+  ["Copa", "operational", "hotels", 66, 460, "active"],
+  ["Reservas", "operational", "hotels", 64, 150, "active"],
   ["Manutenção", "support", "hotels", 61, 18, "active"],
-  ["Eventos", "operational", "hotels", 22, 60, "active"],
+  ["Eventos", "operational", "hotels", 22, 70, "active"],
   ["Lavanderia", "support", "hotels", 18, 12, "active"],
   ["Tecnologia", "support", "both", 12, 14, "active"],
   // Sedes: 200 colaboradores.

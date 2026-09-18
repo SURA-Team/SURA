@@ -115,9 +115,9 @@ describe("getSectorPresenceRanking", () => {
 
     expect(ranking.metric).toBe(SECTOR_PRESENCE_METRICS.COLLABORATORS);
     expect(ranking.items.map((item) => item.name)).toEqual([
-      "Governança",
       "Recepção",
       "Copa",
+      "Governança",
     ]);
   });
 
