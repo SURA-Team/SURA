@@ -1,6 +1,7 @@
 import { mockLatency } from "../mocks/mock-latency";
 import {
   MOCK_SECTORS,
+  SECTOR_PRESENCE,
   SECTOR_STATUS,
   SECTORS_PAGE_SIZE,
 } from "../mocks/fixtures/sectors-fixtures";
@@ -68,9 +69,36 @@ const COUNT_FIELD_BY_METRIC = Object.freeze({
   [SECTOR_PRESENCE_METRICS.COLLABORATORS]: "collaboratorsCount",
 });
 
+/** Ordena do maior para o menor; o empate mantem a ordem da base. */
+function rankBy(sectors, field) {
+  return sectors
+    .map((sector, index) => ({ sector, index }))
+    .sort((a, b) => b.sector[field] - a.sector[field] || a.index - b.index)
+    .map(({ sector }) => sector);
+}
+
+function maxOf(sectors, field) {
+  return sectors.reduce((max, sector) => Math.max(max, sector[field]), 0);
+}
+
+/** Um de cada lista por vez, ate o limite. */
+function interleave(first, second, limit) {
+  const result = [];
+
+  for (let i = 0; result.length < limit && (i < first.length || i < second.length); i += 1) {
+    if (i < first.length) result.push(first[i]);
+    if (i < second.length && result.length < limit) result.push(second[i]);
+  }
+
+  return result;
+}
+
 /**
- * Setores ativos ordenados por propriedades ou colaboradores, para o grafico de
- * presenca. O empate mantem a ordem da base, para o grafico nao oscilar.
+ * Ranking dos setores ativos para o grafico de presenca. Cada item traz o `max`
+ * da propria escala.
+ *
+ * Por propriedades, hoteis e sedes se alternam, cada grupo na sua escala:
+ * 70 hoteis e 2 sedes nao cabem na mesma barra.
  */
 export async function getSectorPresenceRanking({
   metric = SECTOR_PRESENCE_METRICS.PROPERTIES,
@@ -78,24 +106,46 @@ export async function getSectorPresenceRanking({
 } = {}) {
   await mockLatency();
 
-  const field =
-    COUNT_FIELD_BY_METRIC[metric] ??
-    COUNT_FIELD_BY_METRIC[SECTOR_PRESENCE_METRICS.PROPERTIES];
+  const safeMetric = COUNT_FIELD_BY_METRIC[metric]
+    ? metric
+    : SECTOR_PRESENCE_METRICS.PROPERTIES;
+  const field = COUNT_FIELD_BY_METRIC[safeMetric];
+  const safeLimit = Math.max(0, Math.trunc(limit));
+  const active = allSectors().filter(
+    (sector) => sector.status === SECTOR_STATUS.ACTIVE,
+  );
 
-  const items = allSectors()
-    .filter((sector) => sector.status === SECTOR_STATUS.ACTIVE)
-    .map((sector, index) => ({ sector, index }))
-    .sort((a, b) => b.sector[field] - a.sector[field] || a.index - b.index)
-    .slice(0, Math.max(0, Math.trunc(limit)))
-    .map(({ sector }) => ({
-      id: sector.id,
-      name: sector.name,
-      presence: sector.presence,
-      value: sector[field],
-    }));
+  const toItem = (max) => (sector) => ({
+    id: sector.id,
+    name: sector.name,
+    presence: sector.presence,
+    value: sector[field],
+    max,
+  });
+
+  let items;
+
+  if (safeMetric === SECTOR_PRESENCE_METRICS.PROPERTIES) {
+    const headquarters = active.filter(
+      (sector) => sector.presence === SECTOR_PRESENCE.HEADQUARTERS,
+    );
+    const hotels = active.filter(
+      (sector) => sector.presence !== SECTOR_PRESENCE.HEADQUARTERS,
+    );
+
+    items = interleave(
+      rankBy(hotels, field).map(toItem(maxOf(hotels, field))),
+      rankBy(headquarters, field).map(toItem(maxOf(headquarters, field))),
+      safeLimit,
+    );
+  } else {
+    items = rankBy(active, field)
+      .slice(0, safeLimit)
+      .map(toItem(maxOf(active, field)));
+  }
 
   return {
-    metric: COUNT_FIELD_BY_METRIC[metric] ? metric : SECTOR_PRESENCE_METRICS.PROPERTIES,
+    metric: safeMetric,
     items,
     max: items.reduce((max, item) => Math.max(max, item.value), 0),
   };

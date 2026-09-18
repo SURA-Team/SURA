@@ -95,16 +95,24 @@ describe("proporção de colaboradores", () => {
 });
 
 describe("getSectorPresenceRanking", () => {
-  it("ordena os setores ativos por propriedades, do maior para o menor", async () => {
+  it("alterna hotéis e sedes por propriedades, cada grupo na sua escala", async () => {
     const ranking = await getSectorPresenceRanking();
 
     expect(ranking.metric).toBe(SECTOR_PRESENCE_METRICS.PROPERTIES);
     expect(ranking.items).toHaveLength(6);
-    expect(ranking.items[0]).toMatchObject({ name: "Recepção", value: 70 });
-    expect(ranking.max).toBe(70);
+    expect(ranking.items[0]).toMatchObject({ name: "Recepção", value: 70, max: 70 });
 
-    const values = ranking.items.map((item) => item.value);
-    expect(values).toEqual([...values].sort((a, b) => b - a));
+    ranking.items.forEach((item, index) => {
+      const isHeadquarters = item.presence === SECTOR_PRESENCE.HEADQUARTERS;
+
+      expect(isHeadquarters).toBe(index % 2 === 1);
+      expect(item.max).toBe(isHeadquarters ? 2 : 70);
+    });
+
+    const hotelValues = ranking.items
+      .filter((item) => item.presence !== SECTOR_PRESENCE.HEADQUARTERS)
+      .map((item) => item.value);
+    expect(hotelValues).toEqual([...hotelValues].sort((a, b) => b - a));
   });
 
   it("conta colaboradores quando pedido", async () => {
@@ -114,6 +122,8 @@ describe("getSectorPresenceRanking", () => {
     });
 
     expect(ranking.metric).toBe(SECTOR_PRESENCE_METRICS.COLLABORATORS);
+    // Colaboradores cabem numa escala só: sem alternar, todos contra o maior.
+    ranking.items.forEach((item) => expect(item.max).toBe(620));
     expect(ranking.items.map((item) => item.name)).toEqual([
       "Recepção",
       "Copa",

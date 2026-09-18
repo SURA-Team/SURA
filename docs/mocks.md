@@ -301,10 +301,11 @@ lista de setores dos detalhes de cada propriedade usa os mesmos nomes.
 - `listSectors({ page, pageSize, search, filters })`: mesmo formato paginado de
   `listProperties`. A busca é pelo nome, ignorando caixa e acento; os filtros são
   `presence` e `type`. Página fora do intervalo cai na última.
-- `getSectorPresenceRanking({ metric, limit })`: os setores **ativos**
-  ordenados por `propertiesCount` (`metric: "properties"`, o padrão) ou por
-  `collaboratorsCount` (`"collaborators"`), com `max` para a escala do gráfico.
-  Métrica desconhecida cai em propriedades.
+- `getSectorPresenceRanking({ metric, limit })`: os setores **ativos** para o
+  gráfico, cada item com o `max` da sua escala. Por propriedades (o padrão),
+  hotéis e sedes se alternam, cada grupo em escala própria; por colaboradores
+  (`"collaborators"`), todos numa escala só. Métrica desconhecida cai em
+  propriedades.
 - `exportSectorsReport({ search, filters })`: monta um CSV (separado por `;`)
   com todos os setores que a busca e os filtros selecionam, sem paginar, e
   devolve `fileName`, `mimeType`, `totalItems` e `content`. A tela só confirma a

@@ -7,13 +7,47 @@ import {
   formatCollaboratorsCount,
   formatSectorPropertiesCount,
 } from "@/features/sectors/sector-presentation";
-import { SECTOR_PRESENCE_METRICS } from "@/services/sectors/sectors-service";
+import {
+  SECTOR_PRESENCE,
+  SECTOR_PRESENCE_METRICS,
+} from "@/services/sectors/sectors-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
 const METRIC_OPTIONS = [
   { label: "Propriedades", value: SECTOR_PRESENCE_METRICS.PROPERTIES },
   { label: "Colaboradores", value: SECTOR_PRESENCE_METRICS.COLLABORATORS },
 ];
+
+const HOTEL_SERIES = {
+  label: "Hotéis",
+  bar: colors.chart.primary,
+  text: colors.chart.primaryText,
+};
+const HEADQUARTERS_SERIES = {
+  label: "Sedes",
+  bar: colors.chart.secondary,
+  text: colors.chart.secondaryText,
+};
+
+function seriesOf(metric, item) {
+  return metric === SECTOR_PRESENCE_METRICS.PROPERTIES &&
+    item.presence === SECTOR_PRESENCE.HEADQUARTERS
+    ? HEADQUARTERS_SERIES
+    : HOTEL_SERIES;
+}
+
+function Legend() {
+  return (
+    <View style={styles.legend}>
+      {[HOTEL_SERIES, HEADQUARTERS_SERIES].map((series) => (
+        <View key={series.label} style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: series.bar }]} />
+          <Text style={styles.legendText}>{series.label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 function formatValue(metric, item) {
   return metric === SECTOR_PRESENCE_METRICS.COLLABORATORS
@@ -66,20 +100,30 @@ export default function SectorPresenceCard({
           style={styles.leaderBadge}
         />
 
+        {ranking.metric === SECTOR_PRESENCE_METRICS.PROPERTIES ? <Legend /> : null}
+
         <View style={styles.rows}>
-          {ranking.items.map((item) => (
-            <View key={item.id} style={styles.row}>
-              <View style={styles.rowText}>
-                <Text numberOfLines={1} style={styles.rowName}>
-                  {item.name}
-                </Text>
-                <Text style={styles.rowValue}>
-                  {formatValue(ranking.metric, item)}
-                </Text>
+          {ranking.items.map((item) => {
+            const series = seriesOf(ranking.metric, item);
+
+            return (
+              <View key={item.id} style={styles.row}>
+                <View style={styles.rowText}>
+                  <Text numberOfLines={1} style={styles.rowName}>
+                    {item.name}
+                  </Text>
+                  <Text style={[styles.rowValue, { color: series.text }]}>
+                    {formatValue(ranking.metric, item)}
+                  </Text>
+                </View>
+                <ProgressBar
+                  color={series.bar}
+                  max={item.max ?? ranking.max}
+                  value={item.value}
+                />
               </View>
-              <ProgressBar max={ranking.max} value={item.value} />
-            </View>
-          ))}
+            );
+          })}
         </View>
       </>
     );
@@ -128,6 +172,14 @@ const styles = StyleSheet.create({
     color: colors.text.subtle,
   },
   leaderBadge: { alignSelf: "flex-start" },
+  legend: { flexDirection: "row", gap: 16 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendText: {
+    ...typography.small,
+    ...fontVariants.inter.medium,
+    color: colors.text.subtle,
+  },
   rows: { gap: 12 },
   row: { gap: 6 },
   rowText: {
@@ -145,7 +197,6 @@ const styles = StyleSheet.create({
   rowValue: {
     ...typography.small,
     ...fontVariants.inter.semiBold,
-    color: colors.brand.primary,
   },
   loading: { minHeight: 180, alignItems: "center", justifyContent: "center" },
   feedbackText: {

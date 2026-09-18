@@ -12,7 +12,12 @@ export function getProgressRatio(value, max) {
  * Barra preenchida na proporção `value / max`. Qualquer valor acima de zero
  * mostra ao menos um toco, para não parecer vazio.
  */
-export default function ProgressBar({ value, max, style }) {
+export default function ProgressBar({
+  value,
+  max,
+  color = colors.brand.primary,
+  style,
+}) {
   const ratio = getProgressRatio(value, max);
 
   return (
@@ -22,7 +27,12 @@ export default function ProgressBar({ value, max, style }) {
       style={[styles.track, style]}
     >
       {ratio > 0 ? (
-        <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
+        <View
+          style={[
+            styles.fill,
+            { width: `${ratio * 100}%`, backgroundColor: color },
+          ]}
+        />
       ) : null}
     </View>
   );
@@ -39,6 +49,5 @@ const styles = StyleSheet.create({
     minWidth: 8,
     height: "100%",
     borderRadius: 3,
-    backgroundColor: colors.brand.primary,
   },
 });

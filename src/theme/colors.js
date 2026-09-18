@@ -89,6 +89,13 @@ const colors = {
     onDarkFill: "#FFFFFF1A",
   },
   avatarPalette: ["#E3B78C", "#6E8B82", "#8A6B65"],
+  // Séries de gráfico: barra e texto de cada uma.
+  chart: {
+    primary: "#4A45C0",
+    primaryText: "#4A45C0",
+    secondary: "#E0A33A",
+    secondaryText: "#8A5A08",
+  },
   gradients: {
     header: {
       colors: ["#211071", "#17085F", "#12064D"],
