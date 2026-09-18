@@ -8,14 +8,8 @@ import InlineSelect from "@/components/ui/InlineSelect";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
 /**
- * Cartão de filtros de uma listagem: um `InlineSelect` por campo, mais as ações
- * de limpar e aplicar.
- *
- * Os valores são de rascunho: quem usa guarda o que foi escolhido em `values` e
- * só filtra a lista em `onApply`.
- *
- * @param {{ key: string, label: string, placeholder: string,
- *   options: { label: string, value: unknown }[] }[]} fields campos do filtro.
+ * Cartão de filtros: um `InlineSelect` por campo, com limpar e aplicar. `values`
+ * é o rascunho; a lista só muda em `onApply`.
  */
 export default function FilterPanel({
   title = "Filtrar",

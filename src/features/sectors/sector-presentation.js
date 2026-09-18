@@ -1,6 +1,5 @@
-// Como um setor aparece na tela: rotulos, cores do status e as contagens por
-// extenso. Fica fora dos componentes para o cartao, o grafico e o cadastro
-// dizerem as mesmas coisas do mesmo jeito.
+// Rotulos, cores de status e contagens por extenso de um setor, compartilhados
+// pelas telas.
 
 import {
   SECTOR_PRESENCE,
@@ -23,14 +22,13 @@ const STATUS_PRESENTATION = Object.freeze({
   }),
 });
 
-/** Rótulo e cores do selo de status. Um status desconhecido conta como inativo. */
+/** Status desconhecido conta como inativo. */
 export function getSectorStatusPresentation(status) {
   return (
     STATUS_PRESENTATION[status] ?? STATUS_PRESENTATION[SECTOR_STATUS.INACTIVE]
   );
 }
 
-/** "Hotéis", "Sedes" ou "Hotéis e sedes"; sem presença, diz que não há. */
 export function getSectorPresenceLabel(presence) {
   return (
     SECTOR_PRESENCE_OPTIONS.find((option) => option.value === presence)
@@ -54,11 +52,7 @@ const PROPERTY_NOUNS = Object.freeze({
   [SECTOR_PRESENCE.HEADQUARTERS]: ["sede", "sedes"],
 });
 
-/**
- * Em quantas propriedades o setor está, com o nome do que é contado: "70
- * hotéis", "1 sede". Um setor em hotéis e sedes conta "propriedades", porque
- * nenhum dos dois nomes sozinho estaria certo.
- */
+/** "70 hotéis", "1 sede"; em hotéis e sedes, "propriedades". */
 export function formatSectorPropertiesCount(count, presence) {
   const [singular, plural] = PROPERTY_NOUNS[presence] ?? [
     "propriedade",

@@ -1,7 +1,6 @@
 export const SECTORS_PAGE_SIZE = 6;
 
-// Onde o setor existe. `both` e o setor que aparece tanto em hoteis quanto em
-// sedes administrativas.
+// Onde o setor existe; `both` e hoteis e sedes.
 export const SECTOR_PRESENCE = Object.freeze({
   HOTELS: "hotels",
   HEADQUARTERS: "headquarters",
@@ -30,13 +29,9 @@ export const MOCK_SECTOR_ERROR_NAME = "erro";
 
 // [nome, tipo, presenca, propriedades, colaboradores, status]
 //
-// A ordem e a do alcance, do maior para o menor: e a mesma que o grafico de
-// presenca mostra, entao a listagem e o grafico contam a mesma historia.
-//
-// Os colaboradores seguem a proporcao real da rede: cerca de 1600 nos setores
-// operacionais dos hoteis, cerca de 200 nos setores das sedes e poucos nos de
-// apoio. O Comercial nao e um setor so: se divide em Atendimento, Tarifario,
-// Consistencia e Grupos e Eventos, todos nas sedes.
+// Proporcao da rede: ~1600 colaboradores nos hoteis, ~200 nas sedes e poucos no
+// apoio. O Comercial se divide em Atendimento, Tarifario, Consistencia e Grupos
+// e Eventos.
 const SECTOR_SEEDS = [
   // Hoteis: 1600 colaboradores.
   ["Recepção", "operational", "hotels", 70, 620, "active"],

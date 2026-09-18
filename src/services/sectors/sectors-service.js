@@ -1,12 +1,6 @@
-// Fachada publica do servico de setores.
-//
-// O backend ainda nao expoe endpoints de setores, entao, como em propriedades,
-// os dois modos usam o dataset local de
-// `src/services/mocks/fixtures/sectors-fixtures.js`.
-//
-// Quando o endpoint existir, criar `sectors-service.api.js` e trocar este
-// re-export por `selectServiceImplementation`, como em `auth-service.js`.
-// O contrato consumido pelas telas nao muda.
+// Fachada do servico de setores. Sem endpoint no backend, os dois modos usam o
+// mock; quando existir, trocar por `selectServiceImplementation`, como em
+// `auth-service.js`.
 export {
   SECTOR_PRESENCE_METRICS,
   exportSectorsReport,

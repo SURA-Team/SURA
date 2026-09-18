@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { colors } from "@/theme";
 
-/** Fração preenchida, entre 0 e 1. Valores inválidos contam como vazio. */
+/** Fração preenchida, entre 0 e 1. */
 export function getProgressRatio(value, max) {
   if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return 0;
 
@@ -9,13 +9,8 @@ export function getProgressRatio(value, max) {
 }
 
 /**
- * Barra horizontal preenchida na proporção `value / max`.
- *
- * Um valor maior que zero sempre aparece, nem que seja com um toco: numa
- * comparação, "quase nada" e "nada" precisam se distinguir.
- *
- * @param {number} value quanto preencher.
- * @param {number} max o que equivale à barra cheia.
+ * Barra preenchida na proporção `value / max`. Qualquer valor acima de zero
+ * mostra ao menos um toco, para não parecer vazio.
  */
 export default function ProgressBar({ value, max, style }) {
   const ratio = getProgressRatio(value, max);

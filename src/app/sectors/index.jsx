@@ -56,8 +56,7 @@ export default function SectorsScreen() {
   const [isExporting, setIsExporting] = useState(false);
   const [exportResult, setExportResult] = useState(null);
 
-  // Recarrega a cada foco, como em propriedades: ao voltar do cadastro a lista
-  // precisa mostrar o setor recém-criado.
+  // A cada foco, para mostrar o que acabou de ser cadastrado.
   useFocusEffect(
     useCallback(() => {
       let isMounted = true;
@@ -81,7 +80,7 @@ export default function SectorsScreen() {
     }, [appliedFilters, page, search]),
   );
 
-  // O gráfico não depende da busca nem dos filtros: compara a rede inteira.
+  // O gráfico ignora busca e filtros: compara a rede inteira.
   useEffect(() => {
     let isMounted = true;
 
@@ -98,8 +97,7 @@ export default function SectorsScreen() {
     };
   }, [metric]);
 
-  // Limpa o gráfico junto com a troca: enquanto a nova métrica carrega, as
-  // barras da anterior não podem aparecer com o rótulo da nova.
+  // Limpa antes de carregar, para não misturar barras e rótulo de métricas.
   function handleMetricChange(nextMetric) {
     setRanking(null);
     setRankingError(false);
@@ -126,8 +124,7 @@ export default function SectorsScreen() {
     setPage(1);
   }
 
-  // O relatório segue o que a lista mostra: mesma busca, mesmos filtros
-  // aplicados, sem a paginação.
+  // Mesma busca e filtros da lista, sem paginação.
   async function handleExport() {
     if (isExporting) return;
 
@@ -145,8 +142,7 @@ export default function SectorsScreen() {
     }
   }
 
-  // O menu navega com `replace`, então normalmente não há pilha para desempilhar:
-  // o voltar do Android cai na tela inicial em vez de minimizar o app.
+  // Sem pilha (o menu usa `replace`), o voltar do Android vai para a home.
   const handleHardwareBack = useCallback(() => {
     if (router.canGoBack()) router.back();
     else router.replace("/home");

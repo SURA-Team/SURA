@@ -1,17 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors, fontVariants, typography } from "@/theme";
 
-/**
- * Selo com a situação de um registro — "Ativo", "Inativa", "Em implantação".
- *
- * Não conhece nenhum vocabulário de status: rótulo e cores vêm de quem usa, que
- * é quem sabe o que cada situação significa no seu domínio.
- *
- * @param {string} label texto do selo.
- * @param {string} [background] cor de fundo. Padrão: neutro.
- * @param {string} [color] cor do texto. Padrão: neutro.
- * @param {string} [accessibilityLabel] padrão: `Situação: <label>`.
- */
+/** Selo de situação ("Ativo", "Inativa"...). Rótulo e cores vêm de quem usa. */
 export default function StatusBadge({
   label,
   background = colors.status.neutralBackground,

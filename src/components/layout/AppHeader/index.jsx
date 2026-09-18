@@ -49,7 +49,7 @@ const AVAILABLE_SCREENS = [
   },
 ];
 
-/** Seção do menu que já abre expandida por conter a tela atual. */
+/** A seção abre expandida quando contém a tela atual. */
 function isInsideSection(screen, pathname) {
   return Boolean(
     screen.children?.some((child) => pathname.startsWith(child.path)),

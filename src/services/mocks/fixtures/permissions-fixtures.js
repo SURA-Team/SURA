@@ -9,10 +9,8 @@ import { ROLES } from "../../permissions/roles";
 // "Adicionar Propriedade", nem o lapis de edicao, nem as rotas de cadastro e
 // edicao.
 //
-// CPF e e-mail dos colaboradores tambem ficam so com administrador e RH.
-//
-// Setores seguem a mesma divisao: todos enxergam a listagem, e so administrador
-// e RH veem "Adicionar setor" e a rota de cadastro.
+// CPF e e-mail dos colaboradores, e o cadastro de setores, tambem ficam so com
+// administrador e RH.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",

@@ -18,16 +18,11 @@ import { colors, fontVariants, typography } from "@/theme";
 
 const SETTLE_DURATION = 220;
 
-// O arrasto só começa depois de andar isso na horizontal, e desiste se andar
-// isso na vertical antes: rolar a tela continua sendo o gesto principal.
+// Movimento vertical cancela o arrasto, para não disputar com a rolagem da tela.
 const HORIZONTAL_ACTIVATION = 6;
 const VERTICAL_FAILURE = 10;
 
-/**
- * Rótulo de uma opção. A cor acompanha o marcador quadro a quadro: é a da
- * marca com ele em cima e clareia até o branco conforme ele se afasta, então
- * durante o arrasto as duas cores trocam juntas, no meio do caminho.
- */
+/** Rótulo cuja cor vai da marca ao branco conforme o marcador se afasta. */
 function SegmentLabel({ index, label, position }) {
   const colorStyle = useAnimatedStyle(() => {
     const distance = Math.min(Math.abs(position.get() - index), 1);
@@ -49,23 +44,10 @@ function SegmentLabel({ index, label, position }) {
 }
 
 /**
- * Alternância entre poucas visões do mesmo conteúdo — "Propriedades" e
- * "Colaboradores" de um gráfico, por exemplo.
+ * Alternância entre duas ou três opções curtas. Troca por toque ou arrastando o
+ * marcador; para listas maiores, use `SelectField`.
  *
- * Troca-se tocando na opção ou arrastando o marcador branco até ela. Soltar no
- * meio do caminho leva à opção mais próxima; um peteleco na direção de uma
- * opção basta para escolhê-la.
- *
- * Serve a duas ou três opções curtas que cabem numa linha. Para mais que isso,
- * ou para rótulos longos, use `SelectField`.
- *
- * O valor é controlado: `onChange` só avisa, e o marcador vai para onde
- * `value` mandar.
- *
- * @param {{ label: string, value: unknown }[]} options opções, na ordem.
- * @param {unknown} value opção selecionada.
- * @param {(value: unknown) => void} onChange chamado com a opção escolhida.
- * @param {string} [accessibilityLabel] nome do grupo para leitores de tela.
+ * Controlado: o marcador sempre volta para onde `value` estiver.
  */
 export default function SegmentedControl({
   options = [],
@@ -80,15 +62,12 @@ export default function SegmentedControl({
     0,
   );
   const reduceMotion = useReducedMotion();
-  // Posição do marcador em opções (0 é a primeira), e não em pontos: assim ela
-  // não depende da largura, que só é conhecida depois do primeiro layout.
+  // Em opções, não em pontos: independe da largura, medida só após o layout.
   const position = useSharedValue(selectedIndex);
   const segmentWidth = useSharedValue(0);
   const dragStart = useSharedValue(0);
   const isDraggingThumb = useSharedValue(false);
 
-  // Segue o valor controlado: um toque, um arrasto ou uma troca feita por fora
-  // terminam com o marcador sobre a opção selecionada.
   useEffect(() => {
     position.set(
       reduceMotion
@@ -105,8 +84,7 @@ export default function SegmentedControl({
       return;
     }
 
-    // Nada mudou (soltou na mesma opção): o efeito acima não roda, então o
-    // marcador volta ao lugar por aqui.
+    // Soltou na mesma opção: o efeito não roda, então o marcador volta aqui.
     position.set(
       reduceMotion ? selectedIndex : withTiming(selectedIndex, { duration: SETTLE_DURATION }),
     );
@@ -116,8 +94,7 @@ export default function SegmentedControl({
     .activeOffsetX([-HORIZONTAL_ACTIVATION, HORIZONTAL_ACTIVATION])
     .failOffsetY([-VERTICAL_FAILURE, VERTICAL_FAILURE])
     .onBegin((event) => {
-      // Só o marcador se arrasta: começar o gesto fora dele não o move, e o
-      // toque segue valendo como escolha da opção.
+      // Só arrasta quem começou em cima do marcador.
       const width = segmentWidth.get();
       const thumbStart = position.get() * width;
 
@@ -167,7 +144,6 @@ export default function SegmentedControl({
     const width = segmentWidth.get();
 
     return {
-      // Escondido até a medida chegar, para não piscar com largura zero.
       opacity: width > 0 ? 1 : 0,
       width,
       transform: [{ translateX: position.get() * width }],
@@ -192,8 +168,7 @@ export default function SegmentedControl({
           <Animated.View pointerEvents="none" style={[styles.thumb, thumbStyle]} />
 
           {options.map((option, index) => (
-            // Os toques são do gesto acima; cada opção guarda só o que o leitor
-            // de tela precisa para anunciá-la e ativá-la.
+            // O toque é tratado pelo gesto; aqui fica só a acessibilidade.
             <View
               accessibilityActions={[{ name: "activate" }]}
               accessibilityLabel={option.label}

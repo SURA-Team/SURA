@@ -22,15 +22,8 @@ function formatValue(metric, item) {
 }
 
 /**
- * Gráfico de barras com o alcance dos setores, por propriedades ou por
- * colaboradores.
- *
- * Só desenha: quem usa busca o ranking (`getSectorPresenceRanking`) e troca a
- * métrica em `onMetricChange`.
- *
- * @param {{ metric: string, max: number, items: object[] } | null} ranking
- *   `null` enquanto carrega.
- * @param {boolean} [hasError] a última busca falhou.
+ * Gráfico de alcance dos setores. Só desenha: o ranking vem de quem usa, e
+ * `ranking` é `null` enquanto carrega.
  */
 export default function SectorPresenceCard({
   metric,

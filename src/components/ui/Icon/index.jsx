@@ -470,7 +470,6 @@ const icons = {
       />
     ),
   },
-  // Camadas empilhadas: as divisões de uma estrutura, como os setores.
   sector: {
     viewBox: "0 0 24 24",
     content: (color) => (

@@ -8,12 +8,7 @@ import {
 } from "@/features/sectors/sector-presentation";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
-/**
- * Cartão de um setor na listagem.
- *
- * Sem `onPress` o botão "Ver detalhes" não aparece: ele só entra quando existir
- * a tela para onde levar.
- */
+/** Sem `onPress`, "Ver detalhes" não aparece (a tela ainda não existe). */
 export default function SectorCard({ sector, onPress }) {
   const status = getSectorStatusPresentation(sector.status);
 
@@ -88,7 +83,6 @@ const styles = StyleSheet.create({
     color: colors.text.primary,
   },
   tiles: { flexDirection: "row", gap: 6 },
-  // "Presente em" leva o texto mais longo; as contagens são números curtos.
   presenceTile: { flex: 1.4 },
   tile: { flex: 1 },
   detailsButton: { borderRadius: 12 },

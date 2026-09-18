@@ -2,24 +2,13 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors, fontVariants, typography } from "@/theme";
 
 export const STAT_TILE_VARIANTS = Object.freeze({
-  // Número em destaque sobre o rótulo: um resumo que merece atenção, como os
-  // totais dos detalhes de uma propriedade.
+  // Número grande sobre o rótulo.
   HIGHLIGHT: "highlight",
-  // Rótulo sobre o valor, em tamanho de texto: vários dados lado a lado dentro
-  // de um cartão de listagem.
+  // Rótulo sobre o valor, para várias caixas lado a lado num cartão.
   COMPACT: "compact",
 });
 
-/**
- * Caixa com um dado e o seu rótulo.
- *
- * Não define largura: quem usa decide se as caixas dividem a linha (`flex: 1`)
- * ou quebram em grade.
- *
- * @param {string} label o que o valor mede.
- * @param {string|number} value o dado.
- * @param {"highlight" | "compact"} [variant] ver `STAT_TILE_VARIANTS`.
- */
+/** Caixa com um dado e seu rótulo. A largura fica com quem usa. */
 export default function StatTile({
   label,
   value,
@@ -39,8 +28,7 @@ export default function StatTile({
           <Text numberOfLines={1} style={styles.compactLabel}>
             {label}
           </Text>
-          {/* Sem limite de linhas: numa coluna estreita, um valor como "Hotéis
-              e sedes" quebra em vez de sumir nas reticências. */}
+          {/* Sem limite de linhas: "Hotéis e sedes" quebra em vez de cortar. */}
           <Text style={styles.compactValue}>{value}</Text>
         </>
       ) : (

@@ -5,7 +5,6 @@ import {
   SECTORS_PAGE_SIZE,
 } from "../mocks/fixtures/sectors-fixtures";
 
-/** Base completa da execucao atual. */
 function allSectors() {
   return MOCK_SECTORS;
 }
@@ -33,8 +32,7 @@ function filterSectors({ search = "", filters = {} } = {}) {
   });
 }
 
-// Simula o payload paginado que sera retornado pelo backend, no mesmo formato
-// de `listProperties`.
+// Mesmo formato paginado de `listProperties`.
 export async function listSectors({
   page = 1,
   pageSize = SECTORS_PAGE_SIZE,
@@ -71,13 +69,8 @@ const COUNT_FIELD_BY_METRIC = Object.freeze({
 });
 
 /**
- * Ranking de alcance dos setores ativos, para o grafico de presenca.
- *
- * `metric` escolhe o que e contado: em quantas propriedades o setor existe ou
- * quantos colaboradores ele tem. O empate mantem a ordem da base, para o
- * grafico nao trocar de posicao entre duas chamadas.
- *
- * Um setor inativo nao entra: nao tem presenca a comparar.
+ * Setores ativos ordenados por propriedades ou colaboradores, para o grafico de
+ * presenca. O empate mantem a ordem da base, para o grafico nao oscilar.
  */
 export async function getSectorPresenceRanking({
   metric = SECTOR_PRESENCE_METRICS.PROPERTIES,
@@ -115,13 +108,8 @@ function csvCell(value) {
 }
 
 /**
- * Relatorio dos setores que a busca e os filtros atuais selecionam, sem
- * paginacao.
- *
- * O backend real devolveria um arquivo para download. Aqui o conteudo e montado
- * em CSV (separado por ponto e virgula, como o Excel em portugues espera) e
- * devolvido junto com o nome sugerido — salvar ou compartilhar fica para quando
- * o app tiver onde fazer isso.
+ * CSV dos setores filtrados, sem paginacao. Separado por ponto e virgula, como
+ * o Excel em portugues espera. Salvar o arquivo depende do backend real.
  */
 export async function exportSectorsReport({ search = "", filters = {} } = {}) {
   await mockLatency();

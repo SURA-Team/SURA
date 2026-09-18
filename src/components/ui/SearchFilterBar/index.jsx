@@ -7,13 +7,8 @@ import SearchField from "@/components/ui/SearchField";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
- * Busca com o botão que mostra e esconde os filtros ao lado, no topo de uma
- * listagem.
- *
- * O painel de filtros não mora aqui: quem usa decide onde renderizá-lo (em
- * geral, o `FilterPanel` logo abaixo) e controla `filtersVisible`.
- *
- * @param {string} placeholder o que é buscado, como "Buscar setor".
+ * Busca com o botão de filtros ao lado. O painel (em geral o `FilterPanel`) e
+ * `filtersVisible` ficam com quem usa.
  */
 export default function SearchFilterBar({
   value = "",
