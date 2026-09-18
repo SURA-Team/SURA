@@ -58,6 +58,10 @@ function AppNavigator() {
           name="properties"
           options={{ animation: "none", headerShown: false }}
         />
+        <Stack.Screen
+        name="sectors"
+        options={{ animation: "none", headerShown: false }}
+      />
       </Stack.Protected>
     </Stack>
   );
