@@ -28,10 +28,7 @@ export const SECTOR_STATUS = Object.freeze({
 export const MOCK_SECTOR_ERROR_NAME = "erro";
 
 // [nome, tipo, colaboradores, status]
-//
-// Proporcao da rede: ~1600 colaboradores nos hoteis, ~200 nas sedes e poucos no
-// apoio. O Comercial se divide em Atendimento, Tarifario, Consistencia e Grupos
-// e Eventos. Presenca e numero de propriedades saem de `MOCK_PROPERTIES`.
+// Presenca e numero de propriedades saem de `MOCK_PROPERTIES`.
 const SECTOR_SEEDS = [
   // Hoteis: 1600 colaboradores.
   ["Recepção", "operational", 700, "active"],
