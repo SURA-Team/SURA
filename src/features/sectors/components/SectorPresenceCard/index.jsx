@@ -118,7 +118,7 @@ export default function SectorPresenceCard({
                 </View>
                 <ProgressBar
                   color={series.bar}
-                  max={item.max ?? ranking.max}
+                  max={ranking.max}
                   value={item.value}
                 />
               </View>

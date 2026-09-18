@@ -77,28 +77,11 @@ function rankBy(sectors, field) {
     .map(({ sector }) => sector);
 }
 
-function maxOf(sectors, field) {
-  return sectors.reduce((max, sector) => Math.max(max, sector[field]), 0);
-}
-
-/** Um de cada lista por vez, ate o limite. */
-function interleave(first, second, limit) {
-  const result = [];
-
-  for (let i = 0; result.length < limit && (i < first.length || i < second.length); i += 1) {
-    if (i < first.length) result.push(first[i]);
-    if (i < second.length && result.length < limit) result.push(second[i]);
-  }
-
-  return result;
-}
-
 /**
- * Ranking dos setores ativos para o grafico de presenca. Cada item traz o `max`
- * da propria escala.
+ * Ranking dos setores ativos para o grafico de presenca, do maior para o menor.
  *
- * Por propriedades, hoteis e sedes se alternam, cada grupo na sua escala:
- * 70 hoteis e 2 sedes nao cabem na mesma barra.
+ * Por propriedades, metade vem dos setores de hotel e metade dos de sede: so
+ * pelo valor, 70 hoteis sempre ganhariam de 2 sedes e as sedes nunca apareceriam.
  */
 export async function getSectorPresenceRanking({
   metric = SECTOR_PRESENCE_METRICS.PROPERTIES,
@@ -115,34 +98,40 @@ export async function getSectorPresenceRanking({
     (sector) => sector.status === SECTOR_STATUS.ACTIVE,
   );
 
-  const toItem = (max) => (sector) => ({
+  let selected;
+
+  if (safeMetric === SECTOR_PRESENCE_METRICS.PROPERTIES) {
+    const headquarters = rankBy(
+      active.filter((sector) => sector.presence === SECTOR_PRESENCE.HEADQUARTERS),
+      field,
+    );
+    const hotels = rankBy(
+      active.filter((sector) => sector.presence !== SECTOR_PRESENCE.HEADQUARTERS),
+      field,
+    );
+    // Se um grupo tiver menos que a metade, o outro completa.
+    const hotelCount = Math.min(
+      hotels.length,
+      Math.max(Math.ceil(safeLimit / 2), safeLimit - headquarters.length),
+    );
+
+    selected = rankBy(
+      [
+        ...hotels.slice(0, hotelCount),
+        ...headquarters.slice(0, safeLimit - hotelCount),
+      ],
+      field,
+    );
+  } else {
+    selected = rankBy(active, field).slice(0, safeLimit);
+  }
+
+  const items = selected.map((sector) => ({
     id: sector.id,
     name: sector.name,
     presence: sector.presence,
     value: sector[field],
-    max,
-  });
-
-  let items;
-
-  if (safeMetric === SECTOR_PRESENCE_METRICS.PROPERTIES) {
-    const headquarters = active.filter(
-      (sector) => sector.presence === SECTOR_PRESENCE.HEADQUARTERS,
-    );
-    const hotels = active.filter(
-      (sector) => sector.presence !== SECTOR_PRESENCE.HEADQUARTERS,
-    );
-
-    items = interleave(
-      rankBy(hotels, field).map(toItem(maxOf(hotels, field))),
-      rankBy(headquarters, field).map(toItem(maxOf(headquarters, field))),
-      safeLimit,
-    );
-  } else {
-    items = rankBy(active, field)
-      .slice(0, safeLimit)
-      .map(toItem(maxOf(active, field)));
-  }
+  }));
 
   return {
     metric: safeMetric,

@@ -292,20 +292,20 @@ escolhido, no mesmo vocabulário do filtro de região da listagem.
 derivadas das propriedades nem dos colaboradores vinculados.
 
 Os números seguem a proporção da rede: cerca de 1600 colaboradores nos setores
-operacionais dos hotéis (Recepção, Governança, Copa, Reservas e Eventos), 200
-nos setores das sedes e poucos nos de apoio (Manutenção, Lavanderia, Tecnologia
-e Operações). O Comercial é dividido em Atendimento, Tarifário, Consistência e
-Grupos e Eventos, todos só nas sedes, assim como Compras e Recursos Humanos. A
+operacionais dos hotéis (Recepção, Governança e Copa), 200 nos setores das
+sedes e poucos nos de apoio (Manutenção, Lavanderia, Tecnologia e Operações). O
+Comercial é dividido em Atendimento, Tarifário, Consistência e Grupos e Eventos,
+todos só nas sedes, assim como Reservas, Eventos, Compras e Recursos Humanos. A
 lista de setores dos detalhes de cada propriedade usa os mesmos nomes.
 
 - `listSectors({ page, pageSize, search, filters })`: mesmo formato paginado de
   `listProperties`. A busca é pelo nome, ignorando caixa e acento; os filtros são
   `presence` e `type`. Página fora do intervalo cai na última.
 - `getSectorPresenceRanking({ metric, limit })`: os setores **ativos** para o
-  gráfico, cada item com o `max` da sua escala. Por propriedades (o padrão),
-  hotéis e sedes se alternam, cada grupo em escala própria; por colaboradores
-  (`"collaborators"`), todos numa escala só. Métrica desconhecida cai em
-  propriedades.
+  gráfico, do maior para o menor, com `max` para a escala. Por propriedades (o
+  padrão), metade vem dos setores de hotel e metade dos de sede, para as sedes
+  aparecerem; por colaboradores (`"collaborators"`), só o valor conta. Métrica
+  desconhecida cai em propriedades.
 - `exportSectorsReport({ search, filters })`: monta um CSV (separado por `;`)
   com todos os setores que a busca e os filtros selecionam, sem paginar, e
   devolve `fileName`, `mimeType`, `totalItems` e `content`. A tela só confirma a
