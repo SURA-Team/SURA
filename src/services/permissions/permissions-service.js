@@ -15,6 +15,8 @@ export const PERMISSIONS = Object.freeze({
   PROPERTIES_READ: "structures.properties.read",
   PROPERTIES_CREATE: "structures.properties.create",
   PROPERTIES_UPDATE: "structures.properties.update",
+  SECTORS_READ: "structures.sectors.read",
+  SECTORS_CREATE: "structures.sectors.create",
   // CPF e e-mail dos colaboradores. Dado pessoal: quem nao tem a permissao nem
   // recebe esses campos do servico.
   COLLABORATORS_PERSONAL_DATA_READ: "people.collaborators.personal-data.read",

@@ -13,6 +13,10 @@ const {
 } = require("../auth/auth-service");
 const { listProperties } = require("../properties/properties-service");
 const { getUserPermissions } = require("../permissions/permissions-service");
+const {
+  getSectorPresenceRanking,
+  listSectors,
+} = require("../sectors/sectors-service");
 
 describe("modo mock não executa rede", () => {
   let fetchSpy;
@@ -61,6 +65,8 @@ describe("modo mock não executa rede", () => {
 
     await expect(listProperties({ page: 2, search: "rede" })).resolves.toBeTruthy();
     await expect(getUserPermissions()).resolves.toBeTruthy();
+    await expect(listSectors({ search: "rec" })).resolves.toBeTruthy();
+    await expect(getSectorPresenceRanking()).resolves.toBeTruthy();
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhrOpenSpy).not.toHaveBeenCalled();

@@ -10,21 +10,34 @@ import { ROLES } from "../../permissions/roles";
 // edicao.
 //
 // CPF e e-mail dos colaboradores tambem ficam so com administrador e RH.
+//
+// Setores seguem a mesma divisao: todos enxergam a listagem, e so administrador
+// e RH veem "Adicionar setor" e a rota de cadastro.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
     "structures.properties.create",
     "structures.properties.update",
+    "structures.sectors.read",
+    "structures.sectors.create",
     "people.collaborators.personal-data.read",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
     "structures.properties.create",
     "structures.properties.update",
+    "structures.sectors.read",
+    "structures.sectors.create",
     "people.collaborators.personal-data.read",
   ]),
-  [ROLES.MANAGER]: Object.freeze(["structures.properties.read"]),
-  [ROLES.EMPLOYEE]: Object.freeze(["structures.properties.read"]),
+  [ROLES.MANAGER]: Object.freeze([
+    "structures.properties.read",
+    "structures.sectors.read",
+  ]),
+  [ROLES.EMPLOYEE]: Object.freeze([
+    "structures.properties.read",
+    "structures.sectors.read",
+  ]),
 });
 
 // Usada quando a sessao nao traz papel algum — por exemplo uma sessao antiga,
