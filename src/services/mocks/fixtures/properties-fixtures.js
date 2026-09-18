@@ -59,11 +59,16 @@ const MANAGERS = Object.freeze([
   ["Thiago Albuquerque", "(92) 99432-0022", "thiago.albuquerque"],
 ]);
 
+// Os mesmos nomes de `sectors-fixtures.js`: o que os detalhes de uma
+// propriedade listam precisa existir na listagem de setores.
 const SECTORS_BY_TYPE = Object.freeze({
   headquarters: Object.freeze([
     "Financeiro",
+    "Atendimento",
+    "Tarifário",
+    "Consistência",
+    "Grupos e Eventos",
     "Compras",
-    "Comercial",
     "Recursos Humanos",
     "Tecnologia",
     "Operações",
@@ -73,10 +78,12 @@ const SECTORS_BY_TYPE = Object.freeze({
   hotel: Object.freeze([
     "Recepção",
     "Governança",
+    "Copa",
     "Reservas",
     "Manutenção",
-    "Alimentos e Bebidas",
     "Eventos",
+    "Lavanderia",
+    "Tecnologia",
   ]),
 });
 

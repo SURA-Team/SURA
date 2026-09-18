@@ -68,6 +68,32 @@ describe("listSectors", () => {
   });
 });
 
+describe("proporção de colaboradores", () => {
+  function sumCollaborators(predicate) {
+    return MOCK_SECTORS.filter(predicate).reduce(
+      (total, sector) => total + sector.collaboratorsCount,
+      0,
+    );
+  }
+
+  it("segue a rede: ~1600 nos hotéis, ~200 nas sedes e poucos no apoio", () => {
+    expect(
+      sumCollaborators(
+        (sector) => sector.presence === "hotels" && sector.type !== "support",
+      ),
+    ).toBe(1600);
+    expect(
+      sumCollaborators(
+        (sector) =>
+          sector.presence === "headquarters" && sector.type !== "support",
+      ),
+    ).toBe(200);
+    expect(sumCollaborators((sector) => sector.type === "support")).toBeLessThan(
+      100,
+    );
+  });
+});
+
 describe("getSectorPresenceRanking", () => {
   it("ordena os setores ativos por propriedades, do maior para o menor", async () => {
     const ranking = await getSectorPresenceRanking();
@@ -89,9 +115,9 @@ describe("getSectorPresenceRanking", () => {
 
     expect(ranking.metric).toBe(SECTOR_PRESENCE_METRICS.COLLABORATORS);
     expect(ranking.items.map((item) => item.name)).toEqual([
-      "Recepção",
-      "Alimentos e Bebidas",
       "Governança",
+      "Recepção",
+      "Copa",
     ]);
   });
 
