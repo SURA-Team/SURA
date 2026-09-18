@@ -1,6 +1,6 @@
 # Estado do produto
 
-Atualizado em 14 de setembro de 2026.
+Atualizado em 18 de setembro de 2026.
 
 Este inventário diferencia interface pronta de integração funcional. Atualize-o
 sempre que um fluxo mudar de estado.
@@ -33,6 +33,7 @@ sempre que um fluxo mudar de estado.
 | Edição de propriedades | Simulado | Por seção (dados gerais, endereço, contato ou foto), salva uma de cada vez; a alteração vive na memória da execução |
 | Inativação de propriedade | Simulado | Confirmação digitando o nome; exige desvincular os colaboradores antes |
 | Colaboradores vinculados | Simulado | Lista, busca, mover e inativar colaboradores; abre pelos detalhes e pela inativação. Esboço, ainda sem desenho |
+| Listagem de setores | Simulado | Gráfico de presença (propriedades ou colaboradores), busca, filtros, paginação e exportação em CSV sobre dados locais; "Ver detalhes" aguarda a tela de detalhes |
 | Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
 | Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram e editam propriedades |
 | Proteção de rotas | Planejado | Não existe guard central |

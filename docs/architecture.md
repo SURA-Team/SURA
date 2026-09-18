@@ -40,6 +40,11 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/properties/[id]/edit.jsx`: edição por seção. O usuário escolhe a
   seção (dados gerais, endereço, contato ou foto) e salva só ela. Exige
   `structures.properties.update`.
+- `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
+  busca, filtros, paginação e exportação do relatório.
+
+Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
+abre expandida quando a rota atual é uma das suas.
 
 As rotas de propriedades são as únicas empilhadas sobre outra (as demais navegam
 com `replace`), então mantêm a animação padrão da pilha e voltam com
@@ -57,19 +62,22 @@ componente (`<Nome>/index.jsx`):
 - `src/components/ui`: primitivas reutilizáveis por qualquer tela
   (`AccordionItem`, `AppModal`, `BackButton`, `Button`, `FilterPanel`,
   `FormSection`, `Icon`, `ImagePickerField`, `InlineSelect`, `Loading`,
-  `LoadingOverlay`, `Logo`, `Pagination`, `ScreenHeader`, `SearchField`,
-  `SearchFilterBar`, `SectionSelect`, `SelectField`, `Stepper`, `TextField`).
+  `LoadingOverlay`, `Logo`, `Pagination`, `ProgressBar`, `ScreenHeader`,
+  `SearchField`, `SearchFilterBar`, `SectionSelect`, `SegmentedControl`,
+  `SelectField`, `StatTile`, `StatusBadge`, `Stepper`, `TextField`).
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
   `KeyboardAwareScrollView`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
-  Hoje existem três domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
+  Hoje existem quatro domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
   `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
   `PropertyDetails`, `PropertyList`, mais os componentes do formulário:
   `PropertyForm`,
   `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,
-  `PropertyContactStep` e `PropertyPhotoStep`).
+  `PropertyContactStep` e `PropertyPhotoStep`) e `sectors` (`SectorCard`,
+  `SectorList`, `SectorPresenceCard`, com os rótulos e contagens por extenso em
+  `sector-presentation.js`).
 
 O que fica em cada lado: `ui` tem as peças que não sabem o que estão exibindo —
 um campo, um seletor, um botão de voltar. A feature tem a composição e a
@@ -221,6 +229,8 @@ os dados persistidos.
 - `services/properties/properties-service.js`: fachada de propriedades
   (`listProperties`, `getPropertyById`, `getPropertyFormOptions`,
   `searchPropertyManagers`, `createProperty`, `updateProperty`).
+- `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
+  `getSectorPresenceRanking`, `exportSectorsReport`).
 - `services/permissions/permissions-service.js`: fachada de permissões e o
   vocabulário `PERMISSIONS` consumido pelas telas.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e

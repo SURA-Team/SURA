@@ -39,9 +39,9 @@ export default function StatTile({
           <Text numberOfLines={1} style={styles.compactLabel}>
             {label}
           </Text>
-          <Text numberOfLines={1} style={styles.compactValue}>
-            {value}
-          </Text>
+          {/* Sem limite de linhas: numa coluna estreita, um valor como "Hotéis
+              e sedes" quebra em vez de sumir nas reticências. */}
+          <Text style={styles.compactValue}>{value}</Text>
         </>
       ) : (
         <>
