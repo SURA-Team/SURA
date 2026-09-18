@@ -57,6 +57,11 @@ mensagens, estados de loading e filtros de menu por permissão.
 
 ### Testes de integração
 
+`src/features/auth/__tests__/home-navigation.test.js` cobre o fluxo entre a
+landing page, o `AuthProvider` e a home: navegação somente após autenticação e
+persistência, falhas de login e armazenamento, usuário entregue ao painel e
+limpeza da sessão antes de sair.
+
 Os cenários de login bem-sucedido, credenciais inválidas, conta inativa e timeout
 já são exercitados pela camada de mocks. Faltam expiração, refresh e logout.
 
@@ -82,7 +87,9 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 - [ ] Teclado não encobre o campo focado.
 - [ ] Mostrar/ocultar senha funciona.
-- [ ] Login válido navega para `/home`.
+- [ ] Login válido navega para `/home` e exibe o painel com tarefas, progresso,
+      lembretes e atividades.
+- [ ] O menu permite abrir propriedades e retornar ao mesmo painel em Tela Inicial.
 - [ ] Credenciais inválidas exibem mensagem apropriada.
 - [ ] Conta bloqueada/inativa exibe mensagem apropriada.
 - [ ] Timeout ou API indisponível não trava a interface.
@@ -93,7 +100,8 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] Reabrir o app restaura uma sessão válida.
 - [ ] Uma sessão expirada é removida.
 - [ ] Logout remove os dados e retorna à landing page.
-- [ ] A rota `/home` não é acessível sem autenticação, quando o guard existir.
+- [ ] As rotas `/home`, `/dashboard` e `/properties` redirecionam ao acesso sem sessão.
+- [ ] Com sessão válida, `/dashboard` redireciona para `/home`.
 
 ### Recuperação e ajuda
 

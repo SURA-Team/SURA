@@ -19,14 +19,14 @@ sempre que um fluxo mudar de estado.
 | Landing page | Implementado | Abre o painel de autenticação |
 | Login | Implementado | Chama `/auth/login`, persiste a sessão e navega para `/home` |
 | Modo mock de desenvolvimento | Implementado | `EXPO_PUBLIC_USE_MOCKS=true` faz o app rodar offline; ver [mocks.md](mocks.md) |
-| Restauração da sessão | Parcial | Restaura dados, mas não governa a navegação |
+| Restauração da sessão | Implementado | Aguarda a leitura da sessão e abre a área autenticada quando ela é válida |
 | Logout | Parcial | Limpa a sessão local; não há revogação remota |
 | Recuperação de senha | Parcial | Solicita o link, mas o app não conclui o reset |
 | Ajuda/FAQ | Implementado | Conteúdo local e estático |
 | Contato com suporte | Simulado | Mostra confirmação sem enviar os dados |
 | Seleção de assunto | Simulado | Campo visual sem seletor |
 | Anexo de imagem | Simulado | Botão visual sem seleção ou upload |
-| Home autenticada | Planejado | Exibe somente uma mensagem provisória |
+| Home autenticada | Simulado | Painel após o login, com tarefas, progresso, lembretes e atividades locais; menu e logout integrados |
 | Listagem de propriedades | Simulado | Busca, filtros e paginação sobre dados locais |
 | Detalhes da propriedade | Simulado | Dados cadastrais, setores, resumo e histórico locais |
 | Cadastro de propriedades | Simulado | Quatro etapas com validação; grava só na memória da execução |
@@ -36,7 +36,7 @@ sempre que um fluxo mudar de estado.
 | Listagem de setores | Simulado | Gráfico de presença (propriedades ou colaboradores), busca, filtros, paginação e exportação em CSV sobre dados locais; "Ver detalhes" aguarda a tela de detalhes |
 | Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
 | Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram e editam propriedades |
-| Proteção de rotas | Planejado | Não existe guard central |
+| Proteção de rotas | Implementado | Guard central exige sessão para home, dashboard e propriedades |
 | Refresh de token | Planejado | Refresh token é armazenado, mas não utilizado |
 | Deep link de reset | Planejado | O scheme existe, sem rota de conclusão |
 
@@ -56,8 +56,8 @@ sempre que um fluxo mudar de estado.
 
 ### M2 — Autenticação completa
 
-- proteger as rotas;
-- tratar restauração antes de renderizar a navegação;
+- ~~proteger as rotas~~ — feito no navegador raiz;
+- ~~tratar restauração antes de renderizar a navegação~~ — feito;
 - definir refresh e revogação;
 - concluir reset de senha via deep link;
 - alinhar recuperação por e-mail versus telefone.

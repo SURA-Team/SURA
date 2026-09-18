@@ -1,7 +1,41 @@
+import { Platform } from "react-native";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { colors } from "@/theme";
 
 const icons = {
+  "check-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.7} />
+        <Path d="m8 12 3 3 5-6" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  "alert-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.7} />
+        <Path d="M12 6.5v7M12 17h.01" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
+      </>
+    ),
+  },
+  timer: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={13} r={8} stroke={color} strokeWidth={1.7} />
+        <Path d="M10 2h4M18 5l2-2M12 8v5l3 2" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
+      </>
+    ),
+  },
+  star: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="m12 2 3.1 6.3 7 .9-5.1 5 1.2 7L12 18l-6.2 3.2 1.2-7-5.1-5 7-.9L12 2Z" stroke={color} strokeWidth={1.5} strokeLinejoin="round" />
+    ),
+  },
   "arrow-left": {
     viewBox: "0 0 24 24",
     content: (color) => (
@@ -515,7 +549,7 @@ export default function Icon({
       height={size}
       viewBox={icon.viewBox}
       fill="none"
-      accessible={Boolean(accessibilityLabel)}
+      accessible={Platform.OS === "web" ? undefined : Boolean(accessibilityLabel)}
       accessibilityLabel={accessibilityLabel}
       {...props}
     >
