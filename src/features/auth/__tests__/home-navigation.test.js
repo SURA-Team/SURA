@@ -10,7 +10,7 @@ jest.mock("@/features/landing/components/BrandHeader", () => "BrandHeader");
 jest.mock("@/features/landing/components/HeroContent", () => "HeroContent");
 jest.mock("@/components/layout/ScreenBackground", () => "ScreenBackground");
 jest.mock("@/components/ui/AppModal", () => "AppModal");
-jest.mock("@/components/DashboardScreen", () => "DashboardScreen");
+jest.mock("@/features/home/components/HomeDashboard", () => "HomeDashboard");
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
@@ -18,6 +18,7 @@ const { router } = require("expo-router");
 const LandingScreen = require("@/app/index").default;
 const HomeScreen = require("@/app/home").default;
 const AuthProvider = require("@/providers/AuthProvider").default;
+const { AuthContext } = require("@/providers/AuthProvider");
 const { login } = require("@/services/auth/auth-service");
 const {
   clearSession,
@@ -48,7 +49,11 @@ async function render(Screen) {
 
 async function openLogin() {
   await render(LandingScreen);
-  act(() => renderer.root.findByType("HeroContent").props.onContinue());
+}
+
+function SessionState() {
+  const auth = React.useContext(AuthContext);
+  return React.createElement("SessionState", auth);
 }
 
 beforeEach(() => {
@@ -64,6 +69,35 @@ afterEach(() => {
 });
 
 describe("login e home integrada", () => {
+  it("abre o formulário de login sem precisar tocar em Continuar", async () => {
+    await openLogin();
+    expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("exige Entrar novamente mesmo com uma sessão salva e bloqueia tentativas inválidas", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    await render(SessionState);
+    expect(renderer.root.findByType("SessionState").props.isRestoringSession).toBe(false);
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+
+    login.mockRejectedValueOnce(new Error("Credenciais inválidas"));
+    await act(async () => {
+      await expect(renderer.root.findByType("SessionState").props.signIn(CREDENTIALS)).rejects.toThrow("Credenciais inválidas");
+    });
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signIn(CREDENTIALS);
+    });
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(true);
+
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signOut();
+    });
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+  });
+
   it("abre a home somente depois de autenticar e persistir a sessão", async () => {
     const authentication = deferred();
     const persistence = deferred();
@@ -129,10 +163,10 @@ describe("login e home integrada", () => {
     const clearing = deferred();
     clearSession.mockReturnValue(clearing.promise);
     await render(HomeScreen);
-    expect(renderer.root.findByType("DashboardScreen").props.user).toEqual(SESSION.user);
+    expect(renderer.root.findByType("HomeDashboard").props.user).toEqual(SESSION.user);
 
     let logout;
-    act(() => { logout = renderer.root.findByType("DashboardScreen").props.onExit(); });
+    act(() => { logout = renderer.root.findByType("HomeDashboard").props.onLogout(); });
     expect(clearSession).toHaveBeenCalledTimes(1);
     expect(router.replace).not.toHaveBeenCalled();
 
@@ -141,6 +175,6 @@ describe("login e home integrada", () => {
       await logout;
     });
     expect(router.replace).toHaveBeenCalledWith("/");
-    expect(renderer.root.findByType("DashboardScreen").props.user).toBeNull();
+    expect(renderer.root.findByType("HomeDashboard").props.user).toBeNull();
   });
 });

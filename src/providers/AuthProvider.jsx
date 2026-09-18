@@ -16,6 +16,8 @@ export const AuthContext = createContext(null);
 
 export default function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
+  // Uma sessão armazenada não deve pular a tela inicial de login.
+  const [hasSignedIn, setHasSignedIn] = useState(false);
   const [isRestoringSession, setIsRestoringSession] = useState(true);
 
   useEffect(() => {
@@ -41,24 +43,26 @@ export default function AuthProvider({ children }) {
     const nextSession = await requestLogin(credentials);
     await saveSession(nextSession);
     setSession(nextSession);
+    setHasSignedIn(true);
     return nextSession;
   }, []);
 
   const signOut = useCallback(async () => {
     await clearSession();
     setSession(null);
+    setHasSignedIn(false);
   }, []);
 
   const contextValue = useMemo(
     () => ({
       session,
       user: session?.user ?? null,
-      isAuthenticated: Boolean(session?.accessToken),
+      isAuthenticated: hasSignedIn && Boolean(session?.accessToken),
       isRestoringSession,
       signIn,
       signOut,
     }),
-    [isRestoringSession, session, signIn, signOut],
+    [hasSignedIn, isRestoringSession, session, signIn, signOut],
   );
 
   return (

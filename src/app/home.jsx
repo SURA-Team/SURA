@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import DashboardScreen from "@/components/DashboardScreen";
+import HomeDashboard from "@/features/home/components/HomeDashboard";
 import useAuth from "@/hooks/useAuth";
 
 export default function HomeScreen() {
@@ -10,5 +10,5 @@ export default function HomeScreen() {
     router.replace("/");
   }
 
-  return <DashboardScreen onExit={handleLogout} user={user} />;
+  return <HomeDashboard onLogout={handleLogout} user={user} />;
 }

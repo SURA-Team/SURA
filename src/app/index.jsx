@@ -11,7 +11,7 @@ import { getLoginErrorMessage } from "@/services/http/errors";
 
 export default function HomeScreen() {
   const { signIn } = useAuth();
-  const [isLoginVisible, setIsLoginVisible] = useState(false);
+  const [isLoginVisible, setIsLoginVisible] = useState(true);
   const [modalConfig, setModalConfig] = useState(null);
 
   async function handleLogin(credentials) {

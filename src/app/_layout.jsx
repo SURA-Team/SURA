@@ -41,7 +41,6 @@ function AppNavigator() {
 
   return (
     <Stack>
-
       <Stack.Protected guard={!isAuthenticated}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
       </Stack.Protected>
@@ -51,17 +50,13 @@ function AppNavigator() {
           options={{ animation: "none", headerShown: false }}
         />
         <Stack.Screen
-          name="dashboard"
-          options={{ animation: "none", headerShown: false }}
-        />
-        <Stack.Screen
           name="properties"
           options={{ animation: "none", headerShown: false }}
         />
         <Stack.Screen
-        name="sectors"
-        options={{ animation: "none", headerShown: false }}
-      />
+          name="sectors"
+          options={{ animation: "none", headerShown: false }}
+        />
       </Stack.Protected>
     </Stack>
   );

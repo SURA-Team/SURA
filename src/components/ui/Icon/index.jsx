@@ -3,37 +3,43 @@ import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { colors } from "@/theme";
 
 const icons = {
-  "check-circle": {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <>
-        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.7} />
-        <Path d="m8 12 3 3 5-6" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
-      </>
-    ),
-  },
   "alert-circle": {
     viewBox: "0 0 24 24",
     content: (color) => (
       <>
-        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.7} />
-        <Path d="M12 6.5v7M12 17h.01" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+        <Path d="M12 7V12M12 16V16.1" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
       </>
     ),
   },
-  timer: {
+  "check-circle": {
     viewBox: "0 0 24 24",
     content: (color) => (
       <>
-        <Circle cx={12} cy={13} r={8} stroke={color} strokeWidth={1.7} />
-        <Path d="M10 2h4M18 5l2-2M12 8v5l3 2" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+        <Path d="M8 12L11 15L16 9" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
       </>
+    ),
+  },
+  "clock-outline": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+        <Path d="M12 7V12L15.5 14" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  bell: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M18 8A6 6 0 0 0 6 8C6 15 3 16 3 17H21C21 16 18 15 18 8ZM10 21H14M12 2V3" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
     ),
   },
   star: {
     viewBox: "0 0 24 24",
     content: (color) => (
-      <Path d="m12 2 3.1 6.3 7 .9-5.1 5 1.2 7L12 18l-6.2 3.2 1.2-7-5.1-5 7-.9L12 2Z" stroke={color} strokeWidth={1.5} strokeLinejoin="round" />
+      <Path d="M12 3L15 9L21.5 10L16.8 14.6L17.9 21L12 18L6.1 21L7.2 14.6L2.5 10L9 9Z" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
     ),
   },
   "arrow-left": {

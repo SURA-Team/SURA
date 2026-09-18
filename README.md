@@ -14,14 +14,22 @@ Estão implementados:
 - persistência local da sessão;
 - solicitação de recuperação de senha;
 - central de ajuda;
-- painel inicial após o login, com resumo de tarefas, progresso, lembretes e
-  atividades de demonstração;
-- menu da área autenticada, com acesso às propriedades e saída da conta.
+- home após o login, com tarefas prioritárias, indicadores e progresso semanal;
+- menu da área autenticada e proteção das rotas por sessão.
+
+O aplicativo inicia com o formulário de login aberto. Mesmo com uma sessão
+salva, é necessário tocar em “Entrar” e autenticar novamente para abrir a home.
 
 O envio de mensagens ao suporte, os anexos, a seleção de assunto e o conteúdo da
 área autenticada ainda são parciais ou simulados. Consulte
 [docs/product-status.md](docs/product-status.md) antes de assumir que um fluxo
 visual está integrado ao backend.
+
+Na home, cada toque em uma tarefa alterna **pendente → em andamento → concluída
+→ pendente**. Os contadores usam as quatro tarefas locais, inclusive a exibida
+por “Ver todas”; o progresso é a porcentagem de tarefas concluídas. A lista
+começa com quatro pendentes e 0%, e reinicia ao remontar a tela. Busca,
+notificações, lembretes e atividade recente são estáticos, sem integração.
 
 ## Tecnologias principais
 
@@ -105,22 +113,6 @@ npm run web
 ```
 
 O projeto usa rotas baseadas em arquivos dentro de `src/app`.
-
-## Painel após o login
-
-O botão **Entrar** autentica pelo serviço da `dev` (API ou modo mock), persiste
-a sessão e abre `/home`, que exibe o painel criado na `feat-home-page`.
-Credenciais inválidas mantêm o formulário aberto e mostram o erro de login.
-As rotas `/home`, `/dashboard` e `/properties` exigem uma sessão autenticada;
-`/dashboard` redireciona para `/home` para preservar o endereço antigo.
-Uma sessão válida restaurada abre a área autenticada, e **Sair da conta** limpa
-a sessão e retorna à tela de acesso.
-
-O painel usa `src/components/DashboardScreen` e o `AppHeader` compartilhado com
-as propriedades, preservando o menu e suas permissões. A saudação usa os dados
-da sessão. Tarefas, lembretes e atividades continuam sendo exemplos locais em
-`src/components/DashboardScreen/data.js`: marcar uma tarefa atualiza os contadores
-e o progresso, mas essas alterações são reiniciadas quando o painel é desmontado.
 
 ## Estrutura
 
