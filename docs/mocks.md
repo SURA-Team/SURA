@@ -287,16 +287,20 @@ escolhido, no mesmo vocabulário do filtro de região da listagem.
 
 `src/services/mocks/fixtures/sectors-fixtures.js` traz 20 setores, cada um com
 `id`, `name`, `type` (`operational`, `administrative`, `support`), `presence`
-(`hotels`, `headquarters`, `both`), `propertiesCount`, `collaboratorsCount` e
-`status` (`active`, `inactive`). As contagens são fixas: ainda não são
-derivadas das propriedades nem dos colaboradores vinculados.
+(`hotels` ou `headquarters`; nenhum setor fica nos dois), `propertiesCount`,
+`collaboratorsCount` e `status` (`active`, `inactive`).
 
-Os números seguem a proporção da rede: cerca de 1600 colaboradores nos setores
-operacionais dos hotéis (Recepção, Governança e Copa), 200 nos setores das
-sedes e poucos nos de apoio (Manutenção, Lavanderia, Tecnologia e Operações). O
-Comercial é dividido em Atendimento, Tarifário, Consistência e Grupos e Eventos,
-todos só nas sedes, assim como Reservas, Eventos, Compras e Recursos Humanos. A
-lista de setores dos detalhes de cada propriedade usa os mesmos nomes.
+`presence` e `propertiesCount` são contados a partir das propriedades de
+`properties-fixtures.js` que listam o setor (24 hotéis e 6 sedes). Alguns
+setores só existem nas unidades maiores — Manutenção e Lavanderia nos hotéis,
+Operações, Jurídico e Controladoria nas sedes —, por isso as contagens variam.
+
+Os colaboradores são fixos e seguem a proporção da rede: cerca de 1600 nos
+setores operacionais dos hotéis (Recepção, Governança e Copa), 200 nos setores
+das sedes e poucos nos de apoio (Manutenção, Lavanderia, Tecnologia e
+Operações). O Comercial é dividido em Atendimento, Tarifário, Consistência e
+Grupos e Eventos, todos só nas sedes, assim como Reservas, Eventos, Compras,
+Tecnologia e Recursos Humanos.
 
 - `listSectors({ page, pageSize, search, filters })`: mesmo formato paginado de
   `listProperties`. A busca é pelo nome, ignorando caixa e acento; os filtros são

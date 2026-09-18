@@ -17,9 +17,8 @@ describe("formatSectorPropertiesCount", () => {
     expect(formatSectorPropertiesCount(1, "headquarters")).toBe("1 sede");
   });
 
-  it("conta propriedades quando o setor está nos dois tipos", () => {
-    expect(formatSectorPropertiesCount(12, "both")).toBe("12 propriedades");
-    expect(formatSectorPropertiesCount(0, undefined)).toBe("0 propriedades");
+  it("conta propriedades quando o setor não tem presença", () => {
+    expect(formatSectorPropertiesCount(0, null)).toBe("0 propriedades");
   });
 });
 
@@ -32,7 +31,7 @@ describe("formatCollaboratorsCount", () => {
 
 describe("rótulos", () => {
   it("traduz presença e tipo, com um texto para o que não se conhece", () => {
-    expect(getSectorPresenceLabel("both")).toBe("Hotéis e sedes");
+    expect(getSectorPresenceLabel("headquarters")).toBe("Sedes");
     expect(getSectorPresenceLabel(null)).toBe("Nenhuma propriedade");
     expect(getSectorTypeLabel("administrative")).toBe("Administrativo");
     expect(getSectorTypeLabel("x")).toBe("Não informado");

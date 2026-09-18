@@ -28,7 +28,7 @@ export default function StatTile({
           <Text numberOfLines={1} style={styles.compactLabel}>
             {label}
           </Text>
-          {/* Sem limite de linhas: "Hotéis e sedes" quebra em vez de cortar. */}
+          {/* Sem limite de linhas: valor longo quebra em vez de cortar. */}
           <Text style={styles.compactValue}>{value}</Text>
         </>
       ) : (

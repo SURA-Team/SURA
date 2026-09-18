@@ -11,6 +11,7 @@ const {
   MOCK_SECTORS,
   SECTORS_PAGE_SIZE,
 } = require("../mocks/fixtures/sectors-fixtures");
+const { MOCK_PROPERTIES } = require("../mocks/fixtures/properties-fixtures");
 
 describe("listSectors", () => {
   it("pagina a base no mesmo formato da listagem de propriedades", async () => {
@@ -68,6 +69,32 @@ describe("listSectors", () => {
   });
 });
 
+describe("coerência com as propriedades", () => {
+  it("conta e localiza cada setor pelas propriedades que o listam", () => {
+    MOCK_SECTORS.forEach((sector) => {
+      const properties = MOCK_PROPERTIES.filter((property) =>
+        property.sectors.includes(sector.name),
+      );
+      const types = new Set(properties.map((property) => property.type));
+
+      expect(sector.propertiesCount).toBe(properties.length);
+      // Nenhum setor fica em hotéis e sedes ao mesmo tempo.
+      expect(types.size).toBeLessThanOrEqual(1);
+      if (types.has("hotel")) expect(sector.presence).toBe("hotels");
+      else if (types.has("headquarters")) expect(sector.presence).toBe("headquarters");
+      else expect(sector.presence).toBeNull();
+    });
+  });
+
+  it("todo setor listado numa propriedade existe na listagem de setores", () => {
+    const names = new Set(MOCK_SECTORS.map((sector) => sector.name));
+
+    MOCK_PROPERTIES.flatMap((property) => property.sectors).forEach((name) => {
+      expect(names.has(name)).toBe(true);
+    });
+  });
+});
+
 describe("proporção de colaboradores", () => {
   function sumCollaborators(predicate) {
     return MOCK_SECTORS.filter(predicate).reduce(
@@ -98,12 +125,16 @@ describe("getSectorPresenceRanking", () => {
   it("traz todos os setores ativos, do maior para o menor", async () => {
     const ranking = await getSectorPresenceRanking();
 
+    const hotelsCount = MOCK_PROPERTIES.filter(
+      (property) => property.type === "hotel",
+    ).length;
+
     expect(ranking.metric).toBe(SECTOR_PRESENCE_METRICS.PROPERTIES);
-    expect(ranking.max).toBe(70);
+    expect(ranking.max).toBe(hotelsCount);
     expect(ranking.items).toHaveLength(
       MOCK_SECTORS.filter((sector) => sector.status === "active").length,
     );
-    expect(ranking.items[0]).toMatchObject({ name: "Recepção", value: 70 });
+    expect(ranking.items[0]).toMatchObject({ name: "Recepção", value: hotelsCount });
     expect(
       ranking.items.some((item) => item.presence === SECTOR_PRESENCE.HEADQUARTERS),
     ).toBe(true);

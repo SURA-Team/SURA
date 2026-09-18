@@ -1,16 +1,16 @@
+import { MOCK_PROPERTIES } from "./properties-fixtures";
+
 export const SECTORS_PAGE_SIZE = 6;
 
-// Onde o setor existe; `both` e hoteis e sedes.
+// Um setor existe so em hoteis ou so em sedes.
 export const SECTOR_PRESENCE = Object.freeze({
   HOTELS: "hotels",
   HEADQUARTERS: "headquarters",
-  BOTH: "both",
 });
 
 export const SECTOR_PRESENCE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Hotéis", value: SECTOR_PRESENCE.HOTELS }),
   Object.freeze({ label: "Sedes", value: SECTOR_PRESENCE.HEADQUARTERS }),
-  Object.freeze({ label: "Hotéis e sedes", value: SECTOR_PRESENCE.BOTH }),
 ]);
 
 export const SECTOR_TYPE_OPTIONS = Object.freeze([
@@ -27,35 +27,49 @@ export const SECTOR_STATUS = Object.freeze({
 // Nome reservado que dispara o erro interno deterministico nas escritas.
 export const MOCK_SECTOR_ERROR_NAME = "erro";
 
-// [nome, tipo, presenca, propriedades, colaboradores, status]
+// [nome, tipo, colaboradores, status]
 //
 // Proporcao da rede: ~1600 colaboradores nos hoteis, ~200 nas sedes e poucos no
 // apoio. O Comercial se divide em Atendimento, Tarifario, Consistencia e Grupos
-// e Eventos.
+// e Eventos. Presenca e numero de propriedades saem de `MOCK_PROPERTIES`.
 const SECTOR_SEEDS = [
   // Hoteis: 1600 colaboradores.
-  ["Recepção", "operational", "hotels", 70, 700, "active"],
-  ["Governança", "operational", "hotels", 68, 360, "active"],
-  ["Copa", "operational", "hotels", 66, 540, "active"],
-  ["Manutenção", "support", "hotels", 61, 18, "active"],
-  ["Lavanderia", "support", "hotels", 18, 12, "active"],
-  ["Tecnologia", "support", "both", 12, 14, "active"],
+  ["Recepção", "operational", 700, "active"],
+  ["Governança", "operational", 360, "active"],
+  ["Copa", "operational", 540, "active"],
+  ["Manutenção", "support", 18, "active"],
+  ["Lavanderia", "support", 12, "active"],
   // Sedes: 200 colaboradores.
-  ["Atendimento", "administrative", "headquarters", 2, 40, "active"],
-  ["Financeiro", "administrative", "headquarters", 2, 24, "active"],
-  ["Grupos e Eventos", "administrative", "headquarters", 2, 20, "active"],
-  ["Reservas", "administrative", "headquarters", 2, 24, "active"],
-  ["Recursos Humanos", "administrative", "headquarters", 2, 22, "active"],
-  ["Tarifário", "administrative", "headquarters", 2, 14, "active"],
-  ["Consistência", "administrative", "headquarters", 2, 12, "active"],
-  ["Compras", "administrative", "headquarters", 2, 12, "active"],
-  ["Eventos", "administrative", "headquarters", 2, 10, "active"],
-  ["Contabilidade", "administrative", "headquarters", 2, 8, "active"],
-  ["Operações", "support", "headquarters", 2, 6, "active"],
-  ["Controladoria", "administrative", "headquarters", 1, 8, "active"],
-  ["Jurídico", "administrative", "headquarters", 1, 6, "active"],
-  ["Marketing", "administrative", "headquarters", 0, 0, "inactive"],
+  ["Tecnologia", "support", 14, "active"],
+  ["Atendimento", "administrative", 40, "active"],
+  ["Financeiro", "administrative", 24, "active"],
+  ["Grupos e Eventos", "administrative", 20, "active"],
+  ["Reservas", "administrative", 24, "active"],
+  ["Recursos Humanos", "administrative", 22, "active"],
+  ["Tarifário", "administrative", 14, "active"],
+  ["Consistência", "administrative", 12, "active"],
+  ["Compras", "administrative", 12, "active"],
+  ["Eventos", "administrative", 10, "active"],
+  ["Contabilidade", "administrative", 8, "active"],
+  ["Operações", "support", 6, "active"],
+  ["Controladoria", "administrative", 8, "active"],
+  ["Jurídico", "administrative", 6, "active"],
+  ["Marketing", "administrative", 0, "inactive"],
 ];
+
+/** Propriedades que listam o setor e o tipo delas; `null` sem nenhuma. */
+function presenceOf(name) {
+  const properties = MOCK_PROPERTIES.filter((property) =>
+    property.sectors.includes(name),
+  );
+  const type = properties[0]?.type;
+  let presence = null;
+
+  if (type === "hotel") presence = SECTOR_PRESENCE.HOTELS;
+  else if (type === "headquarters") presence = SECTOR_PRESENCE.HEADQUARTERS;
+
+  return { presence, propertiesCount: properties.length };
+}
 
 function slugOf(name) {
   return name
@@ -67,16 +81,14 @@ function slugOf(name) {
 }
 
 export const MOCK_SECTORS = Object.freeze(
-  SECTOR_SEEDS.map(
-    ([name, type, presence, propertiesCount, collaboratorsCount, status]) =>
-      Object.freeze({
-        id: `sector-${slugOf(name)}`,
-        name,
-        type,
-        presence,
-        propertiesCount,
-        collaboratorsCount,
-        status,
-      }),
+  SECTOR_SEEDS.map(([name, type, collaboratorsCount, status]) =>
+    Object.freeze({
+      id: `sector-${slugOf(name)}`,
+      name,
+      type,
+      ...presenceOf(name),
+      collaboratorsCount,
+      status,
+    }),
   ),
 );

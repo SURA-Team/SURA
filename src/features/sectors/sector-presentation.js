@@ -52,7 +52,7 @@ const PROPERTY_NOUNS = Object.freeze({
   [SECTOR_PRESENCE.HEADQUARTERS]: ["sede", "sedes"],
 });
 
-/** "70 hotéis", "1 sede"; em hotéis e sedes, "propriedades". */
+/** "24 hotéis", "1 sede"; sem presença, "propriedades". */
 export function formatSectorPropertiesCount(count, presence) {
   const [singular, plural] = PROPERTY_NOUNS[presence] ?? [
     "propriedade",
