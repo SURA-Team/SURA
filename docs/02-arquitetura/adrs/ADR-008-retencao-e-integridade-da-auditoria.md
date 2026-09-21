@@ -2,7 +2,8 @@
 
 - Status: Proposto
 - Data: 2026-09-21
-- Decisores: Segurança, responsáveis por Privacidade, Tech Lead e Infraestrutura
+
+> **PENDENTE:** definir os responsáveis pela decisão.
 
 ## Contexto
 
@@ -17,37 +18,19 @@ Os eventos de autenticação podem conter identificadores, endereço IP e outros
 > - categorias de eventos e respectivos prazos de retenção;
 > - destino de consulta operacional e de arquivamento;
 > - nível de imutabilidade exigido e mecanismo técnico aplicável;
-> - criptografia, chaves e segregação de acesso;
 > - perfis autorizados a consultar ou exportar e auditoria dessas operações;
-> - processo de expiração, descarte, preservação por investigação e atendimento a titulares;
-> - schema mínimo, versionamento e tratamento de dados pessoais;
-> - objetivos de disponibilidade e recuperação dos registros.
+> - processo de expiração, descarte e preservação por investigação;
+> - tratamento dos dados pessoais presentes nos registros.
 
 Até a aprovação, nenhuma duração ou tecnologia de imutabilidade deve ser tratada como política vigente.
 
 ## Consequências
 
-- Retenção maior amplia capacidade de investigação e também custo, exposição e obrigações de privacidade;
-- Imutabilidade forte protege evidências, mas restringe correções e exclusões e exige processo de exceção compatível com obrigações legais;
-- Separar consulta operacional de arquivo reduz custo de longo prazo e aumenta a complexidade de recuperação;
-- Padronização e correlação permitem reconstruir eventos entre serviços;
-- Acesso administrativo aos registros passa a exigir governança e auditoria próprias.
+> **PENDENTE:** registrar as consequências da decisão aprovada para investigação, privacidade, custo, acesso e descarte dos registros.
 
 ## Alternativas consideradas
 
-- **CloudWatch Logs com retenção por grupo:** favorece consulta operacional e integração com a plataforma, com retenção e acesso configurados por categoria;
-- **Arquivamento em S3 com controles de imutabilidade:** favorece retenção prolongada e proteção adicional, exigindo desenho de ciclo de vida e recuperação;
-- **Plataforma dedicada de SIEM:** amplia correlação, alertas e investigação, com custo e operação adicionais;
-- **Retenção única para todos os eventos:** operação simples, mas inadequada quando categorias possuem finalidades, riscos e obrigações diferentes;
-- **Retenção por categoria:** reduz excesso de dados e exige classificação e governança consistentes.
-
-## Critérios para decisão
-
-- requisitos legais, de privacidade e de auditoria aprovados;
-- cenários de investigação e tempo necessário para consulta;
-- volume estimado e custo de armazenamento e recuperação;
-- segregação de funções e capacidade operacional;
-- requisitos de integridade probatória e de exclusão de dados.
+> **PENDENTE:** registrar somente as alternativas efetivamente avaliadas. O HLD registra CloudWatch Logs e possível arquivamento no S3, mas não define a política de retenção ou imutabilidade.
 
 ## Referências
 

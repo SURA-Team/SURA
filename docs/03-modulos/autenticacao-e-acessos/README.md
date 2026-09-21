@@ -4,7 +4,7 @@
 
 O módulo de Autenticação e Acessos valida a identidade dos usuários, mantém o ciclo de vida das sessões e fornece as informações necessárias para que os demais módulos autorizem operações protegidas.
 
-Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf`. O conteúdo importado permanece **em revisão** até que Produto e os responsáveis técnicos validem as pendências registradas.
+Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf`. O conteúdo importado permanece **em revisão** até que as pendências registradas sejam validadas.
 
 ## Limites e responsabilidades
 
@@ -41,10 +41,10 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 
 | Grupo | Requisitos relacionados |
 | --- | --- |
-| Login | `RF-A01`, `RF-A08`, `RF-A09` e `RF-A10` |
-| Tokens e sessão | `RF-A02`, `RF-A03`, `RF-A04`, `RF-A05`, `RF-A12` e `RF-A13` |
-| Senha | `RF-A06` e `RF-A11` |
-| Autorização | `RF-A07` e `RF-A14` |
+| Login e bloqueio | `RF-AUTH-01`, `RF-AUTH-06`, `RF-AUTH-10`, `RF-AUTH-11`, `RF-AUTH-12` e `RF-AUTH-13` |
+| Tokens e sessão | `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-04`, `RF-AUTH-05`, `RF-AUTH-18`, `RF-AUTH-19` e `RF-AUTH-20` |
+| Senha | `RF-AUTH-07`, `RF-AUTH-08`, `RF-AUTH-14`, `RF-AUTH-15`, `RF-AUTH-16` e `RF-AUTH-17` |
+| Autorização | `RF-AUTH-09`, `RF-AUTH-21` e `RF-AUTH-22` |
 
 Os requisitos completos estão em [Requisitos funcionais](requisitos-funcionais.md) e as regras reutilizadas estão em [Regras de negócio](regras-de-negocio.md).
 
@@ -54,7 +54,7 @@ Os requisitos completos estão em [Requisitos funcionais](requisitos-funcionais.
 | --- | --- | --- |
 | Módulo de Usuários | Consultar identidade e situação do usuário | Contrato ainda não documentado |
 | Perfis e permissões | Obter dados usados na autorização | Responsabilidade e contrato pendentes no ADR-007 |
-| Serviço de comunicação | Entregar instruções de redefinição de senha | Canal e responsável ainda não definidos |
+| Canal de redefinição de senha | Entregar instruções de redefinição | A fonte legada cita e-mail e SMS; canal e integração permanecem pendentes |
 | Plataforma de logs e auditoria | Receber eventos técnicos e funcionais | Arquitetura parcial no HLD; política pendente no ADR-008 |
 | API Gateway | Expor e proteger as interfaces públicas | Definido em alto nível no HLD |
 
@@ -71,10 +71,10 @@ Os requisitos completos estão em [Requisitos funcionais](requisitos-funcionais.
 
 ## Pendências
 
-> **PENDENTE:** Produto deve validar os requisitos, regras, limites numéricos e notificações importados do documento legado.
+> **PENDENTE:** validar os requisitos, regras, limites numéricos e notificações importados do documento legado.
 
-> **PENDENTE:** UX/UI deve documentar os fluxos, estados, mensagens e referências do Figma para login, recuperação e alteração de senha e logout.
+> **PENDENTE:** documentar, nos artefatos de UX/UI correspondentes, os fluxos, estados, mensagens e referências do Figma para login, recuperação e alteração de senha e logout.
 
-> **PENDENTE:** Desenvolvimento deve elaborar os contratos OpenAPI depois da aprovação dos requisitos e dos ADRs relacionados.
+> **PENDENTE:** elaborar os contratos OpenAPI depois da aprovação dos requisitos e dos ADRs relacionados.
 
 > **PENDENTE:** confirmar a divisão das funcionalidades em Feature Specs antes de criar Tasks de implementação.

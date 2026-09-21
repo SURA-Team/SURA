@@ -11,181 +11,166 @@
 
 ## Orientações de leitura
 
-Os identificadores `RF-A01` a `RF-A14` foram preservados para manter a rastreabilidade com a fonte, embora a convenção atual recomende o prefixo `RF-AUTH`. Regras reutilizadas foram separadas em [Regras de negócio](regras-de-negocio.md); decisões técnicas e requisitos não funcionais permanecem em seus documentos próprios.
+Cada requisito registra uma única capacidade observável e utiliza o padrão `RF-AUTH-<NN>`. Condições e invariáveis reutilizáveis permanecem em [Regras de negócio](regras-de-negocio.md), qualidades e restrições técnicas ficam em [Requisitos não funcionais](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md) e decisões arquiteturais permanecem nos ADRs relacionados.
 
-Todos os itens estão sujeitos à validação de Produto. Os critérios abaixo foram convertidos em checklist, sem adicionar comportamento que não constava na fonte.
+Os critérios de aceite da fonte legada devem ser revisados nas Feature Specs correspondentes. Todos os requisitos permanecem em revisão até a validação da fonte.
 
-## Requisitos
+## Autenticação e sessão
 
-### RF-A01 — Autenticar por e-mail e senha
+### RF-AUTH-01 — Autenticar por e-mail e senha
 
 O sistema deve permitir que o usuário se autentique utilizando e-mail e senha.
 
-Regras relacionadas: `RN-AUTH-01`, `RN-AUTH-02` e `RN-AUTH-03`.
+Regras relacionadas: `RN-AUTH-01` e `RN-AUTH-02`.
 
-#### Critérios de aceite
+### RF-AUTH-02 — Emitir access token
 
-- [ ] Credenciais válidas de um usuário autorizado a autenticar iniciam uma sessão e disponibilizam as credenciais de acesso aplicáveis.
-- [ ] Credenciais inválidas não iniciam uma sessão e produzem resultado de falha padronizado.
-- [ ] Usuários impedidos de autenticar conforme `RN-AUTH-01` não iniciam uma sessão.
+O sistema deve emitir um access token após uma autenticação válida.
 
-### RF-A02 — Emitir access token
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
-Após uma autenticação válida, o sistema deve emitir um access token com as informações necessárias para a autorização.
+### RF-AUTH-03 — Emitir refresh token
 
-Decisão relacionada: [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
+O sistema deve emitir um refresh token para permitir a renovação do acesso sem novo login.
 
-#### Critérios de aceite
+Regras relacionadas: `RN-AUTH-04`, `RN-AUTH-06`, `RN-AUTH-07` e `RN-AUTH-08`.
 
-- [ ] O token emitido pode ter sua integridade e autenticidade verificadas.
-- [ ] Tokens inválidos ou expirados são rejeitados.
-- [ ] O token contém somente as informações aprovadas para autorização.
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
-### RF-A03 — Emitir refresh token
+### RF-AUTH-04 — Renovar o acesso
 
-O sistema deve emitir um refresh token vinculado ao usuário e à sessão para permitir a renovação do acesso sem novo login.
+O sistema deve permitir a renovação do acesso por meio de refresh token.
 
-Regras relacionadas: `RN-AUTH-04`. Decisão relacionada: [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
+Regras relacionadas: `RN-AUTH-03`, `RN-AUTH-06`, `RN-AUTH-07` e `RN-AUTH-08`.
 
-#### Critérios de aceite
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
-- [ ] Um refresh token válido pode ser usado somente no contexto ao qual está vinculado.
-- [ ] Refresh tokens expirados, inválidos ou revogados são rejeitados.
-
-### RF-A04 — Renovar o acesso
-
-O sistema deve permitir a renovação do acesso mediante refresh token válido e situação de usuário compatível com a autenticação.
-
-Regras relacionadas: `RN-AUTH-01` e `RN-AUTH-04`. Decisão relacionada: [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
-
-#### Critérios de aceite
-
-- [ ] Um refresh token válido, não expirado e não revogado permite emitir novo acesso para um usuário autorizado a autenticar.
-- [ ] Um refresh token inválido, expirado, revogado ou comprometido não permite emitir tokens.
-- [ ] A renovação é negada quando a situação do usuário impede autenticação.
-
-### RF-A05 — Encerrar sessão
+### RF-AUTH-05 — Encerrar sessão
 
 O sistema deve permitir que o usuário encerre sua sessão.
 
 Regra relacionada: `RN-AUTH-05`.
 
-#### Critérios de aceite
+### RF-AUTH-06 — Bloquear autenticações após tentativas inválidas
 
-- [ ] O encerramento invalida a capacidade de renovar a sessão encerrada.
-- [ ] Uma tentativa posterior de renovação da sessão encerrada é rejeitada.
+O sistema deve bloquear temporariamente novas autenticações após tentativas consecutivas inválidas.
 
-### RF-A06 — Redefinir senha
+Regras relacionadas: `RN-AUTH-14` e `RN-AUTH-15`.
 
-O sistema deve permitir que o usuário solicite e conclua a redefinição de senha por meio de uma comprovação temporária e de uso único.
+## Senha
 
-Regras relacionadas: `RN-AUTH-06` e `RN-AUTH-07`. Decisão relacionada: [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md).
+### RF-AUTH-07 — Solicitar redefinição de senha
 
-#### Critérios de aceite
-
-- [ ] O usuário recebe instruções de redefinição pelo canal aprovado.
-- [ ] A comprovação de redefinição expirada, inválida ou já utilizada é rejeitada.
-- [ ] A conclusão da redefinição invalida as sessões anteriores conforme `RN-AUTH-07`.
-
-### RF-A07 — Controlar acesso por perfil e permissão
-
-O sistema deve controlar o acesso às funcionalidades protegidas de acordo com os perfis e as permissões atribuídos ao usuário.
-
-Regra relacionada: `RN-AUTH-08`. Decisão relacionada: [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
-
-#### Critérios de aceite
-
-- [ ] Uma operação protegida é autorizada somente quando o usuário possui a permissão aplicável.
-- [ ] A ausência de permissão produz resultado de acesso negado sem executar a operação.
-
-### RF-A08 — Bloquear temporariamente tentativas inválidas
-
-O sistema deve bloquear temporariamente novas autenticações quando o limite vigente de tentativas consecutivas inválidas for atingido.
-
-Regra relacionada: `RN-AUTH-09`.
-
-#### Critérios de aceite
-
-- [ ] O bloqueio é aplicado quando o limite aprovado é atingido.
-- [ ] Novas autenticações são rejeitadas durante o período do bloqueio.
-- [ ] O acesso volta a ser avaliado após o término do bloqueio ou após desbloqueio administrativo, caso essa operação seja aprovada.
-
-### RF-A09 — Auditar tentativas de login
-
-O sistema deve registrar as tentativas de login bem-sucedidas e malsucedidas.
-
-Regra relacionada: `RN-AUTH-10`. Decisão relacionada: [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md).
-
-#### Critérios de aceite
-
-- [ ] Cada tentativa registra data e hora, origem, resultado e identificador do usuário quando disponível.
-- [ ] Falhas são registradas mesmo quando a autenticação não é concluída.
-- [ ] Senhas e tokens completos não são registrados.
-
-### RF-A10 — Auditar bloqueios por tentativas inválidas
-
-O sistema deve registrar bloqueios e desbloqueios decorrentes de tentativas inválidas e notificar o suporte quando o bloqueio for efetivado.
+O sistema deve permitir que o usuário solicite a redefinição de senha.
 
 Regras relacionadas: `RN-AUTH-09` e `RN-AUTH-11`.
 
-#### Critérios de aceite
+### RF-AUTH-08 — Concluir redefinição de senha
 
-- [ ] O bloqueio registra usuário, data e hora, origem, critério aplicado e duração.
-- [ ] O suporte é notificado uma vez quando o bloqueio é efetivado, sem receber senhas ou tokens.
-- [ ] O desbloqueio registra data e hora e, quando aplicável, origem e ator.
+O sistema deve permitir que o usuário conclua a redefinição de senha.
 
-### RF-A11 — Auditar redefinição e alteração de senha
+Regra relacionada: `RN-AUTH-10`.
 
-O sistema deve registrar solicitações, conclusões e falhas de redefinição ou alteração de senha.
+## Autorização
 
-Regra relacionada: `RN-AUTH-12`.
+### RF-AUTH-09 — Controlar acesso por perfil e permissão
 
-#### Critérios de aceite
+O sistema deve controlar o acesso às funcionalidades protegidas de acordo com os perfis e as permissões atribuídos ao usuário.
 
-- [ ] Solicitações e conclusões registram usuário quando identificável, data e hora, origem e resultado.
-- [ ] O uso de comprovação inválida, expirada ou reutilizada produz evento de falha.
-- [ ] Senhas e comprovações completas de redefinição não são registradas.
+Regras relacionadas: `RN-AUTH-12` e `RN-AUTH-13`.
 
-### RF-A12 — Auditar emissão e renovação de tokens
+Referência relacionada: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
 
-O sistema deve registrar a emissão e a renovação de tokens, incluindo falhas relevantes.
+## Auditoria de login e bloqueio
 
-Regra relacionada: `RN-AUTH-13`.
+### RF-AUTH-10 — Auditar tentativas de login
 
-#### Critérios de aceite
+O sistema deve auditar tentativas de login.
 
-- [ ] A emissão registra usuário, data e hora, origem, tipo de emissão e resultado.
-- [ ] A renovação registra usuário quando disponível, data e hora, resultado e motivo padronizado em caso de falha.
-- [ ] Tokens completos não são registrados.
+Regra relacionada: `RN-AUTH-16`.
 
-### RF-A13 — Auditar logout
+### RF-AUTH-11 — Auditar bloqueios por tentativas inválidas
 
-O sistema deve registrar as solicitações de logout e o resultado do encerramento da sessão.
+O sistema deve auditar bloqueios decorrentes de tentativas inválidas.
 
-Regra relacionada: `RN-AUTH-14`.
+Regra relacionada: `RN-AUTH-17`.
 
-#### Critérios de aceite
+### RF-AUTH-12 — Auditar desbloqueios
 
-- [ ] O logout registra usuário, data e hora, origem, resultado e indicação de invalidação da sessão.
-- [ ] Uma tentativa inválida de logout registra falha quando for possível processá-la com segurança.
+O sistema deve auditar desbloqueios posteriores a bloqueios por tentativas inválidas.
 
-### RF-A14 — Auditar acessos negados
+Regra relacionada: `RN-AUTH-18`.
 
-O sistema deve registrar tentativas de acesso negado a recursos protegidos e notificar o suporte quando o limite vigente for excedido.
+### RF-AUTH-13 — Notificar bloqueio ao suporte
 
-Regra relacionada: `RN-AUTH-15`. Decisões relacionadas: [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md).
+O sistema deve notificar o suporte quando um bloqueio por tentativas inválidas for efetivado.
 
-#### Critérios de aceite
+Regra relacionada: `RN-AUTH-19`.
 
-- [ ] Acesso negado por falta de permissão registra usuário quando autenticado, data e hora, recurso ou ação, origem e motivo.
-- [ ] Acesso negado por ausência ou invalidade de autenticação registra origem e recurso ou ação solicitada.
-- [ ] O suporte é notificado quando o limite aprovado de ocorrências por usuário ou origem for excedido na janela aprovada.
-- [ ] Logs e notificações não contêm tokens completos.
+## Auditoria de senha
 
-## Pendências gerais
+### RF-AUTH-14 — Auditar solicitação de redefinição de senha
 
-> **PENDENTE:** Produto deve aprovar o conjunto de requisitos e os critérios de aceite migrados do documento legado.
+O sistema deve auditar solicitações de redefinição de senha.
 
-> **PENDENTE:** definir Feature Specs para agrupar os requisitos por funcionalidade e documentar atores, pré-condições, fluxos e exceções.
+Regra relacionada: `RN-AUTH-20`.
 
-> **PENDENTE:** documentar os contratos OpenAPI e os códigos de erro somente após a aprovação dos comportamentos funcionais.
+### RF-AUTH-15 — Auditar conclusão da redefinição de senha
+
+O sistema deve auditar conclusões de redefinição de senha.
+
+Regra relacionada: `RN-AUTH-21`.
+
+### RF-AUTH-16 — Auditar alteração de senha
+
+O sistema deve auditar alterações de senha realizadas por usuários autenticados.
+
+Regra relacionada: `RN-AUTH-22`.
+
+### RF-AUTH-17 — Auditar falha na redefinição de senha
+
+O sistema deve auditar falhas na redefinição de senha.
+
+Regra relacionada: `RN-AUTH-23`.
+
+## Auditoria de tokens e sessão
+
+### RF-AUTH-18 — Auditar emissão de tokens
+
+O sistema deve auditar emissões de tokens.
+
+Regra relacionada: `RN-AUTH-24`.
+
+### RF-AUTH-19 — Auditar renovação de tokens
+
+O sistema deve auditar tentativas de renovação de tokens.
+
+Regra relacionada: `RN-AUTH-26`.
+
+### RF-AUTH-20 — Auditar logout
+
+O sistema deve auditar solicitações de logout processadas.
+
+Regra relacionada: `RN-AUTH-25`.
+
+## Auditoria de acesso negado
+
+### RF-AUTH-21 — Auditar acessos negados
+
+O sistema deve auditar tentativas de acesso negado a recursos protegidos.
+
+Regras relacionadas: `RN-AUTH-28` e `RN-AUTH-29`.
+
+### RF-AUTH-22 — Notificar excesso de acessos negados
+
+O sistema deve notificar o suporte quando tentativas de acesso negado excederem o limite vigente.
+
+Regra relacionada: `RN-AUTH-30`.
+
+## Pendências
+
+> **PENDENTE:** validar o conjunto de requisitos importado da fonte legada e sua decomposição em capacidades independentes.
+
+> **PENDENTE:** criar as Feature Specs aplicáveis e revisar nelas os critérios de aceite, atores, pré-condições, fluxos e exceções da fonte legada.
+
+> **PENDENTE:** elaborar contratos OpenAPI somente após a validação dos comportamentos funcionais e das decisões arquiteturais relacionadas.

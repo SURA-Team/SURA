@@ -8,92 +8,242 @@
 | Data da revisão | 2026-09-21 |
 | Fonte inicial | Documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf` |
 
-As regras abaixo foram separadas dos requisitos funcionais para permitir reutilização e rastreabilidade. Valores e comportamentos ainda não confirmados estão marcados como `PENDENTE`.
+Cada regra registra uma única condição ou invariável verificável e utiliza o padrão `RN-AUTH-<NN>`. Capacidades do sistema permanecem nos requisitos funcionais; valores ainda não confirmados estão marcados como `PENDENTE`.
 
-### RN-AUTH-01 — Situação compatível com autenticação
+## Identidade e situação do usuário
 
-Somente usuários com situação que permita autenticação podem iniciar ou renovar uma sessão. A fonte legada identifica `ATIVO` como situação permitida e `INATIVO` ou `BLOQUEADO` como situações impeditivas.
+### RN-AUTH-01 — Situação compatível com início de sessão
 
-> **PENDENTE:** o módulo de Usuários deve confirmar os nomes, significados e transições das situações de usuário.
+Somente usuários com situação que permita autenticação podem iniciar uma sessão.
+
+Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais](requisitos-funcionais.md).
+
+> **PENDENTE:** confirmar os nomes, significados e transições das situações. A fonte legada identifica `ATIVO` como situação permitida e `INATIVO` ou `BLOQUEADO` como situações impeditivas.
 
 ### RN-AUTH-02 — E-mail único para autenticação
 
 O e-mail utilizado como identificador de login deve ser único no sistema.
 
+Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais](requisitos-funcionais.md).
+
 > **PENDENTE:** confirmar normalização, sensibilidade a maiúsculas e minúsculas e responsabilidade pela garantia de unicidade.
 
-### RN-AUTH-03 — Proteção da senha
+### RN-AUTH-03 — Situação compatível com renovação
 
-A senha deve ser armazenada somente como derivação criptográfica adequada para senhas, nunca em texto puro ou de forma reversível.
+A renovação da sessão deve ser negada quando a situação do usuário impedir autenticação.
 
-A escolha do algoritmo e dos parâmetros é tratada no [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md).
+Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
 
-### RN-AUTH-04 — Vínculo e validade do refresh token
+## Tokens e sessão
 
-O refresh token deve ser vinculado ao usuário e à sessão, possuir validade limitada e deixar de ser aceito quando expirar, for revogado ou for identificado como comprometido.
+### RN-AUTH-04 — Vínculo do refresh token
 
-> **PENDENTE:** aprovar no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) a duração, a rotação, o vínculo com dispositivo e a detecção de reutilização. A fonte legada propõe validade de 1 hora.
+O refresh token deve estar vinculado ao usuário e à sessão.
+
+Requisito relacionado: `RF-AUTH-03` em [Requisitos funcionais](requisitos-funcionais.md).
+
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+
+> **PENDENTE:** definir se também haverá vínculo com dispositivo.
 
 ### RN-AUTH-05 — Invalidação da sessão no logout
 
-O logout deve invalidar o refresh token ou o registro de sessão correspondente, impedindo renovações posteriores dessa sessão.
+O logout deve impedir novas renovações da sessão encerrada.
 
-### RN-AUTH-06 — Comprovação temporária e de uso único para redefinição
+Requisito relacionado: `RF-AUTH-05` em [Requisitos funcionais](requisitos-funcionais.md).
 
-A redefinição de senha deve exigir uma comprovação com validade limitada e uso único.
+### RN-AUTH-06 — Expiração do refresh token
 
-> **PENDENTE:** Produto e Segurança devem aprovar a duração. A fonte legada apresenta 30 minutos apenas como exemplo.
+O refresh token deve deixar de ser aceito após o término de sua validade.
 
-### RN-AUTH-07 — Invalidação após redefinição de senha
+Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+
+> **PENDENTE:** definir a duração. A fonte legada propõe validade de 1 hora.
+
+### RN-AUTH-07 — Rejeição de refresh token revogado
+
+O refresh token revogado não deve permitir a renovação do acesso.
+
+Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-08 — Rejeição de refresh token comprometido
+
+O refresh token identificado como comprometido não deve permitir a renovação do acesso.
+
+Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+
+> **PENDENTE:** definir a rotação e a detecção de reutilização.
+
+## Redefinição de senha
+
+### RN-AUTH-09 — Validade da comprovação de redefinição
+
+A comprovação usada para redefinir a senha deve possuir validade limitada.
+
+Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais](requisitos-funcionais.md).
+
+> **PENDENTE:** validar a duração. A fonte legada apresenta 30 minutos apenas como exemplo.
+
+### RN-AUTH-10 — Invalidação após redefinição de senha
 
 A conclusão da redefinição de senha deve invalidar as sessões anteriores do usuário.
 
+Requisito relacionado: `RF-AUTH-08` em [Requisitos funcionais](requisitos-funcionais.md).
+
 > **PENDENTE:** confirmar se a sessão utilizada para concluir a alteração também deve ser encerrada e se a mesma regra se aplica à alteração autenticada de senha.
 
-### RN-AUTH-08 — Autorização por perfil e permissão
+### RN-AUTH-11 — Uso único da comprovação de redefinição
 
-Cada usuário deve possuir ao menos um perfil válido, e as permissões aplicáveis devem ser avaliadas em cada operação protegida.
+A comprovação usada para redefinir a senha deve ser aceita uma única vez.
 
-> **PENDENTE:** validar no [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) se perfil é obrigatório, como cargos e hierarquia participam da autorização e qual módulo mantém a fonte de verdade.
+Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais](requisitos-funcionais.md).
 
-### RN-AUTH-09 — Bloqueio por tentativas inválidas
+## Autorização
 
-Tentativas consecutivas de autenticação inválida devem causar bloqueio temporário conforme limite e duração aprovados.
+### RN-AUTH-12 — Perfil obrigatório
 
-> **PENDENTE:** Produto e Segurança devem validar a proposta legada de bloqueio após 5 tentativas consecutivas por 5 minutos, além do critério de contagem e da forma de recuperação.
+Cada usuário deve possuir ao menos um perfil válido.
 
-### RN-AUTH-10 — Auditoria de login
+Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais](requisitos-funcionais.md).
 
-Cada tentativa de login deve gerar evento de auditoria, independentemente do resultado. O evento deve usar motivos de falha padronizados sem facilitar a enumeração de usuários e não deve conter senha ou token completo.
+Referência relacionada: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
 
-Quando o usuário não puder ser identificado, o identificador informado deve ser tratado de forma controlada.
+> **PENDENTE:** validar a obrigatoriedade do perfil indicada pela fonte legada e definir qual módulo mantém sua fonte de verdade.
 
-### RN-AUTH-11 — Auditoria e notificação de bloqueio
+### RN-AUTH-13 — Avaliação de permissão
 
-O bloqueio deve gerar evento `usuario_bloqueado`, e o desbloqueio deve gerar evento distinto. O suporte deve ser notificado somente quando o bloqueio for efetivado, com dados suficientes para investigação e sem segredos.
+As permissões aplicáveis devem ser avaliadas em cada operação protegida.
 
-> **PENDENTE:** confirmar o canal, os destinatários, o conteúdo mínimo e o responsável pela notificação ao suporte.
+Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais](requisitos-funcionais.md).
 
-### RN-AUTH-12 — Auditoria de senha
+Referência relacionada: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
 
-A solicitação, a conclusão e as falhas de redefinição ou alteração de senha devem gerar eventos distintos, sem armazenar senha ou comprovação completa de redefinição.
+> **PENDENTE:** definir como cargos e hierarquia participam da autorização.
 
-Nomes originados no legado: `senha_reset_solicitada`, `senha_alterada` e `senha_reset_falha`.
+## Bloqueio por tentativas inválidas
 
-> **PENDENTE:** validar a nomenclatura no padrão corporativo de eventos antes de publicar contrato.
+### RN-AUTH-14 — Aplicação do bloqueio
 
-### RN-AUTH-13 — Auditoria de tokens
+O usuário deve ser bloqueado quando atingir o limite vigente de tentativas consecutivas de autenticação inválida.
 
-A emissão e a renovação de tokens devem gerar eventos correlacionáveis, inclusive quando a renovação falhar. Tokens completos não devem ser registrados; somente identificadores técnicos seguros e metadados aprovados podem ser usados.
+Requisito relacionado: `RF-AUTH-06` em [Requisitos funcionais](requisitos-funcionais.md).
 
-Nomes originados no legado: `token_emitido` e `token_renovado`.
+> **PENDENTE:** validar a proposta legada de 5 tentativas consecutivas e definir o critério de contagem.
 
-### RN-AUTH-14 — Auditoria de logout
+### RN-AUTH-15 — Duração limitada do bloqueio
 
-Toda solicitação de logout processada deve gerar evento `logout` com o resultado e a indicação de invalidação da sessão, sem expor o token.
+O bloqueio por tentativas inválidas deve possuir duração limitada.
 
-### RN-AUTH-15 — Auditoria e notificação de acesso negado
+Requisito relacionado: `RF-AUTH-06` em [Requisitos funcionais](requisitos-funcionais.md).
 
-Tentativas de acesso negado devem ser classificadas entre falha de autenticação e falta de autorização. Quando o limite aprovado por usuário ou origem for excedido dentro da janela aprovada, o suporte deve ser notificado sem exposição de tokens.
+> **PENDENTE:** validar a proposta legada de 5 minutos e definir a forma de recuperação.
 
-> **PENDENTE:** Produto e Segurança devem validar a proposta legada de mais de 5 ocorrências em 5 minutos, o agrupamento por usuário ou IP e o comportamento para origens compartilhadas.
+## Auditoria de login
+
+### RN-AUTH-16 — Registro de tentativa de login
+
+Cada tentativa de login deve gerar um evento de auditoria, independentemente do resultado.
+
+Requisito relacionado: `RF-AUTH-10` em [Requisitos funcionais](requisitos-funcionais.md).
+
+## Auditoria e notificação de bloqueio
+
+### RN-AUTH-17 — Registro de bloqueio
+
+Cada bloqueio por tentativas inválidas deve gerar um evento de auditoria.
+
+Requisito relacionado: `RF-AUTH-11` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-18 — Registro de desbloqueio
+
+Cada desbloqueio deve gerar um evento distinto do evento de bloqueio.
+
+Requisito relacionado: `RF-AUTH-12` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-19 — Momento da notificação de bloqueio
+
+O suporte deve ser notificado somente quando o bloqueio for efetivado.
+
+Requisito relacionado: `RF-AUTH-13` em [Requisitos funcionais](requisitos-funcionais.md).
+
+> **PENDENTE:** confirmar o canal, os destinatários e o conteúdo mínimo da notificação.
+
+## Auditoria de senha
+
+### RN-AUTH-20 — Registro da solicitação de redefinição
+
+Cada solicitação de redefinição de senha deve gerar um evento de auditoria.
+
+Requisito relacionado: `RF-AUTH-14` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-21 — Registro da conclusão da redefinição
+
+Cada redefinição de senha concluída deve gerar um evento de auditoria.
+
+Requisito relacionado: `RF-AUTH-15` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-22 — Registro da alteração de senha
+
+Cada alteração de senha realizada por usuário autenticado deve gerar um evento de auditoria.
+
+Requisito relacionado: `RF-AUTH-16` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-23 — Registro de falha na redefinição
+
+Cada falha no uso da comprovação de redefinição deve gerar um evento de auditoria.
+
+Requisito relacionado: `RF-AUTH-17` em [Requisitos funcionais](requisitos-funcionais.md).
+
+## Auditoria de tokens e sessão
+
+### RN-AUTH-24 — Registro da emissão de tokens
+
+Cada emissão de tokens deve gerar um evento de auditoria.
+
+Requisito relacionado: `RF-AUTH-18` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-25 — Registro de logout
+
+Cada solicitação de logout processada deve gerar um evento de auditoria.
+
+Requisito relacionado: `RF-AUTH-20` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-26 — Registro da renovação de tokens
+
+Cada tentativa de renovação de tokens deve gerar um evento de auditoria.
+
+Requisito relacionado: `RF-AUTH-19` em [Requisitos funcionais](requisitos-funcionais.md).
+
+## Auditoria e notificação de acesso negado
+
+### RN-AUTH-28 — Registro de acesso negado
+
+Cada tentativa de acesso negado a recurso protegido deve gerar um evento de auditoria.
+
+Requisito relacionado: `RF-AUTH-21` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-29 — Classificação do acesso negado
+
+O evento de acesso negado deve distinguir falha de autenticação de falta de autorização.
+
+Requisito relacionado: `RF-AUTH-21` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-30 — Limite para notificação de acesso negado
+
+O suporte deve ser notificado quando tentativas de acesso negado excederem o limite vigente na janela definida.
+
+Requisito relacionado: `RF-AUTH-22` em [Requisitos funcionais](requisitos-funcionais.md).
+
+> **PENDENTE:** validar a proposta legada de mais de 5 ocorrências em 5 minutos, o agrupamento por usuário ou endereço IP e o comportamento para origens compartilhadas.
+
+## Pendências de contrato
+
+O identificador `RN-AUTH-27` permanece reservado. A indicação do resultado da invalidação no evento de logout foi reclassificada como atributo do contrato de eventos e não constitui regra de negócio.
+
+> **PENDENTE:** definir no contrato de eventos como o resultado da invalidação da sessão será representado no evento de logout.
+
+> **PENDENTE:** validar a nomenclatura dos eventos no contrato correspondente. A fonte legada cita `usuario_bloqueado`, `usuario_desbloqueado`, `senha_reset_solicitada`, `senha_alterada`, `senha_reset_falha`, `token_emitido`, `token_renovado`, `logout`, `acesso_negado_autenticacao` e `acesso_negado_autorizacao`.

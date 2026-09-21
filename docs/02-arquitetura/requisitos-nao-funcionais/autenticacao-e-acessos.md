@@ -9,122 +9,206 @@
 | Fonte inicial | Documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf` |
 | Escopo | Qualidades e restrições técnicas específicas do módulo |
 
-Os identificadores legados foram preservados. Regras funcionais duplicadas na fonte foram substituídas por referências aos documentos responsáveis.
+Cada requisito registra uma única qualidade ou restrição verificável. A numeração é sequencial dentro de cada categoria, e métricas ou decisões ainda não aprovadas permanecem marcadas como `PENDENTE`.
 
 ## Segurança
 
-### RNF-SEG-01 — Armazenamento seguro de senhas
+### RNF-SEG-01 — Proibição de senha em texto puro
 
-As senhas devem ser armazenadas somente por meio de derivação criptográfica adequada para senhas, com parâmetros revisáveis e sem possibilidade de recuperação do valor original.
-
-O algoritmo e os parâmetros dependem da aprovação do [ADR-006](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md). A indicação de `bcrypt` na fonte legada não é considerada decisão vigente até essa aprovação.
+As senhas não devem ser armazenadas em texto puro.
 
 ### RNF-SEG-02 — Proteção das credenciais em trânsito
 
 Toda comunicação que transporte credenciais ou tokens deve utilizar HTTPS com TLS em versão aprovada pela política de segurança.
 
-> **PENDENTE:** Segurança deve confirmar a versão mínima e os conjuntos criptográficos permitidos. A fonte legada indica TLS 1.2 ou superior.
+> **PENDENTE:** confirmar a versão mínima e os conjuntos criptográficos permitidos. A fonte legada indica TLS 1.2 ou superior.
 
-### RNF-SEG-03 — Integridade e autenticidade dos tokens
+### RNF-SEG-03 — Verificação criptográfica dos tokens
 
-Os tokens devem possuir proteção criptográfica que permita verificar integridade e autenticidade antes do uso.
+Os tokens devem possuir proteção criptográfica que permita verificar sua integridade e autenticidade antes do uso.
 
-Algoritmos, chaves, rotação e distribuição da verificação dependem do [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
-### RNF-SEG-04 — Emissão condicionada de tokens
+> **PENDENTE:** definir algoritmos, chaves, rotação e distribuição da verificação.
 
-A emissão inicial de tokens deve ocorrer somente após autenticação bem-sucedida. Consulte `RF-A01`, `RF-A02` e `RF-A03` em [Requisitos funcionais](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md).
+### RNF-SEG-04 — Consistência da autorização
 
-### RNF-SEG-05 — Invalidação de sessão
+O controle de acesso deve aplicar de forma consistente o modelo de autorização aprovado em todas as operações protegidas.
 
-O sistema deve impedir a renovação de uma sessão encerrada. Consulte `RF-A05` e `RN-AUTH-05` no módulo.
+Referências relacionadas: `RN-AUTH-13` em [Regras de negócio](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md) e [ADR-007 — Modelo de autorização](../adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
 
-### RNF-SEG-06 — Controle de acesso
+> **PENDENTE:** definir o modelo e o método de verificação de sua aplicação consistente.
 
-Operações protegidas devem aplicar o modelo de autorização aprovado e o princípio do menor privilégio. A decisão do modelo depende do [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md).
+### RNF-SEG-05 — Derivação criptográfica de senhas
 
-### RNF-SEG-07 — Bloqueio de usuários impedidos
+As senhas devem ser armazenadas por meio de função de derivação adequada para senhas.
 
-Usuários cuja situação impeça autenticação não devem iniciar nem renovar sessões. Consulte `RN-AUTH-01` em [Regras de negócio](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md).
+Referência relacionada: [ADR-006 — Proteção e armazenamento de senhas](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto).
+
+> **PENDENTE:** definir algoritmo e parâmetros. A fonte legada indica `bcrypt` sem evidência de aprovação.
+
+### RNF-SEG-06 — Menor privilégio
+
+O acesso às operações protegidas deve respeitar o princípio do menor privilégio.
+
+Referência relacionada: [ADR-007 — Modelo de autorização](../adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
+
+### RNF-SEG-07 — Não enumeração nos motivos de falha
+
+O motivo registrado para uma falha de login não deve revelar se o usuário existe.
 
 ## Disponibilidade
 
-### RNF-DISP-01 — Disponibilidade do serviço
+### RNF-DISP-01 — Disponibilidade mensal do serviço
 
-> **PENDENTE:** definir a meta mensal de disponibilidade e sua forma de medição. A fonte legada propõe 99,5%, mas o [HLD geral](../hld/hld-geral-sura.md) declara que ainda não existe SLA formal aprovado.
+O serviço de autenticação deve cumprir a meta mensal de disponibilidade aprovada para o módulo.
 
-### RNF-DISP-02 — Redundância do serviço
+Referência relacionada: [HLD geral](../hld/hld-geral-sura.md).
 
-O serviço de autenticação em produção não deve depender de uma única instância de execução quando for classificado como serviço crítico.
+> **PENDENTE:** definir a meta mensal de disponibilidade e sua forma de medição. A fonte legada propõe 99,5%, mas ainda não existe acordo de nível de serviço (SLA) formal aprovado.
 
-> **PENDENTE:** confirmar a classificação de criticidade do serviço e as condições de degradação aceitáveis.
+### RNF-DISP-02 — Continuidade diante de falhas
 
-### RNF-DISP-03 — Disponibilidade da emissão e validação de tokens
+O serviço de autenticação deve atender à estratégia de continuidade aprovada para falhas de infraestrutura.
 
-A emissão e a validação de tokens devem permanecer disponíveis sob a carga aprovada para o módulo.
+> **PENDENTE:** validar a exigência legada de redundância ou failover e definir o critério de continuidade.
 
-> **PENDENTE:** definir carga, duração, distribuição das operações e critérios objetivos para o teste.
+### RNF-DISP-03 — Disponibilidade da emissão de tokens
+
+A emissão de tokens deve permanecer disponível sob a carga aprovada para o módulo.
+
+> **PENDENTE:** definir a carga e o critério objetivo de disponibilidade para a emissão.
+
+### RNF-DISP-04 — Disponibilidade da validação de tokens
+
+A validação de tokens deve permanecer disponível sob a carga aprovada para o módulo.
+
+> **PENDENTE:** definir a carga e o critério objetivo de disponibilidade para a validação.
 
 ## Desempenho e escalabilidade
 
 ### RNF-DESP-01 — Tempo de resposta do login
 
-> **PENDENTE:** validar a proposta legada de até 2 segundos e definir percentil, ponto de medição, carga simultânea, ambiente e tratamento das dependências externas.
+O login deve cumprir a meta de tempo de resposta aprovada para o módulo.
+
+> **PENDENTE:** validar a proposta legada de até 2 segundos e definir percentil, ponto de medição, carga simultânea e ambiente.
 
 ### RNF-DESP-02 — Tempo de validação de token
 
-> **PENDENTE:** validar a proposta legada de até 500 milissegundos e definir percentil, ponto de medição, ambiente e carga.
+A validação de token deve cumprir a meta de tempo de resposta aprovada para o módulo.
+
+> **PENDENTE:** validar a proposta legada de até 500 milissegundos e definir percentil, ponto de medição, carga e ambiente.
 
 ### RNF-DESP-03 — Escalabilidade horizontal
 
-O módulo deve permitir crescimento horizontal sem alteração estrutural para atender ao volume aprovado. O dimensionamento deve ser validado por teste de carga.
+O módulo deve permitir crescimento horizontal para atender ao volume aprovado.
+
+> **PENDENTE:** definir o volume de referência, o ambiente e o critério de aceitação da escalabilidade.
+
+### RNF-DESP-04 — Validação do dimensionamento
+
+O dimensionamento do módulo deve ser validado por teste de carga.
+
+Medição: resultado do teste de carga executado com o perfil aprovado para o módulo.
+
+> **PENDENTE:** definir o perfil de carga, o ambiente e os critérios de aprovação.
 
 ## Privacidade e LGPD
 
-### RNF-LGPD-01 — Proteção de dados em logs
+### RNF-LGPD-01 — Exclusão de senhas dos logs
 
-Logs e eventos de auditoria não devem armazenar senhas, tokens completos ou dados pessoais além do necessário para a finalidade do registro.
+Logs e eventos de auditoria não devem armazenar senhas.
 
 ### RNF-LGPD-02 — Tratamento de dados pessoais
 
-O tratamento de e-mail, identificadores, endereço IP e demais dados pessoais deve seguir as diretrizes de privacidade e retenção aprovadas para o SURA.
+O tratamento de dados pessoais deve seguir as diretrizes de privacidade e retenção aprovadas para o SURA.
+
+Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Proposto).
 
 > **PENDENTE:** registrar a política aplicável e os prazos de retenção aprovados.
 
 ### RNF-LGPD-03 — Minimização dos tokens
 
-Tokens devem conter somente informações necessárias à finalidade aprovada, conforme decisão do [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
+Tokens devem conter somente informações necessárias à finalidade aprovada.
+
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+
+> **PENDENTE:** definir o conteúdo permitido.
+
+### RNF-LGPD-04 — Exclusão de tokens completos dos logs
+
+Logs e eventos de auditoria não devem armazenar tokens completos.
+
+### RNF-LGPD-05 — Minimização de dados pessoais nos logs
+
+Logs e eventos de auditoria não devem armazenar dados pessoais além do necessário para a finalidade do registro.
+
+Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Proposto).
+
+> **PENDENTE:** definir os dados permitidos por categoria de evento.
+
+### RNF-LGPD-06 — Exclusão de segredos das notificações
+
+Notificações ao suporte não devem conter segredos.
+
+### RNF-LGPD-07 — Tratamento de identificador não reconhecido
+
+Quando o usuário não for identificado, o identificador informado deve ser registrado de forma controlada.
+
+> **PENDENTE:** definir se o identificador será mascarado, normalizado ou tratado de outra forma.
 
 ## Auditoria e rastreabilidade
 
-### RNF-AUD-01 — Retenção e armazenamento
+### RNF-AUD-01 — Retenção dos registros
 
-Os registros devem permanecer disponíveis pelo período definido na política organizacional e protegidos durante todo o ciclo de vida.
+Os registros devem permanecer disponíveis pelo período definido na política organizacional.
 
-> **PENDENTE:** definir períodos por categoria, destino de arquivamento e descarte no [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md).
+Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Proposto).
 
-### RNF-AUD-02 — Rastreabilidade e correlação
+> **PENDENTE:** definir os períodos de retenção por categoria.
 
-Eventos devem permitir rastrear ações por usuário e origem e correlacionar a sequência entre serviços e requisições por identificador de correlação.
+### RNF-AUD-02 — Rastreabilidade por usuário e origem
+
+Eventos devem permitir rastrear ações por usuário e origem, quando aplicável.
+
+> **PENDENTE:** definir em quais eventos o usuário e a origem são aplicáveis e como devem ser representados.
 
 ### RNF-AUD-03 — Integridade dos registros
 
 Registros de auditoria devem ser protegidos contra alteração ou exclusão não autorizada.
 
-> **PENDENTE:** selecionar os controles técnicos e o nível de imutabilidade no [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md).
+Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Proposto).
 
-### RNF-AUD-04 — Acesso aos registros
+> **PENDENTE:** selecionar os controles técnicos e o nível de imutabilidade.
 
-O acesso aos registros deve seguir menor privilégio, e consultas ou exportações relevantes devem ser auditáveis.
+### RNF-AUD-04 — Menor privilégio nos registros
 
-> **PENDENTE:** definir perfis autorizados e quais operações administrativas exigem auditoria.
+O acesso aos registros deve seguir o princípio do menor privilégio.
+
+> **PENDENTE:** definir os perfis autorizados.
 
 ### RNF-AUD-05 — Sincronização de tempo
 
-Os componentes que produzem eventos devem utilizar fonte de tempo sincronizada para manter consistência temporal.
+Os componentes que produzem eventos devem utilizar fonte de tempo sincronizada.
+
+> **PENDENTE:** definir a fonte de tempo, a tolerância de desvio e a forma de verificação.
 
 ### RNF-AUD-06 — Formato estruturado
 
-Logs devem utilizar formato estruturado e campos padronizados. O conjunto inicial deve contemplar `timestamp`, tipo do evento, usuário quando aplicável, resultado, origem e identificador de correlação.
+Logs devem utilizar formato estruturado em JSON.
 
-> **PENDENTE:** publicar o schema oficial dos eventos e as regras de versionamento antes da implementação dos contratos.
+### RNF-AUD-07 — Correlação entre serviços
+
+Eventos devem permitir a correlação da sequência entre serviços e requisições.
+
+### RNF-AUD-08 — Auditoria do acesso aos registros
+
+Consultas e exportações relevantes de registros devem ser auditáveis.
+
+> **PENDENTE:** definir quais operações administrativas exigem auditoria.
+
+### RNF-AUD-09 — Campos obrigatórios
+
+Eventos devem conter os campos mínimos definidos no schema oficial.
+
+> **PENDENTE:** publicar o schema e suas regras de versionamento. A fonte legada propõe `timestamp`, tipo do evento, usuário quando aplicável, resultado, origem e identificador de correlação.

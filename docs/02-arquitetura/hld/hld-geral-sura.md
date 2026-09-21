@@ -262,7 +262,7 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 
 ## 11. Decisões arquiteturais relacionadas
 
-| ADR                                                              | Decisão                                                                         | Status   |
+| ADR                                                              | Assunto                                                                          | Status   |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
 | [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md)      | Persistência lógica independente por microsserviço em Amazon RDS for PostgreSQL | Proposto |
 | [ADR-002](../adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no Amazon ECS com AWS Fargate            | Proposto |
@@ -273,7 +273,7 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md)              | Modelo de autorização e propriedade de perfis e permissões                       | Proposto |
 | [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Retenção, acesso e integridade dos registros de auditoria                        | Proposto |
 
-O HLD assume a aprovação dos ADRs que já apresentam uma decisão proposta. Os ADRs cuja seção de decisão permanece `PENDENTE` identificam pontos que ainda não podem ser tratados como definição arquitetural. Caso alguma decisão seja rejeitada, as seções relacionadas deverão ser revisadas.
+Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arquitetural. Quando um ADR for aceito, rejeitado ou substituído, as seções relacionadas deverão ser revisadas.
 
 ## 12. Pendências para evolução
 
