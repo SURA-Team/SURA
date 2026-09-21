@@ -171,7 +171,7 @@ export default function HomeDashboard({ user, onLogout }) {
       >
         <View style={styles.content}>
           <View style={styles.greeting}>
-            <Text accessibilityRole="header" style={styles.greetingTitle}>{firstName ? `Olá, ${firstName}!` : "Olá!"}</Text>
+            <Text accessibilityRole="header" style={styles.greetingTitle}>Olá Bianca!</Text>
             <Text style={styles.body}>Visão geral do seu dia.</Text>
           </View>
 
