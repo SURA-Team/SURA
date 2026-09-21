@@ -8,11 +8,12 @@ Este repositório concentra as informações necessárias para planejar, desenvo
 
 Comece pelo documento correspondente ao nível de informação necessário:
 
-1. Consulte o **HLD geral** para compreender a arquitetura do SURA.
+1. Consulte a **Visão do Produto** para compreender o problema, os objetivos e a estratégia do SURA, quando esse documento estiver disponível.
 2. Acesse o **Overview do módulo** para entender seu objetivo, entidades e funcionalidades.
-3. Leia a **Feature Spec** para conhecer o comportamento da funcionalidade.
-4. Use a **Task** como referência direta para o desenvolvimento.
-5. Consulte regras de negócio, contratos de API, ADRs e materiais de design somente quando precisar aprofundar uma decisão.
+3. Leia a **Feature Spec** para conhecer o comportamento e os critérios da funcionalidade.
+4. Consulte o **Fluxo do Usuário** e a **Especificação de UX/UI** para compreender a experiência e os estados da interface, quando aplicáveis.
+5. Use a **Task** como referência direta para o desenvolvimento.
+6. Consulte requisitos funcionais, regras de negócio, Design System, guia de conteúdo, contratos de API, ADRs e resultados de validação somente quando precisar aprofundar uma decisão.
 
 Princípio de leitura:
 
@@ -31,9 +32,12 @@ Princípio de leitura:
 │   │   ├── glossario.md
 │   │   └── convencoes-documentais.md
 │   ├── 01-produto/
-│   │   ├── visao-geral-do-sura.md
-│   │   ├── escopo-do-projeto.md
-│   │   └── brd.md
+│   │   ├── visao-e-estrategia/
+│   │   ├── perfis-de-usuario/
+│   │   ├── jornadas-do-usuario/
+│   │   ├── discovery-e-pesquisas/
+│   │   ├── metricas-e-instrumentacao/
+│   │   └── validacoes-de-produto/
 │   ├── 02-arquitetura/
 │   │   ├── hld/
 │   │   ├── adrs/
@@ -51,10 +55,16 @@ Princípio de leitura:
 │   │   ├── websocket/
 │   │   └── eventos/
 │   ├── 05-experiencia-do-usuario/
+│   │   ├── pesquisas/
 │   │   ├── sitemap/
 │   │   ├── userflows/
 │   │   ├── wireframes/
-│   │   └── design-system/
+│   │   ├── especificacoes/
+│   │   ├── testes-de-usabilidade/
+│   │   ├── conteudo-e-mensagens/
+│   │   ├── design-system/
+│   │   ├── figma/
+│   │   └── tasks/
 │   ├── 06-processos/
 │   │   ├── bpmn/
 │   │   └── fluxos-operacionais/
@@ -81,14 +91,15 @@ As pastas devem ser criadas conforme a necessidade. Evite manter diretórios vaz
 ## Hierarquia documental
 
 ```text
-HLD
+Visão do Produto
 └── Overview do módulo
     └── Feature Spec
-        └── Task
-            └── Desenvolvimento
+        └── Fluxo do Usuário
+            └── Especificação de UX/UI
+                └── Task de Desenvolvimento
 ```
 
-Regras de negócio, requisitos funcionais, OpenAPI, ADRs, testes e materiais de design funcionam como referências laterais dessa hierarquia.
+Regras de negócio, requisitos funcionais, Design System, guia de conteúdo, OpenAPI, ADRs e resultados de validação e testes de usabilidade funcionam como referências laterais dessa hierarquia. O HLD continua sendo a referência arquitetural do sistema ou do módulo.
 
 ## Organização dos módulos
 
@@ -114,6 +125,12 @@ O `README.md` do módulo funciona como seu Overview e deve oferecer uma visão r
 
 | Documento | Finalidade | Local principal |
 |---|---|---|
+| Visão e estratégia do produto | Registrar problema, objetivos, escopo e direcionamento do produto | `docs/01-produto/visao-e-estrategia/` |
+| Perfis de usuário | Registrar perfis relevantes para as decisões de produto | `docs/01-produto/perfis-de-usuario/` |
+| Jornadas do usuário | Registrar a experiência ponta a ponta em relação a um objetivo | `docs/01-produto/jornadas-do-usuario/` |
+| Discovery e pesquisas de produto | Registrar evidências usadas para compreender problemas e oportunidades | `docs/01-produto/discovery-e-pesquisas/` |
+| Métricas e instrumentação | Registrar indicadores de sucesso e necessidades de medição do produto | `docs/01-produto/metricas-e-instrumentacao/` |
+| Validações de produto | Registrar resultados de validações de hipóteses e soluções | `docs/01-produto/validacoes-de-produto/` |
 | HLD geral | Apresentar a arquitetura de alto nível do SURA | `docs/02-arquitetura/hld/` |
 | ADR | Registrar uma decisão arquitetural relevante | `docs/02-arquitetura/adrs/` |
 | Overview do módulo | Resumir objetivo, entidades, relações e funcionalidades | `docs/03-modulos/<modulo>/README.md` |
@@ -124,9 +141,37 @@ O `README.md` do módulo funciona como seu Overview e deve oferecer uma visão r
 | Task | Orientar uma implementação executável | `docs/03-modulos/<modulo>/tasks/` |
 | OpenAPI | Definir o contrato de integração HTTP | `docs/04-contratos/openapi/` |
 | Contrato WebSocket | Definir eventos e mensagens em tempo real | `docs/04-contratos/websocket/` |
-| UX e design | Registrar sitemap, fluxos, wireframes e componentes | `docs/05-experiencia-do-usuario/` |
+| Pesquisa de UX | Registrar evidências sobre contexto, necessidades e usabilidade | `docs/05-experiencia-do-usuario/pesquisas/` |
+| Fluxo do usuário | Registrar o fluxo principal, caminhos alternativos, decisões e bloqueios | `docs/05-experiencia-do-usuario/userflows/` |
+| Wireframe | Representar estrutura e hierarquia da interface | `docs/05-experiencia-do-usuario/wireframes/` |
+| Especificação de UX/UI | Registrar comportamento, estados, validações, acessibilidade e referências visuais | `docs/05-experiencia-do-usuario/especificacoes/` |
+| Teste de usabilidade | Planejar ou registrar validações de usabilidade | `docs/05-experiencia-do-usuario/testes-de-usabilidade/` |
+| Conteúdo e mensagens | Registrar orientações de conteúdo e mensagens da interface | `docs/05-experiencia-do-usuario/conteudo-e-mensagens/` |
+| Design System | Manter a referência compartilhada de componentes e padrões | `docs/05-experiencia-do-usuario/design-system/` |
+| Figma | Organizar referências e entregáveis editáveis do Figma | `docs/05-experiencia-do-usuario/figma/` |
+| Task transversal de UX/UI | Orientar a preparação de documentação ou ativos compartilhados de UX/UI | `docs/05-experiencia-do-usuario/tasks/` |
 | Testes | Registrar estratégias, cenários e rastreabilidade | `docs/07-qualidade/` |
 | Operação | Documentar ambientes, entrega, monitoramento e suporte | `docs/08-operacao/` |
+
+## Responsabilidades de Produto e UX/UI
+
+Produto documenta principalmente problema ou oportunidade, objetivo, usuários envolvidos, escopo, itens fora do escopo, comportamento esperado, regras relacionadas, critérios de aceite e indicadores de sucesso, quando aplicáveis. Feature Specs e requisitos funcionais não devem incluir detalhes técnicos de implementação.
+
+UX/UI Design documenta principalmente contexto de uso, fluxo principal, caminhos alternativos, decisões e bloqueios, interações, estados da interface, validações visuais, mensagens, responsividade, acessibilidade, referências do Figma e componentes do Design System utilizados. Conforme a funcionalidade, considere os estados inicial, carregamento, vazio, preenchido, sucesso, erro, indisponível, sem permissão, confirmação e offline. Propriedades visuais mantidas no Figma ou no Design System devem ser referenciadas, não reproduzidas.
+
+Desenvolvimento registra decisões arquiteturais, contratos e requisitos técnicos nas respectivas áreas e concentra as instruções executáveis nas Tasks. Produto, UX/UI e Desenvolvimento compartilham o Overview do módulo, requisitos funcionais, regras de negócio, critérios de aceite, OpenAPI, HLD, ADRs, Design System e Tasks sem duplicar seu conteúdo.
+
+## Rastreabilidade de uma feature
+
+Para localizar os documentos relacionados, comece em `docs/03-modulos/<modulo>/README.md`, encontre a Feature Spec em `features/` e siga suas referências para fluxo, especificação de UX/UI e Tasks. Cada documento deve apontar, conforme aplicável, para:
+
+- requisitos funcionais e regras de negócio por identificador, como `RF-...` e `RN-...`;
+- arquivos internos, incluindo OpenAPI e Tasks, por link relativo;
+- o frame, a página ou o protótipo específico do Figma por link, sem copiar suas propriedades visuais;
+- ADRs por identificador e link relativo;
+- componentes do Design System e orientações de conteúdo pelo nome registrado na fonte correspondente.
+
+Mantenha na Feature Spec o problema, o objetivo, o escopo, o comportamento esperado e os critérios de aceite da funcionalidade. Crie documento separado quando a informação tiver ciclo de vida próprio, for reutilizada por várias features ou exigir detalhamento especializado, como pesquisa, jornada, fluxo, especificação de UX/UI, contrato, ADR ou relatório de validação. Documentos extensos que misturem objetivos de Produto, UX/UI, arquitetura e implementação devem ser divididos e conectados por referências.
 
 ## Convenções de escrita
 
@@ -204,7 +249,7 @@ O repositório está preparado para uso com **Codex** e **Claude**:
 
 - O Codex deve ler `AGENTS.md`.
 - O Claude deve ler `CLAUDE.md`.
-- Ambos devem seguir `docs/00-governanca/guia-para-agentes-de-ia.md` como referência compartilhada.
+- Ambos devem seguir o [Guia para agentes de IA](docs/00-governanca/guia-para-agentes-de-ia.md) como referência compartilhada.
 
 As respostas de IA devem ser revisadas por uma pessoa responsável antes da aprovação. Decisões não confirmadas não devem ser apresentadas como definições oficiais do projeto.
 

@@ -66,16 +66,37 @@ Inferências não podem substituir decisões do projeto. Quando fontes do mesmo 
 Utilize a seguinte hierarquia:
 
 ```text
-HLD
+Visão do Produto
 └── Overview do módulo
     └── Feature Spec
-        └── Task
-            └── Desenvolvimento
+        └── Fluxo do Usuário
+            └── Especificação de UX/UI
+                └── Task de Desenvolvimento
 ```
 
-Requisitos funcionais, regras de negócio, OpenAPI, ADRs, testes e materiais de design são referências laterais.
+Regras de negócio, requisitos funcionais, Design System, guia de conteúdo, OpenAPI, ADRs e resultados de validação e testes de usabilidade são referências laterais. O HLD permanece como referência arquitetural do sistema ou do módulo.
 
 O desenvolvedor deve compreender aproximadamente 80% do trabalho apenas pela Task. As referências devem aprofundar o assunto sem obrigá-lo a ler toda a documentação do projeto.
+
+### 5.1 Responsabilidades documentais
+
+Produto é responsável principalmente por registrar problema ou oportunidade, objetivo, usuários envolvidos, escopo, itens fora do escopo, comportamento esperado, regras relacionadas, critérios de aceite e indicadores de sucesso, quando aplicáveis. Não inclua detalhes técnicos de implementação em Feature Specs ou requisitos funcionais.
+
+UX/UI Design é responsável principalmente por registrar contexto de uso, fluxo principal, caminhos alternativos, decisões e bloqueios, comportamento das interações, estados da interface, validações visuais, mensagens, responsividade, acessibilidade, referências do Figma e componentes do Design System utilizados. Considere, quando aplicáveis, os estados inicial, carregamento, vazio, preenchido, sucesso, erro, indisponível, sem permissão, confirmação e offline. Não replique propriedades visuais que pertençam ao Figma ou ao Design System.
+
+Desenvolvimento é responsável pelos detalhes técnicos, decisões arquiteturais, contratos e instruções executáveis. A Task deve reunir aproximadamente 80% das informações necessárias à implementação e apontar para as fontes complementares.
+
+### 5.2 Localização e separação
+
+- documentos de visão, estratégia, perfis, jornadas, discovery, métricas e validações de produto ficam em `docs/01-produto/`;
+- Feature Specs ficam em `docs/03-modulos/<modulo>/features/`;
+- fluxos, wireframes, especificações de UX/UI, pesquisas, testes de usabilidade, conteúdo, Design System e referências do Figma ficam nas categorias correspondentes de `docs/05-experiencia-do-usuario/`;
+- Tasks vinculadas a uma feature ficam em `docs/03-modulos/<modulo>/tasks/`, separadas pela disciplina de execução; tasks transversais para preparar documentação ou ativos compartilhados de UX/UI ficam em `docs/05-experiencia-do-usuario/tasks/`;
+- requisitos funcionais e regras de negócio permanecem no módulo; contratos, HLDs e ADRs permanecem em suas áreas atuais.
+
+Mantenha na Feature Spec o contexto funcional, o escopo, o comportamento esperado e os critérios de aceite específicos da feature. Crie documento separado quando o conteúdo tiver ciclo de vida próprio, for compartilhado por várias features ou exigir aprofundamento especializado. Se uma solicitação misturar Produto, UX/UI, arquitetura e implementação ou tornar o documento excessivamente extenso, proponha a divisão e conecte os documentos por referências.
+
+Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature Spec e siga seus links para fluxo, especificação de UX/UI e Tasks. Referencie requisitos e regras por identificador; OpenAPI, ADRs e Tasks por identificador e link relativo; o frame, página ou protótipo específico do Figma por link; e os componentes do Design System pelo nome usado na fonte correspondente.
 
 ## 6. Processo obrigatório
 
@@ -144,9 +165,13 @@ Estrutura recomendada:
 
 Inclua somente requisitos técnicos confirmados. Não transforme preferências ou sugestões em obrigações.
 
+Tasks transversais de UX/UI podem substituir requisitos técnicos por dependências e entregáveis. Elas devem orientar a preparação dos documentos ou ativos sem antecipar decisões de Produto, conteúdo da pesquisa ou propriedades visuais ainda não confirmadas.
+
 ### 8.2 Feature Spec
 
 Deve descrever uma funcionalidade específica sem incorporar todo o conteúdo do módulo.
+
+Concentre o documento no problema, objetivo, usuários, escopo, comportamento esperado, regras relacionadas, critérios de aceite e indicadores aplicáveis. Não o transforme em um documento técnico extenso: detalhes de arquitetura, contrato e implementação devem permanecer no HLD, ADR, OpenAPI ou Task correspondente.
 
 Estrutura recomendada:
 
@@ -267,6 +292,18 @@ O `README.md` de cada módulo deve apresentar rapidamente:
 
 Priorize diagramas pequenos, tabelas e links. Não replique o conteúdo integral das features.
 
+### 8.9 Documentos de Produto
+
+Use as categorias de `docs/01-produto/` para visão e estratégia, perfis de usuário, jornadas, discovery e pesquisas, métricas e instrumentação e validações de produto. Não crie uma segunda Feature Spec nessa área: a especificação da funcionalidade permanece no módulo correspondente.
+
+Documentos de Produto devem registrar decisões e evidências sob a perspectiva do valor e do comportamento esperado. Regras de negócio e requisitos funcionais compartilhados devem ser referenciados por seus identificadores, sem reprodução integral.
+
+### 8.10 Documentos de UX/UI
+
+Use as categorias de `docs/05-experiencia-do-usuario/` para pesquisas de UX, sitemap, fluxos de usuário, wireframes, especificações de UX/UI, testes de usabilidade, conteúdo e mensagens, Design System e referências do Figma.
+
+Fluxos de usuário registram sequência, alternativas, decisões e bloqueios. Especificações de UX/UI registram comportamento, estados, validações, responsividade, acessibilidade e as referências necessárias para implementação. O arquivo do Figma e o Design System continuam sendo as fontes das propriedades visuais; registre links específicos e nomes de componentes em vez de copiar valores.
+
 ## 9. Critérios de aceite
 
 Critérios de aceite devem:
@@ -299,7 +336,7 @@ Padrões iniciais:
 | Requisito funcional | `RF-<MODULO>-<NN>` | `RF-AUTH-01` |
 | Regra de negócio | `RN-<MODULO>-<NN>` | `RN-PROP-01` |
 | Feature | `FEAT-<MODULO>-<NNN>` | `FEAT-AUTH-001` |
-| Task | `TASK-<MODULO>-<NNN>` | `TASK-USER-001` |
+| Task | `TASK-<MODULO-OU-AREA>-<NNN>` | `TASK-USER-001`, `TASK-UX-001` |
 | ADR | `ADR-<NNN>` | `ADR-001` |
 
 Antes de gerar um identificador:
@@ -336,8 +373,11 @@ Se a mudança produzir inconsistência em outro documento, informe o impacto e p
 O agente não deve:
 
 - apresentar suposições como decisões aprovadas;
-- criar endpoints, regras, requisitos ou prazos sem fonte;
+- criar endpoints, regras, requisitos, usuários, métricas, decisões ou prazos sem fonte;
 - duplicar a mesma regra em documentos diferentes;
+- duplicar informações entre documentos de Produto, UX/UI e Desenvolvimento;
+- incluir detalhes de implementação em requisitos funcionais ou Feature Specs;
+- reproduzir nas especificações de UX/UI as propriedades visuais mantidas no Figma ou no Design System;
 - misturar HLD, Feature Spec e Task em um único documento sem solicitação explícita;
 - alterar identificadores existentes por preferência estética;
 - renomear, mover ou excluir arquivos sem necessidade confirmada;
