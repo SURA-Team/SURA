@@ -30,7 +30,8 @@ Princípio de leitura:
 │   ├── 00-governanca/
 │   │   ├── guia-para-agentes-de-ia.md
 │   │   ├── glossario.md
-│   │   └── convencoes-documentais.md
+│   │   ├── convencoes-documentais.md
+│   │   └── tasks/
 │   ├── 01-produto/
 │   │   ├── visao-e-estrategia/
 │   │   ├── perfis-de-usuario/
@@ -150,6 +151,7 @@ O `README.md` do módulo funciona como seu Overview e deve oferecer uma visão r
 | Design System | Manter a referência compartilhada de componentes e padrões | `docs/05-experiencia-do-usuario/design-system/` |
 | Figma | Organizar referências e entregáveis editáveis do Figma | `docs/05-experiencia-do-usuario/figma/` |
 | Task transversal de UX/UI | Orientar a preparação de documentação ou ativos compartilhados de UX/UI | `docs/05-experiencia-do-usuario/tasks/` |
+| Task transversal de documentação técnica | Orientar a preparação e validação de documentação técnica compartilhada | `docs/00-governanca/tasks/` |
 | Testes | Registrar estratégias, cenários e rastreabilidade | `docs/07-qualidade/` |
 | Operação | Documentar ambientes, entrega, monitoramento e suporte | `docs/08-operacao/` |
 
