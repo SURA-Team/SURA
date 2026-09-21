@@ -268,14 +268,21 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | [ADR-002](../adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no Amazon ECS com AWS Fargate            | Proposto |
 | [ADR-003](../adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Armazenamento de arquivos no Amazon S3                                   | Proposto |
 | [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-aws.md)       | Isolamento de produção em conta AWS exclusiva                                   | Proposto |
+| [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida, conteúdo, rotação e revogação de tokens e sessões                 | Proposto |
+| [ADR-006](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas                                                | Proposto |
+| [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md)              | Modelo de autorização e propriedade de perfis e permissões                       | Proposto |
+| [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Retenção, acesso e integridade dos registros de auditoria                        | Proposto |
 
-O HLD assume a aprovação desses ADRs. Caso alguma decisão seja rejeitada, as seções relacionadas deverão ser revisadas.
+O HLD assume a aprovação dos ADRs que já apresentam uma decisão proposta. Os ADRs cuja seção de decisão permanece `PENDENTE` identificam pontos que ainda não podem ser tratados como definição arquitetural. Caso alguma decisão seja rejeitada, as seções relacionadas deverão ser revisadas.
 
 ## 12. Pendências para evolução
 
 * Aprovar ou substituir os ADRs propostos;
+* Definir ciclo de vida, rotação, revogação e chaves dos tokens;
+* Definir proteção das senhas e evolução dos hashes;
+* Definir o modelo de autorização e a propriedade de perfis e permissões;
 * Definir SLA, RTO e RPO;
-* Definir retenção de bancos, arquivos, auditoria e logs;
+* Definir retenção, acesso e integridade de bancos, arquivos, auditoria e logs;
 * Definir limites e segurança específicos dos arquivos;
 * Dimensionar os recursos após testes de carga;
 * Elaborar contratos OpenAPI e WebSocket;
@@ -285,7 +292,7 @@ O HLD assume a aprovação desses ADRs. Caso alguma decisão seja rejeitada, as 
 ## 13. Critérios para aprovação do HLD
 
 * [ ] Os limites e responsáveis dos microsserviços foram validados;
-* [ ] Os quatro ADRs relacionados foram aprovados ou substituídos;
+* [ ] Os ADRs relacionados foram aprovados ou substituídos;
 * [ ] O fluxo de autenticação e autorização foi validado pela equipe;
 * [ ] A separação entre REST e WebSocket foi validada;
 * [ ] Os requisitos de LGPD e auditoria foram revisados;
