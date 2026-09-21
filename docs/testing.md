@@ -22,6 +22,19 @@ O lint também ainda reporta erros pré-existentes de `react-hooks` em `AuthFlow
 Para o que não é automatizado, toda entrega deve executar o checklist manual
 deste documento e registrar plataforma e resultado no pull request.
 
+### Validação da home — 18/09/2026
+
+- `npm test -- --runInBand`: 28 suítes e 411 testes aprovados.
+- Testes de home e login repetidos após os ajustes de acessibilidade: 12 aprovados.
+- ESLint dos arquivos alterados e `git diff --check`: aprovados. O lint global
+  ainda encontra sete erros preexistentes no `AuthFlow`.
+- `npx expo export --platform all`: bundles de web, Android e iOS gerados.
+- Navegador com mocks: login, restauração, logout, bloqueio de `/home` sem sessão,
+  navegação para propriedades, tarefas, lista recolhida e progresso de 0% a 100%.
+  Layout conferido em larguras de 320 e 390 pixels.
+- Android e iOS foram compilados; a interação em dispositivos nativos ainda
+  precisa de validação manual.
+
 ## Pirâmide sugerida
 
 ### Testes unitários
@@ -52,6 +65,12 @@ persistência.
 
 ### Testes de componentes
 
+O painel tem testes em `src/features/home/__tests__`: ciclo de três estados,
+contadores, progresso de 0% a 100%, lista vazia e tarefa oculta por “Ver menos”.
+Os testes de `src/features/auth/__tests__/home-navigation.test.js` verificam que
+o login só navega após autenticar e salvar a sessão, falhas mantêm o formulário
+aberto e o logout aguarda a limpeza do armazenamento.
+
 Cobrir validação dos formulários, visibilidade da senha, navegação do `AuthFlow`,
 mensagens, estados de loading e filtros de menu por permissão.
 
@@ -73,6 +92,7 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 - [ ] O app inicia sem tela branca ou erro no console.
 - [ ] Splash e fontes terminam de carregar.
+- [ ] O formulário de login aparece aberto ao iniciar, inclusive com sessão salva.
 - [ ] A landing page se adapta a diferentes tamanhos de tela.
 - [ ] Com `EXPO_PUBLIC_USE_MOCKS=false`, a ausência da variável de API produz
       erro compreensível.
@@ -90,10 +110,23 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 ### Sessão
 
-- [ ] Reabrir o app restaura uma sessão válida.
+- [ ] Reabrir o app restaura os dados, mas mantém o login até autenticar novamente.
 - [ ] Uma sessão expirada é removida.
 - [ ] Logout remove os dados e retorna à landing page.
-- [ ] A rota `/home` não é acessível sem autenticação, quando o guard existir.
+- [ ] As rotas `/home`, `/properties` e `/sectors` redirecionam sem autenticação.
+
+### Home
+
+- [ ] Após o login, a home inicia com 4 pendentes, 0 em andamento, 0 concluídas e 0%.
+- [ ] Primeiro toque deixa a tarefa em andamento; segundo conclui e soma 25%;
+      terceiro retorna a pendente e remove os 25%.
+- [ ] “Ver todas” revela a quarta tarefa; recolher a lista preserva os indicadores.
+- [ ] Concluir todas resulta em 0 pendentes, 0 em andamento, 4 concluídas e 100%.
+- [ ] Os cartões de indicadores rolam horizontalmente em telas estreitas.
+- [ ] A página rola até a atividade recente e respeita a área segura inferior.
+- [ ] Busca e notificações ficam estáticas; lembretes e atividade não mudam ao tocar nas tarefas.
+- [ ] O menu abre propriedades e setores e permite sair da conta.
+- [ ] Leitor de tela anuncia a tarefa, seu estado e a porcentagem do progresso.
 
 ### Recuperação e ajuda
 

@@ -33,7 +33,8 @@ Fachada dos serviços (escolhe a implementação)
   `AuthProvider` e declara a pilha de navegação.
 - `src/app/index.jsx`: landing page e ponto de entrada dos fluxos de login, ajuda,
   recuperação de senha e suporte.
-- `src/app/home.jsx`: primeira rota autenticada. O conteúdo ainda é provisório.
+- `src/app/home.jsx`: primeira rota autenticada; conecta sessão e logout ao
+  `features/home/components/HomeDashboard`.
 - `src/app/properties/index.jsx`: listagem de propriedades.
 - `src/app/properties/new.jsx`: cadastro em quatro etapas.
 - `src/app/properties/[id]/index.jsx`: detalhes de uma propriedade.
@@ -50,9 +51,18 @@ As rotas de propriedades são as únicas empilhadas sobre outra (as demais naveg
 com `replace`), então mantêm a animação padrão da pilha e voltam com
 `router.back()`.
 
-No estado atual, a navegação para `/home` ocorre depois de um login bem-sucedido,
-mas ainda não existe um guard central para impedir acesso direto à rota nem um
-redirecionamento automático após restaurar uma sessão.
+A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
+`AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a
+tela de acesso da área autenticada (home, propriedades e setores). O formulário
+de login inicia aberto. Restaurar uma sessão não libera as rotas: `isAuthenticated`
+exige também um login bem-sucedido nesta execução do aplicativo. Sair remove o
+acesso às rotas protegidas.
+
+O painel mantém quatro tarefas demonstrativas em estado local. As transições e
+os indicadores ficam em `features/home/task-model.js`: cada toque percorre
+pendente, andamento e concluída; a porcentagem considera somente as concluídas
+sobre o total, incluindo tarefas recolhidas na interface. O estado reinicia ao
+remontar a tela. Lembretes e atividade recente são estáticos.
 
 ### Interface
 
@@ -285,7 +295,7 @@ ambiente.
 
 Antes de ampliar a área autenticada, definir e registrar em `docs/adr`:
 
-1. proteção de rotas e comportamento durante a restauração da sessão;
+1. expiração da sessão durante o uso e retomada do aplicativo;
 2. refresh, revogação e expiração de tokens;
 3. deep link para redefinição de senha;
 4. ambientes de desenvolvimento, homologação e produção;

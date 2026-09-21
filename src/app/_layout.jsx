@@ -29,7 +29,7 @@ SplashScreen.preventAutoHideAsync();
 
 
 function AppNavigator() {
-  const { isRestoringSession } = useAuth();
+  const { isAuthenticated, isRestoringSession } = useAuth();
 
   if (isRestoringSession) {
     return (
@@ -41,19 +41,23 @@ function AppNavigator() {
 
   return (
     <Stack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="home"
-        options={{ animation: "none", headerShown: false }}
-      />
-      <Stack.Screen
-        name="properties"
-        options={{ animation: "none", headerShown: false }}
-      />
-      <Stack.Screen
-        name="sectors"
-        options={{ animation: "none", headerShown: false }}
-      />
+      <Stack.Protected guard={!isAuthenticated}>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={isAuthenticated}>
+        <Stack.Screen
+          name="home"
+          options={{ animation: "none", headerShown: false }}
+        />
+        <Stack.Screen
+          name="properties"
+          options={{ animation: "none", headerShown: false }}
+        />
+        <Stack.Screen
+          name="sectors"
+          options={{ animation: "none", headerShown: false }}
+        />
+      </Stack.Protected>
     </Stack>
   );
 }

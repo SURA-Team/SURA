@@ -1,7 +1,47 @@
+import { Platform } from "react-native";
 import Svg, { Circle, Line, Path, Rect } from "react-native-svg";
 import { colors } from "@/theme";
 
 const icons = {
+  "alert-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+        <Path d="M12 7V12M12 16V16.1" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      </>
+    ),
+  },
+  "check-circle": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+        <Path d="M8 12L11 15L16 9" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  "clock-outline": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.8} />
+        <Path d="M12 7V12L15.5 14" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  bell: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M18 8A6 6 0 0 0 6 8C6 15 3 16 3 17H21C21 16 18 15 18 8ZM10 21H14M12 2V3" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    ),
+  },
+  star: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M12 3L15 9L21.5 10L16.8 14.6L17.9 21L12 18L6.1 21L7.2 14.6L2.5 10L9 9Z" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    ),
+  },
   "arrow-left": {
     viewBox: "0 0 24 24",
     content: (color) => (
@@ -515,7 +555,7 @@ export default function Icon({
       height={size}
       viewBox={icon.viewBox}
       fill="none"
-      accessible={Boolean(accessibilityLabel)}
+      accessible={Platform.OS === "web" ? undefined : Boolean(accessibilityLabel)}
       accessibilityLabel={accessibilityLabel}
       {...props}
     >

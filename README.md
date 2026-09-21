@@ -14,12 +14,22 @@ Estão implementados:
 - persistência local da sessão;
 - solicitação de recuperação de senha;
 - central de ajuda;
-- estrutura inicial da área autenticada e do menu.
+- home após o login, com tarefas prioritárias, indicadores e progresso semanal;
+- menu da área autenticada e proteção das rotas por sessão.
+
+O aplicativo inicia com o formulário de login aberto. Mesmo com uma sessão
+salva, é necessário tocar em “Entrar” e autenticar novamente para abrir a home.
 
 O envio de mensagens ao suporte, os anexos, a seleção de assunto e o conteúdo da
 área autenticada ainda são parciais ou simulados. Consulte
 [docs/product-status.md](docs/product-status.md) antes de assumir que um fluxo
 visual está integrado ao backend.
+
+Na home, cada toque em uma tarefa alterna **pendente → em andamento → concluída
+→ pendente**. Os contadores usam as quatro tarefas locais, inclusive a exibida
+por “Ver todas”; o progresso é a porcentagem de tarefas concluídas. A lista
+começa com quatro pendentes e 0%, e reinicia ao remontar a tela. Busca,
+notificações, lembretes e atividade recente são estáticos, sem integração.
 
 ## Tecnologias principais
 
