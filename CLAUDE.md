@@ -1,0 +1,49 @@
+# Instruções para o Claude
+
+Este repositório contém exclusivamente a documentação do SURA — Sistema Unificado Rede Andrade.
+
+Antes de criar, editar, revisar, mover ou remover qualquer documento, leia e siga integralmente:
+
+- `README.md`;
+- `docs/00-governanca/guia-para-agentes-de-ia.md`;
+- o `README.md` do módulo afetado, quando existir;
+- os documentos diretamente relacionados à solicitação.
+
+## Regras obrigatórias
+
+1. Escreva em português do Brasil, salvo solicitação explícita em outro idioma.
+2. Entregue conteúdo completo e editável quando a solicitação for criar uma documentação.
+3. Não entregue apenas uma estrutura, orientação ou resumo quando o usuário pedir o documento propriamente dito.
+4. Preserve todo conteúdo que não faça parte da alteração solicitada.
+5. Não invente requisitos, regras, decisões arquiteturais, endpoints, entidades, responsáveis ou prazos.
+6. Registre informações necessárias ainda não definidas como `PENDENTE`, sem escolher silenciosamente uma solução.
+7. Pesquise o repositório antes de criar novos identificadores, documentos ou conceitos.
+8. Preserve identificadores e terminologia existentes.
+9. Evite duplicação: prefira links relativos e referências por identificador.
+10. Não renomeie, mova ou exclua documentos sem solicitação explícita.
+11. Não altere vários documentos apenas para padronizar estilo, salvo quando essa for a tarefa solicitada.
+12. Mantenha as alterações pequenas, rastreáveis e limitadas ao escopo.
+
+## Comportamento esperado
+
+Antes de editar, determine:
+
+- o objetivo da solicitação;
+- o público do documento;
+- o tipo documental correto;
+- os arquivos que funcionam como fonte;
+- os impactos em links e referências.
+
+Quando houver mistura de responsabilidades ou previsão de um documento excessivamente grande, informe o problema e proponha a divisão apropriada. Se o usuário pedir para manter um documento único, prossiga conforme solicitado.
+
+Para tarefas e features, utilize critérios de aceite objetivos em formato de checklist. Para decisões arquiteturais relevantes, proponha ou atualize um ADR em vez de ampliar excessivamente o HLD.
+
+## Validação antes de concluir
+
+- Confirme que a alteração atende somente ao escopo solicitado.
+- Verifique títulos, identificadores e terminologia.
+- Verifique links relativos alterados ou adicionados.
+- Confirme que não existem decisões inventadas ou contradições conhecidas.
+- Liste de forma curta os arquivos alterados e as pendências encontradas.
+
+As regras detalhadas e os modelos por tipo documental estão em `docs/00-governanca/guia-para-agentes-de-ia.md`.
