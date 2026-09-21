@@ -272,13 +272,17 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | [ADR-006](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas                                                | Proposto |
 | [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md)              | Modelo de autorização e propriedade de perfis e permissões                       | Proposto |
 | [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Retenção, acesso e integridade dos registros de auditoria                        | Proposto |
+| [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | Redis para limite de requisições e cache de autorização          | Proposto |
+
+A arquitetura interna do serviço de Autenticação e Acessos está detalhada no [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
 
 Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arquitetural. Quando um ADR for aceito, rejeitado ou substituído, as seções relacionadas deverão ser revisadas.
 
 ## 12. Pendências para evolução
 
 * Aprovar ou substituir os ADRs propostos;
-* Definir ciclo de vida, rotação, revogação e chaves dos tokens;
+* Aprovar a proposta de ciclo de vida, rotação e revogação dos tokens registrada no ADR-005 e definir as chaves de assinatura;
+* Resolver a divergência entre este HLD (API Gateway e ECS com Fargate) e o HLD do módulo de Autenticação e Acessos (ALB, Nginx e EC2), bem como os clientes previstos (React Native e desktop ou aplicação web em React);
 * Definir proteção das senhas e evolução dos hashes;
 * Definir o modelo de autorização e a propriedade de perfis e permissões;
 * Definir SLA, RTO e RPO;

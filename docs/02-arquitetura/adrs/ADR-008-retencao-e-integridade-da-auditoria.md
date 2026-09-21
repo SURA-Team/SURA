@@ -7,7 +7,7 @@
 
 ## Contexto
 
-O HLD prevê logs estruturados no Amazon CloudWatch Logs e arquivamento no Amazon S3 quando exigido pela política de retenção. O documento legado requer retenção, controle de acesso, correlação e proteção contra alteração, mas não define prazos, categorias, mecanismo de imutabilidade, responsáveis ou processo de descarte.
+O HLD prevê logs estruturados no Amazon CloudWatch Logs e arquivamento no Amazon S3 quando exigido pela política de retenção. O documento legado requer retenção, controle de acesso, correlação e proteção contra alteração, mas não define prazos, categorias, mecanismo de imutabilidade, responsáveis ou processo de descarte. O HLD legado do módulo acrescenta preferência por políticas WORM ou de imutabilidade quando exigidas por conformidade, também sem definir prazos ou mecanismo.
 
 Os eventos de autenticação podem conter identificadores, endereço IP e outros dados pessoais. A solução deve equilibrar investigação, auditoria, custo, minimização e obrigações legais.
 

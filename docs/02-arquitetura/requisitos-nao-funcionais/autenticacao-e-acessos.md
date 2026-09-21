@@ -7,6 +7,7 @@
 | Status | Em revisão |
 | Data da revisão | 2026-09-21 |
 | Fonte inicial | Documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf` |
+| Fonte complementar | Documento legado `Protótipo de Alto Nível`, versão 1.0 de 05/03/2026, refletido no [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md) |
 | Escopo | Qualidades e restrições técnicas específicas do módulo |
 
 Cada requisito registra uma única qualidade ou restrição verificável. A numeração é sequencial dentro de cada categoria, e métricas ou decisões ainda não aprovadas permanecem marcadas como `PENDENTE`.
@@ -29,7 +30,7 @@ Os tokens devem possuir proteção criptográfica que permita verificar sua inte
 
 Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
-> **PENDENTE:** definir algoritmos, chaves, rotação e distribuição da verificação.
+> **PENDENTE:** definir algoritmos, chaves, rotação e distribuição da verificação. O HLD legado do módulo propõe HS256 para o access token.
 
 ### RNF-SEG-04 — Consistência da autorização
 
@@ -45,7 +46,7 @@ As senhas devem ser armazenadas por meio de função de derivação adequada par
 
 Referência relacionada: [ADR-006 — Proteção e armazenamento de senhas](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto).
 
-> **PENDENTE:** definir algoritmo e parâmetros. A fonte legada indica `bcrypt` sem evidência de aprovação.
+> **PENDENTE:** definir algoritmo e parâmetros. O documento legado de requisitos indica `bcrypt`, e o HLD legado do módulo prefere Argon2id, ambos sem evidência de aprovação.
 
 ### RNF-SEG-06 — Menor privilégio
 
@@ -56,6 +57,24 @@ Referência relacionada: [ADR-007 — Modelo de autorização](../adrs/ADR-007-m
 ### RNF-SEG-07 — Não enumeração nos motivos de falha
 
 O motivo registrado para uma falha de login não deve revelar se o usuário existe.
+
+### RNF-SEG-08 — Limite de tentativas de renovação
+
+A renovação de tokens deve limitar a quantidade de tentativas por usuário e origem, sem emitir tokens quando o limite for excedido.
+
+Medição: quantidade de tentativas aceitas por minuto para a mesma combinação de usuário e endereço IP.
+
+Referências relacionadas: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-009 — Redis para limite de requisições e cache](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Proposto).
+
+> **PENDENTE:** aprovar a proposta do HLD legado do módulo: no máximo 5 tentativas por minuto por usuário e endereço IP; quando o usuário não for identificado, por endereço IP e identificador do refresh token; resposta HTTP 429 ao exceder o limite.
+
+### RNF-SEG-09 — Armazenamento de tokens opacos por hash
+
+Refresh tokens e comprovações de redefinição de senha não devem ser armazenados em seu valor original.
+
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+
+> **PENDENTE:** aprovar a função de hash. O HLD legado do módulo propõe SHA-256 com pepper mantido em segredo gerenciado.
 
 ## Disponibilidade
 
@@ -211,4 +230,4 @@ Consultas e exportações relevantes de registros devem ser auditáveis.
 
 Eventos devem conter os campos mínimos definidos no schema oficial.
 
-> **PENDENTE:** publicar o schema e suas regras de versionamento. A fonte legada propõe `timestamp`, tipo do evento, usuário quando aplicável, resultado, origem e identificador de correlação.
+> **PENDENTE:** publicar o schema e suas regras de versionamento. A fonte legada propõe `timestamp`, tipo do evento, usuário quando aplicável, resultado, origem e identificador de correlação. O HLD legado do módulo acrescenta `user_agent`, `resource` e `metadata` sanitizada e propõe campos próprios para os eventos de renovação, listados no [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).

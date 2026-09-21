@@ -7,6 +7,7 @@
 | Status | Em revisão |
 | Data da revisão | 2026-09-21 |
 | Fonte inicial | Documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf` |
+| Fonte complementar | Documento legado `Protótipo de Alto Nível`, versão 1.0 de 05/03/2026, refletido no [HLD do módulo](hld-do-modulo.md) |
 
 Cada regra registra uma única condição ou invariável verificável e utiliza o padrão `RN-AUTH-<NN>`. Capacidades do sistema permanecem nos requisitos funcionais; valores ainda não confirmados estão marcados como `PENDENTE`.
 
@@ -60,7 +61,7 @@ Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais](
 
 Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
-> **PENDENTE:** definir a duração. A fonte legada propõe validade de 1 hora.
+> **PENDENTE:** aprovar a duração. O HLD legado do módulo propõe validade de 1 dia, substituindo a proposta de 1 hora do documento legado de requisitos.
 
 ### RN-AUTH-07 — Rejeição de refresh token revogado
 
@@ -76,7 +77,51 @@ Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais](
 
 Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
-> **PENDENTE:** definir a rotação e a detecção de reutilização.
+> **PENDENTE:** aprovar a rotação e a detecção de reutilização propostas no ADR-005.
+
+### RN-AUTH-31 — Sessão expirada impede renovação
+
+A renovação do acesso deve ser negada quando a sessão estiver expirada, mesmo que o refresh token ainda esteja dentro da validade.
+
+Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+
+> **PENDENTE:** aprovar a duração da sessão. O HLD legado do módulo propõe 1 hora.
+
+### RN-AUTH-32 — Sessão encerrada ou comprometida impede renovação
+
+A renovação do acesso deve ser negada quando a sessão estiver encerrada ou marcada como comprometida.
+
+Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-33 — Renovação não estende a sessão
+
+A renovação do acesso não deve alterar a validade da sessão.
+
+Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-34 — Extensão da sessão por confirmação de atividade
+
+A confirmação explícita de atividade deve estender a validade da sessão a partir do momento da confirmação.
+
+Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais](requisitos-funcionais.md).
+
+> **PENDENTE:** aprovar a duração da extensão. O HLD legado do módulo propõe 1 hora.
+
+### RN-AUTH-35 — Confirmação negada após expiração
+
+A confirmação de atividade deve ser negada quando a sessão já estiver expirada.
+
+Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais](requisitos-funcionais.md).
+
+### RN-AUTH-36 — Solicitação de confirmação antes do término
+
+O usuário deve ser solicitado a confirmar sua atividade antes do término da sessão.
+
+Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais](requisitos-funcionais.md).
+
+> **PENDENTE:** aprovar a janela da solicitação. O HLD legado do módulo propõe o intervalo entre 45 e 60 minutos de sessão.
 
 ## Redefinição de senha
 
@@ -94,7 +139,7 @@ A conclusão da redefinição de senha deve invalidar as sessões anteriores do 
 
 Requisito relacionado: `RF-AUTH-08` em [Requisitos funcionais](requisitos-funcionais.md).
 
-> **PENDENTE:** confirmar se a sessão utilizada para concluir a alteração também deve ser encerrada e se a mesma regra se aplica à alteração autenticada de senha.
+> **PENDENTE:** confirmar se a sessão utilizada para concluir a alteração também deve ser encerrada e se a mesma regra se aplica à alteração autenticada de senha (`RF-AUTH-24`). O HLD legado do módulo indica, para a alteração autenticada, apenas a invalidação "conforme política".
 
 ### RN-AUTH-11 — Uso único da comprovação de redefinição
 
@@ -218,6 +263,12 @@ Cada tentativa de renovação de tokens deve gerar um evento de auditoria.
 
 Requisito relacionado: `RF-AUTH-19` em [Requisitos funcionais](requisitos-funcionais.md).
 
+### RN-AUTH-37 — Registro da confirmação de atividade
+
+Cada solicitação e cada confirmação de atividade da sessão devem gerar um evento de auditoria.
+
+Requisito relacionado: `RF-AUTH-25` em [Requisitos funcionais](requisitos-funcionais.md).
+
 ## Auditoria e notificação de acesso negado
 
 ### RN-AUTH-28 — Registro de acesso negado
@@ -246,4 +297,4 @@ O identificador `RN-AUTH-27` permanece reservado. A indicação do resultado da 
 
 > **PENDENTE:** definir no contrato de eventos como o resultado da invalidação da sessão será representado no evento de logout.
 
-> **PENDENTE:** validar a nomenclatura dos eventos no contrato correspondente. A fonte legada cita `usuario_bloqueado`, `usuario_desbloqueado`, `senha_reset_solicitada`, `senha_alterada`, `senha_reset_falha`, `token_emitido`, `token_renovado`, `logout`, `acesso_negado_autenticacao` e `acesso_negado_autorizacao`.
+> **PENDENTE:** validar a nomenclatura dos eventos no contrato correspondente. A fonte legada cita `usuario_bloqueado`, `usuario_desbloqueado`, `senha_reset_solicitada`, `senha_alterada`, `senha_reset_falha`, `token_emitido`, `token_renovado`, `logout`, `acesso_negado_autenticacao` e `acesso_negado_autorizacao`. O HLD legado do módulo mantém `token_renovado` como referência de negócio e acrescenta nomes técnicos, listados na seção de auditoria do [HLD do módulo](hld-do-modulo.md).

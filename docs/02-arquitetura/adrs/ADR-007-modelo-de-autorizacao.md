@@ -9,6 +9,8 @@
 
 O documento legado utiliza de forma sobreposta os conceitos de perfil, permissão, cargo e hierarquia organizacional. O HLD atribui ao serviço de Autenticação e Acessos o controle de perfis e permissões e também exige que cada serviço valide a autorização de suas operações.
 
+O documento legado `Protótipo de Alto Nível` (HLD do módulo, versão 1.0 de 05/03/2026) coloca a gestão detalhada de perfis e permissões fora do módulo de Autenticação, modela `User`, `Role`, `Permission`, `UserRole` e `RolePermission` e sugere manter o módulo de Perfis como fonte de verdade, com espelhamento controlado no banco da Auth API e cache em Redis. Essa sugestão diverge da atribuição feita pelo HLD geral e não possui evidência de aprovação.
+
 Ainda não está definido quem mantém a fonte de verdade, como os vínculos organizacionais influenciam decisões, quais dados podem constar no token e como alterações passam a valer.
 
 ## Decisão
@@ -27,10 +29,17 @@ Ainda não está definido quem mantém a fonte de verdade, como os vínculos org
 
 ## Alternativas consideradas
 
-> **PENDENTE:** registrar somente as alternativas efetivamente avaliadas a partir dos casos de uso e da matriz de acesso aprovados.
+Alternativas apresentadas pelo HLD legado do módulo:
+
+- **Fonte de verdade externa:** a Auth API consulta perfis e permissões no módulo de Perfis por API ou cache.
+- **Espelhamento no banco da Auth API:** a Auth API mantém cópia sincronizada, com melhor desempenho e maior complexidade. É a opção sugerida pela fonte legada, com cache em Redis.
+
+> **PENDENTE:** registrar a avaliação a partir dos casos de uso e da matriz de acesso aprovados.
 
 ## Referências
 
+- [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md)
+- [ADR-009 — Redis para limite de requisições e cache](ADR-009-redis-para-limite-de-requisicoes-e-cache.md)
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
 - [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md)
 - [Requisitos funcionais](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md)

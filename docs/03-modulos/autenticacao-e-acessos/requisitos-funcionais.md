@@ -7,6 +7,7 @@
 | Status | Em revisão |
 | Data da revisão | 2026-09-21 |
 | Fonte inicial | Documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf` |
+| Fonte complementar | Documento legado `Protótipo de Alto Nível`, versão 1.0 de 05/03/2026, refletido no [HLD do módulo](hld-do-modulo.md) |
 | Público-alvo | Produto, desenvolvimento, qualidade e responsáveis técnicos |
 
 ## Orientações de leitura
@@ -41,7 +42,7 @@ Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../..
 
 O sistema deve permitir a renovação do acesso por meio de refresh token.
 
-Regras relacionadas: `RN-AUTH-03`, `RN-AUTH-06`, `RN-AUTH-07` e `RN-AUTH-08`.
+Regras relacionadas: `RN-AUTH-03`, `RN-AUTH-06`, `RN-AUTH-07`, `RN-AUTH-08`, `RN-AUTH-31`, `RN-AUTH-32` e `RN-AUTH-33`.
 
 Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
@@ -57,6 +58,14 @@ O sistema deve bloquear temporariamente novas autenticações após tentativas c
 
 Regras relacionadas: `RN-AUTH-14` e `RN-AUTH-15`.
 
+### RF-AUTH-23 — Confirmar atividade da sessão
+
+O sistema deve permitir que o usuário confirme que continua ativo para estender sua sessão.
+
+Regras relacionadas: `RN-AUTH-34`, `RN-AUTH-35` e `RN-AUTH-36`.
+
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+
 ## Senha
 
 ### RF-AUTH-07 — Solicitar redefinição de senha
@@ -70,6 +79,14 @@ Regras relacionadas: `RN-AUTH-09` e `RN-AUTH-11`.
 O sistema deve permitir que o usuário conclua a redefinição de senha.
 
 Regra relacionada: `RN-AUTH-10`.
+
+### RF-AUTH-24 — Alterar senha
+
+O sistema deve permitir que o usuário autenticado altere sua senha informando a senha atual.
+
+Referência relacionada: [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto).
+
+> **PENDENTE:** definir o efeito da alteração sobre as sessões e os refresh tokens do usuário (`RN-AUTH-10`).
 
 ## Autorização
 
@@ -152,6 +169,12 @@ Regra relacionada: `RN-AUTH-26`.
 O sistema deve auditar solicitações de logout processadas.
 
 Regra relacionada: `RN-AUTH-25`.
+
+### RF-AUTH-25 — Auditar confirmação de atividade da sessão
+
+O sistema deve auditar solicitações e confirmações de atividade da sessão.
+
+Regra relacionada: `RN-AUTH-37`.
 
 ## Auditoria de acesso negado
 
