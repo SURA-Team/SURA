@@ -1,0 +1,25 @@
+# Configuração das ferramentas de contrato do SURA.
+#
+# Registra os contratos OpenAPI do repositório para que um único comando alcance
+# todos eles. Consulte docs/04-contratos/openapi/README.md para a organização dos
+# contratos e as convenções compartilhadas.
+#
+# Comandos:
+#   npx @redocly/cli lint                          valida todos os contratos
+#   npx @redocly/cli lint autenticacao-e-acessos   valida um contrato pelo apelido
+#   npx @redocly/cli build-docs estrutura-organizacional -o estrutura.html
+#   npx @redocly/cli stats autenticacao-e-acessos
+
+apis:
+  autenticacao-e-acessos:
+    root: docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml
+  estrutura-organizacional:
+    root: docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml
+
+extends:
+  - recommended
+
+rules:
+  # O SURA é um sistema interno da Rede Andrade e não distribui suas APIs sob
+  # licença pública.
+  info-license: off

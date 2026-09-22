@@ -8,6 +8,8 @@ Registrar contratos versionados e rastreáveis para as integrações REST, WebSo
 
 O HLD geral determina OpenAPI para interfaces REST e um contrato separado para o WebSocket do Chat. O repositório ainda não contém esses contratos. Endpoints, payloads e eventos só podem ser documentados a partir de comportamento funcional e decisões técnicas confirmados.
 
+O contrato de API do SURA, versão 1.0.0 de 22/09/2026, que originou os ADRs `ADR-010` a `ADR-020`, foi convertido para OpenAPI em [docs/04-contratos/openapi/](../../04-contratos/openapi/README.md), com um arquivo por microsserviço. Os contratos de Usuários, Arquivos, Chat e Gerenciamento de Tarefas continuam pendentes.
+
 ## Dependências
 
 - documentação do módulo priorizado preparada conforme [TASK-DOC-004](task-doc-004-preparar-documentacao-tecnica-dos-modulos.md);
@@ -46,4 +48,10 @@ O HLD geral determina OpenAPI para interfaces REST e um contrato separado para o
 
 > **PENDENTE:** confirmar a ordem dos contratos conforme as features priorizadas.
 
-> **PENDENTE:** definir a ferramenta e o processo de validação automática dos contratos.
+> **PENDENTE:** resolver, antes da implementação, as divergências registradas nos itens não decididos dos ADRs e nas extensões `x-sura-pendencia` dos contratos: raiz do recurso do usuário autenticado (`/auth/me` e `/me/permissions`), campos obrigatórios do cadastro de propriedade, codificação do relatório CSV e autenticação do seu download, e efeito da alteração autenticada de senha sobre as sessões.
+
+> **PENDENTE:** comunicar ao frontend a renomeação de `role` para `jobTitle` no catálogo de cargos (`ADR-020`) e a exigência de `If-Match` no vínculo de setores (`ADR-017`), que alteram integrações já construídas sobre os mocks.
+
+A ferramenta de validação é o Redocly CLI, configurado em [`redocly.yaml`](../../../redocly.yaml) na raiz do repositório. `npx @redocly/cli lint` valida todos os contratos registrados.
+
+> **PENDENTE:** definir em que momento a validação é executada, incluindo sua inclusão no pipeline de verificação dos pull requests.
