@@ -106,7 +106,9 @@ A sessão e o refresh token são entidades distintas: o refresh token pode estar
 
 > **PENDENTE:** definir a implementação final da persistência: banco com migrations ou repositório estruturado em memória enquanto o padrão de banco da Auth API não estiver definido. Para a arquitetura alvo, considerar o [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md).
 
-> **PENDENTE:** confirmar se `User` é uma cópia local mantida pela Auth API ou consulta ao módulo de Usuários, respeitando a propriedade de dados do ADR-001.
+> **PENDENTE:** confirmar se `User` é uma cópia local mantida pela Auth API ou consulta ao módulo de Usuários, respeitando a propriedade de dados do ADR-001. O [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) atribui ao Serviço de Usuários a movimentação e a inativação de colaboradores, o que afeta a situação verificada por `RN-AUTH-01` e `RN-AUTH-03`.
+
+> **PENDENTE:** revisar `PasswordResetRequest` diante do [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), que introduz duas credenciais distintas: o código de seis dígitos e o `resetToken` intermediário, ambos persistidos somente por hash, com validade, contagem de tentativas e controle de reenvio próprios.
 
 ## 5. Tokens e sessão
 
@@ -174,7 +176,7 @@ A confirmação é uma operação separada da renovação para facilitar auditor
 
 > **PENDENTE:** definir a fonte segura do nome do usuário exibido na solicitação de confirmação.
 
-> **PENDENTE:** definir a referência de tempo de `ActivityPromptAfter`. No exemplo legado de renovação, o valor 2700 aparece com `SessionExpiresIn` igual a 2400, o que só é coerente se o valor for contado a partir do início ou da última extensão da sessão.
+O contrato define `activityPromptAfter` em segundos contados a partir do início ou da última extensão da sessão, com valor 2700 para uma sessão de 3600 segundos. Isso resolve a incoerência do exemplo legado de renovação, que apresentava 2700 com `SessionExpiresIn` igual a 2400.
 
 > **PENDENTE:** documentar o fluxo, os estados e a mensagem da solicitação de confirmação nos artefatos de UX/UI e de conteúdo. A fonte legada propõe o texto `Você ainda está aí, {Nome}?`.
 
@@ -193,6 +195,14 @@ Requisitos e regras: `RF-AUTH-07`, `RF-AUTH-08`, `RF-AUTH-14`, `RF-AUTH-15`, `RF
 - A conclusão da redefinição atualiza o hash da senha e invalida as sessões e os refresh tokens do usuário.
 - A alteração de senha por usuário autenticado exige access token válido e confirmação da senha atual.
 
+O [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) propõe substituir o link com token por três etapas: envio de código de seis dígitos por e-mail, validação do código com emissão de um `resetToken` opaco de uso único e conclusão da redefinição com esse token. Ambas as credenciais permanecem persistidas somente por hash, com validade de 10 minutos.
+
+O contrato define que a conclusão da redefinição marca o `resetToken` como utilizado e revoga **todas** as sessões e refresh tokens do usuário, o que satisfaz `RN-AUTH-10` e encerra também a sessão eventualmente em uso.
+
+> **PENDENTE:** confirmar se a mesma invalidação se aplica à alteração autenticada de senha (`RF-AUTH-24`), que não possui operação no contrato.
+
+> **PENDENTE:** o ADR-014 fixa o e-mail como canal, enquanto o [Overview do módulo](README.md) registra e-mail e SMS como pendência da fonte legada. Confirmar o canal e o responsável pela entrega.
+
 ### 6.6 Consistência no cliente
 
 Como o refresh token é rotacionado a cada renovação, o cliente não deve enviar renovações simultâneas com o mesmo refresh token. A implementação do cliente deve prever renovação única compartilhada entre requisições, repetição única da requisição original, sincronização de tokens, sessão e logout entre abas e prevenção de solicitações de confirmação duplicadas, sem enfraquecer a detecção de reutilização no backend.
@@ -201,26 +211,37 @@ Como o refresh token é rotacionado a cada renovação, o cliente não deve envi
 
 ## 7. Interfaces
 
-As interfaces abaixo são sugeridas pela fonte legada e devem ser formalizadas no contrato OpenAPI do módulo.
+As interfaces do módulo estão no [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml). Caminhos, parâmetros, payloads, respostas e códigos de erro não são reproduzidos aqui.
 
-| Operação | Método e caminho sugeridos |
+| Operação | Operação OpenAPI |
 | --- | --- |
-| Login | `POST /auth/login` |
-| Renovação do acesso | `POST /auth/refresh` |
-| Confirmação de atividade | `POST /auth/session/confirm-activity` |
-| Solicitação de redefinição de senha | `POST /auth/password/reset/request` |
-| Conclusão da redefinição de senha | `POST /auth/password/reset/confirm` |
-| Alteração de senha autenticada | `POST /auth/password/change` |
+| Verificação de disponibilidade | `getHealth` |
+| Login | `login` |
+| Identidade do usuário autenticado e sessão | `getCurrentUser` |
+| Permissões efetivas do usuário autenticado | `getCurrentUserPermissions` |
+| Renovação do acesso | `refreshSession` |
+| Confirmação de atividade | `confirmSessionActivity` |
+| Logout | `logout` |
+| Solicitação de código de redefinição de senha | `forgotPassword` |
+| Validação do código de redefinição | `verifyPasswordCode` |
+| Conclusão da redefinição de senha | `resetPassword` |
+| Alteração de senha autenticada | `changePassword` |
 
-> **PENDENTE:** a fonte legada cita o contrato `auth-api-refresh-token.openapi.yaml`, que não está neste repositório. Publicá-lo em `docs/04-contratos/openapi/`.
+O contrato aplica o prefixo público `/api/v1` ([ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)), `camelCase` ([ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md)), envelope `success`/`data`/`error` com validação em HTTP 400 ([ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md)) e HTTP 403 com `FORBIDDEN` e `details.requiredPermission` ([ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)). As convenções compartilhadas estão em [docs/04-contratos/openapi/README.md](../../04-contratos/openapi/README.md).
 
-> **PENDENTE:** definir o caminho do logout, que não consta na fonte legada.
+As operações `password/forgot`, `password/verify-code` e `password/reset` do [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) substituem `POST /auth/password/reset/request` e `POST /auth/password/reset/confirm` da fonte legada.
 
-> **PENDENTE:** os caminhos sugeridos não utilizam o prefixo de versão `/v1` previsto no HLD geral.
+A alteração de senha autenticada (`RF-AUTH-24`) não constava do contrato de origem e foi acrescentada como `POST /auth/password/change`, no caminho sugerido por este HLD.
 
-> **PENDENTE:** a fonte legada propõe respostas com envelope `success`, `data` e `error`, mas os exemplos de renovação e confirmação não utilizam envelope e misturam `snake_case` no login com `PascalCase` na renovação. Definir a convenção no contrato.
+> **PENDENTE:** definir o efeito dessa alteração sobre as demais sessões e refresh tokens do usuário (`RN-AUTH-10`).
 
-> **PENDENTE:** definir se a reutilização de refresh token retorna HTTP 401 ou HTTP 409. A fonte legada trata o 409 como opcional.
+> **PENDENTE:** definir a raiz do recurso do usuário autenticado. O contrato mantém `GET /auth/me` (ADR-013) e `GET /me/permissions` (ADR-019).
+
+> **PENDENTE:** o contrato define as claims do access token como `user_id`, `session_id`, `roles`, `token_type`, `iat` e `exp`, enquanto o ADR-005 registra `sub`, `iat` e `exp` como claims mínimas. Conciliar as duas definições.
+
+> **PENDENTE:** o contrato descreve o refresh token como "opaco, assinado e persistido somente como SHA-256", sem mencionar o pepper proposto pelo ADR-005. Confirmar se existe assinatura e se o hash utiliza pepper.
+
+> **PENDENTE:** a fonte legada cita o contrato `auth-api-refresh-token.openapi.yaml`, substituído pelo contrato publicado. Confirmar se pode ser descartado.
 
 ## 8. Segurança
 
@@ -240,6 +261,14 @@ A cada requisição autenticada, o access token é validado e as permissões exi
 
 A fonte legada sugere manter o módulo de Perfis como fonte de verdade, com espelhamento controlado no banco da Auth API e cache em Redis. Essa proposta está registrada no ADR-007 e depende de aprovação.
 
+O [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) propõe devolver `roles` no objeto do usuário autenticado, com os códigos `admin`, `hr`, `manager` e `employee`, e o [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) propõe expor as permissões efetivas em `data.permissions` e responder HTTP 403 com `FORBIDDEN` e `details.requiredPermission`.
+
+O ADR-007 registra que as permissões **não possuem escopo** por propriedade, setor ou cargo: quem possui uma permissão pode exercê-la sobre todos os recursos correspondentes. Por isso a lista simples de `data.permissions` é suficiente.
+
+O ADR-020 reserva o termo `role` ao papel de autorização em todo o SURA, mantendo o significado da entidade `Role` deste módulo. O catálogo de cargos organizacionais usa `jobTitle`.
+
+> **PENDENTE:** o ADR-007 mantém em aberto o módulo proprietário dos perfis e das permissões, os dados de autorização incluídos no access token e o comportamento de revogação quando perfis ou vínculos mudarem. Aprová-lo antes de tratar `roles` e `permissions` como contrato estável.
+
 ## 10. Auditoria e observabilidade
 
 Os eventos são enviados em JSON estruturado ao CloudWatch Logs e não podem conter senhas nem tokens completos (`RNF-LGPD-01`, `RNF-LGPD-04` e `RNF-AUD-06`). A retenção e a imutabilidade dependem do [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md).
@@ -258,14 +287,18 @@ Nomenclatura proposta pela fonte legada, a ser formalizada no contrato de evento
 
 Campos propostos para os eventos de renovação, quando disponíveis: `UserId`, `RefreshTokenId`, `IpAddress`, `UserAgent`, `EventType`, `FailureReason`, `CreatedAt` e `CorrelationId` ou `RequestId`.
 
-> **PENDENTE:** unificar a convenção de nomes dos eventos, hoje misturando `snake_case` em português e `PascalCase` em inglês, e os campos do schema geral (`RNF-AUD-09`).
+> **PENDENTE:** unificar a convenção de nomes dos eventos, hoje misturando `snake_case` em português e `PascalCase` em inglês, e os campos do schema geral (`RNF-AUD-09`). O [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) alcança apenas os contratos públicos e mantém pendente o seu alcance sobre os eventos de auditoria.
+
+> **PENDENTE:** definir os eventos de auditoria das operações introduzidas pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), em especial o envio e o reenvio do código, a validação do código e a emissão do `resetToken`, hoje não cobertos por `RN-AUTH-20` a `RN-AUTH-23`.
 
 ## 11. Disponibilidade e desempenho
 
 - A Auth API não mantém estado local e pode escalar horizontalmente; PostgreSQL e Redis são dependências críticas.
 - Metas de disponibilidade e tempo de resposta estão em `RNF-DISP-01`, `RNF-DESP-01` e `RNF-DESP-02`. A fonte legada propõe 99,5% mensais, login em até 2 segundos e validação de token em até 500 milissegundos, ainda não aprovados.
 
-> **PENDENTE:** definir o comportamento da renovação e do login quando o Redis estiver indisponível (ADR-009).
+Quando o limitador de requisições estiver indisponível, o contrato determina modo *fail closed*: a operação é impedida e a resposta é HTTP 503 com o código `AUTH_RATE_LIMIT_UNAVAILABLE`. O excesso de requisições retorna HTTP 429 com o header `Retry-After`.
+
+> **PENDENTE:** registrar essa decisão no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md), que ainda a mantém como item não decidido.
 
 ## 12. Decisões relacionadas
 
@@ -278,6 +311,13 @@ Campos propostos para os eventos de renovação, quando disponíveis: `UserId`, 
 | [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) | Modelo de autorização | Proposto |
 | [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Retenção e integridade da auditoria | Proposto |
 | [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | Redis para limite de requisições e cache | Proposto |
+| [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) | `camelCase` nos contratos públicos | Proposto |
+| [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) | Validação HTTP 400 segura e estrita | Proposto |
+| [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) | Versionamento público em `/api/v1` | Proposto |
+| [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) | Identidade e papéis na autenticação | Proposto |
+| [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) | Recuperação de senha com código de seis dígitos | Proposto |
+| [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) | Mutações de colaboradores no Serviço de Usuários | Proposto |
+| [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) | Respostas e erros de autorização | Proposto |
 
 ## 13. Riscos
 
@@ -286,6 +326,9 @@ Campos propostos para os eventos de renovação, quando disponíveis: `UserId`, 
 | Renovações simultâneas com o mesmo refresh token acionarem falsamente a detecção de reutilização | Renovação única compartilhada no cliente (seção 6.6) |
 | Indisponibilidade do Redis afetar login e renovação | Comportamento pendente no ADR-009 |
 | Divergência entre a infraestrutura da fonte legada e a do HLD geral | Pendência da seção 3.1 |
+| Código de seis dígitos ampliar a superfície de tentativa automatizada na redefinição de senha | Limite de tentativas e de reenvio do ADR-014, a ser registrado em requisito não funcional (seção 6.5 e `RNF-SEG-08`) |
+| `roles` e `permissions` serem implementados antes da aprovação integral do ADR-007 | Pendência da seção 9 |
+| Surgir necessidade de permissão com escopo por propriedade ou setor, exigindo mudança incompatível no contrato | Risco aceito no [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) |
 
 ## 14. Evoluções previstas
 

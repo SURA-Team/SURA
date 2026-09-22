@@ -8,6 +8,8 @@ Revisar a arquitetura de alto nível do SURA, separar decisões que exigem hist�
 
 O [HLD geral](../../02-arquitetura/hld/hld-geral-sura.md) está em revisão, assume quatro ADRs ainda inexistentes no repositório e registra decisões operacionais pendentes. O documento deve permanecer em alto nível e apontar para ADRs e documentos especializados.
 
+Os ADRs `ADR-001` a `ADR-020` já estão registrados com status `Proposto`. Os ADRs `ADR-010` a `ADR-020`, derivados da revisão do contrato de API, alcançam módulos que ainda não possuem documentação e mantêm pendências de conciliação registradas em cada documento.
+
 ## Dependências
 
 - conclusão de [TASK-DOC-001](task-doc-001-inventariar-e-priorizar-documentacao-tecnica.md);
@@ -33,6 +35,8 @@ O [HLD geral](../../02-arquitetura/hld/hld-geral-sura.md) está em revisão, ass
 
 - [ ] Cada decisão arquitetural relevante está no HLD ou em ADR referenciado, conforme seu ciclo de vida.
 - [ ] Os ADRs `ADR-001` a `ADR-004` existem e seus status correspondem às aprovações disponíveis.
+- [ ] Os ADRs que dependem de outra decisão apontam explicitamente a dependência, sem antecipá-la.
+- [ ] Não existem dois ADRs propondo significados diferentes para o mesmo identificador público.
 - [ ] Hipóteses, propostas e decisões aprovadas podem ser distinguidas sem ambiguidade.
 - [ ] As pendências do HLD indicam a decisão necessária e seu impacto.
 - [ ] O HLD não duplica contratos, regras funcionais ou instruções detalhadas de implementação.

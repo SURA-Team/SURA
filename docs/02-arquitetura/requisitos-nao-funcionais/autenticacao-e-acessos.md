@@ -58,6 +58,10 @@ Referência relacionada: [ADR-007 — Modelo de autorização](../adrs/ADR-007-m
 
 O motivo registrado para uma falha de login não deve revelar se o usuário existe.
 
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto), que aplica o mesmo princípio ao fluxo de redefinição.
+
+> **PENDENTE:** avaliar se `details.requiredPermission`, proposto pelo [ADR-019](../adrs/ADR-019-respostas-autorizacao.md) na resposta HTTP 403, expõe o vocabulário de permissões a chamadores não autorizados.
+
 ### RNF-SEG-08 — Limite de tentativas de renovação
 
 A renovação de tokens deve limitar a quantidade de tentativas por usuário e origem, sem emitir tokens quando o limite for excedido.
@@ -66,13 +70,27 @@ Medição: quantidade de tentativas aceitas por minuto para a mesma combinação
 
 Referências relacionadas: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-009 — Redis para limite de requisições e cache](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Proposto).
 
-> **PENDENTE:** aprovar a proposta do HLD legado do módulo: no máximo 5 tentativas por minuto por usuário e endereço IP; quando o usuário não for identificado, por endereço IP e identificador do refresh token; resposta HTTP 429 ao exceder o limite.
+O [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) define HTTP 429 com header `Retry-After` ao exceder o limite e HTTP 503 quando o limitador estiver indisponível, impedindo a operação.
+
+> **PENDENTE:** aprovar a proposta do HLD legado do módulo para os valores: no máximo 5 tentativas por minuto por usuário e endereço IP; quando o usuário não for identificado, por endereço IP e identificador do refresh token.
+
+### RNF-SEG-10 — Limite de tentativas e de reenvio do código de redefinição
+
+A validação e o reenvio do código de redefinição de senha devem limitar a quantidade de tentativas e de pedidos por usuário e origem.
+
+Medição: quantidade de tentativas e de reenvios aceitos na janela definida para a mesma combinação de usuário e endereço IP.
+
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
+
+> **PENDENTE:** aprovar a proposta do ADR-014: código com validade de 10 minutos e até cinco tentativas; reenvio após 60 segundos, com no máximo cinco pedidos em 15 minutos; novo código invalidando o anterior.
+
+O contrato separa os dois casos: o esgotamento das cinco tentativas do código retorna HTTP 400 com `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, enquanto o excesso de requisições à rota retorna HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED`.
 
 ### RNF-SEG-09 — Armazenamento de tokens opacos por hash
 
 Refresh tokens e comprovações de redefinição de senha não devem ser armazenados em seu valor original.
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referências relacionadas: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-014 — Recuperação de senha com código de seis dígitos](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto). O ADR-014 estende a exigência ao código de seis dígitos e ao `resetToken`.
 
 > **PENDENTE:** aprovar a função de hash. O HLD legado do módulo propõe SHA-256 com pepper mantido em segredo gerenciado.
 
@@ -231,3 +249,5 @@ Consultas e exportações relevantes de registros devem ser auditáveis.
 Eventos devem conter os campos mínimos definidos no schema oficial.
 
 > **PENDENTE:** publicar o schema e suas regras de versionamento. A fonte legada propõe `timestamp`, tipo do evento, usuário quando aplicável, resultado, origem e identificador de correlação. O HLD legado do módulo acrescenta `user_agent`, `resource` e `metadata` sanitizada e propõe campos próprios para os eventos de renovação, listados no [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
+
+> **PENDENTE:** definir a convenção de nomes do schema de eventos. O [ADR-010](../adrs/ADR-010-camel-case-contratos-publicos.md) adota `camelCase` apenas nos contratos públicos e mantém pendente o seu alcance sobre os eventos de auditoria.

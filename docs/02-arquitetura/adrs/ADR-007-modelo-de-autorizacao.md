@@ -15,13 +15,22 @@ Ainda não está definido quem mantém a fonte de verdade, como os vínculos org
 
 ## Decisão
 
+### Decisão parcial
+
+As permissões **não possuem escopo** por propriedade, setor ou cargo. Quem possui uma permissão pode exercê-la sobre todos os recursos correspondentes. Por isso, `GET /me/permissions` retorna uma lista simples de códigos, conforme o [ADR-019](ADR-019-respostas-autorizacao.md) e o [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml).
+
+O vocabulário de papéis é o registrado no [ADR-013](ADR-013-identidade-e-papeis-na-autenticacao.md): `admin`, `hr`, `manager` e `employee`. O termo `role` designa exclusivamente papel de autorização; cargo organizacional usa `jobTitle`, conforme o [ADR-020](ADR-020-catalogo-cargos-rota-propria.md).
+
+### Itens ainda não decididos
+
 > **PENDENTE:** aprovar:
 >
-> - modelo de autorização, incluindo a relação entre perfis, permissões, cargos, propriedades e setores;
 > - módulo proprietário de cada conceito e dos vínculos entre usuário e acesso;
 > - responsabilidade do módulo de Autenticação e de cada serviço de domínio;
 > - dados de autorização incluídos no access token e dados consultados em tempo de requisição;
 > - comportamento de revogação quando perfis, permissões ou vínculos forem alterados.
+
+> **PENDENTE:** registrar o impacto caso a ausência de escopo precise ser revista. Um perfil como "gerente de uma propriedade específica" exigiria mudança incompatível no contrato.
 
 ## Consequências
 

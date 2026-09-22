@@ -34,7 +34,8 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 | Sessão | Vínculo usado para controlar renovação, confirmação de atividade e encerramento do acesso | Validade de 1 hora e extensão por confirmação propostas no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto) |
 | Access token | Credencial de curta duração usada nas requisições autenticadas | JWT confirmado no HLD; validade de 15 minutos e conteúdo propostos no ADR-005 |
 | Refresh token | Credencial usada para renovar o acesso sem novo login | Controle pelo servidor confirmado no HLD; validade de 1 dia, rotação e detecção de reutilização propostas no ADR-005 |
-| Perfil e permissão | Informações usadas para autorizar operações | Modelo e fonte de verdade pendentes no [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) |
+| Perfil e permissão | Informações usadas para autorizar operações | Modelo e fonte de verdade pendentes no [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); vocabulário de papéis proposto no [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e resposta de permissões proposta no [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) |
+| Cargo (`jobTitle`) | Posição organizacional do colaborador | Fora deste módulo; catálogo proposto no [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). Não participa da autorização e não deve ser chamado de `role` |
 | Evento de auditoria | Registro de ações relevantes e seus resultados | Retenção e integridade pendentes no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) |
 
 ## Funcionalidades
@@ -52,9 +53,9 @@ Os requisitos completos estão em [Requisitos funcionais](requisitos-funcionais.
 
 | Dependência | Finalidade | Situação |
 | --- | --- | --- |
-| Módulo de Usuários | Consultar identidade e situação do usuário | Contrato ainda não documentado |
+| Módulo de Usuários | Consultar identidade e situação do usuário | Contrato ainda não documentado; movimentação e inativação atribuídas ao Serviço de Usuários no [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) |
 | Perfis e permissões | Obter dados usados na autorização | Responsabilidade e contrato pendentes no ADR-007 |
-| Canal de redefinição de senha | Entregar instruções de redefinição | A fonte legada cita e-mail e SMS; canal e integração permanecem pendentes |
+| Canal de redefinição de senha | Entregar o código de redefinição | A fonte legada cita e-mail e SMS; o [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) propõe somente e-mail. Canal e integração permanecem pendentes |
 | Plataforma de logs e auditoria | Receber eventos técnicos e funcionais | Arquitetura parcial no HLD; política pendente no ADR-008 |
 | API Gateway | Expor e proteger as interfaces públicas | Definido em alto nível no HLD; a fonte legada do módulo cita ALB e Nginx, divergência registrada no [HLD do módulo](hld-do-modulo.md) |
 | Redis | Limite de requisições e cache de autorização | Proposto no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
@@ -62,6 +63,7 @@ Os requisitos completos estão em [Requisitos funcionais](requisitos-funcionais.
 ## Documentos relacionados
 
 - [HLD do módulo](hld-do-modulo.md)
+- [Contrato OpenAPI do módulo](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml)
 - [Requisitos funcionais](requisitos-funcionais.md)
 - [Regras de negócio](regras-de-negocio.md)
 - [Requisitos não funcionais do módulo](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md)
@@ -71,6 +73,13 @@ Os requisitos completos estão em [Requisitos funcionais](requisitos-funcionais.
 - [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)
 - [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md)
 - [ADR-009 — Redis para limite de requisições e cache](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md)
+- [ADR-010 — camelCase nos contratos públicos](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md)
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md)
+- [ADR-012 — Versionamento público em /api/v1](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)
+- [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md)
+- [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md)
+- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)
+- [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)
 
 ## Pendências
 
@@ -78,6 +87,10 @@ Os requisitos completos estão em [Requisitos funcionais](requisitos-funcionais.
 
 > **PENDENTE:** documentar, nos artefatos de UX/UI correspondentes, os fluxos, estados, mensagens e referências do Figma para login, recuperação e alteração de senha, confirmação de atividade da sessão e logout.
 
-> **PENDENTE:** elaborar os contratos OpenAPI depois da aprovação dos requisitos e dos ADRs relacionados.
+> **PENDENTE:** revisar o [contrato OpenAPI do módulo](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) contra os requisitos e os ADRs relacionados após a aprovação de ambos. O contrato foi publicado a partir do contrato de API do SURA 1.0.0 e mantém suas lacunas registradas em `x-sura-pendencia`.
 
 > **PENDENTE:** confirmar a divisão das funcionalidades em Feature Specs antes de criar Tasks de implementação.
+
+> **PENDENTE:** validar com Produto as capacidades introduzidas pelos ADRs `ADR-013`, `ADR-014` e `ADR-019` que ainda não possuem requisito funcional: consultar a identidade do usuário autenticado, validar o código de redefinição em etapa própria, reenviar o código e consultar as permissões efetivas. Os requisitos correspondentes só devem ser criados após essa validação.
+
+> **PENDENTE:** aprovar os itens que o ADR-007 mantém em aberto, em especial o módulo proprietário dos perfis e das permissões, antes de tratar `roles` e `permissions` como contrato estável.

@@ -28,7 +28,7 @@ O Redis não é fonte de verdade: sessões, tokens, bloqueios e auditoria perman
 
 > **PENDENTE:** definir o serviço gerenciado, a topologia e o isolamento por ambiente, considerando o [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md).
 
-> **PENDENTE:** definir o comportamento do login e da renovação quando o Redis estiver indisponível.
+> **PENDENTE:** confirmar, para o login e a renovação, o comportamento já registrado no [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml): modo *fail closed*, com a operação impedida e resposta HTTP 503 e código `AUTH_RATE_LIMIT_UNAVAILABLE`.
 
 > **PENDENTE:** definir a divisão de responsabilidades entre os limites do API Gateway e os limites aplicados pela Auth API.
 

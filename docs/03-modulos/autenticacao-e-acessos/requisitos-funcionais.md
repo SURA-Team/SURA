@@ -74,11 +74,17 @@ O sistema deve permitir que o usuário solicite a redefinição de senha.
 
 Regras relacionadas: `RN-AUTH-09` e `RN-AUTH-11`.
 
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
+
 ### RF-AUTH-08 — Concluir redefinição de senha
 
 O sistema deve permitir que o usuário conclua a redefinição de senha.
 
 Regra relacionada: `RN-AUTH-10`.
+
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
+
+> **PENDENTE:** o ADR-014 propõe uma etapa explícita de validação do código entre a solicitação e a conclusão, além do reenvio do código. Essas capacidades não estão cobertas por `RF-AUTH-07` nem por `RF-AUTH-08`. Validar com Produto antes de criar os requisitos correspondentes.
 
 ### RF-AUTH-24 — Alterar senha
 
@@ -96,7 +102,9 @@ O sistema deve controlar o acesso às funcionalidades protegidas de acordo com o
 
 Regras relacionadas: `RN-AUTH-12` e `RN-AUTH-13`.
 
-Referência relacionada: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
+Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Proposto).
+
+> **PENDENTE:** os ADRs `ADR-013` e `ADR-019` propõem expor papéis e permissões do usuário autenticado, capacidade ainda não registrada como requisito. Validar com Produto e aprovar o ADR-007 antes de criar o requisito correspondente.
 
 ## Auditoria de login e bloqueio
 

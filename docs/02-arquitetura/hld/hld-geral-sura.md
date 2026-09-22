@@ -98,6 +98,8 @@ O Amazon API Gateway será o ponto público central de entrada e disponibilizar�
 
 O AWS WAF deverá proteger os endpoints públicos contra padrões conhecidos de ataque e tráfego indevido.
 
+O [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md) propõe expor as rotas públicas sob o prefixo `/api/v1`, aplicado uma única vez no gateway. O alcance do prefixo sobre a API WebSocket permanece pendente no próprio ADR.
+
 ### 5.3 Microsserviços
 
 | Serviço                  | Responsabilidade de alto nível                                                                                  |
@@ -126,7 +128,7 @@ A comunicação inicial entre microsserviços será síncrona, por APIs REST int
 Padrões mínimos:
 
 * JSON como formato principal de troca;
-* versionamento explícito, iniciando por `/v1`;
+* versionamento explícito, iniciando por `/v1`; a relação entre esse prefixo interno e o prefixo público `/api/v1` permanece pendente no [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md);
 * timeouts obrigatórios nas chamadas;
 * retentativas somente para operações seguras ou idempotentes;
 * identificador de correlação propagado entre serviços;
@@ -273,6 +275,19 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md)              | Modelo de autorização e propriedade de perfis e permissões                       | Proposto |
 | [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Retenção, acesso e integridade dos registros de auditoria                        | Proposto |
 | [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | Redis para limite de requisições e cache de autorização          | Proposto |
+| [ADR-010](../adrs/ADR-010-camel-case-contratos-publicos.md)      | `camelCase` em parâmetros, corpos e respostas dos contratos públicos            | Proposto |
+| [ADR-011](../adrs/ADR-011-validacao-http-400-segura-e-estrita.md) | Falhas de validação em HTTP 400, sem eco da entrada e com rejeição de campos desconhecidos | Proposto |
+| [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md)       | Versionamento das rotas públicas em `/api/v1` no API Gateway                    | Proposto |
+| [ADR-013](../adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) | Objeto único de usuário autenticado e vocabulário estável de papéis            | Proposto |
+| [ADR-014](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) | Recuperação de senha com código de seis dígitos e `resetToken` intermediário | Proposto |
+| [ADR-015](../adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)     | Fotos enviadas ao Serviço de Arquivos e referenciadas por `photoFileId`         | Proposto |
+| [ADR-016](../adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) | Movimentação e inativação de colaboradores no Serviço de Usuários          | Proposto |
+| [ADR-017](../adrs/ADR-017-presenca-e-vinculo-setores.md)         | Presença multivalorada do setor e substituição atômica dos vínculos             | Proposto |
+| [ADR-018](../adrs/ADR-018-exportacao-csv-direta-localizada.md)   | Exportação em `text/csv` direta e localizada em português do Brasil             | Proposto |
+| [ADR-019](../adrs/ADR-019-respostas-autorizacao.md)              | Envelope padrão para permissões e HTTP 403 com `FORBIDDEN`                      | Proposto |
+| [ADR-020](../adrs/ADR-020-catalogo-cargos-rota-propria.md)       | Catálogo de cargos exposto em rota própria                                       | Proposto |
+
+Os ADRs `ADR-010` a `ADR-020` foram derivados da revisão do contrato de API do SURA e alcançam também os módulos de Estrutura Organizacional, Usuários e Arquivos, que ainda não possuem documentação em `docs/03-modulos/`.
 
 A arquitetura interna do serviço de Autenticação e Acessos está detalhada no [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
 
@@ -291,7 +306,11 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 * Dimensionar os recursos após testes de carga;
 * Elaborar contratos OpenAPI e WebSocket;
 * Definir infraestrutura como código e estratégia completa de CI/CD;
-* Criar HLDs específicos somente para módulos cuja arquitetura interna exija detalhamento adicional.
+* Criar HLDs específicos somente para módulos cuja arquitetura interna exija detalhamento adicional;
+* Revisar e aprovar os [contratos OpenAPI publicados](../../04-contratos/openapi/README.md) para Autenticação e Acessos e Estrutura Organizacional, e elaborar os contratos de Usuários, Arquivos, Chat e Gerenciamento de Tarefas;
+* Propagar aos clientes a distinção entre `papel de autorização` (`role`) e `cargo` (`jobTitle`), decidida no ADR-020;
+* Criar o Overview e a documentação dos módulos de Estrutura Organizacional, Usuários e Arquivos, alcançados pelos ADRs `ADR-015` a `ADR-018` e `ADR-020`;
+* Aprovar o ADR-007 antes de tratar como contrato as respostas de papéis e permissões propostas nos ADRs `ADR-013` e `ADR-019`.
 
 ## 13. Critérios para aprovação do HLD
 

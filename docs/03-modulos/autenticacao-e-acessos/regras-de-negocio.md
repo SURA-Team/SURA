@@ -131,7 +131,11 @@ A comprovação usada para redefinir a senha deve possuir validade limitada.
 
 Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais](requisitos-funcionais.md).
 
-> **PENDENTE:** validar a duração. A fonte legada apresenta 30 minutos apenas como exemplo.
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
+
+> **PENDENTE:** validar a duração. A fonte legada apresenta 30 minutos apenas como exemplo e o ADR-014 propõe 10 minutos.
+
+> **PENDENTE:** o ADR-014 substitui a comprovação única por duas credenciais com validade própria, o código de seis dígitos e o `resetToken`. Confirmar se esta regra passa a valer para ambas.
 
 ### RN-AUTH-10 — Invalidação após redefinição de senha
 
@@ -139,13 +143,19 @@ A conclusão da redefinição de senha deve invalidar as sessões anteriores do 
 
 Requisito relacionado: `RF-AUTH-08` em [Requisitos funcionais](requisitos-funcionais.md).
 
-> **PENDENTE:** confirmar se a sessão utilizada para concluir a alteração também deve ser encerrada e se a mesma regra se aplica à alteração autenticada de senha (`RF-AUTH-24`). O HLD legado do módulo indica, para a alteração autenticada, apenas a invalidação "conforme política".
+Referência relacionada: [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `resetPassword`, que revoga todas as sessões e refresh tokens do usuário.
+
+> **PENDENTE:** confirmar se a mesma regra se aplica à alteração autenticada de senha (`RF-AUTH-24`). O HLD legado do módulo indica, para a alteração autenticada, apenas a invalidação "conforme política", e essa operação não consta do contrato.
 
 ### RN-AUTH-11 — Uso único da comprovação de redefinição
 
 A comprovação usada para redefinir a senha deve ser aceita uma única vez.
 
 Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais](requisitos-funcionais.md).
+
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
+
+> **PENDENTE:** o ADR-014 propõe uso único para o `resetToken`, limite de cinco tentativas para o código e invalidação do código anterior a cada novo envio. Confirmar como essas condições se distribuem entre esta regra e `RN-AUTH-09`.
 
 ## Autorização
 
@@ -155,9 +165,11 @@ Cada usuário deve possuir ao menos um perfil válido.
 
 Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais](requisitos-funcionais.md).
 
-Referência relacionada: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
+Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) (status: Proposto).
 
 > **PENDENTE:** validar a obrigatoriedade do perfil indicada pela fonte legada e definir qual módulo mantém sua fonte de verdade.
+
+> **PENDENTE:** confirmar se os códigos `admin`, `hr`, `manager` e `employee` propostos no ADR-013 constituem o vocabulário completo de perfis do SURA. Eles foram derivados do frontend, sem matriz de acesso aprovada.
 
 ### RN-AUTH-13 — Avaliação de permissão
 
@@ -165,9 +177,13 @@ As permissões aplicáveis devem ser avaliadas em cada operação protegida.
 
 Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais](requisitos-funcionais.md).
 
-Referência relacionada: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
+Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Proposto).
 
-> **PENDENTE:** definir como cargos e hierarquia participam da autorização.
+As permissões não possuem escopo por propriedade, setor ou cargo: quem possui uma permissão pode exercê-la sobre todos os recursos correspondentes, conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+
+O cargo organizacional é um catálogo próprio e não participa da autorização, conforme o [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
+
+> **PENDENTE:** definir como a hierarquia organizacional participa da autorização, se aplicável.
 
 ## Bloqueio por tentativas inválidas
 
@@ -282,6 +298,10 @@ Requisito relacionado: `RF-AUTH-21` em [Requisitos funcionais](requisitos-funcio
 O evento de acesso negado deve distinguir falha de autenticação de falta de autorização.
 
 Requisito relacionado: `RF-AUTH-21` em [Requisitos funcionais](requisitos-funcionais.md).
+
+Referência relacionada: [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Proposto).
+
+> **PENDENTE:** o ADR-019 define a resposta de falta de autorização (HTTP 403 com código `FORBIDDEN`), mas não a resposta de falha de autenticação. Definir a distinção entre HTTP 401 e HTTP 403 no contrato.
 
 ### RN-AUTH-30 — Limite para notificação de acesso negado
 

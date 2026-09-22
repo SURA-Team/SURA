@@ -1,0 +1,178 @@
+# Contratos OpenAPI
+
+Esta pasta mantém os contratos de integração HTTP do SURA. Ela registra apenas o contexto
+que não pertence ao schema; endpoints, parâmetros, payloads, respostas e erros ficam nos
+arquivos OpenAPI.
+
+## Organização
+
+Existe um arquivo por microsserviço, conforme a seção 5.3 do
+[HLD geral](../../02-arquitetura/hld/hld-geral-sura.md), que determina a publicação de um
+contrato OpenAPI por serviço.
+
+| Arquivo | Serviço | Módulo |
+| --- | --- | --- |
+| [autenticacao-e-acessos.openapi.yaml](autenticacao-e-acessos.openapi.yaml) | Autenticação e Acessos | [Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) |
+| [estrutura-organizacional.openapi.yaml](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | Sem documentação de módulo |
+
+Ambos derivam do contrato de API do SURA, versão 1.0.0 de 22/09/2026, consolidado a
+partir do backend `auth-api`, do contrato do aplicativo e dos alinhamentos da mesma data.
+
+Os contratos dos serviços de Usuários, Arquivos, Chat e Gerenciamento de Tarefas ainda não
+existem.
+
+Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
+seu próprio contrato. Eles compartilham nomes de componentes, como `bearerAuth`, `Error`,
+`ValidationError` e `AccessTokenFailed`, e por isso não devem ser fundidos em um único
+arquivo: a fusão exigiria renomear esses componentes e quebraria a correspondência entre
+contrato e serviço.
+
+## Ferramenta e validação
+
+O arquivo [`redocly.yaml`](../../../redocly.yaml), na raiz do repositório, registra os dois
+contratos com apelidos. Um único comando alcança todos:
+
+```bash
+npx @redocly/cli lint                          # valida todos os contratos
+npx @redocly/cli lint autenticacao-e-acessos   # valida um contrato pelo apelido
+npx @redocly/cli stats estrutura-organizacional
+```
+
+Para visualizar um contrato como documentação navegável:
+
+```bash
+npx @redocly/cli build-docs autenticacao-e-acessos -o auth.html
+```
+
+O HTML gerado é artefato temporário e não deve ser versionado.
+
+A regra `info-license` está desativada porque o SURA é um sistema interno e não distribui
+suas APIs sob licença pública.
+
+## Base pública e versionamento
+
+Todas as rotas públicas são expostas sob `/api/v1` pelo API Gateway, conforme o
+[ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md). Os caminhos
+internos dos microsserviços podem diferir, desde que o gateway preserve o contrato
+público. Por isso, cada arquivo declara `servers: /api/v1` e os caminhos são relativos a
+essa base.
+
+## Convenções compartilhadas
+
+| Tema | Regra | Decisão |
+| --- | --- | --- |
+| Nomenclatura | `camelCase` em parâmetros, requisições e respostas | [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) |
+| Identificadores | Strings opacas; o cliente não infere formato ou significado | — |
+| Data e hora | ISO 8601 em UTC, preferencialmente com sufixo `Z` | — |
+| Enumerações | Minúsculas, não traduzidas no JSON | — |
+| Envelope de sucesso | `{ "success": true, "data": {} }` | — |
+| Envelope de erro | `{ "success": false, "error": { "code", "message", "details" } }` | [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) e [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) |
+| Validação | HTTP 400, sem ecoar o valor recebido, com rejeição de campos desconhecidos no corpo | ADR-011 |
+| Autenticação | HTTP 401 | — |
+| Autorização | HTTP 403, código `FORBIDDEN` e `details.requiredPermission` | ADR-019 |
+| Limite de requisições | HTTP 429 com header `Retry-After`; indisponibilidade do limitador retorna HTTP 503 e impede a operação | [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
+| Respostas de arquivo | Podem usar outro `Content-Type` e não utilizam o envelope JSON | [ADR-018](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) |
+
+Respostas de erro continuam usando o envelope JSON mesmo quando a resposta de sucesso não
+é JSON.
+
+## Extensões utilizadas
+
+Os arquivos usam extensões `x-sura-*` para preservar a rastreabilidade exigida pelo
+repositório sem duplicar conteúdo:
+
+| Extensão | Onde | Finalidade |
+| --- | --- | --- |
+| `x-sura-status` | Operação | Situação de implementação, conforme a tabela abaixo |
+| `x-sura-permissao` | Operação | Permissão exigida, validada no servidor |
+| `x-sura-requisitos` | Operação | Requisitos funcionais relacionados, por identificador |
+| `x-sura-regras` | Operação | Regras de negócio relacionadas, por identificador |
+| `x-sura-adrs` | Documento | Decisões arquiteturais que sustentam o contrato |
+| `x-sura-pendencia` / `x-sura-pendencias` | Operação e documento | Itens que ainda dependem de decisão e não devem ser inferidos |
+
+### Vocabulário de `x-sura-status`
+
+| Status | Significado |
+| --- | --- |
+| `IMPLEMENTADO` | Disponível no backend atual e compatível com este contrato |
+| `AJUSTE_APROVADO` | Existe no backend, mas precisa ser alterado para atender a este contrato |
+| `APROVADO_NAO_IMPLEMENTADO` | Contrato definido, porém sem implementação disponível |
+
+Lacunas que impedem a implementação são registradas como `PENDENTE`, nas extensões
+`x-sura-pendencia` ou na descrição do campo correspondente.
+
+## Responsabilidades entre serviços
+
+| Responsabilidade | Serviço |
+| --- | --- |
+| Login, sessão, tokens, recuperação de senha e permissões | Autenticação e Acessos |
+| Propriedades, setores e vínculos propriedade–setor | Estrutura Organizacional |
+| Usuários, movimentação e inativação de colaboradores | Usuários |
+| Upload, armazenamento e entrega de fotos | Arquivos |
+
+Integrações internas e mecanismos de consistência não pertencem ao contrato público e
+devem ser detalhados nos HLDs e ADRs correspondentes.
+
+## Cargo e papel de autorização
+
+O termo `role` designa exclusivamente **papel de autorização** em todo o SURA: `admin`,
+`hr`, `manager` e `employee`, conforme o
+[ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e a
+entidade `Role` do [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
+
+O **cargo organizacional** usa o termo `jobTitle`, conforme o
+[ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). O contrato de
+API de origem usava `role` para os dois conceitos; a tabela abaixo registra a
+correspondência para quem consumia aquele documento ou os mocks do frontend.
+
+| Elemento | Contrato de origem | Contrato vigente |
+| --- | --- | --- |
+| Rota do catálogo de cargos | `GET /roles` | `GET /job-titles` |
+| Cargos do setor no cadastro | `roleIds` | `jobTitleIds` |
+| Cargos resolvidos do setor | `roles` | `jobTitles` |
+| Contagem de cargos na propriedade | `rolesCount` | `jobTitlesCount` |
+
+## Escopo das permissões
+
+As permissões não possuem escopo por propriedade, setor ou cargo. Quem possui uma
+permissão pode exercê-la sobre todos os recursos correspondentes, e `GET /me/permissions`
+retorna uma lista simples de códigos. Decisão registrada no
+[ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+
+## Concorrência
+
+`PUT /properties/{id}/sectors` exige controle otimista por `ETag` e `If-Match`, conforme o
+[ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md). O
+`GET /properties/{id}` devolve o `ETag`; a divergência retorna HTTP 412
+(`PRECONDITION_FAILED`) e a ausência do header retorna HTTP 428
+(`PRECONDITION_REQUIRED`).
+
+## Pendências dos contratos
+
+> **PENDENTE:** definir a pessoa ou equipe responsável por cada contrato e o processo de
+> revisão pelas equipes consumidoras e provedoras, conforme a [TASK-DOC-005](../../00-governanca/tasks/task-doc-005-documentar-contratos-de-integracao.md).
+
+> **PENDENTE:** definir os hosts de desenvolvimento, homologação e produção.
+
+> **PENDENTE:** definir a ferramenta e o processo de validação automática dos contratos.
+
+> **PENDENTE:** definir o efeito de `POST /auth/password/change` sobre as demais sessões e
+> refresh tokens do usuário (`RN-AUTH-10`). A operação não constava do contrato de origem e
+> foi acrescentada para atender `RF-AUTH-24`.
+
+> **PENDENTE:** definir a política completa de composição de senha, conforme o
+> [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md).
+
+> **PENDENTE:** publicar os contratos das rotas do Serviço de Arquivos
+> ([ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)) e das
+> rotas de movimentação e inativação do Serviço de Usuários
+> ([ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)).
+
+> **PENDENTE:** definir a estratégia de compatibilidade e o prazo de migração das rotas
+> atuais do `auth-api`, hoje em `PascalCase` e sem `/api/v1`.
+
+## Pastas relacionadas
+
+- `docs/04-contratos/websocket/` — contrato do WebSocket do Chat, ainda não criado;
+- `docs/04-contratos/eventos/` — contratos de eventos, a serem criados somente quando sua
+  adoção estiver confirmada.
