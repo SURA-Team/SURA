@@ -13,7 +13,7 @@ contrato OpenAPI por serviço.
 | Arquivo | Serviço | Módulo |
 | --- | --- | --- |
 | [autenticacao-e-acessos.openapi.yaml](autenticacao-e-acessos.openapi.yaml) | Autenticação e Acessos | [Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) |
-| [estrutura-organizacional.openapi.yaml](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | Sem documentação de módulo |
+| [estrutura-organizacional.openapi.yaml](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | [Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (sem Overview) |
 
 Ambos derivam do contrato de API do SURA, versão 1.0.0 de 22/09/2026, consolidado a
 partir do backend `auth-api`, do contrato do aplicativo e dos alinhamentos da mesma data.
@@ -134,10 +134,14 @@ correspondência para quem consumia aquele documento ou os mocks do frontend.
 
 ## Escopo das permissões
 
-As permissões não possuem escopo por propriedade, setor ou cargo. Quem possui uma
-permissão pode exercê-la sobre todos os recursos correspondentes, e `GET /me/permissions`
-retorna uma lista simples de códigos. Decisão registrada no
-[ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+Uma permissão pode ser irrestrita ou condicional a um escopo, conforme a
+[matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md)
+e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por isso
+`GET /me/permissions` retorna objetos com `code` e `scope` opcional.
+
+> **PENDENTE:** definir o vocabulário de `scope`. A matriz cita "próprio usuário, equipe,
+> setor, propriedade e cadeia de gestão", mas mantém "Definir escopo da consulta" como
+> observação em cada ação condicional.
 
 ## Concorrência
 

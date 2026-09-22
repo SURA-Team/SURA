@@ -24,7 +24,9 @@ Movimentação e inativação serão executadas pelo Serviço de Usuários. Estr
 
 > **PENDENTE:** definir se a inativação do usuário deve encerrar suas sessões e refresh tokens. `RN-AUTH-03` exige situação compatível para a renovação, e o [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) mantém pendente o comportamento quando a situação do usuário mudar durante a sessão.
 
-> **PENDENTE:** os módulos Usuários e Estrutura Organizacional ainda não possuem documentação em `docs/03-modulos/`. Registrar ali os limites confirmados por esta decisão.
+> **PENDENTE:** o módulo Usuários ainda não possui documentação em `docs/03-modulos/`. Registrar ali os limites confirmados por esta decisão.
+
+> **PENDENTE:** conciliar com a [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md), que posiciona "Transferir Usuário de Propriedade", "Transferir Usuário de Setor" e "Encerrar Vínculo Organizacional" como ações da área de Estrutura Organizacional, enquanto este ADR as atribui ao Serviço de Usuários. Definir se a divergência é de responsabilidade do serviço ou apenas de agrupamento funcional na matriz.
 
 ## Consequências
 

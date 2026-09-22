@@ -169,7 +169,7 @@ Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquit
 
 > **PENDENTE:** validar a obrigatoriedade do perfil indicada pela fonte legada e definir qual módulo mantém sua fonte de verdade.
 
-> **PENDENTE:** confirmar se os códigos `admin`, `hr`, `manager` e `employee` propostos no ADR-013 constituem o vocabulário completo de perfis do SURA. Eles foram derivados do frontend, sem matriz de acesso aprovada.
+> **PENDENTE:** confirmar o vocabulário de perfis do ADR-013 (`admin`, `hr`, `manager`, `employee`, `support`, `coordination` e `direction`). Os quatro primeiros vieram do frontend e os três últimos da matriz de permissões, que segue em elaboração.
 
 ### RN-AUTH-13 — Avaliação de permissão
 
@@ -179,11 +179,11 @@ Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais](requisitos-funcio
 
 Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Proposto).
 
-As permissões não possuem escopo por propriedade, setor ou cargo: quem possui uma permissão pode exercê-la sobre todos os recursos correspondentes, conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+Uma permissão pode ser irrestrita ou condicional a um escopo, conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e a [matriz de permissões de Estrutura Organizacional](../estrutura-organizacional/matriz-de-permissoes.md).
 
-O cargo organizacional é um catálogo próprio e não participa da autorização, conforme o [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
+> **PENDENTE:** definir o vocabulário do escopo. A matriz cita "próprio usuário, equipe, setor, propriedade e cadeia de gestão" e mantém "Definir escopo da consulta" como observação em cada ação condicional.
 
-> **PENDENTE:** definir como a hierarquia organizacional participa da autorização, se aplicável.
+> **PENDENTE:** definir como a hierarquia e a cadeia de gestão, tratadas como área própria na matriz, participam da avaliação do escopo.
 
 ## Bloqueio por tentativas inválidas
 

@@ -263,11 +263,13 @@ A fonte legada sugere manter o módulo de Perfis como fonte de verdade, com espe
 
 O [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) propõe devolver `roles` no objeto do usuário autenticado, com os códigos `admin`, `hr`, `manager` e `employee`, e o [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) propõe expor as permissões efetivas em `data.permissions` e responder HTTP 403 com `FORBIDDEN` e `details.requiredPermission`.
 
-O ADR-007 registra que as permissões **não possuem escopo** por propriedade, setor ou cargo: quem possui uma permissão pode exercê-la sobre todos os recursos correspondentes. Por isso a lista simples de `data.permissions` é suficiente.
+O ADR-007 registra que uma permissão pode ser **irrestrita ou condicional a um escopo**, conforme a [matriz de permissões de Estrutura Organizacional](../estrutura-organizacional/matriz-de-permissoes.md). Por isso cada item de `data.permissions` é um objeto com `code` e `scope` opcional.
 
 O ADR-020 reserva o termo `role` ao papel de autorização em todo o SURA, mantendo o significado da entidade `Role` deste módulo. O catálogo de cargos organizacionais usa `jobTitle`.
 
-> **PENDENTE:** o ADR-007 mantém em aberto o módulo proprietário dos perfis e das permissões, os dados de autorização incluídos no access token e o comportamento de revogação quando perfis ou vínculos mudarem. Aprová-lo antes de tratar `roles` e `permissions` como contrato estável.
+> **PENDENTE:** o ADR-007 mantém em aberto o vocabulário do escopo, o módulo proprietário dos perfis e das permissões, os dados de autorização incluídos no access token e o comportamento de revogação quando perfis ou vínculos mudarem. Aprová-lo antes de tratar `roles` e `permissions` como contrato estável.
+
+> **PENDENTE:** definir como o `AuthorizationService` avalia o escopo de uma permissão condicional, o que pode exigir consultar vínculos mantidos por Estrutura Organizacional e Usuários a cada requisição.
 
 ## 10. Auditoria e observabilidade
 
@@ -328,7 +330,7 @@ Quando o limitador de requisições estiver indisponível, o contrato determina 
 | Divergência entre a infraestrutura da fonte legada e a do HLD geral | Pendência da seção 3.1 |
 | Código de seis dígitos ampliar a superfície de tentativa automatizada na redefinição de senha | Limite de tentativas e de reenvio do ADR-014, a ser registrado em requisito não funcional (seção 6.5 e `RNF-SEG-08`) |
 | `roles` e `permissions` serem implementados antes da aprovação integral do ADR-007 | Pendência da seção 9 |
-| Surgir necessidade de permissão com escopo por propriedade ou setor, exigindo mudança incompatível no contrato | Risco aceito no [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) |
+| Avaliação do escopo das permissões condicionais depender de dados de outros domínios a cada requisição | Pendência da seção 9; cache de autorização previsto no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
 
 ## 14. Evoluções previstas
 

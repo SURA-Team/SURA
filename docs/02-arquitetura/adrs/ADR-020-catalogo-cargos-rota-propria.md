@@ -29,7 +29,9 @@ O termo `role` fica reservado ao papel de autorização em todo o SURA. O catál
 
 > **PENDENTE:** definir o módulo proprietário do catálogo de cargos e registrar a decisão no Overview e no HLD do módulo de Estrutura Organizacional, ainda inexistentes em `docs/03-modulos/`.
 
-> **PENDENTE:** documentar a relação entre cargo e `sectorType`, que ainda não está registrada em nenhum documento do repositório.
+> **PENDENTE:** conciliar o catálogo somente de leitura com a [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md), que prevê cadastrar, editar, ativar, inativar e excluir cargo, consultar seus ocupantes e vinculá-lo ao setor. O contrato expõe apenas a consulta.
+
+> **PENDENTE:** documentar a relação entre cargo e `sectorType` a partir das [regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md).
 
 > **PENDENTE:** definir a permissão exigida, a paginação, a ordenação e a busca do catálogo, citadas como motivação da decisão.
 

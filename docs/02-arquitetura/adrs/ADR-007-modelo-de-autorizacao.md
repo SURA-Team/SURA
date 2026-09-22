@@ -17,11 +17,15 @@ Ainda não está definido quem mantém a fonte de verdade, como os vínculos org
 
 ### Decisão parcial
 
-As permissões **não possuem escopo** por propriedade, setor ou cargo. Quem possui uma permissão pode exercê-la sobre todos os recursos correspondentes. Por isso, `GET /me/permissions` retorna uma lista simples de códigos, conforme o [ADR-019](ADR-019-respostas-autorizacao.md) e o [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml).
+As permissões **podem ser condicionais a um escopo**. A [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) distingue permissão irrestrita (`P`) de permissão condicional (`C`), esta dependente de "próprio usuário, equipe, setor, propriedade, cadeia de gestão".
 
-O vocabulário de papéis é o registrado no [ADR-013](ADR-013-identidade-e-papeis-na-autenticacao.md): `admin`, `hr`, `manager` e `employee`. O termo `role` designa exclusivamente papel de autorização; cargo organizacional usa `jobTitle`, conforme o [ADR-020](ADR-020-catalogo-cargos-rota-propria.md).
+Por isso, `GET /me/permissions` retorna objetos com `code` e `scope` opcional, e não uma lista de códigos, conforme o [ADR-019](ADR-019-respostas-autorizacao.md) e o [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml).
+
+O termo `role` designa exclusivamente papel de autorização; cargo organizacional usa `jobTitle`, conforme o [ADR-020](ADR-020-catalogo-cargos-rota-propria.md). O vocabulário de papéis está no [ADR-013](ADR-013-identidade-e-papeis-na-autenticacao.md).
 
 ### Itens ainda não decididos
+
+> **PENDENTE:** definir o vocabulário do escopo das permissões condicionais. A matriz cita "próprio usuário, equipe, setor, propriedade e cadeia de gestão", mas mantém "Definir escopo da consulta" como observação em cada ação condicional, sem fechar o modelo.
 
 > **PENDENTE:** aprovar:
 >
@@ -30,7 +34,7 @@ O vocabulário de papéis é o registrado no [ADR-013](ADR-013-identidade-e-pape
 > - dados de autorização incluídos no access token e dados consultados em tempo de requisição;
 > - comportamento de revogação quando perfis, permissões ou vínculos forem alterados.
 
-> **PENDENTE:** registrar o impacto caso a ausência de escopo precise ser revista. Um perfil como "gerente de uma propriedade específica" exigiria mudança incompatível no contrato.
+> **PENDENTE:** definir como a hierarquia e a cadeia de gestão, tratadas como área própria na matriz, participam da avaliação do escopo.
 
 ## Consequências
 
@@ -43,7 +47,7 @@ Alternativas apresentadas pelo HLD legado do módulo:
 - **Fonte de verdade externa:** a Auth API consulta perfis e permissões no módulo de Perfis por API ou cache.
 - **Espelhamento no banco da Auth API:** a Auth API mantém cópia sincronizada, com melhor desempenho e maior complexidade. É a opção sugerida pela fonte legada, com cache em Redis.
 
-> **PENDENTE:** registrar a avaliação a partir dos casos de uso e da matriz de acesso aprovados.
+> **PENDENTE:** registrar a avaliação a partir dos [casos de uso](../../03-modulos/estrutura-organizacional/casos-de-uso.md) e da [matriz de permissões](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) de Estrutura Organizacional, hoje disponíveis no repositório.
 
 ## Referências
 

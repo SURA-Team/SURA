@@ -14,11 +14,13 @@ O contrato proposto possuía códigos de proibição específicos por operação
 
 `GET /me/permissions` retornará o envelope padrão com `data.permissions`. Falta de permissão retornará HTTP 403, código `FORBIDDEN` e `details.requiredPermission`. A autorização sempre será validada no servidor.
 
+Cada item de `data.permissions` é um objeto com `code` e `scope` opcional, e não um código simples: a [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) distingue permissão irrestrita de permissão condicional a escopo, conforme o [ADR-007](ADR-007-modelo-de-autorizacao.md).
+
 ### Itens ainda não decididos
 
 > **PENDENTE:** aprovar a decisão proposta acima.
 
-A adequação de `data.permissions` como lista simples está confirmada: o [ADR-007](ADR-007-modelo-de-autorizacao.md) registra que as permissões não possuem escopo por propriedade ou setor.
+> **PENDENTE:** definir o vocabulário de `scope`, ainda não fechado pelo ADR-007 nem pela matriz de permissões.
 
 > **PENDENTE:** definir a raiz do recurso do usuário autenticado. O [ADR-013](ADR-013-identidade-e-papeis-na-autenticacao.md) utiliza `/auth/me` e este ADR utiliza `/me/permissions`.
 

@@ -287,7 +287,7 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | [ADR-019](../adrs/ADR-019-respostas-autorizacao.md)              | Envelope padrão para permissões e HTTP 403 com `FORBIDDEN`                      | Proposto |
 | [ADR-020](../adrs/ADR-020-catalogo-cargos-rota-propria.md)       | Catálogo de cargos exposto em rota própria                                       | Proposto |
 
-Os ADRs `ADR-010` a `ADR-020` foram derivados da revisão do contrato de API do SURA e alcançam também os módulos de Estrutura Organizacional, Usuários e Arquivos, que ainda não possuem documentação em `docs/03-modulos/`.
+Os ADRs `ADR-010` a `ADR-020` foram derivados da revisão do contrato de API do SURA e alcançam também os módulos de Estrutura Organizacional, Usuários e Arquivos. Estrutura Organizacional possui regras de negócio, casos de uso e matriz de permissões, mas nenhum dos três módulos possui Overview ou HLD em `docs/03-modulos/`.
 
 A arquitetura interna do serviço de Autenticação e Acessos está detalhada no [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
 
@@ -309,8 +309,9 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 * Criar HLDs específicos somente para módulos cuja arquitetura interna exija detalhamento adicional;
 * Revisar e aprovar os [contratos OpenAPI publicados](../../04-contratos/openapi/README.md) para Autenticação e Acessos e Estrutura Organizacional, e elaborar os contratos de Usuários, Arquivos, Chat e Gerenciamento de Tarefas;
 * Propagar aos clientes a distinção entre `papel de autorização` (`role`) e `cargo` (`jobTitle`), decidida no ADR-020;
-* Criar o Overview e a documentação dos módulos de Estrutura Organizacional, Usuários e Arquivos, alcançados pelos ADRs `ADR-015` a `ADR-018` e `ADR-020`;
-* Aprovar o ADR-007 antes de tratar como contrato as respostas de papéis e permissões propostas nos ADRs `ADR-013` e `ADR-019`.
+* Criar o Overview e o HLD dos módulos de Estrutura Organizacional, Usuários e Arquivos, alcançados pelos ADRs `ADR-015` a `ADR-018` e `ADR-020`;
+* Aprovar o ADR-007 antes de tratar como contrato as respostas de papéis e permissões propostas nos ADRs `ADR-013` e `ADR-019`;
+* Decidir a convenção de identificadores e a taxonomia de módulos: as regras de Estrutura Organizacional usam `RB-GCA-<NN>` e agrupam Cadastros, Acessos e Arquivos como um único módulo, enquanto o guia de governança usa `RN-<MODULO>-<NN>` e este HLD trata os seis módulos separadamente.
 
 ## 13. Critérios para aprovação do HLD
 

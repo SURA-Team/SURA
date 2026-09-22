@@ -9,13 +9,17 @@ info:
 
     Fonte: contrato de API do SURA, versão 1.0.0 de 22/09/2026.
 
-    O módulo de Estrutura Organizacional ainda não possui documentação em
-    `docs/03-modulos/`. Enquanto isso, este contrato é a referência das entidades
-    `property`, `sector` e `role` (cargo), e não há requisitos funcionais nem regras de
-    negócio para referenciar por identificador.
+    O módulo possui regras de negócio, casos de uso e matriz de permissões, mas ainda
+    não possui Overview nem HLD em `docs/03-modulos/estrutura-organizacional/`. As
+    regras usam a numeração `RB-GCA-<NN>`, e não o padrão `RN-<MODULO>-<NN>` do guia de
+    governança, por isso as operações deste contrato ainda não as referenciam por
+    identificador.
 
     Documentos relacionados:
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
+      - Regras de negócio: `docs/03-modulos/estrutura-organizacional/regras-de-negocio.md`
+      - Casos de uso: `docs/03-modulos/estrutura-organizacional/casos-de-uso.md`
+      - Matriz de permissões: `docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md`
       - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`
       - Contrato de Autenticação e Acessos: `autenticacao-e-acessos.openapi.yaml`
 
@@ -55,6 +59,13 @@ x-sura-pendencias:
   - >-
     Edição, inativação e detalhe de setores ainda não foram definidos pelo frontend nem
     pelo backend.
+  - >-
+    A matriz de permissões prevê ações sem operação neste contrato: excluir propriedade,
+    setor e cargo; editar, ativar e inativar cargo; consultar ocupantes do cargo;
+    hierarquia; e vínculos organizacionais. Definir o que entra no contrato público.
+  - >-
+    Vincular as operações às regras `RB-GCA-<NN>` e aos casos de uso de Estrutura
+    Organizacional, depois de resolvida a divergência de convenção de identificadores.
   - >-
     Definir quais campos são obrigatórios no cadastro e na edição de propriedade. O
     contrato de origem não os distingue.

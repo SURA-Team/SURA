@@ -22,7 +22,7 @@ A foto será enviada ao Serviço de Arquivos. O contrato de propriedade receber�
 
 > **PENDENTE:** definir como `photoUrl` é resolvida, a validade da URL assinada prevista na seção 6.2 do [HLD geral](../hld/hld-geral-sura.md) e os timeouts, as retentativas e o circuit breaker da chamada entre Estrutura Organizacional e Arquivos, exigidos pela seção 5.4 do mesmo documento.
 
-> **PENDENTE:** os módulos Estrutura Organizacional e Arquivos ainda não possuem documentação em `docs/03-modulos/`. Registrar ali o efeito desta decisão antes de elaborar as Tasks.
+> **PENDENTE:** o módulo Arquivos ainda não possui documentação em `docs/03-modulos/`, e Estrutura Organizacional possui regras, casos de uso e matriz de permissões, mas não Overview nem HLD. Registrar ali o efeito desta decisão antes de elaborar as Tasks.
 
 ## Consequências
 

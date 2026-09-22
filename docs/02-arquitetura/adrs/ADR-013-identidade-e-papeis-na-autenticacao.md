@@ -12,7 +12,21 @@ O login atual retorna identificador e e-mail, enquanto `/auth/me` retorna identi
 
 ## Decisão
 
-`POST /auth/login` e `GET /auth/me` retornarão o mesmo objeto de usuário com `id`, `email` e `roles`. Os códigos de papel serão estáveis, em minúsculas: `admin`, `hr`, `manager` e `employee`. `roles` sempre será uma lista.
+`POST /auth/login` e `GET /auth/me` retornarão o mesmo objeto de usuário com `id`, `email` e `roles`. Os códigos de papel serão estáveis e em minúsculas. `roles` sempre será uma lista.
+
+O vocabulário cobre os perfis avaliados pela [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md):
+
+| Perfil na matriz | Código |
+|---|---|
+| Recursos Humanos | `hr` |
+| Administrador | `admin` |
+| Gestor | `manager` |
+| Usuário | `employee` |
+| Suporte | `support` |
+| Coordenação | `coordination` |
+| Direção | `direction` |
+
+O ator "Sistema" da matriz representa ação automática, não é perfil humano e não recebe código.
 
 ### Itens ainda não decididos
 
@@ -22,7 +36,9 @@ A colisão de vocabulário com o catálogo de cargos foi resolvida pelo [ADR-020
 
 > **PENDENTE:** definir se `roles` é lido do access token ou consultado a cada requisição e qual o comportamento quando os papéis mudarem durante a sessão, conforme as pendências do ADR-007 e do [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
 
-> **PENDENTE:** confirmar se os quatro códigos cobrem os perfis do SURA e registrar sua relação com `RN-AUTH-12`. O vocabulário foi derivado do frontend e ainda não existe matriz de acesso aprovada.
+> **PENDENTE:** confirmar que `support`, `coordination` e `direction` são papéis de autorização, e não cargos. Os quatro primeiros códigos vieram do frontend; os três últimos foram acrescentados a partir da matriz de permissões, que segue em elaboração.
+
+> **PENDENTE:** registrar a relação entre o vocabulário e `RN-AUTH-12`, que exige ao menos um perfil válido por usuário.
 
 > **PENDENTE:** registrar `GET /auth/me` na seção 7 do HLD do módulo e definir a raiz do recurso do usuário autenticado em conjunto com o [ADR-019](ADR-019-respostas-autorizacao.md), que utiliza `/me/permissions`.
 

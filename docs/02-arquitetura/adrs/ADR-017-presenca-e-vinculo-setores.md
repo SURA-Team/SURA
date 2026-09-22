@@ -31,7 +31,7 @@ A substituição da lista completa exige controle otimista de concorrência, sob
 
 > **PENDENTE:** definir o comportamento quando a lista enviada contiver `sectorIds` inexistentes, duplicados ou não autorizados.
 
-> **PENDENTE:** o módulo Estrutura Organizacional ainda não possui documentação em `docs/03-modulos/`. Registrar ali as entidades `propriedade` e `setor`, o significado de `sectorType` e o efeito desta decisão.
+> **PENDENTE:** conciliar com as [regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), que tratam setores globais e vínculos Setor × Propriedade. O módulo ainda não possui Overview nem HLD em `docs/03-modulos/`, onde o efeito desta decisão deve ser registrado.
 
 ## Consequências
 
