@@ -1,0 +1,1616 @@
+# Regras de Negócio — Estrutura Organizacional
+
+**SURA — Gestão de Cadastros, Acessos e Arquivos**
+
+> **Fonte original:** [Regras de Negócio Estrutura Organizacional.pdf](https://drive.google.com/file/d/13pzXUrgcubUlGSUfZUycCf5koKDqI_u7/view)
+>
+> Este arquivo é uma conversão da fonte original para Markdown. O conteúdo funcional e os identificadores foram preservados; cabeçalhos, rodapés e quebras de página do PDF foram removidos.
+
+**Status:** Versão consolidada para apresentação — documento ainda em elaboração
+
+**Data:** 18/08/2026
+
+**Base documental:** Mapa do Módulo + Casos de Uso — Estrutura Organizacional + decisões de negócio validadas
+
+**Pendências:** listadas na Seção 23 — O que ainda falta para concluir a Estrutura Organizacional
+
+*Documento para alinhamento gerencial e continuidade da especificação.*
+
+## 1. Identificação do Documento
+
+- **Projeto:** SURA — Sistema Unificado Rede Andrade
+- **Módulo:** Gestão de Cadastros, Acessos e Arquivos
+- **Área:** Estrutura Organizacional
+- **Documento:** Regras de Negócio — Estrutura Organizacional
+- **Base documental:** Mapa do Módulo + Casos de Uso — Estrutura Organizacional + decisões de negócio validadas
+- **Status:** Versão consolidada para apresentação — documento ainda em elaboração
+- **Data da consolidação:** 18/08/2026
+- **Observação:** A numeração das regras permanece provisória e deverá passar por revisão final de sequência e consistência.
+
+## 2. Objetivo
+
+Este documento consolida as regras de negócio já validadas para a área de Estrutura Organizacional do SURA. Ele registra o comportamento esperado para propriedades, setores, cargos, responsabilidades, vínculos organizacionais, transferências, compatibilidade, inconsistências, histórico, auditoria funcional, consultas, relatórios e a parte de hierarquia já confirmada. O objetivo é fornecer uma referência única para Desenvolvimento, QA, Dados, Infraestrutura, Design, Produto e áreas de negócio, descrevendo o que o sistema deve garantir, sem definir tecnologia ou implementação. Este documento está sendo entregue em versão parcial consolidada: as regras registradas como confirmadas já representam decisões de negócio; os pontos ainda não fechados estão listados ao final.
+
+## 3. Escopo
+
+A área de Estrutura Organizacional contempla, nesta versão:
+
+- propriedades;
+- setores globais;
+- vínculos Setor × Propriedade;
+- cargos;
+- responsáveis por propriedade;
+- responsáveis por Setor × Propriedade;
+- vínculo organizacional oficial dos usuários;
+- alteração de cargo;
+- transferências entre setores e propriedades;
+- inativação e reativação de usuários e seus impactos organizacionais;
+- determinação do gestor organizacional a partir das responsabilidades principais;
+- validação de compatibilidade dos vínculos;
+- identificação e regularização de inconsistências organizacionais;
+- histórico e auditoria funcional;
+- consultas e relatórios;
+- consulta histórica da estrutura por data;
+- regras de hierarquia já validadas.
+
+Permanecem fora do detalhamento deste documento:
+
+- matriz completa de Perfis e Permissões;
+- configuração detalhada de abrangência de acesso;
+- controle detalhado de arquivos;
+- logs técnicos e auditoria de segurança;
+- atuação eventual ou “extra” em propriedades/setores diferentes do vínculo oficial;
+- detalhes técnicos de implementação.
+
+## 4. Definições
+
+### 4.1 Propriedade
+
+Uma propriedade representa uma unidade física ou operacional da Rede Andrade. Pode representar hotel, sede administrativa, futuras sedes ou outras unidades operacionais que venham a existir. Não existe hierarquia de importância entre propriedades.
+
+### 4.2 Setor
+
+Um setor é um cadastro global da organização. O setor não pertence diretamente a uma propriedade. Sua disponibilidade em uma unidade é representada por um vínculo Setor × Propriedade.
+
+### 4.3 Cargo
+
+Um cargo representa a função ocupada pelo usuário dentro de um setor. O cargo:
+
+- pertence a exatamente um setor;
+- não concede permissões;
+- não define, por si só, acesso ao sistema;
+- não determina, isoladamente, posição hierárquica.
+
+### 4.4 Perfil
+
+O perfil de acesso determina quais ações e visualizações o usuário pode executar no sistema. Cargo e perfil são conceitos independentes.
+
+### 4.5 Responsabilidade Organizacional Local
+
+A responsabilidade organizacional local identifica quem responde diretamente por uma propriedade ou por uma combinação Setor × Propriedade. Uma responsabilidade pode ser marcada como Principal ou Adicional, conforme as regras deste documento. A responsabilidade não concede automaticamente permissões de sistema.
+
+### 4.6 Vínculo Organizacional Oficial do Usuário
+
+O vínculo organizacional oficial do usuário efetivado é composto obrigatoriamente por:
+
+**1 Propriedade + 1 Setor + 1 Cargo**
+
+O usuário possui somente um vínculo organizacional oficial ativo por vez.
+
+### 4.7 Gestor Organizacional
+
+O gestor organizacional do usuário é derivado das responsabilidades principais existentes na combinação Setor × Propriedade e, na ausência de responsável específico do setor, da responsabilidade principal da propriedade. Não se trata de uma relação livremente escolhida usuário a usuário.
+
+### 4.8 Abrangência Organizacional de Acesso
+
+A abrangência organizacional representa o alcance de determinadas ações ou visualizações e será configurada no bloco de Perfis e Permissões. Ela é distinta da responsabilidade local e não transforma o usuário em responsável pelas propriedades abrangidas.
+
+## 5. Regras de Negócio — Propriedades
+
+### RB-GCA-070 — Conceito de propriedade
+
+O sistema deve permitir o cadastro de propriedades que representem hotéis, sedes administrativas e outras unidades físicas ou operacionais da organização.
+
+### RB-GCA-071 — Identificação da propriedade
+
+Toda propriedade deve possuir um código interno único.
+
+### RB-GCA-072 — Status da propriedade
+
+A propriedade deve possuir um dos seguintes status:
+
+- Em implantação;
+- Ativa;
+- Temporariamente suspensa;
+- Inativa.
+
+### RB-GCA-073 — Propriedade em implantação
+
+Uma propriedade com status Em implantação pode receber normalmente:
+
+- setores;
+- responsáveis;
+- funcionários;
+- pré-cadastros;
+- cargos por meio dos setores vinculados;
+- demais vínculos organizacionais permitidos.
+
+### RB-GCA-074 — Propriedade ativa
+
+Uma propriedade com status Ativa pode operar normalmente e receber todos os vínculos organizacionais permitidos.
+
+### RB-GCA-075 — Propriedade temporariamente suspensa
+
+Uma propriedade com status Temporariamente suspensa pode permanecer com funcionários ativos e continuar recebendo:
+
+- novos pré-cadastros;
+- novos funcionários;
+- transferências;
+- novos vínculos com setores;
+- alterações de cargos;
+- alterações de responsáveis;
+- demais vínculos organizacionais permitidos.
+
+### RB-GCA-075-A — Dados obrigatórios da suspensão
+
+Ao alterar uma propriedade para Temporariamente suspensa, o sistema deve exigir:
+
+- motivo;
+- data de início;
+- previsão de retorno ou indicação de prazo indeterminado;
+- observação.
+
+### RB-GCA-076 — Transições de status da propriedade
+
+O sistema deve permitir, no mínimo, as seguintes transições:
+
+- Em implantação → Ativa;
+- Ativa → Temporariamente suspensa;
+- Temporariamente suspensa → Ativa;
+- Temporariamente suspensa → Inativa;
+- Ativa → Inativa;
+- Inativa → Ativa.
+
+### RB-GCA-077 — Suspensão sem prazo
+
+Uma propriedade pode permanecer com status Temporariamente suspensa por prazo indeterminado.
+
+### RB-GCA-078 — Reativação da propriedade
+
+Uma propriedade Inativa pode voltar ao status Ativa.
+
+### RB-GCA-079 — Exclusão em produção
+
+Em ambiente de produção, o sistema não deve disponibilizar exclusão definitiva de propriedade. A opção de exclusão:
+
+- não deve existir na interface de produção;
+- não deve ser disponibilizada como operação funcional em produção;
+- não deve estar disponível nem mesmo para o perfil Administrador.
+
+### RB-GCA-079-A — Exclusão em ambientes de teste
+
+A exclusão definitiva de propriedade pode existir exclusivamente em ambientes de desenvolvimento e teste, restrita a administradores técnicos.
+
+### 5.1 Inativação de propriedade
+
+### RB-GCA-085 — Restrição por usuários ativos
+
+Uma propriedade não deve ser alterada para Inativa enquanto possuir usuários com vínculo organizacional ativo. Antes da inativação, esses usuários devem ser:
+
+- transferidos para outra propriedade; ou
+- inativados.
+
+### RB-GCA-085-A — Suspensão não exige remoção de usuários
+
+A existência de usuários ativos não deve impedir a alteração da propriedade para Temporariamente suspensa.
+
+### RB-GCA-085-B — Preservação do histórico dos usuários
+
+A inativação de uma propriedade não deve apagar vínculos históricos de usuários anteriormente associados a ela.
+
+### RB-GCA-085-C — Pré-cadastros em andamento
+
+Uma propriedade não deve ser inativada enquanto possuir pré-cadastros em andamento vinculados a ela. Antes da inativação, esses pré-cadastros devem ser:
+
+- transferidos para outra propriedade; ou
+- cancelados/encerrados com preservação do histórico.
+
+Pré-cadastros já encerrados ou reprovados não impedem a inativação.
+
+### RB-GCA-085-D — Setores globais não são alterados
+
+A inativação de uma propriedade não deve alterar o status global dos setores cadastrados no sistema.
+
+### RB-GCA-085-E — Demais propriedades não são afetadas
+
+O encerramento dos vínculos entre uma propriedade inativada e seus setores não deve afetar os vínculos desses mesmos setores com outras propriedades.
+
+### RB-GCA-085-F — Encerramento automático Setor × Propriedade
+
+Ao inativar uma propriedade, o sistema deve encerrar automaticamente todos os vínculos ativos Setor × Propriedade associados a ela.
+
+### RB-GCA-085-G — Histórico Setor × Propriedade
+
+O encerramento automático do vínculo Setor × Propriedade deve preservar, no mínimo:
+
+- setor;
+- propriedade;
+- data de início;
+- data de encerramento;
+- origem da alteração.
+
+### RB-GCA-085-H — Encerramento das responsabilidades
+
+Ao inativar uma propriedade, o sistema deve encerrar automaticamente as responsabilidades ativas vinculadas exclusivamente àquela propriedade.
+
+### RB-GCA-085-I — Outras responsabilidades permanecem
+
+A inativação de uma propriedade não deve alterar responsabilidades que o mesmo usuário possua em outras propriedades ou setores.
+
+### RB-GCA-085-J — Histórico das responsabilidades
+
+O encerramento automático da responsabilidade deve preservar, no mínimo:
+
+- usuário responsável;
+- escopo da responsabilidade;
+- propriedade;
+- data de encerramento;
+- origem da alteração.
+
+### RB-GCA-085-K — Bloqueio de novos vínculos em propriedade inativa
+
+Uma propriedade Inativa não deve aceitar:
+
+- novos pré-cadastros;
+- novas admissões;
+- transferências de usuários para ela;
+- novos vínculos com setores;
+- novos responsáveis;
+- novos vínculos organizacionais em geral.
+
+### RB-GCA-085-L — Indisponibilidade para seleção
+
+Enquanto permanecer Inativa, a propriedade deve ficar indisponível para seleção em operações que criem novos vínculos organizacionais.
+
+### RB-GCA-085-M — Consulta histórica
+
+Uma propriedade Inativa deve permanecer disponível para consultas e históricos autorizados.
+
+### RB-GCA-085-N — Reativação não restaura vínculos
+
+A reativação de uma propriedade não deve restaurar automaticamente vínculos organizacionais encerrados durante a inativação.
+
+### RB-GCA-085-O — Novos vínculos após reativação
+
+Após a reativação, setores, responsáveis, usuários e demais vínculos devem ser associados novamente de forma explícita.
+
+### RB-GCA-085-P — Pré-cadastros não são reabertos
+
+Pré-cadastros anteriormente encerrados ou cancelados por causa da inativação da propriedade não devem ser reabertos automaticamente.
+
+### RB-GCA-085-Q — Histórico preservado após reativação
+
+O histórico anterior à inativação deve permanecer preservado e consultável após a reativação.
+
+## 6. Regras de Negócio — Responsáveis
+
+### RB-GCA-086 — Responsável obrigatório da propriedade
+
+Toda propriedade com status Em implantação, Ativa ou Temporariamente suspensa deve possuir pelo menos um responsável ativo.
+
+### RB-GCA-086-A — Responsável na criação
+
+A criação de uma propriedade deve ocorrer com pelo menos um responsável ativo definido.
+
+### RB-GCA-086-B — Múltiplos responsáveis por propriedade
+
+Uma propriedade pode possuir mais de um responsável ativo simultaneamente.
+
+### RB-GCA-086-C — Responsável principal da propriedade
+
+Entre os responsáveis ativos de uma propriedade deve existir exatamente um responsável principal.
+
+### RB-GCA-086-D — Único responsável torna-se principal
+
+Quando existir somente um responsável ativo na propriedade, esse usuário deve ser considerado automaticamente o responsável principal.
+
+### RB-GCA-086-E — Responsáveis adicionais
+
+Os demais responsáveis ativos da propriedade devem ser considerados responsáveis adicionais e não substituem automaticamente o principal.
+
+### RB-GCA-086-F — Alteração do principal
+
+O responsável principal pode ser alterado explicitamente, inclusive mantendo o responsável anterior como adicional.
+
+### RB-GCA-086-G — Remoção do principal
+
+Quando a responsabilidade principal for encerrada e permanecerem outros responsáveis ativos, o sistema deve exigir a escolha explícita de um novo principal. O sistema não deve promover automaticamente um responsável adicional.
+
+### RB-GCA-086-H — Último responsável
+
+O sistema não deve permitir que uma propriedade Em implantação, Ativa ou Temporariamente suspensa fique sem responsável ativo. Se a operação remover o último responsável, outro deve ser definido antes da conclusão, salvo quando a própria propriedade estiver sendo inativada.
+
+### RB-GCA-086-I — Propriedade inativa
+
+Uma propriedade Inativa pode permanecer sem responsável. Na inativação, as responsabilidades vinculadas exclusivamente à propriedade devem ser encerradas com preservação histórica.
+
+### RB-GCA-087 — Responsabilidade específica de Setor × Propriedade
+
+Um vínculo Setor × Propriedade pode possuir responsáveis específicos, mas essa atribuição é opcional quando a propriedade possui responsável principal.
+
+### RB-GCA-087-A — Múltiplos responsáveis específicos
+
+Um vínculo Setor × Propriedade pode possuir mais de um responsável específico ativo simultaneamente.
+
+### RB-GCA-087-B — Principal do setor
+
+Quando existirem responsáveis específicos em um Setor × Propriedade, exatamente um deles deve ser marcado como Principal.
+
+### RB-GCA-087-C — Único responsável específico torna-se principal
+
+Quando existir somente um responsável específico ativo naquele Setor × Propriedade, ele deve ser considerado automaticamente o principal do setor naquela propriedade.
+
+### RB-GCA-087-D — Responsáveis adicionais do setor
+
+Responsáveis específicos adicionais não devem substituir automaticamente o principal para fins de gestão organizacional ou hierarquia.
+
+### RB-GCA-087-E — Ausência de responsável específico
+
+Quando um Setor × Propriedade não possuir responsável específico, o responsável principal da propriedade deve atuar como referência organizacional padrão para os usuários daquele setor.
+
+### RB-GCA-087-F — Alteração ou encerramento do principal do setor
+
+Quando a responsabilidade do principal do setor for encerrada e ainda existirem responsáveis específicos ativos, o sistema deve exigir a seleção explícita de um novo principal.
+
+### RB-GCA-087-G — Retorno ao responsável da propriedade
+
+O sistema pode encerrar todas as responsabilidades específicas de um Setor × Propriedade. Nesse caso, a referência organizacional volta a ser o responsável principal da propriedade.
+
+### RB-GCA-087-H — Escopo da responsabilidade do setor
+
+A responsabilidade por setor deve estar sempre vinculada à combinação Setor × Propriedade. Ser responsável por um setor em uma propriedade não torna o usuário automaticamente responsável pelo mesmo setor em outras propriedades.
+
+### RB-GCA-088 — Usuário responsável por múltiplos setores
+
+Um usuário pode ser responsável simultaneamente por mais de um Setor × Propriedade, desde que cada responsabilidade seja registrada explicitamente e seja válida.
+
+### RB-GCA-088-A — Vínculo oficial diferente do escopo de responsabilidade
+
+O usuário responsável não precisa possuir seu vínculo organizacional oficial na mesma propriedade ou no mesmo setor pelo qual responde.
+
+### RB-GCA-088-B — Responsabilidade não cria estrutura
+
+A atribuição de responsabilidade não deve criar automaticamente propriedades, setores ou vínculos Setor × Propriedade inexistentes.
+
+### RB-GCA-088-C — Responsabilidade não concede permissão
+
+Ser responsável por uma propriedade ou setor não deve, por si só, conceder permissão para executar ações no SURA. As ações dependem dos Perfis e Permissões atribuídos ao usuário.
+
+### RB-GCA-088-D — Histórico das responsabilidades
+
+Criação, alteração de principal, inclusão de adicional e encerramento de responsabilidade devem preservar histórico de vigência e autoria da operação.
+
+## 7. Regras de Negócio — Setores
+
+### RB-GCA-089 — Histórico Setor × Propriedade
+
+O encerramento de um vínculo Setor × Propriedade deve preservar o histórico da relação.
+
+### RB-GCA-089-A — Usuários ativos impedem encerramento
+
+Um vínculo Setor × Propriedade não deve ser encerrado enquanto existirem usuários ativos vinculados àquela combinação.
+
+### RB-GCA-089-B — Tratamento dos usuários antes do encerramento
+
+Antes de encerrar um vínculo Setor × Propriedade, os usuários ativos devem ser:
+
+- transferidos para outro setor da mesma propriedade;
+- transferidos para outra propriedade;
+- transferidos para outro setor em outra propriedade; ou
+- inativados.
+
+### RB-GCA-089-C — Pré-cadastros impedem encerramento
+
+Um vínculo Setor × Propriedade não deve ser encerrado enquanto existirem pré-cadastros em andamento associados àquela combinação. Esses pré-cadastros devem ser ajustados, transferidos ou encerrados antes da conclusão.
+
+### RB-GCA-089-D — Responsabilidades encerradas automaticamente
+
+Ao encerrar um vínculo Setor × Propriedade, o sistema deve encerrar automaticamente as responsabilidades específicas associadas àquela combinação.
+
+### RB-GCA-089-E — Cadastro global do setor permanece
+
+O encerramento do vínculo Setor × Propriedade não deve alterar o cadastro global do setor nem afetar seus vínculos com outras propriedades.
+
+### RB-GCA-090 — Inativação global do setor
+
+Um setor global somente pode ser alterado para Inativo quando não possuir nenhum vínculo Setor × Propriedade ativo.
+
+### RB-GCA-090-A — Usuários devem ser tratados antes da inativação
+
+Antes da inativação global do setor, todos os usuários ativos associados por meio de vínculos Setor × Propriedade devem ser transferidos ou inativados.
+
+### RB-GCA-090-B — Pré-cadastros devem ser tratados
+
+Antes da inativação global do setor, todos os pré-cadastros em andamento associados a ele devem ser ajustados, transferidos ou encerrados.
+
+### RB-GCA-090-C — Responsabilidades devem estar encerradas
+
+Antes da inativação global do setor, todas as responsabilidades ativas relacionadas ao setor devem estar encerradas.
+
+### RB-GCA-090-D — Histórico do setor
+
+A inativação global do setor deve preservar todo o histórico de vínculos anteriores com propriedades, usuários, responsáveis e pré-cadastros.
+
+### RB-GCA-091 — Código interno do setor
+
+Todo setor deve possuir um código interno único e permanente.
+
+### RB-GCA-091-A — Nome único do setor
+
+O sistema não deve permitir o cadastro de dois setores com o mesmo nome.
+
+### RB-GCA-091-B — Renomeação do setor
+
+O nome de um setor pode ser alterado, desde que a alteração seja registrada no histórico.
+
+### RB-GCA-091-C — Histórico da renomeação
+
+O histórico de alteração do setor deve preservar, no mínimo:
+
+- nome anterior;
+- nome novo;
+- data da alteração;
+- usuário responsável.
+
+### RB-GCA-091-D — Reativação do setor
+
+Um setor Inativo pode ser reativado posteriormente.
+
+### RB-GCA-091-E — Reativação não restaura vínculos
+
+A reativação de um setor não deve restaurar automaticamente vínculos anteriores com propriedades, usuários ou responsáveis.
+
+### RB-GCA-091-F — Exclusão em produção
+
+Em ambiente de produção, setores não devem possuir opção de exclusão definitiva.
+
+### RB-GCA-091-G — Exclusão em teste
+
+A exclusão definitiva de setores pode existir exclusivamente em ambientes de desenvolvimento e teste, restrita a administradores técnicos.
+
+## 8. Regras de Negócio — Cargos
+
+### RB-GCA-092 — Cargo pertence a setor
+
+Todo cargo deve estar obrigatoriamente vinculado a um setor.
+
+### RB-GCA-092-A — Cargo não pode ser criado sem setor
+
+O sistema não deve permitir a criação de cargo sem a definição do setor ao qual pertence.
+
+### RB-GCA-092-B — Compatibilidade usuário × setor × cargo
+
+Um usuário somente pode ser vinculado a um cargo pertencente ao setor de seu vínculo organizacional.
+
+### RB-GCA-092-C — Disponibilidade do cargo na propriedade
+
+A disponibilidade de um cargo em uma propriedade depende da existência de vínculo ativo entre a propriedade e o setor ao qual o cargo pertence.
+
+### RB-GCA-092-D — Nome único do cargo
+
+Cada cargo deve possuir nome único em todo o SURA.
+
+### RB-GCA-092-E — Cargo pertence a um único setor
+
+Cada cargo deve estar vinculado a um único setor.
+
+### RB-GCA-092-F — Cargo compatível com o setor
+
+Um usuário somente pode ocupar um cargo pertencente ao setor ao qual está vinculado.
+
+### RB-GCA-092-G — Duplicidade de nome
+
+O sistema não deve permitir a criação de outro cargo com nome já existente, ainda que seja solicitado para setor diferente.
+
+### RB-GCA-093 — Status do cargo
+
+Todo cargo deve possuir status Ativo ou Inativo.
+
+### RB-GCA-093-A — Reativação do cargo
+
+Um cargo Inativo pode ser reativado posteriormente.
+
+### RB-GCA-093-B — Ocupantes ativos impedem inativação
+
+Um cargo não deve ser inativado enquanto possuir usuários ativos vinculados a ele.
+
+### RB-GCA-093-C — Tratamento dos ocupantes
+
+Antes da inativação do cargo, todos os usuários ativos ocupantes devem ser transferidos para outro cargo compatível ou inativados.
+
+### RB-GCA-093-D — Histórico de ocupantes
+
+A inativação do cargo deve preservar o histórico dos usuários que anteriormente o ocuparam.
+
+### RB-GCA-093-E — Reativação não restaura ocupantes
+
+A reativação de um cargo não deve restaurar automaticamente vínculos anteriores com usuários.
+
+### RB-GCA-094 — Código interno do cargo
+
+Cada cargo deve possuir um código interno único e permanente.
+
+### RB-GCA-094-A — Renomeação do cargo
+
+O nome do cargo pode ser alterado.
+
+### RB-GCA-094-B — Histórico da renomeação
+
+A alteração do nome do cargo deve registrar, no mínimo:
+
+- nome anterior;
+- nome novo;
+- data;
+- usuário responsável.
+
+### RB-GCA-094-C — Cargo não muda diretamente de setor
+
+Um cargo não deve ser transferido diretamente de um setor para outro.
+
+### RB-GCA-094-D — Novo cargo em transferência de setor
+
+Quando um usuário for transferido para outro setor, deve ser selecionado um cargo ativo previamente cadastrado no novo setor.
+
+### RB-GCA-094-E — Histórico da transferência
+
+A transferência de setor e cargo deve preservar o histórico do vínculo anterior.
+
+### RB-GCA-094-F — Inativação automática por setor
+
+Quando um setor global for inativado, os cargos ativos pertencentes a ele devem ser inativados automaticamente, depois de atendidas todas as regras que impedem vínculos ativos ou pendentes.
+
+### RB-GCA-094-G — Histórico da inativação automática
+
+A inativação automática dos cargos decorrente da inativação do setor deve preservar o histórico dos cargos e de seus antigos ocupantes.
+
+### RB-GCA-095 — Exclusão de cargo em produção
+
+Em produção, cargos não devem possuir opção de exclusão definitiva.
+
+### RB-GCA-095-A — Exclusão de cargo em teste
+
+A exclusão definitiva de cargos pode existir exclusivamente em ambientes de desenvolvimento e teste, restrita aos administradores técnicos.
+
+### RB-GCA-095-B — Cargo inativo não pode ser usado
+
+Cargos Inativos não devem estar disponíveis para:
+
+- novos pré-cadastros;
+- novos vínculos;
+- transferências;
+- alterações de cargo.
+
+### RB-GCA-095-C — Cargo inativo permanece no histórico
+
+Cargos inativos devem permanecer disponíveis em históricos e consultas autorizadas quando necessários para representar vínculos anteriores.
+
+### RB-GCA-095-D — Pré-cadastros impedem inativação
+
+O sistema não deve permitir a inativação de um cargo enquanto existirem pré-cadastros em andamento vinculados a ele, devendo apresentar alerta.
+
+### RB-GCA-095-D-A — Tratamento dos pré-cadastros
+
+Antes da inativação do cargo, os pré-cadastros vinculados devem ser:
+
+- associados a outro cargo ativo e compatível; ou
+- cancelados/encerrados.
+
+### RB-GCA-095-D-B — Histórico do pré-cadastro
+
+O cancelamento ou encerramento do pré-cadastro não deve apagar seu registro ou suas movimentações.
+
+### RB-GCA-095-E — Renomeação com ocupantes ativos
+
+A alteração do nome de um cargo deve ser permitida independentemente da quantidade de usuários ativos vinculados.
+
+### RB-GCA-095-F — Renomeação não altera vínculo
+
+A alteração do nome não deve criar novo cargo nem alterar os vínculos existentes dos usuários.
+
+### RB-GCA-096 — Cargo somente em setor ativo
+
+Um cargo somente pode ser criado quando estiver associado a um setor Ativo.
+
+### RB-GCA-096-A — Status inicial
+
+Todo novo cargo deve ser criado inicialmente com status Ativo.
+
+### RB-GCA-096-B — Campos obrigatórios
+
+O cadastro do cargo deve possuir, obrigatoriamente:
+
+- código interno;
+- nome;
+- setor.
+
+### RB-GCA-096-C — Descrição opcional
+
+O cargo pode possuir descrição da função, sendo esse preenchimento opcional.
+
+### RB-GCA-096-D — Geração automática do código
+
+O código interno do cargo deve ser gerado automaticamente pelo SURA, seguindo o padrão de identificação adotado pelo projeto.
+
+### RB-GCA-096-E — Código não reutilizável
+
+O código interno do cargo deve ser único, permanente e não deve ser reutilizado para outro cargo.
+
+## 9. Regras de Negócio — Vínculo Organizacional do Usuário
+
+### RB-GCA-097 — Uma única propriedade oficial
+
+Todo usuário efetivado deve possuir apenas uma propriedade em seu vínculo organizacional oficial ativo.
+
+### RB-GCA-097-A — Responsabilidade não cria vínculo de trabalho
+
+Responsabilidades sobre outras propriedades não devem criar novos vínculos principais de trabalho.
+
+### RB-GCA-097-B — Atuação eventual não altera propriedade oficial
+
+Atuação eventual em outra propriedade não deve alterar automaticamente a propriedade oficial do usuário.
+
+### RB-GCA-097-C — Extras fora do vínculo organizacional
+
+Atividades eventuais ou extras realizadas em propriedade diferente não devem gerar novo vínculo organizacional no SURA.
+
+### RB-GCA-097-D — Propriedade oficial prevalece
+
+O SURA deve considerar como vínculo organizacional apenas a propriedade oficial de cadastro do usuário.
+
+### RB-GCA-097-E — Extra não altera setor ou cargo
+
+Atividades temporárias em outra propriedade não devem alterar automaticamente propriedade, setor ou cargo do vínculo oficial.
+
+### RB-GCA-098 — Um único setor oficial
+
+Todo usuário efetivado deve possuir apenas um setor em seu vínculo organizacional oficial ativo.
+
+### RB-GCA-098-A — Atuação eventual em outro setor
+
+Atuação eventual em outro setor não deve criar novo vínculo organizacional nem alterar automaticamente o setor oficial.
+
+### RB-GCA-098-B — Transferência encerra o setor anterior
+
+Quando o usuário for transferido para outro setor, o vínculo anterior deve ser encerrado e preservado no histórico.
+
+### RB-GCA-099 — Um único cargo oficial
+
+Todo usuário efetivado deve possuir apenas um cargo em seu vínculo organizacional oficial ativo.
+
+### RB-GCA-099-A — Proibição de múltiplos vínculos oficiais
+
+O sistema não deve permitir que o usuário possua simultaneamente mais de uma propriedade, mais de um setor ou mais de um cargo no vínculo organizacional oficial.
+
+### RB-GCA-099-B — Vínculo completo obrigatório
+
+Todo usuário efetivado deve possuir obrigatoriamente um vínculo composto por: Propriedade + Setor + Cargo
+
+### RB-GCA-099-C — Vínculo incompleto é inválido
+
+O sistema não deve permitir efetivação ou manutenção de vínculo oficial com propriedade, setor ou cargo ausente.
+
+### RB-GCA-099-D — Compatibilidade mínima
+
+O setor deve possuir vínculo ativo com a propriedade selecionada e o cargo deve estar Ativo e pertencer ao setor selecionado.
+
+## 10. Regras de Negócio — Alteração de Cargo
+
+### RB-GCA-102 — Alteração de cargo no mesmo setor
+
+A alteração de cargo de um usuário dentro do mesmo setor deve encerrar o vínculo com o cargo anterior e registrar o novo cargo como ativo.
+
+### RB-GCA-102-A — Propriedade e setor permanecem
+
+A alteração de cargo dentro do mesmo setor não deve modificar propriedade nem setor.
+
+### RB-GCA-102-B — Compatibilidade do novo cargo
+
+O novo cargo deve estar Ativo e pertencer ao mesmo setor do usuário.
+
+### RB-GCA-102-C — Histórico do cargo anterior
+
+O cargo anterior deve permanecer preservado no histórico com seu período de vigência.
+
+### RB-GCA-102-D — Motivo e responsável
+
+A alteração de cargo deve registrar:
+
+- data;
+- motivo;
+- usuário responsável pela operação.
+
+### RB-GCA-102-E — Apenas um cargo ativo
+
+Após a alteração, apenas o novo cargo deve permanecer como cargo oficial ativo.
+
+## 11. Regras de Negócio — Transferências Organizacionais
+
+### 11.1 Princípios gerais
+
+### RB-GCA-100 — Transferência entre propriedades
+
+A transferência de um usuário para outra propriedade deve encerrar o vínculo anterior e criar novo vínculo com a propriedade de destino após a conclusão do fluxo de aceite.
+
+### RB-GCA-100-A — Histórico do vínculo anterior
+
+O vínculo anterior deve permanecer preservado integralmente no histórico.
+
+### RB-GCA-100-B — Setor obrigatório no destino
+
+Na transferência entre propriedades deve ser definido um setor Ativo e vinculado à propriedade de destino.
+
+### RB-GCA-100-C — Cargo obrigatório no destino
+
+Na transferência entre propriedades deve ser definido um cargo Ativo pertencente ao setor escolhido.
+
+### RB-GCA-100-D — Único vínculo ativo após conclusão
+
+Após a efetivação da transferência, o novo vínculo deve ser o único vínculo organizacional oficial ativo.
+
+### 11.2 Transferência entre setores
+
+### RB-GCA-101 — Transferência entre setores
+
+A transferência para outro setor dentro da mesma propriedade deve encerrar o vínculo com o setor e cargo anteriores e criar novo vínculo com o setor de destino após aceite.
+
+### RB-GCA-101-A — Propriedade permanece a mesma
+
+A propriedade não deve ser alterada quando a transferência ocorrer apenas entre setores da mesma propriedade.
+
+### RB-GCA-101-B — Histórico do vínculo anterior
+
+O vínculo anterior deve ser preservado no histórico, incluindo setor, cargo, período de vigência e motivo.
+
+### RB-GCA-101-C — Novo cargo obrigatório
+
+Na transferência de setor deve ser definido obrigatoriamente um cargo Ativo pertencente ao novo setor.
+
+### RB-GCA-101-D — Novo vínculo oficial
+
+Após a efetivação, o novo setor e o novo cargo devem compor o único vínculo oficial ativo.
+
+### RB-GCA-101-E — Origem envia a transferência
+
+A transferência entre setores deve ser enviada por responsável autorizado do setor de origem ao responsável autorizado do setor de destino.
+
+### RB-GCA-101-F — Aceite obrigatório do destino
+
+A transferência não deve ser efetivada antes do aceite de responsável autorizado do setor de destino.
+
+### RB-GCA-101-G — Vínculo atual permanece enquanto pendente
+
+Enquanto a transferência estiver pendente de análise ou aceite, o vínculo atual do usuário deve permanecer ativo e inalterado.
+
+### RB-GCA-101-H — Destino pode revisar o novo vínculo
+
+O responsável do setor de destino deve poder revisar e editar os dados referentes ao novo vínculo antes de aceitar a transferência.
+
+### RB-GCA-101-I — Efetivação somente após aceite
+
+Somente após o aceite do destino o vínculo anterior deve ser encerrado e o novo vínculo deve entrar em vigor.
+
+### RB-GCA-101-J — Destino pode editar dados de destino
+
+O responsável do setor de destino deve poder editar os dados do novo vínculo antes do aceite.
+
+### RB-GCA-101-K — Destino pode alterar cargo sugerido
+
+O responsável do destino pode alterar o cargo sugerido pela origem, desde que o cargo esteja Ativo e pertença ao setor de destino.
+
+### RB-GCA-101-L — Restrição de edição
+
+Durante a análise da transferência, o responsável do destino não deve alterar dados pessoais, vínculos históricos ou informações que não façam parte do novo vínculo organizacional.
+
+### RB-GCA-101-M — Aceite produz efeito organizacional
+
+A transferência somente deve produzir efeito após o aceite do destino e na data definida para efetivação.
+
+### RB-GCA-101-N — Rejeição pelo destino
+
+O responsável do setor de destino deve poder rejeitar a solicitação de transferência.
+
+### RB-GCA-101-O — Motivo obrigatório na rejeição
+
+A rejeição da transferência deve exigir motivo obrigatório.
+
+### RB-GCA-101-P — Rejeição preserva vínculo atual
+
+Quando a transferência for rejeitada, o vínculo atual do usuário deve permanecer ativo e inalterado.
+
+### RB-GCA-101-Q — Rejeição retorna à origem
+
+A rejeição deve retornar à origem com o motivo informado.
+
+### RB-GCA-101-R — Histórico da rejeição
+
+O sistema deve preservar no histórico:
+
+- solicitação;
+- origem;
+- destino;
+- responsáveis envolvidos;
+- decisão;
+- data;
+- motivo da rejeição.
+
+### RB-GCA-101-S — Reenvio após rejeição
+
+Uma transferência rejeitada pode ser corrigida e reenviada pela origem.
+
+### RB-GCA-101-T — Ajustes antes do reenvio
+
+Antes do reenvio, a origem pode ajustar:
+
+- setor de destino;
+- cargo sugerido;
+- justificativa;
+- demais dados do novo vínculo permitidos.
+
+### RB-GCA-101-U — Histórico do reenvio
+
+O reenvio não deve apagar a tentativa anterior.
+
+### RB-GCA-101-V — Novo aceite obrigatório
+
+Cada reenvio deve passar por nova análise e novo aceite do destino.
+
+### 11.3 Transferência entre propriedades — fluxo de aceite
+
+### RB-GCA-103 — Solicitação da origem
+
+A transferência entre propriedades deve ser iniciada por responsável autorizado da origem e submetida ao responsável autorizado do destino.
+
+### RB-GCA-103-A — Vínculo permanece ativo enquanto pendente
+
+Enquanto a transferência aguardar análise, o vínculo atual do usuário deve permanecer ativo e inalterado.
+
+### RB-GCA-103-B — Destino revisa novo vínculo
+
+O destino deve poder revisar e editar os dados referentes ao novo vínculo antes do aceite.
+
+### RB-GCA-103-C — Destino define setor e cargo válidos
+
+O destino deve definir:
+
+- setor Ativo vinculado à propriedade de destino;
+- cargo Ativo pertencente ao setor selecionado.
+
+### RB-GCA-103-D — Destino pode alterar proposta da origem
+
+O destino pode alterar o setor ou cargo inicialmente sugeridos antes do aceite.
+
+### RB-GCA-103-E — Aceite obrigatório
+
+A transferência entre propriedades somente deve ser efetivada após o aceite do destino.
+
+### RB-GCA-103-F — Encerramento do vínculo anterior
+
+Após a efetivação, o vínculo anterior deve ser encerrado e preservado no histórico, e o novo vínculo deve se tornar o único vínculo organizacional oficial ativo.
+
+### RB-GCA-103-G — Rejeição pelo destino
+
+O destino pode rejeitar a transferência, sendo obrigatório informar motivo.
+
+### RB-GCA-103-H — Rejeição mantém vínculo atual
+
+Quando a transferência for rejeitada, o vínculo atual do usuário deve permanecer inalterado.
+
+### RB-GCA-103-I — Reenvio
+
+Uma transferência rejeitada pode ser ajustada e reenviada, devendo passar por nova análise e novo aceite.
+
+### RB-GCA-103-J — Histórico completo da transferência
+
+O histórico da transferência deve preservar, no mínimo:
+
+- propriedade de origem;
+- propriedade de destino;
+- setor e cargo propostos;
+- alterações realizadas pelo destino;
+- responsáveis envolvidos;
+- datas;
+- decisões;
+- rejeições;
+- motivos;
+- reenvios.
+
+### RB-GCA-103-K — Cancelamento pela origem antes do aceite
+
+Enquanto a transferência ainda não tiver sido aceita, o responsável autorizado pela origem pode cancelá-la.
+
+### RB-GCA-103-L — Motivo obrigatório no cancelamento da origem
+
+O cancelamento antes do aceite deve exigir motivo obrigatório.
+
+### RB-GCA-103-M — Cancelamento não altera vínculo
+
+O cancelamento da solicitação não deve alterar o vínculo atual do usuário.
+
+### RB-GCA-103-N — Histórico do cancelamento
+
+O sistema deve preservar o cancelamento, incluindo motivo, data e responsável.
+
+### 11.4 Efetivação imediata ou agendada
+
+### RB-GCA-103-O — Tipo de efetivação
+
+A solicitação de transferência deve permitir definir a efetivação como:
+
+- Imediata; ou
+- Agendada para data futura.
+
+### RB-GCA-103-P — Transferência imediata
+
+Quando a transferência for definida como imediata, o novo vínculo deve entrar em vigor após o aceite do destino.
+
+### RB-GCA-103-Q — Transferência agendada
+
+Quando houver data futura, o aceite do destino deve aprovar a transferência, mas o vínculo atual deve permanecer ativo até a data programada.
+
+### RB-GCA-103-R — Efetivação na data programada
+
+Na data programada, o vínculo anterior deve ser encerrado e o novo vínculo deve passar a ser o vínculo oficial ativo, desde que continue válido.
+
+### RB-GCA-103-S — Datas registradas
+
+O histórico deve registrar separadamente:
+
+- data da solicitação;
+- data do aceite;
+- data efetiva da transferência.
+
+### RB-GCA-103-T — Revalidação antes da efetivação
+
+Antes de efetivar uma transferência agendada, o sistema deve validar novamente a compatibilidade e disponibilidade do vínculo de destino.
+
+### RB-GCA-103-U — Impedimentos na data programada
+
+A transferência agendada não deve ser efetivada quando, na data prevista:
+
+- a propriedade de destino estiver Inativa;
+- o vínculo Setor × Propriedade estiver encerrado/inativo;
+- o cargo selecionado estiver Inativo.
+
+### RB-GCA-103-V — Vínculo atual permanece em caso de impedimento
+
+Quando a transferência agendada não puder ser efetivada, o vínculo atual deve permanecer ativo e inalterado.
+
+### RB-GCA-103-W — Pendência para regularização
+
+A transferência impedida deve permanecer pendente para regularização, com registro do motivo no histórico.
+
+### 11.5 Cancelamento após aceite
+
+### RB-GCA-103-X — Cancelamento antes do aceite
+
+Antes do aceite, o cancelamento pode ser realizado pela origem.
+
+### RB-GCA-103-Y — Cancelamento após aceite
+
+Após o aceite e antes da efetivação, somente o responsável autorizado pelo destino que aceitou a transferência pode cancelá-la.
+
+### RB-GCA-103-Z — Motivo obrigatório após aceite
+
+O cancelamento após aceite deve exigir motivo obrigatório.
+
+### RB-GCA-103-AA — Vínculo permanece inalterado
+
+Quando uma transferência aceita for cancelada antes da efetivação, o vínculo atual do usuário deve permanecer ativo e inalterado.
+
+### RB-GCA-103-AB — Histórico de aceite e cancelamento
+
+O histórico deve preservar:
+
+- aceite anterior;
+- cancelamento posterior;
+- motivo;
+- data;
+- responsável.
+
+### RB-GCA-103-AC — Origem deve ser informada
+
+A origem deve ser informada quando uma transferência anteriormente aceita for cancelada pelo destino.
+
+### 11.6 Transferência já efetivada
+
+### RB-GCA-103-AD — Transferência efetivada não é desfeita
+
+Uma transferência já efetivada não deve ser revertida ou apagada como se nunca tivesse ocorrido.
+
+### RB-GCA-103-AE — Retorno exige nova transferência
+
+Quando um usuário precisar retornar à propriedade ou setor anterior depois de uma transferência já efetivada, o sistema deve exigir a criação de uma nova transferência, seguindo novamente o fluxo de solicitação, análise, aceite e efetivação.
+
+### RB-GCA-103-AF — Histórico de todas as movimentações
+
+O histórico deve preservar separadamente cada transferência concluída, permitindo reconstruir toda a trajetória organizacional do usuário.
+
+## 12. Regras de Negócio — Inativação e Reativação do Usuário
+
+### RB-GCA-104 — Inativação encerra o vínculo oficial
+
+Ao inativar um usuário, o sistema deve encerrar automaticamente seu vínculo organizacional oficial ativo Propriedade + Setor + Cargo.
+
+### RB-GCA-104-A — Histórico do vínculo encerrado
+
+O histórico deve preservar, no mínimo, propriedade, setor, cargo, data de início, data de encerramento e motivo da inativação.
+
+### RB-GCA-104-B — Usuário deixa de contar como ativo
+
+Após a inativação, o usuário não deve ser considerado ocupante ativo da propriedade, do setor ou do cargo anteriormente vinculados.
+
+### RB-GCA-104-C — Responsabilidades do usuário inativado
+
+A inativação do usuário deve encerrar suas responsabilidades organizacionais ativas, preservando o histórico.
+
+### RB-GCA-104-D — Proteção do último responsável obrigatório
+
+Quando a inativação do usuário deixaria uma propriedade Em implantação, Ativa ou Temporariamente suspensa sem responsável ativo, a inativação deve ser bloqueada até que outro responsável seja definido.
+
+### RB-GCA-104-E — Reativação não restaura vínculo
+
+A reativação de um usuário não deve restaurar automaticamente seu vínculo organizacional anterior.
+
+### RB-GCA-104-F — Novo vínculo obrigatório na reativação
+
+Para reativar o usuário como efetivo, deve ser definido novo vínculo válido Propriedade + Setor + Cargo, podendo coincidir ou não com o vínculo histórico anterior.
+
+### RB-GCA-104-G — Reativação não restaura responsabilidades
+
+Responsabilidades encerradas pela inativação não devem ser restauradas automaticamente. Qualquer nova atribuição deve ocorrer de forma explícita.
+
+## 13. Regras de Negócio — Gestor Organizacional
+
+### RB-GCA-105 — Gestor derivado da estrutura
+
+O gestor organizacional de um usuário não deve ser cadastrado como relação independente e livre entre dois usuários. Ele deve ser derivado das responsabilidades principais existentes na estrutura.
+
+### RB-GCA-105-A — Gestor pelo setor
+
+Quando o Setor × Propriedade do usuário possuir responsável específico principal, esse responsável deve ser considerado o gestor organizacional padrão dos usuários daquela combinação.
+
+### RB-GCA-105-B — Gestor pela propriedade
+
+Quando o Setor × Propriedade não possuir responsável específico principal, o responsável principal da propriedade deve ser considerado o gestor organizacional padrão dos usuários daquele setor.
+
+### RB-GCA-105-C — Responsáveis adicionais não substituem o gestor
+
+Responsáveis adicionais da propriedade ou do setor não devem substituir automaticamente o responsável principal na relação de gestão.
+
+### RB-GCA-105-D — Alteração de principal altera a referência
+
+A alteração explícita do responsável principal deve atualizar a referência organizacional dos usuários abrangidos, preservando o histórico da mudança.
+
+### RB-GCA-105-E — Transferência atualiza a referência do usuário
+
+Após a efetivação de uma transferência, o gestor organizacional do usuário deve ser determinado pela estrutura do destino: principal do Setor × Propriedade, quando houver, ou principal da propriedade, quando não houver.
+
+### RB-GCA-105-F — Gestor não depende do cargo
+
+O nome ou nível aparente do cargo não deve determinar quem é o gestor do usuário.
+
+## 14. Referência de Abrangência Organizacional para Perfis e Permissões
+
+As regras desta seção registram conceitos já validados que serão detalhados funcionalmente no documento de Perfis e Permissões. Elas não criam responsabilidade local sobre propriedades.
+
+### RB-GCA-106 — Modalidades de abrangência
+
+A abrangência organizacional de acesso poderá utilizar uma das seguintes modalidades:
+
+- uma ou mais propriedades específicas;
+- Todos os hotéis;
+- Todas as propriedades.
+
+### RB-GCA-106-A — Propriedades específicas
+
+Quando a abrangência for composta por propriedades específicas, somente as propriedades explicitamente selecionadas devem fazer parte do escopo.
+
+### RB-GCA-106-B — Escopo específico é fixo
+
+Novas propriedades cadastradas posteriormente não devem entrar automaticamente em uma seleção de propriedades específicas já existente.
+
+### RB-GCA-106-C — Todos os hotéis
+
+Todos os hotéis deve ser tratado como escopo dinâmico que abrange todas as propriedades classificadas como hotel, atuais e futuras.
+
+### RB-GCA-106-D — Todas as propriedades
+
+Todas as propriedades deve ser tratado como escopo dinâmico que abrange todas as propriedades organizacionais, atuais e futuras, independentemente do tipo.
+
+### RB-GCA-106-E — Escopos não são propriedades
+
+Todos os hotéis e Todas as propriedades não devem existir como registros fictícios no cadastro de propriedades.
+
+### RB-GCA-106-F — Modalidade única
+
+Uma mesma configuração de abrangência deve utilizar somente uma modalidade por vez. Não deve ser permitido combinar propriedades específicas com Todos os hotéis ou Todas as propriedades, nem combinar os dois escopos dinâmicos entre si.
+
+### RB-GCA-106-G — Alteração de abrangência
+
+A alteração da abrangência deve encerrar a configuração anterior e registrar a nova, preservando histórico da vigência de cada configuração.
+
+### RB-GCA-106-H — Abrangência não cria responsabilidade
+
+Usuários com abrangência Todos os hotéis, Todas as propriedades ou propriedades específicas não devem ser transformados automaticamente em responsáveis locais das propriedades abrangidas.
+
+### RB-GCA-106-I — Não exibição como responsável local
+
+Usuários com abrangência dinâmica não devem aparecer na lista de responsáveis locais de cada propriedade, salvo quando também possuírem responsabilidade explícita sobre uma propriedade específica.
+
+### RB-GCA-106-J — Responsável principal preservado
+
+A abrangência organizacional não deve alterar o responsável principal ou os responsáveis adicionais cadastrados diretamente nas propriedades e setores.
+
+## 15. Regras de Negócio — Compatibilidade e Integridade dos Vínculos
+
+### RB-GCA-107 — Compatibilidade do vínculo organizacional
+
+Um vínculo organizacional somente deve ser considerado válido quando a combinação Propriedade + Setor + Cargo atender simultaneamente às regras de compatibilidade definidas para a Estrutura Organizacional.
+
+### RB-GCA-107-A — Status válido da propriedade
+
+A propriedade deve estar com status Em implantação, Ativa ou Temporariamente suspensa.
+
+### RB-GCA-107-B — Propriedade inativa
+
+Uma propriedade Inativa não deve aceitar criação de novo vínculo organizacional.
+
+### RB-GCA-107-C — Setor ativo
+
+O setor deve estar com status Ativo.
+
+### RB-GCA-107-D — Setor × Propriedade ativo
+
+Deve existir vínculo ativo Setor × Propriedade entre o setor e a propriedade selecionados.
+
+### RB-GCA-107-E — Cargo ativo
+
+O cargo deve estar com status Ativo.
+
+### RB-GCA-107-F — Cargo pertence ao setor
+
+O cargo selecionado deve pertencer obrigatoriamente ao setor informado no vínculo.
+
+### RB-GCA-107-G — Bloqueio da operação inválida
+
+Quando qualquer condição de compatibilidade não for atendida, o sistema deve impedir criação, alteração ou transferência do vínculo e informar a incompatibilidade que precisa ser corrigida.
+
+### RB-GCA-108 — Elegibilidade para nova responsabilidade
+
+Somente usuários com status Ativo podem receber uma nova responsabilidade organizacional.
+
+### RB-GCA-108-A — Usuários não elegíveis
+
+Usuários Inativos, Bloqueados ou Pendentes não devem ser definidos como novos responsáveis por propriedade ou Setor × Propriedade.
+
+### RB-GCA-108-B — Responsabilidade de setor exige estrutura válida
+
+Para atribuir responsabilidade sobre um setor deve existir vínculo Setor × Propriedade ativo para aquela combinação.
+
+### RB-GCA-109 — Preservação da compatibilidade estrutural
+
+O sistema não deve permitir alterações na Estrutura Organizacional que deixem usuários ativos com vínculos incompatíveis ou incompletos.
+
+### RB-GCA-109-A — Validação prévia de impactos
+
+Antes de concluir alteração estrutural em propriedade, Setor × Propriedade, setor, cargo ou responsabilidade, o sistema deve verificar impactos sobre usuários e processos dependentes.
+
+### RB-GCA-109-B — Usuários ativos bloqueiam alterações incompatíveis
+
+O sistema não deve concluir inativação, desvinculação ou alteração estrutural quando existirem usuários ativos que passariam a possuir vínculo inválido.
+
+### RB-GCA-109-C — Processos pendentes bloqueiam alterações incompatíveis
+
+Também devem impedir a alteração, quando dependentes da estrutura afetada, processos em andamento como:
+
+- pré-cadastros pendentes;
+- transferências aguardando análise ou aceite;
+- transferências já aceitas e ainda não efetivadas;
+- transferências agendadas.
+
+### RB-GCA-109-D — Regularização obrigatória
+
+Antes da alteração estrutural, os registros ou processos impactados devem ser transferidos, ajustados, redirecionados, cancelados, encerrados ou inativados, conforme a natureza do caso.
+
+### RB-GCA-109-E — Proibição de inconsistência automática
+
+O sistema não deve concluir uma alteração estrutural deixando usuários, pré-cadastros, transferências, responsabilidades ou outros vínculos apontando para combinação que deixou de ser válida.
+
+### RB-GCA-109-F — Informação do impedimento
+
+Quando a operação for bloqueada, o sistema deve informar que existem dependências a regularizar antes da conclusão.
+
+### RB-GCA-109-G — Aplicação transversal
+
+As regras de integridade devem ser aplicadas de forma consistente às operações de inativação, desvinculação, transferência, alteração de cargo, alteração de setor, alteração de propriedade e encerramento de responsabilidades.
+
+## 16. Regras de Negócio — Vínculos Inconsistentes já Existentes
+
+### RB-GCA-110 — Identificação de vínculo inconsistente
+
+Quando o sistema identificar que um usuário possui vínculo organizacional que não atende às regras atuais de compatibilidade, o usuário deve ser sinalizado como possuindo inconsistência organizacional.
+
+### RB-GCA-110-A — Visibilidade da inconsistência
+
+A inconsistência deve aparecer no cadastro do usuário e nas consultas administrativas pertinentes, indicando qual elemento está incompatível.
+
+### RB-GCA-110-B — Não correção automática
+
+O sistema não deve alterar automaticamente propriedade, setor, cargo ou outro componente do vínculo para tentar corrigir a inconsistência.
+
+### RB-GCA-110-C — Responsável pela regularização
+
+O responsável organizacional competente deve providenciar a regularização da inconsistência.
+
+### RB-GCA-110-D — Autocorreção quando o próprio usuário for responsável
+
+Caso o próprio usuário inconsistente seja o responsável competente pela regularização, ele pode corrigir o próprio vínculo, desde que possua a permissão de sistema necessária.
+
+### RB-GCA-110-E — Formas de regularização
+
+A correção deve ocorrer por meio de alteração válida do vínculo, ajustando propriedade, setor ou cargo conforme a causa identificada.
+
+### RB-GCA-110-F — Preservação histórica da correção
+
+A regularização não deve apagar o vínculo inconsistente anterior. O sistema deve preservar o estado anterior, a inconsistência identificada, a correção realizada, data/hora e usuário responsável.
+
+### RB-GCA-110-G — Encerramento da sinalização
+
+Após a regularização, o usuário deixa de ser apresentado como inconsistente, permanecendo a ocorrência registrada no histórico e na auditoria.
+
+### RB-GCA-110-H — Manutenção da conta ativa
+
+A identificação de inconsistência não deve inativar nem bloquear automaticamente a conta do usuário.
+
+### RB-GCA-110-I — Restrição das operações dependentes
+
+Enquanto o vínculo estiver inconsistente, o sistema deve impedir operações que dependam diretamente da combinação organizacional inválida até sua regularização.
+
+### RB-GCA-110-J — Proibição de inferência automática
+
+O sistema não deve presumir ou selecionar automaticamente propriedade, setor ou cargo para substituir informações incompatíveis.
+
+### RB-GCA-110-K — Acesso durante a inconsistência
+
+A inconsistência organizacional, por si só, não deve retirar todo o acesso do usuário. As autorizações continuam determinadas por Perfis e Permissões, respeitando as limitações decorrentes do vínculo inválido.
+
+### RB-GCA-111 — Independência entre vínculo e responsabilidade
+
+A inconsistência no vínculo organizacional oficial de um usuário não deve, por si só, encerrar ou suspender responsabilidades organizacionais válidas que ele possua.
+
+### RB-GCA-111-A — Validação independente
+
+A validade do vínculo oficial e a validade das responsabilidades organizacionais devem ser verificadas separadamente.
+
+### RB-GCA-111-B — Inconsistência da própria responsabilidade
+
+Caso a responsabilidade em si se torne inválida, ela deve ser tratada conforme as regras gerais de integridade e regularização.
+
+### RB-GCA-111-C — Inativação continua tendo efeito
+
+A independência entre vínculo e responsabilidade não altera a regra de que a inativação do usuário encerra suas responsabilidades, respeitando a proteção contra propriedade sem responsável obrigatório.
+
+## 17. Regras de Negócio — Histórico e Auditoria Funcional
+
+### RB-GCA-112 — Rastreabilidade das alterações
+
+Toda alteração que modifique a Estrutura Organizacional deve possuir rastreabilidade, preservando o estado anterior e o novo estado quando aplicável.
+
+### RB-GCA-112-A — Identificação da operação
+
+O registro de auditoria funcional deve identificar, no mínimo, data e hora, usuário responsável pela ação, tipo de operação e registro afetado.
+
+### RB-GCA-112-B — Antes e depois
+
+Nas alterações de dados, o sistema deve registrar os valores anteriores e os novos valores, permitindo identificar o que foi modificado.
+
+### RB-GCA-112-C — Motivo
+
+Quando a regra de negócio exigir justificativa ou motivo, essa informação deve integrar o histórico da operação.
+
+### RB-GCA-112-D — Operações abrangidas
+
+Devem possuir histórico, quando aplicável, operações relacionadas a propriedades, setores, Setor × Propriedade, cargos, vínculos, responsáveis, transferências, inativações, reativações e correções de inconsistências.
+
+### RB-GCA-112-E — Histórico imutável funcionalmente
+
+Registros históricos não devem ser alterados ou excluídos por usuários por meio das funcionalidades normais do sistema.
+
+### RB-GCA-112-F — Encerramento em vez de sobrescrita
+
+Quando uma informação possuir vigência, sua substituição deve encerrar o período anterior e iniciar o novo, em vez de apagar ou sobrescrever o passado.
+
+### RB-GCA-112-G — Consultas comuns
+
+A simples visualização ou consulta da Estrutura Organizacional não deve gerar registro no histórico funcional do cadastro consultado.
+
+### RB-GCA-112-H — Separação de logs de segurança
+
+Visualizações, autenticações, acesso a informações sensíveis e outros eventos de segurança, quando precisarem ser registrados, devem ser tratados por mecanismos transversais de auditoria e segurança do SURA.
+
+### RB-GCA-112-I — Operações bloqueadas
+
+Tentativas impedidas pelas validações de negócio, sem alteração efetiva dos dados, não devem ser registradas no histórico funcional do registro afetado.
+
+### RB-GCA-112-J — Log técnico de bloqueios
+
+Quando houver necessidade de rastrear tentativas bloqueadas para segurança ou diagnóstico, esse registro deve ocorrer em mecanismo técnico separado do histórico funcional.
+
+### RB-GCA-112-K — Retenção por tempo indeterminado
+
+Os registros históricos da Estrutura Organizacional devem ser preservados por tempo indeterminado.
+
+### RB-GCA-112-L — Ausência de exclusão funcional
+
+O SURA não deve disponibilizar funcionalidade de exclusão de histórico aos usuários, independentemente do perfil funcional.
+
+### RB-GCA-112-M — Exclusão técnica excepcional
+
+Eventual exclusão física somente poderá ocorrer por intervenção técnica de profissionais autorizados com acesso à infraestrutura ou banco de dados, fora do fluxo funcional normal do SURA.
+
+### RB-GCA-112-N — Histórico permanente como regra de negócio
+
+A possibilidade técnica excepcional não altera a regra funcional: para o sistema e para o negócio, o histórico deve ser considerado permanente e preservado por tempo indeterminado.
+
+## 18. Regras de Negócio — Consultas e Visualizações
+
+### RB-GCA-113 — Priorização da situação atual
+
+As consultas da Estrutura Organizacional devem apresentar prioritariamente a composição e os vínculos atualmente vigentes.
+
+### RB-GCA-113-A — Histórico separado
+
+Informações encerradas, vínculos anteriores e responsáveis anteriores devem permanecer disponíveis em área própria de histórico, conforme autorização.
+
+### RB-GCA-113-B — Consulta de propriedade
+
+A consulta de uma propriedade deve permitir visualizar seus dados atuais, status, responsáveis, setores vinculados, usuários ativos e eventuais inconsistências ou processos que demandem tratamento.
+
+### RB-GCA-113-C — Consulta de Setor × Propriedade
+
+A consulta deve apresentar situação do vínculo, responsáveis específicos, usuários ativos e cargos pertencentes ao setor disponíveis para aquela estrutura.
+
+### RB-GCA-113-D — Consulta de cargo
+
+Deve ser possível consultar dados do cargo, setor ao qual pertence, situação atual e usuários ativos que atualmente o ocupam.
+
+### RB-GCA-113-E — Consulta de setor global
+
+Deve ser possível consultar o setor global e identificar em quais propriedades ele possui vínculo ativo.
+
+### RB-GCA-113-F — Registros inativos nas listagens
+
+Registros Inativos devem permanecer consultáveis, mas não devem ser apresentados por padrão nas listagens operacionais.
+
+### RB-GCA-113-G — Filtro por situação
+
+As listagens devem permitir filtrar registros por status, inclusive para localização de registros inativos.
+
+### RB-GCA-113-H — Propriedades operacionais por padrão
+
+Na listagem de propriedades devem ser priorizadas Em implantação, Ativas e Temporariamente suspensas. As Inativas devem aparecer mediante filtro.
+
+### RB-GCA-113-I — Setores e cargos operacionais por padrão
+
+Setores e cargos Ativos devem ser priorizados nas consultas operacionais; os Inativos permanecem disponíveis mediante filtro.
+
+### RB-GCA-113-J — Vínculos encerrados
+
+Vínculos encerrados não devem ser misturados aos vínculos vigentes nas consultas principais, permanecendo acessíveis pelo histórico ou filtros específicos.
+
+## 19. Regras de Negócio — Relatórios e Exportações
+
+### RB-GCA-114 — Relatórios organizacionais
+
+O sistema deve disponibilizar consultas e relatórios para análise da composição da Estrutura Organizacional conforme as autorizações do usuário.
+
+### RB-GCA-114-A — Usuários por propriedade
+
+Deve ser possível consultar e gerar relatório dos usuários vinculados a uma propriedade.
+
+### RB-GCA-114-B — Usuários por setor
+
+Deve ser possível consultar e gerar relatório dos usuários vinculados a determinado setor, considerando a propriedade quando necessário.
+
+### RB-GCA-114-C — Usuários por cargo
+
+Deve ser possível consultar e gerar relatório dos usuários que ocupam determinado cargo.
+
+### RB-GCA-114-D — Setores por propriedade
+
+Deve ser possível consultar os setores atualmente vinculados a cada propriedade.
+
+### RB-GCA-114-E — Responsáveis por propriedade
+
+Deve ser possível consultar responsáveis principais e adicionais cadastrados diretamente nas propriedades.
+
+### RB-GCA-114-F — Responsáveis por Setor × Propriedade
+
+Deve ser possível consultar responsáveis específicos de cada combinação Setor × Propriedade.
+
+### RB-GCA-114-G — Inconsistências organizacionais
+
+Deve existir consulta ou relatório para identificar usuários com inconsistências organizacionais pendentes de regularização.
+
+### RB-GCA-114-H — Filtros
+
+Os relatórios devem permitir filtros compatíveis com a informação consultada, como propriedade, setor, cargo, status e demais critérios aplicáveis.
+
+### RB-GCA-114-I — Situação atual por padrão
+
+Relatórios operacionais devem considerar prioritariamente registros e vínculos vigentes. Registros inativos ou encerrados devem ser obtidos por filtros ou consultas históricas.
+
+### RB-GCA-114-J — Exportação
+
+Os resultados devem poder ser exportados nos formatos disponibilizados pelo padrão do SURA, incluindo Excel e PDF, quando aplicável.
+
+### RB-GCA-114-K — Respeito às autorizações
+
+A visualização, geração e exportação devem respeitar Perfis e Permissões e não devem, por si só, ampliar o acesso do usuário.
+
+### RB-GCA-114-L — Consulta histórica por data
+
+O sistema deve permitir consultar a composição da Estrutura Organizacional correspondente a uma data passada informada pelo usuário.
+
+### RB-GCA-114-M — Reconstrução temporal
+
+A consulta histórica deve utilizar as vigências preservadas para reconstruir a situação existente na data selecionada.
+
+### RB-GCA-114-N — Elementos da fotografia histórica
+
+Quando aplicável, a fotografia histórica deve permitir identificar, na data consultada:
+
+- situação da propriedade;
+- setores vinculados;
+- usuários vinculados;
+- setor e cargo ocupados por cada usuário;
+- responsáveis principais e adicionais;
+- responsáveis específicos de Setor × Propriedade;
+- demais vínculos organizacionais vigentes naquele momento.
+
+### RB-GCA-114-O — Separação da situação atual
+
+A fotografia histórica deve ser apresentada explicitamente como consulta de uma data passada e não deve alterar nem se misturar à estrutura atual.
+
+### RB-GCA-114-P — Exportação histórica
+
+A fotografia histórica deve poder ser exportada conforme os formatos disponibilizados pelo SURA e as autorizações do usuário.
+
+### RB-GCA-114-Q — Nomenclatura histórica
+
+A fotografia histórica deve apresentar os nomes de propriedades, setores, cargos e demais elementos conforme estavam vigentes na data consultada, sem substituir nomenclaturas antigas pelos nomes atuais.
+
+## 20. Regras de Negócio — Hierarquia Organizacional já Confirmadas
+
+Esta seção contém somente as regras de hierarquia já validadas. Os casos de uso de hierarquia ainda não estão totalmente concluídos e as pendências aparecem na seção final.
+
+### RB-GCA-115 — Formação da hierarquia
+
+A hierarquia organizacional deve ser construída a partir das responsabilidades principais definidas na Estrutura Organizacional, e não pelo nome ou nível aparente dos cargos.
+
+### RB-GCA-115-A — Responsável principal da propriedade
+
+O responsável principal da propriedade deve representar o nível de referência da propriedade na hierarquia.
+
+### RB-GCA-115-B — Responsável principal do setor
+
+Quando um Setor × Propriedade possuir responsável principal específico, esse usuário deve ficar hierarquicamente abaixo do responsável principal da propriedade e deve ser a referência direta dos usuários daquele setor.
+
+### RB-GCA-115-C — Setor sem responsável específico
+
+Quando um Setor × Propriedade não possuir responsável principal específico, os usuários daquele setor devem ter como referência direta o responsável principal da propriedade.
+
+### RB-GCA-115-D — Responsáveis adicionais
+
+Responsáveis adicionais não devem assumir automaticamente posição de chefia na árvore hierárquica. A posição de referência deve ser determinada pelo responsável principal.
+
+### RB-GCA-115-E — Cargo não determina hierarquia
+
+O cargo ocupado pelo usuário não deve, isoladamente, estabelecer relações de superioridade ou subordinação.
+
+### RB-GCA-115-F — Precedência do responsável principal da propriedade
+
+Quando o responsável principal de uma propriedade também estiver oficialmente vinculado a um setor dessa mesma propriedade, sua posição hierárquica deve permanecer no nível da propriedade, sem ficar subordinado ao responsável principal daquele setor.
+
+### RB-GCA-115-G — Prevenção de ciclos
+
+O sistema deve impedir a formação de relações hierárquicas circulares. Para composição da cadeia hierárquica, a responsabilidade de nível mais abrangente deve prevalecer sobre a responsabilidade de nível inferior quando necessário para evitar ciclo.
+
+## 21. Princípios de Acesso já Confirmados
+
+As regras detalhadas de Perfis e Permissões serão tratadas em documento próprio. Para integração com Estrutura Organizacional, permanecem confirmados:
+
+1. Cargo não concede permissão.
+2. Perfil determina ações e visualizações permitidas.
+3. Propriedade e setor podem participar da definição do escopo de dados e ações.
+4. Determinadas permissões podem possuir alcance amplo ou global.
+5. Um usuário pode possuir mais de um perfil de acesso.
+6. Perfis não herdam automaticamente permissões entre si.
+7. Estar vinculado à Sede não concede automaticamente acesso amplo.
+8. O perfil Usuário Sede foi descartado.
+9. Perfis identificados até o momento: Administrador, Suporte, Recursos Humanos, Direção, Gestor, Coordenação e Usuário.
+
+## 22. Pontos Fora do Escopo desta Especificação
+
+### 22.1 Atuações eventuais ou extras
+
+Atividades eventuais em outra propriedade ou setor não fazem parte do vínculo organizacional oficial e não criam vínculos adicionais no SURA.
+
+### 22.2 Controle detalhado de arquivos
+
+Classificação, listas específicas de acesso e demais regras de arquivos serão tratadas no bloco próprio de Controle de Arquivos.
+
+### 22.3 Perfis e Permissões
+
+A configuração efetiva das abrangências propriedades específicas, Todos os hotéis e Todas as propriedades, bem como as permissões associadas a cada perfil, será detalhada na especificação de Perfis e Permissões.
+
+### 22.4 Auditoria técnica e segurança
+
+Logs de consulta, autenticação, tentativas bloqueadas e outros eventos técnicos ou de segurança serão tratados de forma transversal, separados do histórico funcional deste documento.
+
+## 23. O que ainda falta para concluir a Estrutura Organizacional
+
+As regras anteriores representam decisões já confirmadas. Os itens abaixo ainda precisam de fechamento ou revisão antes de considerar a especificação finalizada para desenvolvimento.
+
+### 23.1 Hierarquia — conclusão dos casos de uso
+
+**Status:** parcialmente definido. Já estão confirmadas a formação pela responsabilidade principal, a relação propriedade → principal de setor → usuários, o fallback para o principal da propriedade, a independência do cargo e a prevenção de ciclos.
+
+Ainda falta definir:
+
+- como a árvore deve apresentar um responsável de setor/propriedade cujo vínculo oficial de trabalho esteja em outra propriedade ou setor;
+- regras finais de Visualizar Subordinados de um Gestor;
+- regras finais de Consultar Cadeia de Gestão;
+- conteúdo e filtros de Visualizar Hierarquia Geral, por Propriedade, por Setor e por Cargo;
+- regras funcionais de Exportar Organograma;
+- validações adicionais do caso de uso Validar Hierarquia, além da prevenção de ciclos já confirmada.
+
+### 23.2 Cadastros — campos e padrões ainda não fechados
+
+Ainda precisam ser confirmados, quando aplicável:
+
+- campos mínimos obrigatórios do cadastro de propriedade além dos já decididos;
+- status inicial padrão de uma nova propriedade;
+- regra de geração do código interno da propriedade;
+- campos mínimos obrigatórios do cadastro de setor;
+- regra de geração do código interno do setor;
+- eventual necessidade de descrições, classificações ou outros metadados de propriedade e setor.
+
+O cargo já possui decisão de código automático, único, permanente, nome, setor e descrição opcional.
+
+### 23.3 Situações de status do usuário
+
+A inativação e reativação já foram definidas. Ainda pode ser necessário fechar o efeito de outros estados de conta sobre responsabilidades já existentes, especialmente Bloqueado, caso o módulo de cadastro de usuários utilize esse status de forma operacional distinta de Inativo.
+
+### 23.4 Revisão dos Casos de Uso originais após as decisões de negócio
+
+Alguns casos de uso deverão ser revisados para refletir decisões tomadas durante a elaboração:
+
+- Gerenciar Múltiplos Vínculos: o usuário não terá múltiplos vínculos oficiais ativos; terá um único vínculo oficial Propriedade + Setor + Cargo. Responsabilidades e abrangências são conceitos separados.
+- Vincular Usuário ao Gestor / Alterar Gestor do Usuário: o gestor não será uma relação livre cadastrada manualmente; ele será derivado do responsável principal do Setor × Propriedade ou, na ausência deste, do responsável principal da propriedade.
+- os casos de uso de Hierarquia deverão ser ajustados às regras finais quando o bloco for concluído.
+
+### 23.5 Revisão editorial final
+
+Após o fechamento das pendências, ainda será necessária uma rodada final para:
+
+- revisar e renumerar as regras RB-GCA;
+- eliminar duplicidades e consolidar regras equivalentes;
+- conferir referências cruzadas entre propriedade, setor, cargo, vínculo, responsabilidade e transferência;
+- validar cobertura de todos os casos de uso da Estrutura Organizacional;
+- padronizar terminologia e mensagens de bloqueio;
+- produzir a versão final pronta para Desenvolvimento e QA.
+
+## 24. Observações Finais
+
+Este documento é uma consolidação das regras de negócio já validadas até 18/08/2026 e está adequado para apresentação e alinhamento gerencial, porém ainda não representa a versão final encerrada da especificação. A rastreabilidade formal entre regras de negócio e requisitos funcionais não deve ser incluída neste documento; ela será tratada no Documento de Requisitos Funcionais. As decisões registradas como confirmadas devem ser consideradas a referência atual de negócio para continuidade da especificação.
