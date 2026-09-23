@@ -18,10 +18,10 @@ tags:
 
 # ADR-020 — Catálogo de cargos em rota própria
 
-| Campo | Valor |
-|---|---|
-| Status | Proposto |
-| Data | 2026-09-22 |
+| Campo     | Valor                        |
+| --------- | ---------------------------- |
+| Status    | Proposto                     |
+| Data      | 2026-09-22                   |
 | Decisores | Tech Lead, produto e backend |
 
 ## Contexto

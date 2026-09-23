@@ -37,9 +37,22 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 
 | Task | Categoria | Entrega | Status |
 | --- | --- | --- | --- |
-| [TASK-DOC-016](task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
+| [TASK-AUTH-014](backend/task-auth-014-migrar-assinatura-para-rs256.md) | Backend | Migrar a assinatura do access token para RS256 | `rascunho` |
+| [TASK-AUTH-015](backend/task-auth-015-sessao-deslizante.md) | Backend | Implementar a sessão deslizante e remover a confirmação de atividade | `rascunho` |
+| [TASK-AUTH-016](backend/task-auth-016-refresh-token-por-dispositivo.md) | Backend | Vincular o refresh token ao dispositivo | `rascunho` |
+| [TASK-AUTH-017](backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md) | Backend | Aplicar bcrypt com custo 12 e a política de composição de senha | `rascunho` |
+| [TASK-AUTH-018](backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) | Backend | Resolver permissões em Estrutura Organizacional com cache e fail closed | `rascunho` |
+| [TASK-AUTH-019](frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) | Frontend | Identificador de dispositivo e desbloqueio local no aplicativo | `rascunho` |
+| [TASK-AUTH-020](frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) | Frontend | Remover a confirmação de atividade e aplicar a política de senha na interface | `rascunho` |
+| [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
+| [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos | `rascunho` |
+| [TASK-DOC-018](documentacao/task-doc-018-descontinuar-confirmacao-de-atividade.md) | Documentação | Descontinuar a confirmação de atividade no acervo | `rascunho` |
+| [TASK-DOC-019](documentacao/task-doc-019-corrigir-hlds-conforme-adr-005-e-adr-007.md) | Documentação | Corrigir os HLDs conforme o ADR-005 e o ADR-007 | `rascunho` |
+| [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `rascunho` |
 
-A Task listada está em elaboração em `rascunhos/` e não vale como requisito ou decisão até sua validação humana e promoção ao acervo.
+As Tasks listadas estão em elaboração em `rascunhos/` e não valem como requisito ou decisão até sua validação humana e promoção ao acervo. Os links apontam para o caminho de destino em `docs/09-tasks/`, que passa a existir na promoção.
+
+As Tasks `TASK-AUTH-014` a `TASK-AUTH-020`, `TASK-DOC-017` a `TASK-DOC-019` e `TASK-UX-009` decorrem do [ADR-005](../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), do [ADR-006](../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) e do [ADR-007](../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), aprovados em 2026-09-23.
 
 Os identificadores `TASK-AUTH-001` a `TASK-AUTH-013`, `TASK-DOC-001` a `TASK-DOC-014` e `TASK-UX-001` a `TASK-UX-008` pertenceram a Tasks removidas do repositório e não devem ser reutilizados.
 

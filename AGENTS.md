@@ -18,11 +18,11 @@ Regras:
 1. Use como fonte apenas documentos de `docs/`. Confira o `status` no início do arquivo antes de tratar qualquer conteúdo como definitivo: só `status: aprovado` vale como decisão; `status: em-revisao` deve ser citado com a ressalva de que ainda não foi validado.
 2. Nunca use um documento de `rascunhos/` como requisito, regra, contrato, decisão ou justificativa.
 3. Crie todo documento novo em `rascunhos/`, espelhando o caminho pretendido dentro de `docs/`.
-4. Não mova um documento de `rascunhos/` para `docs/` por conta própria. A promoção depende de validação humana registrada em `aprovado_por` e `aprovado_em`.
-5. Não altere um documento de `docs/` com `status: aprovado`. Proponha a alteração em `rascunhos/`.
+4. Não mova um documento de `rascunhos/` para `docs/` por conta própria. A promoção depende de solicitação humana explícita e de validação humana já registrada nos campos não vazios `aprovado_por` e `aprovado_em` do rascunho. Quando essas condições forem atendidas, a IA pode promover o arquivo, inclusive substituindo a versão existente no caminho espelhado de `docs/`, e deve aplicar `status: aprovado`, a tag `status/aprovado` e remover qualquer outra tag `status/*` do documento promovido.
+5. Não altere diretamente um documento de `docs/` com `status: aprovado`. Proponha a alteração em `rascunhos/`; depois que a aprovação humana estiver registrada no rascunho, a IA pode promover a nova versão conforme a regra anterior.
 6. Documentos de `docs/` com `status: em-revisao` ou `rascunho` podem ser editados no lugar, respeitando as demais regras deste arquivo.
 7. Preencha o bloco de propriedades de todo documento criado e encerre-o com o rodapé que aponta para o mapa da sua área e, quando o documento tratar de um módulo específico, para o mapa do módulo, conforme [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md).
-8. Nunca preencha `aprovado_por`, `aprovado_em` ou `status: aprovado`. Esses campos são de preenchimento humano.
+8. Nunca preencha `aprovado_por` ou `aprovado_em`: esses campos são exclusivamente de preenchimento humano. A IA só pode definir `status: aprovado` e sincronizar a tag correspondente durante uma promoção explicitamente solicitada quando ambos os campos de aprovação já estiverem preenchidos no rascunho.
 
 ## Leitura obrigatória
 

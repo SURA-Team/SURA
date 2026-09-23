@@ -1,26 +1,26 @@
 ---
 tipo: adr
-status: em-revisao
+status: aprovado
 identificador: ADR-001
-decisao: proposto
+decisao: aprovado
 area: arquitetura
 atualizado_em: 2026-09-21
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 23/09/2026
 tags:
   - tipo/adr
-  - status/em-revisao
   - decisao/proposto
   - area/arquitetura
+  - status/aprovado
 ---
 
 # ADR-001 — Persistência por microsserviço
 
-| Campo     | Valor      |
-| --------- | ---------- |
-| Status    | Proposto   |
-| Data      | 2026-09-21 |
-| Decisores | PENDENTE   |
+| Campo     | Valor          |
+| --------- | -------------- |
+| Status    | Aprovado       |
+| Data      | 2026-09-21     |
+| Decisores | Eduardo Kipper |
 - Decisores: Tech Lead e equipe responsável pela arquitetura
 
 ## Contexto
