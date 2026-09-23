@@ -94,7 +94,11 @@ Decisões transversais do SURA que este módulo aplica:
 
 ## Tasks
 
-> **PENDENTE:** nenhuma Task do módulo está registrada em [Tasks do SURA](../../09-tasks/README.md). Os identificadores `TASK-AUTH-001` a `TASK-AUTH-013` pertenceram a Tasks removidas e não devem ser reutilizados.
+| Task | Categoria | Entrega |
+| --- | --- | --- |
+| [TASK-DOC-017 — Atualizar o contrato OpenAPI de Autenticação e Acessos](../../09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato conforme `ADR-005`, `ADR-006` e `ADR-007` |
+
+Os identificadores `TASK-AUTH-001` a `TASK-AUTH-013` pertenceram a Tasks removidas e não devem ser reutilizados.
 
 ## Arquitetura de referência
 

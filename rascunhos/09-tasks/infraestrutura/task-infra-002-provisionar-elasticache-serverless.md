@@ -1,0 +1,71 @@
+---
+tipo: task
+status: rascunho
+identificador: TASK-INFRA-002
+area: infraestrutura
+atualizado_em: 2026-09-23
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/task
+  - status/rascunho
+  - area/infraestrutura
+---
+
+# TASK-INFRA-002 — Provisionar o ElastiCache Serverless por ambiente
+
+## Objetivo
+
+Provisionar o Amazon ElastiCache Serverless for Redis, uma instância por ambiente, com o isolamento e o monitoramento compatíveis com sua criticidade.
+
+## Contexto
+
+Área de Infraestrutura. O [ADR-009](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) adota Redis para contadores de limite de requisições e para o cache de autorização.
+
+Depois do [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), esse componente deixou de ser acessório: com o modo *fail closed*, o Redis indisponível interrompe o login e toda operação autorizada do SURA. O monitoramento precisa refletir isso.
+
+## Escopo
+
+- Uma instância ElastiCache Serverless for Redis por ambiente;
+- produção na conta exclusiva; desenvolvimento e homologação separados entre si na conta de não produção;
+- acesso restrito às sub-redes privadas onde executam as tarefas do ECS;
+- criptografia em trânsito e em repouso, e credenciais no AWS Secrets Manager;
+- alarme de indisponibilidade e de latência, com severidade compatível com a interrupção que a falha provoca.
+
+## Fora do escopo
+
+- Uso do Redis pela aplicação, tratado na [TASK-AUTH-018](../backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) e na [TASK-AUTH-022](../backend/task-auth-022-dividir-limite-de-requisicoes.md);
+- Redis da máquina local, que é contêiner e não usa ElastiCache;
+- dimensionamento, que na modalidade serverless não é configurado.
+
+## Regras e referências
+
+- [ADR-009 — Redis para limite de requisições e cache](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
+- [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), quanto ao efeito da indisponibilidade;
+- [HLD geral do SURA, seção 8.1](../../../docs/02-arquitetura/hld/hld-geral-sura.md#81-organização-na-aws).
+
+## Requisitos técnicos
+
+- Instâncias de ambientes distintos não compartilham dado, credencial nem rede;
+- o Redis não recebe carga de dado que precise sobreviver a falha: sessões, tokens, bloqueios e auditoria permanecem no PostgreSQL;
+- nenhum acesso é concedido a estações de trabalho;
+- a infraestrutura deve ser reproduzível por código.
+
+## Critérios de aceite
+
+- [ ] Existe uma instância por ambiente, e produção está na conta exclusiva.
+- [ ] Desenvolvimento e homologação usam instâncias distintas, com credenciais distintas.
+- [ ] A instância só é alcançável a partir das sub-redes privadas dos serviços.
+- [ ] A conexão exige TLS e a credencial vem do Secrets Manager.
+- [ ] Um teste de conexão a partir de fora da VPC falha.
+- [ ] Existe alarme de indisponibilidade, e ele foi verificado com uma indisponibilidade simulada em não produção.
+- [ ] O provisionamento está descrito em código e reproduz o ambiente do zero.
+
+## Pendências
+
+Nenhuma.
+
+---
+
+**Área:** [Infraestrutura](../../../docs/00-governanca/areas/area-infraestrutura.md)

@@ -24,8 +24,9 @@ Busca sempre atualizada: `tag:#area/documentacao`
 | Task | Entrega | Status |
 | --- | --- | --- |
 | [TASK-DOC-016](task-doc-016-elaborar-visao-do-produto-do-sura.md) | Elaborar a Visão do Produto do SURA | `rascunho` |
+| [TASK-DOC-017](../../09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Atualizar o contrato OpenAPI de Autenticação e Acessos | `aprovado` |
 
-A Task listada está em elaboração em `rascunhos/` e não vale como requisito ou decisão até sua validação humana e promoção ao acervo.
+A `TASK-DOC-016` está em elaboração e não vale como requisito ou decisão até sua validação humana. A `TASK-DOC-017` foi validada e promovida ao acervo.
 
 Os identificadores `TASK-DOC-001` a `TASK-DOC-014` pertenceram a Tasks removidas do repositório e não devem ser reutilizados.
 

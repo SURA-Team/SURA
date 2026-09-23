@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-017
 modulo: autenticacao-e-acessos
 area: documentacao
@@ -9,7 +9,7 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-23
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/autenticacao-e-acessos
 ---
