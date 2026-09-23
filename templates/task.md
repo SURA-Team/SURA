@@ -29,6 +29,7 @@ Antes de preencher:
 tipo: task
 status: rascunho
 identificador: TASK-<MODULO-OU-AREA>-<NNN>
+execucao:
 modulo: <modulo>
 area: <backend|frontend|testes|infraestrutura|ux-ui|documentacao>
 atualizado_em: <AAAA-MM-DD>
@@ -124,6 +125,7 @@ pelas duas seções abaixo quando elas representarem melhor a entrega.
 - Escreva os critérios de aceite como checklist, com condições independentes, objetivas e verificáveis.
 - Cubra o fluxo de sucesso e os erros, exceções ou estados alternativos relevantes ao escopo.
 - Não preencha `aprovado_por`, `aprovado_em` nem altere o documento para `status: aprovado`; esses passos dependem de validação humana.
+- Quando todos os critérios de aceite tiverem evidência, preencha `execucao: concluida` e acrescente a tag `execucao/concluida`; não use `status` para representar a execução.
 - Remova campos opcionais, linhas de exemplo e comentários antes de encaminhar o documento para revisão.
 
 ---

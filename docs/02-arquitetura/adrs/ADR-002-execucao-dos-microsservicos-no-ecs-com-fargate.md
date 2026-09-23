@@ -16,11 +16,11 @@ tags:
 
 # ADR-002 — Execução dos microsserviços no ECS com Fargate
 
-| Campo | Valor |
-|---|---|
-| Status | Aceito |
-| Data | 2026-09-21 |
-| Decisores | PENDENTE — proposto: Tech Lead e equipe responsável pela infraestrutura |
+| Campo     | Valor          |
+| --------- | -------------- |
+| Status    | Aceito         |
+| Data      | 2026-09-21     |
+| Decisores | Eduardo Kipper |
 
 ## Contexto
 

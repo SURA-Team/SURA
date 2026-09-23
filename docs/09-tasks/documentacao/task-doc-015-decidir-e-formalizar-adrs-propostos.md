@@ -2,14 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-015
+execucao: concluida
 area: documentacao
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 23/09/2026
+aprovado_em: 2026-09-23
 tags:
   - tipo/task
   - area/documentacao
   - status/aprovado
+  - execucao/concluida
 ---
 
 # TASK-DOC-015 — Decidir e formalizar os ADRs propostos
@@ -35,14 +37,14 @@ Como todo o acervo consultado está `em-revisao`, seu conteúdo deve ser validad
 | ADR | Situação dos decisores no documento |
 | --- | --- |
 | [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Papéis ou grupo indicados |
-| [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Papéis ou grupo indicados |
-| [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Papéis ou grupo indicados |
-| [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) | Papéis ou grupo indicados |
-| [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | **PENDENTE:** responsáveis não definidos |
-| [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | **PENDENTE:** responsáveis não definidos |
-| [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) | **PENDENTE:** responsáveis não definidos |
-| [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | **PENDENTE:** responsáveis não definidos |
-| [ADR-009 — Redis para limite de requisições e cache](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | **PENDENTE:** responsáveis não definidos |
+| [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Papéis ou grupo indicados |
+| [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Papéis ou grupo indicados |
+| [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) | Papéis ou grupo indicados |
+| [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Lacuna inicial resolvida — Eduardo Kipper |
+| [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Lacuna inicial resolvida — Eduardo Kipper |
+| [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) | Lacuna inicial resolvida — Eduardo Kipper |
+| [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Lacuna inicial resolvida — Eduardo Kipper |
+| [ADR-009 — Redis para limite de requisições e cache](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | Lacuna inicial resolvida — Eduardo Kipper |
 | [ADR-010 — camelCase nos contratos públicos](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) | Papéis ou grupo indicados |
 | [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) | Papéis ou grupo indicados |
 | [ADR-012 — Versionamento público em /api/v1](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) | Papéis ou grupo indicados |
@@ -118,26 +120,36 @@ Como todo o acervo consultado está `em-revisao`, seu conteúdo deve ser validad
 
 ## Critérios de aceite
 
-- [ ] Cada ADR de `ADR-001` a `ADR-020` identifica os papéis ou as pessoas responsáveis pela decisão e pela condução do registro.
-- [ ] Os ADRs `ADR-005`, `ADR-006`, `ADR-007`, `ADR-008` e `ADR-009` não contêm mais a pendência de definir os responsáveis pela decisão.
-- [ ] Cada pendência revisada está classificada e possui encaminhamento explícito para o ADR existente, um novo ADR ou o documento ou a Task adequada.
-- [ ] Cada pendência que representa uma decisão arquitetural autônoma originou um novo ADR proposto, salvo quando a pessoa decisora registrou evidência de que o assunto deve permanecer no ADR existente.
-- [ ] Cada novo ADR usa um identificador sequencial válido, foi criado inicialmente em `rascunhos/02-arquitetura/adrs/`, possui `status: rascunho` e `decisao: proposto` e referencia o ADR ou a pendência que lhe deu origem.
-- [ ] A criação de um novo ADR não é registrada como resolução da decisão nele contida; sua conclusão depende de deliberação humana rastreável.
-- [ ] Cada ADR decidido contém evidência rastreável da deliberação humana e a data em que ela ocorreu.
-- [ ] Nenhum dos 20 ADRs existentes permanece com `decisao: proposto`; cada resultado está registrado como `aceito`, `substituido` ou `descontinuado`, conforme a deliberação humana.
-- [ ] Em cada ADR decidido, a propriedade `decisao`, a tag `decisao/*` e a situação descrita no corpo do documento são consistentes entre si.
-- [ ] Nenhuma pendência capaz de alterar materialmente a decisão permanece sem resolução ou encaminhamento explícito e rastreável.
-- [ ] Os conflitos entre ADRs ou entre ADRs e documentos relacionados estão resolvidos ou registrados com os arquivos envolvidos e o encaminhamento definido.
-- [ ] O mapa da área de Arquitetura apresenta a situação final de cada ADR no acervo e não afirma que todos permanecem propostos.
-- [ ] Os impactos de implementação e de documentação decorrentes das decisões estão relacionados a Tasks existentes ou marcados para criação de Tasks específicas, sem implementação indevida nesta Task.
-- [ ] Nenhum campo de aprovação documental foi preenchido e nenhum documento foi marcado como `status: aprovado` sem validação humana registrada.
+- [x] Cada ADR de `ADR-001` a `ADR-020` identifica os papéis ou as pessoas responsáveis pela decisão e pela condução do registro.
+- [x] Os ADRs `ADR-005`, `ADR-006`, `ADR-007`, `ADR-008` e `ADR-009` não contêm mais a pendência de definir os responsáveis pela decisão.
+- [x] Cada pendência revisada está classificada e possui encaminhamento explícito para o ADR existente, um novo ADR ou o documento ou a Task adequada.
+- [x] Cada pendência que representa uma decisão arquitetural autônoma originou um novo ADR proposto, salvo quando a pessoa decisora registrou evidência de que o assunto deve permanecer no ADR existente.
+- [x] Cada novo ADR usa um identificador sequencial válido, foi criado inicialmente em `rascunhos/02-arquitetura/adrs/`, possui `status: rascunho` e `decisao: proposto` e referencia o ADR ou a pendência que lhe deu origem.
+- [x] A criação de um novo ADR não é registrada como resolução da decisão nele contida; sua conclusão depende de deliberação humana rastreável.
+- [x] Cada ADR decidido contém evidência rastreável da deliberação humana e a data em que ela ocorreu.
+- [x] Nenhum dos 20 ADRs existentes permanece com `decisao: proposto`; cada resultado está registrado como `aceito`, `substituido` ou `descontinuado`, conforme a deliberação humana.
+- [x] Em cada ADR decidido, a propriedade `decisao`, a tag `decisao/*` e a situação descrita no corpo do documento são consistentes entre si.
+- [x] Nenhuma pendência capaz de alterar materialmente a decisão permanece sem resolução ou encaminhamento explícito e rastreável.
+- [x] Os conflitos entre ADRs ou entre ADRs e documentos relacionados estão resolvidos ou registrados com os arquivos envolvidos e o encaminhamento definido.
+- [x] O mapa da área de Arquitetura apresenta a situação final de cada ADR no acervo e não afirma que todos permanecem propostos.
+- [x] Os impactos de implementação e de documentação decorrentes das decisões estão relacionados a Tasks existentes ou marcados para criação de Tasks específicas, sem implementação indevida nesta Task.
+- [x] Nenhum campo de aprovação documental foi preenchido e nenhum documento foi marcado como `status: aprovado` sem validação humana registrada.
+
+## Autoridade e evidência de deliberação
+
+Eduardo Kipper é a autoridade responsável por deliberar sobre os ADRs e por coordenar e registrar esta rodada de decisões. A atribuição é confirmada pelo campo **Decisores** dos 24 ADRs aceitos.
+
+A evidência aceita pelo projeto é o registro no próprio ADR, composto por:
+
+- propriedade `decisao: aceito` e tag `decisao/aceito`;
+- tabela do ADR com `Status: Aceito`, data da decisão e Eduardo Kipper no campo **Decisores**;
+- propriedades `aprovado_por: Eduardo Kipper` e `aprovado_em: 2026-09-23`, que registram a validação humana do documento.
+
+Esses elementos devem permanecer consistentes entre si. Não é exigida ata externa quando o próprio ADR contém o registro completo acima.
 
 ## Pendências
 
-> **PENDENTE:** definir quem possui autoridade para deliberar sobre os ADRs e quem será responsável por coordenar esta rodada de decisões. Sem essa definição, a revisão documental pode ser preparada, mas as decisões não podem ser formalizadas.
-
-> **PENDENTE:** definir qual tipo de evidência de deliberação o projeto aceitará e onde ela será registrada ou referenciada em cada ADR.
+Nenhuma.
 
 ---
 

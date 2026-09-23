@@ -36,7 +36,7 @@ As cores aparecem no **modo de leitura**. Para conferir, abra um documento e alt
 As tags são hierárquicas: o Obsidian agrupa sozinho tudo que vem antes da barra. Sem configurar nada, o painel já funciona como um índice navegável.
 
 1. Abra o **painel de tags** / *Tags* na barra lateral direita. Se ele não estiver visível, use `Ctrl+P` → **Abrir painel de tags** / *Open tags view*.
-2. Recolha tudo e você verá cinco grupos: `area`, `decisao`, `modulo`, `status` e `tipo`.
+2. Recolha tudo e você verá seis grupos: `area`, `decisao`, `execucao`, `modulo`, `status` e `tipo`.
 3. Expanda `tipo` para ver quantos ADRs, Feature Specs e tasks existem; expanda `area` para ver o volume por disciplina.
 4. Clique em qualquer tag para abrir a busca já filtrada por ela.
 
@@ -51,6 +51,7 @@ Toda a paleta é monocromática, derivada de `#7668ff`, e segue a mesma hierarqu
 | Grupo | Consulta | Tom |
 | --- | --- | --- |
 | Destaques | `tag:#destaque -path:"00-governanca/areas"` | Violeta claro `#b3a8ff` |
+| Tasks concluídas | `tag:#execucao/concluida -path:"00-governanca/areas" -tag:#destaque` | Índigo claro `#8d85cc` |
 | Mapa de Arquitetura | `file:area-arquitetura` | Cor base `#7668ff` |
 | Mapa de Produto | `file:area-produto` | Violeta-púrpura `#a46afb` |
 | Mapa de Backend | `file:area-backend` | Azul-violeta `#5c7cff` |
@@ -58,16 +59,16 @@ Toda a paleta é monocromática, derivada de `#7668ff`, e segue a mesma hierarqu
 | Mapa de UX/UI | `file:area-ux-ui` | Azul vivo `#3899fa` |
 | Mapa de Documentação | `file:area-documentacao` | Magenta-violeta `#de70eb` |
 | Mapa de Governança | `file:area-governanca` | Azul acinzentado `#6487d8` |
-| Aprovados | `tag:#status/aprovado -path:"00-governanca/areas" -tag:#destaque` | Violeta apagado |
-| Em revisão | `tag:#status/em-revisao -path:"00-governanca/areas" -tag:#destaque` | Ardósia arroxeada |
-| Rascunhos | `path:rascunhos/ -tag:#destaque` | Ardósia neutra |
-| Obsoletos | `tag:#status/obsoleto -path:"00-governanca/areas" -tag:#destaque` | Ardósia apagada |
+| Aprovados | `tag:#status/aprovado -path:"00-governanca/areas" -tag:#destaque -tag:#execucao/concluida` | Violeta apagado |
+| Em revisão | `tag:#status/em-revisao -path:"00-governanca/areas" -tag:#destaque -tag:#execucao/concluida` | Ardósia arroxeada |
+| Rascunhos | `path:rascunhos/ -tag:#destaque -tag:#execucao/concluida` | Ardósia neutra |
+| Obsoletos | `tag:#status/obsoleto -path:"00-governanca/areas" -tag:#destaque -tag:#execucao/concluida` | Ardósia apagada |
 
 Os quatro grupos de situação ficam propositalmente próximos entre si e escuros: como quase todo o acervo tem a mesma situação, eles formam o fundo sobre o qual os mapas e os destaques se destacam. Entre eles, `aprovado` é o mais claro e `obsoleto` o mais apagado.
 
 As exclusões são o que faz a regra funcionar. Sem `-path:"00-governanca/areas"`, os mapas cairiam ao mesmo tempo no grupo da área e no do status; sem `-tag:#destaque`, um favorito cairia no grupo do seu status. Em ambos os casos a cor passaria a depender da ordem da lista. Com as exclusões, cada nó pertence a exatamente um grupo e a ordem deixa de importar.
 
-A ordem de prioridade embutida nas consultas é: **mapa de área**, depois **destaque**, depois **situação**.
+A ordem de prioridade embutida nas consultas é: **mapa de área**, depois **destaque**, depois **Task concluída**, depois **situação documental**.
 
 ### Se precisar refazer pela interface
 

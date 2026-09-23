@@ -1,17 +1,24 @@
 {
-  "collapse-filter": true,
+  "collapse-filter": false,
   "search": "",
-  "showTags": false,
-  "showAttachments": false,
-  "hideUnresolved": false,
+  "showTags": true,
+  "showAttachments": true,
+  "hideUnresolved": true,
   "showOrphans": true,
-  "collapse-color-groups": false,
+  "collapse-color-groups": true,
   "colorGroups": [
     {
       "query": "tag:#destaque -path:\"00-governanca/areas\"",
       "color": {
         "a": 1,
         "rgb": 11774207
+      }
+    },
+    {
+      "query": "tag:#execucao/concluida -path:\"00-governanca/areas\" -tag:#destaque",
+      "color": {
+        "a": 1,
+        "rgb": 9274828
       }
     },
     {
@@ -78,28 +85,28 @@
       }
     },
     {
-      "query": "tag:#status/aprovado -path:\"00-governanca/areas\" -tag:#destaque",
+      "query": "tag:#status/aprovado -path:\"00-governanca/areas\" -tag:#destaque -tag:#execucao/concluida",
       "color": {
         "a": 1,
         "rgb": 13749503
       }
     },
     {
-      "query": "tag:#status/em-revisao -path:\"00-governanca/areas\" -tag:#destaque",
+      "query": "tag:#status/em-revisao -path:\"00-governanca/areas\" -tag:#destaque -tag:#execucao/concluida",
       "color": {
         "a": 1,
         "rgb": 3026478
       }
     },
     {
-      "query": "path:rascunhos/ -tag:#destaque",
+      "query": "path:rascunhos/ -tag:#destaque -tag:#execucao/concluida",
       "color": {
         "a": 1,
         "rgb": 16777215
       }
     },
     {
-      "query": "tag:#status/obsoleto -path:\"00-governanca/areas\" -tag:#destaque",
+      "query": "tag:#status/obsoleto -path:\"00-governanca/areas\" -tag:#destaque -tag:#execucao/concluida",
       "color": {
         "a": 1,
         "rgb": 0

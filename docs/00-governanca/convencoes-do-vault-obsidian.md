@@ -58,12 +58,13 @@ tags:
 | `identificador` | Quando houver | `RF-...`, `RN-...`, `FEAT-...`, `TASK-...` ou `ADR-...` |
 | `modulo` | Quando aplicável | Módulo a que o documento pertence; define também a sub-área, conforme a seção 5.1 |
 | `decisao` | Somente em ADR | Situação da decisão: `proposto`, `aceito`, `substituido` ou `descontinuado` |
+| `execucao` | Somente em Task concluída | Resultado da execução da Task; use `concluida` quando todos os critérios de aceite tiverem evidência |
 | `atualizado_em` | Sim | Data da última alteração relevante, no formato `AAAA-MM-DD` |
 | `aprovado_por` | Sim | Pessoa que validou; vazio enquanto não houver aprovação |
 | `aprovado_em` | Sim | Data da aprovação; vazio enquanto não houver aprovação |
 | `tags` | Sim | Espelho visual das propriedades, conforme a seção 6 |
 
-`status` e `decisao` são coisas diferentes: `status` diz se o **documento** foi validado; `decisao` diz se a **decisão arquitetural** registrada nele foi aceita. Um ADR pode estar com o documento aprovado e a decisão ainda proposta.
+`status`, `decisao` e `execucao` são coisas diferentes: `status` diz se o **documento** foi validado; `decisao` diz se a **decisão arquitetural** registrada nele foi aceita; `execucao` diz se a entrega descrita por uma **Task** foi concluída. Uma Task aprovada ainda pode não estar concluída, e uma conclusão deve ser registrada sem alterar o significado de `status`.
 
 ### 2.1 Nomes de arquivo genéricos e `aliases`
 
@@ -205,7 +206,7 @@ O mapa do módulo é um índice (`tipo: indice`) e não repete conteúdo: ele di
 
 ## 6. Tags
 
-As tags espelham as propriedades e existem para a leitura visual: cor, painel de tags, busca e grafo. São cinco famílias, cada uma respondendo a uma pergunta:
+As tags espelham as propriedades e existem para a leitura visual: cor, painel de tags, busca e grafo. São seis famílias, cada uma respondendo a uma pergunta:
 
 | Família | Pergunta | Exemplos |
 | --- | --- | --- |
@@ -214,6 +215,7 @@ As tags espelham as propriedades e existem para a leitura visual: cor, painel de
 | `area/` | De quem é? | `area/arquitetura`, `area/backend`, `area/produto`, `area/ux-ui` |
 | `modulo/` | De que parte do produto? É a sub-área da seção 5.1 | `modulo/autenticacao-e-acessos` |
 | `decisao/` | A decisão foi aceita? | `decisao/proposto`, `decisao/aceito` |
+| `execucao/` | A entrega da Task foi concluída? | `execucao/concluida` |
 
 Ao alterar uma propriedade, altere a tag correspondente na mesma edição. Propriedade e tag divergentes tornam a busca não confiável.
 
@@ -271,8 +273,9 @@ O contraste é o que decide o que o olho encontra primeiro. A ordem é deliberad
 | 1 | `destaque` | Pílula clara com anel e estrela | É o que você marcou para olhar primeiro |
 | 2 | `area/` | Contorno grosso em tom vivo | Diz de quem é o documento, o corte mais usado na navegação |
 | 3 | `tipo/` | Pílula sólida em tom médio | Diz o que o documento é |
-| 4 | `modulo/` | Contorno fino | Classificação secundária |
-| 5 | `status/` e `decisao/` | Pílula e contorno quase neutros | Informam sem competir: quase todo documento tem a mesma situação |
+| 4 | `execucao/` | Pílula com marca de conclusão | Destaca entregas encerradas sem confundir execução e aprovação |
+| 5 | `modulo/` | Contorno fino | Classificação secundária |
+| 6 | `status/` e `decisao/` | Pílula e contorno quase neutros | Informam sem competir: quase todo documento tem a mesma situação |
 
 A situação documental fica de propósito no fim da escala. Como praticamente todo o acervo está `em-revisao`, destacá-la faria o vault inteiro gritar a mesma informação.
 
@@ -311,6 +314,7 @@ Cores por valor:
 | `status/rascunho` | Ardósia neutra | Ainda mais baixo |
 | `status/obsoleto` | Ardósia apagada, riscado | Mínimo |
 | `decisao/*` | Contorno tracejado quase neutro | Mínimo |
+| `execucao/concluida` | Índigo claro com marca de conclusão | Médio-alto |
 
 A definição está em `.obsidian/snippets/sura-tags.css`. O arquivo traz um bloco próprio para o tema claro, em que a hierarquia é a mesma, mas invertida em luminosidade: o que precisa de contraste escurece e o que precisa recuar clareia.
 
@@ -395,6 +399,7 @@ Agrupamentos:
 | Tudo de backend | `tag:#area/backend` |
 | Tudo do módulo de autenticação | `tag:#modulo/autenticacao-e-acessos` |
 | Decisões ainda não aceitas | `tag:#decisao/proposto` |
+| Tasks concluídas | `tag:#tipo/task tag:#execucao/concluida` |
 
 Cruzamentos:
 
