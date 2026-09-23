@@ -1,16 +1,16 @@
 ---
 tipo: adr
-status: rascunho
+status: aprovado
 identificador: ADR-022
-decisao: proposto
+decisao: aceito
 area: arquitetura
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-23
 tags:
   - tipo/adr
-  - status/rascunho
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - area/arquitetura
 ---
 
@@ -18,15 +18,15 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-09-23 |
 | Decisores | Eduardo Kipper |
 
 ## Contexto
 
-O repositório não documenta ambiente de desenvolvimento local em lugar nenhum. Quando os documentos citam "ambiente de desenvolvimento", referem-se ao ambiente hospedado na conta de não produção descrita pelo [ADR-004](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) e pela [seção 8.1 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#81-organização-na-aws), não à máquina de quem desenvolve.
+O repositório não documenta ambiente de desenvolvimento local em lugar nenhum. Quando os documentos citam "ambiente de desenvolvimento", referem-se ao ambiente hospedado na conta de não produção descrita pelo [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md) e pela [seção 8.1 do HLD geral do SURA](../hld/hld-geral-sura.md#81-organização-na-aws), não à máquina de quem desenvolve.
 
-A lacuna deixou de ser teórica. O [ADR-021](ADR-021-mocks-de-dependencias-entre-servicos.md) dá prioridade ao ambiente local para os mocks de dependência, o [ADR-009](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) torna o Redis dependência crítica da Auth API, e o [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) introduz URLs assinadas de S3 no caminho do cadastro. Sem uma definição, cada pessoa monta o ambiente de um jeito.
+A lacuna deixou de ser teórica. O [ADR-021](ADR-021-mocks-de-dependencias-entre-servicos.md) dá prioridade ao ambiente local para os mocks de dependência, o [ADR-009](ADR-009-redis-para-limite-de-requisicoes-e-cache.md) torna o Redis dependência crítica da Auth API, e o [ADR-015](ADR-015-fotos-pelo-servico-de-arquivos.md) introduz URLs assinadas de S3 no caminho do cadastro. Sem uma definição, cada pessoa monta o ambiente de um jeito.
 
 ## Decisão
 
@@ -46,7 +46,7 @@ Nenhuma estação de trabalho recebe credencial da AWS nem acessa recursos das c
 
 ### Espelhamento da topologia
 
-O PostgreSQL local reproduz o desenho do [ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md): **uma instância, um banco lógico por serviço, credenciais distintas**.
+O PostgreSQL local reproduz o desenho do [ADR-001](ADR-001-persistencia-por-microsservico.md): **uma instância, um banco lógico por serviço, credenciais distintas**.
 
 Isso não é detalhe de conveniência. Com bancos lógicos separados, uma consulta entre domínios falha na máquina de quem a escreveu, e não em homologação. A regra que proíbe `JOIN` entre serviços passa a se autofiscalizar.
 
@@ -67,7 +67,7 @@ O ambiente local é fiel onde importa — topologia de dados, contratos, envelop
 | Segredos | Arquivo local, sem rotação |
 | Rede | Sem VPC, sem sub-redes privadas e sem IAM |
 
-O que depende dessas diferenças — Object Lock do [ADR-008](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), rotação de segredos, política de rede — é verificado no ambiente de desenvolvimento da AWS, e não localmente.
+O que depende dessas diferenças — Object Lock do [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md), rotação de segredos, política de rede — é verificado no ambiente de desenvolvimento da AWS, e não localmente.
 
 ## Consequências
 
@@ -93,16 +93,16 @@ Reavaliar quando existir infraestrutura como código, que torna a pilha remota p
 
 ## Referências
 
-- [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md), que define a imagem Docker também usada localmente;
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
-- [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-- [ADR-009 — Redis para limite de requisições e cache](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
-- [ADR-015 — Fotos pelo Serviço de Arquivos](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
+- [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md);
+- [ADR-002 — Execução dos microsserviços no ECS com Fargate](ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md), que define a imagem Docker também usada localmente;
+- [ADR-003 — Armazenamento de arquivos no Amazon S3](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-008 — Retenção e integridade da auditoria](ADR-008-retencao-e-integridade-da-auditoria.md);
+- [ADR-009 — Redis para limite de requisições e cache](ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
+- [ADR-015 — Fotos pelo Serviço de Arquivos](ADR-015-fotos-pelo-servico-de-arquivos.md);
 - [ADR-021 — Mocks de dependências entre serviços](ADR-021-mocks-de-dependencias-entre-servicos.md);
-- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md), seções 8.1, 8.2 e 12.
+- [HLD geral do SURA](../hld/hld-geral-sura.md), seções 8.1, 8.2 e 12.
 
 ---
 
-**Área:** [Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md)
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

@@ -1,16 +1,16 @@
 ---
 tipo: adr
-status: rascunho
+status: aprovado
 identificador: ADR-021
-decisao: proposto
+decisao: aceito
 area: arquitetura
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-23
 tags:
   - tipo/adr
-  - status/rascunho
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - area/arquitetura
 ---
 
@@ -18,17 +18,17 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-09-23 |
 | Decisores | Eduardo Kipper |
 
 ## Contexto
 
-O [ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) determina que cada microsserviço é o único proprietário de seu banco e que integrações entre domínios ocorrem por API. A consequência prática é que um serviço consumidor não resolve internamente o que pertence a outro domínio: ele depende de uma chamada HTTP a um serviço que pode não existir ou estar fora do ar.
+O [ADR-001](ADR-001-persistencia-por-microsservico.md) determina que cada microsserviço é o único proprietário de seu banco e que integrações entre domínios ocorrem por API. A consequência prática é que um serviço consumidor não resolve internamente o que pertence a outro domínio: ele depende de uma chamada HTTP a um serviço que pode não existir ou estar fora do ar.
 
-Os casos são concretos. O [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) coloca a Auth API dependendo de Estrutura Organizacional para resolver autorização; o [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) faz Estrutura Organizacional depender do Serviço de Usuários; o [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) a faz depender do Serviço de Arquivos. Nenhum desses dois últimos módulos possui contrato.
+Os casos são concretos. O [ADR-007](ADR-007-modelo-de-autorizacao.md) coloca a Auth API dependendo de Estrutura Organizacional para resolver autorização; o [ADR-016](ADR-016-mutacoes-colaboradores-servico-usuarios.md) faz Estrutura Organizacional depender do Serviço de Usuários; o [ADR-015](ADR-015-fotos-pelo-servico-de-arquivos.md) a faz depender do Serviço de Arquivos. Nenhum desses dois últimos módulos possui contrato.
 
-Há também um precedente a evitar. Os mocks construídos a partir das telas do aplicativo divergiram do comportamento pretendido do backend, e a correção exigiu três ADRs: o ADR-015, sobre a URI local da foto; o [ADR-018](../../../docs/02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md), sobre o CSV dentro de JSON; e o [ADR-020](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md), sobre a renomeação de `role`. Um mock escrito à mão tende a se tornar a especificação de fato.
+Há também um precedente a evitar. Os mocks construídos a partir das telas do aplicativo divergiram do comportamento pretendido do backend, e a correção exigiu três ADRs: o ADR-015, sobre a URI local da foto; o [ADR-018](ADR-018-exportacao-csv-direta-localizada.md), sobre o CSV dentro de JSON; e o [ADR-020](ADR-020-catalogo-cargos-rota-propria.md), sobre a renomeação de `role`. Um mock escrito à mão tende a se tornar a especificação de fato.
 
 ## Decisão
 
@@ -36,10 +36,10 @@ Há também um precedente a evitar. Os mocks construídos a partir das telas do 
 
 O SURA usa dois termos distintos, porque são coisas diferentes:
 
-| Termo | O que é |
-|---|---|
-| **Mock de cliente** | Backend simulado consumido pelo aplicativo, construído a partir das telas |
-| **Mock de dependência** | Serviço dependente simulado, consumido por outro serviço |
+| Termo                   | O que é                                                                   |
+| ----------------------- | ------------------------------------------------------------------------- |
+| **Mock de cliente**     | Backend simulado consumido pelo aplicativo, construído a partir das telas |
+| **Mock de dependência** | Serviço dependente simulado, consumido por outro serviço                  |
 
 Este ADR trata **apenas do mock de dependência**. Os dois termos entram no glossário do vault.
 
@@ -51,7 +51,7 @@ Quando um serviço dependente não estiver desenvolvido ou estiver inoperante, o
 
 O mock é **gerado a partir do contrato OpenAPI** do serviço dependente e servido como contêiner ao lado do consumidor, pelo **Prism**.
 
-Não se escreve mock à mão. O contrato é o único artefato humano; o mock é subproduto. Com isso o mock herda automaticamente as convenções decididas: `camelCase` do [ADR-010](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), o envelope e o HTTP 400 do [ADR-011](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), o prefixo do [ADR-012](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) e as respostas do [ADR-019](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md).
+Não se escreve mock à mão. O contrato é o único artefato humano; o mock é subproduto. Com isso o mock herda automaticamente as convenções decididas: `camelCase` do [ADR-010](ADR-010-camel-case-contratos-publicos.md), o envelope e o HTTP 400 do [ADR-011](ADR-011-validacao-http-400-segura-e-estrita.md), o prefixo do [ADR-012](ADR-012-versionamento-publico-api-v1.md) e as respostas do [ADR-019](ADR-019-respostas-autorizacao.md).
 
 ### Simulação de falha
 
@@ -68,14 +68,14 @@ O Toxiproxy fica entre o consumidor e o mock, e foi criado exatamente para esse 
 
 Quando o serviço dependente ainda não tiver contrato OpenAPI, o mock e o contrato nascem na **mesma entrega**. Quem precisa do mock escreve o OpenAPI de rascunho das operações consumidas, em `rascunhos/04-contratos/openapi/`, e gera o mock a partir dele.
 
-A revisão do contrato de rascunho acontece na **revisão do próprio PR que o origina**, pela pessoa responsável pela validação em `rascunhos/`, conforme o fluxo de aprovação descrito em [Rascunhos](../../README.md). Não existe mock sem contrato escrito e revisado.
+A revisão do contrato de rascunho acontece na **revisão do próprio PR que o origina**, pela pessoa responsável pela validação em `rascunhos/`, conforme o fluxo de aprovação descrito em [Rascunhos](../../../rascunhos/README.md). Não existe mock sem contrato escrito e revisado.
 
-O consumidor registra essa dependência em dois lugares: na **Task** que a consumiu e no **mapa do módulo dependente**, como pendência. É o que os mapas de [Usuários](../../../docs/00-governanca/areas/modulo-usuarios.md) e de [Arquivos](../../../docs/00-governanca/areas/modulo-arquivos.md) já fazem.
+O consumidor registra essa dependência em dois lugares: na **Task** que a consumiu e no **mapa do módulo dependente**, como pendência. É o que os mapas de [Usuários](../../00-governanca/areas/modulo-usuarios.md) e de [Arquivos](../../00-governanca/areas/modulo-arquivos.md) já fazem.
 
 ### Limites de uso
 
-1. **O mock não alcança homologação nem produção.** É exclusivo dos ambientes de desenvolvimento. A separação de contas do [ADR-004](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) não basta, porque uma configuração de mock pode acompanhar o artefato de implantação: a exclusão precisa ser explícita e verificável na entrega.
-2. **O mock precisa simular falha, e não apenas sucesso.** A [seção 5.4 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços) exige timeouts, retentativas restritas a operações idempotentes e circuit breaker. Um mock que sempre responde com sucesso não exercita nada disso.
+1. **O mock não alcança homologação nem produção.** É exclusivo dos ambientes de desenvolvimento. A separação de contas do [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md) não basta, porque uma configuração de mock pode acompanhar o artefato de implantação: a exclusão precisa ser explícita e verificável na entrega.
+2. **O mock precisa simular falha, e não apenas sucesso.** A [seção 5.4 do HLD geral do SURA](../hld/hld-geral-sura.md#54-comunicação-entre-serviços) exige timeouts, retentativas restritas a operações idempotentes e circuit breaker. Um mock que sempre responde com sucesso não exercita nada disso.
 3. **O mock não satisfaz critério de aceite sozinho.** Uma Task cujo comportamento dependa de outro serviço distingue o que é verificável contra mock do que exige o serviço real. "Funciona com o mock" não demonstra integração.
 
 ## Consequências
@@ -122,15 +122,15 @@ Reavaliar a escolha do Prism se o contrato passar a exigir cenários que ele nã
 
 ## Referências
 
-- [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), que cria a dependência por API entre domínios;
-- [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-015 — Fotos pelo Serviço de Arquivos](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) e [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), dependências concretas hoje sem contrato;
+- [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md), que cria a dependência por API entre domínios;
+- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md), [ADR-015 — Fotos pelo Serviço de Arquivos](ADR-015-fotos-pelo-servico-de-arquivos.md) e [ADR-016 — Mutações de colaboradores no Serviço de Usuários](ADR-016-mutacoes-colaboradores-servico-usuarios.md), dependências concretas hoje sem contrato;
 - [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md), que define onde os mocks são orquestrados;
-- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md), seções 5.3, 5.4 e 12;
-- [Convenções dos contratos OpenAPI](../../../docs/04-contratos/openapi/README.md);
-- [ADR-018 — Exportação CSV direta e localizada](../../../docs/02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) e [ADR-020 — Catálogo de cargos em rota própria](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md), precedentes de divergência entre mock e contrato;
+- [HLD geral do SURA](../hld/hld-geral-sura.md), seções 5.3, 5.4 e 12;
+- [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md);
+- [ADR-018 — Exportação CSV direta e localizada](ADR-018-exportacao-csv-direta-localizada.md) e [ADR-020 — Catálogo de cargos em rota própria](ADR-020-catalogo-cargos-rota-propria.md), precedentes de divergência entre mock e contrato;
 - [TASK-DOC-023 — Criar o glossário do vault](../../09-tasks/documentacao/task-doc-023-criar-glossario-do-vault.md), que registra os dois sentidos de "mock".
 
 ---
 
-**Área:** [Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md)
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

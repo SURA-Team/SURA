@@ -23,6 +23,7 @@ Busca sempre atualizada: `tag:#area/infraestrutura`
 | --- | --- | --- |
 | [TASK-INFRA-001 — Arquivar a auditoria no S3 com Object Lock](../../09-tasks/infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Buckets de auditoria, imutabilidade e rotina de exportação | `rascunho` |
 | [TASK-INFRA-002 — Provisionar o ElastiCache Serverless por ambiente](../../09-tasks/infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Redis gerenciado, isolado por ambiente e monitorado | `rascunho` |
+| [TASK-INFRA-003 — Compor o ambiente de desenvolvimento local](../../09-tasks/infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Contêineres locais, mocks com Prism e falhas com Toxiproxy | `rascunho` |
 
 As Tasks estão em elaboração em `rascunhos/` e não valem como requisito até validação humana. O prefixo `INFRA` foi inaugurado pela `TASK-INFRA-001`.
 
