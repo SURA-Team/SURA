@@ -1,3 +1,21 @@
+---
+tipo: regra
+aliases:
+  - Regras de Negócio — Estrutura Organizacional
+  - Regras de Estrutura Organizacional
+status: em-revisao
+modulo: estrutura-organizacional
+area: produto
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/regra
+  - status/em-revisao
+  - modulo/estrutura-organizacional
+  - area/produto
+---
+
 # Regras de Negócio — Estrutura Organizacional
 
 **SURA — Gestão de Cadastros, Acessos e Arquivos**
@@ -1614,3 +1632,14 @@ Após o fechamento das pendências, ainda será necessária uma rodada final par
 ## 24. Observações Finais
 
 Este documento é uma consolidação das regras de negócio já validadas até 18/08/2026 e está adequado para apresentação e alinhamento gerencial, porém ainda não representa a versão final encerrada da especificação. A rastreabilidade formal entre regras de negócio e requisitos funcionais não deve ser incluída neste documento; ela será tratada no Documento de Requisitos Funcionais. As decisões registradas como confirmadas devem ser consideradas a referência atual de negócio para continuidade da especificação.
+
+## Referências
+
+- [Casos de uso de Estrutura Organizacional](casos-de-uso.md)
+- [Matriz de permissões de Estrutura Organizacional](matriz-de-permissoes.md)
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml)
+- [Módulo — Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md), com o índice completo do módulo
+
+---
+
+**Área:** [Produto](../../00-governanca/areas/area-produto.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

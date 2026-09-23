@@ -1,3 +1,18 @@
+---
+tipo: indice
+aliases:
+  - SURA — Documentação
+status: em-revisao
+area: governanca
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/indice
+  - status/em-revisao
+  - area/governanca
+---
+
 # SURA — Documentação
 
 Repositório oficial das documentações técnicas e funcionais do **SURA — Sistema Unificado Rede Andrade**.
@@ -29,9 +44,13 @@ Princípio de leitura:
 ├── docs/
 │   ├── 00-governanca/
 │   │   ├── guia-para-agentes-de-ia.md
+│   │   ├── convencoes-do-vault-obsidian.md
+│   │   ├── configuracao-do-obsidian.md
+│   │   ├── areas/
+│   │   │   ├── area-<disciplina>.md
+│   │   │   └── modulo-<modulo>.md
 │   │   ├── glossario.md
-│   │   ├── convencoes-documentais.md
-│   │   └── tasks/
+│   │   └── convencoes-documentais.md
 │   ├── 01-produto/
 │   │   ├── visao-e-estrategia/
 │   │   ├── perfis-de-usuario/
@@ -64,8 +83,7 @@ Princípio de leitura:
 │   │   ├── testes-de-usabilidade/
 │   │   ├── conteudo-e-mensagens/
 │   │   ├── design-system/
-│   │   ├── figma/
-│   │   └── tasks/
+│   │   └── figma/
 │   ├── 06-processos/
 │   │   ├── bpmn/
 │   │   └── fluxos-operacionais/
@@ -73,13 +91,22 @@ Princípio de leitura:
 │   │   ├── testes-unitarios/
 │   │   ├── testes-de-integracao/
 │   │   └── testes-de-aceite/
-│   └── 08-operacao/
-│       ├── ambientes/
-│       ├── ci-cd/
-│       ├── deploy/
-│       ├── monitoramento/
-│       ├── observabilidade/
-│       └── runbooks/
+│   ├── 08-operacao/
+│   │   ├── ambientes/
+│   │   ├── ci-cd/
+│   │   ├── deploy/
+│   │   ├── monitoramento/
+│   │   ├── observabilidade/
+│   │   └── runbooks/
+│   └── 09-tasks/
+│       ├── README.md
+│       ├── backend/
+│       ├── frontend/
+│       ├── testes/
+│       ├── infraestrutura/
+│       ├── ux-ui/
+│       └── documentacao/
+├── rascunhos/
 ├── templates/
 └── assets/
     ├── imagens/
@@ -88,6 +115,40 @@ Princípio de leitura:
 ```
 
 As pastas devem ser criadas conforme a necessidade. Evite manter diretórios vazios apenas para reproduzir toda a estrutura planejada.
+
+## Acervo e elaboração
+
+| Pasta | Conteúdo | Uso |
+| --- | --- | --- |
+| `docs/` | Acervo do projeto, sob curadoria | Única fonte de contexto, respeitando o `status` de cada documento |
+| [`rascunhos/`](rascunhos/README.md) | Documentos em elaboração, sem validação humana | Único destino da criação de documentos novos |
+
+Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade. Somente `status: aprovado` vale como decisão do projeto, e a aprovação é sempre humana: agentes de IA não promovem documentos nem preenchem `aprovado_por` e `aprovado_em`.
+
+O vocabulário de propriedades e tags está em [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md); o passo a passo de configuração do aplicativo está em [Configuração do Obsidian](docs/00-governanca/configuracao-do-obsidian.md).
+
+## Navegação por área e por módulo
+
+Além das pastas, a documentação é agrupada por dois eixos. A **área** diz de qual disciplina o documento é; a **sub-área** diz de qual módulo. Cada documento aponta, no rodapé, para os dois mapas a que pertence.
+
+| Área | Mapa |
+| --- | --- |
+| Arquitetura | [Área — Arquitetura](docs/00-governanca/areas/area-arquitetura.md) |
+| Produto | [Área — Produto](docs/00-governanca/areas/area-produto.md) |
+| Backend | [Área — Backend](docs/00-governanca/areas/area-backend.md) |
+| Contratos | [Área — Contratos](docs/00-governanca/areas/area-contratos.md) |
+| UX/UI | [Área — UX/UI](docs/00-governanca/areas/area-ux-ui.md) |
+| Documentação | [Área — Documentação](docs/00-governanca/areas/area-documentacao.md) |
+| Governança | [Área — Governança](docs/00-governanca/areas/area-governanca.md) |
+
+| Módulo | Mapa |
+| --- | --- |
+| Autenticação e Acessos | [Módulo — Autenticação e Acessos](docs/00-governanca/areas/modulo-autenticacao-e-acessos.md) |
+| Estrutura Organizacional | [Módulo — Estrutura Organizacional](docs/00-governanca/areas/modulo-estrutura-organizacional.md) |
+
+O mapa do módulo é o caminho mais curto para encontrar o que existe sobre ele: reúne os documentos do próprio módulo e também os que vivem em arquitetura, contratos, experiência do usuário e tasks.
+
+O índice completo está em [Mapa das áreas](docs/00-governanca/areas/README.md).
 
 ## Hierarquia documental
 
@@ -112,15 +173,12 @@ docs/03-modulos/<modulo>/
 ├── hld-do-modulo.md
 ├── requisitos-funcionais.md
 ├── regras-de-negocio.md
-├── features/
-└── tasks/
-    ├── backend/
-    ├── frontend/
-    ├── testes/
-    └── infraestrutura/
+└── features/
 ```
 
 O `README.md` do módulo funciona como seu Overview e deve oferecer uma visão rápida do objetivo, entidades, relações, funcionalidades e documentos relacionados.
+
+As Tasks do módulo não ficam dentro dele: todas as tasks do SURA são mantidas em [`docs/09-tasks/`](docs/09-tasks/), separadas por categoria de execução. O Overview do módulo e a Feature Spec devem apontar para as tasks correspondentes por link relativo.
 
 ## Tipos de documento
 
@@ -139,7 +197,7 @@ O `README.md` do módulo funciona como seu Overview e deve oferecer uma visão r
 | Requisitos funcionais | Registrar capacidades rastreáveis do sistema | Dentro do módulo correspondente |
 | Regras de negócio | Registrar regras pequenas, independentes e identificáveis | Dentro do módulo correspondente |
 | Feature Spec | Definir o comportamento de uma funcionalidade | `docs/03-modulos/<modulo>/features/` |
-| Task | Orientar uma implementação executável | `docs/03-modulos/<modulo>/tasks/` |
+| Task | Orientar uma implementação executável | `docs/09-tasks/<categoria>/` |
 | OpenAPI | Definir o contrato de integração HTTP | `docs/04-contratos/openapi/` |
 | Contrato WebSocket | Definir eventos e mensagens em tempo real | `docs/04-contratos/websocket/` |
 | Pesquisa de UX | Registrar evidências sobre contexto, necessidades e usabilidade | `docs/05-experiencia-do-usuario/pesquisas/` |
@@ -150,10 +208,12 @@ O `README.md` do módulo funciona como seu Overview e deve oferecer uma visão r
 | Conteúdo e mensagens | Registrar orientações de conteúdo e mensagens da interface | `docs/05-experiencia-do-usuario/conteudo-e-mensagens/` |
 | Design System | Manter a referência compartilhada de componentes e padrões | `docs/05-experiencia-do-usuario/design-system/` |
 | Figma | Organizar referências e entregáveis editáveis do Figma | `docs/05-experiencia-do-usuario/figma/` |
-| Task transversal de UX/UI | Orientar a preparação de documentação ou ativos compartilhados de UX/UI | `docs/05-experiencia-do-usuario/tasks/` |
-| Task transversal de documentação técnica | Orientar a preparação e validação de documentação técnica compartilhada | `docs/00-governanca/tasks/` |
+| Task transversal de UX/UI | Orientar a preparação de documentação ou ativos compartilhados de UX/UI | `docs/09-tasks/ux-ui/` |
+| Task transversal de documentação técnica | Orientar a preparação e validação de documentação técnica compartilhada | `docs/09-tasks/documentacao/` |
 | Testes | Registrar estratégias, cenários e rastreabilidade | `docs/07-qualidade/` |
 | Operação | Documentar ambientes, entrega, monitoramento e suporte | `docs/08-operacao/` |
+| Mapa de área | Reunir os documentos de uma disciplina | `docs/00-governanca/areas/area-<disciplina>.md` |
+| Mapa de módulo | Reunir os documentos de um módulo, de todas as áreas | `docs/00-governanca/areas/modulo-<modulo>.md` |
 
 ## Responsabilidades de Produto e UX/UI
 
@@ -268,3 +328,7 @@ Cada pull request deve, preferencialmente:
 ## Responsabilidade
 
 A documentação é parte do produto. Quem altera uma funcionalidade também deve avaliar os impactos sobre requisitos, regras de negócio, contratos, testes, ADRs e documentos operacionais relacionados.
+
+---
+
+**Área:** [Governança](docs/00-governanca/areas/area-governanca.md)

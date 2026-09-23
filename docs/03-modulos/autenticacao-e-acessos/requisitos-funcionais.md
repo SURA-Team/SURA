@@ -1,3 +1,21 @@
+---
+tipo: requisito
+aliases:
+  - Requisitos funcionais — Autenticação e Acessos
+  - RF-AUTH
+status: em-revisao
+modulo: autenticacao-e-acessos
+area: produto
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/requisito
+  - status/em-revisao
+  - modulo/autenticacao-e-acessos
+  - area/produto
+---
+
 # Requisitos funcionais — Autenticação e Acessos
 
 ## Controle do documento
@@ -7,12 +25,12 @@
 | Status | Em revisão |
 | Data da revisão | 2026-09-21 |
 | Fonte inicial | Documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf` |
-| Fonte complementar | Documento legado `Protótipo de Alto Nível`, versão 1.0 de 05/03/2026, refletido no [HLD do módulo](hld-do-modulo.md) |
+| Fonte complementar | Documento legado `Protótipo de Alto Nível`, versão 1.0 de 05/03/2026, refletido no [HLD do módulo de Autenticação e Acessos](hld-do-modulo.md) |
 | Público-alvo | Produto, desenvolvimento, qualidade e responsáveis técnicos |
 
 ## Orientações de leitura
 
-Cada requisito registra uma única capacidade observável e utiliza o padrão `RF-AUTH-<NN>`. Condições e invariáveis reutilizáveis permanecem em [Regras de negócio](regras-de-negocio.md), qualidades e restrições técnicas ficam em [Requisitos não funcionais](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md) e decisões arquiteturais permanecem nos ADRs relacionados.
+Cada requisito registra uma única capacidade observável e utiliza o padrão `RF-AUTH-<NN>`. Condições e invariáveis reutilizáveis permanecem em [Regras de negócio de Autenticação e Acessos](regras-de-negocio.md), qualidades e restrições técnicas ficam em [Requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md) e decisões arquiteturais permanecem nos ADRs relacionados.
 
 Os critérios de aceite da fonte legada devem ser revisados nas Feature Specs correspondentes. Todos os requisitos permanecem em revisão até a validação da fonte.
 
@@ -205,3 +223,15 @@ Regra relacionada: `RN-AUTH-30`.
 > **PENDENTE:** criar as Feature Specs aplicáveis e revisar nelas os critérios de aceite, atores, pré-condições, fluxos e exceções da fonte legada.
 
 > **PENDENTE:** elaborar contratos OpenAPI somente após a validação dos comportamentos funcionais e das decisões arquiteturais relacionadas.
+
+## Referências
+
+- [Overview de Autenticação e Acessos](README.md)
+- [Regras de negócio de Autenticação e Acessos](regras-de-negocio.md)
+- [Requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md)
+- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml)
+- [Módulo — Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md), com o índice completo do módulo
+
+---
+
+**Área:** [Produto](../../00-governanca/areas/area-produto.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

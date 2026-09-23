@@ -1,9 +1,25 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-010
+decisao: proposto
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - area/arquitetura
+---
+
 # ADR-010 — camelCase nos contratos públicos
 
 | Campo | Valor |
 |---|---|
 | Status | Proposto |
-| Data | 22/09/2026 |
+| Data | 2026-09-22 |
 | Decisores | Tech Lead, backend e frontend |
 
 ## Contexto
@@ -18,7 +34,7 @@ Adotar `camelCase` em parâmetros, corpos e respostas de todos os contratos púb
 
 > **PENDENTE:** aprovar a decisão proposta acima. Enquanto o ADR não for aceito, a convenção não deve ser tratada como contrato.
 
-> **PENDENTE:** definir se a convenção alcança os nomes e os campos dos eventos de auditoria e do contrato de eventos. Hoje o repositório registra `snake_case` em português e `PascalCase` em inglês na seção 10 do [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md) e em `RNF-AUD-09`.
+> **PENDENTE:** definir se a convenção alcança os nomes e os campos dos eventos de auditoria e do contrato de eventos. Hoje o repositório registra `snake_case` em português e `PascalCase` em inglês na [seção 10 do HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md#10-auditoria-e-observabilidade) e em `RNF-AUD-09`.
 
 > **PENDENTE:** definir a estratégia temporária de compatibilidade e o prazo de migração do `auth-api` e dos consumidores atuais.
 
@@ -45,3 +61,7 @@ Adotar `camelCase` em parâmetros, corpos e respostas de todos os contratos púb
 - [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) (contrato de API do SURA 1.0.0, seção 2.1);
 - [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md), seções 7 e 10;
 - [Requisitos não funcionais de Autenticação e Acessos](../requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-AUD-09`.
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

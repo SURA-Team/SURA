@@ -1,9 +1,27 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-018
+decisao: proposto
+modulo: estrutura-organizacional
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - modulo/estrutura-organizacional
+  - area/arquitetura
+---
+
 # ADR-018 — Exportação CSV direta e localizada
 
 | Campo | Valor |
 |---|---|
 | Status | Proposto |
-| Data | 22/09/2026 |
+| Data | 2026-09-22 |
 | Decisores | Tech Lead, produto, backend e frontend |
 
 ## Contexto
@@ -18,7 +36,7 @@ O mock devolve o CSV dentro de JSON. Esse formato aumenta o corpo, exige convers
 
 > **PENDENTE:** aprovar a decisão proposta acima.
 
-As respostas de erro deste endpoint continuam usando o envelope JSON, conforme os [contratos OpenAPI](../../04-contratos/openapi/README.md); somente a resposta de sucesso usa `text/csv`.
+As respostas de erro deste endpoint continuam usando o envelope JSON, conforme as [convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md); somente a resposta de sucesso usa `text/csv`.
 
 > **PENDENTE:** definir a autenticação do download quando ele for acionado diretamente pelo navegador, sem cabeçalho `Authorization`.
 
@@ -26,7 +44,7 @@ As respostas de erro deste endpoint continuam usando o envelope JSON, conforme o
 
 A permissão exigida é `structures.sectors.read`, registrada no contrato.
 
-> **PENDENTE:** definir se a exportação deve gerar evento de auditoria, considerando as diretrizes de LGPD da seção 7 do [HLD geral](../hld/hld-geral-sura.md).
+> **PENDENTE:** definir se a exportação deve gerar evento de auditoria, considerando as diretrizes de LGPD da [seção 7 do HLD geral do SURA](../hld/hld-geral-sura.md#7-segurança-e-lgpd).
 
 ## Consequências
 
@@ -52,4 +70,8 @@ A permissão exigida é `structures.sectors.read`, registrada no contrato.
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `exportSectorsReport` (contrato de API do SURA 1.0.0, seção 7.7);
 - [ADR-011 — Validação HTTP 400 segura e estrita](ADR-011-validacao-http-400-segura-e-estrita.md);
 - [ADR-019 — Respostas e erros de autorização](ADR-019-respostas-autorizacao.md);
-- [HLD geral do SURA](../hld/hld-geral-sura.md), seção 7.
+- [HLD geral do SURA, seção 7](../hld/hld-geral-sura.md#7-segurança-e-lgpd)
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

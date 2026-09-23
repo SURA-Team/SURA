@@ -1,9 +1,27 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-013
+decisao: proposto
+modulo: autenticacao-e-acessos
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - modulo/autenticacao-e-acessos
+  - area/arquitetura
+---
+
 # ADR-013 — Identidade e papéis na autenticação
 
 | Campo | Valor |
 |---|---|
 | Status | Proposto |
-| Data | 22/09/2026 |
+| Data | 2026-09-22 |
 | Decisores | Tech Lead, produto, backend e frontend |
 
 ## Contexto
@@ -32,7 +50,7 @@ O ator "Sistema" da matriz representa ação automática, não é perfil humano 
 
 > **PENDENTE:** aprovar a decisão proposta acima. O [ADR-007](ADR-007-modelo-de-autorizacao.md) mantém pendentes o modelo de autorização, o módulo proprietário dos perfis e os dados de autorização incluídos no access token; enquanto essa decisão não existir, `roles` não deve ser tratado como contrato.
 
-A colisão de vocabulário com o catálogo de cargos foi resolvida pelo [ADR-020](ADR-020-catalogo-cargos-rota-propria.md): o termo `role` fica reservado ao papel de autorização em todo o SURA, e o catálogo de cargos passa a usar `jobTitle`. A entidade `Role` da seção 4 do [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md) mantém o significado de papel de autorização.
+A colisão de vocabulário com o catálogo de cargos foi resolvida pelo [ADR-020](ADR-020-catalogo-cargos-rota-propria.md): o termo `role` fica reservado ao papel de autorização em todo o SURA, e o catálogo de cargos passa a usar `jobTitle`. A entidade `Role` da [seção 4 do HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md#4-dados-em-alto-nível) mantém o significado de papel de autorização.
 
 > **PENDENTE:** definir se `roles` é lido do access token ou consultado a cada requisição e qual o comportamento quando os papéis mudarem durante a sessão, conforme as pendências do ADR-007 e do [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
 
@@ -40,7 +58,7 @@ A colisão de vocabulário com o catálogo de cargos foi resolvida pelo [ADR-020
 
 > **PENDENTE:** registrar a relação entre o vocabulário e `RN-AUTH-12`, que exige ao menos um perfil válido por usuário.
 
-> **PENDENTE:** registrar `GET /auth/me` na seção 7 do HLD do módulo e definir a raiz do recurso do usuário autenticado em conjunto com o [ADR-019](ADR-019-respostas-autorizacao.md), que utiliza `/me/permissions`.
+> **PENDENTE:** registrar `GET /auth/me` na [seção 7 do HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md#7-interfaces) e definir a raiz do recurso do usuário autenticado em conjunto com o [ADR-019](ADR-019-respostas-autorizacao.md), que utiliza `/me/permissions`.
 
 ## Consequências
 
@@ -67,3 +85,7 @@ A colisão de vocabulário com o catálogo de cargos foi resolvida pelo [ADR-020
 - [ADR-019 — Respostas e erros de autorização](ADR-019-respostas-autorizacao.md);
 - [ADR-020 — Catálogo de cargos em rota própria](ADR-020-catalogo-cargos-rota-propria.md);
 - [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-12`.
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

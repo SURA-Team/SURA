@@ -1,7 +1,28 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-005
+decisao: proposto
+modulo: autenticacao-e-acessos
+area: arquitetura
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - modulo/autenticacao-e-acessos
+  - area/arquitetura
+---
+
 # ADR-005 — Ciclo de vida dos tokens e sessões
 
-- Status: Proposto
-- Data: 2026-09-21
+| Campo | Valor |
+|---|---|
+| Status | Proposto |
+| Data | 2026-09-21 |
+| Decisores | PENDENTE |
 
 > **PENDENTE:** definir os responsáveis pela decisão.
 
@@ -84,8 +105,12 @@ Enquanto o ADR não for aceito, os valores acima não devem ser tratados como co
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
 - [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md)
 - [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md)
-- [Requisitos funcionais](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md)
-- [Regras de negócio](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md)
-- [Requisitos não funcionais](../requisitos-nao-funcionais/autenticacao-e-acessos.md)
+- [Requisitos funcionais de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md)
+- [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md)
+- [Requisitos não funcionais de Autenticação e Acessos](../requisitos-nao-funcionais/autenticacao-e-acessos.md)
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md)
 - [ADR-009 — Redis para limite de requisições e cache](ADR-009-redis-para-limite-de-requisicoes-e-cache.md)
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

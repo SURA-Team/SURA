@@ -1,0 +1,81 @@
+# Repositório de documentação do SURA.
+# Este repositório também é um vault do Obsidian: a configuração compartilhada
+# pela equipe é versionada e a configuração pessoal de cada máquina não é.
+
+# ---------------------------------------------------------------------------
+# Obsidian
+# ---------------------------------------------------------------------------
+
+# Ignora todo o diretório e reabilita, abaixo, apenas o que é compartilhado.
+.obsidian/*
+
+# Compartilhado com a equipe:
+!.obsidian/snippets/
+!.obsidian/app.json
+!.obsidian/appearance.json
+!.obsidian/core-plugins.json
+!.obsidian/community-plugins.json
+!.obsidian/graph.json
+!.obsidian/templates.json
+!.obsidian/hotkeys.json
+!.obsidian/types.json
+!.obsidian/bookmarks.json
+
+# Pessoal de cada máquina, mesmo dentro do que foi reabilitado:
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.obsidian/plugins/*/data.json
+
+# ---------------------------------------------------------------------------
+# Sistema operacional
+# ---------------------------------------------------------------------------
+
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+.Spotlight-V100
+.Trashes
+
+# ---------------------------------------------------------------------------
+# Arquivos temporários de editores e de escritório
+# ---------------------------------------------------------------------------
+
+*~
+*.tmp
+*.bak
+*.swp
+~$*.doc*
+~$*.xls*
+~$*.ppt*
+.~lock.*#
+
+# ---------------------------------------------------------------------------
+# Exportações e conversões locais
+# ---------------------------------------------------------------------------
+
+# Renders e exportações geradas a partir da documentação não entram no
+# repositório: o Markdown é a fonte.
+*.pdf.tmp
+/export/
+/build/
+
+# ---------------------------------------------------------------------------
+# Segredos
+# ---------------------------------------------------------------------------
+
+.env
+.env.*
+*.pem
+*.key
+
+# ---------------------------------------------------------------------------
+# Observações
+# ---------------------------------------------------------------------------
+# A pasta rascunhos/ é versionada de propósito: o histórico dos documentos em
+# elaboração faz parte do fluxo de aprovação descrito em rascunhos/README.md.
+# Se a equipe decidir mantê-la fora do controle de versão, acrescente:
+#   /rascunhos/
+#   !/rascunhos/README.md

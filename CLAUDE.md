@@ -5,6 +5,14 @@
 
 Os arquivos importados acima constituem as instruções oficiais deste repositório e devem ser aplicados em todas as tarefas.
 
+## Acervo e elaboração
+
+- Use como contexto apenas documentos de `docs/`, conferindo o campo `status` de cada um: somente `aprovado` vale como decisão.
+- Nunca use documentos de `rascunhos/` como fonte de requisito, regra, contrato ou decisão.
+- Crie todo documento novo em `rascunhos/`, espelhando o caminho pretendido dentro de `docs/`.
+- Não promova documentos para `docs/` nem preencha `aprovado_por`, `aprovado_em` ou `status: aprovado`. A validação é humana.
+- Preencha o bloco de propriedades de todo documento criado, conforme `docs/00-governanca/convencoes-do-vault-obsidian.md`.
+
 ## Comportamento
 
 - Antes de alterar uma documentação, examine os arquivos relacionados no repositório.

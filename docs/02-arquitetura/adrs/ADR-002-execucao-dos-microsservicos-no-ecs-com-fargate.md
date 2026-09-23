@@ -1,7 +1,26 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-002
+decisao: proposto
+area: arquitetura
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - area/arquitetura
+---
+
 # ADR-002 — Execução dos microsserviços no ECS com Fargate
 
-- Status: Proposto
-- Data: 2026-09-21
+| Campo | Valor |
+|---|---|
+| Status | Proposto |
+| Data | 2026-09-21 |
+| Decisores | PENDENTE |
 - Decisores: Tech Lead e equipe responsável pela infraestrutura
 
 ## Contexto
@@ -49,3 +68,6 @@ Reavaliar se custo, requisitos de portabilidade, escala ou necessidade de recurs
 - [HLD geral do SURA](../hld/hld-geral-sura.md)
 - [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md)
 
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

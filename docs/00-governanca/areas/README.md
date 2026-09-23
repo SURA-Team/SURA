@@ -1,0 +1,64 @@
+---
+tipo: indice
+aliases:
+  - Mapa das áreas
+status: em-revisao
+area: governanca
+atualizado_em: 2026-09-23
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/indice
+  - status/em-revisao
+  - area/governanca
+---
+
+# Mapa das áreas
+
+A documentação é agrupada por dois eixos independentes, e um documento pode pertencer aos dois:
+
+| Eixo | Pergunta | Propriedade | Arquivos |
+| --- | --- | --- | --- |
+| **Área** | De qual disciplina é o documento? | `area` | `area-<disciplina>.md` |
+| **Sub-área** | De qual módulo do produto ele é? | `modulo` | `modulo-<modulo>.md` |
+
+Os mapas existem para a navegação humana: no grafo do Obsidian eles aparecem como os nós mais conectados do vault, porque todo documento aponta, no rodapé, para o mapa da sua área e para o mapa do seu módulo.
+
+## Áreas
+
+| Área | Documentos | Mapa |
+| --- | --- | --- |
+| Arquitetura | 24 | [Área — Arquitetura](area-arquitetura.md) |
+| Produto | 14 | [Área — Produto](area-produto.md) |
+| Governança | 7 | [Área — Governança](area-governanca.md) |
+| UX/UI | 2 | [Área — UX/UI](area-ux-ui.md) |
+| Contratos | 1 | [Área — Contratos](area-contratos.md) |
+| Backend | 0 | [Área — Backend](area-backend.md) |
+| Documentação | 0 | [Área — Documentação](area-documentacao.md) |
+
+A contagem é de documentos de `docs/` que declaram a área, sem incluir o próprio mapa. Backend e Documentação estão zeradas porque reuniam apenas tasks, removidas do repositório.
+
+As áreas `frontend`, `testes` e `infraestrutura` fazem parte do vocabulário, mas ainda não possuem documentos. Seus mapas serão criados quando o primeiro documento surgir.
+
+## Sub-áreas
+
+| Módulo | Documentos | Mapa |
+| --- | --- | --- |
+| Autenticação e Acessos | 19 | [Módulo — Autenticação e Acessos](modulo-autenticacao-e-acessos.md) |
+| Estrutura Organizacional | 9 | [Módulo — Estrutura Organizacional](modulo-estrutura-organizacional.md) |
+
+Os módulos Usuários, Arquivos, Chat e Gerenciamento de Tarefas ainda não possuem documentação. O mapa de cada um deve ser criado junto com o primeiro documento do módulo, já listando como `PENDENTE` o que falta.
+
+## Como usar
+
+- **Navegar por disciplina**: abra o mapa da área e siga os links.
+- **Navegar por módulo**: abra o mapa do módulo, que reúne o que está espalhado por arquitetura, contratos, experiência do usuário e tasks.
+- **Ver o todo**: abra o grafo; os mapas são as bolinhas grandes, cada uma puxando os documentos que lhe pertencem.
+- **Buscar**: use `tag:#area/<nome>` ou `tag:#modulo/<nome>` para a lista sempre atualizada, que não depende da manutenção destes mapas.
+
+A lista dentro de cada mapa é uma conveniência de leitura e pode ficar desatualizada. A fonte confiável é sempre a busca por tag, e o painel de backlinks do mapa mostra tudo que aponta para ele.
+
+## Referências
+
+- [Convenções do vault Obsidian](../convencoes-do-vault-obsidian.md)
+- [Configuração do Obsidian](../configuracao-do-obsidian.md)

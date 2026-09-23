@@ -1,9 +1,27 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-020
+decisao: proposto
+modulo: estrutura-organizacional
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - modulo/estrutura-organizacional
+  - area/arquitetura
+---
+
 # ADR-020 — Catálogo de cargos em rota própria
 
 | Campo | Valor |
 |---|---|
 | Status | Proposto |
-| Data | 22/09/2026 |
+| Data | 2026-09-22 |
 | Decisores | Tech Lead, produto e backend |
 
 ## Contexto
@@ -64,3 +82,7 @@ O termo `role` fica reservado ao papel de autorização em todo o SURA. O catál
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](ADR-017-presenca-e-vinculo-setores.md).
 
 > **PENDENTE:** registrar `cargo` e `papel` no glossário previsto em `docs/00-governanca/glossario.md`, ainda não criado, para sustentar a distinção entre os dois conceitos.
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

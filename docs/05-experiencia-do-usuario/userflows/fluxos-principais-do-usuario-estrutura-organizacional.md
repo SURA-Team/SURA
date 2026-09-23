@@ -1,3 +1,18 @@
+---
+tipo: ux
+status: em-revisao
+modulo: estrutura-organizacional
+area: ux-ui
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/ux
+  - status/em-revisao
+  - modulo/estrutura-organizacional
+  - area/ux-ui
+---
+
 # Fluxos Principais do Usuário — Estrutura Organizacional
 
 **S.U.R.A. — Estrutura Organizacional**
@@ -216,3 +231,15 @@ Para exportar dados, o sistema deve verificar a permissão antes de gerar o arqu
 - Transferências e alterações devem preservar os vínculos anteriores para auditoria.
 - Combinações incompatíveis entre propriedade, setor, cargo e gestor devem ser bloqueadas ou sinalizadas.
 - Exportações dependem de autorização.
+
+## Referências
+
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md)
+- [Casos de uso de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/casos-de-uso.md)
+- [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md)
+- [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md)
+- [Módulo — Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md), com o índice completo do módulo
+
+---
+
+**Área:** [UX/UI](../../00-governanca/areas/area-ux-ui.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

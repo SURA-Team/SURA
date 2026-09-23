@@ -1,9 +1,27 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-017
+decisao: proposto
+modulo: estrutura-organizacional
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - modulo/estrutura-organizacional
+  - area/arquitetura
+---
+
 # ADR-017 — Presença multivalorada e vínculo atômico de setores
 
 | Campo | Valor |
 |---|---|
 | Status | Proposto |
-| Data | 22/09/2026 |
+| Data | 2026-09-22 |
 | Decisores | Tech Lead, produto e backend |
 
 ## Contexto
@@ -59,4 +77,8 @@ A substituição da lista completa exige controle otimista de concorrência, sob
 
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `replacePropertySectors` e esquema `Sector` (contrato de API do SURA 1.0.0, seções 6.10 e 7.1);
 - [ADR-020 — Catálogo de cargos em rota própria](ADR-020-catalogo-cargos-rota-propria.md);
-- [HLD geral do SURA](../hld/hld-geral-sura.md), seção 5.3.
+- [HLD geral do SURA, seção 5.3](../hld/hld-geral-sura.md#53-microsserviços)
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

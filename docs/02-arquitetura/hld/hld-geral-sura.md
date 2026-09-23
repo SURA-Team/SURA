@@ -1,3 +1,16 @@
+---
+tipo: hld
+status: em-revisao
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/hld
+  - status/em-revisao
+  - area/arquitetura
+---
+
 # HLD Geral — SURA
 
 ## Controle do documento
@@ -289,7 +302,7 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 
 Os ADRs `ADR-010` a `ADR-020` foram derivados da revisão do contrato de API do SURA e alcançam também os módulos de Estrutura Organizacional, Usuários e Arquivos. Estrutura Organizacional possui regras de negócio, casos de uso e matriz de permissões, mas nenhum dos três módulos possui Overview ou HLD em `docs/03-modulos/`.
 
-A arquitetura interna do serviço de Autenticação e Acessos está detalhada no [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
+A arquitetura interna do serviço de Autenticação e Acessos está detalhada no [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
 
 Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arquitetural. Quando um ADR for aceito, rejeitado ou substituído, as seções relacionadas deverão ser revisadas.
 
@@ -307,7 +320,7 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 * Elaborar contratos OpenAPI e WebSocket;
 * Definir infraestrutura como código e estratégia completa de CI/CD;
 * Criar HLDs específicos somente para módulos cuja arquitetura interna exija detalhamento adicional;
-* Revisar e aprovar os [contratos OpenAPI publicados](../../04-contratos/openapi/README.md) para Autenticação e Acessos e Estrutura Organizacional, e elaborar os contratos de Usuários, Arquivos, Chat e Gerenciamento de Tarefas;
+* Revisar e aprovar as [convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) para Autenticação e Acessos e Estrutura Organizacional, e elaborar os contratos de Usuários, Arquivos, Chat e Gerenciamento de Tarefas;
 * Propagar aos clientes a distinção entre `papel de autorização` (`role`) e `cargo` (`jobTitle`), decidida no ADR-020;
 * Criar o Overview e o HLD dos módulos de Estrutura Organizacional, Usuários e Arquivos, alcançados pelos ADRs `ADR-015` a `ADR-018` e `ADR-020`;
 * Aprovar o ADR-007 antes de tratar como contrato as respostas de papéis e permissões propostas nos ADRs `ADR-013` e `ADR-019`;
@@ -322,3 +335,7 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 * [ ] Os requisitos de LGPD e auditoria foram revisados;
 * [ ] As pendências possuem responsável e prazo de decisão;
 * [ ] O documento foi aceito como referência de arquitetura geral do SURA.
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

@@ -1,4 +1,27 @@
-# Mapa do Módulo
+---
+tipo: ux
+aliases:
+  - Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos
+  - Sitemap de gestão de cadastros, acessos e arquivos
+status: em-revisao
+modulo:
+  - estrutura-organizacional
+  - usuarios
+  - arquivos
+area: ux-ui
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/ux
+  - status/em-revisao
+  - modulo/estrutura-organizacional
+  - modulo/usuarios
+  - modulo/arquivos
+  - area/ux-ui
+---
+
+# Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos
 
 **S.U.R.A. — Gestão de Cadastros, Acessos e Arquivos**
 
@@ -758,3 +781,13 @@ Com o ajuste do fluxo de cadastro, o módulo passa a considerar três etapas pri
 Essa separação é essencial para garantir que o processo seja claro, rastreável e seguro, evitando que um usuário em pré-cadastro seja confundido com um usuário oficialmente cadastrado no sistema.
 
 Essa documentação será usada como base para o design das telas, construção dos fluxos, definição das permissões, criação dos wireframes e alinhamento com o desenvolvimento.
+
+## Referências
+
+- [Fluxos principais do usuário de Estrutura Organizacional](../userflows/fluxos-principais-do-usuario-estrutura-organizacional.md)
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md)
+- [Módulo — Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md), com o índice completo do módulo
+
+---
+
+**Área:** [UX/UI](../../00-governanca/areas/area-ux-ui.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

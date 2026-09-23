@@ -1,3 +1,19 @@
+---
+tipo: contrato
+aliases:
+  - Contratos OpenAPI
+  - Convenções dos contratos OpenAPI
+status: em-revisao
+area: contratos
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/contrato
+  - status/em-revisao
+  - area/contratos
+---
+
 # Contratos OpenAPI
 
 Esta pasta mantém os contratos de integração HTTP do SURA. Ela registra apenas o contexto
@@ -12,8 +28,8 @@ contrato OpenAPI por serviço.
 
 | Arquivo | Serviço | Módulo |
 | --- | --- | --- |
-| [autenticacao-e-acessos.openapi.yaml](autenticacao-e-acessos.openapi.yaml) | Autenticação e Acessos | [Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) |
-| [estrutura-organizacional.openapi.yaml](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | [Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (sem Overview) |
+| [contrato OpenAPI de Autenticação e Acessos](autenticacao-e-acessos.openapi.yaml) | Autenticação e Acessos | [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) |
+| [contrato OpenAPI de Estrutura Organizacional](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (sem Overview) |
 
 Ambos derivam do contrato de API do SURA, versão 1.0.0 de 22/09/2026, consolidado a
 partir do backend `auth-api`, do contrato do aplicativo e dos alinhamentos da mesma data.
@@ -118,7 +134,7 @@ devem ser detalhados nos HLDs e ADRs correspondentes.
 O termo `role` designa exclusivamente **papel de autorização** em todo o SURA: `admin`,
 `hr`, `manager` e `employee`, conforme o
 [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e a
-entidade `Role` do [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
+entidade `Role` do [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
 
 O **cargo organizacional** usa o termo `jobTitle`, conforme o
 [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). O contrato de
@@ -154,7 +170,7 @@ e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por i
 ## Pendências dos contratos
 
 > **PENDENTE:** definir a pessoa ou equipe responsável por cada contrato e o processo de
-> revisão pelas equipes consumidoras e provedoras, conforme a [TASK-DOC-005](../../00-governanca/tasks/task-doc-005-documentar-contratos-de-integracao.md).
+> revisão pelas equipes consumidoras e provedoras.
 
 > **PENDENTE:** definir os hosts de desenvolvimento, homologação e produção.
 
@@ -180,3 +196,7 @@ e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por i
 - `docs/04-contratos/websocket/` — contrato do WebSocket do Chat, ainda não criado;
 - `docs/04-contratos/eventos/` — contratos de eventos, a serem criados somente quando sua
   adoção estiver confirmada.
+
+---
+
+**Área:** [Contratos](../../00-governanca/areas/area-contratos.md)

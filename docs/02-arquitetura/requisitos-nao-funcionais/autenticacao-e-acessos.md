@@ -1,3 +1,21 @@
+---
+tipo: requisito-nao-funcional
+aliases:
+  - Requisitos não funcionais — Autenticação e Acessos
+  - RNF de Autenticação e Acessos
+status: em-revisao
+modulo: autenticacao-e-acessos
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/requisito-nao-funcional
+  - status/em-revisao
+  - modulo/autenticacao-e-acessos
+  - area/arquitetura
+---
+
 # Requisitos não funcionais — Autenticação e Acessos
 
 ## Controle do documento
@@ -7,7 +25,7 @@
 | Status | Em revisão |
 | Data da revisão | 2026-09-21 |
 | Fonte inicial | Documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf` |
-| Fonte complementar | Documento legado `Protótipo de Alto Nível`, versão 1.0 de 05/03/2026, refletido no [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md) |
+| Fonte complementar | Documento legado `Protótipo de Alto Nível`, versão 1.0 de 05/03/2026, refletido no [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md) |
 | Escopo | Qualidades e restrições técnicas específicas do módulo |
 
 Cada requisito registra uma única qualidade ou restrição verificável. A numeração é sequencial dentro de cada categoria, e métricas ou decisões ainda não aprovadas permanecem marcadas como `PENDENTE`.
@@ -36,7 +54,7 @@ Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../ad
 
 O controle de acesso deve aplicar de forma consistente o modelo de autorização aprovado em todas as operações protegidas.
 
-Referências relacionadas: `RN-AUTH-13` em [Regras de negócio](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md) e [ADR-007 — Modelo de autorização](../adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
+Referências relacionadas: `RN-AUTH-13` em [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md) e [ADR-007 — Modelo de autorização](../adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
 
 > **PENDENTE:** definir o modelo e o método de verificação de sua aplicação consistente.
 
@@ -248,6 +266,17 @@ Consultas e exportações relevantes de registros devem ser auditáveis.
 
 Eventos devem conter os campos mínimos definidos no schema oficial.
 
-> **PENDENTE:** publicar o schema e suas regras de versionamento. A fonte legada propõe `timestamp`, tipo do evento, usuário quando aplicável, resultado, origem e identificador de correlação. O HLD legado do módulo acrescenta `user_agent`, `resource` e `metadata` sanitizada e propõe campos próprios para os eventos de renovação, listados no [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
+> **PENDENTE:** publicar o schema e suas regras de versionamento. A fonte legada propõe `timestamp`, tipo do evento, usuário quando aplicável, resultado, origem e identificador de correlação. O HLD legado do módulo acrescenta `user_agent`, `resource` e `metadata` sanitizada e propõe campos próprios para os eventos de renovação, listados no [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
 
 > **PENDENTE:** definir a convenção de nomes do schema de eventos. O [ADR-010](../adrs/ADR-010-camel-case-contratos-publicos.md) adota `camelCase` apenas nos contratos públicos e mantém pendente o seu alcance sobre os eventos de auditoria.
+
+## Referências
+
+- [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md)
+- [Requisitos funcionais de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md)
+- [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md)
+- [Módulo — Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md), com o índice completo do módulo
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

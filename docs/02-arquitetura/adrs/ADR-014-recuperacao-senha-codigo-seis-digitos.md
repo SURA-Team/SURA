@@ -1,9 +1,27 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-014
+decisao: proposto
+modulo: autenticacao-e-acessos
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - modulo/autenticacao-e-acessos
+  - area/arquitetura
+---
+
 # ADR-014 — Recuperação de senha com código de seis dígitos
 
 | Campo | Valor |
 |---|---|
 | Status | Proposto |
-| Data | 22/09/2026 |
+| Data | 2026-09-22 |
 | Decisores | Tech Lead, produto, backend e segurança |
 
 ## Contexto
@@ -32,9 +50,9 @@ Os itens abaixo foram resolvidos pelo [contrato OpenAPI de Autenticação e Aces
 - efeito da conclusão sobre a sessão: revogação de todas as sessões e refresh tokens do usuário, atendendo `RN-AUTH-10`;
 - limite de tentativas e de reenvios, registrado em `RNF-SEG-10`.
 
-> **PENDENTE:** confirmar o canal único de e-mail. O [Overview do módulo](../../03-modulos/autenticacao-e-acessos/README.md) registra que a fonte legada cita e-mail e SMS.
+> **PENDENTE:** confirmar o canal único de e-mail. O [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) registra que a fonte legada cita e-mail e SMS.
 
-> **PENDENTE:** registrar na seção 4 do [HLD do módulo](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md) como o código e o `resetToken` são persistidos. A entidade atual `PasswordResetRequest` prevê uma única comprovação, e este ADR introduz duas credenciais distintas.
+> **PENDENTE:** registrar na [seção 4 do HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md#4-dados-em-alto-nível) como o código e o `resetToken` são persistidos. A entidade atual `PasswordResetRequest` prevê uma única comprovação, e este ADR introduz duas credenciais distintas.
 
 > **PENDENTE:** definir a política completa de composição da nova senha, conforme o [ADR-006](ADR-006-protecao-e-armazenamento-de-senhas.md). O contrato fixa apenas o tamanho entre 8 e 128 caracteres.
 
@@ -64,3 +82,7 @@ Os itens abaixo foram resolvidos pelo [contrato OpenAPI de Autenticação e Aces
 - [Requisitos funcionais de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md), `RF-AUTH-07` e `RF-AUTH-08`;
 - [Requisitos não funcionais de Autenticação e Acessos](../requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-SEG-07`, `RNF-SEG-08` e `RNF-SEG-09`;
 - [ADR-006 — Proteção e armazenamento de senhas](ADR-006-protecao-e-armazenamento-de-senhas.md).
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

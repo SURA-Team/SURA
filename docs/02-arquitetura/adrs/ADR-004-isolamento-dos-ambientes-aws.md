@@ -1,7 +1,26 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-004
+decisao: proposto
+area: arquitetura
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - area/arquitetura
+---
+
 # ADR-004 — Isolamento dos ambientes AWS
 
-- Status: Proposto
-- Data: 2026-09-21
+| Campo | Valor |
+|---|---|
+| Status | Proposto |
+| Data | 2026-09-21 |
+| Decisores | PENDENTE |
 - Decisores: Tech Lead, infraestrutura e segurança
 
 ## Contexto
@@ -53,3 +72,6 @@ Separar desenvolvimento e homologação em contas próprias quando exigido por a
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md)
 - [ADR-003 — Armazenamento de arquivos no Amazon S3](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md)
 
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

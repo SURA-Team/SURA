@@ -1,3 +1,16 @@
+---
+tipo: referencia
+status: em-revisao
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/referencia
+  - status/em-revisao
+  - area/arquitetura
+---
+
 # Modelo de Dados Conceitual Inicial
 
 **S.U.R.A. — Gestão de Cadastros, Acessos e Arquivos**
@@ -869,3 +882,14 @@ Essa documentação deve servir como base para os próximos materiais de design,
 - estados de tela;
 - documentação de histórico/auditoria;
 - handoff para desenvolvimento.
+
+## Referências
+
+- [HLD geral do SURA](../hld/hld-geral-sura.md)
+- [ADR-001 — Persistência por microsserviço](../adrs/ADR-001-persistencia-por-microsservico.md)
+- [Módulo — Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
+- [Módulo — Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

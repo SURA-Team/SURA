@@ -1,7 +1,26 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-008
+decisao: proposto
+area: arquitetura
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - area/arquitetura
+---
+
 # ADR-008 — Retenção e integridade da auditoria
 
-- Status: Proposto
-- Data: 2026-09-21
+| Campo | Valor |
+|---|---|
+| Status | Proposto |
+| Data | 2026-09-21 |
+| Decisores | PENDENTE |
 
 > **PENDENTE:** definir os responsáveis pela decisão.
 
@@ -38,3 +57,7 @@ Até a aprovação, nenhuma duração ou tecnologia de imutabilidade deve ser tr
 - [Requisitos não funcionais de Autenticação e Acessos](../requisitos-nao-funcionais/autenticacao-e-acessos.md)
 - [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md)
 - [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md)
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

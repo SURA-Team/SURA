@@ -1,3 +1,20 @@
+---
+tipo: referencia
+aliases:
+  - Matriz de Permissões — Estrutura Organizacional
+status: em-revisao
+modulo: estrutura-organizacional
+area: produto
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/referencia
+  - status/em-revisao
+  - modulo/estrutura-organizacional
+  - area/produto
+---
+
 # Matriz de Permissões — Estrutura Organizacional
 
 **S.U.R.A. — Estrutura Organizacional**
@@ -129,3 +146,15 @@ As tabelas abaixo agrupam as permissões por área funcional da Estrutura Organi
 | Relatório e Consultas | Gerar Relatório de Gestores | P | P | - | C | C | - | C | C | Definir escopo da consulta. |
 | Relatório e Consultas | Consultar Vínculos Inconsistentes | C | C | - | C | - | S | C | C | Consulta depende da regra de inconsistência e do escopo. |
 | Relatório e Consultas | Exportar Dados Organizacionais | P | P | - | - | - | - | - | - | Exportação: controlar separadamente da visualização. |
+
+## Referências
+
+- [Regras de negócio de Estrutura Organizacional](regras-de-negocio.md)
+- [Casos de uso de Estrutura Organizacional](casos-de-uso.md)
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), que avalia esta matriz
+- [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)
+- [Módulo — Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md), com o índice completo do módulo
+
+---
+
+**Área:** [Produto](../../00-governanca/areas/area-produto.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

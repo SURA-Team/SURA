@@ -1,3 +1,21 @@
+---
+tipo: hld
+aliases:
+  - HLD do módulo — Autenticação e Acessos
+  - HLD Auth
+status: em-revisao
+modulo: autenticacao-e-acessos
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/hld
+  - status/em-revisao
+  - modulo/autenticacao-e-acessos
+  - area/arquitetura
+---
+
 # HLD do módulo — Autenticação e Acessos
 
 ## Controle do documento
@@ -15,7 +33,7 @@
 
 Este documento apresenta a arquitetura de alto nível do serviço de Autenticação e Acessos: componentes, dados, fluxos macro, segurança, auditoria e decisões relacionadas.
 
-Ele complementa o [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md) e não substitui o [Overview do módulo](README.md), os [requisitos funcionais](requisitos-funcionais.md), as [regras de negócio](regras-de-negocio.md), os [requisitos não funcionais](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), os ADRs ou os contratos OpenAPI. Payloads, regras detalhadas e instruções de implementação permanecem nessas fontes ou nas Tasks.
+Ele complementa o [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md) e não substitui o [Overview de Autenticação e Acessos](README.md), os [requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md), as [regras de negócio de Autenticação e Acessos](regras-de-negocio.md), os [requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), os ADRs ou os contratos OpenAPI. Payloads, regras detalhadas e instruções de implementação permanecem nessas fontes ou nas Tasks.
 
 A fonte legada foi considerada a referência mais recente do estado do backend de autenticação. Suas decisões foram registradas como propostas nos ADRs correspondentes e permanecem sujeitas à aprovação.
 
@@ -201,7 +219,7 @@ O contrato define que a conclusão da redefinição marca o `resetToken` como ut
 
 > **PENDENTE:** confirmar se a mesma invalidação se aplica à alteração autenticada de senha (`RF-AUTH-24`), que não possui operação no contrato.
 
-> **PENDENTE:** o ADR-014 fixa o e-mail como canal, enquanto o [Overview do módulo](README.md) registra e-mail e SMS como pendência da fonte legada. Confirmar o canal e o responsável pela entrega.
+> **PENDENTE:** o ADR-014 fixa o e-mail como canal, enquanto o [Overview de Autenticação e Acessos](README.md) registra e-mail e SMS como pendência da fonte legada. Confirmar o canal e o responsável pela entrega.
 
 ### 6.6 Consistência no cliente
 
@@ -227,7 +245,7 @@ As interfaces do módulo estão no [contrato OpenAPI de Autenticação e Acessos
 | Conclusão da redefinição de senha | `resetPassword` |
 | Alteração de senha autenticada | `changePassword` |
 
-O contrato aplica o prefixo público `/api/v1` ([ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)), `camelCase` ([ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md)), envelope `success`/`data`/`error` com validação em HTTP 400 ([ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md)) e HTTP 403 com `FORBIDDEN` e `details.requiredPermission` ([ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)). As convenções compartilhadas estão em [docs/04-contratos/openapi/README.md](../../04-contratos/openapi/README.md).
+O contrato aplica o prefixo público `/api/v1` ([ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)), `camelCase` ([ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md)), envelope `success`/`data`/`error` com validação em HTTP 400 ([ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md)) e HTTP 403 com `FORBIDDEN` e `details.requiredPermission` ([ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)). As convenções compartilhadas estão em [convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md).
 
 As operações `password/forgot`, `password/verify-code` e `password/reset` do [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) substituem `POST /auth/password/reset/request` e `POST /auth/password/reset/confirm` da fonte legada.
 
@@ -325,12 +343,12 @@ Quando o limitador de requisições estiver indisponível, o contrato determina 
 
 | Risco | Tratamento |
 | --- | --- |
-| Renovações simultâneas com o mesmo refresh token acionarem falsamente a detecção de reutilização | Renovação única compartilhada no cliente (seção 6.6) |
+| Renovações simultâneas com o mesmo refresh token acionarem falsamente a detecção de reutilização | Renovação única compartilhada no cliente ([seção 6.6](#66-consistência-no-cliente)) |
 | Indisponibilidade do Redis afetar login e renovação | Comportamento pendente no ADR-009 |
-| Divergência entre a infraestrutura da fonte legada e a do HLD geral | Pendência da seção 3.1 |
-| Código de seis dígitos ampliar a superfície de tentativa automatizada na redefinição de senha | Limite de tentativas e de reenvio do ADR-014, a ser registrado em requisito não funcional (seção 6.5 e `RNF-SEG-08`) |
-| `roles` e `permissions` serem implementados antes da aprovação integral do ADR-007 | Pendência da seção 9 |
-| Avaliação do escopo das permissões condicionais depender de dados de outros domínios a cada requisição | Pendência da seção 9; cache de autorização previsto no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
+| Divergência entre a infraestrutura da fonte legada e a do HLD geral | Pendência da [seção 3.1](#31-visão-lógica) |
+| Código de seis dígitos ampliar a superfície de tentativa automatizada na redefinição de senha | Limite de tentativas e de reenvio do ADR-014, a ser registrado em requisito não funcional ([seção 6.5](#65-redefinição-e-alteração-de-senha) e `RNF-SEG-08`) |
+| `roles` e `permissions` serem implementados antes da aprovação integral do ADR-007 | Pendência da [seção 9](#9-autorização) |
+| Avaliação do escopo das permissões condicionais depender de dados de outros domínios a cada requisição | Pendência da [seção 9](#9-autorização); cache de autorização previsto no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
 
 ## 14. Evoluções previstas
 
@@ -352,3 +370,7 @@ As pendências específicas estão registradas nas seções correspondentes. Pen
 > **PENDENTE:** a seção de ambientes e deploy da fonte legada deve ser revisada contra o HLD geral e o ADR-004 e, quando aplicável, registrada em `docs/08-operacao/`.
 
 > **PENDENTE:** a fonte legada cita DER, diagrama de classes, diagramas de sequência e diagramas C4 que não estão neste repositório. Publicá-los em `docs/02-arquitetura/diagramas/` ou `assets/diagramas/` e referenciá-los aqui.
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

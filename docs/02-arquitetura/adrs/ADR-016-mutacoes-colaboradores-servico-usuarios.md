@@ -1,9 +1,27 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-016
+decisao: proposto
+modulo: estrutura-organizacional
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - modulo/estrutura-organizacional
+  - area/arquitetura
+---
+
 # ADR-016 — Mutações de colaboradores no Serviço de Usuários
 
 | Campo | Valor |
 |---|---|
 | Status | Proposto |
-| Data | 22/09/2026 |
+| Data | 2026-09-22 |
 | Decisores | Tech Lead e backend |
 
 ## Contexto
@@ -20,7 +38,7 @@ Movimentação e inativação serão executadas pelo Serviço de Usuários. Estr
 
 > **PENDENTE:** definir as rotas de movimentação e inativação no Serviço de Usuários.
 
-> **PENDENTE:** definir a origem e a estratégia de atualização dos vínculos e das contagens consultados por Estrutura Organizacional, exigidas pela seção 6.1 do [HLD geral](../hld/hld-geral-sura.md) para dados replicados.
+> **PENDENTE:** definir a origem e a estratégia de atualização dos vínculos e das contagens consultados por Estrutura Organizacional, exigidas pela [seção 6.1 do HLD geral do SURA](../hld/hld-geral-sura.md#61-dados-relacionais) para dados replicados.
 
 > **PENDENTE:** definir se a inativação do usuário deve encerrar suas sessões e refresh tokens. `RN-AUTH-03` exige situação compatível para a renovação, e o [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) mantém pendente o comportamento quando a situação do usuário mudar durante a sessão.
 
@@ -53,3 +71,7 @@ Movimentação e inativação serão executadas pelo Serviço de Usuários. Estr
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md);
 - [HLD geral do SURA](../hld/hld-geral-sura.md), seções 5.3 e 6.1;
 - [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-01` e `RN-AUTH-03`.
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

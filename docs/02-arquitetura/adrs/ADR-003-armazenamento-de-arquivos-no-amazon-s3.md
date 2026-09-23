@@ -1,7 +1,26 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-003
+decisao: proposto
+area: arquitetura
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - area/arquitetura
+---
+
 # ADR-003 — Armazenamento de arquivos no Amazon S3
 
-- Status: Proposto
-- Data: 2026-09-21
+| Campo | Valor |
+|---|---|
+| Status | Proposto |
+| Data | 2026-09-21 |
+| Decisores | PENDENTE |
 - Decisores: Tech Lead, segurança e responsáveis pelos módulos consumidores
 
 ## Contexto
@@ -51,3 +70,6 @@ Reavaliar quando forem definidos tipos, volumes, retenções ou exigências lega
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md)
 - [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md)
 
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

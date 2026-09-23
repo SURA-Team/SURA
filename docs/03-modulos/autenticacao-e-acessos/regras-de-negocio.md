@@ -1,3 +1,21 @@
+---
+tipo: regra
+aliases:
+  - Regras de negócio — Autenticação e Acessos
+  - RN-AUTH
+status: em-revisao
+modulo: autenticacao-e-acessos
+area: produto
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/regra
+  - status/em-revisao
+  - modulo/autenticacao-e-acessos
+  - area/produto
+---
+
 # Regras de negócio — Autenticação e Acessos
 
 ## Controle do documento
@@ -7,7 +25,7 @@
 | Status | Em revisão |
 | Data da revisão | 2026-09-21 |
 | Fonte inicial | Documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf` |
-| Fonte complementar | Documento legado `Protótipo de Alto Nível`, versão 1.0 de 05/03/2026, refletido no [HLD do módulo](hld-do-modulo.md) |
+| Fonte complementar | Documento legado `Protótipo de Alto Nível`, versão 1.0 de 05/03/2026, refletido no [HLD do módulo de Autenticação e Acessos](hld-do-modulo.md) |
 
 Cada regra registra uma única condição ou invariável verificável e utiliza o padrão `RN-AUTH-<NN>`. Capacidades do sistema permanecem nos requisitos funcionais; valores ainda não confirmados estão marcados como `PENDENTE`.
 
@@ -17,7 +35,7 @@ Cada regra registra uma única condição ou invariável verificável e utiliza 
 
 Somente usuários com situação que permita autenticação podem iniciar uma sessão.
 
-Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 > **PENDENTE:** confirmar os nomes, significados e transições das situações. A fonte legada identifica `ATIVO` como situação permitida e `INATIVO` ou `BLOQUEADO` como situações impeditivas.
 
@@ -25,7 +43,7 @@ Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais](requisitos-funcio
 
 O e-mail utilizado como identificador de login deve ser único no sistema.
 
-Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 > **PENDENTE:** confirmar normalização, sensibilidade a maiúsculas e minúsculas e responsabilidade pela garantia de unicidade.
 
@@ -33,7 +51,7 @@ Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais](requisitos-funcio
 
 A renovação da sessão deve ser negada quando a situação do usuário impedir autenticação.
 
-Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ## Tokens e sessão
 
@@ -41,7 +59,7 @@ Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcio
 
 O refresh token deve estar vinculado ao usuário e à sessão.
 
-Requisito relacionado: `RF-AUTH-03` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-03` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
@@ -51,13 +69,13 @@ Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../..
 
 O logout deve impedir novas renovações da sessão encerrada.
 
-Requisito relacionado: `RF-AUTH-05` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-05` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-06 — Expiração do refresh token
 
 O refresh token deve deixar de ser aceito após o término de sua validade.
 
-Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
@@ -67,13 +85,13 @@ Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../..
 
 O refresh token revogado não deve permitir a renovação do acesso.
 
-Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-08 — Rejeição de refresh token comprometido
 
 O refresh token identificado como comprometido não deve permitir a renovação do acesso.
 
-Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
@@ -83,7 +101,7 @@ Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../..
 
 A renovação do acesso deve ser negada quando a sessão estiver expirada, mesmo que o refresh token ainda esteja dentro da validade.
 
-Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
 
@@ -93,19 +111,19 @@ Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../..
 
 A renovação do acesso deve ser negada quando a sessão estiver encerrada ou marcada como comprometida.
 
-Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-33 — Renovação não estende a sessão
 
 A renovação do acesso não deve alterar a validade da sessão.
 
-Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-34 — Extensão da sessão por confirmação de atividade
 
 A confirmação explícita de atividade deve estender a validade da sessão a partir do momento da confirmação.
 
-Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 > **PENDENTE:** aprovar a duração da extensão. O HLD legado do módulo propõe 1 hora.
 
@@ -113,13 +131,13 @@ Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais](requisitos-funcio
 
 A confirmação de atividade deve ser negada quando a sessão já estiver expirada.
 
-Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-36 — Solicitação de confirmação antes do término
 
 O usuário deve ser solicitado a confirmar sua atividade antes do término da sessão.
 
-Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 > **PENDENTE:** aprovar a janela da solicitação. O HLD legado do módulo propõe o intervalo entre 45 e 60 minutos de sessão.
 
@@ -129,7 +147,7 @@ Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais](requisitos-funcio
 
 A comprovação usada para redefinir a senha deve possuir validade limitada.
 
-Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
 
@@ -141,7 +159,7 @@ Referência relacionada: [ADR-014 — Recuperação de senha com código de seis
 
 A conclusão da redefinição de senha deve invalidar as sessões anteriores do usuário.
 
-Requisito relacionado: `RF-AUTH-08` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-08` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 Referência relacionada: [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `resetPassword`, que revoga todas as sessões e refresh tokens do usuário.
 
@@ -151,7 +169,7 @@ Referência relacionada: [contrato OpenAPI de Autenticação e Acessos](../../04
 
 A comprovação usada para redefinir a senha deve ser aceita uma única vez.
 
-Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
 
@@ -163,7 +181,7 @@ Referência relacionada: [ADR-014 — Recuperação de senha com código de seis
 
 Cada usuário deve possuir ao menos um perfil válido.
 
-Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) (status: Proposto).
 
@@ -175,7 +193,7 @@ Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquit
 
 As permissões aplicáveis devem ser avaliadas em cada operação protegida.
 
-Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Proposto).
 
@@ -191,7 +209,7 @@ Uma permissão pode ser irrestrita ou condicional a um escopo, conforme o [ADR-0
 
 O usuário deve ser bloqueado quando atingir o limite vigente de tentativas consecutivas de autenticação inválida.
 
-Requisito relacionado: `RF-AUTH-06` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-06` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 > **PENDENTE:** validar a proposta legada de 5 tentativas consecutivas e definir o critério de contagem.
 
@@ -199,7 +217,7 @@ Requisito relacionado: `RF-AUTH-06` em [Requisitos funcionais](requisitos-funcio
 
 O bloqueio por tentativas inválidas deve possuir duração limitada.
 
-Requisito relacionado: `RF-AUTH-06` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-06` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 > **PENDENTE:** validar a proposta legada de 5 minutos e definir a forma de recuperação.
 
@@ -209,7 +227,7 @@ Requisito relacionado: `RF-AUTH-06` em [Requisitos funcionais](requisitos-funcio
 
 Cada tentativa de login deve gerar um evento de auditoria, independentemente do resultado.
 
-Requisito relacionado: `RF-AUTH-10` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-10` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ## Auditoria e notificação de bloqueio
 
@@ -217,19 +235,19 @@ Requisito relacionado: `RF-AUTH-10` em [Requisitos funcionais](requisitos-funcio
 
 Cada bloqueio por tentativas inválidas deve gerar um evento de auditoria.
 
-Requisito relacionado: `RF-AUTH-11` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-11` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-18 — Registro de desbloqueio
 
 Cada desbloqueio deve gerar um evento distinto do evento de bloqueio.
 
-Requisito relacionado: `RF-AUTH-12` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-12` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-19 — Momento da notificação de bloqueio
 
 O suporte deve ser notificado somente quando o bloqueio for efetivado.
 
-Requisito relacionado: `RF-AUTH-13` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-13` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 > **PENDENTE:** confirmar o canal, os destinatários e o conteúdo mínimo da notificação.
 
@@ -239,25 +257,25 @@ Requisito relacionado: `RF-AUTH-13` em [Requisitos funcionais](requisitos-funcio
 
 Cada solicitação de redefinição de senha deve gerar um evento de auditoria.
 
-Requisito relacionado: `RF-AUTH-14` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-14` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-21 — Registro da conclusão da redefinição
 
 Cada redefinição de senha concluída deve gerar um evento de auditoria.
 
-Requisito relacionado: `RF-AUTH-15` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-15` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-22 — Registro da alteração de senha
 
 Cada alteração de senha realizada por usuário autenticado deve gerar um evento de auditoria.
 
-Requisito relacionado: `RF-AUTH-16` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-16` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-23 — Registro de falha na redefinição
 
 Cada falha no uso da comprovação de redefinição deve gerar um evento de auditoria.
 
-Requisito relacionado: `RF-AUTH-17` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-17` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ## Auditoria de tokens e sessão
 
@@ -265,25 +283,25 @@ Requisito relacionado: `RF-AUTH-17` em [Requisitos funcionais](requisitos-funcio
 
 Cada emissão de tokens deve gerar um evento de auditoria.
 
-Requisito relacionado: `RF-AUTH-18` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-18` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-25 — Registro de logout
 
 Cada solicitação de logout processada deve gerar um evento de auditoria.
 
-Requisito relacionado: `RF-AUTH-20` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-20` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-26 — Registro da renovação de tokens
 
 Cada tentativa de renovação de tokens deve gerar um evento de auditoria.
 
-Requisito relacionado: `RF-AUTH-19` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-19` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-37 — Registro da confirmação de atividade
 
 Cada solicitação e cada confirmação de atividade da sessão devem gerar um evento de auditoria.
 
-Requisito relacionado: `RF-AUTH-25` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-25` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ## Auditoria e notificação de acesso negado
 
@@ -291,13 +309,13 @@ Requisito relacionado: `RF-AUTH-25` em [Requisitos funcionais](requisitos-funcio
 
 Cada tentativa de acesso negado a recurso protegido deve gerar um evento de auditoria.
 
-Requisito relacionado: `RF-AUTH-21` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-21` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ### RN-AUTH-29 — Classificação do acesso negado
 
 O evento de acesso negado deve distinguir falha de autenticação de falta de autorização.
 
-Requisito relacionado: `RF-AUTH-21` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-21` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 Referência relacionada: [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Proposto).
 
@@ -307,7 +325,7 @@ Referência relacionada: [ADR-019 — Respostas e erros de autorização](../../
 
 O suporte deve ser notificado quando tentativas de acesso negado excederem o limite vigente na janela definida.
 
-Requisito relacionado: `RF-AUTH-22` em [Requisitos funcionais](requisitos-funcionais.md).
+Requisito relacionado: `RF-AUTH-22` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 > **PENDENTE:** validar a proposta legada de mais de 5 ocorrências em 5 minutos, o agrupamento por usuário ou endereço IP e o comportamento para origens compartilhadas.
 
@@ -317,4 +335,16 @@ O identificador `RN-AUTH-27` permanece reservado. A indicação do resultado da 
 
 > **PENDENTE:** definir no contrato de eventos como o resultado da invalidação da sessão será representado no evento de logout.
 
-> **PENDENTE:** validar a nomenclatura dos eventos no contrato correspondente. A fonte legada cita `usuario_bloqueado`, `usuario_desbloqueado`, `senha_reset_solicitada`, `senha_alterada`, `senha_reset_falha`, `token_emitido`, `token_renovado`, `logout`, `acesso_negado_autenticacao` e `acesso_negado_autorizacao`. O HLD legado do módulo mantém `token_renovado` como referência de negócio e acrescenta nomes técnicos, listados na seção de auditoria do [HLD do módulo](hld-do-modulo.md).
+> **PENDENTE:** validar a nomenclatura dos eventos no contrato correspondente. A fonte legada cita `usuario_bloqueado`, `usuario_desbloqueado`, `senha_reset_solicitada`, `senha_alterada`, `senha_reset_falha`, `token_emitido`, `token_renovado`, `logout`, `acesso_negado_autenticacao` e `acesso_negado_autorizacao`. O HLD legado do módulo mantém `token_renovado` como referência de negócio e acrescenta nomes técnicos, listados na seção de auditoria do [HLD do módulo de Autenticação e Acessos](hld-do-modulo.md).
+
+## Referências
+
+- [Overview de Autenticação e Acessos](README.md)
+- [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md)
+- [HLD do módulo de Autenticação e Acessos](hld-do-modulo.md)
+- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml)
+- [Módulo — Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md), com o índice completo do módulo
+
+---
+
+**Área:** [Produto](../../00-governanca/areas/area-produto.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

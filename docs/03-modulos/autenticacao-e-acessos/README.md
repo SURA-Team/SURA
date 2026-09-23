@@ -1,10 +1,28 @@
+---
+tipo: overview
+aliases:
+  - Autenticação e Acessos
+  - Overview de Autenticação e Acessos
+status: em-revisao
+modulo: autenticacao-e-acessos
+area: produto
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/overview
+  - status/em-revisao
+  - modulo/autenticacao-e-acessos
+  - area/produto
+---
+
 # Autenticação e Acessos
 
 ## Objetivo
 
 O módulo de Autenticação e Acessos valida a identidade dos usuários, mantém o ciclo de vida das sessões e fornece as informações necessárias para que os demais módulos autorizem operações protegidas.
 
-Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf`, complementado pelo documento legado `Protótipo de Alto Nível` (versão 1.0 de 05/03/2026), cuja arquitetura está no [HLD do módulo](hld-do-modulo.md). O conteúdo importado permanece **em revisão** até que as pendências registradas sejam validadas.
+Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo de Autenticação e Acesso.pdf`, complementado pelo documento legado `Protótipo de Alto Nível` (versão 1.0 de 05/03/2026), cuja arquitetura está no [HLD do módulo de Autenticação e Acessos](hld-do-modulo.md). O conteúdo importado permanece **em revisão** até que as pendências registradas sejam validadas.
 
 ## Limites e responsabilidades
 
@@ -47,7 +65,26 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 | Senha | `RF-AUTH-07`, `RF-AUTH-08`, `RF-AUTH-14`, `RF-AUTH-15`, `RF-AUTH-16`, `RF-AUTH-17` e `RF-AUTH-24` |
 | Autorização | `RF-AUTH-09`, `RF-AUTH-21` e `RF-AUTH-22` |
 
-Os requisitos completos estão em [Requisitos funcionais](requisitos-funcionais.md) e as regras reutilizadas estão em [Regras de negócio](regras-de-negocio.md).
+Os requisitos completos estão em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md) e as regras reutilizadas estão em [Regras de negócio de Autenticação e Acessos](regras-de-negocio.md).
+
+### Feature Specs
+
+A divisão abaixo reproduz as operações já desenvolvidas no serviço `auth-api` do repositório `SURA`. Cada Feature Spec registra o comportamento esperado, os critérios de aceite e os ajustes identificados na comparação entre a implementação e o [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml).
+
+| Feature | Situação da implementação | Documento |
+| --- | --- | --- |
+| Login por e-mail e senha | Implementada com ajustes pendentes | [FEAT-AUTH-001](features/feat-auth-001-login-por-email-e-senha.md) |
+| Renovação do acesso com rotação do refresh token | Implementada com ajustes pendentes | [FEAT-AUTH-002](features/feat-auth-002-renovacao-do-acesso.md) |
+| Confirmação de atividade da sessão | Implementada com ajustes pendentes | [FEAT-AUTH-003](features/feat-auth-003-confirmacao-de-atividade-da-sessao.md) |
+| Encerramento da sessão autenticada | Implementada com ajustes pendentes | [FEAT-AUTH-004](features/feat-auth-004-encerramento-de-sessao.md) |
+| Identidade do usuário autenticado e janela da sessão | Implementada com ajustes pendentes | [FEAT-AUTH-005](features/feat-auth-005-identidade-do-usuario-autenticado.md) |
+| Redefinição de senha | Implementada em duas etapas; o contrato prevê três | [FEAT-AUTH-006](features/feat-auth-006-redefinicao-de-senha.md) |
+| Limite de requisições nas rotas de autenticação | Implementada com ajustes pendentes | [FEAT-AUTH-007](features/feat-auth-007-limite-de-requisicoes-nas-rotas-de-autenticacao.md) |
+| Auditoria dos eventos de autenticação | Implementada parcialmente | [FEAT-AUTH-008](features/feat-auth-008-auditoria-dos-eventos-de-autenticacao.md) |
+
+Capacidades previstas e ainda não desenvolvidas: bloqueio por tentativas inválidas (`RF-AUTH-06`), alteração de senha autenticada (`RF-AUTH-24`), notificações ao suporte (`RF-AUTH-13` e `RF-AUTH-22`) e permissões efetivas do usuário autenticado (`RF-AUTH-09`).
+
+As tasks decorrentes estão em [tasks do SURA](../../09-tasks/README.md), nas categorias `backend` e `documentacao`.
 
 ## Integrações
 
@@ -57,29 +94,20 @@ Os requisitos completos estão em [Requisitos funcionais](requisitos-funcionais.
 | Perfis e permissões | Obter dados usados na autorização | Responsabilidade e contrato pendentes no ADR-007 |
 | Canal de redefinição de senha | Entregar o código de redefinição | A fonte legada cita e-mail e SMS; o [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) propõe somente e-mail. Canal e integração permanecem pendentes |
 | Plataforma de logs e auditoria | Receber eventos técnicos e funcionais | Arquitetura parcial no HLD; política pendente no ADR-008 |
-| API Gateway | Expor e proteger as interfaces públicas | Definido em alto nível no HLD; a fonte legada do módulo cita ALB e Nginx, divergência registrada no [HLD do módulo](hld-do-modulo.md) |
+| API Gateway | Expor e proteger as interfaces públicas | Definido em alto nível no HLD; a fonte legada do módulo cita ALB e Nginx, divergência registrada no [HLD do módulo de Autenticação e Acessos](hld-do-modulo.md) |
 | Redis | Limite de requisições e cache de autorização | Proposto no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
 
 ## Documentos relacionados
 
-- [HLD do módulo](hld-do-modulo.md)
-- [Contrato OpenAPI do módulo](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml)
-- [Requisitos funcionais](requisitos-funcionais.md)
-- [Regras de negócio](regras-de-negocio.md)
-- [Requisitos não funcionais do módulo](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md)
-- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md)
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)
+O índice completo do módulo — documentos de produto, arquitetura, contratos, experiência do usuário e tasks — está em [Módulo — Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md).
+
+Este Overview cita ao longo do texto as decisões que sustentam cada afirmação. As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção deste documento:
+
+- [Requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), com as metas de segurança, disponibilidade, desempenho e auditoria
+- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), que situa o módulo na arquitetura do sistema
 - [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md)
-- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)
-- [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md)
-- [ADR-009 — Redis para limite de requisições e cache](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md)
-- [ADR-010 — camelCase nos contratos públicos](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md)
 - [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md)
-- [ADR-012 — Versionamento público em /api/v1](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)
-- [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md)
-- [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md)
-- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)
-- [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)
+- [ADR-012 — Versionamento público em `/api/v1`](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)
 
 ## Pendências
 
@@ -87,10 +115,18 @@ Os requisitos completos estão em [Requisitos funcionais](requisitos-funcionais.
 
 > **PENDENTE:** documentar, nos artefatos de UX/UI correspondentes, os fluxos, estados, mensagens e referências do Figma para login, recuperação e alteração de senha, confirmação de atividade da sessão e logout.
 
-> **PENDENTE:** revisar o [contrato OpenAPI do módulo](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) contra os requisitos e os ADRs relacionados após a aprovação de ambos. O contrato foi publicado a partir do contrato de API do SURA 1.0.0 e mantém suas lacunas registradas em `x-sura-pendencia`.
+> **PENDENTE:** revisar o [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) contra os requisitos e os ADRs relacionados após a aprovação de ambos. O contrato foi publicado a partir do contrato de API do SURA 1.0.0 e mantém suas lacunas registradas em `x-sura-pendencia`.
 
-> **PENDENTE:** confirmar a divisão das funcionalidades em Feature Specs antes de criar Tasks de implementação.
+> **PENDENTE:** validar com Produto a divisão das funcionalidades em Feature Specs. A divisão registrada acima foi derivada das operações já desenvolvidas no serviço `auth-api` e das operações publicadas no contrato, e não de uma decisão de Produto.
+
+> **PENDENTE:** decidir entre o fluxo de redefinição de senha implementado, em duas etapas com link enviado por e-mail, e o fluxo de três etapas com código de seis dígitos definido pelo contrato e pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md). O conflito está registrado em [FEAT-AUTH-006](features/feat-auth-006-redefinicao-de-senha.md).
+
+> **PENDENTE:** decidir a convenção de nomes dos campos expostos pelo serviço. O contrato publicado adota `camelCase`, conforme o [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), e a implementação usa `PascalCase` nos campos de negócio.
 
 > **PENDENTE:** validar com Produto as capacidades introduzidas pelos ADRs `ADR-013`, `ADR-014` e `ADR-019` que ainda não possuem requisito funcional: consultar a identidade do usuário autenticado, validar o código de redefinição em etapa própria, reenviar o código e consultar as permissões efetivas. Os requisitos correspondentes só devem ser criados após essa validação.
 
 > **PENDENTE:** aprovar os itens que o ADR-007 mantém em aberto, em especial o módulo proprietário dos perfis e das permissões, antes de tratar `roles` e `permissions` como contrato estável.
+
+---
+
+**Área:** [Produto](../../00-governanca/areas/area-produto.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

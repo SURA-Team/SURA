@@ -4,15 +4,38 @@ Este repositório contém exclusivamente a documentação do **SURA — Sistema 
 
 Estas instruções se aplicam a todo o repositório. Arquivos `AGENTS.md` ou `AGENTS.override.md` em diretórios internos podem acrescentar regras específicas ao seu escopo, mas não devem contradizer estas regras sem uma decisão explícita do projeto.
 
+## Acervo e elaboração
+
+O repositório é dividido em duas áreas, e essa divisão precede todas as demais regras:
+
+| Pasta | Conteúdo | Uso obrigatório |
+| --- | --- | --- |
+| `docs/` | Acervo do projeto, sob curadoria | **Única fonte de contexto.** Respeite o campo `status` de cada documento |
+| `rascunhos/` | Documentos em elaboração, sem validação humana | **Único destino da criação** de documentos novos |
+
+Regras:
+
+1. Use como fonte apenas documentos de `docs/`. Confira o `status` no início do arquivo antes de tratar qualquer conteúdo como definitivo: só `status: aprovado` vale como decisão; `status: em-revisao` deve ser citado com a ressalva de que ainda não foi validado.
+2. Nunca use um documento de `rascunhos/` como requisito, regra, contrato, decisão ou justificativa.
+3. Crie todo documento novo em `rascunhos/`, espelhando o caminho pretendido dentro de `docs/`.
+4. Não mova um documento de `rascunhos/` para `docs/` por conta própria. A promoção depende de validação humana registrada em `aprovado_por` e `aprovado_em`.
+5. Não altere um documento de `docs/` com `status: aprovado`. Proponha a alteração em `rascunhos/`.
+6. Documentos de `docs/` com `status: em-revisao` ou `rascunho` podem ser editados no lugar, respeitando as demais regras deste arquivo.
+7. Preencha o bloco de propriedades de todo documento criado e encerre-o com o rodapé que aponta para o mapa da sua área e, quando o documento tratar de um módulo específico, para o mapa do módulo, conforme [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md).
+8. Nunca preencha `aprovado_por`, `aprovado_em` ou `status: aprovado`. Esses campos são de preenchimento humano.
+
 ## Leitura obrigatória
 
 Antes de criar, editar, revisar, mover ou remover uma documentação:
 
 1. leia o `README.md` da raiz;
 2. leia integralmente `docs/00-governanca/guia-para-agentes-de-ia.md`;
-3. leia o `README.md` do módulo afetado, quando existir;
-4. localize e leia os requisitos, regras, contratos, ADRs, features ou tasks diretamente relacionados;
-5. pesquise identificadores e termos existentes antes de criar novos itens.
+3. leia `docs/00-governanca/convencoes-do-vault-obsidian.md`, que define as propriedades e as tags obrigatórias;
+4. leia o `README.md` do módulo afetado, que é o seu Overview, e o mapa do módulo em `docs/00-governanca/areas/modulo-<modulo>.md`, que lista os documentos do módulo espalhados pelas demais pastas;
+5. localize e leia os requisitos, regras, contratos, ADRs, features ou tasks diretamente relacionados;
+6. pesquise identificadores e termos existentes antes de criar novos itens.
+
+O Overview e o mapa do módulo não se substituem: o Overview diz o que o módulo é; o mapa diz onde está cada documento dele. Ler apenas o Overview deixa de fora os ADRs, os contratos, os requisitos não funcionais e os documentos de UX do módulo.
 
 Não inicie uma alteração documental antes dessas verificações. Se algum arquivo obrigatório não existir, prossiga somente com as fontes disponíveis e registre a ausência como pendência quando ela afetar a qualidade ou a segurança da alteração.
 
@@ -27,11 +50,12 @@ Não inicie uma alteração documental antes dessas verificações. Se algum arq
 7. Não escolha silenciosamente uma solução para eliminar uma pendência.
 8. Preserve identificadores, terminologia e referências existentes.
 9. Não reutilize identificadores removidos ou descontinuados.
-10. Evite duplicação; prefira links relativos e referências por identificador.
-11. Não renomeie, mova ou exclua arquivos sem solicitação explícita ou necessidade diretamente decorrente da tarefa.
-12. Não altere documentos sem relação direta apenas para uniformizar o estilo.
-13. Não apresente uma proposta ou ADR com status `Aceito` sem confirmação ou evidência de aprovação.
-14. Ao encontrar fontes conflitantes, informe o conflito e os arquivos envolvidos; não escolha uma versão silenciosamente.
+10. Evite duplicação; prefira links relativos e referências por identificador. O texto de um link nomeia o documento de destino, não o papel dele na frase — "HLD do módulo de Autenticação e Acessos", nunca "HLD do módulo". Sempre que a informação referenciada tiver identificador, cite-o no texto, com ou sem link. A seção 7 das [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md) traz as formas canônicas.
+11. Não substitua um apontamento por indireção. Uma enumeração do que existe pode ser consolidada no mapa do módulo, mas o vínculo entre uma afirmação e a fonte dela permanece onde a afirmação está.
+12. Não renomeie, mova ou exclua arquivos sem solicitação explícita ou necessidade diretamente decorrente da tarefa. Nomes de arquivo repetidos entre módulos, como `hld-do-modulo.md`, são esperados: quem os distingue é a pasta, a propriedade `aliases` e o mapa do módulo.
+13. Não altere documentos sem relação direta apenas para uniformizar o estilo.
+14. Não apresente uma proposta ou ADR com status `Aceito` sem confirmação ou evidência de aprovação.
+15. Ao encontrar fontes conflitantes, informe o conflito e os arquivos envolvidos; não escolha uma versão silenciosamente.
 
 ## Hierarquia documental
 

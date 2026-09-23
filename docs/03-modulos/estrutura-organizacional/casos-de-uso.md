@@ -1,3 +1,20 @@
+---
+tipo: referencia
+aliases:
+  - Casos de Uso — Estrutura Organizacional
+status: em-revisao
+modulo: estrutura-organizacional
+area: produto
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/referencia
+  - status/em-revisao
+  - modulo/estrutura-organizacional
+  - area/produto
+---
+
 # Casos de Uso — Estrutura Organizacional
 
 **S.U.R.A. — Estrutura Organizacional**
@@ -191,3 +208,14 @@ Registrar em formato textual e editável os casos de uso da área de Estrutura O
 - Coordenação — Recursos Humanos
 - Suporte — Sistema
 - Administrador — Sistema
+
+## Referências
+
+- [Regras de negócio de Estrutura Organizacional](regras-de-negocio.md)
+- [Matriz de permissões de Estrutura Organizacional](matriz-de-permissoes.md)
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml)
+- [Módulo — Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md), com o índice completo do módulo
+
+---
+
+**Área:** [Produto](../../00-governanca/areas/area-produto.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

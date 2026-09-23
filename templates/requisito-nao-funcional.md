@@ -1,3 +1,16 @@
+---
+tipo: modelo
+status: em-revisao
+area: governanca
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/modelo
+  - status/em-revisao
+  - area/governanca
+---
+
 # Template — Requisito não funcional
 
 Use este template para registrar **uma única qualidade ou restrição técnica**. Separe disponibilidade, desempenho, segurança, privacidade, auditoria e outras dimensões que possam ser medidas ou decididas independentemente.
@@ -15,3 +28,7 @@ Referência relacionada: [<Documento ou ADR>](<caminho-relativo>).
 ```
 
 Remova linhas de medição, referência ou pendência quando não forem aplicáveis. Quando a métrica ainda não estiver aprovada, mantenha-a como `PENDENTE` em vez de assumir um valor.
+
+---
+
+**Área:** [Governança](../docs/00-governanca/areas/area-governanca.md)

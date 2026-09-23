@@ -1,3 +1,16 @@
+---
+tipo: governanca
+status: em-revisao
+area: governanca
+atualizado_em: 2026-09-21
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/governanca
+  - status/em-revisao
+  - area/governanca
+---
+
 # Guia para agentes de IA
 
 ## 1. Objetivo
@@ -61,6 +74,8 @@ Quando houver divergência, utilize a seguinte ordem de precedência:
 
 Inferências não podem substituir decisões do projeto. Quando fontes do mesmo nível entrarem em conflito, não escolha silenciosamente uma delas: apresente a inconsistência e indique os documentos envolvidos.
 
+Antes de aplicar essa precedência, verifique o campo `status` do documento consultado. Um documento com `status: em-revisao` pode ser citado, mas sempre com a ressalva de que ainda não foi validado; um documento com `status: rascunho` não entra na precedência em nenhum nível.
+
 ## 5. Hierarquia documental
 
 Utilize a seguinte hierarquia:
@@ -91,12 +106,25 @@ Desenvolvimento é responsável pelos detalhes técnicos, decisões arquiteturai
 - documentos de visão, estratégia, perfis, jornadas, discovery, métricas e validações de produto ficam em `docs/01-produto/`;
 - Feature Specs ficam em `docs/03-modulos/<modulo>/features/`;
 - fluxos, wireframes, especificações de UX/UI, pesquisas, testes de usabilidade, conteúdo, Design System e referências do Figma ficam nas categorias correspondentes de `docs/05-experiencia-do-usuario/`;
-- Tasks vinculadas a uma feature ficam em `docs/03-modulos/<modulo>/tasks/`, separadas pela disciplina de execução; tasks transversais para preparar documentação ou ativos compartilhados de UX/UI ficam em `docs/05-experiencia-do-usuario/tasks/`;
+- todas as tasks ficam em `docs/09-tasks/`, separadas por categoria de execução: `backend/`, `frontend/`, `testes/`, `infraestrutura/`, `ux-ui/` e `documentacao/`. Isso vale tanto para as tasks vinculadas a uma feature quanto para as transversais de UX/UI e de documentação técnica. Consulte as [Tasks do SURA](../09-tasks/README.md) antes de criar uma;
 - requisitos funcionais e regras de negócio permanecem no módulo; contratos, HLDs e ADRs permanecem em suas áreas atuais.
 
 Mantenha na Feature Spec o contexto funcional, o escopo, o comportamento esperado e os critérios de aceite específicos da feature. Crie documento separado quando o conteúdo tiver ciclo de vida próprio, for compartilhado por várias features ou exigir aprofundamento especializado. Se uma solicitação misturar Produto, UX/UI, arquitetura e implementação ou tornar o documento excessivamente extenso, proponha a divisão e conecte os documentos por referências.
 
-Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature Spec e siga seus links para fluxo, especificação de UX/UI e Tasks. Referencie requisitos e regras por identificador; OpenAPI, ADRs e Tasks por identificador e link relativo; o frame, página ou protótipo específico do Figma por link; e os componentes do Design System pelo nome usado na fonte correspondente.
+Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature Spec e siga seus links para fluxo, especificação de UX/UI e Tasks. Para saber o que existe sobre o módulo fora de `docs/03-modulos/` — ADRs, contratos, requisitos não funcionais e documentos de UX —, consulte o mapa do módulo em `docs/00-governanca/areas/modulo-<modulo>.md`. Referencie requisitos e regras por identificador; OpenAPI, ADRs e Tasks por identificador e link relativo; o frame, página ou protótipo específico do Figma por link; e os componentes do Design System pelo nome usado na fonte correspondente.
+
+### 5.3 Acervo, elaboração e propriedades
+
+O repositório separa o acervo sob curadoria dos documentos em elaboração:
+
+- `docs/` reúne o acervo do projeto e é a **única fonte de contexto** para pessoas e agentes;
+- `rascunhos/` reúne os documentos em elaboração e é o **único destino da criação** de documentos novos.
+
+Um documento só chega a `docs/` depois de validação humana registrada em `aprovado_por` e `aprovado_em`. Agentes não promovem documentos, não preenchem esses campos e não aplicam `status: aprovado`.
+
+Todo documento Markdown começa com um bloco de propriedades contendo, no mínimo, `tipo`, `status`, `area`, `atualizado_em`, `aprovado_por`, `aprovado_em` e `tags`. As tags repetem essas propriedades em cinco famílias — `status/`, `tipo/`, `area/`, `modulo/` e `decisao/` — que agrupam os documentos para leitura e busca.
+
+Dois eixos classificam cada documento: a `area` diz de qual disciplina ele é, e o `modulo` diz de qual parte do produto — a sub-área. Documentos cujo nome de arquivo se repete entre módulos, como `hld-do-modulo.md` e `regras-de-negocio.md`, recebem também `aliases`. As regras de links, identificadores e âncoras estão na [seção 7 das Convenções do vault Obsidian](convencoes-do-vault-obsidian.md#7-links-e-referências). O vocabulário completo, as tags e suas cores estão em [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md), e o passo a passo de configuração está em [Configuração do Obsidian](configuracao-do-obsidian.md).
 
 ## 6. Processo obrigatório
 
@@ -139,7 +167,7 @@ Quando o conteúdo ultrapassar esses limites, identifique se assuntos diferentes
 
 ### 8.1 Task ou Especificação de Desenvolvimento
 
-Deve ser curta, executável e suficiente para orientar a implementação.
+Deve ser curta, executável e suficiente para orientar a implementação. O arquivo fica no subdiretório da categoria correspondente em `docs/09-tasks/`, conforme as [Tasks do SURA](../09-tasks/README.md).
 
 Estrutura recomendada:
 
@@ -395,3 +423,7 @@ Ao concluir uma alteração no repositório, apresente de forma breve:
 - pendências ou conflitos que ainda dependem de decisão.
 
 Não substitua a documentação solicitada por uma explicação sobre como ela deveria ser escrita. Quando o usuário pedir a criação do documento, gere o conteúdo propriamente dito.
+
+---
+
+**Área:** [Governança](areas/area-governanca.md)

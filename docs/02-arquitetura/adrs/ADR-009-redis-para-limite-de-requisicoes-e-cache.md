@@ -1,7 +1,26 @@
+---
+tipo: adr
+status: em-revisao
+identificador: ADR-009
+decisao: proposto
+area: arquitetura
+atualizado_em: 2026-09-22
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/em-revisao
+  - decisao/proposto
+  - area/arquitetura
+---
+
 # ADR-009 — Redis para limite de requisições e cache
 
-- Status: Proposto
-- Data: 2026-09-21
+| Campo | Valor |
+|---|---|
+| Status | Proposto |
+| Data | 2026-09-21 |
+| Decisores | PENDENTE |
 
 > **PENDENTE:** definir os responsáveis pela decisão.
 
@@ -49,3 +68,7 @@ O Redis não é fonte de verdade: sessões, tokens, bloqueios e auditoria perman
 - [Requisitos não funcionais de Autenticação e Acessos](../requisitos-nao-funcionais/autenticacao-e-acessos.md)
 - [ADR-005 — Ciclo de vida dos tokens e sessões](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md)
+
+---
+
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

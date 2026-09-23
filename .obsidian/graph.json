@@ -1,0 +1,107 @@
+{
+  "collapse-filter": true,
+  "search": "",
+  "showTags": false,
+  "showAttachments": false,
+  "hideUnresolved": false,
+  "showOrphans": true,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "tag:#destaque -path:\"00-governanca/areas\"",
+      "color": {
+        "a": 1,
+        "rgb": 11774207
+      }
+    },
+    {
+      "query": "file:area-arquitetura",
+      "color": {
+        "a": 1,
+        "rgb": 7760127
+      }
+    },
+    {
+      "query": "file:area-produto",
+      "color": {
+        "a": 1,
+        "rgb": 10775291
+      }
+    },
+    {
+      "query": "file:area-backend",
+      "color": {
+        "a": 1,
+        "rgb": 6061311
+      }
+    },
+    {
+      "query": "file:area-contratos",
+      "color": {
+        "a": 1,
+        "rgb": 13199603
+      }
+    },
+    {
+      "query": "file:area-ux-ui",
+      "color": {
+        "a": 1,
+        "rgb": 3709434
+      }
+    },
+    {
+      "query": "file:area-documentacao",
+      "color": {
+        "a": 1,
+        "rgb": 14577899
+      }
+    },
+    {
+      "query": "file:area-governanca",
+      "color": {
+        "a": 1,
+        "rgb": 6588376
+      }
+    },
+    {
+      "query": "tag:#status/aprovado -path:\"00-governanca/areas\" -tag:#destaque",
+      "color": {
+        "a": 1,
+        "rgb": 6246870
+      }
+    },
+    {
+      "query": "tag:#status/em-revisao -path:\"00-governanca/areas\" -tag:#destaque",
+      "color": {
+        "a": 1,
+        "rgb": 5590930
+      }
+    },
+    {
+      "query": "path:rascunhos/ -tag:#destaque",
+      "color": {
+        "a": 1,
+        "rgb": 5394281
+      }
+    },
+    {
+      "query": "tag:#status/obsoleto -path:\"00-governanca/areas\" -tag:#destaque",
+      "color": {
+        "a": 1,
+        "rgb": 4407885
+      }
+    }
+  ],
+  "collapse-display": true,
+  "showArrow": false,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": true,
+  "centerStrength": 0.518713248970312,
+  "repelStrength": 10,
+  "linkStrength": 1,
+  "linkDistance": 250,
+  "scale": 0.27268608171376824,
+  "close": true
+}
