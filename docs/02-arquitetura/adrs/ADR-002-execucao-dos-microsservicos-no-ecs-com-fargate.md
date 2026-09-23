@@ -20,8 +20,7 @@ tags:
 |---|---|
 | Status | Proposto |
 | Data | 2026-09-21 |
-| Decisores | PENDENTE |
-- Decisores: Tech Lead e equipe responsável pela infraestrutura
+| Decisores | PENDENTE — proposto: Tech Lead e equipe responsável pela infraestrutura |
 
 ## Contexto
 

@@ -20,8 +20,7 @@ tags:
 |---|---|
 | Status | Proposto |
 | Data | 2026-09-21 |
-| Decisores | PENDENTE |
-- Decisores: Tech Lead, infraestrutura e segurança
+| Decisores | PENDENTE — proposto: Tech Lead, infraestrutura e segurança |
 
 ## Contexto
 

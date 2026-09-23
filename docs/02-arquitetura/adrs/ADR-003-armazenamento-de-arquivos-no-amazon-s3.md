@@ -20,8 +20,7 @@ tags:
 |---|---|
 | Status | Proposto |
 | Data | 2026-09-21 |
-| Decisores | PENDENTE |
-- Decisores: Tech Lead, segurança e responsáveis pelos módulos consumidores
+| Decisores | PENDENTE — proposto: Tech Lead, segurança e responsáveis pelos módulos consumidores |
 
 ## Contexto
 
