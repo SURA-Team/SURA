@@ -1,16 +1,16 @@
 ---
 tipo: adr
-status: em-revisao
+status: aprovado
 identificador: ADR-002
-decisao: proposto
+decisao: aceito
 area: arquitetura
 atualizado_em: 2026-09-21
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-23
 tags:
   - tipo/adr
-  - status/em-revisao
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - area/arquitetura
 ---
 
@@ -18,7 +18,7 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-09-21 |
 | Decisores | PENDENTE — proposto: Tech Lead e equipe responsável pela infraestrutura |
 
@@ -64,9 +64,9 @@ Reavaliar se custo, requisitos de portabilidade, escala ou necessidade de recurs
 
 ## Referências
 
-- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md)
+- [HLD geral do SURA](../hld/hld-geral-sura.md)
 - [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md)
 
 ---
 
-**Área:** [Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md)
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

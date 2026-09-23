@@ -1,16 +1,16 @@
 ---
 tipo: adr
-status: rascunho
+status: aprovado
 identificador: ADR-024
-decisao: proposto
+decisao: aceito
 area: arquitetura
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-23
 tags:
   - tipo/adr
-  - status/rascunho
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - area/arquitetura
 ---
 
@@ -18,13 +18,13 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-09-23 |
 | Decisores | Eduardo Kipper |
 
 ## Contexto
 
-O [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md) exige que a infraestrutura seja reproduzível por código, e a [seção 12 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução) registra a definição da ferramenta como evolução pendente. Nenhum documento escolheu uma.
+O [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md) exige que a infraestrutura seja reproduzível por código, e a [seção 12 do HLD geral do SURA](../hld/hld-geral-sura.md#12-pendências-para-evolução) registra a definição da ferramenta como evolução pendente. Nenhum documento escolheu uma.
 
 A pendência deixou de ser abstrata. Três tasks de infraestrutura dependem dela, e uma delas contém uma operação irreversível: a [TASK-INFRA-001](../../09-tasks/infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) exige validar o Object Lock em não produção antes de criar o bucket de produção — o que só é confiável se o ambiente de validação for reproduzido com fidelidade.
 
@@ -50,8 +50,8 @@ Um conjunto de configuração por ambiente — desenvolvimento, homologação e 
 
 - Nenhum recurso de produção é criado ou alterado pelo console: o console é para leitura e diagnóstico;
 - o plano é revisado antes de aplicar, e o que ele indicar destruir em produção exige confirmação explícita de pessoa responsável;
-- recursos irreversíveis — como o Object Lock em modo *compliance* do [ADR-008](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) — são aplicados primeiro em não produção, com prazo curto, e só então em produção;
-- o ambiente de desenvolvimento local do [ADR-022](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md) **não** é provisionado por Terraform: ele é composição de contêineres e não depende da AWS.
+- recursos irreversíveis — como o Object Lock em modo *compliance* do [ADR-008](ADR-008-retencao-e-integridade-da-auditoria.md) — são aplicados primeiro em não produção, com prazo curto, e só então em produção;
+- o ambiente de desenvolvimento local do [ADR-022](ADR-022-ambiente-de-desenvolvimento-local.md) **não** é provisionado por Terraform: ele é composição de contêineres e não depende da AWS.
 
 ## Consequências
 
@@ -78,12 +78,12 @@ Reavaliar se a equipe crescer com perfis já familiarizados com CDK, ou se a man
 
 - [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md);
 - [ADR-002 — Execução dos microsserviços no ECS com Fargate](ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
-- [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-- [ADR-009 — Redis para limite de requisições e cache](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
-- [ADR-022 — Ambiente de desenvolvimento local](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
-- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md), seções 8.1, 8.2 e 12;
-- [Área — Infraestrutura](../../../docs/00-governanca/areas/area-infraestrutura.md).
+- [ADR-008 — Retenção e integridade da auditoria](ADR-008-retencao-e-integridade-da-auditoria.md);
+- [ADR-009 — Redis para limite de requisições e cache](ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
+- [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md);
+- [HLD geral do SURA](../hld/hld-geral-sura.md), seções 8.1, 8.2 e 12;
+- [Área — Infraestrutura](../../00-governanca/areas/area-infraestrutura.md).
 
 ---
 
-**Área:** [Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md)
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

@@ -1,26 +1,26 @@
 ---
 tipo: adr
-status: em-revisao
+status: aprovado
 identificador: ADR-004
-decisao: proposto
+decisao: aceito
 area: arquitetura
 atualizado_em: 2026-09-21
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-23
 tags:
   - tipo/adr
-  - status/em-revisao
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - area/arquitetura
 ---
 
 # ADR-004 — Isolamento dos ambientes AWS
 
-| Campo | Valor |
-|---|---|
-| Status | Proposto |
-| Data | 2026-09-21 |
-| Decisores | PENDENTE — proposto: Tech Lead, infraestrutura e segurança |
+| Campo     | Valor          |
+| --------- | -------------- |
+| Status    | Aceito       |
+| Data      | 2026-09-21     |
+| Decisores | Eduardo Kipper |
 
 ## Contexto
 
@@ -67,10 +67,10 @@ Separar desenvolvimento e homologação em contas próprias quando exigido por a
 
 ## Referências
 
-- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md)
-- [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md)
+- [HLD geral do SURA](../hld/hld-geral-sura.md)
+- [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md)
 - [ADR-003 — Armazenamento de arquivos no Amazon S3](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md)
 
 ---
 
-**Área:** [Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md)
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)

@@ -54,7 +54,7 @@ A fonte legada foi considerada a referência mais recente do estado do backend d
 
 - cadastro e gestão completa de usuários, responsabilidade do módulo de Usuários;
 - gestão detalhada de perfis e permissões, consumida pelo serviço de autenticação conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
-- ambientes, pipeline e estratégia de deploy, tratados no HLD geral, no [ADR-004](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) e em `docs/08-operacao/`.
+- ambientes, pipeline e estratégia de deploy, tratados no HLD geral, no [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) e em `docs/08-operacao/`.
 
 > **PENDENTE:** a fonte legada coloca a gestão detalhada de perfis e permissões fora do módulo, enquanto o HLD geral atribui ao serviço de Autenticação e Acessos o "controle de perfis e permissões". A divergência deve ser resolvida no ADR-007.
 
@@ -90,7 +90,7 @@ flowchart LR
 | Serviço de e-mail/SMS | Entrega das instruções de redefinição de senha. |
 | CloudWatch Logs | Recebimento de logs estruturados e eventos de auditoria. |
 
-> **PENDENTE:** a fonte legada descreve a entrada como AWS ALB, Nginx como proxy reverso e instâncias EC2. O HLD geral e o [ADR-002](../../../rascunhos/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) propõem WAF, API Gateway e Amazon ECS com AWS Fargate, e o ADR-002 rejeita EC2 gerenciada pela equipe. Confirmar qual arquitetura de entrada e execução é vigente e atualizar o HLD geral ou o ADR-002.
+> **PENDENTE:** a fonte legada descreve a entrada como AWS ALB, Nginx como proxy reverso e instâncias EC2. O HLD geral e o [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) propõem WAF, API Gateway e Amazon ECS com AWS Fargate, e o ADR-002 rejeita EC2 gerenciada pela equipe. Confirmar qual arquitetura de entrada e execução é vigente e atualizar o HLD geral ou o ADR-002.
 
 > **PENDENTE:** a fonte legada cita cliente web em React no navegador, e o HLD geral cita somente aplicativo React Native e futuro aplicativo desktop. Confirmar os clientes do SURA.
 
@@ -325,7 +325,7 @@ Quando o limitador de requisições estiver indisponível, o contrato determina 
 | ADR | Assunto | Status |
 | --- | --- | --- |
 | [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Persistência por microsserviço | Proposto |
-| [ADR-002](../../../rascunhos/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no ECS com Fargate | Proposto |
+| [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no ECS com Fargate | Proposto |
 | [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida dos tokens e sessões | Proposto |
 | [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas | Proposto |
 | [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) | Modelo de autorização | Proposto |

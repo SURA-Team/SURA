@@ -22,7 +22,7 @@ Implementar no Serviço de Arquivos o envio em duas etapas, a conversão de HEIC
 
 ## Contexto
 
-Módulo de Arquivos. O [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) define o fluxo que Estrutura Organizacional passa a consumir, e o [ADR-003](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) já havia fixado buckets privados e URLs assinadas.
+Módulo de Arquivos. O [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) define o fluxo que Estrutura Organizacional passa a consumir, e o [ADR-003](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) já havia fixado buckets privados e URLs assinadas.
 
 Esta é a primeira task do módulo de Arquivos, que ainda não possui documentação própria.
 
@@ -38,13 +38,13 @@ Esta é a primeira task do módulo de Arquivos, que ainda não possui documenta�
 ## Fora do escopo
 
 - Consumo pelo módulo de Estrutura Organizacional, tratado na [TASK-ORG-001](task-org-001-foto-da-propriedade-por-filed.md);
-- verificação antimalware, ainda não decidida em nenhum ADR;
+- quarentena, verificação de conteúdo e antimalware, decididas pelo [ADR-023](../../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) e tratadas na [TASK-ARQ-002](task-arq-002-quarentena-e-verificacao-de-conteudo.md);
 - envio pelo aplicativo, tratado na [TASK-ORG-006](../frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md).
 
 ## Regras e referências
 
 - [ADR-015 — Fotos pelo Serviço de Arquivos](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
 - [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
 - [HLD geral do SURA, seção 6.2](../../../docs/02-arquitetura/hld/hld-geral-sura.md#62-arquivos).
 

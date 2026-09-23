@@ -24,7 +24,7 @@ tags:
 
 ## Contexto
 
-O repositório não documenta ambiente de desenvolvimento local em lugar nenhum. Quando os documentos citam "ambiente de desenvolvimento", referem-se ao ambiente hospedado na conta de não produção descrita pelo [ADR-004](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) e pela [seção 8.1 do HLD geral do SURA](../hld/hld-geral-sura.md#81-organização-na-aws), não à máquina de quem desenvolve.
+O repositório não documenta ambiente de desenvolvimento local em lugar nenhum. Quando os documentos citam "ambiente de desenvolvimento", referem-se ao ambiente hospedado na conta de não produção descrita pelo [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md) e pela [seção 8.1 do HLD geral do SURA](../hld/hld-geral-sura.md#81-organização-na-aws), não à máquina de quem desenvolve.
 
 A lacuna deixou de ser teórica. O [ADR-021](ADR-021-mocks-de-dependencias-entre-servicos.md) dá prioridade ao ambiente local para os mocks de dependência, o [ADR-009](ADR-009-redis-para-limite-de-requisicoes-e-cache.md) torna o Redis dependência crítica da Auth API, e o [ADR-015](ADR-015-fotos-pelo-servico-de-arquivos.md) introduz URLs assinadas de S3 no caminho do cadastro. Sem uma definição, cada pessoa monta o ambiente de um jeito.
 
@@ -94,9 +94,9 @@ Reavaliar quando existir infraestrutura como código, que torna a pilha remota p
 ## Referências
 
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md);
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../rascunhos/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md), que define a imagem Docker também usada localmente;
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../rascunhos/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-002 — Execução dos microsserviços no ECS com Fargate](ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md), que define a imagem Docker também usada localmente;
+- [ADR-003 — Armazenamento de arquivos no Amazon S3](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md);
 - [ADR-008 — Retenção e integridade da auditoria](ADR-008-retencao-e-integridade-da-auditoria.md);
 - [ADR-009 — Redis para limite de requisições e cache](ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
 - [ADR-015 — Fotos pelo Serviço de Arquivos](ADR-015-fotos-pelo-servico-de-arquivos.md);

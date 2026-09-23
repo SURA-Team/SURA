@@ -49,7 +49,7 @@ O Redis **não é fonte de verdade**. Sessões, tokens, bloqueios persistentes e
 
 A modalidade serverless dispensa dimensionar nós e planejar capacidade, o que atende ao direcionador de equipe pequena registrado no HLD geral e evita decidir capacidade antes de existir dado de carga.
 
-O isolamento segue o [ADR-004](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md): produção na conta exclusiva, desenvolvimento e homologação separados entre si dentro da conta de não produção. Instâncias de ambientes distintos não compartilham dado nem credencial.
+O isolamento segue o [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md): produção na conta exclusiva, desenvolvimento e homologação separados entre si dentro da conta de não produção. Instâncias de ambientes distintos não compartilham dado nem credencial.
 
 Na máquina de quem desenvolve, o Redis é um contêiner local, conforme a decisão de ambiente local — não há acesso ao ElastiCache a partir de estações de trabalho.
 
@@ -113,7 +113,7 @@ Reavaliar a modalidade serverless quando houver medição de uso estável, e rea
 - [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml);
 - [Requisitos não funcionais de Autenticação e Acessos](../requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-SEG-08`;
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md);
 - [ADR-005 — Ciclo de vida dos tokens e sessões](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md);
 - [ADR-019 — Respostas e erros de autorização](ADR-019-respostas-autorizacao.md), quanto ao catálogo de códigos de erro.

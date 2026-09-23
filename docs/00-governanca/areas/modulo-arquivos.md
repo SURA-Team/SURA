@@ -32,9 +32,10 @@ Busca sempre atualizada: `tag:#modulo/arquivos`
 
 | ADR | O que define |
 | --- | --- |
-| [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../rascunhos/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Buckets privados, URLs assinadas, criptografia e responsabilidade pela autorização |
+| [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Buckets privados, URLs assinadas, criptografia e responsabilidade pela autorização |
 | [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) | Envio em duas etapas, tipos e tamanho aceitos, conversão de HEIC, validade da URL de leitura e limpeza de órfãos |
 | [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Propriedade exclusiva dos metadados e vínculos |
+| [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) | Quarentena, validação do conteúdo real, reprocessamento da imagem e varredura antes da liberação |
 
 Decisões transversais que o módulo aplicará: [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) e [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md).
 
@@ -48,9 +49,7 @@ A `TASK-ARQ-001` inaugura o prefixo `ARQ` e registra como pendência a ausência
 
 ## O que ainda não foi decidido
 
-> **PENDENTE:** verificação antimalware e classificação de conteúdo dos arquivos enviados, previstas como necessárias pela [seção 6.2 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#62-arquivos) e não tratadas por nenhum ADR.
-
-> **PENDENTE:** tipos, tamanhos e retenção dos demais usos de arquivo no SURA. O ADR-015 define apenas o caso da foto de propriedade.
+> **PENDENTE:** tipos, tamanhos e retenção dos demais usos de arquivo no SURA. O ADR-015 define apenas o caso da foto de propriedade, e o ADR-023 remete a validação de cada tipo novo ao momento em que ele existir.
 
 ## Experiência do usuário
 

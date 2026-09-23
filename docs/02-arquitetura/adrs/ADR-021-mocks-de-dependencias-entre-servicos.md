@@ -74,7 +74,7 @@ O consumidor registra essa dependência em dois lugares: na **Task** que a consu
 
 ### Limites de uso
 
-1. **O mock não alcança homologação nem produção.** É exclusivo dos ambientes de desenvolvimento. A separação de contas do [ADR-004](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) não basta, porque uma configuração de mock pode acompanhar o artefato de implantação: a exclusão precisa ser explícita e verificável na entrega.
+1. **O mock não alcança homologação nem produção.** É exclusivo dos ambientes de desenvolvimento. A separação de contas do [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md) não basta, porque uma configuração de mock pode acompanhar o artefato de implantação: a exclusão precisa ser explícita e verificável na entrega.
 2. **O mock precisa simular falha, e não apenas sucesso.** A [seção 5.4 do HLD geral do SURA](../hld/hld-geral-sura.md#54-comunicação-entre-serviços) exige timeouts, retentativas restritas a operações idempotentes e circuit breaker. Um mock que sempre responde com sucesso não exercita nada disso.
 3. **O mock não satisfaz critério de aceite sozinho.** Uma Task cujo comportamento dependa de outro serviço distingue o que é verificável contra mock do que exige o serviço real. "Funciona com o mock" não demonstra integração.
 
@@ -123,7 +123,7 @@ Reavaliar a escolha do Prism se o contrato passar a exigir cenários que ele nã
 ## Referências
 
 - [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md), que cria a dependência por API entre domínios;
-- [ADR-004 — Isolamento dos ambientes AWS](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md);
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md), [ADR-015 — Fotos pelo Serviço de Arquivos](ADR-015-fotos-pelo-servico-de-arquivos.md) e [ADR-016 — Mutações de colaboradores no Serviço de Usuários](ADR-016-mutacoes-colaboradores-servico-usuarios.md), dependências concretas hoje sem contrato;
 - [ADR-022 — Ambiente de desenvolvimento local](ADR-022-ambiente-de-desenvolvimento-local.md), que define onde os mocks são orquestrados;
 - [HLD geral do SURA](../hld/hld-geral-sura.md), seções 5.3, 5.4 e 12;

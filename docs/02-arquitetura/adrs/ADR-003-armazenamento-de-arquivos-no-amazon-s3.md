@@ -1,26 +1,26 @@
 ---
 tipo: adr
-status: em-revisao
+status: aprovado
 identificador: ADR-003
-decisao: proposto
+decisao: aceito
 area: arquitetura
 atualizado_em: 2026-09-21
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-23
 tags:
   - tipo/adr
-  - status/em-revisao
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - area/arquitetura
 ---
 
 # ADR-003 — Armazenamento de arquivos no Amazon S3
 
-| Campo | Valor |
-|---|---|
-| Status | Proposto |
-| Data | 2026-09-21 |
-| Decisores | PENDENTE — proposto: Tech Lead, segurança e responsáveis pelos módulos consumidores |
+| Campo     | Valor          |
+| --------- | -------------- |
+| Status    | Aceito       |
+| Data      | 2026-09-21     |
+| Decisores | Eduardo Kipper |
 
 ## Contexto
 
@@ -65,10 +65,10 @@ Reavaliar quando forem definidos tipos, volumes, retenções ou exigências lega
 
 ## Referências
 
-- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md)
-- [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md)
+- [HLD geral do SURA](../hld/hld-geral-sura.md)
+- [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md)
 - [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md)
 
 ---
 
-**Área:** [Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md)
+**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)
