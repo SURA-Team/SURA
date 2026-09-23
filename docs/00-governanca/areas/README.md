@@ -35,10 +35,12 @@ Os mapas existem para a navegação humana: no grafo do Obsidian eles aparecem c
 | Contratos | 1 | [Área — Contratos](area-contratos.md) |
 | Backend | 0 | [Área — Backend](area-backend.md) |
 | Documentação | 0 | [Área — Documentação](area-documentacao.md) |
+| Frontend | 0 | [Área — Frontend](area-frontend.md) |
+| Infraestrutura | 0 | [Área — Infraestrutura](area-infraestrutura.md) |
 
-A contagem é de documentos de `docs/` que declaram a área, sem incluir o próprio mapa. Backend e Documentação estão zeradas porque reuniam apenas tasks, removidas do repositório.
+A contagem é de documentos de `docs/` que declaram a área, sem incluir o próprio mapa. Backend, Documentação, Frontend e Infraestrutura estão zeradas porque reúnem apenas tasks, hoje em elaboração em `rascunhos/`. Os mapas de Frontend e de Infraestrutura foram criados em 2026-09-23, junto com as primeiras tasks dessas áreas, e já as listam.
 
-As áreas `frontend`, `testes` e `infraestrutura` fazem parte do vocabulário, mas ainda não possuem documentos. Seus mapas serão criados quando o primeiro documento surgir.
+A área `testes` faz parte do vocabulário e ainda não possui documentos. Seu mapa será criado quando o primeiro documento surgir.
 
 ## Sub-áreas
 
@@ -46,8 +48,11 @@ As áreas `frontend`, `testes` e `infraestrutura` fazem parte do vocabulário, m
 | --- | --- | --- |
 | Autenticação e Acessos | 19 | [Módulo — Autenticação e Acessos](modulo-autenticacao-e-acessos.md) |
 | Estrutura Organizacional | 9 | [Módulo — Estrutura Organizacional](modulo-estrutura-organizacional.md) |
+| Usuários | 1 | [Módulo — Usuários](modulo-usuarios.md) |
 
-Os módulos Usuários, Arquivos, Chat e Gerenciamento de Tarefas ainda não possuem documentação. O mapa de cada um deve ser criado junto com o primeiro documento do módulo, já listando como `PENDENTE` o que falta.
+O mapa de Usuários foi criado em 2026-09-23, quando o [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) passou a atribuir responsabilidades ao módulo. Ele registra como `PENDENTE` toda a documentação que falta: o módulo ainda não possui Overview, HLD, requisitos, regras nem contrato.
+
+Os módulos Arquivos, Chat e Gerenciamento de Tarefas ainda não possuem documentação. O mapa de cada um deve ser criado junto com o primeiro documento do módulo, já listando como `PENDENTE` o que falta.
 
 ## Como usar
 

@@ -53,7 +53,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-027](backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md) | Backend | Implementar a recuperação de senha em três etapas | `rascunho` |
 | [TASK-AUTH-028](backend/task-auth-028-padronizar-401-403-e-catalogo-de-erros.md) | Backend | Padronizar 401, 403 e o catálogo de códigos de erro | `rascunho` |
 | [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
-| [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos | `aprovado` |
+| [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos | `rascunho` |
 | [TASK-DOC-018](documentacao/task-doc-018-descontinuar-confirmacao-de-atividade.md) | Documentação | Descontinuar a confirmação de atividade no acervo | `rascunho` |
 | [TASK-DOC-019](documentacao/task-doc-019-corrigir-hlds-conforme-adr-005-e-adr-007.md) | Documentação | Corrigir os HLDs conforme o ADR-005 e o ADR-007 | `rascunho` |
 | [TASK-DOC-020](documentacao/task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md) | Documentação | Corrigir o acervo conforme o ADR-010 e o ADR-012 | `rascunho` |
@@ -62,7 +62,9 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `rascunho` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `rascunho` |
 
-As Tasks com `status: rascunho` estão em elaboração em `rascunhos/` e não valem como requisito ou decisão até sua validação humana e promoção ao acervo. Os links apontam para o caminho de destino em `docs/09-tasks/`, que passa a existir na promoção. A `TASK-DOC-017` já foi promovida e integra o acervo com `status: aprovado`.
+As Tasks com `status: rascunho` estão em elaboração em `rascunhos/` e não valem como requisito ou decisão até sua validação humana e promoção ao acervo. Os links apontam para o caminho de destino em `docs/09-tasks/`, que passa a existir na promoção.
+
+A `TASK-DOC-017` foi promovida e depois **devolvida** a `rascunhos/` em 2026-09-23, por escopo defasado: sua versão aprovada cobria três ADRs, e outros seis passaram a incidir sobre o mesmo contrato. A versão atual consolida as nove decisões e depende de nova aprovação.
 
 As Tasks `TASK-AUTH-014` a `TASK-AUTH-020`, `TASK-DOC-017` a `TASK-DOC-019` e `TASK-UX-009` decorrem do [ADR-005](../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), do [ADR-006](../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) e do [ADR-007](../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), aprovados em 2026-09-23.
 
