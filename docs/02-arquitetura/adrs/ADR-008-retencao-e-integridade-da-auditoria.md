@@ -101,7 +101,7 @@ Revisar o prazo de cinco anos quando houver validação jurídica ou definição
 - [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md), seção 10;
 - [Requisitos não funcionais de Autenticação e Acessos](../requisitos-nao-funcionais/autenticacao-e-acessos.md);
 - [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-29`;
-- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes AWS](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md);
 - [ADR-010 — camelCase nos contratos públicos](ADR-010-camel-case-contratos-publicos.md), quanto ao formato dos eventos;
 - [ADR-018 — Exportação CSV direta e localizada](ADR-018-exportacao-csv-direta-localizada.md).

@@ -77,7 +77,7 @@ A exportação **gera evento de auditoria** registrando quem exportou, quando, q
 Sobre a resposta:
 
 - **CSV dentro de JSON:** rejeitada pela sobrecarga e pelo tratamento artificial no cliente;
-- **URL temporária, com geração assíncrona:** adiada por não haver necessidade de processamento assíncrono definida; reaproveitaria o [ADR-003](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md), ao custo de transformar uma exportação simples em fluxo com armazenamento e limpeza.
+- **URL temporária, com geração assíncrona:** adiada por não haver necessidade de processamento assíncrono definida; reaproveitaria o [ADR-003](../../../rascunhos/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md), ao custo de transformar uma exportação simples em fluxo com armazenamento e limpeza.
 
 Sobre o formato:
 

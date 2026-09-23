@@ -35,9 +35,9 @@ Como todo o acervo consultado está `em-revisao`, seu conteúdo deve ser validad
 | ADR | Situação dos decisores no documento |
 | --- | --- |
 | [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Papéis ou grupo indicados |
-| [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Papéis ou grupo indicados |
-| [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Papéis ou grupo indicados |
-| [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) | Papéis ou grupo indicados |
+| [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../rascunhos/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Papéis ou grupo indicados |
+| [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../rascunhos/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Papéis ou grupo indicados |
+| [ADR-004 — Isolamento dos ambientes AWS](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) | Papéis ou grupo indicados |
 | [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | **PENDENTE:** responsáveis não definidos |
 | [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | **PENDENTE:** responsáveis não definidos |
 | [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) | **PENDENTE:** responsáveis não definidos |

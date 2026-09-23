@@ -67,10 +67,10 @@ Separar desenvolvimento e homologação em contas próprias quando exigido por a
 
 ## Referências
 
-- [HLD geral do SURA](../hld/hld-geral-sura.md)
-- [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md)
+- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md)
+- [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md)
 - [ADR-003 — Armazenamento de arquivos no Amazon S3](ADR-003-armazenamento-de-arquivos-no-amazon-s3.md)
 
 ---
 
-**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)
+**Área:** [Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md)

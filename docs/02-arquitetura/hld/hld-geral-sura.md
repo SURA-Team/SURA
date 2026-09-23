@@ -280,9 +280,9 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | ADR                                                              | Assunto                                                                          | Status   |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
 | [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md)      | Persistência lógica independente por microsserviço em Amazon RDS for PostgreSQL | Proposto |
-| [ADR-002](../adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no Amazon ECS com AWS Fargate            | Proposto |
-| [ADR-003](../adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Armazenamento de arquivos no Amazon S3                                   | Proposto |
-| [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-aws.md)       | Isolamento de produção em conta AWS exclusiva                                   | Proposto |
+| [ADR-002](../../../rascunhos/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no Amazon ECS com AWS Fargate            | Proposto |
+| [ADR-003](../../../rascunhos/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Armazenamento de arquivos no Amazon S3                                   | Proposto |
+| [ADR-004](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md)       | Isolamento de produção em conta AWS exclusiva                                   | Proposto |
 | [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida, conteúdo, rotação e revogação de tokens e sessões                 | Proposto |
 | [ADR-006](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas                                                | Proposto |
 | [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md)              | Modelo de autorização e propriedade de perfis e permissões                       | Proposto |

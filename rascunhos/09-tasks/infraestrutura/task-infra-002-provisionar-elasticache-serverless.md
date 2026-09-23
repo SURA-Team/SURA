@@ -41,7 +41,7 @@ Depois do [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autoriza
 ## Regras e referências
 
 - [ADR-009 — Redis para limite de requisições e cache](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
 - [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), quanto ao efeito da indisponibilidade;
 - [HLD geral do SURA, seção 8.1](../../../docs/02-arquitetura/hld/hld-geral-sura.md#81-organização-na-aws).
 

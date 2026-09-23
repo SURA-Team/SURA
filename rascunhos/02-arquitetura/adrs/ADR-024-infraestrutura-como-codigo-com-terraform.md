@@ -5,8 +5,8 @@ identificador: ADR-024
 decisao: proposto
 area: arquitetura
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-23
 tags:
   - tipo/adr
   - status/rascunho
@@ -24,7 +24,7 @@ tags:
 
 ## Contexto
 
-O [ADR-004](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) exige que a infraestrutura seja reproduzível por código, e a [seção 12 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução) registra a definição da ferramenta como evolução pendente. Nenhum documento escolheu uma.
+O [ADR-004](ADR-004-isolamento-dos-ambientes-aws.md) exige que a infraestrutura seja reproduzível por código, e a [seção 12 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução) registra a definição da ferramenta como evolução pendente. Nenhum documento escolheu uma.
 
 A pendência deixou de ser abstrata. Três tasks de infraestrutura dependem dela, e uma delas contém uma operação irreversível: a [TASK-INFRA-001](../../09-tasks/infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) exige validar o Object Lock em não produção antes de criar o bucket de produção — o que só é confiável se o ambiente de validação for reproduzido com fidelidade.
 
@@ -76,8 +76,8 @@ Reavaliar se a equipe crescer com perfis já familiarizados com CDK, ou se a man
 
 ## Referências
 
-- [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
+- [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-002 — Execução dos microsserviços no ECS com Fargate](ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
 - [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
 - [ADR-009 — Redis para limite de requisições e cache](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
 - [ADR-022 — Ambiente de desenvolvimento local](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md);

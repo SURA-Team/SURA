@@ -32,7 +32,7 @@ Busca sempre atualizada: `tag:#modulo/arquivos`
 
 | ADR | O que define |
 | --- | --- |
-| [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Buckets privados, URLs assinadas, criptografia e responsabilidade pela autorização |
+| [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../rascunhos/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Buckets privados, URLs assinadas, criptografia e responsabilidade pela autorização |
 | [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) | Envio em duas etapas, tipos e tamanho aceitos, conversão de HEIC, validade da URL de leitura e limpeza de órfãos |
 | [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Propriedade exclusiva dos metadados e vínculos |
 

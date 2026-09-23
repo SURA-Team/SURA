@@ -35,7 +35,7 @@ Termos a registrar, cada um com definição, termo em inglês usado nos contrato
 | Permissão e escopo (`permission`, `scope`) | [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) |
 | Sessão, access token e refresh token | [ADR-005](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
 | Propriedade, setor e presença | [ADR-017](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) |
-| Mock de cliente e mock de dependência | [ADR-021](../../../rascunhos/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), ainda em elaboração |
+| Mock de cliente e mock de dependência | [ADR-021](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) |
 
 O glossário registra **apenas** termos já definidos por documento aprovado, apontando para a fonte. Ele não cria definição nova nem substitui a fonte.
 

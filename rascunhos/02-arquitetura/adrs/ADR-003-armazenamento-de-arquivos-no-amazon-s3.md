@@ -65,10 +65,10 @@ Reavaliar quando forem definidos tipos, volumes, retenções ou exigências lega
 
 ## Referências
 
-- [HLD geral do SURA](../hld/hld-geral-sura.md)
-- [ADR-001 — Persistência por microsserviço](ADR-001-persistencia-por-microsservico.md)
+- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md)
+- [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md)
 - [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md)
 
 ---
 
-**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)
+**Área:** [Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md)

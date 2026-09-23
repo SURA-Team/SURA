@@ -24,7 +24,7 @@ Eliminar a divergência de plataforma entre o HLD geral e o HLD do módulo de Au
 
 Áreas de Arquitetura e Documentação. A [seção 12 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução) registra a divergência: o HLD geral descreve API Gateway e ECS com Fargate, e o HLD do módulo descreve ALB, Nginx e EC2.
 
-Enquanto os dois convivem, o acervo diz duas coisas contraditórias sobre onde o serviço roda, e o [ADR-002](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) não pode ser aprovado sem que a contradição desapareça.
+Enquanto os dois convivem, o acervo diz duas coisas contraditórias sobre onde o serviço roda, e o [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) não pode ser aprovado sem que a contradição desapareça.
 
 A decisão está tomada: **vale ECS com Fargate**. A descrição do HLD do módulo é legada e foi superada.
 
@@ -49,7 +49,7 @@ No [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md):
 
 ## Regras e referências
 
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
+- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
 - [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md), ainda em elaboração;
 - [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md), seções 5.2, 8.1 e 12;
 - [Guia para agentes de IA, seção 4](../../../docs/00-governanca/guia-para-agentes-de-ia.md#4-fonte-de-verdade-e-precedência).

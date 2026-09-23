@@ -64,9 +64,9 @@ Reavaliar se custo, requisitos de portabilidade, escala ou necessidade de recurs
 
 ## Referências
 
-- [HLD geral do SURA](../hld/hld-geral-sura.md)
+- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md)
 - [ADR-004 — Isolamento dos ambientes AWS](ADR-004-isolamento-dos-ambientes-aws.md)
 
 ---
 
-**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)
+**Área:** [Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md)

@@ -75,8 +75,8 @@ Decisões transversais do SURA que este módulo aplica:
 | ADR | Efeito sobre o módulo |
 | --- | --- |
 | [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Propriedade dos dados da Auth API |
-| [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Arquitetura de entrada e execução do serviço |
-| [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) | Separação de desenvolvimento, homologação e produção |
+| [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../rascunhos/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Arquitetura de entrada e execução do serviço |
+| [ADR-004 — Isolamento dos ambientes AWS](../../../rascunhos/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) | Separação de desenvolvimento, homologação e produção |
 | [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Política dos eventos de auditoria do módulo |
 | [ADR-009 — Redis para limite de requisições e cache](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | Limite de requisições das rotas de autenticação |
 | [ADR-010 — camelCase nos contratos públicos](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) | Convenção de nomes dos campos expostos |
