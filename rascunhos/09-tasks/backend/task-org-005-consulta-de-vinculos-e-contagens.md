@@ -1,0 +1,76 @@
+---
+tipo: task
+status: rascunho
+identificador: TASK-ORG-005
+modulo:
+  - estrutura-organizacional
+  - usuarios
+area: backend
+atualizado_em: 2026-09-23
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/task
+  - status/rascunho
+  - area/backend
+  - modulo/estrutura-organizacional
+  - modulo/usuarios
+---
+
+# TASK-ORG-005 — Consultar vínculos e contagens no Serviço de Usuários
+
+## Objetivo
+
+Fazer Estrutura Organizacional obter vínculos e contagens de colaboradores por consulta síncrona ao Serviço de Usuários, com cache de vida curta, e remover as rotas de mutação sobre usuários.
+
+## Contexto
+
+Módulo de Estrutura Organizacional, com dependência do módulo de Usuários. O [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) mantém a mutação com o dono do dado e deixa a Estrutura apenas consultando.
+
+Nada é replicado: fosse réplica, a [seção 6.1 do HLD geral](../../../docs/02-arquitetura/hld/hld-geral-sura.md#61-dados-relacionais) exigiria documentar origem e estratégia de atualização.
+
+## Escopo
+
+- Consultar vínculos e contagens na API de Usuários;
+- cache de vida curta sobre o resultado;
+- timeout, retentativa por leitura idempotente e circuit breaker;
+- garantir que `/properties/{id}/linked-users` não exponha mutação;
+- degradar a resposta quando o Serviço de Usuários estiver indisponível, sem falhar a listagem de propriedades.
+
+## Fora do escopo
+
+- Implementação de `POST /users/{id}/transfer` e `POST /users/{id}/inactivate`, que pertencem ao módulo de Usuários;
+- revogação de sessões na inativação, tratada na [TASK-AUTH-016](task-auth-016-refresh-token-por-dispositivo.md);
+- nota de agrupamento na matriz de permissões, tratada na [TASK-DOC-022](../documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
+
+## Regras e referências
+
+- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
+- [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
+- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md), seções 5.4 e 6.1;
+- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `listPropertyLinkedUsers`;
+- [Módulo — Usuários](../../../docs/00-governanca/areas/modulo-usuarios.md).
+
+## Requisitos técnicos
+
+- O cache tem vida curta o bastante para que a contagem exibida não confunda o usuário;
+- Estrutura Organizacional não grava nem deriva dado de usuário em seu banco;
+- a indisponibilidade do Serviço de Usuários degrada a contagem, e não interrompe a consulta da propriedade.
+
+## Critérios de aceite
+
+- [ ] A contagem de colaboradores de uma propriedade vem da API de Usuários, e não de tabela local.
+- [ ] Uma segunda consulta dentro da validade do cache não gera nova chamada ao Serviço de Usuários.
+- [ ] Com o Serviço de Usuários indisponível, a consulta da propriedade responde com sucesso e sem a contagem.
+- [ ] A chamada possui timeout configurado e abre o circuito após falhas sucessivas.
+- [ ] Nenhuma rota de Estrutura Organizacional altera lotação ou situação de usuário.
+- [ ] Uma tentativa de mutação sob `/properties/{id}/linked-users` retorna HTTP 405 ou HTTP 404.
+- [ ] O banco de Estrutura Organizacional não contém tabela de usuários nem cópia de seus vínculos.
+
+## Pendências
+
+> **PENDENTE:** o módulo de Usuários não possui contrato OpenAPI em `docs/`. Esta task depende da existência desse contrato para definir a operação consultada. A dependência é de outro módulo e não se resolve dentro desta entrega.
+
+---
+
+**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md) · [Usuários](../../../docs/00-governanca/areas/modulo-usuarios.md)

@@ -49,10 +49,13 @@ A área `testes` faz parte do vocabulário e ainda não possui documentos. Seu m
 | Autenticação e Acessos | 19 | [Módulo — Autenticação e Acessos](modulo-autenticacao-e-acessos.md) |
 | Estrutura Organizacional | 9 | [Módulo — Estrutura Organizacional](modulo-estrutura-organizacional.md) |
 | Usuários | 1 | [Módulo — Usuários](modulo-usuarios.md) |
+| Arquivos | 1 | [Módulo — Arquivos](modulo-arquivos.md) |
 
 O mapa de Usuários foi criado em 2026-09-23, quando o [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) passou a atribuir responsabilidades ao módulo. Ele registra como `PENDENTE` toda a documentação que falta: o módulo ainda não possui Overview, HLD, requisitos, regras nem contrato.
 
-Os módulos Arquivos, Chat e Gerenciamento de Tarefas ainda não possuem documentação. O mapa de cada um deve ser criado junto com o primeiro documento do módulo, já listando como `PENDENTE` o que falta.
+O mapa de Arquivos foi criado em 2026-09-23, quando o [ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) passou a definir o comportamento do serviço. Ele também registra como `PENDENTE` toda a documentação que falta.
+
+Os módulos Chat e Gerenciamento de Tarefas ainda não possuem documentação. O mapa de cada um deve ser criado junto com o primeiro documento do módulo, já listando como `PENDENTE` o que falta.
 
 ## Como usar
 
