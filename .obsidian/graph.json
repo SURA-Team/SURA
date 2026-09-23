@@ -97,6 +97,20 @@
         "a": 1,
         "rgb": 5560
       }
+    },
+    {
+      "query": "tag:#status/concluido -path:\"00-governanca/areas\" -tag:#destaque",
+      "color": {
+        "a": 1,
+        "rgb": 7315345
+      }
+    },
+    {
+      "query": "tag:#status/pendente -path:\"00-governanca/areas\" -tag:#destaque",
+      "color": {
+        "a": 1,
+        "rgb": 8818248
+      }
     }
   ],
   "collapse-display": true,
@@ -110,5 +124,5 @@
   "linkStrength": 1,
   "linkDistance": 250,
   "scale": 0.2726860704665464,
-  "close": false
+  "close": true
 }

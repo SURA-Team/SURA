@@ -16,11 +16,11 @@ tags:
 
 # ADR-001 — Persistência por microsserviço
 
-| Campo | Valor |
-|---|---|
-| Status | Proposto |
-| Data | 2026-09-21 |
-| Decisores | PENDENTE |
+| Campo     | Valor      |
+| --------- | ---------- |
+| Status    | Proposto   |
+| Data      | 2026-09-21 |
+| Decisores | PENDENTE   |
 - Decisores: Tech Lead e equipe responsável pela arquitetura
 
 ## Contexto

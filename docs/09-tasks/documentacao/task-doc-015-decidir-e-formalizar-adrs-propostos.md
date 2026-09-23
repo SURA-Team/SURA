@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-015
 area: documentacao
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 23/09/2026
 tags:
   - tipo/task
-  - status/rascunho
   - area/documentacao
+  - status/pendente
 ---
 
 # TASK-DOC-015 — Decidir e formalizar os ADRs propostos
