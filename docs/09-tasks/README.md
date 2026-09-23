@@ -62,6 +62,8 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-022](documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md) | Documentação | Atualizar o contrato OpenAPI de Estrutura Organizacional | `rascunho` |
 | [TASK-DOC-023](documentacao/task-doc-023-criar-glossario-do-vault.md) | Documentação | Criar o glossário do vault | `rascunho` |
 | [TASK-DOC-024](documentacao/task-doc-024-registrar-ambiente-local-e-mocks-no-hld.md) | Documentação | Registrar o ambiente local e os mocks no HLD geral | `rascunho` |
+| [TASK-DOC-025](documentacao/task-doc-025-corrigir-plataforma-de-execucao-no-hld-do-modulo.md) | Documentação | Corrigir a plataforma de execução no HLD do módulo | `rascunho` |
+| [TASK-DOC-026](documentacao/task-doc-026-unificar-taxonomia-de-identificadores.md) | Documentação | Unificar a taxonomia de identificadores | `rascunho` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `rascunho` |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `rascunho` |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local | `rascunho` |

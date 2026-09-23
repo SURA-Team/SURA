@@ -64,6 +64,20 @@
       }
     },
     {
+      "query": "file:area-infraestrutura",
+      "color": {
+        "a": 1,
+        "rgb": 10879231
+      }
+    },
+    {
+      "query": "file:area-frontend",
+      "color": {
+        "a": 1,
+        "rgb": 46079
+      }
+    },
+    {
       "query": "tag:#status/aprovado -path:\"00-governanca/areas\" -tag:#destaque",
       "color": {
         "a": 1,
@@ -95,21 +109,7 @@
       "query": "tag:#tipo/indice ",
       "color": {
         "a": 1,
-        "rgb": 5560
-      }
-    },
-    {
-      "query": "tag:#status/concluido -path:\"00-governanca/areas\" -tag:#destaque",
-      "color": {
-        "a": 1,
-        "rgb": 7315345
-      }
-    },
-    {
-      "query": "tag:#status/pendente -path:\"00-governanca/areas\" -tag:#destaque",
-      "color": {
-        "a": 1,
-        "rgb": 8818248
+        "rgb": 16711888
       }
     }
   ],
@@ -124,5 +124,5 @@
   "linkStrength": 1,
   "linkDistance": 250,
   "scale": 0.2726860704665464,
-  "close": true
+  "close": false
 }
