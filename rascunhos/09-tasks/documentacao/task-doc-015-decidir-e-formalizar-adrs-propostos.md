@@ -53,7 +53,13 @@ Como todo o acervo consultado está `em-revisao`, seu conteúdo deve ser validad
 | [ADR-019 — Respostas e erros de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) | Papéis ou grupo indicados |
 | [ADR-020 — Catálogo de cargos em rota própria](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) | Papéis ou grupo indicados |
 
-## Escopo
+## Repositório e branch
+
+- **Repositório:** [`SURA-Team/docs-sura`](https://github.com/SURA-Team/docs-sura)
+- **Branch de trabalho:** `docs/decisoes-arquiteturais`
+- **Branch base:** `main`
+
+## O que deve ser feito (escopo)
 
 - Confirmar, para cada ADR de `ADR-001` a `ADR-020`, quem possui autoridade para deliberar e quem é responsável por conduzir e registrar a decisão.
 - Preencher a lacuna de decisores dos ADRs `ADR-005`, `ADR-006`, `ADR-007`, `ADR-008` e `ADR-009` sem presumir nomes ou responsabilidades.
@@ -64,7 +70,7 @@ Como todo o acervo consultado está `em-revisao`, seu conteúdo deve ser validad
 - Identificar documentos e entregas diretamente impactados por cada decisão e registrar os ajustes necessários sem executar mudanças de implementação nesta Task.
 - Atualizar o mapa da área de Arquitetura ao término da rodada de decisões, removendo a afirmação de que todas as decisões estão propostas e preservando a situação real de cada ADR.
 
-## Fora do escopo
+## O que não deve ser feito (fora do escopo)
 
 - Escolher ou aprovar decisões arquiteturais sem participação e evidência de decisão humana.
 - Implementar no código, na infraestrutura ou nos contratos as decisões formalizadas.
@@ -74,10 +80,13 @@ Como todo o acervo consultado está `em-revisao`, seu conteúdo deve ser validad
 
 ## Regras e referências
 
-- [Área — Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md), que relaciona os 20 ADRs e registra que nenhuma decisão foi aceita formalmente.
-- [Guia para agentes de IA](../../../docs/00-governanca/guia-para-agentes-de-ia.md), especialmente as regras para ADRs, pendências, rastreabilidade e aprovação humana.
-- [Convenções do vault Obsidian](../../../docs/00-governanca/convencoes-do-vault-obsidian.md), que diferencia `status` documental de `decisao` arquitetural e define propriedades e tags válidas.
-- [Diretório de ADRs](../../../docs/02-arquitetura/adrs/), contendo `ADR-001` a `ADR-020`, todos ainda em revisão e com decisão proposta.
+- [Área — Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md), com `status: em-revisao`, que relaciona os 20 ADRs e registra que nenhuma decisão foi aceita formalmente.
+- [Guia para agentes de IA](../../../docs/00-governanca/guia-para-agentes-de-ia.md), com `status: em-revisao`, especialmente as regras para ADRs, pendências, rastreabilidade e aprovação humana.
+- [Convenções do vault Obsidian](../../../docs/00-governanca/convencoes-do-vault-obsidian.md), com `status: em-revisao`, que diferencia `status` documental de `decisao` arquitetural e define propriedades e tags válidas.
+- [Tasks](../../../docs/09-tasks/README.md), com `status: em-revisao`, para estrutura, identificação e rastreabilidade desta Task.
+- [Diretório de ADRs](../../../docs/02-arquitetura/adrs/), contendo `ADR-001` a `ADR-020`, todos com `status: em-revisao` e `decisao: proposto`.
+- Não existe Feature Spec de origem para esta Task; sua origem é a pendência registrada no mapa da área de Arquitetura.
+- Documentos em `rascunhos/` não podem ser usados como fonte de requisitos, regras, contratos ou decisões durante a execução.
 - Uma proposta só pode ser alterada para `aceito`, `substituido` ou `descontinuado` quando houver evidência de deliberação humana compatível com o resultado registrado.
 - Propriedade `decisao`, tag `decisao/*` e situação textual do ADR devem expressar o mesmo resultado.
 - Uma pendência que altere materialmente a escolha, suas consequências ou sua viabilidade deve ser resolvida antes da decisão; quando constituir assunto independente, deve ser encaminhada para documento ou Task próprios sem ser ocultada.

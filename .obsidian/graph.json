@@ -67,21 +67,21 @@
       "query": "tag:#status/aprovado -path:\"00-governanca/areas\" -tag:#destaque",
       "color": {
         "a": 1,
-        "rgb": 6246870
+        "rgb": 6181830
       }
     },
     {
       "query": "tag:#status/em-revisao -path:\"00-governanca/areas\" -tag:#destaque",
       "color": {
         "a": 1,
-        "rgb": 5590930
+        "rgb": 12237498
       }
     },
     {
       "query": "path:rascunhos/ -tag:#destaque",
       "color": {
         "a": 1,
-        "rgb": 5394281
+        "rgb": 4341100
       }
     },
     {
@@ -89,6 +89,13 @@
       "color": {
         "a": 1,
         "rgb": 4407885
+      }
+    },
+    {
+      "query": "tag:#tipo/indice ",
+      "color": {
+        "a": 1,
+        "rgb": 7935
       }
     }
   ],
@@ -102,6 +109,6 @@
   "repelStrength": 10,
   "linkStrength": 1,
   "linkDistance": 250,
-  "scale": 0.27268608171376824,
-  "close": true
+  "scale": 0.2726860704665464,
+  "close": false
 }
