@@ -67,7 +67,7 @@
       "query": "tag:#status/aprovado -path:\"00-governanca/areas\" -tag:#destaque",
       "color": {
         "a": 1,
-        "rgb": 6181830
+        "rgb": 13749503
       }
     },
     {
@@ -81,21 +81,21 @@
       "query": "path:rascunhos/ -tag:#destaque",
       "color": {
         "a": 1,
-        "rgb": 4341100
+        "rgb": 16777215
       }
     },
     {
       "query": "tag:#status/obsoleto -path:\"00-governanca/areas\" -tag:#destaque",
       "color": {
         "a": 1,
-        "rgb": 4407885
+        "rgb": 0
       }
     },
     {
       "query": "tag:#tipo/indice ",
       "color": {
         "a": 1,
-        "rgb": 7935
+        "rgb": 5560
       }
     }
   ],
