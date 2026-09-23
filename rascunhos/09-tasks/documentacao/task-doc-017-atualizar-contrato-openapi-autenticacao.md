@@ -5,8 +5,8 @@ identificador: TASK-DOC-017
 modulo: autenticacao-e-acessos
 area: documentacao
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-23
 tags:
   - tipo/task
   - status/rascunho
