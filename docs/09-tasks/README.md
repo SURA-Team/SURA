@@ -37,7 +37,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 
 | Task | Categoria | Entrega | Status |
 | --- | --- | --- | --- |
-| [TASK-DOC-016](../../rascunhos/09-tasks/documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
+| [TASK-DOC-016](task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
 
 A Task listada está em elaboração em `rascunhos/` e não vale como requisito ou decisão até sua validação humana e promoção ao acervo.
 

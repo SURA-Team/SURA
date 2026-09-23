@@ -5,11 +5,11 @@ identificador: TASK-DOC-016
 area: documentacao
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
-aprovado_em:
+aprovado_em: 23/09/2026
 tags:
   - tipo/task
-  - status/rascunho
   - area/documentacao
+  - status/aprovado
 ---
 
 # TASK-DOC-016 — Elaborar a Visão do Produto do SURA
