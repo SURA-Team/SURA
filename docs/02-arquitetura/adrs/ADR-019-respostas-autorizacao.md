@@ -1,17 +1,17 @@
 ---
 tipo: adr
-status: em-revisao
+status: aprovado
 identificador: ADR-019
-decisao: proposto
+decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-09-22
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-23
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-23
 tags:
   - tipo/adr
-  - status/em-revisao
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - modulo/autenticacao-e-acessos
   - area/arquitetura
 ---
@@ -20,59 +20,108 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
-| Data | 2026-09-22 |
-| Decisores | Tech Lead, backend e frontend |
+| Status | Aceito |
+| Data | 2026-09-23 |
+| Decisores | Eduardo Kipper |
 
 ## Contexto
 
-O contrato proposto possuía códigos de proibição específicos por operação e uma lista direta em `/me/permissions`. Isso amplia o vocabulário de erros e diverge do envelope comum.
+O contrato proposto pelo frontend trazia códigos de proibição específicos por operação e uma lista direta de permissões, o que ampliava o vocabulário de erros e divergia do envelope comum.
+
+O [ADR-007](ADR-007-modelo-de-autorizacao.md) fechou o modelo de autorização: permissões podem ser condicionais a escopo, com vocabulário fechado de cinco valores, e são resolvidas pela Auth API a cada requisição.
 
 ## Decisão
 
-`GET /me/permissions` retornará o envelope padrão com `data.permissions`. Falta de permissão retornará HTTP 403, código `FORBIDDEN` e `details.requiredPermission`. A autorização sempre será validada no servidor.
+### Consulta de permissões
 
-Cada item de `data.permissions` é um objeto com `code` e `scope` opcional, e não um código simples: a [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) distingue permissão irrestrita de permissão condicional a escopo, conforme o [ADR-007](ADR-007-modelo-de-autorizacao.md).
+`GET /auth/me/permissions` retorna o envelope padrão com `data.permissions`, na raiz definida pelo [ADR-013](ADR-013-identidade-e-papeis-na-autenticacao.md).
 
-### Itens ainda não decididos
+Cada item é um objeto com `code` e `scope` opcional, e não um código simples: a [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) distingue permissão irrestrita de permissão condicional. `scope`, quando presente, pertence à enumeração fechada de `self`, `team`, `sector`, `property` e `managementChain`, definida no ADR-007.
 
-> **PENDENTE:** aprovar a decisão proposta acima.
+### Distinção entre 401 e 403
 
-> **PENDENTE:** definir o vocabulário de `scope`, ainda não fechado pelo ADR-007 nem pela matriz de permissões.
+| Situação | Status | Código |
+|---|---|---|
+| Sem credencial, credencial inválida ou expirada, sessão encerrada | 401 | `AUTH_ACCESS_TOKEN_FAILED` |
+| Credencial válida, permissão ausente | 403 | `FORBIDDEN` |
 
-> **PENDENTE:** definir a raiz do recurso do usuário autenticado. O [ADR-013](ADR-013-identidade-e-papeis-na-autenticacao.md) utiliza `/auth/me` e este ADR utiliza `/me/permissions`.
+É a leitura padrão do HTTP, e dá à auditoria dois eventos naturalmente distintos, como `RN-AUTH-29` exige. É também o que permite ao aplicativo saber quando acionar a renovação do [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): 401 pede renovação, 403 não.
 
-> **PENDENTE:** definir a distinção entre HTTP 401 e HTTP 403 e sua relação com `RN-AUTH-29`, que exige separar falha de autenticação de falta de autorização na auditoria.
+### Detalhe do 403
 
-> **PENDENTE:** avaliar o risco de expor `details.requiredPermission` a chamadores não autorizados e definir se o vocabulário de permissões pode ser público.
+O HTTP 403 informa a permissão exigida em `details.requiredPermission`, **sempre**.
 
-> **PENDENTE:** definir o catálogo de códigos de erro do envelope, incluindo o código das falhas de validação do [ADR-011](ADR-011-validacao-http-400-segura-e-estrita.md).
+O vocabulário de permissões passa a ser público e documentado. O público do SURA é interno e já autenticado, e o ganho de diagnóstico — para o suporte e para a mensagem que o aplicativo mostra ao usuário — supera o risco de revelar nomes de permissão a quem já está dentro do sistema.
+
+A autorização é sempre validada no servidor. A lista devolvida por `GET /auth/me/permissions` serve para o aplicativo antecipar restrições na interface, nunca como decisão de acesso.
+
+### Catálogo de códigos de erro
+
+O envelope usa um código por classe de erro. A regra de crescimento:
+
+- **classes transversais** têm um código único, compartilhado por todas as operações;
+- **falhas de domínio** mantêm código específico, quando o consumidor precisa distinguir o motivo para agir;
+- um código novo só existe quando o cliente precisa tratá-lo de forma diferente de um já existente.
+
+Catálogo vigente, consolidado a partir dos contratos:
+
+| Classe | Códigos |
+|---|---|
+| Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428) |
+| Autenticação | `AUTH_LOGIN_FAILED`, `AUTH_ACCESS_TOKEN_FAILED`, `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` |
+| Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) |
+| Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` |
+| Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` |
+
+`AUTH_CONFIRM_ACTIVITY_FAILED` fica **descontinuado** pelo ADR-005, junto da operação que o produzia, e não deve ser reutilizado.
+
+Toda falha de validação usa `VALIDATION_ERROR`, conforme o [ADR-011](ADR-011-validacao-http-400-segura-e-estrita.md), e as respostas de erro usam o envelope JSON mesmo quando a resposta de sucesso não é JSON.
 
 ## Consequências
 
-### Positivas
-
-- Reduz códigos redundantes;
-- permite tratamento genérico no cliente;
-- informa de forma estável qual permissão bloqueou a operação.
-
-### Negativas e riscos
-
-- Consumidores que esperam códigos específicos precisam ser alterados;
-- a permissão exigida passa a fazer parte do contrato público.
+- O cliente ganha tratamento genérico para falta de permissão, sem precisar conhecer um código por operação;
+- a permissão exigida passa a fazer parte do contrato público: renomear uma permissão vira mudança de contrato;
+- o catálogo deixa de crescer por operação e passa a crescer por motivo, o que é verificável em revisão de contrato;
+- a distinção entre 401 e 403 é o que permite ao aplicativo decidir entre renovar o token e mostrar uma mensagem de acesso negado;
+- os códigos por operação de autenticação — `AUTH_LOGIN_FAILED`, `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` — são mantidos porque descrevem falhas de domínio com tratamentos distintos no cliente, e não proibições. A rejeição a códigos por operação vale para o 403;
+- o catálogo consolidado aqui precisa ser espelhado nas [convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md), que hoje não o reúnem em um só lugar.
 
 ## Alternativas consideradas
 
-- **Código por operação:** rejeitada pelo crescimento desnecessário do catálogo;
-- **403 sem detalhes:** rejeitada por dificultar diagnóstico e UX.
+Sobre o 403:
+
+- **Código de proibição por operação:** rejeitada pelo crescimento desnecessário do catálogo;
+- **403 sem detalhe algum, com a permissão apenas em log:** rejeitada por obrigar o suporte a consultar log a cada dúvida;
+- **Expor apenas o prefixo do domínio da permissão:** rejeitada por ser insuficiente quando o usuário tem leitura e não tem escrita no mesmo domínio;
+- **Expor o detalhe somente fora de produção:** rejeitada por fazer o contrato público se comportar de formas diferentes conforme o ambiente.
+
+Sobre 401 e 403:
+
+- **401 apenas para ausência de credencial, com token inválido caindo em 403:** rejeitada por apagar a diferença entre renovar o token e não ter direito;
+- **403 para os dois casos:** rejeitada por impedir o aplicativo de saber quando acionar a renovação;
+- **404 no lugar de 403 em recurso sensível:** preterida por exigir classificar recurso a recurso e conviver com 404 que não significa inexistência.
+
+Sobre a lista de permissões:
+
+- **Devolver apenas códigos, sem `scope`:** rejeitada por fazer o aplicativo descobrir restrição somente ao receber HTTP 403.
+
+## Critérios de revisão
+
+Reavaliar a exposição de `details.requiredPermission` se o SURA passar a ter usuários externos à Rede Andrade. Reavaliar a regra do catálogo se o número de códigos crescer a ponto de o cliente precisar de agrupamento.
 
 ## Referências
 
-- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `getCurrentUserPermissions`, e [convenções de erro](../../04-contratos/openapi/README.md) (contrato de API do SURA 1.0.0, seções 2.5 e 5);
-- [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md);
-- [ADR-013 — Identidade e papéis na autenticação](ADR-013-identidade-e-papeis-na-autenticacao.md);
+- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `getCurrentUserPermissions`;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
+- [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md);
+- [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
 - [Requisitos funcionais de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md), `RF-AUTH-09` e `RF-AUTH-21`;
-- [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-13` e `RN-AUTH-29`.
+- [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-13` e `RN-AUTH-29`;
+- [ADR-005 — Ciclo de vida dos tokens e sessões](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
+- [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md);
+- [ADR-011 — Validação HTTP 400 segura e estrita](ADR-011-validacao-http-400-segura-e-estrita.md);
+- [ADR-013 — Identidade e papéis na autenticação](ADR-013-identidade-e-papeis-na-autenticacao.md);
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](ADR-017-presenca-e-vinculo-setores.md), origem de `PRECONDITION_FAILED` e `PRECONDITION_REQUIRED`.
 
 ---
 

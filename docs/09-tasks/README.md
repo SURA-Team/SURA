@@ -49,11 +49,15 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-023](backend/task-auth-023-migrar-para-camelcase-e-api-v1.md) | Backend | Migrar o auth-api para camelCase e /api/v1 | `rascunho` |
 | [TASK-AUTH-024](frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) | Frontend | Acompanhar no aplicativo a migração para camelCase e /api/v1 | `rascunho` |
 | [TASK-AUTH-025](backend/task-auth-025-validacao-estrita-http-400.md) | Backend | Validação estrita com HTTP 400 no envelope | `rascunho` |
+| [TASK-AUTH-026](backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md) | Backend | Unificar o objeto do usuário autenticado e o vocabulário de papéis | `rascunho` |
+| [TASK-AUTH-027](backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md) | Backend | Implementar a recuperação de senha em três etapas | `rascunho` |
+| [TASK-AUTH-028](backend/task-auth-028-padronizar-401-403-e-catalogo-de-erros.md) | Backend | Padronizar 401, 403 e o catálogo de códigos de erro | `rascunho` |
 | [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
 | [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos | `aprovado` |
 | [TASK-DOC-018](documentacao/task-doc-018-descontinuar-confirmacao-de-atividade.md) | Documentação | Descontinuar a confirmação de atividade no acervo | `rascunho` |
 | [TASK-DOC-019](documentacao/task-doc-019-corrigir-hlds-conforme-adr-005-e-adr-007.md) | Documentação | Corrigir os HLDs conforme o ADR-005 e o ADR-007 | `rascunho` |
 | [TASK-DOC-020](documentacao/task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md) | Documentação | Corrigir o acervo conforme o ADR-010 e o ADR-012 | `rascunho` |
+| [TASK-DOC-021](documentacao/task-doc-021-registrar-adr-013-014-e-019-no-acervo.md) | Documentação | Registrar no acervo o que o ADR-013, o ADR-014 e o ADR-019 alteram | `rascunho` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `rascunho` |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `rascunho` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `rascunho` |
@@ -63,6 +67,8 @@ As Tasks com `status: rascunho` estão em elaboração em `rascunhos/` e não va
 As Tasks `TASK-AUTH-014` a `TASK-AUTH-020`, `TASK-DOC-017` a `TASK-DOC-019` e `TASK-UX-009` decorrem do [ADR-005](../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), do [ADR-006](../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) e do [ADR-007](../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), aprovados em 2026-09-23.
 
 As Tasks `TASK-AUTH-021` a `TASK-AUTH-025`, `TASK-DOC-020`, `TASK-INFRA-001` e `TASK-INFRA-002` decorrem do [ADR-008](../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), do [ADR-009](../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md), do [ADR-010](../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), do [ADR-011](../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) e do [ADR-012](../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md), aprovados em 2026-09-23.
+
+As Tasks `TASK-AUTH-026` a `TASK-AUTH-028` e `TASK-DOC-021` decorrem do [ADR-013](../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md), do [ADR-014](../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) e do [ADR-019](../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), aprovados em 2026-09-23.
 
 `TASK-INFRA-001` inaugura o prefixo `INFRA`, para a área de Infraestrutura, seguindo o padrão `TASK-<MODULO-OU-AREA>-<NNN>`. A `TASK-AUTH-023` e a `TASK-AUTH-024` são duas metades da mesma entrega e precisam ser implantadas em sequência, backend primeiro.
 
