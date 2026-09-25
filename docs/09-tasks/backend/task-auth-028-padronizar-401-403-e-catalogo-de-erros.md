@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-028
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-24
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,9 +22,9 @@ Aplicar a distinção entre HTTP 401 e HTTP 403 definida pelo ADR-019, expor a p
 
 ## Contexto
 
-Módulo de Autenticação e Acessos, com efeito sobre todo serviço do SURA. O [ADR-019](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) fixa que 401 significa problema de credencial e 403 significa falta de permissão.
+Módulo de Autenticação e Acessos, com efeito sobre todo serviço do SURA. O [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) fixa que 401 significa problema de credencial e 403 significa falta de permissão.
 
-A distinção não é estética: é o que permite ao aplicativo decidir entre acionar a renovação do [ADR-005](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e mostrar uma mensagem de acesso negado. Também é o que dá à auditoria dois eventos distintos, como `RN-AUTH-29` exige.
+A distinção não é estética: é o que permite ao aplicativo decidir entre acionar a renovação do [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e mostrar uma mensagem de acesso negado. Também é o que dá à auditoria dois eventos distintos, como `RN-AUTH-29` exige.
 
 ## Escopo
 
@@ -42,11 +42,11 @@ A distinção não é estética: é o que permite ao aplicativo decidir entre ac
 
 ## Regras e referências
 
-- [ADR-019 — Respostas e erros de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
-- [Regras de negócio de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-13` e `RN-AUTH-29`;
-- [Convenções dos contratos OpenAPI](../../../docs/04-contratos/openapi/README.md).
+- [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
+- [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-13` e `RN-AUTH-29`;
+- [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md).
 
 ## Requisitos técnicos
 
@@ -73,4 +73,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Backend](../../00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

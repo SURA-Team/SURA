@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-015
 modulo: autenticacao-e-acessos
 area: backend
@@ -9,7 +9,7 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-23
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,7 +22,7 @@ Substituir a sessão de janela fixa com confirmação explícita por uma sessão
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. O [ADR-005](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) descontinua a confirmação de atividade, hoje implementada em `POST /auth/session/confirm-activity`. O desenho atual interrompe o usuário com o aplicativo em uso, situação comum na operação da Rede Andrade, em que o SURA é usado ao longo de todo o turno.
+Módulo de Autenticação e Acessos. O [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) descontinua a confirmação de atividade, hoje implementada em `POST /auth/session/confirm-activity`. O desenho atual interrompe o usuário com o aplicativo em uso, situação comum na operação da Rede Andrade, em que o SURA é usado ao longo de todo o turno.
 
 O backend opera hoje com 900, 86400 e 3600 segundos para access token, refresh token e sessão. Dois desses valores mudam.
 
@@ -42,9 +42,9 @@ O backend opera hoje com 900, 86400 e 3600 segundos para access token, refresh t
 
 ## Regras e referências
 
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seções "Validades", "Sessão deslizante" e "Renovação";
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seções "Validades", "Sessão deslizante" e "Renovação";
 - `RN-AUTH-34`, `RN-AUTH-36` e `RN-AUTH-37`, descontinuadas pela [TASK-DOC-018](../documentacao/task-doc-018-descontinuar-confirmacao-de-atividade.md);
-- [FEAT-AUTH-003 — Confirmação de atividade da sessão](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-003-confirmacao-de-atividade-da-sessao.md), descontinuada;
+- [FEAT-AUTH-003 — Confirmação de atividade da sessão](../../03-modulos/autenticacao-e-acessos/features/feat-auth-003-confirmacao-de-atividade-da-sessao.md), descontinuada;
 - [TASK-AUTH-020](../frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md), que remove a interface correspondente.
 
 ## Requisitos técnicos
@@ -75,4 +75,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Backend](../../00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

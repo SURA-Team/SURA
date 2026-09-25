@@ -35,7 +35,7 @@ Módulo de Autenticação e Acessos. O [ADR-008](../../../docs/02-arquitetura/ad
 ## Fora do escopo
 
 - Arquivamento e retenção, tratados na [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md);
-- formato dos nomes e campos, tratado na [TASK-AUTH-023](task-auth-023-migrar-para-camelcase-e-api-v1.md);
+- formato dos nomes e campos, tratado na [TASK-AUTH-023](../../../docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md);
 - processo de preservação formal por investigação.
 
 ## Regras e referências

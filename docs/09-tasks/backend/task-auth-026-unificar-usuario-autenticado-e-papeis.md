@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-026
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-24
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,7 +22,7 @@ Fazer `POST /auth/login` e `GET /auth/me` devolverem o mesmo objeto `User`, com 
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. O [ADR-013](../../../docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) unifica o modelo: hoje o login devolve identificador e e-mail, e `GET /auth/me` devolve identificador e papéis.
+Módulo de Autenticação e Acessos. O [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) unifica o modelo: hoje o login devolve identificador e e-mail, e `GET /auth/me` devolve identificador e papéis.
 
 O ADR-013 também resolveu a divergência de raiz: as permissões saem de `/me/permissions` e passam a `/auth/me/permissions`.
 
@@ -42,11 +42,11 @@ O ADR-013 também resolveu a divergência de raiz: as permissões saem de `/me/p
 
 ## Regras e referências
 
-- [ADR-013 — Identidade e papéis na autenticação](../../../docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md);
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), quanto à propriedade dos papéis;
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), quanto à leitura de `roles` a partir do token;
-- [Regras de negócio de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-12`;
-- [FEAT-AUTH-005 — Identidade do usuário autenticado](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-005-identidade-do-usuario-autenticado.md).
+- [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md);
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), quanto à propriedade dos papéis;
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), quanto à leitura de `roles` a partir do token;
+- [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-12`;
+- [FEAT-AUTH-005 — Identidade do usuário autenticado](../../03-modulos/autenticacao-e-acessos/features/feat-auth-005-identidade-do-usuario-autenticado.md).
 
 ## Requisitos técnicos
 
@@ -71,4 +71,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Backend](../../00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

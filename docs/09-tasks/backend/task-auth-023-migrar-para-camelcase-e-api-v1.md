@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-023
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-24
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,7 +22,7 @@ Converter o `auth-api` para `camelCase` e expor suas rotas sob `/api/v1`, em cor
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. O [ADR-010](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) e o [ADR-012](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) decidem as duas mudanças e determinam que sejam feitas **na mesma entrega**, como uma alteração coordenada de backend e cliente.
+Módulo de Autenticação e Acessos. O [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) e o [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) decidem as duas mudanças e determinam que sejam feitas **na mesma entrega**, como uma alteração coordenada de backend e cliente.
 
 Não há alias, prazo de convivência nem aceitação simultânea dos dois formatos. Entre a implantação do backend e a do aplicativo o sistema fica inconsistente — aceitável enquanto não houver usuário em produção, e por isso a janela precisa ser curta.
 
@@ -43,10 +43,10 @@ Não há alias, prazo de convivência nem aceitação simultânea dos dois forma
 
 ## Regras e referências
 
-- [ADR-010 — camelCase nos contratos públicos](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md);
-- [ADR-012 — Versionamento em /api/v1](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md);
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), quanto à ordem de implantação;
-- [HLD do módulo de Autenticação e Acessos, seções 7 e 10](../../../docs/03-modulos/autenticacao-e-acessos/hld-do-modulo.md#7-interfaces).
+- [ADR-010 — camelCase nos contratos públicos](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md);
+- [ADR-012 — Versionamento em /api/v1](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md);
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), quanto à ordem de implantação;
+- [HLD do módulo de Autenticação e Acessos, seções 7 e 10](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md#7-interfaces).
 
 ## Requisitos técnicos
 
@@ -72,4 +72,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Backend](../../00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

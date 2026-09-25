@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-027
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-25
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-24
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,9 +22,11 @@ Substituir o envio de link com token pelo fluxo de código de seis dígitos, val
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. O [ADR-014](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) define o fluxo aprovado para o aplicativo, que dispensa deep link e funciona igual em qualquer plataforma.
+Módulo de Autenticação e Acessos. O [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) define o fluxo aprovado para o aplicativo, que dispensa deep link e funciona igual em qualquer plataforma.
 
 A mudança de modelo é o ponto central: a entidade `PasswordResetRequest` prevê **uma** comprovação, e o fluxo passa a ter **duas** credenciais distintas — o código e o `resetToken` —, cada uma com hash, validade e situação de uso próprios.
+
+O envio do código depende da [TASK-INFRA-007](../infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md), que escolhe, contrata e configura o serviço de envio de e-mail.
 
 ## Escopo
 
@@ -38,18 +40,19 @@ A mudança de modelo é o ponto central: a entidade `PasswordResetRequest` prev�
 ## Fora do escopo
 
 - Envio por SMS, que o ADR-014 coloca fora do escopo do SURA;
+- escolha, contratação e configuração do serviço de envio de e-mail, tratadas na TASK-INFRA-007;
 - política de composição da senha, tratada na [TASK-AUTH-017](task-auth-017-bcrypt-custo-12-e-politica-de-senha.md);
 - limite de requisições por identidade, tratado na [TASK-AUTH-022](task-auth-022-dividir-limite-de-requisicoes.md);
 - telas do aplicativo.
 
 ## Regras e referências
 
-- [ADR-014 — Recuperação de senha com código de seis dígitos](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md);
-- [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md);
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), quanto à revogação;
-- [FEAT-AUTH-006 — Redefinição de senha](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-006-redefinicao-de-senha.md);
-- [Regras de negócio de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-09`, `RN-AUTH-10` e `RN-AUTH-11`;
-- [Requisitos não funcionais de Autenticação e Acessos](../../../docs/02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-SEG-07`, `RNF-SEG-09` e `RNF-SEG-10`.
+- [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md);
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md);
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), quanto à revogação;
+- [FEAT-AUTH-006 — Redefinição de senha](../../03-modulos/autenticacao-e-acessos/features/feat-auth-006-redefinicao-de-senha.md);
+- [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-09`, `RN-AUTH-10` e `RN-AUTH-11`;
+- [Requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-SEG-07`, `RNF-SEG-09` e `RNF-SEG-10`.
 
 ## Requisitos técnicos
 
@@ -83,4 +86,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Backend](../../00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-016
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-24
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,7 +22,7 @@ Vincular o refresh token a um dispositivo, ampliar sua validade para 7 dias e pe
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. O [ADR-005](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) vincula o refresh token a usuário, sessão e dispositivo, e estende sua validade de 1 dia para 7 dias.
+Módulo de Autenticação e Acessos. O [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) vincula o refresh token a usuário, sessão e dispositivo, e estende sua validade de 1 dia para 7 dias.
 
 A ampliação da validade aumenta a janela em que um aparelho perdido mantém acesso. A contenção passa a depender de dois mecanismos: o desbloqueio local exigido pelo aplicativo, tratado na [TASK-AUTH-019](../frontend/task-auth-019-dispositivo-e-desbloqueio-local.md), e a revogação por dispositivo, que é o escopo desta task.
 
@@ -43,9 +43,9 @@ A ampliação da validade aumenta a janela em que um aparelho perdido mantém ac
 
 ## Regras e referências
 
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seções "Refresh token e dispositivo", "Renovação" e "Retorno sem digitar a senha";
-- [Regras de negócio de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-03` e `RN-AUTH-10`;
-- [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), quanto à revogação após troca de senha;
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seções "Refresh token e dispositivo", "Renovação" e "Retorno sem digitar a senha";
+- [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-03` e `RN-AUTH-10`;
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), quanto à revogação após troca de senha;
 - [TASK-DOC-017](../documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md), que registra o identificador de dispositivo no contrato.
 
 ## Requisitos técnicos
@@ -74,4 +74,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Backend](../../00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-017
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-24
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-24
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -18,20 +18,22 @@ tags:
 
 ## Objetivo
 
-Fixar `bcrypt` com fator de custo 12 como função de derivação de senha, regravar hashes com custo defasado no login e aplicar a política de composição de quatro classes.
+Fixar `bcrypt` com fator de custo 12 como função de derivação de senha, rejeitar entradas superiores a 72 bytes em UTF-8, regravar hashes com custo defasado no login e aplicar a política de composição de quatro classes.
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. O [ADR-006](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) escolhe `bcrypt` com custo 12 e define a política de composição, que até então só tinha o intervalo de 8 a 128 caracteres registrado no contrato.
+Módulo de Autenticação e Acessos. A revisão proposta do [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto) mantém `bcrypt` com custo 12, elimina a truncagem silenciosa após 72 bytes e substitui o máximo de 128 caracteres pelo limite de 72 bytes em UTF-8.
 
 A exigência das quatro classes tende a aumentar o volume do fluxo de recuperação de senha, que passa a ser caminho comum e não excepcional.
 
 ## Escopo
 
 - Gravar toda senha nova com `bcrypt` em custo 12;
+- codificar cada entrada de senha em UTF-8 e rejeitá-la antes do `bcrypt` quando exceder 72 bytes;
 - comparar, no login bem-sucedido, o custo do hash armazenado com o vigente, e regravar quando for menor;
 - validar a composição da senha no cadastro, na alteração e na redefinição;
-- retornar erro de validação que identifique a classe ausente sem devolver o valor recebido.
+- validar somente o limite de bytes, sem reaplicar a composição, durante o login;
+- retornar erro de validação que identifique a regra não atendida sem devolver o valor recebido.
 
 ## Fora do escopo
 
@@ -41,10 +43,10 @@ A exigência das quatro classes tende a aumentar o volume do fluxo de recuperaç
 
 ## Regras e referências
 
-- [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md);
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), quanto a não devolver o valor recebido;
-- [ADR-014 — Recuperação de senha com código de seis dígitos](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), quanto ao ponto em que a política é aplicada;
-- [Contrato OpenAPI de Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), que já fixa o intervalo de 8 a 128 caracteres.
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto);
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), quanto a não devolver o valor recebido;
+- [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), quanto ao ponto em que a política é aplicada;
+- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), cuja atualização do limite é tratada na [TASK-DOC-017](../documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md).
 
 ## Requisitos técnicos
 
@@ -52,12 +54,14 @@ A exigência das quatro classes tende a aumentar o volume do fluxo de recuperaç
 |---|---|
 | Função | `bcrypt` |
 | Fator de custo | 12 |
-| Tamanho | 8 a 128 caracteres |
+| Tamanho mínimo | 8 caracteres |
+| Tamanho máximo | 72 bytes após codificação UTF-8 |
 | Classes obrigatórias | Maiúscula, minúscula, número e símbolo |
 
 - O hash armazenado é o formato modular do `bcrypt`, que já carrega algoritmo, custo e salt;
 - a regravação por custo defasado ocorre somente após a verificação bem-sucedida da senha, e é transparente ao usuário;
-- `bcrypt` trunca a senha em 72 bytes: senhas maiores continuam sendo aceitas, sem erro, conforme o ADR-006;
+- nenhuma camada trunca a senha; entradas superiores a 72 bytes são recusadas antes da derivação ou verificação;
+- uma falha da biblioteca por excesso de tamanho não pode escapar como HTTP 500; a validação deve ocorrer antes da chamada ao `bcrypt`;
 - a validação da composição ocorre antes da derivação.
 
 ## Critérios de aceite
@@ -67,7 +71,11 @@ A exigência das quatro classes tende a aumentar o volume do fluxo de recuperaç
 - [ ] Um login bem-sucedido sobre hash já em custo 12 não regrava a senha.
 - [ ] Uma senha com 7 caracteres retorna HTTP 400 com `VALIDATION_ERROR`.
 - [ ] Uma senha de 10 caracteres sem símbolo retorna HTTP 400 com `VALIDATION_ERROR`.
-- [ ] A resposta de erro indica qual classe faltou e não contém a senha enviada.
+- [ ] Uma senha com exatamente 72 bytes em UTF-8, que atenda às demais regras aplicáveis, pode ser criada e autenticada.
+- [ ] Uma entrada com 73 bytes em UTF-8 retorna HTTP 400 com `VALIDATION_ERROR` no login, cadastro, alteração e redefinição, sem invocar o `bcrypt`.
+- [ ] Duas entradas com os mesmos primeiros 72 bytes e sufixos diferentes são rejeitadas, e nenhuma delas é truncada, derivada ou verificada.
+- [ ] Os testes cobrem o limite com caracteres de um byte e com caracteres UTF-8 de múltiplos bytes.
+- [ ] A resposta de erro indica a regra não atendida e não contém a senha enviada.
 - [ ] Nenhuma resposta, log ou evento de auditoria contém a senha em texto claro.
 
 ## Pendências
@@ -76,4 +84,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Backend](../../00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

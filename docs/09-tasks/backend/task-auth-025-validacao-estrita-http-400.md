@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-025
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-24
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,7 +22,7 @@ Converter toda falha de validação em HTTP 400 no envelope padrão, sem devolve
 
 ## Contexto
 
-Módulo de Autenticação e Acessos, com efeito sobre todo serviço Python do SURA. O [ADR-011](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) corrige dois defeitos do comportamento padrão do FastAPI: o HTTP 422 fora do envelope, que pode ecoar a entrada recebida — inclusive senha — no campo `input`, e o descarte silencioso de campos desconhecidos.
+Módulo de Autenticação e Acessos, com efeito sobre todo serviço Python do SURA. O [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) corrige dois defeitos do comportamento padrão do FastAPI: o HTTP 422 fora do envelope, que pode ecoar a entrada recebida — inclusive senha — no campo `input`, e o descarte silencioso de campos desconhecidos.
 
 ## Escopo
 
@@ -34,16 +34,16 @@ Módulo de Autenticação e Acessos, com efeito sobre todo serviço Python do SU
 
 ## Fora do escopo
 
-- Catálogo completo de códigos de erro, que depende do [ADR-019](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), ainda não aprovado;
+- Catálogo completo de códigos de erro, que depende do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), ainda não aprovado;
 - validação no cliente, tratada nas tasks de frontend;
 - conversão de nomes, tratada na [TASK-AUTH-023](task-auth-023-migrar-para-camelcase-e-api-v1.md).
 
 ## Regras e referências
 
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
-- [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), quanto às mensagens da política de senha;
-- [Convenções dos contratos OpenAPI](../../../docs/04-contratos/openapi/README.md);
-- [Requisitos não funcionais de Autenticação e Acessos](../../../docs/02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-LGPD-01` e `RNF-LGPD-05`.
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), quanto às mensagens da política de senha;
+- [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md);
+- [Requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-LGPD-01` e `RNF-LGPD-05`.
 
 ## Requisitos técnicos
 
@@ -68,4 +68,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Backend](../../00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

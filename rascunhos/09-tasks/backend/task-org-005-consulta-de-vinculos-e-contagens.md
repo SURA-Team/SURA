@@ -40,7 +40,7 @@ Nada é replicado: fosse réplica, a [seção 6.1 do HLD geral](../../../docs/02
 ## Fora do escopo
 
 - Implementação de `POST /users/{id}/transfer` e `POST /users/{id}/inactivate`, que pertencem ao módulo de Usuários;
-- revogação de sessões na inativação, tratada na [TASK-AUTH-016](task-auth-016-refresh-token-por-dispositivo.md);
+- revogação de sessões na inativação, tratada na [TASK-AUTH-016](../../../docs/09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md);
 - nota de agrupamento na matriz de permissões, tratada na [TASK-DOC-022](../documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
 
 ## Regras e referências
