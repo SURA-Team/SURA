@@ -2,7 +2,7 @@
 tipo: indice
 status: em-revisao
 area: frontend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-25
 aprovado_por:
 aprovado_em:
 tags:
@@ -21,12 +21,12 @@ Busca sempre atualizada: `tag:#area/frontend`
 
 | Task | Entrega | Situação |
 | --- | --- | --- |
-| [TASK-AUTH-019 — Identificador de dispositivo e desbloqueio local no aplicativo](../../09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) | Geração do identificador e desbloqueio por biometria ou PIN | `rascunho` |
-| [TASK-AUTH-020 — Remover a confirmação de atividade e aplicar a política de senha na interface](../../09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) | Remoção do diálogo de confirmação e validação de senha | `rascunho` |
-| [TASK-AUTH-024 — Acompanhar no aplicativo a migração para camelCase e /api/v1](../../09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) | Ajuste de caminhos e remoção dos normalizadores de caixa | `rascunho` |
-| [TASK-ORG-006 — Ajustar o aplicativo às decisões de Estrutura Organizacional](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md) | Foto em duas etapas, presença, `ETag`, download e cargos | `rascunho` |
+| [TASK-AUTH-019 — Identificador de dispositivo e desbloqueio local no aplicativo](../../09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) | Geração do identificador e desbloqueio por biometria ou PIN | `aprovado` |
+| [TASK-AUTH-020 — Remover a confirmação de atividade e aplicar a política de senha na interface](../../09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) | Remoção do diálogo de confirmação e validação de senha | `aprovado` |
+| [TASK-AUTH-024 — Acompanhar no aplicativo a migração para camelCase e /api/v1](../../09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) | Ajuste de caminhos e remoção dos normalizadores de caixa | `aprovado` |
+| [TASK-ORG-006 — Ajustar o aplicativo às decisões de Estrutura Organizacional](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md) | Foto em duas etapas, presença, `ETag`, download e cargos | `aprovado` |
 
-As Tasks estão em elaboração em `rascunhos/` e não valem como requisito até validação humana. Os identificadores `TASK-AUTH-001` a `TASK-AUTH-013` pertenceram a Tasks removidas do repositório e não devem ser reutilizados.
+As quatro Tasks foram validadas e promovidas ao acervo em 2026-09-25. Os identificadores `TASK-AUTH-001` a `TASK-AUTH-013` pertenceram a Tasks removidas do repositório e não devem ser reutilizados.
 
 ## O que o frontend precisa saber
 

@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-024
 modulo: autenticacao-e-acessos
 area: frontend
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,9 +22,9 @@ Ajustar o aplicativo para consumir as rotas sob `/api/v1` em `camelCase`, remove
 
 ## Contexto
 
-Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-010](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) e o [ADR-012](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) determinam corte único, sem período de compatibilidade.
+Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) e o [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) determinam corte único, sem período de compatibilidade.
 
-Esta task é a outra metade da [TASK-AUTH-023](../../../docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md) e depende dela: o backend é implantado primeiro, e o aplicativo logo em seguida. Entre as duas implantações o aplicativo antigo deixa de funcionar, e é por isso que a janela precisa ser curta e combinada.
+Esta task é a outra metade da [TASK-AUTH-023](../backend/task-auth-023-migrar-para-camelcase-e-api-v1.md) e depende dela: o backend é implantado primeiro, e o aplicativo logo em seguida. Entre as duas implantações o aplicativo antigo deixa de funcionar, e é por isso que a janela precisa ser curta e combinada.
 
 ## Escopo
 
@@ -41,9 +41,9 @@ Esta task é a outra metade da [TASK-AUTH-023](../../../docs/09-tasks/backend/ta
 
 ## Regras e referências
 
-- [ADR-010 — camelCase nos contratos públicos](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md);
-- [ADR-012 — Versionamento em /api/v1](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md);
-- [Contrato OpenAPI de Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), atualizado pela [TASK-DOC-017](../../../docs/09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md).
+- [ADR-010 — camelCase nos contratos públicos](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md);
+- [ADR-012 — Versionamento em /api/v1](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md);
+- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), atualizado pela [TASK-DOC-017](../documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md).
 
 ## Requisitos técnicos
 
@@ -66,4 +66,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Frontend](../../../docs/00-governanca/areas/area-frontend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Frontend](../../00-governanca/areas/area-frontend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

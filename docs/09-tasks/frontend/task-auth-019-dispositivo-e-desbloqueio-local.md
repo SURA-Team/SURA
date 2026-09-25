@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-019
 modulo: autenticacao-e-acessos
 area: frontend
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,7 +22,7 @@ Fazer o aplicativo gerar e guardar um identificador de dispositivo e exigir desb
 
 ## Contexto
 
-Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-005](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) amplia o refresh token para 7 dias e permite retomar o acesso sem digitar a senha.
+Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) amplia o refresh token para 7 dias e permite retomar o acesso sem digitar a senha.
 
 O ponto crítico desta task: **o backend não verifica o desbloqueio local e não tem como verificá-lo** — ele apenas recebe um refresh token válido. A proteção da janela de 7 dias depende inteiramente do aplicativo. Um cliente que não implemente esta task reduz a segurança sem que o servidor perceba.
 
@@ -36,16 +36,16 @@ O ponto crítico desta task: **o backend não verifica o desbloqueio local e nã
 
 ## Fora do escopo
 
-- Persistência e revogação do dispositivo no backend, tratadas na [TASK-AUTH-016](../../../docs/09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md);
+- Persistência e revogação do dispositivo no backend, tratadas na [TASK-AUTH-016](../backend/task-auth-016-refresh-token-por-dispositivo.md);
 - tela de sessões ativas, ainda não especificada em nenhuma Feature Spec;
 - desenho das telas e mensagens, tratado na [TASK-UX-009](../ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md).
 
 ## Regras e referências
 
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seções "Refresh token e dispositivo" e "Retorno sem digitar a senha";
-- [FEAT-AUTH-001 — Login por e-mail e senha](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-001-login-por-email-e-senha.md);
-- [FEAT-AUTH-002 — Renovação do acesso](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md);
-- [TASK-DOC-017](../../../docs/09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md), que registra o campo no contrato.
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seções "Refresh token e dispositivo" e "Retorno sem digitar a senha";
+- [FEAT-AUTH-001 — Login por e-mail e senha](../../03-modulos/autenticacao-e-acessos/features/feat-auth-001-login-por-email-e-senha.md);
+- [FEAT-AUTH-002 — Renovação do acesso](../../03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md);
+- [TASK-DOC-017](../documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md), que registra o campo no contrato.
 
 ## Requisitos técnicos
 
@@ -72,4 +72,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Frontend](../../../docs/00-governanca/areas/area-frontend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Frontend](../../00-governanca/areas/area-frontend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

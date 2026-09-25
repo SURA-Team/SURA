@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-020
 modulo: autenticacao-e-acessos
 area: frontend
 atualizado_em: 2026-09-24
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,7 +22,7 @@ Retirar do aplicativo a interface de confirmação de atividade da sessão, apli
 
 ## Contexto
 
-Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-005](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) descontinua a confirmação de atividade: a sessão passa a ser renovada pelo próprio uso, e o backend deixa de emitir aviso de expiração iminente. A revisão proposta do [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto) mantém as quatro classes obrigatórias e substitui o máximo de 128 caracteres pelo limite de 72 bytes em UTF-8, sem truncagem.
+Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) descontinua a confirmação de atividade: a sessão passa a ser renovada pelo próprio uso, e o backend deixa de emitir aviso de expiração iminente. A revisão proposta do [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto) mantém as quatro classes obrigatórias e substitui o máximo de 128 caracteres pelo limite de 72 bytes em UTF-8, sem truncagem.
 
 ## Escopo
 
@@ -36,14 +36,14 @@ Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-005](../../
 ## Fora do escopo
 
 - Aviso local de inatividade iminente, se for desejado: é decisão de UX e depende da [TASK-UX-009](../ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md);
-- validação no servidor, tratada na [TASK-AUTH-017](../../../docs/09-tasks/backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md), que continua sendo a fonte de verdade.
+- validação no servidor, tratada na [TASK-AUTH-017](../backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md), que continua sendo a fonte de verdade.
 
 ## Regras e referências
 
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
-- [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto);
-- [FEAT-AUTH-003 — Confirmação de atividade da sessão](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-003-confirmacao-de-atividade-da-sessao.md), descontinuada pela [TASK-DOC-018](../../../docs/09-tasks/documentacao/task-doc-018-descontinuar-confirmacao-de-atividade.md);
-- [FEAT-AUTH-006 — Redefinição de senha](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-006-redefinicao-de-senha.md).
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto);
+- [FEAT-AUTH-003 — Confirmação de atividade da sessão](../../03-modulos/autenticacao-e-acessos/features/feat-auth-003-confirmacao-de-atividade-da-sessao.md), descontinuada pela [TASK-DOC-018](../documentacao/task-doc-018-descontinuar-confirmacao-de-atividade.md);
+- [FEAT-AUTH-006 — Redefinição de senha](../../03-modulos/autenticacao-e-acessos/features/feat-auth-006-redefinicao-de-senha.md).
 
 ## Requisitos técnicos
 
@@ -71,4 +71,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Frontend](../../../docs/00-governanca/areas/area-frontend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Frontend](../../00-governanca/areas/area-frontend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

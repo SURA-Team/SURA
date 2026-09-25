@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-006
 modulo: estrutura-organizacional
 area: frontend
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/estrutura-organizacional
 ---
@@ -30,10 +30,10 @@ As telas foram construídas sobre um mock que divergia do backend pretendido em 
 
 | Origem | Ajuste |
 |---|---|
-| [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) | Enviar a foto em duas etapas e passar `photoFileId` no cadastro; exibir a partir de `photoUrl` |
-| [ADR-017](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) | Exibir `presence` como lista; enviar a lista completa de `sectorIds`; guardar o `ETag` e tratar o HTTP 412 |
-| [ADR-018](../../../docs/02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) | Baixar o relatório com o cabeçalho `Authorization` e entregar o arquivo a partir da resposta |
-| [ADR-020](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) | Consumir `/job-titles` e renomear `role` para `jobTitle` nas telas |
+| [ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) | Enviar a foto em duas etapas e passar `photoFileId` no cadastro; exibir a partir de `photoUrl` |
+| [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) | Exibir `presence` como lista; enviar a lista completa de `sectorIds`; guardar o `ETag` e tratar o HTTP 412 |
+| [ADR-018](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) | Baixar o relatório com o cabeçalho `Authorization` e entregar o arquivo a partir da resposta |
+| [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) | Consumir `/job-titles` e renomear `role` para `jobTitle` nas telas |
 
 ## Fora do escopo
 
@@ -44,8 +44,8 @@ As telas foram construídas sobre um mock que divergia do backend pretendido em 
 ## Regras e referências
 
 - Os quatro ADRs citados no escopo, todos com `status: aprovado`;
-- [Fluxos principais do usuário de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/userflows/fluxos-principais-do-usuario-estrutura-organizacional.md);
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), atualizado pela [TASK-DOC-022](../documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
+- [Fluxos principais do usuário de Estrutura Organizacional](../../05-experiencia-do-usuario/userflows/fluxos-principais-do-usuario-estrutura-organizacional.md);
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), atualizado pela [TASK-DOC-022](../documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
 
 ## Requisitos técnicos
 
@@ -73,4 +73,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Frontend](../../../docs/00-governanca/areas/area-frontend.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)
+**Área:** [Frontend](../../00-governanca/areas/area-frontend.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)
