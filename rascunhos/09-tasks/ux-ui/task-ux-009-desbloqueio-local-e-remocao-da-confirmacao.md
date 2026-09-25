@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-UX-009
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-24
 aprovado_por:
 aprovado_em:
 tags:
@@ -32,6 +32,7 @@ Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de 
 - caminhos alternativos: desbloqueio recusado, desbloqueio cancelado, aparelho sem biometria nem PIN configurados, e falha do refresh token;
 - decisão sobre existir ou não aviso local de inatividade iminente, e seu comportamento caso exista;
 - mensagens e conteúdo dos estados envolvidos;
+- mensagem para entrada de senha superior a 72 bytes em UTF-8, aplicável ao login, cadastro, alteração e redefinição, sem reproduzir o valor digitado;
 - remoção do fluxo de confirmação de atividade da documentação de UX/UI e da pendência registrada na [Área — UX/UI](../../../docs/00-governanca/areas/area-ux-ui.md).
 
 ## Fora do escopo
@@ -43,7 +44,7 @@ Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de 
 ## Dependências
 
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), aprovado;
-- [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), para as mensagens da política de senha;
+- revisão proposta do [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), para as mensagens da política de senha;
 - [FEAT-AUTH-002 — Renovação do acesso](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md);
 - [Fluxos principais do usuário de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/userflows/fluxos-principais-do-usuario-estrutura-organizacional.md), como referência de formato.
 
@@ -61,6 +62,7 @@ Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de 
 - [ ] A decisão sobre o aviso local de inatividade está registrada de forma afirmativa, e não como pendência.
 - [ ] As mensagens não revelam se o e-mail existe, coerente com o ADR-014.
 - [ ] As mensagens da política de senha indicam a classe ausente sem repetir o valor digitado.
+- [ ] A mensagem de tamanho excedido comunica o limite aplicável sem truncar nem repetir a senha e está prevista no login, cadastro, alteração e redefinição.
 - [ ] Nenhum documento de UX/UI descreve confirmação de atividade da sessão.
 - [ ] As referências ao Figma e ao Design System são feitas por link e por nome de componente, sem reprodução de propriedades visuais.
 
