@@ -1,13 +1,13 @@
 ---
 tipo: modelo
-status: rascunho
+status: aprovado
 area: governanca
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
-  - status/rascunho
+  - status/aprovado
   - area/governanca
 ---
 
@@ -16,8 +16,6 @@ tags:
 Use este template em `docs/03-modulos/<modulo>/hld-do-modulo.md`. O HLD é de **arquitetura**, ainda que fique na pasta do módulo: `area: arquitetura` e sub-área `modulo: <modulo>`.
 
 Os títulos são numerados de propósito: outros documentos citam "seção 6.1" e apontam para a âncora correspondente. Ao renumerar, revise as âncoras que apontam para este documento.
-
-> **PENDENTE:** destino deste modelo é `templates/hld-do-modulo.md`, após validação humana.
 
 ```markdown
 ---

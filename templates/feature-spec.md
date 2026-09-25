@@ -1,13 +1,13 @@
 ---
 tipo: modelo
-status: rascunho
+status: aprovado
 area: governanca
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
-  - status/rascunho
+  - status/aprovado
   - area/governanca
 ---
 
@@ -16,8 +16,6 @@ tags:
 Use este template em `docs/03-modulos/<modulo>/features/feat-<modulo>-<NNN>-<titulo>.md`. A Feature Spec descreve **o comportamento de uma funcionalidade**, não sua implementação.
 
 Antes de criar, pesquise o maior número já usado no prefixo `FEAT-<MODULO>-` e continue a sequência. Não reutilize identificadores removidos.
-
-> **PENDENTE:** destino deste modelo é `templates/feature-spec.md`, após validação humana.
 
 ```markdown
 ---

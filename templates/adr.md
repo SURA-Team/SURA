@@ -1,13 +1,13 @@
 ---
 tipo: modelo
-status: rascunho
+status: aprovado
 area: governanca
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
-  - status/rascunho
+  - status/aprovado
   - area/governanca
 ---
 
@@ -18,8 +18,6 @@ Use este template em `docs/02-arquitetura/adrs/ADR-<NNN>-<titulo>.md` para regis
 Um ADR que decide algo de um módulo específico recebe `modulo` e entra no mapa daquele módulo. Um ADR que vale para todo o SURA permanece sem `modulo`.
 
 Nunca registre a decisão como `Aceito` sem confirmação ou evidência de aprovação: `status` diz se o documento foi validado, e `decisao` diz se a decisão foi aceita.
-
-> **PENDENTE:** destino deste modelo é `templates/adr.md`, após validação humana.
 
 ```markdown
 ---
