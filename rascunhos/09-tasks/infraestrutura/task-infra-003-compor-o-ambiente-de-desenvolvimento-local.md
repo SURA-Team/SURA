@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-INFRA-003
 area: infraestrutura
 atualizado_em: 2026-09-23
-aprovado_por:
+aprovado_por: Eduardo Kipper
 aprovado_em:
 tags:
   - tipo/task

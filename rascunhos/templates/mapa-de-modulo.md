@@ -3,7 +3,7 @@ tipo: modelo
 status: rascunho
 area: governanca
 atualizado_em: 2026-09-23
-aprovado_por:
+aprovado_por: Eduardo Kipper
 aprovado_em:
 tags:
   - tipo/modelo

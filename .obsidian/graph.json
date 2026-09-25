@@ -1,11 +1,11 @@
 {
-  "collapse-filter": false,
-  "search": "-path:\"docs/00-governanca/areas\"",
+  "collapse-filter": true,
+  "search": "",
   "showTags": true,
   "showAttachments": false,
   "hideUnresolved": true,
   "showOrphans": true,
-  "collapse-color-groups": false,
+  "collapse-color-groups": true,
   "colorGroups": [
     {
       "query": "tag:#status/obsoleto",

@@ -8,10 +8,10 @@ Estas instruções se aplicam a todo o repositório. Arquivos `AGENTS.md` ou `AG
 
 O repositório é dividido em duas áreas, e essa divisão precede todas as demais regras:
 
-| Pasta | Conteúdo | Uso obrigatório |
-| --- | --- | --- |
-| `docs/` | Acervo do projeto, sob curadoria | **Única fonte de contexto.** Respeite o campo `status` de cada documento |
-| `rascunhos/` | Documentos em elaboração, sem validação humana | **Único destino da criação** de documentos novos |
+| Pasta        | Conteúdo                                       | Uso obrigatório                                                          |
+| ------------ | ---------------------------------------------- | ------------------------------------------------------------------------ |
+| `docs/`      | Acervo do projeto, sob curadoria               | **Única fonte de contexto.** Respeite o campo `status` de cada documento |
+| `rascunhos/` | Documentos em elaboração, sem validação humana | **Único destino da criação** de documentos novos                         |
 
 Regras:
 
