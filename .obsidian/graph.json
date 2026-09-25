@@ -1,115 +1,80 @@
 {
   "collapse-filter": true,
   "search": "",
-  "showTags": false,
+  "showTags": true,
   "showAttachments": false,
-  "hideUnresolved": false,
+  "hideUnresolved": true,
   "showOrphans": true,
-  "collapse-color-groups": false,
+  "collapse-color-groups": true,
   "colorGroups": [
     {
-      "query": "tag:#destaque -path:\"00-governanca/areas\"",
+      "query": "tag:#status/obsoleto",
       "color": {
         "a": 1,
-        "rgb": 11774207
+        "rgb": 7039861
       }
     },
     {
-      "query": "file:area-arquitetura",
+      "query": "tag:#execucao/concluida",
+      "color": {
+        "a": 1,
+        "rgb": 5592414
+      }
+    },
+    {
+      "query": "tag:#destaque",
+      "color": {
+        "a": 1,
+        "rgb": 15614566
+      }
+    },
+    {
+      "query": "tag:#tipo/task path:rascunhos/",
+      "color": {
+        "a": 1,
+        "rgb": 4284473
+      }
+    },
+    {
+      "query": "tag:#tipo/task",
+      "color": {
+        "a": 1,
+        "rgb": 8183652
+      }
+    },
+    {
+      "query": "tag:#tipo/adr",
       "color": {
         "a": 1,
         "rgb": 7760127
       }
     },
     {
-      "query": "file:area-produto",
+      "query": "tag:#tipo/hld OR tag:#tipo/requisito-nao-funcional",
       "color": {
         "a": 1,
-        "rgb": 10775291
+        "rgb": 9519540
       }
     },
     {
-      "query": "file:area-backend",
+      "query": "tag:#tipo/overview OR tag:#tipo/produto OR tag:#tipo/feature OR tag:#tipo/requisito OR tag:#tipo/regra",
       "color": {
         "a": 1,
-        "rgb": 6061311
+        "rgb": 7527927
       }
     },
     {
-      "query": "file:area-contratos",
+      "query": "tag:#tipo/contrato OR tag:#tipo/ux",
       "color": {
         "a": 1,
-        "rgb": 13199603
+        "rgb": 7855790
       }
     },
     {
-      "query": "file:area-ux-ui",
+      "query": "tag:#tipo/indice OR tag:#tipo/governanca OR tag:#tipo/referencia OR tag:#tipo/modelo",
       "color": {
         "a": 1,
-        "rgb": 3709434
-      }
-    },
-    {
-      "query": "file:area-documentacao",
-      "color": {
-        "a": 1,
-        "rgb": 14577899
-      }
-    },
-    {
-      "query": "file:area-governanca",
-      "color": {
-        "a": 1,
-        "rgb": 6588376
-      }
-    },
-    {
-      "query": "tag:#status/aprovado -path:\"00-governanca/areas\" -tag:#destaque",
-      "color": {
-        "a": 1,
-        "rgb": 13749503
-      }
-    },
-    {
-      "query": "tag:#status/em-revisao -path:\"00-governanca/areas\" -tag:#destaque",
-      "color": {
-        "a": 1,
-        "rgb": 12237498
-      }
-    },
-    {
-      "query": "path:rascunhos/ -tag:#destaque",
-      "color": {
-        "a": 1,
-        "rgb": 16777215
-      }
-    },
-    {
-      "query": "tag:#status/obsoleto -path:\"00-governanca/areas\" -tag:#destaque",
-      "color": {
-        "a": 1,
-        "rgb": 0
-      }
-    },
-    {
-      "query": "tag:#tipo/indice ",
-      "color": {
-        "a": 1,
-        "rgb": 5560
-      }
-    },
-    {
-      "query": "tag:#status/concluido -path:\"00-governanca/areas\" -tag:#destaque",
-      "color": {
-        "a": 1,
-        "rgb": 7315345
-      }
-    },
-    {
-      "query": "tag:#status/pendente -path:\"00-governanca/areas\" -tag:#destaque",
-      "color": {
-        "a": 1,
-        "rgb": 8818248
+        "rgb": 13158608
       }
     }
   ],
@@ -124,5 +89,5 @@
   "linkStrength": 1,
   "linkDistance": 250,
   "scale": 0.2726860704665464,
-  "close": true
+  "close": false
 }

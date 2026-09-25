@@ -1,27 +1,26 @@
 ---
 tipo: adr
-status: em-revisao
+status: aprovado
 identificador: ADR-002
-decisao: proposto
+decisao: aceito
 area: arquitetura
 atualizado_em: 2026-09-21
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-23
 tags:
   - tipo/adr
-  - status/em-revisao
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - area/arquitetura
 ---
 
 # ADR-002 — Execução dos microsserviços no ECS com Fargate
 
-| Campo | Valor |
-|---|---|
-| Status | Proposto |
-| Data | 2026-09-21 |
-| Decisores | PENDENTE |
-- Decisores: Tech Lead e equipe responsável pela infraestrutura
+| Campo     | Valor          |
+| --------- | -------------- |
+| Status    | Aceito         |
+| Data      | 2026-09-21     |
+| Decisores | Eduardo Kipper |
 
 ## Contexto
 

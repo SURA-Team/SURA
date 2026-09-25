@@ -2,7 +2,7 @@
 tipo: governanca
 status: em-revisao
 area: governanca
-atualizado_em: 2026-09-21
+atualizado_em: 2026-09-23
 aprovado_por:
 aprovado_em:
 tags:
@@ -120,9 +120,9 @@ O repositório separa o acervo sob curadoria dos documentos em elaboração:
 - `docs/` reúne o acervo do projeto e é a **única fonte de contexto** para pessoas e agentes;
 - `rascunhos/` reúne os documentos em elaboração e é o **único destino da criação** de documentos novos.
 
-Um documento só chega a `docs/` depois de validação humana registrada em `aprovado_por` e `aprovado_em`. Agentes não promovem documentos, não preenchem esses campos e não aplicam `status: aprovado`.
+Um documento só chega a `docs/` depois de validação humana registrada em `aprovado_por` e `aprovado_em`. Agentes não preenchem esses campos. Quando ambos já estiverem preenchidos no rascunho e houver solicitação humana explícita, o agente pode promover o documento para o caminho espelhado em `docs/`, inclusive substituir uma versão anterior, aplicar `status: aprovado`, adicionar a tag `status/aprovado` e remover qualquer outra tag `status/*`.
 
-Todo documento Markdown começa com um bloco de propriedades contendo, no mínimo, `tipo`, `status`, `area`, `atualizado_em`, `aprovado_por`, `aprovado_em` e `tags`. As tags repetem essas propriedades em cinco famílias — `status/`, `tipo/`, `area/`, `modulo/` e `decisao/` — que agrupam os documentos para leitura e busca.
+Todo documento Markdown começa com um bloco de propriedades contendo, no mínimo, `tipo`, `status`, `area`, `atualizado_em`, `aprovado_por`, `aprovado_em` e `tags`. As tags repetem essas propriedades em seis famílias — `status/`, `tipo/`, `area/`, `modulo/`, `decisao/` e `execucao/` — que agrupam os documentos para leitura e busca. A família `execucao/` é exclusiva de Tasks e não substitui o `status` documental.
 
 Dois eixos classificam cada documento: a `area` diz de qual disciplina ele é, e o `modulo` diz de qual parte do produto — a sub-área. Documentos cujo nome de arquivo se repete entre módulos, como `hld-do-modulo.md` e `regras-de-negocio.md`, recebem também `aliases`. As regras de links, identificadores e âncoras estão na [seção 7 das Convenções do vault Obsidian](convencoes-do-vault-obsidian.md#7-links-e-referências). O vocabulário completo, as tags e suas cores estão em [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md), e o passo a passo de configuração está em [Configuração do Obsidian](configuracao-do-obsidian.md).
 

@@ -4,7 +4,7 @@ aliases:
   - SURA — Documentação
 status: em-revisao
 area: governanca
-atualizado_em: 2026-09-21
+atualizado_em: 2026-09-23
 aprovado_por:
 aprovado_em:
 tags:
@@ -123,7 +123,7 @@ As pastas devem ser criadas conforme a necessidade. Evite manter diretórios vaz
 | `docs/` | Acervo do projeto, sob curadoria | Única fonte de contexto, respeitando o `status` de cada documento |
 | [`rascunhos/`](rascunhos/README.md) | Documentos em elaboração, sem validação humana | Único destino da criação de documentos novos |
 
-Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade. Somente `status: aprovado` vale como decisão do projeto, e a aprovação é sempre humana: agentes de IA não promovem documentos nem preenchem `aprovado_por` e `aprovado_em`.
+Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade. Somente `status: aprovado` vale como decisão do projeto, e a aprovação é sempre humana. Agentes de IA não preenchem `aprovado_por` nem `aprovado_em`; quando esses campos já estiverem preenchidos no rascunho e houver solicitação humana explícita, podem promover o documento, aplicar `status: aprovado` e sincronizar a tag `status/aprovado`.
 
 O vocabulário de propriedades e tags está em [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md); o passo a passo de configuração do aplicativo está em [Configuração do Obsidian](docs/00-governanca/configuracao-do-obsidian.md).
 

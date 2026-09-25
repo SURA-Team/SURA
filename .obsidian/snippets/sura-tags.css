@@ -5,7 +5,7 @@
  * As famílias que precisam de contraste (destaque e area/) ficam na faixa viva
  * em torno da cor base, variando o matiz entre 210° e 294° para se distinguirem
  * entre si sem perder o parentesco com ela.
- * As famílias que devem recuar (status/, decisao/, modulo/ e tipo/) ficam presas
+ * As famílias que devem recuar (status/, decisao/, execucao/, modulo/ e tipo/) ficam presas
  * ao matiz 246°, com saturação baixa: continuam da mesma família, mas apagadas.
  *
  * Hierarquia de contraste, do mais visível ao mais discreto:
@@ -13,9 +13,10 @@
  *   1. destaque   pílula clara com anel e estrela  -> olhe isto primeiro
  *   2. area/      contorno grosso, tom vivo        -> de quem é
  *   3. tipo/      pílula sólida, tom médio         -> o que é
- *   4. modulo/    contorno fino                    -> de que parte do produto
- *   5. status/    pílula sólida, quase neutra      -> em que pé está
- *   5. decisao/   contorno tracejado, quase neutro -> a decisão foi aceita
+ *   4. execucao/  pílula com marca de conclusão    -> a entrega foi encerrada
+ *   5. modulo/    contorno fino                    -> de que parte do produto
+ *   6. status/    pílula sólida, quase neutra      -> em que pé está
+ *   6. decisao/   contorno tracejado, quase neutro -> a decisão foi aceita
  *
  * Dentro de status/ o contraste também é ordenado:
  * aprovado > em-revisao > rascunho > obsoleto.
@@ -23,7 +24,8 @@
  * Alcance: tags renderizadas no modo de leitura (Reading view) e no painel de tags.
  * O Obsidian não permite colorir por CSS as tags do editor em Live Preview nem as
  * etiquetas do painel de propriedades, porque o nome da tag não chega ao seletor.
- * Para cores no grafo, use os grupos do Graph view (nativo).
+ * Para cores dos documentos no grafo, use os grupos do Graph view (nativo);
+ * a cor dos nós de tag está no fim deste arquivo.
  * Ver: docs/00-governanca/convencoes-do-vault-obsidian.md
  */
 
@@ -105,6 +107,18 @@ a.tag[href="#tipo/produto" i] { background-color: #4b4590; border-color: #5d57a7
 /* Execução e integração */
 a.tag[href="#tipo/task" i] { background-color: #5246b9; border-color: #6458cd; }
 a.tag[href="#tipo/contrato" i] { background-color: #5b51a8; border-color: #6d63bf; }
+
+/* Execução concluída — estado operacional da Task, separado do status documental. */
+a.tag[href="#execucao/concluida" i] {
+  background-color: #574ac2;
+  border-color: #8d85cc;
+  color: #ffffff;
+}
+
+a.tag[href="#execucao/concluida" i]::before {
+  content: "\2713";
+  margin-right: 4px;
+}
 
 /* Experiência */
 a.tag[href="#tipo/ux" i] { background-color: #6353e0; border-color: #7565f2; }
@@ -230,6 +244,12 @@ a.tag[href="#decisao/descontinuado" i] {
   color: #828093;
 }
 
+.theme-light a.tag[href="#execucao/concluida" i] {
+  background-color: #d9d5f5;
+  border-color: #8d85cc;
+  color: #312777;
+}
+
 .theme-light a.tag[href^="#modulo/" i] { color: #514b8b; border-color: #a6a2c4; }
 .theme-light a.tag[href="#decisao/aceito" i] { color: #4237a8; border-color: #4237a8; }
 .theme-light a.tag[href="#decisao/proposto" i] { color: #5f5b8f; border-color: #5f5b8f; }
@@ -239,3 +259,13 @@ a.tag[href="#decisao/descontinuado" i] {
 .theme-light a.tag[href^="#area/" i] { background-color: rgba(118, 104, 255, 0.05); }
 .theme-light a.tag[href^="#decisao/" i] { background-color: rgba(118, 104, 255, 0.03); }
 .theme-light a.tag[href^="#modulo/" i] { background-color: rgba(118, 104, 255, 0.03); }
+
+/* ===========================================================================
+   Grafo — cor dos nós de tag: índigo escuro da paleta do grafo, para que as
+   tags sirvam só de ligação e não disputem atenção com os documentos.
+   As cores dos nós de documento ficam nos grupos de .obsidian/graph.json.
+   =========================================================================== */
+
+.graph-view.color-fill-tag {
+  color: #540d6e;
+}
