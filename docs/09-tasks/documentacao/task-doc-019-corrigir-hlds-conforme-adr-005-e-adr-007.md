@@ -1,17 +1,17 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-019
 modulo:
   - autenticacao-e-acessos
   - estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/autenticacao-e-acessos
   - modulo/estrutura-organizacional
@@ -25,20 +25,20 @@ Alinhar o HLD geral do SURA e o HLD do módulo de Autenticação e Acessos às d
 
 ## Contexto
 
-Áreas de Arquitetura e Documentação. O [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) torna Estrutura Organizacional proprietária de perfis e permissões, o que torna **incorreta** a seção 5.3 do HLD geral, que ainda atribui esse controle à Autenticação. O [ADR-005](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) altera assinatura, validades e o desenho da sessão.
+Áreas de Arquitetura e Documentação. O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) torna Estrutura Organizacional proprietária de perfis e permissões, o que torna **incorreta** a seção 5.3 do HLD geral, que ainda atribui esse controle à Autenticação. O [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) altera assinatura, validades e o desenho da sessão.
 
 Enquanto essa correção não for feita, o acervo contém duas afirmações contraditórias sobre quem é dono da autorização.
 
 ## Escopo
 
-No [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md):
+No [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md):
 
 - seção 5.3: transferir o controle de perfis e permissões para Estrutura Organizacional;
 - seção 7: registrar RS256 e a distribuição da chave pública;
 - seção 11: acrescentar ADR-005, ADR-006 e ADR-007 com situação `Aceito`;
 - seção 12: remover as pendências resolvidas por esses três ADRs.
 
-No [HLD do módulo de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/hld-do-modulo.md):
+No [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md):
 
 - seção 4: registrar o dispositivo no modelo de dados e revisar a entidade `Role` à luz da nova propriedade;
 - seção 6.3: substituir a confirmação de atividade pela sessão deslizante;
@@ -54,10 +54,10 @@ No [HLD do módulo de Autenticação e Acessos](../../../docs/03-modulos/autenti
 
 ## Regras e referências
 
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
-- [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md);
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
-- [Guia para agentes de IA, seção 4](../../../docs/00-governanca/guia-para-agentes-de-ia.md#4-fonte-de-verdade-e-precedência), quanto à precedência do ADR sobre o HLD.
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md);
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
+- [Guia para agentes de IA, seção 4](../../00-governanca/guia-para-agentes-de-ia.md#4-fonte-de-verdade-e-precedência), quanto à precedência do ADR sobre o HLD.
 
 ## Entregáveis
 
@@ -81,4 +81,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Documentação](../../../docs/00-governanca/areas/area-documentacao.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md) · [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)
+**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md) · [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

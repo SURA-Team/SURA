@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-022
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
@@ -28,20 +28,20 @@ Módulo de Estrutura Organizacional. Cinco ADRs do módulo e quatro transversais
 
 ### Convenções transversais
 
-- Prefixo `/api/v1` em todos os caminhos ([ADR-012](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md));
-- `camelCase` em parâmetros, corpos e respostas ([ADR-010](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md));
-- HTTP 400 com `VALIDATION_ERROR` e rejeição de campos desconhecidos no corpo e na consulta ([ADR-011](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md));
-- HTTP 403 com `FORBIDDEN` e `details.requiredPermission`, e códigos alinhados ao catálogo ([ADR-019](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)).
+- Prefixo `/api/v1` em todos os caminhos ([ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md));
+- `camelCase` em parâmetros, corpos e respostas ([ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md));
+- HTTP 400 com `VALIDATION_ERROR` e rejeição de campos desconhecidos no corpo e na consulta ([ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md));
+- HTTP 403 com `FORBIDDEN` e `details.requiredPermission`, e códigos alinhados ao catálogo ([ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)).
 
 ### Decisões do módulo
 
 | Origem | O que aplicar |
 |---|---|
-| [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) | `photoFileId` na entrada; `photoUrl` somente leitura |
-| [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) | `listPropertyLinkedUsers` apenas como consulta; nenhuma mutação sobre usuários |
-| [ADR-017](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) | `presence` como lista somente leitura; `ETag` e `If-Match` em `PUT /properties/{id}/sectors`, `PUT /properties/{id}` e `POST /properties/{id}/inactivate`; HTTP 412 e HTTP 428 |
-| [ADR-018](../../../docs/02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) | `exportSectorsReport` devolvendo `text/csv; charset=utf-8`, com erros em envelope JSON |
-| [ADR-020](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) | `GET /job-titles` com ciclo completo, paginação, ordenação, busca e filtro `sectorType`; renomeação de `roleIds`, `roles` e `rolesCount` |
+| [ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) | `photoFileId` na entrada; `photoUrl` somente leitura |
+| [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) | `listPropertyLinkedUsers` apenas como consulta; nenhuma mutação sobre usuários |
+| [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) | `presence` como lista somente leitura; `ETag` e `If-Match` em `PUT /properties/{id}/sectors`, `PUT /properties/{id}` e `POST /properties/{id}/inactivate`; HTTP 412 e HTTP 428 |
+| [ADR-018](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) | `exportSectorsReport` devolvendo `text/csv; charset=utf-8`, com erros em envelope JSON |
+| [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) | `GET /job-titles` com ciclo completo, paginação, ordenação, busca e filtro `sectorType`; renomeação de `roleIds`, `roles` e `rolesCount` |
 
 ### Matriz de permissões
 
@@ -49,16 +49,16 @@ Registrar nota explicando que "Transferir Usuário de Propriedade", "Transferir 
 
 ## Fora do escopo
 
-- Contrato de Autenticação e Acessos, tratado na [TASK-DOC-017](../../../docs/09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md);
+- Contrato de Autenticação e Acessos, tratado na [TASK-DOC-017](../documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md);
 - contrato do Serviço de Usuários e do Serviço de Arquivos, que não existem;
 - glossário, tratado na [TASK-DOC-023](task-doc-023-criar-glossario-do-vault.md).
 
 ## Regras e referências
 
 - Os nove ADRs citados, todos com `status: aprovado` e `decisao: aceito`;
-- [Convenções dos contratos OpenAPI](../../../docs/04-contratos/openapi/README.md);
-- [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), versão vigente.
+- [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md);
+- [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), versão vigente.
 
 ## Entregáveis
 
@@ -87,4 +87,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Documentação](../../../docs/00-governanca/areas/area-documentacao.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)
+**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

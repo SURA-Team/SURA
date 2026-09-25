@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-026
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
@@ -22,7 +22,7 @@ Converter as regras de negócio de Estrutura Organizacional do padrão `RB-GCA-<
 
 ## Contexto
 
-Áreas de Governança e Documentação. A [seção 12 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução) registra a divergência: as [regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) usam `RB-GCA-<NN>` e agrupam Cadastros, Acessos e Arquivos como um módulo único, enquanto o [Guia para agentes de IA](../../../docs/00-governanca/guia-para-agentes-de-ia.md#10-identificadores-e-rastreabilidade) usa `RN-<MODULO>-<NN>` e o HLD trata seis módulos separados.
+Áreas de Governança e Documentação. A [seção 12 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução) registra a divergência: as [regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) usam `RB-GCA-<NN>` e agrupam Cadastros, Acessos e Arquivos como um módulo único, enquanto o [Guia para agentes de IA](../../00-governanca/guia-para-agentes-de-ia.md#10-identificadores-e-rastreabilidade) usa `RN-<MODULO>-<NN>` e o HLD trata seis módulos separados.
 
 Convivendo, os dois padrões obrigam quem busca uma regra a conhecer as duas formas — e a busca por identificador é justamente o mecanismo que o acervo usa para ligar afirmação e fonte.
 
@@ -43,16 +43,16 @@ A decisão está tomada: **vale o padrão do guia**.
 
 ## Regras e referências
 
-- [Guia para agentes de IA, seção 10](../../../docs/00-governanca/guia-para-agentes-de-ia.md#10-identificadores-e-rastreabilidade);
-- [Convenções do vault Obsidian](../../../docs/00-governanca/convencoes-do-vault-obsidian.md), seção 7;
-- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md);
-- [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
-- [Casos de uso de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/casos-de-uso.md).
+- [Guia para agentes de IA, seção 10](../../00-governanca/guia-para-agentes-de-ia.md#10-identificadores-e-rastreabilidade);
+- [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md), seção 7;
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md);
+- [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
+- [Casos de uso de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/casos-de-uso.md).
 
 ## Requisitos e entregáveis
 
 - Nenhum identificador novo reaproveita número de regra removida;
-- uma regra que pertença a mais de um módulo é atribuída ao módulo dono do dado, conforme o [ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
+- uma regra que pertença a mais de um módulo é atribuída ao módulo dono do dado, conforme o [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
 - entregáveis: regras convertidas, tabela de correspondência e documentos citantes atualizados, todos em `rascunhos/`, espelhando o caminho de destino.
 
 ## Critérios de aceite
@@ -72,4 +72,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Documentação](../../../docs/00-governanca/areas/area-documentacao.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)
+**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

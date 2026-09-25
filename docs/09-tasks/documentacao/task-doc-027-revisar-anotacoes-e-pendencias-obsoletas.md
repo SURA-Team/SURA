@@ -1,14 +1,14 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-027
 area: documentacao
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
 ---
 
@@ -30,19 +30,19 @@ A revisão preliminar identificou 18 pendências obsoletas porque pedem aprovaç
 
 | Documento | Anotações que citam ADRs |
 | --- | ---: |
-| [Módulo — Arquivos](../../../docs/00-governanca/areas/modulo-arquivos.md) | 1 |
-| [Módulo — Usuários](../../../docs/00-governanca/areas/modulo-usuarios.md) | 1 |
-| [Requisitos não funcionais de Autenticação e Acessos](../../../docs/02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md) | 3 |
-| [HLD do módulo de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/hld-do-modulo.md) | 15 |
-| [Overview de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/README.md) | 4 |
-| [Regras de negócio de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/regras-de-negocio.md) | 6 |
-| [Requisitos funcionais de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/requisitos-funcionais.md) | 2 |
-| [FEAT-AUTH-001 — Login por e-mail e senha](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-001-login-por-email-e-senha.md) | 1 |
-| [FEAT-AUTH-002 — Renovação do acesso](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md) | 2 |
-| [FEAT-AUTH-005 — Identidade do usuário autenticado](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-005-identidade-do-usuario-autenticado.md) | 2 |
-| [FEAT-AUTH-006 — Redefinição de senha](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-006-redefinicao-de-senha.md) | 5 |
-| [FEAT-AUTH-007 — Limite de requisições](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-007-limite-de-requisicoes-nas-rotas-de-autenticacao.md) | 1 |
-| [FEAT-AUTH-008 — Auditoria dos eventos de autenticação](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-008-auditoria-dos-eventos-de-autenticacao.md) | 1 |
+| [Módulo — Arquivos](../../00-governanca/areas/modulo-arquivos.md) | 1 |
+| [Módulo — Usuários](../../00-governanca/areas/modulo-usuarios.md) | 1 |
+| [Requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md) | 3 |
+| [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md) | 15 |
+| [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) | 4 |
+| [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md) | 6 |
+| [Requisitos funcionais de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md) | 2 |
+| [FEAT-AUTH-001 — Login por e-mail e senha](../../03-modulos/autenticacao-e-acessos/features/feat-auth-001-login-por-email-e-senha.md) | 1 |
+| [FEAT-AUTH-002 — Renovação do acesso](../../03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md) | 2 |
+| [FEAT-AUTH-005 — Identidade do usuário autenticado](../../03-modulos/autenticacao-e-acessos/features/feat-auth-005-identidade-do-usuario-autenticado.md) | 2 |
+| [FEAT-AUTH-006 — Redefinição de senha](../../03-modulos/autenticacao-e-acessos/features/feat-auth-006-redefinicao-de-senha.md) | 5 |
+| [FEAT-AUTH-007 — Limite de requisições](../../03-modulos/autenticacao-e-acessos/features/feat-auth-007-limite-de-requisicoes-nas-rotas-de-autenticacao.md) | 1 |
+| [FEAT-AUTH-008 — Auditoria dos eventos de autenticação](../../03-modulos/autenticacao-e-acessos/features/feat-auth-008-auditoria-dos-eventos-de-autenticacao.md) | 1 |
 | **Total** | **44** |
 
 ## Escopo
@@ -66,11 +66,11 @@ A revisão preliminar identificou 18 pendências obsoletas porque pedem aprovaç
 
 ## Regras e referências
 
-- [Área — Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md), com o catálogo dos 24 ADRs aceitos e aprovados;
-- [Diretório de ADRs](../../../docs/02-arquitetura/adrs/), fonte das decisões arquiteturais vigentes;
-- [Guia para agentes de IA](../../../docs/00-governanca/guia-para-agentes-de-ia.md), especialmente as regras de precedência, pendências e alterações incrementais;
-- [Convenções do vault Obsidian](../../../docs/00-governanca/convencoes-do-vault-obsidian.md), especialmente as regras de proveniência e referências por identificador;
-- [TASK-DOC-015 — Decidir e formalizar os ADRs propostos](../../../docs/09-tasks/documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md), origem da rodada que tornou parte das anotações obsoleta.
+- [Área — Arquitetura](../../00-governanca/areas/area-arquitetura.md), com o catálogo dos 24 ADRs aceitos e aprovados;
+- [Diretório de ADRs](../../02-arquitetura/adrs/), fonte das decisões arquiteturais vigentes;
+- [Guia para agentes de IA](../../00-governanca/guia-para-agentes-de-ia.md), especialmente as regras de precedência, pendências e alterações incrementais;
+- [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md), especialmente as regras de proveniência e referências por identificador;
+- [TASK-DOC-015 — Decidir e formalizar os ADRs propostos](../documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md), origem da rodada que tornou parte das anotações obsoleta.
 
 Uma anotação é obsoleta somente quando sua ação já foi integralmente satisfeita pela decisão aceita. Se a decisão arquitetural resolveu a escolha, mas ainda exige atualização documental ou implementação, a anotação deve ser reescrita ou encaminhada, não simplesmente removida.
 
@@ -100,4 +100,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Documentação](../../../docs/00-governanca/areas/area-documentacao.md)
+**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md)

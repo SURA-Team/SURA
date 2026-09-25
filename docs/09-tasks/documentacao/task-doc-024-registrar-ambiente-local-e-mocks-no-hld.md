@@ -1,14 +1,14 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-024
 area: documentacao
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
 ---
 
@@ -20,13 +20,13 @@ Incorporar ao HLD geral do SURA o ambiente de desenvolvimento local e a polític
 
 ## Contexto
 
-Áreas de Arquitetura e Documentação. A [seção 8 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#8-arquitetura-de-implantação) descreve apenas os ambientes hospedados na AWS. O ambiente local não aparece em lugar nenhum do acervo — nem sequer na lista de pendências do próprio HLD.
+Áreas de Arquitetura e Documentação. A [seção 8 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#8-arquitetura-de-implantação) descreve apenas os ambientes hospedados na AWS. O ambiente local não aparece em lugar nenhum do acervo — nem sequer na lista de pendências do próprio HLD.
 
-O [ADR-022](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md) e o [ADR-021](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) preencheram essa lacuna, e o HLD precisa refleti-la.
+O [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md) e o [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) preencheram essa lacuna, e o HLD precisa refleti-la.
 
 ## Escopo
 
-No [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md):
+No [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md):
 
 - seção 8: acrescentar o ambiente de desenvolvimento local, com suas dependências em contêiner e as diferenças conhecidas em relação à AWS;
 - seção 5.4: registrar a política de mocks de dependência como parte da comunicação entre serviços;
@@ -35,8 +35,8 @@ No [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md):
 
 Nos mapas de área:
 
-- registrar ADR-021 e ADR-022 no [mapa Área — Arquitetura](../../../docs/00-governanca/areas/area-arquitetura.md);
-- referenciar o ADR-022 no [mapa Área — Infraestrutura](../../../docs/00-governanca/areas/area-infraestrutura.md).
+- registrar ADR-021 e ADR-022 no [mapa Área — Arquitetura](../../00-governanca/areas/area-arquitetura.md);
+- referenciar o ADR-022 no [mapa Área — Infraestrutura](../../00-governanca/areas/area-infraestrutura.md).
 
 ## Fora do escopo
 
@@ -46,9 +46,9 @@ Nos mapas de área:
 
 ## Regras e referências
 
-- [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md);
-- [ADR-022 — Ambiente de desenvolvimento local](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
-- [Guia para agentes de IA, seção 4](../../../docs/00-governanca/guia-para-agentes-de-ia.md#4-fonte-de-verdade-e-precedência).
+- [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md);
+- [ADR-022 — Ambiente de desenvolvimento local](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
+- [Guia para agentes de IA, seção 4](../../00-governanca/guia-para-agentes-de-ia.md#4-fonte-de-verdade-e-precedência).
 
 ## Entregáveis
 
@@ -71,4 +71,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Documentação](../../../docs/00-governanca/areas/area-documentacao.md)
+**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md)

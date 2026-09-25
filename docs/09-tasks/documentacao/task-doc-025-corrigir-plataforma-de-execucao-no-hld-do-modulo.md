@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-025
 modulo: autenticacao-e-acessos
 area: documentacao
 atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/autenticacao-e-acessos
 ---
@@ -22,21 +22,21 @@ Eliminar a divergência de plataforma entre o HLD geral e o HLD do módulo de Au
 
 ## Contexto
 
-Áreas de Arquitetura e Documentação. A [seção 12 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução) registra a divergência: o HLD geral descreve API Gateway e ECS com Fargate, e o HLD do módulo descreve ALB, Nginx e EC2.
+Áreas de Arquitetura e Documentação. A [seção 12 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#12-pendências-para-evolução) registra a divergência: o HLD geral descreve API Gateway e ECS com Fargate, e o HLD do módulo descreve ALB, Nginx e EC2.
 
-Enquanto os dois convivem, o acervo diz duas coisas contraditórias sobre onde o serviço roda, e o [ADR-002](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) não pode ser aprovado sem que a contradição desapareça.
+Enquanto os dois convivem, o acervo diz duas coisas contraditórias sobre onde o serviço roda, e o [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) não pode ser aprovado sem que a contradição desapareça.
 
 A decisão está tomada: **vale ECS com Fargate**. A descrição do HLD do módulo é legada e foi superada.
 
 ## Escopo
 
-No [HLD do módulo de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/hld-do-modulo.md):
+No [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md):
 
 - substituir a descrição de ALB, Nginx e EC2 pela plataforma do ADR-002;
 - revisar as seções que derivam dessa descrição, como implantação, escala e entrada de tráfego;
 - registrar que a descrição anterior era legada, sem apagar o histórico.
 
-No [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md):
+No [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md):
 
 - remover a divergência da lista da seção 12;
 - revisar a menção aos clientes previstos, citada na mesma pendência.
@@ -49,10 +49,10 @@ No [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md):
 
 ## Regras e referências
 
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
-- [ADR-024 — Infraestrutura como código com Terraform](../../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
-- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md), seções 5.2, 8.1 e 12;
-- [Guia para agentes de IA, seção 4](../../../docs/00-governanca/guia-para-agentes-de-ia.md#4-fonte-de-verdade-e-precedência).
+- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
+- [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
+- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seções 5.2, 8.1 e 12;
+- [Guia para agentes de IA, seção 4](../../00-governanca/guia-para-agentes-de-ia.md#4-fonte-de-verdade-e-precedência).
 
 ## Entregáveis
 
@@ -73,4 +73,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Documentação](../../../docs/00-governanca/areas/area-documentacao.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
