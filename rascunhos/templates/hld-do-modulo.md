@@ -4,7 +4,7 @@ status: rascunho
 area: governanca
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
-aprovado_em:
+aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
   - status/rascunho
@@ -102,10 +102,6 @@ Ele complementa o [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md
 ## 15. Pendências
 
 > **PENDENTE:** <informação que depende de decisão humana>
-
----
-
-**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [<Nome do Módulo>](../../00-governanca/areas/modulo-<modulo>.md)
 ```
 
 Regras de preenchimento:
@@ -113,7 +109,3 @@ Regras de preenchimento:
 - não inclua payloads completos, regras detalhadas de feature nem instruções de implementação: isso pertence aos contratos, às regras de negócio e às tasks;
 - mantenha o documento em até 10 páginas;
 - ao citar uma seção de outro documento, aponte para a âncora dela.
-
----
-
-**Área:** [Governança](../../docs/00-governanca/areas/area-governanca.md)

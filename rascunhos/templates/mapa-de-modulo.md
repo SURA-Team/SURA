@@ -4,7 +4,7 @@ status: rascunho
 area: governanca
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
-aprovado_em:
+aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
   - status/rascunho
@@ -110,7 +110,3 @@ Regras de preenchimento:
 - separe as decisões do módulo das decisões transversais que ele apenas aplica;
 - o mapa não tem rodapé de área, como os demais mapas;
 - registre o mapa novo em [Mapa das áreas](../../docs/00-governanca/areas/README.md).
-
----
-
-**Área:** [Governança](../../docs/00-governanca/areas/area-governanca.md)

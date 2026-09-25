@@ -28,7 +28,3 @@ Referência relacionada: [<Documento>](<caminho-relativo>).
 ```
 
 Remova linhas de regra, referência ou pendência quando não forem aplicáveis. Critérios de aceite, fluxos, contratos e decisões técnicas devem permanecer nas Feature Specs, documentos de UX/UI, contratos ou ADRs correspondentes.
-
----
-
-**Área:** [Governança](../docs/00-governanca/areas/area-governanca.md)

@@ -4,7 +4,7 @@ status: rascunho
 area: governanca
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
-aprovado_em:
+aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
   - status/rascunho
@@ -69,19 +69,10 @@ tags:
 ## Referências
 
 - <documento que motivou ou que é afetado pela decisão>
-
----
-
-**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [<Nome do Módulo>](../../00-governanca/areas/modulo-<modulo>.md)
 ```
 
 Regras de preenchimento:
 
-- remova a linha `modulo` e o rodapé de módulo quando a decisão for transversal;
+- remova a linha `modulo` quando a decisão for transversal;
 - registre em "Alternativas consideradas" apenas o que foi realmente comparado; se não houve comparação, diga isso;
-- ao citar uma seção de outro documento, aponte para a âncora dela;
-- registre o ADR novo no [mapa de Arquitetura](../../docs/00-governanca/areas/area-arquitetura.md) e, quando houver módulo, no mapa do módulo.
-
----
-
-**Área:** [Governança](../../docs/00-governanca/areas/area-governanca.md)
+- ao citar uma seção de outro documento, aponte para a âncora dela.
