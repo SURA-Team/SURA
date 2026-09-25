@@ -24,7 +24,8 @@
  * Alcance: tags renderizadas no modo de leitura (Reading view) e no painel de tags.
  * O Obsidian não permite colorir por CSS as tags do editor em Live Preview nem as
  * etiquetas do painel de propriedades, porque o nome da tag não chega ao seletor.
- * Para cores no grafo, use os grupos do Graph view (nativo).
+ * Para cores dos documentos no grafo, use os grupos do Graph view (nativo);
+ * a cor dos nós de tag está no fim deste arquivo.
  * Ver: docs/00-governanca/convencoes-do-vault-obsidian.md
  */
 
@@ -258,3 +259,13 @@ a.tag[href="#decisao/descontinuado" i] {
 .theme-light a.tag[href^="#area/" i] { background-color: rgba(118, 104, 255, 0.05); }
 .theme-light a.tag[href^="#decisao/" i] { background-color: rgba(118, 104, 255, 0.03); }
 .theme-light a.tag[href^="#modulo/" i] { background-color: rgba(118, 104, 255, 0.03); }
+
+/* ===========================================================================
+   Grafo — cor dos nós de tag: índigo escuro da paleta do grafo, para que as
+   tags sirvam só de ligação e não disputem atenção com os documentos.
+   As cores dos nós de documento ficam nos grupos de .obsidian/graph.json.
+   =========================================================================== */
+
+.graph-view.color-fill-tag {
+  color: #540d6e;
+}

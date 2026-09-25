@@ -4,7 +4,7 @@ aliases:
   - Mapa das áreas
 status: em-revisao
 area: governanca
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-25
 aprovado_por:
 aprovado_em:
 tags:
@@ -22,7 +22,7 @@ A documentação é agrupada por dois eixos independentes, e um documento pode p
 | **Área** | De qual disciplina é o documento? | `area` | `area-<disciplina>.md` |
 | **Sub-área** | De qual módulo do produto ele é? | `modulo` | `modulo-<modulo>.md` |
 
-Os mapas existem para a navegação humana: no grafo do Obsidian eles aparecem como os nós mais conectados do vault, porque todo documento aponta, no rodapé, para o mapa da sua área e para o mapa do seu módulo.
+Os mapas existem para a leitura: todo documento aponta, no rodapé, para o mapa da sua área e para o mapa do seu módulo. No grafo do Obsidian eles ficam ocultos, e quem agrupa os documentos são as tags `area/` e `modulo/`, conforme a [seção 3 da Configuração do Obsidian](../configuracao-do-obsidian.md#3-colorir-o-grafo).
 
 ## Áreas
 
@@ -61,7 +61,7 @@ Os módulos Chat e Gerenciamento de Tarefas ainda não possuem documentação. O
 
 - **Navegar por disciplina**: abra o mapa da área e siga os links.
 - **Navegar por módulo**: abra o mapa do módulo, que reúne o que está espalhado por arquitetura, contratos, experiência do usuário e tasks.
-- **Ver o todo**: abra o grafo; os mapas são as bolinhas grandes, cada uma puxando os documentos que lhe pertencem.
+- **Ver o todo**: abra o grafo; as tags são os nós em índigo escuro, cada uma puxando os documentos que a usam, e a cor de cada documento diz a que grupo ele pertence.
 - **Buscar**: use `tag:#area/<nome>` ou `tag:#modulo/<nome>` para a lista sempre atualizada, que não depende da manutenção destes mapas.
 
 A lista dentro de cada mapa é uma conveniência de leitura e pode ficar desatualizada. A fonte confiável é sempre a busca por tag, e o painel de backlinks do mapa mostra tudo que aponta para ele.

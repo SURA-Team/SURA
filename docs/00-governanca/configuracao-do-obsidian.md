@@ -2,7 +2,7 @@
 tipo: governanca
 status: em-revisao
 area: governanca
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-25
 aprovado_por:
 aprovado_em:
 tags:
@@ -44,31 +44,41 @@ Esse é o caminho mais rápido para a leitura humana: `area/arquitetura` reúne 
 
 ## 3. Colorir o grafo
 
-A configuração está versionada em `.obsidian/graph.json` e já vem pronta: **os sete mapas de área ganham a cor da sua disciplina e todo o resto fica com a cor da sua situação documental.**
+A configuração está versionada em `.obsidian/graph.json` e já vem pronta: **cada documento ganha a cor do grupo a que pertence pelo `tipo`; o que saiu de uso fica cinza.** A situação documental (`aprovado`, `em-revisao`, `rascunho`) não muda a cor — ela continua visível nas tags e no painel de propriedades.
 
-Toda a paleta é monocromática, derivada de `#7668ff`, e segue a mesma hierarquia de contraste do texto: destaques e mapas de área saltam; a situação documental recua.
+O grafo liga os documentos pelas **tags**, que aparecem como nós em índigo escuro `#540d6e`: servem só de ligação e não disputam atenção com as cores dos documentos. Os mapas de `docs/00-governanca/areas/` ficam fora do grafo pelo filtro `-path:"docs/00-governanca/areas"`: eles continuam existindo para a leitura e para os agentes, mas deixam de ser o centro de gravidade da visualização.
 
-| Grupo | Consulta | Tom |
+A paleta usa sete cores bem distintas, uma por grupo, para que se saiba o que cada documento é só pela cor:
+
+| Cor | Grupo | Tipos |
 | --- | --- | --- |
-| Destaques | `tag:#destaque -path:"00-governanca/areas"` | Violeta claro `#b3a8ff` |
-| Tasks concluídas | `tag:#execucao/concluida -path:"00-governanca/areas" -tag:#destaque` | Índigo claro `#8d85cc` |
-| Mapa de Arquitetura | `file:area-arquitetura` | Cor base `#7668ff` |
-| Mapa de Produto | `file:area-produto` | Violeta-púrpura `#a46afb` |
-| Mapa de Backend | `file:area-backend` | Azul-violeta `#5c7cff` |
-| Mapa de Contratos | `file:area-contratos` | Orquídea `#c968f3` |
-| Mapa de UX/UI | `file:area-ux-ui` | Azul vivo `#3899fa` |
-| Mapa de Documentação | `file:area-documentacao` | Magenta-violeta `#de70eb` |
-| Mapa de Governança | `file:area-governanca` | Azul acinzentado `#6487d8` |
-| Aprovados | `tag:#status/aprovado -path:"00-governanca/areas" -tag:#destaque -tag:#execucao/concluida` | Violeta apagado |
-| Em revisão | `tag:#status/em-revisao -path:"00-governanca/areas" -tag:#destaque -tag:#execucao/concluida` | Ardósia arroxeada |
-| Rascunhos | `path:rascunhos/ -tag:#destaque -tag:#execucao/concluida` | Ardósia neutra |
-| Obsoletos | `tag:#status/obsoleto -path:"00-governanca/areas" -tag:#destaque -tag:#execucao/concluida` | Ardósia apagada |
+| Violeta `#7668ff` | Decisão | `adr` |
+| Azul-acinzentado `#6375b3` | Arquitetura | `hld`, `requisito-nao-funcional` |
+| Azul-céu `#72ddf7` | Produto | `overview`, `produto`, `feature`, `requisito`, `regra` |
+| Verde `#7cdf64` | Tasks | `task` |
+| Verde-água `#77deae` | Integração e experiência | `contrato`, `ux` |
+| Melancia `#ee4266` | Destaque | Qualquer documento com a tag `destaque` |
+| Cinza-claro `#c8c8d0` | Apoio | `indice`, `governanca`, `referencia`, `modelo` |
+| Índigo `#540d6e` | Tags | Nós de etiqueta |
 
-Os quatro grupos de situação ficam propositalmente próximos entre si e escuros: como quase todo o acervo tem a mesma situação, eles formam o fundo sobre o qual os mapas e os destaques se destacam. Entre eles, `aprovado` é o mais claro e `obsoleto` o mais apagado.
+Grupos, na ordem configurada:
 
-As exclusões são o que faz a regra funcionar. Sem `-path:"00-governanca/areas"`, os mapas cairiam ao mesmo tempo no grupo da área e no do status; sem `-tag:#destaque`, um favorito cairia no grupo do seu status. Em ambos os casos a cor passaria a depender da ordem da lista. Com as exclusões, cada nó pertence a exatamente um grupo e a ordem deixa de importar.
+| Ordem | Grupo | Consulta | Tom |
+| --- | --- | --- | --- |
+| 1 | Obsoletos | `tag:#status/obsoleto` | Cinza `#6b6b75` |
+| 2 | Tasks concluídas | `tag:#execucao/concluida` | Cinza escuro `#55555e` |
+| 3 | Destaques | `tag:#destaque` | Melancia `#ee4266` |
+| 4 | Tasks em rascunho | `tag:#tipo/task path:rascunhos/` | Verde apagado `#509141` |
+| 5 | Tasks ativas | `tag:#tipo/task` | Verde `#7cdf64` |
+| 6 | Decisão | `tag:#tipo/adr` | Violeta `#7668ff` |
+| 7 | Arquitetura | `tag:#tipo/hld OR tag:#tipo/requisito-nao-funcional` | Azul-acinzentado `#6375b3` |
+| 8 | Produto | `tag:#tipo/overview OR tag:#tipo/produto OR tag:#tipo/feature OR tag:#tipo/requisito OR tag:#tipo/regra` | Azul-céu `#72ddf7` |
+| 9 | Integração e experiência | `tag:#tipo/contrato OR tag:#tipo/ux` | Verde-água `#77deae` |
+| 10 | Apoio | `tag:#tipo/indice OR tag:#tipo/governanca OR tag:#tipo/referencia OR tag:#tipo/modelo` | Cinza-claro `#c8c8d0` |
 
-A ordem de prioridade embutida nas consultas é: **mapa de área**, depois **destaque**, depois **Task concluída**, depois **situação documental**.
+**A ordem importa**: o Obsidian pinta cada nó com o primeiro grupo que o reconhece. Por isso os cinzas vêm primeiro — um ADR obsoleto ou uma Task concluída ficam cinza, independentemente do tipo — e a Task em rascunho vem antes da ativa. Uma Task ativa é a que está em `docs/` sem `execucao/concluida`. A categoria da Task (backend, frontend etc.) não muda a cor: ela está nas tags `area/`.
+
+A cor dos nós de tag está no fim de `.obsidian/snippets/sura-tags.css`, que precisa estar ativo, conforme a seção 1.
 
 ### Se precisar refazer pela interface
 
@@ -77,7 +87,7 @@ A ordem de prioridade embutida nas consultas é: **mapa de área**, depois **des
 3. Abra a seção **Grupos** / *Groups*.
 4. Clique em **Novo grupo** / *New group*, cole a consulta da tabela e escolha a cor.
 
-As cores repetem as do snippet CSS de propósito: o mesmo significado, na mesma cor, no texto e no grafo.
+Mantenha o Obsidian fechado ao editar `.obsidian/graph.json` à mão: com o grafo aberto, o aplicativo regrava o arquivo com a configuração que tem em memória.
 
 ### Outros recortes
 
@@ -93,7 +103,9 @@ Por tipo, para separar decisão de especificação e de execução:
 
 ### Tags como nós
 
-Em **Filtros** / *Filters*, a chave **Tags** faz as próprias tags virarem nós do grafo. Ligando-a, `area/arquitetura` e `tipo/adr` aparecem como círculos ligados a todos os documentos que as usam, somando-se aos mapas de área. É o recorte mais completo, e também o mais carregado.
+Em **Filtros** / *Filters*, a chave **Etiquetas** / *Tags* faz as próprias tags virarem nós do grafo, e ela vem ligada. `area/arquitetura` e `tipo/adr` aparecem como círculos em índigo ligados a todos os documentos que as usam; são eles que agrupam o grafo no lugar dos mapas de área.
+
+Para voltar a ver os mapas, apague o conteúdo do campo de busca dos **Filtros**.
 
 ## 4. Tirar os rascunhos da frente nas buscas
 
@@ -139,6 +151,7 @@ Os rótulos exatos dos menus de Bases mudam entre versões do Obsidian; se algum
 - [ ] Clicar em `tipo/adr` no painel de tags lista todos os ADRs.
 - [ ] Clicar em `area/arquitetura` lista ADRs, HLDs e requisitos não funcionais juntos.
 - [ ] O grafo separa por cor o grupo escolhido na seção 3.
+- [ ] No grafo, os nós de tag aparecem em índigo `#540d6e`, cada grupo de documentos tem a sua cor da seção 3, Tasks concluídas e documentos obsoletos aparecem em cinza, e os mapas de área e de módulo não aparecem.
 - [ ] Uma busca por `tag:#status/aprovado` não traz nada de `rascunhos/`.
 - [ ] O comando de inserir modelo lista os arquivos de `templates/`.
 - [ ] O painel de propriedades mostra `tipo`, `status`, `area` e `atualizado_em` ao abrir qualquer documento.

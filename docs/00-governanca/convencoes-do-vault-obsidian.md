@@ -2,7 +2,7 @@
 tipo: governanca
 status: em-revisao
 area: governanca
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-25
 aprovado_por:
 aprovado_em:
 tags:
@@ -164,7 +164,7 @@ A `area` responde "de quem é o documento"; a **sub-área** responde "de que mó
 
 A sub-área existe por três motivos:
 
-1. **dá a cada módulo um nó de nome único.** `modulo-autenticacao-e-acessos` é inconfundível no grafo e agrupa em torno de si os arquivos de nome genérico da seção 2.1;
+1. **dá a cada módulo um nó de nome único.** A tag `modulo/autenticacao-e-acessos` é inconfundível no grafo e agrupa em torno de si os arquivos de nome genérico da seção 2.1;
 2. **mantém a `area` limpa.** Sem ela, o HLD de um módulo precisa escolher entre a disciplina e o módulo. Com ela, o HLD é `area: arquitetura` e sub-área `autenticacao-e-acessos`, sem exceções nem notas de desvio nos mapas;
 3. **reúne o que o Overview não alcança.** Os documentos de um módulo estão espalhados por `02-arquitetura/` (ADRs e requisitos não funcionais), `03-modulos/`, `04-contratos/`, `05-experiencia-do-usuario/` e `09-tasks/`. O mapa do módulo é o único lugar que os lista juntos.
 
@@ -178,11 +178,12 @@ modulo:
 
 ### 5.2 Mapas de área e de módulo
 
-Os mapas ficam em [`docs/00-governanca/areas/`](areas/README.md), em duas famílias: `area-<disciplina>.md` e `modulo-<modulo>.md`. Todo documento termina com um rodapé apontando para os mapas a que pertence. Isso produz três efeitos:
+Os mapas ficam em [`docs/00-governanca/areas/`](areas/README.md), em duas famílias: `area-<disciplina>.md` e `modulo-<modulo>.md`. Todo documento termina com um rodapé apontando para os mapas a que pertence. Isso produz dois efeitos:
 
 - na leitura, um clique leva de qualquer documento ao panorama da sua disciplina ou do seu módulo;
-- no grafo, os mapas aparecem como os nós mais conectados, cada um puxando os documentos que lhe pertencem;
 - no painel de backlinks de um mapa, a lista do módulo se mantém sozinha, sem depender de edição manual.
+
+Os mapas ficam fora do grafo: quem agrupa os documentos ali são as tags `area/` e `modulo/`, conforme a [seção 3 da Configuração do Obsidian](configuracao-do-obsidian.md#3-colorir-o-grafo).
 
 Ao criar um documento, mantenha o rodapé. Sem módulo:
 
@@ -256,7 +257,7 @@ Ela se divide em duas faixas, conforme o papel de cada família:
 - **faixa viva**, usada por `destaque` e `area/`: tons saturados em torno da cor base, com o matiz variando entre 210° e 294°. São cores irmãs de `#7668ff`, próximas o bastante para parecerem da mesma família e distantes o bastante para se distinguirem entre si;
 - **faixa apagada**, usada por `tipo/`, `modulo/`, `status/` e `decisao/`: matiz fixo em 246°, com saturação baixa. Mesma origem, mas recuada.
 
-Não há cor quente em lugar nenhum do vault.
+Não há cor quente nas tags. O grafo segue uma paleta própria, de sete cores distintas, descrita na [seção 3 da Configuração do Obsidian](configuracao-do-obsidian.md#3-colorir-o-grafo).
 
 Como o matiz é único, a leitura se apoia em três sinais combinados:
 
@@ -317,6 +318,8 @@ Cores por valor:
 | `execucao/concluida` | Índigo claro com marca de conclusão | Médio-alto |
 
 A definição está em `.obsidian/snippets/sura-tags.css`. O arquivo traz um bloco próprio para o tema claro, em que a hierarquia é a mesma, mas invertida em luminosidade: o que precisa de contraste escurece e o que precisa recuar clareia.
+
+No grafo, as tags viram nós em índigo escuro, e os documentos são coloridos pelo grupo do seu tipo, não pela situação documental. A paleta do grafo está na [seção 3 da Configuração do Obsidian](configuracao-do-obsidian.md#3-colorir-o-grafo).
 
 ## 7. Links e referências
 
