@@ -83,6 +83,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-005](backend/task-org-005-consulta-de-vinculos-e-contagens.md) | Backend | Consultar vínculos e contagens no Serviço de Usuários | `rascunho` |
 | [TASK-ORG-006](frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md) | Frontend | Ajustar o aplicativo às decisões de Estrutura Organizacional | `aprovado` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `aprovado` |
+| [TASK-UX-010](ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) | UX/UI | Disponibilizar no repositório as referências do Figma e os wireframes | `aprovado` |
 
 As Tasks com `status: rascunho` estão em elaboração em `rascunhos/` e não valem como requisito ou decisão até sua validação humana e promoção ao acervo. Os links apontam para o caminho de destino em `docs/09-tasks/`, que passa a existir na promoção.
 
