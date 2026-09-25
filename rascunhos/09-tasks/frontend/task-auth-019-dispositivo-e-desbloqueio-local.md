@@ -36,7 +36,7 @@ O ponto crítico desta task: **o backend não verifica o desbloqueio local e nã
 
 ## Fora do escopo
 
-- Persistência e revogação do dispositivo no backend, tratadas na [TASK-AUTH-016](../backend/task-auth-016-refresh-token-por-dispositivo.md);
+- Persistência e revogação do dispositivo no backend, tratadas na [TASK-AUTH-016](../../../docs/09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md);
 - tela de sessões ativas, ainda não especificada em nenhuma Feature Spec;
 - desenho das telas e mensagens, tratado na [TASK-UX-009](../ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md).
 
@@ -45,7 +45,7 @@ O ponto crítico desta task: **o backend não verifica o desbloqueio local e nã
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seções "Refresh token e dispositivo" e "Retorno sem digitar a senha";
 - [FEAT-AUTH-001 — Login por e-mail e senha](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-001-login-por-email-e-senha.md);
 - [FEAT-AUTH-002 — Renovação do acesso](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md);
-- [TASK-DOC-017](../documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md), que registra o campo no contrato.
+- [TASK-DOC-017](../../../docs/09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md), que registra o campo no contrato.
 
 ## Requisitos técnicos
 

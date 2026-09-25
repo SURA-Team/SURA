@@ -50,7 +50,7 @@ No [Overview de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-
 
 ## Fora do escopo
 
-- Contrato OpenAPI em si, tratado na [TASK-DOC-017](task-doc-017-atualizar-contrato-openapi-autenticacao.md);
+- Contrato OpenAPI em si, tratado na [TASK-DOC-017](../../../docs/09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md);
 - correções do ADR-005 e do ADR-007, tratadas na [TASK-DOC-019](task-doc-019-corrigir-hlds-conforme-adr-005-e-adr-007.md);
 - correções do ADR-010 e do ADR-012, tratadas na [TASK-DOC-020](task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md);
 - implementação, tratada nas tasks de backend.

@@ -6,7 +6,7 @@ aliases:
 status: em-revisao
 modulo: autenticacao-e-acessos
 area: governanca
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-24
 aprovado_por:
 aprovado_em:
 tags:
@@ -96,7 +96,8 @@ Decisões transversais do SURA que este módulo aplica:
 
 | Task | Categoria | Entrega |
 | --- | --- | --- |
-| [TASK-DOC-017 — Atualizar o contrato OpenAPI de Autenticação e Acessos](../../09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato conforme `ADR-005`, `ADR-006` e `ADR-007` |
+| [TASK-DOC-017 — Atualizar o contrato OpenAPI de Autenticação e Acessos](../../09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato conforme `ADR-005` a `ADR-007`, `ADR-010` a `ADR-014` e `ADR-019` |
+| [TASK-DOC-018 — Descontinuar a confirmação de atividade no acervo](../../09-tasks/documentacao/task-doc-018-descontinuar-confirmacao-de-atividade.md) | Documentação | Descontinuar a confirmação de atividade conforme `ADR-005` |
 
 Os identificadores `TASK-AUTH-001` a `TASK-AUTH-013` pertenceram a Tasks removidas e não devem ser reutilizados.
 

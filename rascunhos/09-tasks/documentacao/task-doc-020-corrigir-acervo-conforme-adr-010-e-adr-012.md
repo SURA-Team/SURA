@@ -45,9 +45,9 @@ Enquanto isso não for corrigido, o acervo orienta a escrever eventos e caminhos
 
 ## Fora do escopo
 
-- Contrato OpenAPI, tratado na [TASK-DOC-017](task-doc-017-atualizar-contrato-openapi-autenticacao.md);
+- Contrato OpenAPI, tratado na [TASK-DOC-017](../../../docs/09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md);
 - correções decorrentes do ADR-005 e do ADR-007, tratadas na [TASK-DOC-019](task-doc-019-corrigir-hlds-conforme-adr-005-e-adr-007.md);
-- conversão dos eventos no código, tratada na [TASK-AUTH-023](../backend/task-auth-023-migrar-para-camelcase-e-api-v1.md).
+- conversão dos eventos no código, tratada na [TASK-AUTH-023](../../../docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md).
 
 ## Regras e referências
 

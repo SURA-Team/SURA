@@ -49,7 +49,7 @@ Registrar nota explicando que "Transferir Usuário de Propriedade", "Transferir 
 
 ## Fora do escopo
 
-- Contrato de Autenticação e Acessos, tratado na [TASK-DOC-017](task-doc-017-atualizar-contrato-openapi-autenticacao.md);
+- Contrato de Autenticação e Acessos, tratado na [TASK-DOC-017](../../../docs/09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md);
 - contrato do Serviço de Usuários e do Serviço de Arquivos, que não existem;
 - glossário, tratado na [TASK-DOC-023](task-doc-023-criar-glossario-do-vault.md).
 

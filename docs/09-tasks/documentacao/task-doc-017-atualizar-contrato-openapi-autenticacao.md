@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-017
 modulo: autenticacao-e-acessos
 area: documentacao
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-24
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-24
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/autenticacao-e-acessos
 ---
@@ -18,11 +18,11 @@ tags:
 
 ## Objetivo
 
-Reescrever o contrato OpenAPI de Autenticação e Acessos para refletir as nove decisões arquiteturais aprovadas em 2026-09-23.
+Reescrever o contrato OpenAPI de Autenticação e Acessos para refletir oito decisões arquiteturais aprovadas em 2026-09-23 e a revisão do ADR-006 aprovada em 2026-09-24.
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. Esta task foi devolvida de `docs/` para `rascunhos/` porque seu escopo original cobria apenas o ADR-005, o ADR-006 e o ADR-007. Entre a aprovação daquela versão e hoje, mais seis ADRs passaram a incidir sobre o mesmo arquivo.
+Módulo de Autenticação e Acessos. Esta task foi devolvida de `docs/` para `rascunhos/` porque seu escopo original cobria apenas o ADR-005, o ADR-006 e o ADR-007. Entre a aprovação daquela versão e hoje, mais seis ADRs passaram a incidir sobre o mesmo arquivo. Em 2026-09-24, a revisão do ADR-006 acrescentou a rejeição de entradas superiores a 72 bytes em UTF-8.
 
 Executar a versão anterior produziria um contrato correto pela metade e exigiria uma segunda rodada de alteração no mesmo artefato. Por isso o escopo foi consolidado: **uma única reescrita**, com todas as decisões vigentes.
 
@@ -34,11 +34,11 @@ Como o contrato tem precedência sobre a documentação de módulo, ele é o pri
 
 | Origem | O que aplicar |
 |---|---|
-| [ADR-012](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) | Prefixo `/api/v1` em todos os caminhos |
-| [ADR-010](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) | `camelCase` em parâmetros, corpos e respostas |
-| [ADR-011](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) | HTTP 400 com `VALIDATION_ERROR`; campos desconhecidos rejeitados no corpo e na consulta; envelope JSON nas respostas de erro |
+| [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) | Prefixo `/api/v1` em todos os caminhos |
+| [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) | `camelCase` em parâmetros, corpos e respostas |
+| [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) | HTTP 400 com `VALIDATION_ERROR`; campos desconhecidos rejeitados no corpo e na consulta; envelope JSON nas respostas de erro |
 
-### Sessão e tokens ([ADR-005](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md))
+### Sessão e tokens ([ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md))
 
 - Remover `POST /auth/session/confirm-activity`, a operação `confirmSessionActivity`, os campos `activityPromptAfter` e `requiresActivityConfirmation` e o código `AUTH_CONFIRM_ACTIVITY_FAILED`;
 - `expiresIn` permanece 900; `refreshExpiresIn` passa a 604800;
@@ -46,7 +46,7 @@ Como o contrato tem precedência sobre a documentação de módulo, ele é o pri
 - acrescentar o identificador de dispositivo, obrigatório no login;
 - registrar que a renovação sobre sessão encerrada cria sessão nova.
 
-### Identidade e permissões ([ADR-013](../../../docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md), [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-019](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md))
+### Identidade e permissões ([ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md), [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md))
 
 - `POST /auth/login` e `GET /auth/me` devolvem o mesmo esquema `User`, com `id`, `email` e `roles`;
 - `roles` como enumeração fechada de `admin`, `hr`, `manager`, `employee`, `support`, `coordination` e `direction`;
@@ -56,9 +56,11 @@ Como o contrato tem precedência sobre a documentação de módulo, ele é o pri
 - HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED`;
 - HTTP 503 nas operações que dependem da resolução de permissões.
 
-### Senha ([ADR-006](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), [ADR-014](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md))
+### Senha ([ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md); [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md))
 
-- Política de 8 a 128 caracteres com maiúscula, minúscula, número e símbolo;
+- política com mínimo de 8 caracteres, máximo de 72 bytes em UTF-8, sem truncagem, e exigência de maiúscula, minúscula, número e símbolo nas senhas novas;
+- reduzir `maxLength` de 128 para 72 nos schemas de senha e documentar separadamente que o limite efetivo é medido em bytes após a codificação UTF-8;
+- declarar HTTP 400 com `VALIDATION_ERROR` quando qualquer entrada de senha exceder 72 bytes;
 - confirmar as três operações de recuperação e seus limites;
 - manter distintos os erros de código e de `resetToken`.
 
@@ -75,9 +77,10 @@ Alinhar todos os códigos ao catálogo do ADR-019, sem introduzir código fora d
 
 ## Regras e referências
 
-- Os nove ADRs citados no escopo, todos com `status: aprovado` e `decisao: aceito`;
-- [Convenções dos contratos OpenAPI](../../../docs/04-contratos/openapi/README.md);
-- [Contrato OpenAPI de Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), versão vigente.
+- os oito ADRs aprovados citados no escopo, todos com `status: aprovado` e `decisao: aceito`;
+- a revisão do [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) aprovada em 2026-09-24, que define o limite de 72 bytes;
+- [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md);
+- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), versão vigente.
 
 ## Entregáveis
 
@@ -96,7 +99,10 @@ Contrato atualizado em `rascunhos/04-contratos/openapi/`, para validação human
 - [ ] `GET /auth/me/permissions` devolve `data.permissions` com `code` e `scope` opcional, e `/me/permissions` não existe.
 - [ ] `scope` é uma enumeração com exatamente os cinco valores do ADR-007.
 - [ ] As respostas de 401, 403 e 503 estão declaradas com os códigos corretos, e o 403 inclui `details.requiredPermission`.
-- [ ] A política de senha declarada exige as quatro classes, mantendo o intervalo de 8 a 128.
+- [ ] Os schemas de senha possuem `maxLength: 72` e descrevem explicitamente o limite efetivo de 72 bytes após codificação UTF-8.
+- [ ] O contrato não afirma que senhas com até 128 caracteres são aceitas.
+- [ ] Login, cadastro, alteração e redefinição declaram HTTP 400 com `VALIDATION_ERROR` para entradas superiores a 72 bytes, sem truncagem.
+- [ ] A política de senhas novas exige no mínimo 8 caracteres e as quatro classes, sem aplicar novamente a composição no login.
 - [ ] Todo código de erro do contrato consta do catálogo do ADR-019.
 - [ ] Os schemas rejeitam campos desconhecidos, e isso está declarado.
 - [ ] O arquivo é válido segundo a especificação OpenAPI e os exemplos são consistentes com os schemas.
@@ -104,8 +110,8 @@ Contrato atualizado em `rascunhos/04-contratos/openapi/`, para validação human
 
 ## Pendências
 
-> **Devolução registrada em 2026-09-23.** Esta task foi devolvida de `docs/` para `rascunhos/` por escopo defasado: a versão aprovada cobria três ADRs, e outros seis passaram a incidir sobre o mesmo contrato. O motivo está resolvido por esta versão, que consolida as nove decisões. A execução anterior foi cancelada e a task depende de nova aprovação.
+nenhuma
 
 ---
 
-**Área:** [Documentação](../../../docs/00-governanca/areas/area-documentacao.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
