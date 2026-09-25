@@ -36,7 +36,7 @@ Exportação é saída de dado organizacional em massa, e por isso gera evento d
 
 ## Fora do escopo
 
-- Recebimento e gravação do arquivo no cliente, tratados na [TASK-ORG-006](../frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- Recebimento e gravação do arquivo no cliente, tratados na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
 - geração assíncrona com URL temporária, adiada pelo ADR-018;
 - retenção do evento, tratada pelo [ADR-008](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) e pela [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md).
 

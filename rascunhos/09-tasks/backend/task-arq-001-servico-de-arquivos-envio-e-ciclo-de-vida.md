@@ -41,7 +41,7 @@ O desenvolvimento pode seguir no ambiente local do [ADR-022](../../../docs/02-ar
 
 - Consumo pelo módulo de Estrutura Organizacional, tratado na [TASK-ORG-001](task-org-001-foto-da-propriedade-por-filed.md);
 - quarentena, verificação de conteúdo e antimalware, decididas pelo [ADR-023](../../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) e tratadas na [TASK-ARQ-002](task-arq-002-quarentena-e-verificacao-de-conteudo.md);
-- envio pelo aplicativo, tratado na [TASK-ORG-006](../frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md).
+- envio pelo aplicativo, tratado na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md).
 
 ## Regras e referências
 

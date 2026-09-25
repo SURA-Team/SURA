@@ -34,8 +34,8 @@ Módulo de Estrutura Organizacional. O [ADR-015](../../../docs/02-arquitetura/ad
 ## Fora do escopo
 
 - Envio, conversão e ciclo de vida do arquivo, tratados na [TASK-ARQ-001](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md);
-- telas do aplicativo, tratadas na [TASK-ORG-006](../frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
-- contrato, tratado na [TASK-DOC-022](../documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
+- telas do aplicativo, tratadas na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- contrato, tratado na [TASK-DOC-022](../../../docs/09-tasks/documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
 
 ## Regras e referências
 

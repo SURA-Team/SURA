@@ -36,8 +36,8 @@ Sem esse controle, duas telas abertas sobre a mesma propriedade descartariam sil
 
 ## Fora do escopo
 
-- Tratamento do `ETag` no cliente, tratado na [TASK-ORG-006](../frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
-- contrato, tratado na [TASK-DOC-022](../documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
+- Tratamento do `ETag` no cliente, tratado na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- contrato, tratado na [TASK-DOC-022](../../../docs/09-tasks/documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
 
 ## Regras e referências
 

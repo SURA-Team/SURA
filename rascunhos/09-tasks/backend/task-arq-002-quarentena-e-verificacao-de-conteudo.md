@@ -41,7 +41,7 @@ A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra
 ## Fora do escopo
 
 - Envio em duas etapas e limpeza de órfãos, entregues na TASK-ARQ-001;
-- exibição do estado "em verificação" na interface, tratada na [TASK-ORG-006](../frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- exibição do estado "em verificação" na interface, tratada na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
 - escolha e contratação do serviço de varredura, que é decisão operacional e não de arquitetura, tratadas na TASK-INFRA-006;
 - validação própria de tipos de arquivo que ainda não existem no SURA.
 

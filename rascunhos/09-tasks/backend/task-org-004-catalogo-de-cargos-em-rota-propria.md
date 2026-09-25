@@ -37,8 +37,8 @@ A renomeação é mudança de contrato público e alcança quatro elementos: a r
 ## Fora do escopo
 
 - Papéis de autorização, que pertencem ao [ADR-013](../../../docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e usam `role`;
-- ajustes no aplicativo, tratados na [TASK-ORG-006](../frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
-- glossário, tratado na [TASK-DOC-023](../documentacao/task-doc-023-criar-glossario-do-vault.md).
+- ajustes no aplicativo, tratados na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- glossário, tratado na [TASK-DOC-023](../../../docs/09-tasks/documentacao/task-doc-023-criar-glossario-do-vault.md).
 
 ## Regras e referências
 
