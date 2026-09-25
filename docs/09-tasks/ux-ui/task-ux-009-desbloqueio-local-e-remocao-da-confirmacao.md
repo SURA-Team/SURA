@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-UX-009
 modulo: autenticacao-e-acessos
 area: ux-ui
 atualizado_em: 2026-09-24
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-25
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/ux-ui
   - modulo/autenticacao-e-acessos
 ---
@@ -22,7 +22,7 @@ Especificar o fluxo e os estados da retomada de acesso por biometria ou PIN, e r
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. O [ADR-005](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) substitui a confirmação de atividade pela sessão deslizante e introduz a retomada sem digitar a senha, condicionada ao desbloqueio local do aparelho.
+Módulo de Autenticação e Acessos. O [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) substitui a confirmação de atividade pela sessão deslizante e introduz a retomada sem digitar a senha, condicionada ao desbloqueio local do aparelho.
 
 Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de expiração, de modo que um aviso passa a ser decisão local do aplicativo; e a segurança da janela de 7 dias do refresh token depende do desbloqueio local, que é um controle exclusivamente do cliente.
 
@@ -33,7 +33,7 @@ Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de 
 - decisão sobre existir ou não aviso local de inatividade iminente, e seu comportamento caso exista;
 - mensagens e conteúdo dos estados envolvidos;
 - mensagem para entrada de senha superior a 72 bytes em UTF-8, aplicável ao login, cadastro, alteração e redefinição, sem reproduzir o valor digitado;
-- remoção do fluxo de confirmação de atividade da documentação de UX/UI e da pendência registrada na [Área — UX/UI](../../../docs/00-governanca/areas/area-ux-ui.md).
+- remoção do fluxo de confirmação de atividade da documentação de UX/UI e da pendência registrada na [Área — UX/UI](../../00-governanca/areas/area-ux-ui.md).
 
 ## Fora do escopo
 
@@ -43,10 +43,10 @@ Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de 
 
 ## Dependências
 
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), aprovado;
-- revisão proposta do [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), para as mensagens da política de senha;
-- [FEAT-AUTH-002 — Renovação do acesso](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md);
-- [Fluxos principais do usuário de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/userflows/fluxos-principais-do-usuario-estrutura-organizacional.md), como referência de formato.
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), aprovado;
+- revisão proposta do [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), para as mensagens da política de senha;
+- [FEAT-AUTH-002 — Renovação do acesso](../../03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md);
+- [Fluxos principais do usuário de Estrutura Organizacional](../../05-experiencia-do-usuario/userflows/fluxos-principais-do-usuario-estrutura-organizacional.md), como referência de formato.
 
 ## Entregáveis
 
@@ -72,4 +72,4 @@ Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de 
 
 ---
 
-**Área:** [UX/UI](../../../docs/00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [UX/UI](../../00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
