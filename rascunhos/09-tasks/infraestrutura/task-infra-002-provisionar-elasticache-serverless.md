@@ -3,7 +3,7 @@ tipo: task
 status: rascunho
 identificador: TASK-INFRA-002
 area: infraestrutura
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-25
 aprovado_por:
 aprovado_em:
 tags:
@@ -23,6 +23,8 @@ Provisionar o Amazon ElastiCache Serverless for Redis, uma instância por ambien
 Área de Infraestrutura. O [ADR-009](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) adota Redis para contadores de limite de requisições e para o cache de autorização.
 
 Depois do [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), esse componente deixou de ser acessório: com o modo *fail closed*, o Redis indisponível interrompe o login e toda operação autorizada do SURA. O monitoramento precisa refletir isso.
+
+Esta task depende da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md), que estrutura o Terraform, e, por ela, da [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), que cria as contas.
 
 ## Escopo
 

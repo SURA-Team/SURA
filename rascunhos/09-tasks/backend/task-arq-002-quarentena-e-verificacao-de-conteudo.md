@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-ARQ-002
 modulo: arquivos
 area: backend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-25
 aprovado_por:
 aprovado_em:
 tags:
@@ -26,6 +26,8 @@ Módulo de Arquivos. O [ADR-023](../../../docs/02-arquitetura/adrs/ADR-023-verif
 
 Esta task altera o fluxo entregue pela [TASK-ARQ-001](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md): entre gravar e servir passa a existir um estado intermediário.
 
+A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md), que escolhe, contrata e disponibiliza o serviço e documenta a integração.
+
 ## Escopo
 
 - Estado de quarentena: arquivo gravado, sem emissão de URL assinada de leitura;
@@ -40,7 +42,7 @@ Esta task altera o fluxo entregue pela [TASK-ARQ-001](task-arq-001-servico-de-ar
 
 - Envio em duas etapas e limpeza de órfãos, entregues na TASK-ARQ-001;
 - exibição do estado "em verificação" na interface, tratada na [TASK-ORG-006](../frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
-- escolha do fornecedor de varredura, que é decisão operacional e não de arquitetura;
+- escolha e contratação do serviço de varredura, que é decisão operacional e não de arquitetura, tratadas na TASK-INFRA-006;
 - validação própria de tipos de arquivo que ainda não existem no SURA.
 
 ## Regras e referências

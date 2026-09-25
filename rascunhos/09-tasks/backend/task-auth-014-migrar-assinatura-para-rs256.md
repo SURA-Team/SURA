@@ -4,9 +4,9 @@ status: rascunho
 identificador: TASK-AUTH-014
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-23
+atualizado_em: 2026-09-25
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/task
   - status/rascunho
@@ -24,6 +24,8 @@ Substituir a assinatura simétrica HS256 do access token por RS256, de modo que 
 
 Módulo de Autenticação e Acessos. O [ADR-005](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), aprovado em 2026-09-23, define RS256. O `auth-api` implementado usa HS256, o que obrigaria a compartilhar o segredo com todo serviço que precisasse verificar o token — e um segredo compartilhado permite que qualquer detentor **emita** tokens válidos, não apenas verifique.
 
+A chave privada nos ambientes AWS depende da [TASK-INFRA-005](../infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md), que cria as contas onde fica o Secrets Manager.
+
 ## Escopo
 
 - Gerar o par de chaves e armazenar a chave privada no AWS Secrets Manager;
@@ -35,15 +37,15 @@ Módulo de Autenticação e Acessos. O [ADR-005](../../../docs/02-arquitetura/ad
 ## Fora do escopo
 
 - Rotação automatizada de chaves, que é operação e não código de aplicação;
-- alteração das validades e do comportamento da sessão, tratados na [TASK-AUTH-015](task-auth-015-sessao-deslizante.md);
-- alteração do refresh token, tratada na [TASK-AUTH-016](task-auth-016-refresh-token-por-dispositivo.md).
+- alteração das validades e do comportamento da sessão, tratados na [TASK-AUTH-015](../../../docs/09-tasks/backend/task-auth-015-sessao-deslizante.md);
+- alteração do refresh token, tratada na [TASK-AUTH-016](../../../docs/09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md).
 
 ## Regras e referências
 
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seções "Assinatura e chaves" e "Access token";
 - [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), quanto ao conteúdo das claims;
 - [HLD geral do SURA, seção 7](../../../docs/02-arquitetura/hld/hld-geral-sura.md#7-segurança-e-lgpd), quanto a segredos no Secrets Manager;
-- [TASK-DOC-017](../documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md), que atualiza o contrato.
+- [TASK-DOC-017](../../../docs/09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md), que atualiza o contrato.
 
 ## Requisitos técnicos
 

@@ -2,7 +2,7 @@
 tipo: indice
 status: em-revisao
 area: infraestrutura
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-25
 aprovado_por:
 aprovado_em:
 tags:
@@ -25,8 +25,11 @@ Busca sempre atualizada: `tag:#area/infraestrutura`
 | [TASK-INFRA-002 — Provisionar o ElastiCache Serverless por ambiente](../../09-tasks/infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Redis gerenciado, isolado por ambiente e monitorado | `rascunho` |
 | [TASK-INFRA-003 — Compor o ambiente de desenvolvimento local](../../09-tasks/infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Contêineres locais, mocks com Prism e falhas com Toxiproxy | `rascunho` |
 | [TASK-INFRA-004 — Estruturar a infraestrutura em Terraform](../../09-tasks/infraestrutura/task-infra-004-estruturar-a-infraestrutura-em-terraform.md) | Estado remoto, organização por ambiente e revisão do plano | `rascunho` |
+| [TASK-INFRA-005 — Contratar a AWS e configurar as contas do SURA](../../09-tasks/infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md) | Contratação, organização com três contas, Identity Center e trilha de auditoria | `rascunho` |
+| [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](../../09-tasks/infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md) | Escolha, contratação e integração da varredura exigida pelo ADR-023 | `rascunho` |
+| [TASK-INFRA-007 — Definir e contratar o serviço de envio de e-mail](../../09-tasks/infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md) | Escolha, contratação e autenticação do remetente exigidas pelo ADR-014 | `rascunho` |
 
-A `TASK-INFRA-004` vem **antes** das demais: sem infraestrutura reproduzível, a validação prévia exigida pela `TASK-INFRA-001` não é confiável.
+A `TASK-INFRA-005` vem **primeiro**: sem as contas AWS, nada pode ser provisionado. Em seguida vem a `TASK-INFRA-004`, antes das demais que provisionam recursos: sem infraestrutura reproduzível, a validação prévia exigida pela `TASK-INFRA-001` não é confiável.
 
 As Tasks estão em elaboração em `rascunhos/` e não valem como requisito até validação humana. O prefixo `INFRA` foi inaugurado pela `TASK-INFRA-001`.
 

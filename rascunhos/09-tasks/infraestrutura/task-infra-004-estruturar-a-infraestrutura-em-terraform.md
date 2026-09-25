@@ -3,7 +3,7 @@ tipo: task
 status: rascunho
 identificador: TASK-INFRA-004
 area: infraestrutura
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-25
 aprovado_por:
 aprovado_em:
 tags:
@@ -22,7 +22,9 @@ Estabelecer a base de Terraform do SURA — estado remoto, organização por amb
 
 Área de Infraestrutura. O [ADR-024](../../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md) escolhe Terraform e o [ADR-004](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) exige infraestrutura reproduzível por código.
 
-Esta task vem **antes** das outras três de infraestrutura. A [TASK-INFRA-001](task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) contém uma operação irreversível — o Object Lock em modo *compliance* — e exige validar em não produção antes de criar o bucket de produção. Essa validação só é confiável se o ambiente for reproduzível.
+Esta task depende da [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), que contrata a AWS e cria as contas onde o estado remoto vive.
+
+Esta task vem **antes** das demais tasks que provisionam recursos na AWS. A [TASK-INFRA-001](task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) contém uma operação irreversível — o Object Lock em modo *compliance* — e exige validar em não produção antes de criar o bucket de produção. Essa validação só é confiável se o ambiente for reproduzível.
 
 ## Escopo
 

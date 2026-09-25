@@ -3,7 +3,7 @@ tipo: task
 status: rascunho
 identificador: TASK-INFRA-001
 area: infraestrutura
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-25
 aprovado_por:
 aprovado_em:
 tags:
@@ -23,6 +23,8 @@ Provisionar o arquivamento dos registros de auditoria em buckets S3 com Object L
 Área de Infraestrutura. O [ADR-008](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define retenção de 5 anos para eventos de segurança e de alterações de cadastro, 90 dias para log técnico, e exige imutabilidade real para o período longo.
 
 O ponto de atenção desta task é irreversível: **Object Lock em modo *compliance* não pode ser desfeito**. Um objeto gravado com prazo de cinco anos não pode ser apagado nesse período por nenhum principal, incluindo a conta raiz. Um erro de configuração de prazo ou de escopo não tem correção.
+
+Esta task depende da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md), que estrutura o Terraform, e, por ela, da [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), que cria as contas.
 
 ## Escopo
 

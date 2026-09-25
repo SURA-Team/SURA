@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-ARQ-001
 modulo: arquivos
 area: backend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-25
 aprovado_por:
 aprovado_em:
 tags:
@@ -25,6 +25,8 @@ Implementar no Serviço de Arquivos o envio em duas etapas, a conversão de HEIC
 Módulo de Arquivos. O [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) define o fluxo que Estrutura Organizacional passa a consumir, e o [ADR-003](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) já havia fixado buckets privados e URLs assinadas.
 
 Esta é a primeira task do módulo de Arquivos, que ainda não possui documentação própria.
+
+O desenvolvimento pode seguir no ambiente local do [ADR-022](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md). A implantação nos ambientes AWS depende da [TASK-INFRA-005](../infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md), que cria as contas onde ficam os buckets.
 
 ## Escopo
 
