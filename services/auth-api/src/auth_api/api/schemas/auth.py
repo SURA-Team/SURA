@@ -5,6 +5,14 @@ from __future__ import annotations
 import re
 
 from pydantic import BaseModel, Field, field_validator
+from pydantic_core import PydanticCustomError
+
+from auth_api.application.password_service import (
+    PasswordPolicyError,
+    PasswordTooLongError,
+    validate_new_password,
+    validate_password_length,
+)
 
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _EMAIL_MAX_LENGTH = 254
@@ -26,6 +34,15 @@ class LoginRequest(BaseModel):
 
     Email: str = Field(min_length=1)
     Password: str = Field(min_length=1)
+
+    @field_validator("Password")
+    @classmethod
+    def _validar_limite_da_senha(cls, value: str) -> str:
+        try:
+            validate_password_length(value)
+        except PasswordTooLongError as exc:
+            raise PydanticCustomError("password_too_long", str(exc)) from exc
+        return value
 
 
 class RefreshTokenRequest(BaseModel):
@@ -117,7 +134,16 @@ class PasswordResetRequest(BaseModel):
     """Payload para confirmar reset de senha com token recebido por e-mail."""
 
     ResetToken: str = Field(min_length=1, max_length=256)
-    NewPassword: str = Field(min_length=8, max_length=128)
+    NewPassword: str = Field(min_length=1)
+
+    @field_validator("NewPassword")
+    @classmethod
+    def _validar_senha_nova(cls, value: str) -> str:
+        try:
+            validate_new_password(value)
+        except (PasswordTooLongError, PasswordPolicyError) as exc:
+            raise PydanticCustomError("password_policy", str(exc)) from exc
+        return value
 
 
 class PasswordResetResponse(BaseModel):

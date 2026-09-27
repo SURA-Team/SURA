@@ -10,15 +10,23 @@ from __future__ import annotations
 import hashlib
 import secrets
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from typing import Any
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import uuid4
 
+from sura_common.responses import (
+    ErrorResponse,
+    SuccessResponse,
+    build_error_response,
+    build_success_response,
+)
+
+from auth_api.application.password_service import PasswordService, validate_new_password
 from auth_api.application.ports.audit_repository import AuditRepository
-from auth_api.application.password_service import PasswordService
-from auth_api.application.ports.password_reset_email_sender import PasswordResetEmailSender
+from auth_api.application.ports.password_reset_email_sender import (
+    PasswordResetEmailSender,
+)
 from auth_api.application.ports.password_reset_token_repository import (
     PasswordResetTokenRepository,
 )
@@ -30,12 +38,6 @@ from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
 from auth_api.settings import AuthSettings, load_auth_settings
-from sura_common.responses import (
-    ErrorResponse,
-    SuccessResponse,
-    build_error_response,
-    build_success_response,
-)
 
 AUTH_LOGIN_FAILED_CODE = "AUTH_LOGIN_FAILED"
 AUTH_LOGIN_FAILED_MESSAGE = "Nao foi possivel autenticar com as credenciais informadas."
@@ -281,6 +283,8 @@ class AuthService:
     ) -> SuccessResponse | ErrorResponse:
         """Confirma reset de senha invalidando sessoes e refresh tokens ativos."""
 
+        validate_new_password(new_password)
+
         if self._password_reset_token_repository is None:
             return self._deny_password_reset("password_reset_not_available")
 
@@ -369,6 +373,10 @@ class AuthService:
 
         if not self._password_service.verify_password(password, user.password_hash):
             return self._deny_login()
+
+        if PasswordService.needs_rehash(user.password_hash):
+            user = replace(user, password_hash=self._password_service.hash_password(password))
+            self._user_repository.save(user)
 
         if self._session_repository is not None and self._refresh_token_repository is not None:
             return self._login_with_session(user)

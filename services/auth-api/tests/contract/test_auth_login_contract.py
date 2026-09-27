@@ -36,11 +36,26 @@ def test_auth_login_invalido_retorna_erro_seguro(auth_http_context) -> None:
 def test_auth_login_sem_campos_obrigatorios_retorna_validacao(auth_http_context) -> None:
     response = auth_http_context.Client.post("/auth/login", json={"Email": auth_http_context.User.email})
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_auth_login_rejeita_73_bytes_sem_verificar_senha(auth_http_context) -> None:
+    password = "A" * 69 + "\U0001f98a"
+    response = auth_http_context.Client.post(
+        "/auth/login",
+        json={"Email": auth_http_context.User.email, "Password": password},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert "72 bytes" in response.json()["error"]["message"]
+    assert password not in response.text
+    assert auth_http_context.PasswordService.VerificationCalls == 0
 
 
 def test_auth_routes_estao_registradas_e_health_continua_funcionando(auth_http_context) -> None:
-    paths = {route.path for route in auth_http_context.Client.app.routes}
+    paths = set(auth_http_context.Client.app.openapi()["paths"])
     health_response = auth_http_context.Client.get("/health")
 
     assert "/health" in paths

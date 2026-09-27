@@ -3,7 +3,10 @@ from __future__ import annotations
 import hashlib
 
 from auth_api.api.dependencies import get_auth_settings, get_rate_limiter
-from auth_api.application.auth_service import AUTH_PASSWORD_RESET_FAILED_CODE, AUTH_PASSWORD_RESET_MESSAGE
+from auth_api.application.auth_service import (
+    AUTH_PASSWORD_RESET_FAILED_CODE,
+    AUTH_PASSWORD_RESET_MESSAGE,
+)
 from auth_api.settings import AuthSettings
 
 
@@ -47,37 +50,77 @@ def test_auth_password_reset_nao_exige_authorization(auth_http_context) -> None:
     assert response.status_code == 200
 
 
-def test_auth_password_reset_payload_invalido_retorna_422(auth_http_context) -> None:
+def test_auth_password_reset_payload_invalido_retorna_400(auth_http_context) -> None:
     response = auth_http_context.Client.post("/auth/password/reset", json={})
 
-    assert response.status_code == 422
+    assert response.status_code == 400
 
 
-def test_auth_password_reset_senha_curta_retorna_422(auth_http_context) -> None:
+def test_auth_password_reset_senha_curta_retorna_400(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/auth/password/reset",
         json={"ResetToken": "qualquer-token", "NewPassword": "curta"},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert "8 caracteres" in response.json()["error"]["message"]
 
 
-def test_auth_password_reset_senha_muito_longa_retorna_422(auth_http_context) -> None:
+def test_auth_password_reset_senha_sem_simbolo_retorna_400(auth_http_context) -> None:
+    password = "NovaSenha123"
+    response = auth_http_context.Client.post(
+        "/auth/password/reset",
+        json={"ResetToken": "qualquer-token", "NewPassword": password},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert "simbolo" in response.json()["error"]["message"]
+    assert password not in response.text
+
+
+def test_auth_password_reset_senha_muito_longa_retorna_400(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/auth/password/reset",
         json={"ResetToken": "qualquer-token", "NewPassword": "a" * 129},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert "72 bytes" in response.json()["error"]["message"]
 
 
-def test_auth_password_reset_token_muito_longo_retorna_422(auth_http_context) -> None:
+def test_auth_password_reset_token_muito_longo_retorna_400(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/auth/password/reset",
         json={"ResetToken": "a" * 257, "NewPassword": "NovaSenha@123"},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+
+def test_auth_password_reset_aceita_72_bytes_utf8(auth_http_context) -> None:
+    raw_token = _forgot_and_get_raw_token(auth_http_context)
+    password = "A" * 65 + "a1!" + "\U0001f98a"
+
+    response = auth_http_context.Client.post(
+        "/auth/password/reset", json={"ResetToken": raw_token, "NewPassword": password}
+    )
+
+    assert response.status_code == 200
+
+
+def test_reset_rejeita_73_bytes_utf8_sem_expor_senha(auth_http_context) -> None:
+    password = "A" * 66 + "a1!" + "\U0001f98a"
+    response = auth_http_context.Client.post(
+        "/auth/password/reset",
+        json={"ResetToken": "qualquer-token", "NewPassword": password},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert "72 bytes" in response.json()["error"]["message"]
+    assert password not in response.text
 
 
 def test_auth_password_reset_token_invalido_retorna_erro_seguro(auth_http_context) -> None:

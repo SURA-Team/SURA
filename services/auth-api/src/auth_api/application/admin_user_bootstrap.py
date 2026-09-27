@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from auth_api.application.auth_service import UserRepository
-from auth_api.application.password_service import PasswordService
+from auth_api.application.password_service import PasswordService, validate_new_password
 from auth_api.domain.user import User, UserStatus
-from auth_api.settings import AuthSettings, DEFAULT_AUTH_DEV_USER_ID
+from auth_api.settings import DEFAULT_AUTH_DEV_USER_ID, AuthSettings
 
 ADMIN_ROLE = "admin"
 
@@ -53,6 +53,8 @@ def build_configured_user(
 
     normalized_email = settings.auth_dev_user_email.strip().lower()
     normalized_user_id = settings.auth_dev_user_id.strip() or DEFAULT_AUTH_DEV_USER_ID
+
+    validate_new_password(settings.auth_dev_user_password)
 
     return User(
         user_id=normalized_user_id,
