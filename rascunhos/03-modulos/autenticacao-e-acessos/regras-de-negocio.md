@@ -127,9 +127,11 @@ Texto original, mantido por histórico: a confirmação explícita de atividade 
 
 Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-### RN-AUTH-35 — Confirmação negada após expiração
+### ~~RN-AUTH-35 — Confirmação negada após expiração~~ (descontinuada)
 
-A confirmação de atividade deve ser negada quando a sessão já estiver expirada.
+> **Descontinuada** pelo [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): sem confirmação de atividade, não há confirmação a negar. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: a confirmação de atividade deve ser negada quando a sessão já estiver expirada.
 
 Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
@@ -140,6 +142,8 @@ Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação 
 Texto original, mantido por histórico: o usuário deve ser solicitado a confirmar sua atividade antes do término da sessão.
 
 Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
+
+> **PENDENTE:** revisar `RN-AUTH-31`, `RN-AUTH-32` e `RN-AUTH-33` conforme o [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), que faz a renovação criar nova sessão quando a anterior tiver sido encerrada por inatividade ou pelo teto e renovar a janela de inatividade quando a sessão estiver ativa. A revisão deve definir também se requisições autenticadas são negadas após o encerramento da sessão, mesmo com access token dentro da validade. Registrar em task própria.
 
 ## Redefinição de senha
 
