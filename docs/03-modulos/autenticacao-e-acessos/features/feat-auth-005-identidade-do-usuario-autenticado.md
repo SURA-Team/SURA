@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-005
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -72,7 +72,7 @@ Requisitos: ver pendência abaixo. Esta capacidade ainda não possui requisito f
 | --- | --- |
 | Identidade devolvida | Identificador, e-mail e papéis do usuário autenticado |
 | Papéis | Sempre presentes; lista vazia quando não houver papel atribuído |
-| Janela da sessão | Identificador da sessão, expiração, tempo restante, instante da solicitação de confirmação e indicador de confirmação necessária |
+| Janela da sessão | Identificador da sessão, expiração e tempo restante. O instante da solicitação de confirmação e o indicador de confirmação necessária deixam de existir com a descontinuação da confirmação de atividade pelo [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
 | Tokens | Nunca aparecem na resposta |
 | Sessão | Não é estendida por esta operação |
 
