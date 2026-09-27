@@ -1,21 +1,19 @@
 ---
 tipo: modelo
-status: rascunho
+status: aprovado
 area: governanca
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
-aprovado_em:
+aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
-  - status/rascunho
+  - status/aprovado
   - area/governanca
 ---
 
 # Template — Overview do módulo
 
 Use este template no `README.md` de um módulo, em `docs/03-modulos/<modulo>/`. O Overview responde **o que o módulo é**; o índice dos documentos dele fica no mapa do módulo, em `docs/00-governanca/areas/modulo-<modulo>.md`.
-
-> **PENDENTE:** destino deste modelo é `templates/overview-do-modulo.md`, após validação humana.
 
 ```markdown
 ---
@@ -87,10 +85,6 @@ As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção
 ## Pendências
 
 > **PENDENTE:** <informação que depende de decisão humana>
-
----
-
-**Área:** [Produto](../../00-governanca/areas/area-produto.md) · **Módulo:** [<Nome do Módulo>](../../00-governanca/areas/modulo-<modulo>.md)
 ```
 
 Regras de preenchimento:
@@ -99,7 +93,3 @@ Regras de preenchimento:
 - o que sustenta uma afirmação fica junto da afirmação, com o identificador citado no texto;
 - cite requisitos e regras por identificador, sem reproduzir o enunciado completo;
 - mantenha o documento entre 1 e 5 páginas.
-
----
-
-**Área:** [Governança](../../docs/00-governanca/areas/area-governanca.md)

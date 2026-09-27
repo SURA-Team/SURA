@@ -28,7 +28,3 @@ Referência relacionada: [<Documento ou ADR>](<caminho-relativo>).
 ```
 
 Remova linhas de medição, referência ou pendência quando não forem aplicáveis. Quando a métrica ainda não estiver aprovada, mantenha-a como `PENDENTE` em vez de assumir um valor.
-
----
-
-**Área:** [Governança](../docs/00-governanca/areas/area-governanca.md)

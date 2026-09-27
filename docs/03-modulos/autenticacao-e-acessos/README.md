@@ -3,19 +3,18 @@ tipo: overview
 aliases:
   - Autenticação e Acessos
   - Overview de Autenticação e Acessos
-status: em-revisao
+status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-22
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-27
 tags:
   - tipo/overview
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
-
 # Autenticação e Acessos
 
 ## Objetivo
@@ -30,7 +29,7 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 
 - autenticar usuários por e-mail e senha;
 - emitir, renovar e invalidar tokens de acesso e de renovação;
-- encerrar sessões e estendê-las mediante confirmação explícita de atividade;
+- encerrar sessões e renová-las pelo uso, com janela de inatividade e teto absoluto;
 - iniciar e concluir a redefinição de senha e permitir a alteração de senha pelo usuário autenticado;
 - aplicar o controle de acesso definido para perfis e permissões;
 - bloquear temporariamente tentativas de autenticação conforme a regra vigente;
@@ -49,9 +48,9 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 | Conceito | Uso no módulo | Fonte ou pendência |
 | --- | --- | --- |
 | Usuário | Identidade cuja credencial e situação são verificadas | Dados cadastrais pertencem ao módulo de Usuários |
-| Sessão | Vínculo usado para controlar renovação, confirmação de atividade e encerramento do acesso | Validade de 1 hora e extensão por confirmação propostas no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto) |
-| Access token | Credencial de curta duração usada nas requisições autenticadas | JWT confirmado no HLD; validade de 15 minutos e conteúdo propostos no ADR-005 |
-| Refresh token | Credencial usada para renovar o acesso sem novo login | Controle pelo servidor confirmado no HLD; validade de 1 dia, rotação e detecção de reutilização propostas no ADR-005 |
+| Sessão | Vínculo usado para controlar renovação, inatividade e encerramento do acesso | Sessão deslizante definida no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): cada requisição autenticada renova a janela de inatividade de 30 minutos, e a sessão termina em até 12 horas após sua criação, pelo teto absoluto. Não há confirmação de atividade |
+| Access token | Credencial de curta duração usada nas requisições autenticadas | JWT confirmado no HLD; validade de 15 minutos e conteúdo definidos no ADR-005 |
+| Refresh token | Credencial usada para renovar o acesso sem novo login | Controle pelo servidor confirmado no HLD; validade de 7 dias, vínculo com dispositivo, rotação e detecção de reutilização definidos no ADR-005 |
 | Perfil e permissão | Informações usadas para autorizar operações | Modelo e fonte de verdade pendentes no [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); vocabulário de papéis proposto no [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e resposta de permissões proposta no [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) |
 | Cargo (`jobTitle`) | Posição organizacional do colaborador | Fora deste módulo; catálogo proposto no [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). Não participa da autorização e não deve ser chamado de `role` |
 | Evento de auditoria | Registro de ações relevantes e seus resultados | Retenção e integridade pendentes no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) |
@@ -61,9 +60,11 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 | Grupo | Requisitos relacionados |
 | --- | --- |
 | Login e bloqueio | `RF-AUTH-01`, `RF-AUTH-06`, `RF-AUTH-10`, `RF-AUTH-11`, `RF-AUTH-12` e `RF-AUTH-13` |
-| Tokens e sessão | `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-04`, `RF-AUTH-05`, `RF-AUTH-18`, `RF-AUTH-19`, `RF-AUTH-20`, `RF-AUTH-23` e `RF-AUTH-25` |
+| Tokens e sessão | `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-04`, `RF-AUTH-05`, `RF-AUTH-18`, `RF-AUTH-19` e `RF-AUTH-20` |
 | Senha | `RF-AUTH-07`, `RF-AUTH-08`, `RF-AUTH-14`, `RF-AUTH-15`, `RF-AUTH-16`, `RF-AUTH-17` e `RF-AUTH-24` |
 | Autorização | `RF-AUTH-09`, `RF-AUTH-21` e `RF-AUTH-22` |
+
+`RF-AUTH-23` e `RF-AUTH-25`, relativos à confirmação de atividade da sessão, foram descontinuados pelo ADR-005.
 
 Os requisitos completos estão em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md) e as regras reutilizadas estão em [Regras de negócio de Autenticação e Acessos](regras-de-negocio.md).
 
@@ -75,7 +76,7 @@ A divisão abaixo reproduz as operações já desenvolvidas no serviço `auth-ap
 | --- | --- | --- |
 | Login por e-mail e senha | Implementada com ajustes pendentes | [FEAT-AUTH-001](features/feat-auth-001-login-por-email-e-senha.md) |
 | Renovação do acesso com rotação do refresh token | Implementada com ajustes pendentes | [FEAT-AUTH-002](features/feat-auth-002-renovacao-do-acesso.md) |
-| Confirmação de atividade da sessão | Implementada com ajustes pendentes | [FEAT-AUTH-003](features/feat-auth-003-confirmacao-de-atividade-da-sessao.md) |
+| ~~Confirmação de atividade da sessão~~ | Obsoleta, descontinuada pelo ADR-005; a remoção do código está na [TASK-AUTH-015](../../09-tasks/backend/task-auth-015-sessao-deslizante.md) | [FEAT-AUTH-003](features/feat-auth-003-confirmacao-de-atividade-da-sessao.md) |
 | Encerramento da sessão autenticada | Implementada com ajustes pendentes | [FEAT-AUTH-004](features/feat-auth-004-encerramento-de-sessao.md) |
 | Identidade do usuário autenticado e janela da sessão | Implementada com ajustes pendentes | [FEAT-AUTH-005](features/feat-auth-005-identidade-do-usuario-autenticado.md) |
 | Redefinição de senha | Implementada em duas etapas; o contrato prevê três | [FEAT-AUTH-006](features/feat-auth-006-redefinicao-de-senha.md) |
@@ -113,7 +114,7 @@ Este Overview cita ao longo do texto as decisões que sustentam cada afirmação
 
 > **PENDENTE:** validar os requisitos, regras, limites numéricos e notificações importados do documento legado.
 
-> **PENDENTE:** documentar, nos artefatos de UX/UI correspondentes, os fluxos, estados, mensagens e referências do Figma para login, recuperação e alteração de senha, confirmação de atividade da sessão e logout.
+> **PENDENTE:** documentar, nos artefatos de UX/UI correspondentes, os fluxos, estados, mensagens e referências do Figma para login, recuperação e alteração de senha e logout.
 
 > **PENDENTE:** revisar o [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) contra os requisitos e os ADRs relacionados após a aprovação de ambos. O contrato foi publicado a partir do contrato de API do SURA 1.0.0 e mantém suas lacunas registradas em `x-sura-pendencia`.
 

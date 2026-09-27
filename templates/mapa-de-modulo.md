@@ -1,25 +1,23 @@
 ---
 tipo: modelo
-status: rascunho
+status: aprovado
 area: governanca
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
-aprovado_em:
+aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
-  - status/rascunho
+  - status/aprovado
   - area/governanca
 ---
 
 # Template — Mapa de módulo
 
-Use este template ao criar a sub-área de um módulo, conforme a [seção 5.1 das Convenções do vault Obsidian](../../docs/00-governanca/convencoes-do-vault-obsidian.md#51-sub-áreas-por-módulo). O arquivo fica em `docs/00-governanca/areas/modulo-<modulo>.md`.
+Use este template ao criar a sub-área de um módulo, conforme a [seção 5.1 das Convenções do vault Obsidian](../docs/00-governanca/convencoes-do-vault-obsidian.md#51-sub-áreas-por-módulo). O arquivo fica em `docs/00-governanca/areas/modulo-<modulo>.md`.
 
 O mapa é um índice: ele diz **onde está cada coisa**. O que o módulo é fica no Overview, em `docs/03-modulos/<modulo>/README.md`. Não repita conteúdo entre os dois.
 
 Crie o mapa junto com o primeiro documento do módulo, mesmo que quase tudo esteja faltando: as lacunas viram `PENDENTE` e o mapa passa a servir de checklist da documentação do módulo.
-
-> **PENDENTE:** destino deste modelo é `templates/mapa-de-modulo.md`, após validação humana.
 
 ```markdown
 ---
@@ -109,8 +107,4 @@ Regras de preenchimento:
 - seções sem documento permanecem com `PENDENTE`, em vez de serem removidas: a ausência é informação;
 - separe as decisões do módulo das decisões transversais que ele apenas aplica;
 - o mapa não tem rodapé de área, como os demais mapas;
-- registre o mapa novo em [Mapa das áreas](../../docs/00-governanca/areas/README.md).
-
----
-
-**Área:** [Governança](../../docs/00-governanca/areas/area-governanca.md)
+- registre o mapa novo em [Mapa das áreas](../docs/00-governanca/areas/README.md).

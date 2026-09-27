@@ -4,8 +4,13 @@ status: aprovado
 identificador: TASK-DOC-018
 modulo: autenticacao-e-acessos
 area: documentacao
+<<<<<<< HEAD
 atualizado_em: 2026-09-23
 aprovado_por: Guilherme Fischer
+=======
+atualizado_em: 2026-09-27
+aprovado_por: Eduardo Kipper
+>>>>>>> 78a4d7d142566e512b5c42e560807b4f3c5d98d2
 aprovado_em: 2026-09-27
 tags:
   - tipo/task
@@ -38,7 +43,8 @@ Descontinuar não é apagar: os identificadores permanecem registrados como desc
 | [FEAT-AUTH-001 — Login por e-mail e senha](../../03-modulos/autenticacao-e-acessos/features/feat-auth-001-login-por-email-e-senha.md) | Remover a menção à janela de confirmação e atualizar a pendência das validades, resolvida pelo ADR-005 |
 | [FEAT-AUTH-004 — Encerramento de sessão](../../03-modulos/autenticacao-e-acessos/features/feat-auth-004-encerramento-de-sessao.md) | Remover o critério de aceite que exercita a confirmação após logout |
 | [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) | Atualizar a linha de Sessão e a de funcionalidades |
-| [Área — UX/UI](../../00-governanca/areas/area-ux-ui.md) | Remover a confirmação de atividade da pendência de documentação de fluxos |
+
+O item que removia a confirmação de atividade da pendência de fluxos na página Área — UX/UI saiu do escopo: os documentos de área foram removidos da governança no `main`. A mesma pendência está no Overview do módulo e é tratada por ele.
 
 ## Fora do escopo
 
@@ -53,7 +59,7 @@ Descontinuar não é apagar: os identificadores permanecem registrados como desc
 
 ## Entregáveis
 
-Versões atualizadas dos sete documentos, em `rascunhos/`, espelhando o caminho de destino.
+Versões atualizadas dos seis documentos, em `rascunhos/`, espelhando o caminho de destino.
 
 ## Critérios de aceite
 
@@ -68,7 +74,3 @@ Versões atualizadas dos sete documentos, em `rascunhos/`, espelhando o caminho 
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
