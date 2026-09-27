@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-AUTH-020
 modulo: autenticacao-e-acessos
 area: frontend
-atualizado_em: 2026-09-24
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/task
   - status/aprovado
@@ -22,7 +22,7 @@ Retirar do aplicativo a interface de confirmação de atividade da sessão, apli
 
 ## Contexto
 
-Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) descontinua a confirmação de atividade: a sessão passa a ser renovada pelo próprio uso, e o backend deixa de emitir aviso de expiração iminente. A revisão proposta do [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto) mantém as quatro classes obrigatórias e substitui o máximo de 128 caracteres pelo limite de 72 bytes em UTF-8, sem truncagem.
+Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) descontinua a confirmação de atividade: a sessão passa a ser renovada pelo próprio uso, e o backend deixa de emitir aviso de expiração iminente. O [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito) mantém as quatro classes obrigatórias e substitui o máximo de 128 caracteres pelo limite de 72 bytes em UTF-8, sem truncagem.
 
 ## Escopo
 
@@ -41,7 +41,7 @@ Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-005](../../
 ## Regras e referências
 
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
-- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto);
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito);
 - [FEAT-AUTH-003 — Confirmação de atividade da sessão](../../03-modulos/autenticacao-e-acessos/features/feat-auth-003-confirmacao-de-atividade-da-sessao.md), descontinuada pela [TASK-DOC-018](../documentacao/task-doc-018-descontinuar-confirmacao-de-atividade.md);
 - [FEAT-AUTH-006 — Redefinição de senha](../../03-modulos/autenticacao-e-acessos/features/feat-auth-006-redefinicao-de-senha.md).
 
@@ -71,4 +71,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Frontend](../../00-governanca/areas/area-frontend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** Frontend · **Módulo:** Autenticação e Acessos · **Task vigente:** [TASK-AUTH-020](task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md)

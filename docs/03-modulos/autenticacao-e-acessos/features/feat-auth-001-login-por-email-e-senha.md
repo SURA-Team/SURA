@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-001
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -116,14 +116,14 @@ Requisitos: `RF-AUTH-01`, `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-06`, `RF-AUTH-10`
 - [HLD do módulo de Autenticação e Acessos, seção 6.1](../hld-do-modulo.md#61-login)
 - [Requisitos funcionais de Autenticação e Acessos](../requisitos-funcionais.md)
 - [Regras de negócio de Autenticação e Acessos](../regras-de-negocio.md)
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto)
-- [ADR-006 — Proteção e armazenamento de senhas](../../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto)
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito)
+- [ADR-006 — Proteção e armazenamento de senhas](../../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito)
 
 ## Pendências
 
 > **PENDENTE:** validar com Produto a divisão desta funcionalidade em Feature Spec própria. A divisão adotada aqui reproduz as operações já implementadas no backend e não substitui a validação registrada no [Overview de Autenticação e Acessos](../README.md).
 
-> **PENDENTE:** aprovar os valores de validade de access token, refresh token e sessão propostos no ADR-005. O backend já opera com 900, 86400 e 3600 segundos, valores iguais aos da proposta, mas ainda sem aprovação registrada.
+> **PENDENTE:** alinhar o backend às validades definidas no [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): access token de 900 segundos, inatividade da sessão de 1800 segundos, teto absoluto de 43200 segundos e refresh token de 604800 segundos. A implementação ainda opera com 900, 86400 e 3600 segundos; a migração da sessão está encaminhada na [TASK-AUTH-015](../../../09-tasks/backend/task-auth-015-sessao-deslizante.md).
 
 > **PENDENTE:** confirmar se o login sempre cria uma nova sessão ou pode reutilizar uma sessão existente, conforme a pendência da [seção 6.1 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#61-login). A implementação atual sempre cria uma nova sessão.
 

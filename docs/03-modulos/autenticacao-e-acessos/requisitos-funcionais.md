@@ -3,15 +3,15 @@ tipo: requisito
 aliases:
   - Requisitos funcionais — Autenticação e Acessos
   - RF-AUTH
-status: em-revisao
+status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-22
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/requisito
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -46,7 +46,7 @@ Regras relacionadas: `RN-AUTH-01` e `RN-AUTH-02`.
 
 O sistema deve emitir um access token após uma autenticação válida.
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
 ### RF-AUTH-03 — Emitir refresh token
 
@@ -54,7 +54,7 @@ O sistema deve emitir um refresh token para permitir a renovação do acesso sem
 
 Regras relacionadas: `RN-AUTH-04`, `RN-AUTH-06`, `RN-AUTH-07` e `RN-AUTH-08`.
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
 ### RF-AUTH-04 — Renovar o acesso
 
@@ -62,7 +62,7 @@ O sistema deve permitir a renovação do acesso por meio de refresh token.
 
 Regras relacionadas: `RN-AUTH-03`, `RN-AUTH-06`, `RN-AUTH-07`, `RN-AUTH-08`, `RN-AUTH-31`, `RN-AUTH-32` e `RN-AUTH-33`.
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
 ### RF-AUTH-05 — Encerrar sessão
 
@@ -82,7 +82,7 @@ O sistema deve permitir que o usuário confirme que continua ativo para estender
 
 Regras relacionadas: `RN-AUTH-34`, `RN-AUTH-35` e `RN-AUTH-36`.
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
 ## Senha
 
@@ -92,7 +92,7 @@ O sistema deve permitir que o usuário solicite a redefinição de senha.
 
 Regras relacionadas: `RN-AUTH-09` e `RN-AUTH-11`.
 
-Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Aceito).
 
 ### RF-AUTH-08 — Concluir redefinição de senha
 
@@ -100,15 +100,15 @@ O sistema deve permitir que o usuário conclua a redefinição de senha.
 
 Regra relacionada: `RN-AUTH-10`.
 
-Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Aceito).
 
-> **PENDENTE:** o ADR-014 propõe uma etapa explícita de validação do código entre a solicitação e a conclusão, além do reenvio do código. Essas capacidades não estão cobertas por `RF-AUTH-07` nem por `RF-AUTH-08`. Validar com Produto antes de criar os requisitos correspondentes.
+> **PENDENTE:** validar com Produto a criação de requisitos para a validação explícita e o reenvio do código definidos pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), capacidades ainda não cobertas por `RF-AUTH-07` nem por `RF-AUTH-08`.
 
 ### RF-AUTH-24 — Alterar senha
 
 O sistema deve permitir que o usuário autenticado altere sua senha informando a senha atual.
 
-Referência relacionada: [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto).
+Referência relacionada: [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito).
 
 > **PENDENTE:** definir o efeito da alteração sobre as sessões e os refresh tokens do usuário (`RN-AUTH-10`).
 
@@ -120,9 +120,9 @@ O sistema deve controlar o acesso às funcionalidades protegidas de acordo com o
 
 Regras relacionadas: `RN-AUTH-12` e `RN-AUTH-13`.
 
-Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Proposto).
+Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Aceito).
 
-> **PENDENTE:** os ADRs `ADR-013` e `ADR-019` propõem expor papéis e permissões do usuário autenticado, capacidade ainda não registrada como requisito. Validar com Produto e aprovar o ADR-007 antes de criar o requisito correspondente.
+> **PENDENTE:** validar com Produto a criação de requisito para expor os papéis e as permissões do usuário autenticado, capacidade definida pelos ADRs `ADR-007`, `ADR-013` e `ADR-019`, mas ainda não registrada como requisito funcional.
 
 ## Auditoria de login e bloqueio
 

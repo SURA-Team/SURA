@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-003
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -109,7 +109,7 @@ Não há evento de auditoria para a **solicitação** de confirmação, apenas p
 - [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `confirmSessionActivity`
 - [HLD do módulo de Autenticação e Acessos, seção 6.3](../hld-do-modulo.md#63-confirmação-de-atividade-da-sessão)
 - [FEAT-AUTH-002 — Renovação do acesso](feat-auth-002-renovacao-do-acesso.md)
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto)
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito)
 
 ## Pendências
 

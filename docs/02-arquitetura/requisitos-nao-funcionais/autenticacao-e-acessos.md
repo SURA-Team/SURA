@@ -3,15 +3,15 @@ tipo: requisito-nao-funcional
 aliases:
   - Requisitos não funcionais — Autenticação e Acessos
   - RNF de Autenticação e Acessos
-status: em-revisao
+status: aprovado
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-09-22
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/requisito-nao-funcional
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/arquitetura
 ---
@@ -46,7 +46,7 @@ Toda comunicação que transporte credenciais ou tokens deve utilizar HTTPS com 
 
 Os tokens devem possuir proteção criptográfica que permita verificar sua integridade e autenticidade antes do uso.
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
 > **PENDENTE:** definir algoritmos, chaves, rotação e distribuição da verificação. O HLD legado do módulo propõe HS256 para o access token.
 
@@ -54,7 +54,7 @@ Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../ad
 
 O controle de acesso deve aplicar de forma consistente o modelo de autorização aprovado em todas as operações protegidas.
 
-Referências relacionadas: `RN-AUTH-13` em [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md) e [ADR-007 — Modelo de autorização](../adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
+Referências relacionadas: `RN-AUTH-13` em [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md) e [ADR-007 — Modelo de autorização](../adrs/ADR-007-modelo-de-autorizacao.md) (status: Aceito).
 
 > **PENDENTE:** definir o modelo e o método de verificação de sua aplicação consistente.
 
@@ -62,7 +62,7 @@ Referências relacionadas: `RN-AUTH-13` em [Regras de negócio de Autenticação
 
 As senhas devem ser armazenadas por meio de função de derivação adequada para senhas.
 
-Referência relacionada: [ADR-006 — Proteção e armazenamento de senhas](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto).
+Referência relacionada: [ADR-006 — Proteção e armazenamento de senhas](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito).
 
 > **PENDENTE:** definir algoritmo e parâmetros. O documento legado de requisitos indica `bcrypt`, e o HLD legado do módulo prefere Argon2id, ambos sem evidência de aprovação.
 
@@ -70,15 +70,15 @@ Referência relacionada: [ADR-006 — Proteção e armazenamento de senhas](../a
 
 O acesso às operações protegidas deve respeitar o princípio do menor privilégio.
 
-Referência relacionada: [ADR-007 — Modelo de autorização](../adrs/ADR-007-modelo-de-autorizacao.md) (status: Proposto).
+Referência relacionada: [ADR-007 — Modelo de autorização](../adrs/ADR-007-modelo-de-autorizacao.md) (status: Aceito).
 
 ### RNF-SEG-07 — Não enumeração nos motivos de falha
 
 O motivo registrado para uma falha de login não deve revelar se o usuário existe.
 
-Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto), que aplica o mesmo princípio ao fluxo de redefinição.
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Aceito), que aplica o mesmo princípio ao fluxo de redefinição.
 
-> **PENDENTE:** avaliar se `details.requiredPermission`, proposto pelo [ADR-019](../adrs/ADR-019-respostas-autorizacao.md) na resposta HTTP 403, expõe o vocabulário de permissões a chamadores não autorizados.
+O [ADR-019](../adrs/ADR-019-respostas-autorizacao.md) determina que a resposta HTTP 403 informe sempre `details.requiredPermission`. O vocabulário de permissões é público para os usuários internos autenticados do SURA, e o ganho de diagnóstico foi considerado superior ao risco de exposição.
 
 ### RNF-SEG-08 — Limite de tentativas de renovação
 
@@ -86,7 +86,7 @@ A renovação de tokens deve limitar a quantidade de tentativas por usuário e o
 
 Medição: quantidade de tentativas aceitas por minuto para a mesma combinação de usuário e endereço IP.
 
-Referências relacionadas: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-009 — Redis para limite de requisições e cache](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Proposto).
+Referências relacionadas: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-009 — Redis para limite de requisições e cache](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Aceito).
 
 O [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) define HTTP 429 com header `Retry-After` ao exceder o limite e HTTP 503 quando o limitador estiver indisponível, impedindo a operação.
 
@@ -98,9 +98,9 @@ A validação e o reenvio do código de redefinição de senha devem limitar a q
 
 Medição: quantidade de tentativas e de reenvios aceitos na janela definida para a mesma combinação de usuário e endereço IP.
 
-Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Aceito).
 
-> **PENDENTE:** aprovar a proposta do ADR-014: código com validade de 10 minutos e até cinco tentativas; reenvio após 60 segundos, com no máximo cinco pedidos em 15 minutos; novo código invalidando o anterior.
+O [ADR-014](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) fixa o código com validade de 10 minutos e até cinco tentativas, permite reenvio após 60 segundos com no máximo cinco pedidos em 15 minutos e determina que um novo código invalide o anterior.
 
 O contrato separa os dois casos: o esgotamento das cinco tentativas do código retorna HTTP 400 com `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, enquanto o excesso de requisições à rota retorna HTTP 429 com `AUTH_RATE_LIMIT_EXCEEDED`.
 
@@ -108,7 +108,7 @@ O contrato separa os dois casos: o esgotamento das cinco tentativas do código r
 
 Refresh tokens e comprovações de redefinição de senha não devem ser armazenados em seu valor original.
 
-Referências relacionadas: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-014 — Recuperação de senha com código de seis dígitos](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto). O ADR-014 estende a exigência ao código de seis dígitos e ao `resetToken`.
+Referências relacionadas: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-014 — Recuperação de senha com código de seis dígitos](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Aceito). O ADR-014 estende a exigência ao código de seis dígitos e ao `resetToken`.
 
 > **PENDENTE:** aprovar a função de hash. O HLD legado do módulo propõe SHA-256 com pepper mantido em segredo gerenciado.
 
@@ -178,7 +178,7 @@ Logs e eventos de auditoria não devem armazenar senhas.
 
 O tratamento de dados pessoais deve seguir as diretrizes de privacidade e retenção aprovadas para o SURA.
 
-Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Proposto).
+Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Aceito).
 
 > **PENDENTE:** registrar a política aplicável e os prazos de retenção aprovados.
 
@@ -186,7 +186,7 @@ Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../
 
 Tokens devem conter somente informações necessárias à finalidade aprovada.
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
 > **PENDENTE:** definir o conteúdo permitido.
 
@@ -198,7 +198,7 @@ Logs e eventos de auditoria não devem armazenar tokens completos.
 
 Logs e eventos de auditoria não devem armazenar dados pessoais além do necessário para a finalidade do registro.
 
-Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Proposto).
+Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Aceito).
 
 > **PENDENTE:** definir os dados permitidos por categoria de evento.
 
@@ -218,7 +218,7 @@ Quando o usuário não for identificado, o identificador informado deve ser regi
 
 Os registros devem permanecer disponíveis pelo período definido na política organizacional.
 
-Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Proposto).
+Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Aceito).
 
 > **PENDENTE:** definir os períodos de retenção por categoria.
 
@@ -232,7 +232,7 @@ Eventos devem permitir rastrear ações por usuário e origem, quando aplicável
 
 Registros de auditoria devem ser protegidos contra alteração ou exclusão não autorizada.
 
-Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Proposto).
+Referência relacionada: [ADR-008 — Retenção e integridade da auditoria](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Aceito).
 
 > **PENDENTE:** selecionar os controles técnicos e o nível de imutabilidade.
 
@@ -268,7 +268,7 @@ Eventos devem conter os campos mínimos definidos no schema oficial.
 
 > **PENDENTE:** publicar o schema e suas regras de versionamento. A fonte legada propõe `timestamp`, tipo do evento, usuário quando aplicável, resultado, origem e identificador de correlação. O HLD legado do módulo acrescenta `user_agent`, `resource` e `metadata` sanitizada e propõe campos próprios para os eventos de renovação, listados no [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
 
-> **PENDENTE:** definir a convenção de nomes do schema de eventos. O [ADR-010](../adrs/ADR-010-camel-case-contratos-publicos.md) adota `camelCase` apenas nos contratos públicos e mantém pendente o seu alcance sobre os eventos de auditoria.
+O [ADR-010](../adrs/ADR-010-camel-case-contratos-publicos.md) define `camelCase` para os nomes e os campos dos eventos de auditoria, sem exceção por superfície.
 
 ## Referências
 

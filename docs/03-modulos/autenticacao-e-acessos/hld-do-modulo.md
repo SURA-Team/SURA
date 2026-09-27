@@ -3,15 +3,15 @@ tipo: hld
 aliases:
   - HLD do módulo — Autenticação e Acessos
   - HLD Auth
-status: em-revisao
+status: aprovado
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-09-22
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/hld
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/arquitetura
 ---
@@ -56,7 +56,7 @@ A fonte legada foi considerada a referência mais recente do estado do backend d
 - gestão detalhada de perfis e permissões, consumida pelo serviço de autenticação conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
 - ambientes, pipeline e estratégia de deploy, tratados no HLD geral, no [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) e em `docs/08-operacao/`.
 
-> **PENDENTE:** a fonte legada coloca a gestão detalhada de perfis e permissões fora do módulo, enquanto o HLD geral atribui ao serviço de Autenticação e Acessos o "controle de perfis e permissões". A divergência deve ser resolvida no ADR-007.
+O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) resolve a divergência: Estrutura Organizacional é proprietária de papéis, permissões e vínculos de acesso, enquanto a Auth API consulta e expõe esses dados ao restante do SURA.
 
 ## 3. Componentes
 
@@ -70,7 +70,7 @@ flowchart LR
     PG[(PostgreSQL)]
     Redis[(Redis)]
     Perfis[Perfis e permissões]
-    Email[Serviço de e-mail/SMS]
+    Email[Serviço de e-mail]
     Logs[CloudWatch Logs]
 
     Cliente --> Entrada --> Auth
@@ -85,12 +85,12 @@ flowchart LR
 | --- | --- |
 | Auth API | Serviço Python sem estado local, responsável por autenticação, tokens, sessões, senha e auditoria. |
 | PostgreSQL | Persistência de sessões, refresh tokens, tentativas, bloqueios, solicitações de redefinição e auditoria. |
-| Redis | Contadores compartilhados de limite de requisições e cache de autorização, conforme [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Proposto). |
-| Perfis e permissões | Fonte de verdade dos perfis e permissões, conforme ADR-007. |
-| Serviço de e-mail/SMS | Entrega das instruções de redefinição de senha. |
+| Redis | Contadores compartilhados de limite de requisições e cache de autorização, conforme [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Aceito). |
+| Perfis e permissões | Estrutura Organizacional é a fonte de verdade de papéis, permissões e vínculos de acesso, conforme o ADR-007. |
+| Serviço de e-mail | Entrega do código de redefinição de senha. |
 | CloudWatch Logs | Recebimento de logs estruturados e eventos de auditoria. |
 
-> **PENDENTE:** a fonte legada descreve a entrada como AWS ALB, Nginx como proxy reverso e instâncias EC2. O HLD geral e o [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) propõem WAF, API Gateway e Amazon ECS com AWS Fargate, e o ADR-002 rejeita EC2 gerenciada pela equipe. Confirmar qual arquitetura de entrada e execução é vigente e atualizar o HLD geral ou o ADR-002.
+O [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) define a execução dos microsserviços no Amazon ECS com AWS Fargate, em sub-redes privadas, com entrada pelo API Gateway e integração privada; a arquitetura legada baseada em Nginx e EC2 gerenciada pela equipe foi rejeitada.
 
 > **PENDENTE:** a fonte legada cita cliente web em React no navegador, e o HLD geral cita somente aplicativo React Native e futuro aplicativo desktop. Confirmar os clientes do SURA.
 
@@ -122,21 +122,21 @@ flowchart LR
 
 A sessão e o refresh token são entidades distintas: o refresh token pode estar dentro da validade e, ainda assim, ser recusado porque a sessão expirou, foi encerrada ou foi comprometida (`RN-AUTH-31` e `RN-AUTH-32`).
 
-> **PENDENTE:** definir a implementação final da persistência: banco com migrations ou repositório estruturado em memória enquanto o padrão de banco da Auth API não estiver definido. Para a arquitetura alvo, considerar o [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md).
+> **PENDENTE:** substituir o repositório estruturado em memória pela persistência alvo em banco PostgreSQL lógico e credenciais exclusivos da Auth API, com migrations controladas pelo serviço, conforme o [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md).
 
-> **PENDENTE:** confirmar se `User` é uma cópia local mantida pela Auth API ou consulta ao módulo de Usuários, respeitando a propriedade de dados do ADR-001. O [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) atribui ao Serviço de Usuários a movimentação e a inativação de colaboradores, o que afeta a situação verificada por `RN-AUTH-01` e `RN-AUTH-03`.
+> **PENDENTE:** definir se os dados de `User` usados pela Auth API serão consultados por API ou mantidos como cópia local com estratégia explícita de sincronização. O Serviço de Usuários permanece proprietário dos dados e das mutações de colaboradores, conforme os ADRs [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), o que afeta a situação verificada por `RN-AUTH-01` e `RN-AUTH-03`.
 
-> **PENDENTE:** revisar `PasswordResetRequest` diante do [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), que introduz duas credenciais distintas: o código de seis dígitos e o `resetToken` intermediário, ambos persistidos somente por hash, com validade, contagem de tentativas e controle de reenvio próprios.
+> **PENDENTE:** revisar `PasswordResetRequest` conforme o [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), que define duas credenciais distintas: o código de seis dígitos e o `resetToken` intermediário, ambos persistidos somente por hash e com validade e situação de uso próprias. A atualização documental está encaminhada na [TASK-DOC-021](../../09-tasks/documentacao/task-doc-021-registrar-adr-013-014-e-019-no-acervo.md).
 
 ## 5. Tokens e sessão
 
-Os valores abaixo são a proposta registrada no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto) e não devem ser tratados como contrato até sua aprovação.
+Os valores abaixo foram definidos pelo [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
-| Elemento | Proposta |
+| Elemento | Decisão vigente |
 | --- | --- |
-| Access token | JWT assinado, validade de 15 minutos, vinculado à sessão |
-| Refresh token | Valor opaco, persistido somente como hash, vinculado a usuário e sessão, validade de 1 dia e rotação a cada renovação bem-sucedida |
-| Sessão | Validade de 1 hora, estendida somente por confirmação explícita de atividade |
+| Access token | JWT RS256, validade de 15 minutos, vinculado à sessão |
+| Refresh token | Valor opaco, persistido somente como hash SHA-256 com *pepper*, vinculado a usuário, sessão e dispositivo, validade de 7 dias e rotação a cada renovação bem-sucedida |
+| Sessão | Janela de inatividade de 30 minutos e teto absoluto de 12 horas, renovada pelo uso sem confirmação explícita |
 | Temporizador no cliente | Apenas experiência de uso; o backend é a fonte de verdade da validade |
 
 ## 6. Fluxos principais
@@ -182,7 +182,7 @@ sequenceDiagram
 - O uso de um refresh token já substituído é tratado como possível comprometimento: a cadeia de tokens da sessão é revogada, a sessão é marcada como comprometida e um evento de segurança é registrado.
 - O limite de requisições da renovação está em `RNF-SEG-08`; quando excedido, nenhum token é emitido.
 
-> **PENDENTE:** a sequência legada aplica o limite de requisições no passo 8, depois da emissão dos tokens, o que contradiz a decisão de não emitir tokens quando o limite for excedido. Este documento considera a verificação antes da emissão; confirmar na revisão do ADR-005.
+O limite de requisições deve ser verificado antes da emissão dos tokens. Quando excedido, nenhum token é emitido, conforme os ADRs [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md).
 
 > **PENDENTE:** a sequência legada cita validação de "assinatura" do refresh token, embora ele seja um valor opaco localizado por hash. Confirmar se existe assinatura ou se a validação é somente por hash.
 
@@ -213,13 +213,13 @@ Requisitos e regras: `RF-AUTH-07`, `RF-AUTH-08`, `RF-AUTH-14`, `RF-AUTH-15`, `RF
 - A conclusão da redefinição atualiza o hash da senha e invalida as sessões e os refresh tokens do usuário.
 - A alteração de senha por usuário autenticado exige access token válido e confirmação da senha atual.
 
-O [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) propõe substituir o link com token por três etapas: envio de código de seis dígitos por e-mail, validação do código com emissão de um `resetToken` opaco de uso único e conclusão da redefinição com esse token. Ambas as credenciais permanecem persistidas somente por hash, com validade de 10 minutos.
+O [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) substitui o link com token por três etapas: envio de código de seis dígitos por e-mail, validação do código com emissão de um `resetToken` opaco de uso único e conclusão da redefinição com esse token. Ambas as credenciais permanecem persistidas somente por hash, com validade de 10 minutos.
 
 O contrato define que a conclusão da redefinição marca o `resetToken` como utilizado e revoga **todas** as sessões e refresh tokens do usuário, o que satisfaz `RN-AUTH-10` e encerra também a sessão eventualmente em uso.
 
 > **PENDENTE:** confirmar se a mesma invalidação se aplica à alteração autenticada de senha (`RF-AUTH-24`), que não possui operação no contrato.
 
-> **PENDENTE:** o ADR-014 fixa o e-mail como canal, enquanto o [Overview de Autenticação e Acessos](README.md) registra e-mail e SMS como pendência da fonte legada. Confirmar o canal e o responsável pela entrega.
+> **PENDENTE:** definir o componente responsável pelo envio e pela operação da entrega do código por e-mail. O canal único já está definido no [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md); SMS está fora do escopo.
 
 ### 6.6 Consistência no cliente
 
@@ -253,11 +253,11 @@ A alteração de senha autenticada (`RF-AUTH-24`) não constava do contrato de o
 
 > **PENDENTE:** definir o efeito dessa alteração sobre as demais sessões e refresh tokens do usuário (`RN-AUTH-10`).
 
-> **PENDENTE:** definir a raiz do recurso do usuário autenticado. O contrato mantém `GET /auth/me` (ADR-013) e `GET /me/permissions` (ADR-019).
+Os ADRs [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) definem uma raiz única para o usuário autenticado: `GET /auth/me` e `GET /auth/me/permissions`.
 
-> **PENDENTE:** o contrato define as claims do access token como `user_id`, `session_id`, `roles`, `token_type`, `iat` e `exp`, enquanto o ADR-005 registra `sub`, `iat` e `exp` como claims mínimas. Conciliar as duas definições.
+> **PENDENTE:** alinhar o contrato às claims `sub`, `sessionId`, `roles`, `iat`, `exp`, `iss` e `aud` definidas no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), removendo `user_id` e `token_type` e substituindo `session_id` por `sessionId`.
 
-> **PENDENTE:** o contrato descreve o refresh token como "opaco, assinado e persistido somente como SHA-256", sem mencionar o pepper proposto pelo ADR-005. Confirmar se existe assinatura e se o hash utiliza pepper.
+> **PENDENTE:** alinhar o contrato e a implementação ao [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): o refresh token é opaco, não é JWT e seu hash SHA-256 utiliza *pepper* em segredo gerenciado. A implementação do *pepper* está encaminhada na [TASK-AUTH-016](../../09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md).
 
 > **PENDENTE:** a fonte legada cita o contrato `auth-api-refresh-token.openapi.yaml`, substituído pelo contrato publicado. Confirmar se pode ser descartado.
 
@@ -266,8 +266,8 @@ A alteração de senha autenticada (`RF-AUTH-24`) não constava do contrato de o
 | Tema | Diretriz | Referência |
 | --- | --- | --- |
 | Senhas | Função de derivação de senha; a fonte legada prefere Argon2id e aceita bcrypt | [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), `RNF-SEG-05` |
-| Refresh tokens e comprovações de redefinição | Armazenamento somente por hash; a fonte legada propõe SHA-256 com pepper em segredo gerenciado | ADR-005, `RNF-SEG-09` |
-| Assinatura do access token | A fonte legada propõe HS256 e prevê RS256 ou ES256 como evolução | ADR-005, `RNF-SEG-03` |
+| Refresh tokens e comprovações de redefinição | Armazenamento somente por hash; refresh token em SHA-256 com *pepper* em segredo gerenciado | ADR-005, `RNF-SEG-09` |
+| Assinatura do access token | RS256, com chave privada exclusiva da Auth API e publicação da chave pública | ADR-005, `RNF-SEG-03` |
 | Trânsito | HTTPS com TLS 1.2 ou superior | `RNF-SEG-02` |
 | Força bruta | Limite de requisições e bloqueio aplicados de forma consistente entre instâncias | `RN-AUTH-14`, `RNF-SEG-08`, ADR-009 |
 | Enumeração de usuários | Respostas neutras no login e na redefinição; motivos detalhados somente na auditoria | `RNF-SEG-07` |
@@ -277,15 +277,15 @@ A alteração de senha autenticada (`RF-AUTH-24`) não constava do contrato de o
 
 A cada requisição autenticada, o access token é validado e as permissões exigidas pela operação são verificadas. A falta de permissão resulta em HTTP 403 e gera auditoria de acesso negado (`RF-AUTH-21` e `RN-AUTH-29`).
 
-A fonte legada sugere manter o módulo de Perfis como fonte de verdade, com espelhamento controlado no banco da Auth API e cache em Redis. Essa proposta está registrada no ADR-007 e depende de aprovação.
+O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) rejeita o espelhamento de perfis no banco da Auth API: Estrutura Organizacional é a fonte de verdade, e a Auth API consulta esse serviço e mantém cache no Redis.
 
-O [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) propõe devolver `roles` no objeto do usuário autenticado, com os códigos `admin`, `hr`, `manager` e `employee`, e o [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) propõe expor as permissões efetivas em `data.permissions` e responder HTTP 403 com `FORBIDDEN` e `details.requiredPermission`.
+O [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) define `roles` no objeto do usuário autenticado, com os códigos `admin`, `hr`, `manager`, `employee`, `support`, `coordination` e `direction`, e o [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) define as permissões efetivas em `data.permissions` e a resposta HTTP 403 com `FORBIDDEN` e `details.requiredPermission`.
 
 O ADR-007 registra que uma permissão pode ser **irrestrita ou condicional a um escopo**, conforme a [matriz de permissões de Estrutura Organizacional](../estrutura-organizacional/matriz-de-permissoes.md). Por isso cada item de `data.permissions` é um objeto com `code` e `scope` opcional.
 
 O ADR-020 reserva o termo `role` ao papel de autorização em todo o SURA, mantendo o significado da entidade `Role` deste módulo. O catálogo de cargos organizacionais usa `jobTitle`.
 
-> **PENDENTE:** o ADR-007 mantém em aberto o vocabulário do escopo, o módulo proprietário dos perfis e das permissões, os dados de autorização incluídos no access token e o comportamento de revogação quando perfis ou vínculos mudarem. Aprová-lo antes de tratar `roles` e `permissions` como contrato estável.
+O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) define o vocabulário fechado de escopo, atribui papéis e permissões a Estrutura Organizacional, mantém somente `roles` no access token e exige invalidação imediata do cache quando papel, permissão ou vínculo mudar.
 
 > **PENDENTE:** definir como o `AuthorizationService` avalia o escopo de uma permissão condicional, o que pode exigir consultar vínculos mantidos por Estrutura Organizacional e Usuários a cada requisição.
 
@@ -307,9 +307,9 @@ Nomenclatura proposta pela fonte legada, a ser formalizada no contrato de evento
 
 Campos propostos para os eventos de renovação, quando disponíveis: `UserId`, `RefreshTokenId`, `IpAddress`, `UserAgent`, `EventType`, `FailureReason`, `CreatedAt` e `CorrelationId` ou `RequestId`.
 
-> **PENDENTE:** unificar a convenção de nomes dos eventos, hoje misturando `snake_case` em português e `PascalCase` em inglês, e os campos do schema geral (`RNF-AUD-09`). O [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) alcança apenas os contratos públicos e mantém pendente o seu alcance sobre os eventos de auditoria.
+O [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) define `camelCase` para os nomes e os campos dos eventos de auditoria. A atualização da nomenclatura desta seção está encaminhada na [TASK-DOC-020](../../09-tasks/documentacao/task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md).
 
-> **PENDENTE:** definir os eventos de auditoria das operações introduzidas pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), em especial o envio e o reenvio do código, a validação do código e a emissão do `resetToken`, hoje não cobertos por `RN-AUTH-20` a `RN-AUTH-23`.
+> **PENDENTE:** definir os eventos de auditoria para envio e reenvio do código, validação do código e emissão do `resetToken` introduzidos pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), ainda não cobertos por `RN-AUTH-20` a `RN-AUTH-23`.
 
 ## 11. Disponibilidade e desempenho
 
@@ -318,36 +318,36 @@ Campos propostos para os eventos de renovação, quando disponíveis: `UserId`, 
 
 Quando o limitador de requisições estiver indisponível, o contrato determina modo *fail closed*: a operação é impedida e a resposta é HTTP 503 com o código `AUTH_RATE_LIMIT_UNAVAILABLE`. O excesso de requisições retorna HTTP 429 com o header `Retry-After`.
 
-> **PENDENTE:** registrar essa decisão no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md), que ainda a mantém como item não decidido.
+O modo *fail closed* e a resposta HTTP 503 com `AUTH_RATE_LIMIT_UNAVAILABLE` estão definidos no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md).
 
 ## 12. Decisões relacionadas
 
 | ADR | Assunto | Status |
 | --- | --- | --- |
-| [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Persistência por microsserviço | Proposto |
-| [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no ECS com Fargate | Proposto |
-| [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida dos tokens e sessões | Proposto |
-| [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas | Proposto |
-| [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) | Modelo de autorização | Proposto |
-| [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Retenção e integridade da auditoria | Proposto |
-| [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | Redis para limite de requisições e cache | Proposto |
-| [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) | `camelCase` nos contratos públicos | Proposto |
-| [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) | Validação HTTP 400 segura e estrita | Proposto |
-| [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) | Versionamento público em `/api/v1` | Proposto |
-| [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) | Identidade e papéis na autenticação | Proposto |
-| [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) | Recuperação de senha com código de seis dígitos | Proposto |
-| [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) | Mutações de colaboradores no Serviço de Usuários | Proposto |
-| [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) | Respostas e erros de autorização | Proposto |
+| [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) | Persistência por microsserviço | Aceito |
+| [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no ECS com Fargate | Aceito |
+| [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida dos tokens e sessões | Aceito |
+| [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas | Aceito |
+| [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) | Modelo de autorização | Aceito |
+| [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Retenção e integridade da auditoria | Aceito |
+| [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | Redis para limite de requisições e cache | Aceito |
+| [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) | `camelCase` nos contratos públicos | Aceito |
+| [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) | Validação HTTP 400 segura e estrita | Aceito |
+| [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) | Versionamento público em `/api/v1` | Aceito |
+| [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) | Identidade e papéis na autenticação | Aceito |
+| [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) | Recuperação de senha com código de seis dígitos | Aceito |
+| [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) | Mutações de colaboradores no Serviço de Usuários | Aceito |
+| [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) | Respostas e erros de autorização | Aceito |
 
 ## 13. Riscos
 
 | Risco | Tratamento |
 | --- | --- |
 | Renovações simultâneas com o mesmo refresh token acionarem falsamente a detecção de reutilização | Renovação única compartilhada no cliente ([seção 6.6](#66-consistência-no-cliente)) |
-| Indisponibilidade do Redis afetar login e renovação | Comportamento pendente no ADR-009 |
+| Indisponibilidade do Redis afetar login e renovação | Modo *fail closed* com HTTP 503, conforme o ADR-009; monitorar o Redis como dependência crítica |
 | Divergência entre a infraestrutura da fonte legada e a do HLD geral | Pendência da [seção 3.1](#31-visão-lógica) |
 | Código de seis dígitos ampliar a superfície de tentativa automatizada na redefinição de senha | Limite de tentativas e de reenvio do ADR-014, a ser registrado em requisito não funcional ([seção 6.5](#65-redefinição-e-alteração-de-senha) e `RNF-SEG-08`) |
-| `roles` e `permissions` serem implementados antes da aprovação integral do ADR-007 | Pendência da [seção 9](#9-autorização) |
+| `roles` e `permissions` divergirem do modelo aceito no ADR-007 | Aplicar propriedade, escopos e invalidação conforme a [seção 9](#9-autorização) |
 | Avaliação do escopo das permissões condicionais depender de dados de outros domínios a cada requisição | Pendência da [seção 9](#9-autorização); cache de autorização previsto no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
 
 ## 14. Evoluções previstas
@@ -367,7 +367,7 @@ As pendências específicas estão registradas nas seções correspondentes. Pen
 
 > **PENDENTE:** a fonte legada cita os atores Usuário, Administrador e Visitante sem defini-los. Confirmar os perfis no Overview do módulo e nos documentos de Produto.
 
-> **PENDENTE:** a seção de ambientes e deploy da fonte legada deve ser revisada contra o HLD geral e o ADR-004 e, quando aplicável, registrada em `docs/08-operacao/`.
+> **PENDENTE:** revisar a seção de ambientes e deploy da fonte legada contra o HLD geral e a decisão vigente do [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) e, quando aplicável, registrar o resultado em `docs/08-operacao/`.
 
 > **PENDENTE:** a fonte legada cita DER, diagrama de classes, diagramas de sequência e diagramas C4 que não estão neste repositório. Publicá-los em `docs/02-arquitetura/diagramas/` ou `assets/diagramas/` e referenciá-los aqui.
 

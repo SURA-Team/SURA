@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-005
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -92,7 +92,7 @@ Requisitos: ver pendência abaixo. Esta capacidade ainda não possui requisito f
 | --- | --- | --- | --- |
 | 1 | A resposta devolve apenas identificador e papéis do usuário, sem o e-mail | O schema `User` do contrato exige `id`, `email` e `roles` | Não registrada |
 | 2 | Os nomes dos campos do payload não seguem a convenção do contrato | Divergência de convenção entre implementação e contrato publicado | Não registrada |
-| 3 | Os papéis vêm da credencial apresentada e não são reconferidos na fonte de verdade a cada consulta | Papéis alterados durante a validade do token continuam valendo até a próxima emissão | Não transformado em task: depende da aprovação do [ADR-007](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) |
+| 3 | Os papéis vêm da credencial apresentada e não são reconferidos na fonte de verdade a cada consulta | Papéis alterados durante a validade do token continuam valendo até a próxima emissão | Comportamento aceito pelos ADRs [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-007](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) |
 
 A falha de autenticação não gera evento de auditoria nesta operação, embora o tipo de evento correspondente exista no serviço. O item é tratado em [FEAT-AUTH-008](feat-auth-008-auditoria-dos-eventos-de-autenticacao.md).
 
@@ -100,18 +100,18 @@ A falha de autenticação não gera evento de auditoria nesta operação, embora
 
 - [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `getCurrentUser`
 - [Overview de Autenticação e Acessos](../README.md)
-- [ADR-013 — Identidade e papéis na autenticação](../../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) (status: Proposto)
-- [ADR-019 — Respostas e erros de autorização](../../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Proposto)
+- [ADR-013 — Identidade e papéis na autenticação](../../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) (status: Aceito)
+- [ADR-019 — Respostas e erros de autorização](../../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Aceito)
 
 ## Pendências
 
 > **PENDENTE:** validar com Produto a capacidade de consultar a identidade do usuário autenticado e criar o requisito funcional correspondente, conforme a pendência registrada em [Requisitos funcionais de Autenticação e Acessos](../requisitos-funcionais.md). A operação já está implementada e publicada no contrato.
 
-> **PENDENTE:** confirmar o vocabulário de papéis do [ADR-013](../../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md). O backend devolve os papéis registrados no usuário, sem validá-los contra um catálogo.
+> **PENDENTE:** validar no backend os papéis contra a enumeração fechada do [ADR-013](../../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md), conforme a [TASK-AUTH-026](../../../09-tasks/backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md). Hoje o backend devolve os papéis registrados no usuário sem validá-los contra o catálogo.
 
 > **PENDENTE:** definir a raiz do recurso do usuário autenticado, conforme a pendência da [seção 7 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#7-interfaces).
 
-> **PENDENTE:** conciliar as claims do access token entre o contrato e o ADR-005, conforme a mesma seção do HLD.
+> **PENDENTE:** alinhar o contrato e a implementação às claims `sub`, `sessionId`, `roles`, `iat`, `exp`, `iss` e `aud` definidas no [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), conforme a mesma seção do HLD e `TASK-AUTH-014`. O arquivo dessa Task não está presente no acervo atual.
 
 ---
 
