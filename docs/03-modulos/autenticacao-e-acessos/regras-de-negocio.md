@@ -3,15 +3,15 @@ tipo: regra
 aliases:
   - Regras de negócio — Autenticação e Acessos
   - RN-AUTH
-status: em-revisao
+status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-22
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-27
 tags:
   - tipo/regra
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -119,27 +119,31 @@ A renovação do acesso não deve alterar a validade da sessão.
 
 Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-### RN-AUTH-34 — Extensão da sessão por confirmação de atividade
+### ~~RN-AUTH-34 — Extensão da sessão por confirmação de atividade~~ (descontinuada)
 
-A confirmação explícita de atividade deve estender a validade da sessão a partir do momento da confirmação.
+> **Descontinuada** pelo [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): a sessão passa a ser deslizante, renovada pelo uso, e não existe mais confirmação de atividade. O identificador não deve ser reutilizado.
 
-Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
-
-> **PENDENTE:** aprovar a duração da extensão. O HLD legado do módulo propõe 1 hora.
-
-### RN-AUTH-35 — Confirmação negada após expiração
-
-A confirmação de atividade deve ser negada quando a sessão já estiver expirada.
+Texto original, mantido por histórico: a confirmação explícita de atividade deve estender a validade da sessão a partir do momento da confirmação.
 
 Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-### RN-AUTH-36 — Solicitação de confirmação antes do término
+### ~~RN-AUTH-35 — Confirmação negada após expiração~~ (descontinuada)
 
-O usuário deve ser solicitado a confirmar sua atividade antes do término da sessão.
+> **Descontinuada** pelo [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): sem confirmação de atividade, não há confirmação a negar. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: a confirmação de atividade deve ser negada quando a sessão já estiver expirada.
 
 Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-> **PENDENTE:** aprovar a janela da solicitação. O HLD legado do módulo propõe o intervalo entre 45 e 60 minutos de sessão.
+### ~~RN-AUTH-36 — Solicitação de confirmação antes do término~~ (descontinuada)
+
+> **Descontinuada** pelo [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): o backend não emite mais aviso de expiração nem solicita confirmação de atividade. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: o usuário deve ser solicitado a confirmar sua atividade antes do término da sessão.
+
+Requisito relacionado: `RF-AUTH-23` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
+
+> **PENDENTE:** revisar `RN-AUTH-31`, `RN-AUTH-32` e `RN-AUTH-33` conforme o [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), que faz a renovação criar nova sessão quando a anterior tiver sido encerrada por inatividade ou pelo teto e renovar a janela de inatividade quando a sessão estiver ativa. A revisão deve definir também se requisições autenticadas são negadas após o encerramento da sessão, mesmo com access token dentro da validade. Registrar em task própria.
 
 ## Redefinição de senha
 
@@ -297,9 +301,11 @@ Cada tentativa de renovação de tokens deve gerar um evento de auditoria.
 
 Requisito relacionado: `RF-AUTH-19` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-### RN-AUTH-37 — Registro da confirmação de atividade
+### ~~RN-AUTH-37 — Registro da confirmação de atividade~~ (descontinuada)
 
-Cada solicitação e cada confirmação de atividade da sessão devem gerar um evento de auditoria.
+> **Descontinuada** pelo [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): sem confirmação de atividade, não há solicitação nem confirmação a auditar. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: cada solicitação e cada confirmação de atividade da sessão devem gerar um evento de auditoria.
 
 Requisito relacionado: `RF-AUTH-25` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 

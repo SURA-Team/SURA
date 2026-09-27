@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-007
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -23,7 +23,7 @@ tags:
 | Status | Em revisão |
 | Data da revisão | 2026-09-23 |
 | Situação da implementação | Implementada com ajustes pendentes |
-| Fonte da implementação | `services/auth-api` no repositório `SURA`, rotas de login, senha, renovação e confirmação de atividade |
+| Fonte da implementação | `services/auth-api` no repositório `SURA`, rotas de login, senha e renovação |
 | Fonte do comportamento esperado | [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), respostas `RateLimitExceeded` e `RateLimiterUnavailable` |
 
 ## Objetivo
@@ -70,7 +70,6 @@ Requisitos não funcionais: `RNF-SEG-08` e `RNF-SEG-10`.
 | Solicitação de redefinição de senha | Origem; depois e-mail | 5 requisições em 300 segundos por chave |
 | Conclusão da redefinição de senha | Origem; depois origem e comprovação | 5 requisições em 300 segundos por chave |
 | Renovação do acesso | Origem; depois origem e refresh token | 30 em 60 segundos por origem; 10 em 60 segundos por token |
-| Confirmação de atividade | Origem; depois origem e refresh token | 30 em 60 segundos por origem; 10 em 60 segundos por token |
 
 As rotas de identidade do usuário autenticado, de logout e de verificação de disponibilidade não possuem limite.
 

@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-004
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -82,7 +82,6 @@ Requisitos: `RF-AUTH-05` e `RF-AUTH-20`.
 - [ ] Um logout válido retorna HTTP 200 confirmando o encerramento e o identificador da sessão encerrada.
 - [ ] Após o logout, uma consulta ao usuário autenticado com o mesmo access token retorna HTTP 401.
 - [ ] Após o logout, uma renovação com o refresh token da sessão encerrada retorna HTTP 401.
-- [ ] Após o logout, uma confirmação de atividade da sessão encerrada retorna HTTP 401.
 - [ ] Uma segunda solicitação de logout para a mesma sessão retorna HTTP 401.
 - [ ] O logout de uma sessão não encerra as demais sessões ativas do mesmo usuário.
 - [ ] Cada logout processado, com sucesso ou falha, gera evento de auditoria.

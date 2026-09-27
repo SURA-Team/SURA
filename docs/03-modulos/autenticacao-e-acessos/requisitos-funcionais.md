@@ -3,15 +3,15 @@ tipo: requisito
 aliases:
   - Requisitos funcionais — Autenticação e Acessos
   - RF-AUTH
-status: em-revisao
+status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-22
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-27
 tags:
   - tipo/requisito
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -76,13 +76,13 @@ O sistema deve bloquear temporariamente novas autenticações após tentativas c
 
 Regras relacionadas: `RN-AUTH-14` e `RN-AUTH-15`.
 
-### RF-AUTH-23 — Confirmar atividade da sessão
+### ~~RF-AUTH-23 — Confirmar atividade da sessão~~ (descontinuado)
 
-O sistema deve permitir que o usuário confirme que continua ativo para estender sua sessão.
+> **Descontinuado** pelo [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): a sessão passa a ser deslizante, renovada pelo uso, e não existe mais confirmação de atividade. O identificador não deve ser reutilizado.
 
-Regras relacionadas: `RN-AUTH-34`, `RN-AUTH-35` e `RN-AUTH-36`.
+Texto original, mantido por histórico: o sistema deve permitir que o usuário confirme que continua ativo para estender sua sessão.
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Regras relacionadas: `RN-AUTH-34`, `RN-AUTH-35` e `RN-AUTH-36`, também descontinuadas.
 
 ## Senha
 
@@ -196,9 +196,11 @@ O sistema deve auditar solicitações de logout processadas.
 
 Regra relacionada: `RN-AUTH-25`.
 
-### RF-AUTH-25 — Auditar confirmação de atividade da sessão
+### ~~RF-AUTH-25 — Auditar confirmação de atividade da sessão~~ (descontinuado)
 
-O sistema deve auditar solicitações e confirmações de atividade da sessão.
+> **Descontinuado** pelo [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): sem confirmação de atividade, não há solicitação nem confirmação a auditar. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: o sistema deve auditar solicitações e confirmações de atividade da sessão.
 
 Regra relacionada: `RN-AUTH-37`.
 

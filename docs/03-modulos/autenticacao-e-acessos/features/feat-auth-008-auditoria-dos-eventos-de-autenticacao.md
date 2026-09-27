@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-008
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -60,10 +60,11 @@ Registrar, de forma estruturada e sem dados sensíveis, os eventos relevantes de
 - `RN-AUTH-16` — Registro de cada tentativa de login.
 - `RN-AUTH-20` a `RN-AUTH-23` — Auditoria das operações de senha.
 - `RN-AUTH-24`, `RN-AUTH-25` e `RN-AUTH-26` — Auditoria de emissão, logout e renovação.
-- `RN-AUTH-37` — Auditoria da solicitação e da confirmação de atividade.
 - `RN-AUTH-28` e `RN-AUTH-29` — Registro e classificação do acesso negado.
 
-Requisitos: `RF-AUTH-10`, `RF-AUTH-14` a `RF-AUTH-21` e `RF-AUTH-25`.
+Requisitos: `RF-AUTH-10` e `RF-AUTH-14` a `RF-AUTH-21`.
+
+`RN-AUTH-37` e `RF-AUTH-25`, relativos à auditoria da confirmação de atividade, foram descontinuados pelo [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
 
 ## Estados e validações
 
@@ -78,6 +79,8 @@ Eventos emitidos hoje pela implementação:
 | Acesso | `AccessTokenValidationFailed` |
 | Senha | `PasswordResetRequested`, `PasswordResetRequestDenied`, `PasswordResetTokenCreated`, `PasswordResetSucceeded`, `PasswordResetDenied` |
 
+`SessionActivityConfirmed` foi descontinuado pelo ADR-005 junto com a confirmação de atividade; sua remoção da implementação está na [TASK-AUTH-015](../../../09-tasks/backend/task-auth-015-sessao-deslizante.md).
+
 Campos do evento: identificador do evento, tipo, instante, identificador do usuário, identificador da sessão, identificador do refresh token, motivo, resultado e metadados.
 
 Nenhum evento contém senha, token bruto, hash de token, cabeçalho de autorização, cookie ou credencial de infraestrutura.
@@ -88,7 +91,6 @@ Nenhum evento contém senha, token bruto, hash de token, cabeçalho de autoriza�
 - [ ] Toda tentativa de renovação, bem-sucedida ou não, gera um evento.
 - [ ] Todo logout processado, com sucesso ou falha, gera um evento.
 - [ ] Toda solicitação, conclusão e falha de redefinição de senha gera um evento.
-- [ ] Toda confirmação de atividade efetivada gera um evento.
 - [ ] Nenhum evento registrado contém senha, token bruto ou hash de token.
 - [ ] Uma falha ao gravar o evento não altera a resposta da operação auditada.
 - [ ] Cada evento permite identificar usuário e sessão quando essa informação estiver disponível na operação.
