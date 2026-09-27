@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import asdict
 
 from auth_api.api.dependencies import get_auth_settings, get_rate_limiter
 from auth_api.application.auth_service import (
@@ -54,6 +55,8 @@ def test_auth_password_reset_payload_invalido_retorna_400(auth_http_context) -> 
     response = auth_http_context.Client.post("/auth/password/reset", json={})
 
     assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["details"]["field"] in {"ResetToken", "NewPassword"}
 
 
 def test_auth_password_reset_senha_curta_retorna_400(auth_http_context) -> None:
@@ -68,7 +71,7 @@ def test_auth_password_reset_senha_curta_retorna_400(auth_http_context) -> None:
 
 
 def test_auth_password_reset_senha_sem_simbolo_retorna_400(auth_http_context) -> None:
-    password = "NovaSenha123"
+    password = "NovaSenha1"
     response = auth_http_context.Client.post(
         "/auth/password/reset",
         json={"ResetToken": "qualquer-token", "NewPassword": password},
@@ -78,6 +81,55 @@ def test_auth_password_reset_senha_sem_simbolo_retorna_400(auth_http_context) ->
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert "simbolo" in response.json()["error"]["message"]
     assert password not in response.text
+
+
+def test_auth_password_reset_nao_expoe_senha_em_log_ou_auditoria(
+    auth_http_context, caplog
+) -> None:
+    password = "NovaSenha1"
+    response = auth_http_context.Client.post(
+        "/auth/password/reset",
+        json={"ResetToken": "qualquer-token", "NewPassword": password},
+    )
+
+    assert response.status_code == 400
+    assert password not in response.text
+    assert password not in caplog.text
+    assert password not in repr(auth_http_context.AuditRepository.list_events())
+
+
+def test_reset_valido_nao_expoe_senha_em_resposta_log_ou_auditoria(
+    auth_http_context, caplog
+) -> None:
+    raw_token = _forgot_and_get_raw_token(auth_http_context)
+    password = "NovaSenha@123"
+    caplog.clear()
+
+    response = auth_http_context.Client.post(
+        "/auth/password/reset",
+        json={"ResetToken": raw_token, "NewPassword": password},
+    )
+
+    assert response.status_code == 200
+    assert password not in response.text
+    assert password not in caplog.text
+    for event in auth_http_context.AuditRepository.list_events():
+        assert password not in repr(asdict(event))
+
+
+def test_auth_password_reset_rejeita_campo_desconhecido(auth_http_context) -> None:
+    response = auth_http_context.Client.post(
+        "/auth/password/reset",
+        json={
+            "ResetToken": "qualquer-token",
+            "NewPassword": "NovaSenha@123",
+            "OutroCampo": "segredo-nao-devolvido",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert "segredo-nao-devolvido" not in response.text
 
 
 def test_auth_password_reset_senha_muito_longa_retorna_400(auth_http_context) -> None:

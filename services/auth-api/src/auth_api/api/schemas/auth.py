@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_core import PydanticCustomError
 
 from auth_api.application.password_service import (
@@ -32,8 +32,14 @@ def _normalize_and_validate_email(value: str) -> str:
 class LoginRequest(BaseModel):
     """Payload de login no contrato HTTP."""
 
+    model_config = ConfigDict(extra="forbid")
+
     Email: str = Field(min_length=1)
-    Password: str = Field(min_length=1)
+    Password: str = Field(
+        min_length=1,
+        max_length=72,
+        description="Limite efetivo de 72 bytes apos codificacao UTF-8.",
+    )
 
     @field_validator("Password")
     @classmethod
@@ -133,8 +139,14 @@ class PasswordForgotResponse(BaseModel):
 class PasswordResetRequest(BaseModel):
     """Payload para confirmar reset de senha com token recebido por e-mail."""
 
+    model_config = ConfigDict(extra="forbid")
+
     ResetToken: str = Field(min_length=1, max_length=256)
-    NewPassword: str = Field(min_length=1)
+    NewPassword: str = Field(
+        min_length=8,
+        max_length=72,
+        description="Minimo de 8 caracteres, quatro classes e maximo de 72 bytes em UTF-8.",
+    )
 
     @field_validator("NewPassword")
     @classmethod

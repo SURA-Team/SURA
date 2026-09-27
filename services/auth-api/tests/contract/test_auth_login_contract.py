@@ -38,6 +38,26 @@ def test_auth_login_sem_campos_obrigatorios_retorna_validacao(auth_http_context)
 
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["details"]["field"] == "Password"
+    assert "obrigatorio" in response.json()["error"]["message"]
+
+
+def test_auth_login_rejeita_campo_desconhecido_sem_expor_valor(auth_http_context) -> None:
+    secret = "SenhaSecreta@123"
+    response = auth_http_context.Client.post(
+        "/auth/login",
+        json={
+            "Email": auth_http_context.User.email,
+            "Password": "Senha@123",
+            "OutroCampo": secret,
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert "desconhecido" in response.json()["error"]["message"]
+    assert secret not in response.text
+    assert auth_http_context.PasswordService.VerificationCalls == 0
 
 
 def test_auth_login_rejeita_73_bytes_sem_verificar_senha(auth_http_context) -> None:

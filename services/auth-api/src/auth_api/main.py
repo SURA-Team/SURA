@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -33,24 +34,49 @@ app.add_exception_handler(AuthenticationRequiredError, authentication_required_e
 
 @app.exception_handler(RequestValidationError)
 async def auth_validation_error_handler(
-    request, exc: RequestValidationError
+    request: Request, exc: RequestValidationError
 ) -> JSONResponse:
     """Devolve erros de senha seguros no contrato de validacao da Auth API."""
 
     if request.url.path not in {"/auth/login", "/auth/password/reset"}:
-        from fastapi.exception_handlers import request_validation_exception_handler
-
         return await request_validation_exception_handler(request, exc)
 
-    message = "Corpo da requisicao invalido."
-    for error in exc.errors():
-        if error["type"] in {"password_too_long", "password_policy"}:
-            message = error["msg"]
-            break
+    error = exc.errors()[0]
+    location = error.get("loc", ())
+    field = location[-1] if location else None
+    known_fields = {"Email", "Password", "ResetToken", "NewPassword"}
+    details = {"field": field} if field in known_fields else None
+    error_type = error["type"]
+
+    if error_type == "extra_forbidden":
+        message = "O corpo contem um campo desconhecido."
+    elif error_type in {"password_too_long", "string_too_long"} and field in {
+        "Password",
+        "NewPassword",
+    }:
+        message = f"{field}: a senha deve ter no maximo 72 bytes em UTF-8."
+    elif error_type == "password_policy":
+        message = f"NewPassword: {error['msg']}"
+    elif error_type == "string_too_short" and field == "NewPassword":
+        message = "NewPassword: a senha deve ter pelo menos 8 caracteres."
+    elif error_type == "string_too_short" and field == "Password":
+        message = "Password: a senha e obrigatoria."
+    elif error_type == "string_too_long" and field == "ResetToken":
+        message = "ResetToken: excede o tamanho permitido."
+    elif error_type == "missing" and field in known_fields:
+        message = f"{field}: campo obrigatorio."
+    elif error_type == "value_error" and field == "Email":
+        message = "Email: formato invalido."
+    elif field in known_fields:
+        message = f"{field}: valor invalido."
+    else:
+        message = "Corpo da requisicao invalido."
 
     return JSONResponse(
         status_code=400,
-        content=build_error_response(code="VALIDATION_ERROR", message=message),
+        content=build_error_response(
+            code="VALIDATION_ERROR", message=message, details=details
+        ),
     )
 
 
