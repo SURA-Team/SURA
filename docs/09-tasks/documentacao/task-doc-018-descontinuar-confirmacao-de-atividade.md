@@ -5,13 +5,15 @@ identificador: TASK-DOC-018
 modulo: autenticacao-e-acessos
 area: documentacao
 atualizado_em: 2026-09-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-24
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-DOC-018 — Descontinuar a confirmação de atividade no acervo
@@ -55,13 +57,13 @@ Versões atualizadas dos sete documentos, em `rascunhos/`, espelhando o caminho 
 
 ## Critérios de aceite
 
-- [ ] `RN-AUTH-34`, `RN-AUTH-36`, `RN-AUTH-37` e `RF-AUTH-25` constam como descontinuados, cada um citando `ADR-005`.
-- [ ] Nenhum dos quatro identificadores foi removido do arquivo nem reatribuído a outro conteúdo.
-- [ ] FEAT-AUTH-003 tem `status: obsoleto`, a tag `status/obsoleto` e o motivo registrado.
-- [ ] FEAT-AUTH-001 não menciona janela de confirmação e sua pendência sobre validades cita o ADR-005 como resolvida.
-- [ ] FEAT-AUTH-004 não possui critério de aceite referente à confirmação de atividade.
-- [ ] O Overview do módulo descreve a sessão como deslizante, com os valores do ADR-005.
-- [ ] Uma busca por "confirmação de atividade" em `docs/03-modulos/autenticacao-e-acessos/` retorna apenas ocorrências marcadas como descontinuadas.
+- [x] `RN-AUTH-34`, `RN-AUTH-36`, `RN-AUTH-37` e `RF-AUTH-25` constam como descontinuados, cada um citando `ADR-005`.
+- [x] Nenhum dos quatro identificadores foi removido do arquivo nem reatribuído a outro conteúdo.
+- [x] FEAT-AUTH-003 tem `status: obsoleto`, a tag `status/obsoleto` e o motivo registrado.
+- [x] FEAT-AUTH-001 não menciona janela de confirmação e sua pendência sobre validades cita o ADR-005 como resolvida.
+- [x] FEAT-AUTH-004 não possui critério de aceite referente à confirmação de atividade.
+- [x] O Overview do módulo descreve a sessão como deslizante, com os valores do ADR-005.
+- [x] Uma busca por "confirmação de atividade" em `docs/03-modulos/autenticacao-e-acessos/` retorna apenas ocorrências marcadas como descontinuadas.
 
 ## Pendências
 
