@@ -111,7 +111,7 @@ O [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs
 
 | Entidade               | Finalidade                                                                                                                                                                                               | Propriedade                                      |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `User`                 | Identidade, situação e hash da senha usados na autenticação                                                                                                                                              | Dados cadastrais pertencem ao módulo de Usuários |
+| `User`                 | Credencial do usuário: hash da senha associado ao identificador do Serviço de Usuários, conforme o [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)                    | Auth                                             |
 | `Session`              | Contexto do login: origem, user-agent, datas, situação e validade                                                                                                                                        | Auth                                             |
 | `RefreshToken`         | Hash do refresh token, vínculo com usuário, sessão e dispositivo, situação e rastreio da rotação                                                                                                         | Auth                                             |
 | Dispositivo            | Identificador opaco gerado pelo aplicativo no primeiro uso, vínculo com o usuário e situação de revogação, conforme o [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Auth                                             |
@@ -126,7 +126,7 @@ A sessão e o refresh token são entidades distintas: o refresh token pode estar
 
 > **PENDENTE:** substituir o repositório estruturado em memória pela persistência alvo em banco PostgreSQL lógico e credenciais exclusivos da Auth API, com migrations controladas pelo serviço, conforme o [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md).
 
-> **PENDENTE:** definir se os dados de `User` usados pela Auth API serão consultados por API ou mantidos como cópia local com estratégia explícita de sincronização. O Serviço de Usuários permanece proprietário dos dados e das mutações de colaboradores, conforme os ADRs [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), o que afeta a situação verificada por `RN-AUTH-01` e `RN-AUTH-03`.
+O e-mail e a situação do usuário pertencem ao Serviço de Usuários e não são replicados nem mantidos em cache pela Auth API. O [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) define a consulta síncrona a esse serviço no login, na renovação e na solicitação de redefinição de senha, para localizar o usuário e aplicar `RN-AUTH-01` e `RN-AUTH-03`, e a resposta HTTP 503 com `SERVICE_UNAVAILABLE` quando ele estiver indisponível.
 
 > **PENDENTE:** revisar `PasswordResetRequest` conforme o [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), que define duas credenciais distintas: o código de seis dígitos e o `resetToken` intermediário, ambos persistidos somente por hash e com validade e situação de uso próprias. A atualização documental está encaminhada na [TASK-DOC-021](../../09-tasks/documentacao/task-doc-021-registrar-adr-013-014-e-019-no-acervo.md).
 
@@ -335,6 +335,7 @@ O modo *fail closed* e a resposta HTTP 503 com `AUTH_RATE_LIMIT_UNAVAILABLE` est
 | [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) | Recuperação de senha com código de seis dígitos | Aceito |
 | [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) | Mutações de colaboradores no Serviço de Usuários | Aceito |
 | [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) | Respostas e erros de autorização | Aceito |
+| [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) | Dados de usuário na autenticação | Aceito |
 
 ## 13. Riscos
 
