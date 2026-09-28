@@ -1,27 +1,29 @@
 ---
 tipo: feature
-status: aprovado
+status: obsoleto
 identificador: FEAT-AUTH-003
 modulo: autenticacao-e-acessos
 area: produto
 atualizado_em: 2026-09-27
-aprovado_por: Guilherme Fischer
+aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/aprovado
+  - status/obsoleto
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
 
 # FEAT-AUTH-003 — Confirmação de atividade da sessão
 
+> **Obsoleta.** Esta feature foi descontinuada pelo [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): a sessão passa a ser deslizante, renovada pelo uso, e não existe mais confirmação de atividade. O documento é mantido apenas por histórico e não vale como especificação. O identificador `FEAT-AUTH-003` não deve ser reutilizado.
+
 ## Controle do documento
 
 | Campo | Valor |
 | --- | --- |
-| Status | Em revisão |
-| Data da revisão | 2026-09-23 |
+| Status | Obsoleto |
+| Data da revisão | 2026-09-27 |
 | Situação da implementação | Implementada com ajustes pendentes |
 | Fonte da implementação | `services/auth-api` no repositório `SURA`, rota `POST /auth/session/confirm-activity` |
 | Fonte do comportamento esperado | [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `confirmSessionActivity` |
@@ -95,6 +97,8 @@ Requisitos: `RF-AUTH-23` e `RF-AUTH-25`.
 
 ## Ajustes necessários
 
+> Os ajustes abaixo não serão executados: a [TASK-AUTH-015](../../../09-tasks/backend/task-auth-015-sessao-deslizante.md) remove a operação `confirmSessionActivity`. Mantidos apenas por histórico.
+
 | # | Ajuste | Motivo | Task |
 | --- | --- | --- | --- |
 | 1 | Erros de validação do corpo devolvem a estrutura padrão do framework, em HTTP 422, e incluem o conteúdo recebido — o que expõe o refresh token enviado | Contraria o envelope de erro e a validação em HTTP 400 do contrato | Não registrada |
@@ -109,17 +113,17 @@ Não há evento de auditoria para a **solicitação** de confirmação, apenas p
 - [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `confirmSessionActivity`
 - [HLD do módulo de Autenticação e Acessos, seção 6.3](../hld-do-modulo.md#63-confirmação-de-atividade-da-sessão)
 - [FEAT-AUTH-002 — Renovação do acesso](feat-auth-002-renovacao-do-acesso.md)
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito)
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)
+- [TASK-AUTH-015 — Implementar a sessão deslizante e remover a confirmação de atividade](../../../09-tasks/backend/task-auth-015-sessao-deslizante.md)
 
 ## Pendências
 
-> **PENDENTE:** aprovar a duração da extensão da sessão (`RN-AUTH-34`) e a janela de solicitação (`RN-AUTH-36`). A implementação usa 3600 e 2700 segundos, valores iguais aos propostos no HLD legado, mas ainda sem aprovação registrada.
+As pendências abaixo foram encerradas sem decisão com a descontinuação da feature pelo ADR-005. Mantidas apenas por histórico.
 
-> **PENDENTE:** definir como a solicitação de confirmação será registrada em auditoria para atender integralmente `RN-AUTH-37`.
-
-> **PENDENTE:** definir a fonte segura do nome do usuário exibido na solicitação de confirmação, conforme a [seção 6.3 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#63-confirmação-de-atividade-da-sessão), e documentar o fluxo, os estados e a mensagem nos artefatos de UX/UI.
-
-> **PENDENTE:** confirmar se a operação deve exigir access token. Hoje ela é autorizada apenas pelo refresh token, e o contrato publicado mantém a operação sem exigência de autenticação.
+- ~~Aprovar a duração da extensão da sessão (`RN-AUTH-34`) e a janela de solicitação (`RN-AUTH-36`). A implementação usa 3600 e 2700 segundos, valores iguais aos propostos no HLD legado, mas ainda sem aprovação registrada.~~
+- ~~Definir como a solicitação de confirmação será registrada em auditoria para atender integralmente `RN-AUTH-37`.~~
+- ~~Definir a fonte segura do nome do usuário exibido na solicitação de confirmação, conforme a [seção 6.3 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#63-confirmação-de-atividade-da-sessão), e documentar o fluxo, os estados e a mensagem nos artefatos de UX/UI.~~
+- ~~Confirmar se a operação deve exigir access token. Hoje ela é autorizada apenas pelo refresh token, e o contrato publicado mantém a operação sem exigência de autenticação.~~
 
 ---
 

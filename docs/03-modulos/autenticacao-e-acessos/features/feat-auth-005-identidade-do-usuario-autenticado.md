@@ -72,7 +72,7 @@ Requisitos: ver pendência abaixo. Esta capacidade ainda não possui requisito f
 | --- | --- |
 | Identidade devolvida | Identificador, e-mail e papéis do usuário autenticado |
 | Papéis | Sempre presentes; lista vazia quando não houver papel atribuído |
-| Janela da sessão | Identificador da sessão, expiração, tempo restante, instante da solicitação de confirmação e indicador de confirmação necessária |
+| Janela da sessão | Identificador da sessão, expiração e tempo restante. O instante da solicitação de confirmação e o indicador de confirmação necessária deixam de existir com a descontinuação da confirmação de atividade pelo [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
 | Tokens | Nunca aparecem na resposta |
 | Sessão | Não é estendida por esta operação |
 

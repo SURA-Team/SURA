@@ -48,10 +48,10 @@ Permitir que o usuário se autentique com e-mail e senha, criando uma sessão co
 2. O sistema aplica o limite de requisições da operação antes de qualquer verificação de credencial.
 3. O sistema normaliza o e-mail removendo espaços nas extremidades e convertendo para minúsculas.
 4. O sistema localiza o usuário, verifica sua situação e confere a senha.
-5. O sistema cria uma sessão ativa com validade própria e janela de confirmação de atividade.
+5. O sistema cria uma sessão ativa, com janela de inatividade e teto absoluto conforme o ADR-005.
 6. O sistema emite o access token e o refresh token vinculados a essa sessão e persiste o refresh token somente por hash.
 7. O sistema registra os eventos de auditoria de criação de sessão e de login bem-sucedido.
-8. O sistema devolve os tokens, a janela da sessão e os dados do usuário autenticado.
+8. O sistema devolve os tokens, a validade da sessão e os dados do usuário autenticado.
 
 ## Fluxos alternativos e exceções
 
@@ -83,13 +83,13 @@ Requisitos: `RF-AUTH-01`, `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-06`, `RF-AUTH-10`
 | --- | --- |
 | E-mail | Normalizado com remoção de espaços e conversão para minúsculas |
 | Senha | Verificada contra o hash persistido; nunca devolvida nem registrada |
-| Sessão | Criada no estado ativo, com instante de expiração e instante a partir do qual a confirmação de atividade deve ser solicitada |
+| Sessão | Criada no estado ativo, com janela de inatividade de 30 minutos e teto absoluto de 12 horas, conforme o ADR-005 |
 | Access token | Credencial de curta duração vinculada à sessão |
 | Refresh token | Valor opaco persistido apenas como hash, vinculado ao usuário e à sessão |
 
 ## Critérios de aceite
 
-- [ ] Uma autenticação válida retorna HTTP 200 com os tokens, a janela da sessão e os dados do usuário definidos pela operação `login` do contrato.
+- [ ] Uma autenticação válida retorna HTTP 200 com os tokens, a validade da sessão e os dados do usuário definidos pela operação `login` do contrato.
 - [ ] A resposta de sucesso inclui o usuário autenticado com identificador, e-mail e papéis, conforme o schema `User` do contrato.
 - [ ] E-mail inexistente, situação impeditiva e senha incorreta retornam HTTP 401 com o código `AUTH_LOGIN_FAILED` e a mesma mensagem.
 - [ ] Um e-mail informado com espaços nas extremidades ou em maiúsculas autentica o mesmo usuário que a forma normalizada.

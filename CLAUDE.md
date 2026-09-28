@@ -24,3 +24,7 @@ Os arquivos importados acima constituem as instruções oficiais deste repositó
 ## Verificação do carregamento
 
 Em caso de dúvida, utilize `/context` e confirme que este `CLAUDE.md` aparece entre os arquivos de memória carregados. Os imports devem ser interpretados como conteúdo, e não apenas como referências de leitura.
+
+## Link
+
+[[AGENTS]]

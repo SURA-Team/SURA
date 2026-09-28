@@ -1,13 +1,13 @@
 ---
 tipo: modelo
-status: rascunho
+status: aprovado
 area: governanca
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
-aprovado_em:
+aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
-  - status/rascunho
+  - status/aprovado
   - area/governanca
 ---
 
@@ -16,8 +16,6 @@ tags:
 Use este template em `docs/03-modulos/<modulo>/hld-do-modulo.md`. O HLD é de **arquitetura**, ainda que fique na pasta do módulo: `area: arquitetura` e sub-área `modulo: <modulo>`.
 
 Os títulos são numerados de propósito: outros documentos citam "seção 6.1" e apontam para a âncora correspondente. Ao renumerar, revise as âncoras que apontam para este documento.
-
-> **PENDENTE:** destino deste modelo é `templates/hld-do-modulo.md`, após validação humana.
 
 ```markdown
 ---
@@ -102,10 +100,6 @@ Ele complementa o [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md
 ## 15. Pendências
 
 > **PENDENTE:** <informação que depende de decisão humana>
-
----
-
-**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [<Nome do Módulo>](../../00-governanca/areas/modulo-<modulo>.md)
 ```
 
 Regras de preenchimento:
@@ -113,7 +107,3 @@ Regras de preenchimento:
 - não inclua payloads completos, regras detalhadas de feature nem instruções de implementação: isso pertence aos contratos, às regras de negócio e às tasks;
 - mantenha o documento em até 10 páginas;
 - ao citar uma seção de outro documento, aponte para a âncora dela.
-
----
-
-**Área:** [Governança](../../docs/00-governanca/areas/area-governanca.md)

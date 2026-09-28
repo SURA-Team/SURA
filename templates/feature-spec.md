@@ -1,13 +1,13 @@
 ---
 tipo: modelo
-status: rascunho
+status: aprovado
 area: governanca
 atualizado_em: 2026-09-23
 aprovado_por: Eduardo Kipper
-aprovado_em:
+aprovado_em: 2026-09-25
 tags:
   - tipo/modelo
-  - status/rascunho
+  - status/aprovado
   - area/governanca
 ---
 
@@ -16,8 +16,6 @@ tags:
 Use este template em `docs/03-modulos/<modulo>/features/feat-<modulo>-<NNN>-<titulo>.md`. A Feature Spec descreve **o comportamento de uma funcionalidade**, não sua implementação.
 
 Antes de criar, pesquise o maior número já usado no prefixo `FEAT-<MODULO>-` e continue a sequência. Não reutilize identificadores removidos.
-
-> **PENDENTE:** destino deste modelo é `templates/feature-spec.md`, após validação humana.
 
 ```markdown
 ---
@@ -71,10 +69,6 @@ tags:
 ## Pendências
 
 > **PENDENTE:** <informação que depende de decisão humana>
-
----
-
-**Área:** [Produto](../../../00-governanca/areas/area-produto.md) · **Módulo:** [<Nome do Módulo>](../../../00-governanca/areas/modulo-<modulo>.md)
 ```
 
 Regras de preenchimento:
@@ -83,7 +77,3 @@ Regras de preenchimento:
 - não reproduza o enunciado completo de uma regra: cite `RN-<MODULO>-NN` e acrescente só o que muda nesta feature;
 - detalhes de arquitetura e de implementação ficam no HLD, no contrato ou na task;
 - ao citar uma seção de outro documento, aponte para a âncora dela.
-
----
-
-**Área:** [Governança](../../docs/00-governanca/areas/area-governanca.md)

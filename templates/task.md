@@ -109,10 +109,6 @@ pelas duas seções abaixo quando elas representarem melhor a entrega.
 > **PENDENTE:** <decisão ou informação necessária, impacto sobre a Task e, quando conhecido, responsável ou documento adequado para resolvê-la>.
 
 <!-- Quando não houver pendências, substitua o bloco acima por: "Nenhuma pendência registrada para esta Task." -->
-
----
-
-**Área:** [<Nome da área>](<caminho-relativo>/00-governanca/areas/area-<area>.md)
 ````
 
 ## Orientações de preenchimento
@@ -127,7 +123,3 @@ pelas duas seções abaixo quando elas representarem melhor a entrega.
 - Não preencha `aprovado_por`, `aprovado_em` nem altere o documento para `status: aprovado`; esses passos dependem de validação humana.
 - Quando todos os critérios de aceite tiverem evidência, preencha `execucao: concluida` e acrescente a tag `execucao/concluida`; não use `status` para representar a execução.
 - Remova campos opcionais, linhas de exemplo e comentários antes de encaminhar o documento para revisão.
-
----
-
-**Área:** [Governança](../../docs/00-governanca/areas/area-governanca.md)

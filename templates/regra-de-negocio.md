@@ -26,7 +26,3 @@ Referência relacionada: [<Documento>](<caminho-relativo>).
 ```
 
 Remova linhas de referência ou pendência quando não forem aplicáveis. Não inclua fluxo, critério de aceite, decisão arquitetural ou detalhe de implementação na regra.
-
----
-
-**Área:** [Governança](../docs/00-governanca/areas/area-governanca.md)

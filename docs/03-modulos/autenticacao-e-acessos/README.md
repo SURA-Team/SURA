@@ -15,7 +15,6 @@ tags:
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
-
 # Autenticação e Acessos
 
 ## Objetivo
@@ -30,7 +29,7 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 
 - autenticar usuários por e-mail e senha;
 - emitir, renovar e invalidar tokens de acesso e de renovação;
-- encerrar sessões e estendê-las mediante confirmação explícita de atividade;
+- encerrar sessões e renová-las pelo uso, com janela de inatividade e teto absoluto;
 - iniciar e concluir a redefinição de senha e permitir a alteração de senha pelo usuário autenticado;
 - aplicar o controle de acesso definido para perfis e permissões;
 - bloquear temporariamente tentativas de autenticação conforme a regra vigente;
@@ -61,9 +60,11 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 | Grupo | Requisitos relacionados |
 | --- | --- |
 | Login e bloqueio | `RF-AUTH-01`, `RF-AUTH-06`, `RF-AUTH-10`, `RF-AUTH-11`, `RF-AUTH-12` e `RF-AUTH-13` |
-| Tokens e sessão | `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-04`, `RF-AUTH-05`, `RF-AUTH-18`, `RF-AUTH-19`, `RF-AUTH-20`, `RF-AUTH-23` e `RF-AUTH-25` |
+| Tokens e sessão | `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-04`, `RF-AUTH-05`, `RF-AUTH-18`, `RF-AUTH-19` e `RF-AUTH-20` |
 | Senha | `RF-AUTH-07`, `RF-AUTH-08`, `RF-AUTH-14`, `RF-AUTH-15`, `RF-AUTH-16`, `RF-AUTH-17` e `RF-AUTH-24` |
 | Autorização | `RF-AUTH-09`, `RF-AUTH-21` e `RF-AUTH-22` |
+
+`RF-AUTH-23` e `RF-AUTH-25`, relativos à confirmação de atividade da sessão, foram descontinuados pelo ADR-005.
 
 Os requisitos completos estão em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md) e as regras reutilizadas estão em [Regras de negócio de Autenticação e Acessos](regras-de-negocio.md).
 
@@ -75,7 +76,7 @@ A divisão abaixo reproduz as operações já desenvolvidas no serviço `auth-ap
 | --- | --- | --- |
 | Login por e-mail e senha | Implementada com ajustes pendentes | [FEAT-AUTH-001](features/feat-auth-001-login-por-email-e-senha.md) |
 | Renovação do acesso com rotação do refresh token | Implementada com ajustes pendentes | [FEAT-AUTH-002](features/feat-auth-002-renovacao-do-acesso.md) |
-| Confirmação de atividade da sessão | Implementada com ajustes pendentes | [FEAT-AUTH-003](features/feat-auth-003-confirmacao-de-atividade-da-sessao.md) |
+| ~~Confirmação de atividade da sessão~~ | Obsoleta, descontinuada pelo ADR-005; a remoção do código está na [TASK-AUTH-015](../../09-tasks/backend/task-auth-015-sessao-deslizante.md) | [FEAT-AUTH-003](features/feat-auth-003-confirmacao-de-atividade-da-sessao.md) |
 | Encerramento da sessão autenticada | Implementada com ajustes pendentes | [FEAT-AUTH-004](features/feat-auth-004-encerramento-de-sessao.md) |
 | Identidade do usuário autenticado e janela da sessão | Implementada com ajustes pendentes | [FEAT-AUTH-005](features/feat-auth-005-identidade-do-usuario-autenticado.md) |
 | Redefinição de senha | Implementada em duas etapas; o contrato prevê três | [FEAT-AUTH-006](features/feat-auth-006-redefinicao-de-senha.md) |
@@ -113,7 +114,7 @@ Este Overview cita ao longo do texto as decisões que sustentam cada afirmação
 
 > **PENDENTE:** validar os requisitos, regras, limites numéricos e notificações importados do documento legado.
 
-> **PENDENTE:** documentar, nos artefatos de UX/UI correspondentes, os fluxos, estados, mensagens e referências do Figma para login, recuperação e alteração de senha, confirmação de atividade da sessão e logout.
+> **PENDENTE:** documentar, nos artefatos de UX/UI correspondentes, os fluxos, estados, mensagens e referências do Figma para login, recuperação e alteração de senha e logout.
 
 > **PENDENTE:** revisar o [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) contra os requisitos e os ADRs relacionados após a aprovação de ambos. O contrato foi publicado a partir do contrato de API do SURA 1.0.0 e mantém suas lacunas registradas em `x-sura-pendencia`.
 
