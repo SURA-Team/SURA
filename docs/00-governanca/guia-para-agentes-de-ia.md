@@ -1,13 +1,13 @@
 ---
 tipo: governanca
-status: em-revisao
+status: aprovado
 area: governanca
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-28
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-28
 tags:
   - tipo/governanca
-  - status/em-revisao
+  - status/aprovado
   - area/governanca
 ---
 
@@ -111,7 +111,7 @@ Desenvolvimento é responsável pelos detalhes técnicos, decisões arquiteturai
 
 Mantenha na Feature Spec o contexto funcional, o escopo, o comportamento esperado e os critérios de aceite específicos da feature. Crie documento separado quando o conteúdo tiver ciclo de vida próprio, for compartilhado por várias features ou exigir aprofundamento especializado. Se uma solicitação misturar Produto, UX/UI, arquitetura e implementação ou tornar o documento excessivamente extenso, proponha a divisão e conecte os documentos por referências.
 
-Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature Spec e siga seus links para fluxo, especificação de UX/UI e Tasks. Para saber o que existe sobre o módulo fora de `docs/03-modulos/` — ADRs, contratos, requisitos não funcionais e documentos de UX —, consulte o mapa do módulo em `docs/00-governanca/areas/modulo-<modulo>.md`. Referencie requisitos e regras por identificador; OpenAPI, ADRs e Tasks por identificador e link relativo; o frame, página ou protótipo específico do Figma por link; e os componentes do Design System pelo nome usado na fonte correspondente.
+Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature Spec e siga seus links para fluxo, especificação de UX/UI e Tasks. Para localizar documentos do módulo fora de `docs/03-modulos/` — ADRs, contratos, requisitos não funcionais e documentos de UX —, pesquise a propriedade `modulo`, a tag `modulo/<modulo>` e os identificadores relacionados. Referencie requisitos e regras por identificador; OpenAPI, ADRs e Tasks por identificador e link relativo; o frame, página ou protótipo específico do Figma por link; e os componentes do Design System pelo nome usado na fonte correspondente. Os mapas de área e de módulo foram descontinuados e não devem ser recriados nem usados como destinos de links.
 
 ### 5.3 Acervo, elaboração e propriedades
 
@@ -423,7 +423,3 @@ Ao concluir uma alteração no repositório, apresente de forma breve:
 - pendências ou conflitos que ainda dependem de decisão.
 
 Não substitua a documentação solicitada por uma explicação sobre como ela deveria ser escrita. Quando o usuário pedir a criação do documento, gere o conteúdo propriamente dito.
-
----
-
-**Área:** [Governança](areas/area-governanca.md)

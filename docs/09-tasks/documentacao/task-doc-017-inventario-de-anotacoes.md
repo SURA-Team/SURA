@@ -2,9 +2,9 @@
 tipo: referencia
 status: aprovado
 area: documentacao
-atualizado_em: 2026-09-27
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-09-27
+atualizado_em: 2026-09-28
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-28
 tags:
   - tipo/referencia
   - status/aprovado
@@ -91,10 +91,10 @@ O critério que proíbe tratar ADRs aceitos como propostas alcançou menções f
 - a referência da [FEAT-AUTH-003 — Confirmação de atividade da sessão](../../03-modulos/autenticacao-e-acessos/features/feat-auth-003-confirmacao-de-atividade-da-sessao.md) foi atualizada para `Aceito`;
 - `TASK-AUTH-017` e `TASK-AUTH-020` são documentos aprovados e receberam versões espelhadas em `rascunhos/`, com campos de aprovação vazios, para corrigir as referências ao ADR-006 sem alterar diretamente o acervo aprovado.
 
-## Pendência de governança
+## Decisão de governança
 
-Os mapas de área e de módulo exigidos pelas convenções foram removidos do acervo pelo commit `51ed8db`. Por isso este documento não inclui links de rodapé para arquivos inexistentes. A divergência entre as convenções vigentes e a estrutura atual do repositório precisa ser resolvida pela governança documental.
+Os mapas de área e de módulo foram removidos do acervo pelo commit `51ed8db` e descontinuados pela governança documental. A validação da TASK-DOC-027 considera somente links para documentos existentes; links legados para esses mapas não fazem parte da validação e não exigem sua recriação.
 
 ---
 
-**Área:** Documentação · **Task:** [TASK-DOC-027](task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md)
+**Task vigente:** [TASK-DOC-027](../../../docs/09-tasks/documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md)

@@ -2,9 +2,9 @@
 tipo: modelo
 status: aprovado
 area: governanca
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-28
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+aprovado_em: 2026-09-28
 tags:
   - tipo/modelo
   - status/aprovado
@@ -13,7 +13,7 @@ tags:
 
 # Template — Overview do módulo
 
-Use este template no `README.md` de um módulo, em `docs/03-modulos/<modulo>/`. O Overview responde **o que o módulo é**; o índice dos documentos dele fica no mapa do módulo, em `docs/00-governanca/areas/modulo-<modulo>.md`.
+Use este template no `README.md` de um módulo, em `docs/03-modulos/<modulo>/`. O Overview responde **o que o módulo é**; os documentos relacionados são localizados pela propriedade `modulo`, pela tag `modulo/<modulo>`, por identificadores e por links diretos.
 
 ```markdown
 ---
@@ -76,8 +76,6 @@ tags:
 
 ## Documentos relacionados
 
-O índice completo do módulo está em [Módulo — <Nome do Módulo>](../../00-governanca/areas/modulo-<modulo>.md).
-
 As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção deste documento:
 
 - <link>
@@ -89,7 +87,7 @@ As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção
 
 Regras de preenchimento:
 
-- o Overview não enumera ADRs, contratos e tasks: isso é catálogo e pertence ao mapa do módulo;
+- o Overview não precisa enumerar todos os ADRs, contratos e tasks; use propriedades, tags, identificadores e links diretos para localizar documentos relacionados;
 - o que sustenta uma afirmação fica junto da afirmação, com o identificador citado no texto;
 - cite requisitos e regras por identificador, sem reproduzir o enunciado completo;
 - mantenha o documento entre 1 e 5 páginas.

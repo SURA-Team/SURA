@@ -1,13 +1,13 @@
 ---
 tipo: governanca
-status: em-revisao
+status: aprovado
 area: governanca
-atualizado_em: 2026-09-25
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-28
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-28
 tags:
   - tipo/governanca
-  - status/em-revisao
+  - status/aprovado
   - area/governanca
 ---
 
@@ -46,7 +46,7 @@ Esse é o caminho mais rápido para a leitura humana: `area/arquitetura` reúne 
 
 A configuração está versionada em `.obsidian/graph.json` e já vem pronta: **cada documento ganha a cor do grupo a que pertence pelo `tipo`; o que saiu de uso fica cinza.** A situação documental (`aprovado`, `em-revisao`, `rascunho`) não muda a cor — ela continua visível nas tags e no painel de propriedades.
 
-O grafo liga os documentos pelas **tags**, que aparecem como nós em índigo escuro `#540d6e`: servem só de ligação e não disputam atenção com as cores dos documentos. Os mapas de `docs/00-governanca/areas/` ficam fora do grafo pelo filtro `-path:"docs/00-governanca/areas"`: eles continuam existindo para a leitura e para os agentes, mas deixam de ser o centro de gravidade da visualização.
+O grafo liga os documentos pelas **tags**, que aparecem como nós em índigo escuro `#540d6e`: servem só de ligação e não disputam atenção com as cores dos documentos. Os mapas de área e de módulo foram descontinuados; a navegação transversal depende das tags e dos links diretos entre documentos relacionados.
 
 A paleta usa sete cores bem distintas, uma por grupo, para que se saiba o que cada documento é só pela cor:
 
@@ -151,7 +151,7 @@ Os rótulos exatos dos menus de Bases mudam entre versões do Obsidian; se algum
 - [ ] Clicar em `tipo/adr` no painel de tags lista todos os ADRs.
 - [ ] Clicar em `area/arquitetura` lista ADRs, HLDs e requisitos não funcionais juntos.
 - [ ] O grafo separa por cor o grupo escolhido na seção 3.
-- [ ] No grafo, os nós de tag aparecem em índigo `#540d6e`, cada grupo de documentos tem a sua cor da seção 3, Tasks concluídas e documentos obsoletos aparecem em cinza, e os mapas de área e de módulo não aparecem.
+- [ ] No grafo, os nós de tag aparecem em índigo `#540d6e`, cada grupo de documentos tem a sua cor da seção 3, e Tasks concluídas e documentos obsoletos aparecem em cinza.
 - [ ] Uma busca por `tag:#status/aprovado` não traz nada de `rascunhos/`.
 - [ ] O comando de inserir modelo lista os arquivos de `templates/`.
 - [ ] O painel de propriedades mostra `tipo`, `status`, `area` e `atualizado_em` ao abrir qualquer documento.
@@ -161,7 +161,3 @@ Os rótulos exatos dos menus de Bases mudam entre versões do Obsidian; se algum
 > **PENDENTE:** decidir se o uso do plugin da comunidade **Colored Tags** será adotado pela equipe, já que ele adiciona dependência externa ao vault.
 
 > **PENDENTE:** definir se os arquivos de configuração do Obsidian, em `.obsidian/`, devem ser versionados por completo ou apenas o diretório `snippets/`.
-
----
-
-**Área:** [Governança](areas/area-governanca.md)

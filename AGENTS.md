@@ -21,7 +21,7 @@ Regras:
 4. Não mova um documento de `rascunhos/` para `docs/` por conta própria. A promoção depende de solicitação humana explícita e de validação humana já registrada nos campos não vazios `aprovado_por` e `aprovado_em` do rascunho. Quando essas condições forem atendidas, a IA pode promover o arquivo, inclusive substituindo a versão existente no caminho espelhado de `docs/`, e deve aplicar `status: aprovado`, a tag `status/aprovado` e remover qualquer outra tag `status/*` do documento promovido. Exceção: se o rascunho estiver com `status: obsoleto`, a promoção mantém `status: obsoleto` e a tag `status/obsoleto`, removendo qualquer outra tag `status/*`.
 5. Não altere diretamente um documento de `docs/` com `status: aprovado`. Proponha a alteração em `rascunhos/`; depois que a aprovação humana estiver registrada no rascunho, a IA pode promover a nova versão conforme a regra anterior.
 6. Documentos de `docs/` com `status: em-revisao` ou `rascunho` podem ser editados no lugar, respeitando as demais regras deste arquivo.
-7. Preencha o bloco de propriedades de todo documento criado e encerre-o com o rodapé que aponta para o mapa da sua área e, quando o documento tratar de um módulo específico, para o mapa do módulo, conforme [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md).
+7. Preencha o bloco de propriedades de todo documento criado conforme [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md). Não crie rodapés nem links para mapas de área ou de módulo: esses mapas foram descontinuados.
 8. Nunca preencha `aprovado_por` ou `aprovado_em`: esses campos são exclusivamente de preenchimento humano. A IA só pode definir `status: aprovado` e sincronizar a tag correspondente durante uma promoção explicitamente solicitada quando ambos os campos de aprovação já estiverem preenchidos no rascunho; se o rascunho estiver com `status: obsoleto`, ela mantém esse status, conforme a regra 4.
 
 ## Leitura obrigatória
@@ -31,11 +31,11 @@ Antes de criar, editar, revisar, mover ou remover uma documentação:
 1. leia o `README.md` da raiz;
 2. leia integralmente `docs/00-governanca/guia-para-agentes-de-ia.md`;
 3. leia `docs/00-governanca/convencoes-do-vault-obsidian.md`, que define as propriedades e as tags obrigatórias;
-4. leia o `README.md` do módulo afetado, que é o seu Overview, e o mapa do módulo em `docs/00-governanca/areas/modulo-<modulo>.md`, que lista os documentos do módulo espalhados pelas demais pastas;
+4. leia o `README.md` do módulo afetado, que é o seu Overview, e localize pelas propriedades, tags e busca textual os documentos relacionados espalhados pelas demais pastas;
 5. localize e leia os requisitos, regras, contratos, ADRs, features ou tasks diretamente relacionados;
 6. pesquise identificadores e termos existentes antes de criar novos itens.
 
-O Overview e o mapa do módulo não se substituem: o Overview diz o que o módulo é; o mapa diz onde está cada documento dele. Ler apenas o Overview deixa de fora os ADRs, os contratos, os requisitos não funcionais e os documentos de UX do módulo.
+O Overview diz o que o módulo é, mas não substitui a busca pelos ADRs, contratos, requisitos não funcionais e documentos de UX relacionados. Use as propriedades `modulo`, `area`, as tags correspondentes e os identificadores citados para localizar essas fontes.
 
 Não inicie uma alteração documental antes dessas verificações. Se algum arquivo obrigatório não existir, prossiga somente com as fontes disponíveis e registre a ausência como pendência quando ela afetar a qualidade ou a segurança da alteração.
 
@@ -51,8 +51,8 @@ Não inicie uma alteração documental antes dessas verificações. Se algum arq
 8. Preserve identificadores, terminologia e referências existentes.
 9. Não reutilize identificadores removidos ou descontinuados.
 10. Evite duplicação; prefira links relativos e referências por identificador. O texto de um link nomeia o documento de destino, não o papel dele na frase — "HLD do módulo de Autenticação e Acessos", nunca "HLD do módulo". Sempre que a informação referenciada tiver identificador, cite-o no texto, com ou sem link. A seção 7 das [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md) traz as formas canônicas.
-11. Não substitua um apontamento por indireção. Uma enumeração do que existe pode ser consolidada no mapa do módulo, mas o vínculo entre uma afirmação e a fonte dela permanece onde a afirmação está.
-12. Não renomeie, mova ou exclua arquivos sem solicitação explícita ou necessidade diretamente decorrente da tarefa. Nomes de arquivo repetidos entre módulos, como `hld-do-modulo.md`, são esperados: quem os distingue é a pasta, a propriedade `aliases` e o mapa do módulo.
+11. Não substitua um apontamento por indireção. O vínculo entre uma afirmação e a fonte dela permanece onde a afirmação está.
+12. Não renomeie, mova ou exclua arquivos sem solicitação explícita ou necessidade diretamente decorrente da tarefa. Nomes de arquivo repetidos entre módulos, como `hld-do-modulo.md`, são esperados: quem os distingue é a pasta e a propriedade `aliases`.
 13. Não altere documentos sem relação direta apenas para uniformizar o estilo.
 14. Não apresente uma proposta ou ADR com status `Aceito` sem confirmação ou evidência de aprovação.
 15. Ao encontrar fontes conflitantes, informe o conflito e os arquivos envolvidos; não escolha uma versão silenciosamente.

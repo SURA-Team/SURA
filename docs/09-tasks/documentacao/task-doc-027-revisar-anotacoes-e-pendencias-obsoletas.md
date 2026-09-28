@@ -3,9 +3,9 @@ tipo: task
 status: aprovado
 identificador: TASK-DOC-027
 area: documentacao
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-28
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+aprovado_em: 2026-09-28
 tags:
   - tipo/task
   - status/aprovado
@@ -30,8 +30,8 @@ A revisão preliminar identificou 18 pendências obsoletas porque pedem aprovaç
 
 | Documento | Anotações que citam ADRs |
 | --- | ---: |
-| [Módulo — Arquivos](../../00-governanca/areas/modulo-arquivos.md) | 1 |
-| [Módulo — Usuários](../../00-governanca/areas/modulo-usuarios.md) | 1 |
+| Módulo de Arquivos — documento removido | 1 |
+| Módulo de Usuários — documento removido | 1 |
 | [Requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md) | 3 |
 | [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md) | 15 |
 | [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) | 4 |
@@ -66,11 +66,10 @@ A revisão preliminar identificou 18 pendências obsoletas porque pedem aprovaç
 
 ## Regras e referências
 
-- [Área — Arquitetura](../../00-governanca/areas/area-arquitetura.md), com o catálogo dos 24 ADRs aceitos e aprovados;
 - [Diretório de ADRs](../../02-arquitetura/adrs/), fonte das decisões arquiteturais vigentes;
 - [Guia para agentes de IA](../../00-governanca/guia-para-agentes-de-ia.md), especialmente as regras de precedência, pendências e alterações incrementais;
 - [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md), especialmente as regras de proveniência e referências por identificador;
-- [TASK-DOC-015 — Decidir e formalizar os ADRs propostos](../documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md), origem da rodada que tornou parte das anotações obsoleta.
+- [TASK-DOC-015 — Decidir e formalizar os ADRs propostos](../../09-tasks/documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md), origem da rodada que tornou parte das anotações obsoleta.
 
 Uma anotação é obsoleta somente quando sua ação já foi integralmente satisfeita pela decisão aceita. Se a decisão arquitetural resolveu a escolha, mas ainda exige atualização documental ou implementação, a anotação deve ser reescrita ou encaminhada, não simplesmente removida.
 
@@ -92,7 +91,7 @@ Uma anotação é obsoleta somente quando sua ação já foi integralmente satis
 - [ ] Nenhum documento afirma que um dos ADRs `ADR-001` a `ADR-024` permanece `proposto`, sem aprovação ou sem decisão.
 - [ ] Nenhum ADR aprovado foi alterado.
 - [ ] Documentos aprovados que precisarem de revisão possuem versão espelhada em `rascunhos/`, sem preenchimento de `aprovado_por` ou `aprovado_em` pela IA.
-- [ ] Links relativos e identificadores afetados foram validados.
+- [ ] Links relativos para documentos existentes e identificadores afetados foram validados; links legados para os mapas de área e de módulo descontinuados não fazem parte dessa validação e não exigem a recriação dos mapas.
 
 ## Pendências
 
@@ -100,4 +99,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md)
+**Task vigente:** [TASK-DOC-027](../../../docs/09-tasks/documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md)

@@ -4,7 +4,7 @@ aliases:
   - SURA — Documentação
 status: em-revisao
 area: governanca
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-28
 aprovado_por:
 aprovado_em:
 tags:
@@ -46,9 +46,6 @@ Princípio de leitura:
 │   │   ├── guia-para-agentes-de-ia.md
 │   │   ├── convencoes-do-vault-obsidian.md
 │   │   ├── configuracao-do-obsidian.md
-│   │   ├── areas/
-│   │   │   ├── area-<disciplina>.md
-│   │   │   └── modulo-<modulo>.md
 │   │   ├── glossario.md
 │   │   └── convencoes-documentais.md
 │   ├── 01-produto/
@@ -129,26 +126,9 @@ O vocabulário de propriedades e tags está em [Convenções do vault Obsidian](
 
 ## Navegação por área e por módulo
 
-Além das pastas, a documentação é agrupada por dois eixos. A **área** diz de qual disciplina o documento é; a **sub-área** diz de qual módulo. Cada documento aponta, no rodapé, para os dois mapas a que pertence.
+Além das pastas, a documentação é agrupada pelas propriedades `area` e `modulo` e pelas tags correspondentes `area/*` e `modulo/*`. Use essas propriedades, as tags e a busca por identificadores para localizar documentos relacionados em arquitetura, contratos, experiência do usuário e tasks.
 
-| Área | Mapa |
-| --- | --- |
-| Arquitetura | [Área — Arquitetura](docs/00-governanca/areas/area-arquitetura.md) |
-| Produto | [Área — Produto](docs/00-governanca/areas/area-produto.md) |
-| Backend | [Área — Backend](docs/00-governanca/areas/area-backend.md) |
-| Contratos | [Área — Contratos](docs/00-governanca/areas/area-contratos.md) |
-| UX/UI | [Área — UX/UI](docs/00-governanca/areas/area-ux-ui.md) |
-| Documentação | [Área — Documentação](docs/00-governanca/areas/area-documentacao.md) |
-| Governança | [Área — Governança](docs/00-governanca/areas/area-governanca.md) |
-
-| Módulo | Mapa |
-| --- | --- |
-| Autenticação e Acessos | [Módulo — Autenticação e Acessos](docs/00-governanca/areas/modulo-autenticacao-e-acessos.md) |
-| Estrutura Organizacional | [Módulo — Estrutura Organizacional](docs/00-governanca/areas/modulo-estrutura-organizacional.md) |
-
-O mapa do módulo é o caminho mais curto para encontrar o que existe sobre ele: reúne os documentos do próprio módulo e também os que vivem em arquitetura, contratos, experiência do usuário e tasks.
-
-O índice completo está em [Mapa das áreas](docs/00-governanca/areas/README.md).
+Os mapas de área e de módulo foram descontinuados. Documentos não devem criar links ou rodapés para `docs/00-governanca/areas/`, e a validação de links não deve esperar que esses arquivos existam.
 
 ## Hierarquia documental
 
@@ -212,8 +192,6 @@ As Tasks do módulo não ficam dentro dele: todas as tasks do SURA são mantidas
 | Task transversal de documentação técnica | Orientar a preparação e validação de documentação técnica compartilhada | `docs/09-tasks/documentacao/` |
 | Testes | Registrar estratégias, cenários e rastreabilidade | `docs/07-qualidade/` |
 | Operação | Documentar ambientes, entrega, monitoramento e suporte | `docs/08-operacao/` |
-| Mapa de área | Reunir os documentos de uma disciplina | `docs/00-governanca/areas/area-<disciplina>.md` |
-| Mapa de módulo | Reunir os documentos de um módulo, de todas as áreas | `docs/00-governanca/areas/modulo-<modulo>.md` |
 
 ## Responsabilidades de Produto e UX/UI
 
@@ -328,7 +306,3 @@ Cada pull request deve, preferencialmente:
 ## Responsabilidade
 
 A documentação é parte do produto. Quem altera uma funcionalidade também deve avaliar os impactos sobre requisitos, regras de negócio, contratos, testes, ADRs e documentos operacionais relacionados.
-
----
-
-**Área:** [Governança](docs/00-governanca/areas/area-governanca.md)
