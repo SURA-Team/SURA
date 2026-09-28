@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: em-revisao
 area: governanca
-atualizado_em: 2026-09-25
+atualizado_em: 2026-09-28
 aprovado_por:
 aprovado_em:
 tags:
@@ -56,11 +56,13 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-026](backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md) | Backend | Unificar o objeto do usuário autenticado e o vocabulário de papéis | `aprovado` |
 | [TASK-AUTH-027](backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md) | Backend | Implementar a recuperação de senha em três etapas | `aprovado` |
 | [TASK-AUTH-028](backend/task-auth-028-padronizar-401-403-e-catalogo-de-erros.md) | Backend | Padronizar 401, 403 e o catálogo de códigos de erro | `aprovado` |
+| [TASK-AUTH-029](backend/task-auth-029-consumir-servico-de-usuarios-por-mock.md) | Backend | Consumir o Serviço de Usuários por mock de dependência | `aprovado` |
+| [TASK-AUTH-030](backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md) | Backend | Separar a credencial e consultar o Serviço de Usuários | `aprovado` |
 | [TASK-DOC-015](documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md) | Documentação | Decidir e formalizar os ADRs propostos | `aprovado` · execução `concluida` |
 | [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
 | [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos | `aprovado` |
 | [TASK-DOC-018](documentacao/task-doc-018-descontinuar-confirmacao-de-atividade.md) | Documentação | Descontinuar a confirmação de atividade no acervo | `aprovado` |
-| [TASK-DOC-019](documentacao/task-doc-019-corrigir-hlds-conforme-adr-005-e-adr-007.md) | Documentação | Corrigir os HLDs conforme o ADR-005 e o ADR-007 | `aprovado` |
+| [TASK-DOC-019](documentacao/task-doc-019-corrigir-hlds-conforme-adr-005-e-adr-007.md) | Documentação | Corrigir os HLDs conforme o ADR-005 e o ADR-007 | `aprovado` · execução `concluida` |
 | [TASK-DOC-020](documentacao/task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md) | Documentação | Corrigir o acervo conforme o ADR-010 e o ADR-012 | `aprovado` |
 | [TASK-DOC-021](documentacao/task-doc-021-registrar-adr-013-014-e-019-no-acervo.md) | Documentação | Registrar no acervo o que o ADR-013, o ADR-014 e o ADR-019 alteram | `aprovado` |
 | [TASK-DOC-022](documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md) | Documentação | Atualizar o contrato OpenAPI de Estrutura Organizacional | `aprovado` |
@@ -70,6 +72,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-026](documentacao/task-doc-026-unificar-taxonomia-de-identificadores.md) | Documentação | Unificar a taxonomia de identificadores | `aprovado` |
 | [TASK-DOC-027](documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md) | Documentação | Revisar 44 anotações e tratar 18 pendências obsoletas | `aprovado` · execução `concluida` |
 | [TASK-DOC-028](documentacao/task-doc-028-incorporar-documentacao-do-backend-e-do-aplicativo.md) | Documentação | Incorporar a documentação do backend e do aplicativo ao `docs-sura` | `aprovado` |
+| [TASK-DOC-029](documentacao/task-doc-029-registrar-service-unavailable-no-catalogo-e-no-contrato.md) | Documentação | Registrar `SERVICE_UNAVAILABLE` no catálogo e no contrato de Autenticação | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `rascunho` |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `rascunho` |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local | `rascunho` |
@@ -83,6 +86,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-004](backend/task-org-004-catalogo-de-cargos-em-rota-propria.md) | Backend | Catálogo de cargos em rota própria com ciclo completo | `rascunho` |
 | [TASK-ORG-005](backend/task-org-005-consulta-de-vinculos-e-contagens.md) | Backend | Consultar vínculos e contagens no Serviço de Usuários | `rascunho` |
 | [TASK-ORG-006](frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md) | Frontend | Ajustar o aplicativo às decisões de Estrutura Organizacional | `aprovado` |
+| [TASK-USER-001](backend/task-user-001-expor-consulta-de-usuario-para-a-auth-api.md) | Backend | Expor a consulta de usuário para a Auth API | `aprovado` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `aprovado` |
 | [TASK-UX-010](ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) | UX/UI | Disponibilizar no repositório as referências do Figma e os wireframes | `aprovado` |
 
@@ -102,7 +106,9 @@ As Tasks `TASK-AUTH-026` a `TASK-AUTH-028` e `TASK-DOC-021` decorrem do [ADR-013
 
 As Tasks `TASK-ARQ-001`, `TASK-ORG-001` a `TASK-ORG-006`, `TASK-DOC-022` e `TASK-DOC-023` decorrem do [ADR-015](../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), do [ADR-016](../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), do [ADR-017](../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), do [ADR-018](../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) e do [ADR-020](../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md), aprovados em 2026-09-23.
 
-`TASK-INFRA-001` inaugurou o prefixo `INFRA`, `TASK-ORG-001` inaugurou `ORG`, para Estrutura Organizacional, e `TASK-ARQ-001` inaugurou `ARQ`, para Arquivos, todos seguindo o padrão `TASK-<MODULO-OU-AREA>-<NNN>`.
+As Tasks `TASK-AUTH-029`, `TASK-AUTH-030`, `TASK-DOC-029` e `TASK-USER-001` decorrem do [ADR-025](../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) e foram validadas e promovidas ao acervo em 2026-09-28, junto dele. A `TASK-AUTH-030` depende da `TASK-AUTH-029` e da `TASK-DOC-029`, e só chega a homologação junto da `TASK-USER-001`.
+
+`TASK-INFRA-001` inaugurou o prefixo `INFRA`, `TASK-ORG-001` inaugurou `ORG`, para Estrutura Organizacional, `TASK-ARQ-001` inaugurou `ARQ`, para Arquivos, e `TASK-USER-001` inaugurou `USER`, para Usuários, todos seguindo o padrão `TASK-<MODULO-OU-AREA>-<NNN>`.
 
 A `TASK-AUTH-023` e a `TASK-AUTH-024` são duas metades da mesma entrega e precisam ser implantadas em sequência, backend primeiro. As Tasks de Estrutura Organizacional dependem da `TASK-DOC-022`, que atualiza o contrato do módulo.
 
