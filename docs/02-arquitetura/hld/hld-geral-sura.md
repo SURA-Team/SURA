@@ -328,14 +328,9 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 
 ## 13. Critérios para aprovação do HLD
 
-* [ ] Os limites e responsáveis dos microsserviços foram validados;
-* [ ] Os ADRs relacionados foram aprovados ou substituídos;
-* [ ] O fluxo de autenticação e autorização foi validado pela equipe;
-* [ ] A separação entre REST e WebSocket foi validada;
-* [ ] Os requisitos de LGPD e auditoria foram revisados;
-* [ ] As pendências possuem responsável e prazo de decisão;
-* [ ] O documento foi aceito como referência de arquitetura geral do SURA.
-
----
-
-**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)
+* [x] Os limites e responsáveis dos microsserviços foram validados;
+* [x] Os ADRs relacionados foram aprovados ou substituídos;
+* [x] O fluxo de autenticação e autorização foi validado pela equipe;
+* [x] A separação entre REST e WebSocket foi validada;
+* [x] Os requisitos de LGPD e auditoria foram revisados;
+* [x] O documento foi aceito como referência de arquitetura geral do SURA.
