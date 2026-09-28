@@ -1,14 +1,14 @@
 ---
 tipo: ux
-status: rascunho
+status: aprovado
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-09-27
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-28
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-09-28
 tags:
   - tipo/ux
-  - status/rascunho
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/ux-ui
 ---
@@ -158,17 +158,17 @@ A ação **Tentar novamente** só é usada quando o aplicativo confirma que o re
 
 ## 8. Conflito de fontes
 
-O [ADR-014 — Recuperação de senha com código de seis dígitos](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) ainda menciona o máximo anterior de 128 caracteres. A revisão posterior e aprovada do [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) substitui esse máximo por 72 bytes em UTF-8, sem truncagem. A `TASK-UX-009` e a `TASK-AUTH-020`, aprovadas depois dessa revisão, também exigem os 72 bytes nos quatro locais registrados neste documento.
+O [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) ainda menciona o máximo anterior de 128 caracteres. A revisão posterior e aprovada do [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) substitui esse máximo por 72 bytes em UTF-8, sem truncagem. A `TASK-UX-009` e a `TASK-AUTH-020`, aprovadas depois dessa revisão, também exigem os 72 bytes nos quatro locais registrados neste documento.
 
 As mensagens seguem o limite vigente do `ADR-006`. A referência desatualizada do `ADR-014` ainda precisa ser corrigida no acervo por meio do fluxo de alteração de documentos aprovados.
 
 ## Referências
 
-- [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), política aprovada de composição e limite de 72 bytes em UTF-8;
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), proibição de devolver o valor recebido nas respostas de erro;
-- [ADR-014 — Recuperação de senha com código de seis dígitos](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), resposta neutra que não revela a existência da conta;
-- [TASK-UX-009 — Especificar o desbloqueio local e remover o fluxo de confirmação de atividade](../../../docs/09-tasks/ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md), origem deste entregável;
-- [TASK-AUTH-020 — Remover a confirmação de atividade e aplicar a política de senha na interface](../../../docs/09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md), aplicação das mensagens no aplicativo.
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), política aprovada de composição e limite de 72 bytes em UTF-8;
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), proibição de devolver o valor recebido nas respostas de erro;
+- [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), resposta neutra que não revela a existência da conta;
+- [TASK-UX-009 — Especificar o desbloqueio local e remover o fluxo de confirmação de atividade](../../09-tasks/ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md), origem deste entregável;
+- [TASK-AUTH-020 — Remover a confirmação de atividade e aplicar a política de senha na interface](../../09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md), aplicação das mensagens no aplicativo.
 
 ## Pendências
 
@@ -176,4 +176,4 @@ As mensagens seguem o limite vigente do `ADR-006`. A referência desatualizada d
 
 ---
 
-**Área:** [UX/UI](../../../docs/00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [UX/UI](../../00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

@@ -1,14 +1,14 @@
 ---
 tipo: ux
-status: rascunho
+status: aprovado
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-09-27
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-28
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-09-28
 tags:
   - tipo/ux
-  - status/rascunho
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/ux-ui
 ---
@@ -188,7 +188,7 @@ Esta especificação define os estados da interface para retomar o acesso após 
 
 ## 5. Estados de validação da senha
 
-As mensagens completas e suas regras de uso estão no documento em elaboração [Conteúdo e Mensagens — Recuperação e Política de Senha](../conteudo-e-mensagens/mensagens-de-recuperacao-e-politica-de-senha.md). As decisões abaixo se apoiam no `ADR-006` e no `ADR-011`, não no status documental desse rascunho relacionado.
+As mensagens completas e suas regras de uso estão em [Conteúdo e Mensagens — Recuperação e Política de Senha](../conteudo-e-mensagens/mensagens-de-recuperacao-e-politica-de-senha.md). As decisões abaixo se apoiam no `ADR-006` e no `ADR-011`.
 
 ### 5.1 Estado inicial
 
@@ -299,21 +299,21 @@ Os nomes acima correspondem aos componentes publicados no Design System. Proprie
 - [ ] Nenhuma camada da interface corta ou trunca a senha.
 - [ ] Mensagens e mudanças de estado são comunicadas a tecnologias assistivas.
 
-## 10. Entregáveis relacionados em elaboração
+## 10. Entregáveis relacionados
 
 - [Fluxo do Usuário — Retomada de Acesso após Encerramento da Sessão](../userflows/fluxo-de-retomada-de-acesso.md);
 - [Conteúdo e Mensagens — Recuperação e Política de Senha](../conteudo-e-mensagens/mensagens-de-recuperacao-e-politica-de-senha.md).
 
-Esses documentos também estão com `status: rascunho` e não são usados como fonte de decisão. As decisões desta especificação permanecem fundamentadas nas referências aprovadas abaixo e nas definições explícitas registradas durante a elaboração da `TASK-UX-009`.
+Esses documentos foram aprovados no mesmo lote desta especificação. As decisões permanecem fundamentadas nas referências aprovadas abaixo e nas definições explícitas registradas durante a elaboração da `TASK-UX-009`.
 
 ## 11. Referências
 
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), retomada após desbloqueio local e remoção da confirmação de atividade;
-- [ADR-006 — Proteção e armazenamento de senhas](../../../docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), composição e limite interno da senha;
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), proibição de devolver valores sensíveis nas mensagens de erro;
-- [TASK-UX-009 — Especificar o desbloqueio local e remover o fluxo de confirmação de atividade](../../../docs/09-tasks/ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md), origem desta especificação;
-- [TASK-AUTH-019 — Identificador de dispositivo e desbloqueio local no aplicativo](../../../docs/09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md), comportamento esperado do desbloqueio no aplicativo;
-- [TASK-AUTH-020 — Remover a confirmação de atividade e aplicar a política de senha na interface](../../../docs/09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md), estados da política de senha e remoção da confirmação.
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), retomada após desbloqueio local e remoção da confirmação de atividade;
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), composição e limite interno da senha;
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), proibição de devolver valores sensíveis nas mensagens de erro;
+- [TASK-UX-009 — Especificar o desbloqueio local e remover o fluxo de confirmação de atividade](../../09-tasks/ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md), origem desta especificação;
+- [TASK-AUTH-019 — Identificador de dispositivo e desbloqueio local no aplicativo](../../09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md), comportamento esperado do desbloqueio no aplicativo;
+- [TASK-AUTH-020 — Remover a confirmação de atividade e aplicar a política de senha na interface](../../09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md), estados da política de senha e remoção da confirmação.
 
 ## 12. Pendências
 
@@ -323,4 +323,4 @@ Esses documentos também estão com `status: rascunho` e não são usados como f
 
 ---
 
-**Área:** [UX/UI](../../../docs/00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [UX/UI](../../00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

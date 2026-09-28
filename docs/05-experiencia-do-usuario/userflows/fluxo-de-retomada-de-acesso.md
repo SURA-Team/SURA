@@ -1,14 +1,14 @@
 ---
 tipo: ux
-status: rascunho
+status: aprovado
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-09-27
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-28
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-09-28
 tags:
   - tipo/ux
-  - status/rascunho
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/ux-ui
 ---
@@ -21,7 +21,7 @@ tags:
 
 Este documento descreve o fluxo pelo qual o usuário retoma o acesso ao SURA sem digitar novamente o e-mail e a senha, após o encerramento da sessão, mediante desbloqueio local por biometria ou PIN do aparelho.
 
-O fluxo segue a decisão do [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): o desbloqueio local acontece antes do uso do refresh token e é responsabilidade exclusiva do aplicativo.
+O fluxo segue a decisão do [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): o desbloqueio local acontece antes do uso do refresh token e é responsabilidade exclusiva do aplicativo.
 
 ### Incluído
 
@@ -165,10 +165,10 @@ Nesses casos, o aplicativo não mantém o acesso com as credenciais anteriores.
 
 ## Referências
 
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), decisão aprovada que define sessão deslizante, desbloqueio local e retomada com refresh token;
-- [TASK-UX-009 — Especificar o desbloqueio local e remover o fluxo de confirmação de atividade](../../../docs/09-tasks/ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md), task aprovada que solicita este fluxo;
-- [TASK-AUTH-019 — Identificador de dispositivo e desbloqueio local no aplicativo](../../../docs/09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md), implementação prevista no aplicativo;
-- [FEAT-AUTH-002 — Renovação do acesso com rotação do refresh token](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md), documento em revisão usado somente como referência complementar para a renovação.
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), decisão aprovada que define sessão deslizante, desbloqueio local e retomada com refresh token;
+- [TASK-UX-009 — Especificar o desbloqueio local e remover o fluxo de confirmação de atividade](../../09-tasks/ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md), task aprovada que solicita este fluxo;
+- [TASK-AUTH-019 — Identificador de dispositivo e desbloqueio local no aplicativo](../../09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md), implementação prevista no aplicativo;
+- [FEAT-AUTH-002 — Renovação do acesso com rotação do refresh token](../../03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md), documento em revisão usado somente como referência complementar para a renovação.
 
 ## Pendências
 
@@ -176,4 +176,4 @@ Nesses casos, o aplicativo não mantém o acesso com as credenciais anteriores.
 
 ---
 
-**Área:** [UX/UI](../../../docs/00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** [UX/UI](../../00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
