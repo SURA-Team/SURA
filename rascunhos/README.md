@@ -2,7 +2,7 @@
 tipo: indice
 status: rascunho
 area: governanca
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-28
 aprovado_por:
 aprovado_em:
 tags:
@@ -59,7 +59,3 @@ Um documento reprovado volta para `rascunhos/` com `status: rascunho`, mantendo 
 - [Convenções do vault Obsidian](../docs/00-governanca/convencoes-do-vault-obsidian.md)
 - [Guia para agentes de IA](../docs/00-governanca/guia-para-agentes-de-ia.md)
 - [Instruções dos agentes](../AGENTS.md)
-
----
-
-**Área:** [Governança](../docs/00-governanca/areas/area-governanca.md)

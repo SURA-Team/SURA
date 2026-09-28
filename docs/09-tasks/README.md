@@ -68,7 +68,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-024](documentacao/task-doc-024-registrar-ambiente-local-e-mocks-no-hld.md) | Documentação | Registrar o ambiente local e os mocks no HLD geral | `aprovado` |
 | [TASK-DOC-025](documentacao/task-doc-025-corrigir-plataforma-de-execucao-no-hld-do-modulo.md) | Documentação | Corrigir a plataforma de execução no HLD do módulo | `aprovado` |
 | [TASK-DOC-026](documentacao/task-doc-026-unificar-taxonomia-de-identificadores.md) | Documentação | Unificar a taxonomia de identificadores | `aprovado` |
-| [TASK-DOC-027](documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md) | Documentação | Revisar 44 anotações e tratar 18 pendências obsoletas | `aprovado` |
+| [TASK-DOC-027](documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md) | Documentação | Revisar 44 anotações e tratar 18 pendências obsoletas | `aprovado` · execução `concluida` |
 | [TASK-DOC-028](documentacao/task-doc-028-incorporar-documentacao-do-backend-e-do-aplicativo.md) | Documentação | Incorporar a documentação do backend e do aplicativo ao `docs-sura` | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `rascunho` |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `rascunho` |

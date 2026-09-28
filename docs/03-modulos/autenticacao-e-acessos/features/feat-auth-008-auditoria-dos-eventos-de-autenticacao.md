@@ -5,7 +5,7 @@ identificador: FEAT-AUTH-008
 modulo: autenticacao-e-acessos
 area: produto
 atualizado_em: 2026-09-27
-aprovado_por: Eduardo Kipper
+aprovado_por: Guilherme Fischer
 aprovado_em: 2026-09-27
 tags:
   - tipo/feature
@@ -108,14 +108,14 @@ Nenhum evento contém senha, token bruto, hash de token, cabeçalho de autoriza�
 
 - [Regras de negócio de Autenticação e Acessos](../regras-de-negocio.md)
 - [HLD do módulo de Autenticação e Acessos, seção 10](../hld-do-modulo.md#10-auditoria-e-observabilidade)
-- [ADR-008 — Retenção e integridade da auditoria](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Proposto)
+- [ADR-008 — Retenção e integridade da auditoria](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) (status: Aceito)
 - [FEAT-AUTH-005 — Identidade do usuário autenticado](feat-auth-005-identidade-do-usuario-autenticado.md)
 
 ## Pendências
 
 > **PENDENTE:** publicar o contrato de eventos de auditoria e unificar a nomenclatura, conforme a pendência da [seção 10 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#10-auditoria-e-observabilidade).
 
-> **PENDENTE:** aprovar a retenção e a integridade dos eventos no [ADR-008](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md).
+O [ADR-008](../../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define retenção de cinco anos para eventos de segurança e alterações de cadastro, 90 dias para logs técnicos e arquivamento de longo prazo no Amazon S3 com Object Lock em modo *compliance*.
 
 > **PENDENTE:** confirmar o canal, os destinatários e o conteúdo mínimo das notificações ao suporte exigidas por `RF-AUTH-13` e `RF-AUTH-22`.
 

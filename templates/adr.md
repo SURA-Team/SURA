@@ -2,9 +2,9 @@
 tipo: modelo
 status: aprovado
 area: governanca
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-28
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+aprovado_em: 2026-09-28
 tags:
   - tipo/modelo
   - status/aprovado
@@ -15,7 +15,7 @@ tags:
 
 Use este template em `docs/02-arquitetura/adrs/ADR-<NNN>-<titulo>.md` para registrar uma decisão arquitetural relevante, seu contexto e suas consequências.
 
-Um ADR que decide algo de um módulo específico recebe `modulo` e entra no mapa daquele módulo. Um ADR que vale para todo o SURA permanece sem `modulo`.
+Um ADR que decide algo de um módulo específico recebe `modulo` e a tag `modulo/<modulo>`. Um ADR que vale para todo o SURA permanece sem `modulo`.
 
 Nunca registre a decisão como `Aceito` sem confirmação ou evidência de aprovação: `status` diz se o documento foi validado, e `decisao` diz se a decisão foi aceita.
 

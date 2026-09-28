@@ -5,7 +5,7 @@ identificador: FEAT-AUTH-002
 modulo: autenticacao-e-acessos
 area: produto
 atualizado_em: 2026-09-27
-aprovado_por: Eduardo Kipper
+aprovado_por: Guilherme Fischer
 aprovado_em: 2026-09-27
 tags:
   - tipo/feature
@@ -111,15 +111,16 @@ Requisitos: `RF-AUTH-04` e `RF-AUTH-19`.
 - [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `refreshSession`
 - [HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md), seções 6.2 e 6.6
 - [FEAT-AUTH-001 — Login por e-mail e senha](feat-auth-001-login-por-email-e-senha.md)
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)
+- [FEAT-AUTH-003 — Confirmação de atividade da sessão](feat-auth-003-confirmacao-de-atividade-da-sessao.md)
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito)
 
 ## Pendências
 
-> **PENDENTE:** aprovar a rotação e a detecção de reutilização propostas no ADR-005 (`RN-AUTH-08`). O comportamento já está implementado, mas permanece sem decisão registrada.
+O [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) aprova a rotação do refresh token e a detecção de reutilização descritas em `RN-AUTH-08`.
 
 > **PENDENTE:** confirmar se o refresh token possui assinatura ou é validado somente por hash, conforme a pendência da [seção 6.2 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#62-renovação-do-acesso). A implementação assina o valor e também o localiza por hash.
 
-> **PENDENTE:** confirmar se o hash do refresh token utiliza *pepper*, como propõe o ADR-005. A implementação usa SHA-256 sem *pepper*.
+> **PENDENTE:** aplicar ao hash SHA-256 do refresh token o *pepper* em segredo gerenciado exigido pelo [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), conforme a [TASK-AUTH-016](../../../09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md). A implementação atual ainda usa SHA-256 sem *pepper*.
 
 > **PENDENTE:** detalhar na Task de frontend correspondente a renovação única compartilhada entre requisições descrita na [seção 6.6 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#66-consistência-no-cliente).
 

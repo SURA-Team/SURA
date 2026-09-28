@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-UX-009
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-09-24
+atualizado_em: 2026-09-28
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+aprovado_em: 2026-09-28
 tags:
   - tipo/task
   - status/aprovado
@@ -35,18 +35,18 @@ Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de 
 - decisão sobre existir ou não aviso local de inatividade iminente, e seu comportamento caso exista;
 - mensagens e conteúdo dos estados envolvidos;
 - mensagem para entrada de senha superior a 72 bytes em UTF-8, aplicável ao login, cadastro, alteração e redefinição, sem reproduzir o valor digitado;
-- remoção do fluxo de confirmação de atividade da documentação de UX/UI e da pendência registrada na [Área — UX/UI](../../00-governanca/areas/area-ux-ui.md).
+- remoção do fluxo de confirmação de atividade e da pendência correspondente na documentação de UX/UI.
 
 ## Fora do escopo
 
-- Implementação no aplicativo, tratada na [TASK-AUTH-019](../frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) e na [TASK-AUTH-020](../frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md);
+- Implementação no aplicativo, tratada na [TASK-AUTH-019](../../09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) e na [TASK-AUTH-020](../../09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md);
 - propriedades visuais mantidas no Figma e no Design System, que devem ser referenciadas e não reproduzidas;
 - tela de sessões ativas, viabilizada pela revogação por dispositivo mas ainda sem Feature Spec.
 
 ## Dependências
 
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), aprovado;
-- revisão proposta do [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), para as mensagens da política de senha;
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), aceito, para as mensagens da política de senha;
 - [FEAT-AUTH-002 — Renovação do acesso](../../03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md);
 - [Fluxos principais do usuário de Estrutura Organizacional](../../05-experiencia-do-usuario/userflows/fluxos-principais-do-usuario-estrutura-organizacional.md), como referência de formato.
 
