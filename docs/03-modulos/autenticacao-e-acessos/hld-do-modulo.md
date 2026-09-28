@@ -109,16 +109,18 @@ O [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs
 
 ## 4. Dados em alto nível
 
-| Entidade | Finalidade | Propriedade |
-| --- | --- | --- |
-| `User` | Identidade, situação e hash da senha usados na autenticação | Dados cadastrais pertencem ao módulo de Usuários |
-| `Session` | Contexto do login: origem, user-agent, datas, situação e validade | Auth |
-| `RefreshToken` | Hash do refresh token, vínculo com usuário e sessão, situação e rastreio da rotação | Auth |
-| `LoginAttempt` | Tentativas de login | Auth |
-| `UserLock` | Bloqueio temporário por tentativas inválidas | Auth |
-| `PasswordResetRequest` | Hash da comprovação de redefinição, validade e uso | Auth |
-| `AuditLog` | Eventos de auditoria | Auth |
-| `Role`, `Permission`, `UserRole`, `RolePermission` | Modelo de autorização por perfis e permissões | Conforme ADR-007 |
+| Entidade               | Finalidade                                                                                                                                                                                               | Propriedade                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `User`                 | Identidade, situação e hash da senha usados na autenticação                                                                                                                                              | Dados cadastrais pertencem ao módulo de Usuários |
+| `Session`              | Contexto do login: origem, user-agent, datas, situação e validade                                                                                                                                        | Auth                                             |
+| `RefreshToken`         | Hash do refresh token, vínculo com usuário, sessão e dispositivo, situação e rastreio da rotação                                                                                                         | Auth                                             |
+| Dispositivo            | Identificador opaco gerado pelo aplicativo no primeiro uso, vínculo com o usuário e situação de revogação, conforme o [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Auth                                             |
+| `LoginAttempt`         | Tentativas de login                                                                                                                                                                                      | Auth                                             |
+| `UserLock`             | Bloqueio temporário por tentativas inválidas                                                                                                                                                             | Auth                                             |
+| `PasswordResetRequest` | Hash da comprovação de redefinição, validade e uso                                                                                                                                                       | Auth                                             |
+| `AuditLog`             | Eventos de auditoria                                                                                                                                                                                     | Auth                                             |
+
+Papéis, permissões e vínculos de acesso não fazem parte do modelo de dados da Auth API. Conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), Estrutura Organizacional é proprietária desses dados, e a Auth API os consulta e mantém somente cache no Redis, sem espelhamento em seu banco.
 
 A sessão e o refresh token são entidades distintas: o refresh token pode estar dentro da validade e, ainda assim, ser recusado porque a sessão expirou, foi encerrada ou foi comprometida (`RN-AUTH-31` e `RN-AUTH-32`).
 
@@ -186,17 +188,14 @@ O limite de requisições deve ser verificado antes da emissão dos tokens. Quan
 
 > **PENDENTE:** a sequência legada cita validação de "assinatura" do refresh token, embora ele seja um valor opaco localizado por hash. Confirmar se existe assinatura ou se a validação é somente por hash.
 
-### 6.3 Confirmação de atividade da sessão
+### 6.3 Sessão deslizante
 
-Requisitos e regras: `RF-AUTH-23`, `RF-AUTH-25`, `RN-AUTH-34`, `RN-AUTH-35`, `RN-AUTH-36` e `RN-AUTH-37`.
+A sessão é renovada pelo uso, conforme o [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md):
 
-A confirmação é uma operação separada da renovação para facilitar auditoria e testes. Ela estende apenas a sessão e não emite, revoga ou substitui tokens.
-
-> **PENDENTE:** definir a fonte segura do nome do usuário exibido na solicitação de confirmação.
-
-O contrato define `activityPromptAfter` em segundos contados a partir do início ou da última extensão da sessão, com valor 2700 para uma sessão de 3600 segundos. Isso resolve a incoerência do exemplo legado de renovação, que apresentava 2700 com `SessionExpiresIn` igual a 2400.
-
-> **PENDENTE:** documentar o fluxo, os estados e a mensagem da solicitação de confirmação nos artefatos de UX/UI e de conteúdo. A fonte legada propõe o texto `Você ainda está aí, {Nome}?`.
+- cada requisição autenticada bem-sucedida renova a janela de inatividade de 30 minutos;
+- 30 minutos sem nenhuma requisição encerram a sessão;
+- independentemente da atividade, a sessão termina 12 horas após sua criação, pelo teto absoluto;
+- o backend não emite aviso de expiração nem exige ação do usuário para manter a sessão.
 
 ### 6.4 Logout
 
@@ -238,7 +237,6 @@ As interfaces do módulo estão no [contrato OpenAPI de Autenticação e Acessos
 | Identidade do usuário autenticado e sessão | `getCurrentUser` |
 | Permissões efetivas do usuário autenticado | `getCurrentUserPermissions` |
 | Renovação do acesso | `refreshSession` |
-| Confirmação de atividade | `confirmSessionActivity` |
 | Logout | `logout` |
 | Solicitação de código de redefinição de senha | `forgotPassword` |
 | Validação do código de redefinição | `verifyPasswordCode` |
@@ -301,7 +299,6 @@ Nomenclatura proposta pela fonte legada, a ser formalizada no contrato de evento
 | Emissão e logout | `token_emitido`, `logout` |
 | Renovação — referência de negócio | `token_renovado` |
 | Renovação — nomes técnicos | `TokenRefreshSucceeded`, `RefreshTokenRotated`, `RefreshTokenReuseDetected`, `TokenRefreshDeniedExpiredToken`, `TokenRefreshDeniedExpiredSession`, `TokenRefreshDeniedRevokedToken`, `TokenRefreshDeniedInvalidToken`, `TokenRefreshDeniedInactiveUser`, `TokenRefreshDeniedBlockedUser`, `TokenRefreshDeniedRateLimited` |
-| Atividade da sessão | `SessionActivityConfirmationRequested`, `SessionActivityConfirmed` |
 | Senha | `senha_reset_solicitada`, `senha_alterada`, `senha_reset_falha` |
 | Acesso negado | `acesso_negado_autenticacao`, `acesso_negado_autorizacao` |
 
