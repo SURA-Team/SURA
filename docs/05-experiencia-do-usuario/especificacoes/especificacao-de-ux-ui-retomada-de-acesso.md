@@ -318,9 +318,3 @@ Esses documentos foram aprovados no mesmo lote desta especificação. As decisõ
 ## 12. Pendências
 
 > **PENDENTE:** criar ou vincular os frames específicos de **Retomando acesso**, **Sem conexão antes da renovação**, **Conexão perdida durante a renovação** e da orientação neutra de retorno ao login após falha da retomada. Os frames de login e senha e os componentes aplicáveis do Design System já estão registrados na seção 8.
-
-> **PENDENTE:** os mapas `Área — UX/UI` e `Módulo — Autenticação e Acessos`, exigidos pelo rodapé documental, não existem nesta branch. Os links foram mantidos para o caminho previsto pelas convenções do vault.
-
----
-
-**Área:** [UX/UI](../../00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

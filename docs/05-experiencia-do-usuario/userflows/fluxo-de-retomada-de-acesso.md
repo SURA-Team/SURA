@@ -172,8 +172,4 @@ Nesses casos, o aplicativo não mantém o acesso com as credenciais anteriores.
 
 ## Pendências
 
-> **PENDENTE:** os mapas `Área — UX/UI` e `Módulo — Autenticação e Acessos`, exigidos pelo rodapé documental, não existem nesta branch. Os links foram mantidos para o caminho previsto pelas convenções do vault.
-
----
-
-**Área:** [UX/UI](../../00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
+Nenhuma
