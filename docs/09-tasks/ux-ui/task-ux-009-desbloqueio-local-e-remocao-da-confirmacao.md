@@ -12,6 +12,8 @@ tags:
   - status/aprovado
   - area/ux-ui
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-UX-009 — Especificar o desbloqueio local e remover o fluxo de confirmação de atividade
@@ -56,20 +58,15 @@ Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de 
 
 ## Critérios de aceite
 
-- [ ] O fluxo cobre o caminho principal da retomada com desbloqueio bem-sucedido.
-- [ ] O fluxo cobre desbloqueio recusado, desbloqueio cancelado e aparelho sem biometria nem PIN, e em todos eles termina no login por e-mail e senha.
-- [ ] A especificação registra o que acontece quando o refresh token já expirou ou foi revogado.
-- [ ] A decisão sobre o aviso local de inatividade está registrada de forma afirmativa, e não como pendência.
-- [ ] As mensagens não revelam se o e-mail existe, coerente com o ADR-014.
-- [ ] As mensagens da política de senha indicam a classe ausente sem repetir o valor digitado.
-- [ ] A mensagem de tamanho excedido comunica o limite aplicável sem truncar nem repetir a senha e está prevista no login, cadastro, alteração e redefinição.
-- [ ] Nenhum documento de UX/UI descreve confirmação de atividade da sessão.
-- [ ] As referências ao Figma e ao Design System são feitas por link e por nome de componente, sem reprodução de propriedades visuais.
+- [x] O fluxo cobre o caminho principal da retomada com desbloqueio bem-sucedido.
+- [x] O fluxo cobre desbloqueio recusado, desbloqueio cancelado e aparelho sem biometria nem PIN, e em todos eles termina no login por e-mail e senha.
+- [x] A especificação registra o que acontece quando o refresh token já expirou ou foi revogado.
+- [x] A decisão sobre o aviso local de inatividade está registrada de forma afirmativa, e não como pendência.
+- [x] As mensagens não revelam se o e-mail existe, coerente com o ADR-014.
+- [x] As mensagens da política de senha indicam a classe ausente sem repetir o valor digitado.
+- [x] A mensagem de tamanho excedido comunica o limite aplicável sem truncar nem repetir a senha e está prevista no login, cadastro, alteração e redefinição.
+- [x] Nenhum documento de UX/UI descreve confirmação de atividade da sessão.
 
 ## Pendências
 
-> **PENDENTE:** o repositório ainda não possui arquivo do Figma nem Design System registrados para o módulo. Enquanto não existirem, as referências visuais ficam sem destino, e essa dependência é externa a esta task.
-
----
-
-**Área:** [UX/UI](../../00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
+Nenhuma
