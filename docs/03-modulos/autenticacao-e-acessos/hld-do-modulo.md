@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-09-27
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-09-27
+atualizado_em: 2026-09-28
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-28
 tags:
   - tipo/hld
   - status/aprovado
@@ -24,8 +24,8 @@ tags:
 | --- | --- |
 | Documento | High-Level Design (HLD) do módulo de Autenticação e Acessos |
 | Versão | 0.1 |
-| Status | Em revisão |
-| Data da revisão | 2026-09-21 |
+| Status | Aprovado |
+| Data da revisão | 2026-09-28 |
 | Fonte inicial | Documento legado `Protótipo de Alto Nível` (HLD), versão 1.0 de 05/03/2026, incluindo a atualização complementar de refresh token e sessão |
 | Público-alvo | Desenvolvimento, arquitetura, qualidade e responsáveis técnicos |
 
@@ -35,7 +35,7 @@ Este documento apresenta a arquitetura de alto nível do serviço de Autenticaç
 
 Ele complementa o [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md) e não substitui o [Overview de Autenticação e Acessos](README.md), os [requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md), as [regras de negócio de Autenticação e Acessos](regras-de-negocio.md), os [requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), os ADRs ou os contratos OpenAPI. Payloads, regras detalhadas e instruções de implementação permanecem nessas fontes ou nas Tasks.
 
-A fonte legada foi considerada a referência mais recente do estado do backend de autenticação. Suas decisões foram registradas como propostas nos ADRs correspondentes e permanecem sujeitas à aprovação.
+A fonte legada foi considerada a referência inicial do estado do backend de autenticação. As decisões arquiteturais derivadas dela foram avaliadas nos ADRs correspondentes; somente ADRs aceitos e aprovados constituem decisões vigentes.
 
 ## 2. Escopo
 
@@ -370,7 +370,3 @@ As pendências específicas estão registradas nas seções correspondentes. Pen
 > **PENDENTE:** revisar a seção de ambientes e deploy da fonte legada contra o HLD geral e a decisão vigente do [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) e, quando aplicável, registrar o resultado em `docs/08-operacao/`.
 
 > **PENDENTE:** a fonte legada cita DER, diagrama de classes, diagramas de sequência e diagramas C4 que não estão neste repositório. Publicá-los em `docs/02-arquitetura/diagramas/` ou `assets/diagramas/` e referenciá-los aqui.
-
----
-
-**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)

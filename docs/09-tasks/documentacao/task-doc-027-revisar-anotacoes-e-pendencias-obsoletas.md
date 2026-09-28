@@ -3,6 +3,7 @@ tipo: task
 status: aprovado
 identificador: TASK-DOC-027
 area: documentacao
+execucao: concluida
 atualizado_em: 2026-09-28
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-28
@@ -10,6 +11,7 @@ tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
+  - execucao/concluida
 ---
 
 # TASK-DOC-027 — Revisar anotações e pendências obsoletas
@@ -76,22 +78,22 @@ Uma anotação é obsoleta somente quando sua ação já foi integralmente satis
 ## Dependências e entregáveis
 
 - Dependência: acesso aos 24 ADRs aprovados e aos 13 documentos do inventário inicial;
-- entregável: inventário das 44 anotações com classificação e tratamento;
+- entregável: [Inventário final da TASK-DOC-027](inventario-task-doc-027.md), com as 44 anotações classificadas e seu tratamento;
 - entregável: 18 pendências obsoletas removidas ou substituídas por texto vigente;
 - entregável: 26 anotações remanescentes reescritas ou confirmadas com ação atual e rastreável;
 - entregável: revisões dos documentos aprovados em `rascunhos/`, no caminho espelhado, e edições incrementais no próprio arquivo apenas quando seu `status` permitir.
 
 ## Critérios de aceite
 
-- [ ] O inventário final contém exatamente as 44 anotações do inventário inicial e registra arquivo, ADR citado, classificação e tratamento de cada uma.
-- [ ] Exatamente 18 anotações classificadas como obsoletas deixaram de aparecer como `PENDENTE`.
-- [ ] Nenhuma anotação foi classificada como obsoleta apenas porque cita um ADR aceito.
-- [ ] As 26 anotações restantes descrevem uma ação ainda necessária, um conflito residual ou um encaminhamento rastreável, sem tratar ADR aceito como proposta.
-- [ ] Toda afirmação incorporada ao texto preserva a referência ao ADR que a sustenta.
-- [ ] Nenhum documento afirma que um dos ADRs `ADR-001` a `ADR-024` permanece `proposto`, sem aprovação ou sem decisão.
-- [ ] Nenhum ADR aprovado foi alterado.
-- [ ] Documentos aprovados que precisarem de revisão possuem versão espelhada em `rascunhos/`, sem preenchimento de `aprovado_por` ou `aprovado_em` pela IA.
-- [ ] Links relativos para documentos existentes e identificadores afetados foram validados; links legados para os mapas de área e de módulo descontinuados não fazem parte dessa validação e não exigem a recriação dos mapas.
+- [x] O inventário final contém exatamente as 44 anotações do inventário inicial e registra arquivo, ADR citado, classificação e tratamento de cada uma.
+- [x] Exatamente 18 anotações classificadas como obsoletas deixaram de aparecer como `PENDENTE`.
+- [x] Nenhuma anotação foi classificada como obsoleta apenas porque cita um ADR aceito.
+- [x] As 26 anotações restantes descrevem uma ação ainda necessária, um conflito residual ou um encaminhamento rastreável, sem tratar ADR aceito como proposta.
+- [x] Toda afirmação incorporada ao texto preserva a referência ao ADR que a sustenta.
+- [x] Nenhum documento afirma que um dos ADRs `ADR-001` a `ADR-024` permanece `proposto`, sem aprovação ou sem decisão.
+- [x] Nenhum ADR aprovado foi alterado.
+- [x] Documentos aprovados que precisaram de revisão receberam versão espelhada em `rascunhos/`, sem preenchimento de `aprovado_por` ou `aprovado_em` pela IA, e foram promovidos somente após aprovação humana.
+- [x] Links relativos para documentos existentes e identificadores afetados foram validados; links legados para os mapas de área e de módulo descontinuados não fazem parte dessa validação e não exigem a recriação dos mapas.
 
 ## Pendências
 
@@ -99,4 +101,4 @@ Nenhuma.
 
 ---
 
-**Task vigente:** [TASK-DOC-027](../../../docs/09-tasks/documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md)
+**Task vigente:** [TASK-DOC-027](../../09-tasks/documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md)

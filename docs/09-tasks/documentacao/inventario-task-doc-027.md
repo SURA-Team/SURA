@@ -17,6 +17,8 @@ tags:
 
 Registrar a classificação e o tratamento das 44 anotações `PENDENTE` que citavam ADRs no inventário inicial da [TASK-DOC-027 — Revisar anotações e pendências obsoletas](task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md).
 
+Este documento usa o nome canônico `inventario-task-doc-027.md`. Ele substitui `task-doc-017-inventario-de-anotacoes.md`, nome atribuído por engano durante a promoção anterior e incompatível com a task inventariada.
+
 ## Reconciliação do inventário
 
 O acervo atual continha 42 das 44 anotações. As outras duas pertenciam aos mapas `modulo-arquivos.md` e `modulo-usuarios.md`, removidos do acervo pelo commit `51ed8db`. O texto anterior à remoção foi consultado apenas como evidência histórica para fechar o inventário; não foi tratado como requisito vigente nem restaurado.
@@ -89,7 +91,7 @@ O critério que proíbe tratar ADRs aceitos como propostas alcançou menções f
 
 - a tabela de decisões do [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md) foi atualizada de `Proposto` para `Aceito`;
 - a referência da [FEAT-AUTH-003 — Confirmação de atividade da sessão](../../03-modulos/autenticacao-e-acessos/features/feat-auth-003-confirmacao-de-atividade-da-sessao.md) foi atualizada para `Aceito`;
-- `TASK-AUTH-017` e `TASK-AUTH-020` são documentos aprovados e receberam versões espelhadas em `rascunhos/`, com campos de aprovação vazios, para corrigir as referências ao ADR-006 sem alterar diretamente o acervo aprovado.
+- as correções da [TASK-AUTH-017](../../09-tasks/backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md), da [TASK-AUTH-020](../../09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) e da [TASK-UX-009](../../09-tasks/ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) foram aprovadas e promovidas ao acervo; nenhuma delas permanece apenas em `rascunhos/`.
 
 ## Decisão de governança
 
@@ -97,4 +99,4 @@ Os mapas de área e de módulo foram removidos do acervo pelo commit `51ed8db` e
 
 ---
 
-**Task vigente:** [TASK-DOC-027](../../../docs/09-tasks/documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md)
+**Task vigente:** [TASK-DOC-027](../../09-tasks/documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md)
