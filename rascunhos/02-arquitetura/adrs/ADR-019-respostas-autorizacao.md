@@ -1,6 +1,6 @@
 ---
 tipo: adr
-status: Autorizado
+status: em-revisao
 identificador: ADR-019
 decisao: proposto
 modulo: autenticacao-e-acessos
