@@ -11,15 +11,15 @@ O repositório é dividido em duas áreas, e essa divisão precede todas as dema
 | Pasta        | Conteúdo                                       | Uso obrigatório                                                          |
 | ------------ | ---------------------------------------------- | ------------------------------------------------------------------------ |
 | `docs/`      | Acervo do projeto, sob curadoria               | **Única fonte de contexto.** Respeite o campo `status` de cada documento |
-| `rascunhos/` | Documentos em elaboração, sem validação humana | **Único destino da criação** de documentos novos                         |
+| `rascunhos/` | Documentos em elaboração, sem validação humana, apenas nas branches | **Único destino da criação** de documentos novos                         |
 
 Regras:
 
 1. Use como fonte apenas documentos de `docs/`. Confira o `status` no início do arquivo antes de tratar qualquer conteúdo como definitivo: só `status: aprovado` vale como decisão; `status: em-revisao` deve ser citado com a ressalva de que ainda não foi validado.
 2. Nunca use um documento de `rascunhos/` como requisito, regra, contrato, decisão ou justificativa.
-3. Crie todo documento novo em `rascunhos/`, espelhando o caminho pretendido dentro de `docs/`.
-4. Não mova um documento de `rascunhos/` para `docs/` por conta própria. A promoção depende de solicitação humana explícita e de validação humana já registrada nos campos não vazios `aprovado_por` e `aprovado_em` do rascunho. Quando essas condições forem atendidas, a IA pode promover o arquivo, inclusive substituindo a versão existente no caminho espelhado de `docs/`, e deve aplicar `status: aprovado`, a tag `status/aprovado` e remover qualquer outra tag `status/*` do documento promovido. Exceção: se o rascunho estiver com `status: obsoleto`, a promoção mantém `status: obsoleto` e a tag `status/obsoleto`, removendo qualquer outra tag `status/*`.
-5. Não altere diretamente um documento de `docs/` com `status: aprovado`. Proponha a alteração em `rascunhos/`; depois que a aprovação humana estiver registrada no rascunho, a IA pode promover a nova versão conforme a regra anterior.
+3. Crie todo documento novo em `rascunhos/`, na branch de trabalho, espelhando o caminho pretendido dentro de `docs/`.
+4. Não mova um documento de `rascunhos/` para `docs/` por conta própria. A promoção depende de solicitação humana explícita e de validação humana já registrada nos campos não vazios `aprovado_por` e `aprovado_em` do rascunho. Quando essas condições forem atendidas, a IA pode promover o arquivo na própria branch, antes da abertura do pull request, inclusive substituindo a versão existente no caminho espelhado de `docs/`, e deve aplicar `status: aprovado`, a tag `status/aprovado` e remover qualquer outra tag `status/*` do documento promovido. Exceção: se o rascunho estiver com `status: obsoleto`, a promoção mantém `status: obsoleto` e a tag `status/obsoleto`, removendo qualquer outra tag `status/*`.
+5. Não altere diretamente um documento de `docs/` com `status: aprovado`. Proponha a alteração em `rascunhos/`; depois que a aprovação humana estiver registrada no rascunho, a IA pode promover a nova versão conforme a regra anterior. Isso inclui a conclusão de uma Task: a IA cria em `rascunhos/` uma cópia da Task com os critérios de aceite marcados, `execucao: concluida` e a tag `execucao/concluida`, e a promove, preservando a execução, depois que o responsável pela Task preencher a aprovação.
 6. Documentos de `docs/` com `status: em-revisao` ou `rascunho` podem ser editados no lugar, respeitando as demais regras deste arquivo.
 7. Preencha o bloco de propriedades de todo documento criado conforme [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md). Não crie rodapés nem links para mapas de área ou de módulo: esses mapas foram descontinuados.
 8. Nunca preencha `aprovado_por` ou `aprovado_em`: esses campos são exclusivamente de preenchimento humano. A IA só pode definir `status: aprovado` e sincronizar a tag correspondente durante uma promoção explicitamente solicitada quando ambos os campos de aprovação já estiverem preenchidos no rascunho; se o rascunho estiver com `status: obsoleto`, ela mantém esse status, conforme a regra 4.
@@ -125,6 +125,17 @@ Ao criar tarefas no ClickUp a partir das Tasks do repositório, siga o [Guia de 
 3. Escolha o responsável e os revisores conforme o guia e justifique a escolha.
 4. Nunca crie a branch: não use a criação automática do ClickUp, a integração com o GitHub, o `git` nem a API do GitHub. A tarefa informa o repositório, a branch base e o nome da branch, e a pessoa responsável cria a própria branch.
 5. Mostre a prévia da tarefa, pergunte em qual lista do ClickUp ela deve ser criada e só a crie após a confirmação de quem pediu.
+
+## Branches e pull requests
+
+Todo documento chega à `main` por pull request, conforme o [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md), e toda Task é executada conforme o [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md). Em resumo:
+
+1. A `main` só recebe documentos aprovados em `docs/`, além das edições no lugar de documentos `em-revisao`, que continuam `em-revisao`. Na `main`, `rascunhos/` guarda somente o próprio README.
+2. Quem aprova um documento é o autor dele e, em uma Task, o responsável por ela. Os revisores aprovam o pull request, e o revisor de merge resolve os conflitos com a `main`, quando houver, e faz o merge depois que todos aprovarem.
+3. A promoção acontece na branch, antes do pull request, para que o diff mostre a alteração no arquivo de `docs/`.
+4. O responsável pela Task marca os critérios de aceite, registra a conclusão e envia a Task concluída no mesmo pull request da entrega.
+5. Quando a entrega for em repositório externo, a Task concluída vai para o `docs-sura` em um pull request irmão, com o mesmo nome de branch, que só recebe merge depois do merge do código.
+6. A IA não faz merge.
 
 ## Validação antes de concluir
 
