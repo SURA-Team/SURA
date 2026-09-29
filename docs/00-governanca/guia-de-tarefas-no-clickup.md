@@ -21,9 +21,10 @@ Este guia orienta o agente de IA a transformar uma Task aprovada do SURA em uma 
 - indica quem revisa a entrega;
 - reescreve a Task em linguagem simples, como uma história curta;
 - traz uma brincadeira com o tema da pessoa responsável, para descontrair sem tirar o foco do trabalho;
-- orienta a pessoa a criar a própria branch.
+- orienta a pessoa a criar a própria branch;
+- lembra que a pessoa responsável conclui a Task e a envia no pull request, junto com a entrega.
 
-A Task em `docs/09-tasks/` continua sendo a fonte. A tarefa do ClickUp é uma versão de leitura, e não substitui nem altera o documento.
+A Task em `docs/09-tasks/` continua sendo a fonte. A execução, da branch ao encerramento, segue o [Guia de execução de tasks](guia-de-execucao-de-tasks.md). A tarefa do ClickUp é uma versão de leitura, e não substitui nem altera o documento.
 
 ## 2. Quando usar
 
@@ -61,6 +62,8 @@ Ao atribuir a tarefa, localize a pessoa pelo nome completo na área de trabalho 
 | Apoio e revisão de Produto/UX | Confirma comportamento, textos e experiência | Quando a Task tiver impacto em Produto ou interface |
 
 Ninguém revisa a própria entrega.
+
+O responsável aprova os documentos que produz, preenchendo `aprovado_por` e `aprovado_em`. Os revisores aprovam o pull request, e é essa aprovação que libera o merge, conforme o [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md#3-papéis-e-aprovações). O merge e a resolução de conflitos cabem ao revisor de código ou, na falta dele, ao revisor seguinte da tabela, conforme a [seção 5.7 do Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md#57-fazer-o-merge).
 
 ### 4.2 Indicação padrão por categoria
 
@@ -116,7 +119,7 @@ Passos numerados, cada um com um título curto em negrito e uma explicação de 
 **Regra de ouro:** o que ninguém confirmou vira PENDENTE.
 
 ## Como saber que terminou
-Checklist com os critérios de aceite da Task.
+Checklist com os critérios de aceite da Task, seguida da frase: "Ao terminar, marque estes critérios na própria Task, registre a conclusão e envie a Task concluída no pull request, junto com a entrega."
 
 ## Arquivos que precisam ser entregues
 
@@ -144,7 +147,8 @@ Checklist com os critérios de aceite da Task.
 
 O ClickUp acompanha a execução da tarefa, e o documento da Task não é alterado pelo agente:
 
-- a conclusão da tarefa no ClickUp não gera atualização automática da Task; registrar `execucao: concluida` no documento continua sendo feito por uma pessoa;
+- a conclusão da tarefa no ClickUp não gera atualização automática da Task. O responsável marca os critérios de aceite, registra `execucao: concluida` e envia a Task concluída no pull request, conforme a [seção 8 do Guia de execução de tasks](guia-de-execucao-de-tasks.md#8-conclusão-da-task);
+- o responsável fecha a tarefa no ClickUp depois do merge;
 - o link da tarefa do ClickUp não é registrado no documento da Task. A tarefa é localizada no ClickUp pelo identificador da Task.
 
 ### 5.4 Lista de destino
@@ -258,6 +262,19 @@ Quando a Task informar o nome da branch, use-o. Quando não informar, siga a con
 
 Se a Task não informar o repositório ou a branch base, pergunte na prévia. Não suponha o repositório pela categoria.
 
+Quando a entrega acontecer em repositório externo, como `SURA` ou `sura-app`, a conclusão da Task segue para o `docs-sura` em um pull request irmão, conforme a [seção 7 do Guia de execução de tasks](guia-de-execucao-de-tasks.md#7-etapa-3--execução-em-repositório-externo). A seção informa os dois repositórios, com o mesmo nome de branch:
+
+````markdown
+## Repositório e branch
+
+- **Repositório da entrega:** <repositório externo informado na Task>
+- **Repositório da Task:** SURA-Team/docs-sura
+- **Branch base:** main, nos dois repositórios
+- **Nome da branch:** backend/task-org-005-consulta-de-vinculos-e-contagens, nos dois repositórios
+
+As branches não são criadas automaticamente. Crie as duas antes de começar, com o mesmo nome. O código vai em um pull request no repositório da entrega, e a Task concluída vai em um pull request irmão no `docs-sura`. Cada pull request traz o link do outro, e o do `docs-sura` só recebe merge depois do merge do código.
+````
+
 ## 9. Fluxo do agente
 
 1. Receba o identificador da Task, como `TASK-ORG-005`.
@@ -282,6 +299,8 @@ Se a Task não informar o repositório ou a branch base, pergunte na prévia. N�
 - [ ] Nenhuma brincadeira aparece em identificador, caminho, comando, critério de aceite ou pendência.
 - [ ] Se Guilherme for responsável ou revisor, há pelo menos um lembrete da ritalina.
 - [ ] A seção de branch diz que a pessoa cria a própria branch, e a criação automática não foi usada.
+- [ ] Quando a entrega for em repositório externo, a seção de branch informa o repositório da entrega e o `docs-sura`, com o mesmo nome de branch.
+- [ ] A seção "Como saber que terminou" pede que a Task concluída seja enviada no pull request.
 - [ ] Prazo e prioridade só foram preenchidos se informados pela pessoa que pediu.
 - [ ] A lista de destino, e a sprint quando for o caso, foi escolhida pela pessoa que pediu.
 - [ ] A pessoa que pediu confirmou a prévia.
@@ -325,6 +344,8 @@ A tarefa é escrever a primeira Visão do Produto do SURA. Curiosidade de George
 - [ ] As informações do acervo citam suas fontes e respectivos status.
 - [ ] Informações não confirmadas estão marcadas como `PENDENTE`, sem decisões inventadas.
 - [ ] Os links foram verificados e a revisão de Produto foi registrada.
+
+Ao terminar, marque estes critérios na própria Task, registre a conclusão e envie a Task concluída no pull request, junto com a entrega.
 
 ## Arquivos que precisam ser entregues
 
@@ -370,6 +391,8 @@ git checkout -b docs/visao-do-produto
 ## 12. Referências
 
 - [Tasks do SURA](../09-tasks/README.md)
+- [Guia de execução de tasks](guia-de-execucao-de-tasks.md)
+- [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md)
 - [Guia para agentes de IA](guia-para-agentes-de-ia.md)
 - [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md)
 

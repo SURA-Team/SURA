@@ -2,9 +2,9 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-09-28
+atualizado_em: 2026-09-29
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
+aprovado_em: 2026-09-29
 tags:
   - tipo/governanca
   - status/aprovado
@@ -118,9 +118,13 @@ Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature 
 O repositório separa o acervo sob curadoria dos documentos em elaboração:
 
 - `docs/` reúne o acervo do projeto e é a **única fonte de contexto** para pessoas e agentes;
-- `rascunhos/` reúne os documentos em elaboração e é o **único destino da criação** de documentos novos.
+- `rascunhos/` reúne os documentos em elaboração e é o **único destino da criação** de documentos novos. A pasta existe apenas nas branches de trabalho; na `main`, guarda somente o próprio README.
 
-Um documento só chega a `docs/` depois de validação humana registrada em `aprovado_por` e `aprovado_em`. Agentes não preenchem esses campos. Quando ambos já estiverem preenchidos no rascunho e houver solicitação humana explícita, o agente pode promover o documento para o caminho espelhado em `docs/`, inclusive substituir uma versão anterior, aplicar `status: aprovado`, adicionar a tag `status/aprovado` e remover qualquer outra tag `status/*`.
+Um documento só chega a `docs/` depois de validação humana registrada em `aprovado_por` e `aprovado_em`. Quem aprova é o autor do documento — em uma Task, o responsável por ela —, e os revisores aprovam o pull request que leva o documento à `main`. Agentes não preenchem esses campos. Quando ambos já estiverem preenchidos no rascunho e houver solicitação humana explícita, o agente pode promover o documento para o caminho espelhado em `docs/`, na própria branch, inclusive substituir uma versão anterior, aplicar `status: aprovado`, adicionar a tag `status/aprovado` e remover qualquer outra tag `status/*`. A promoção acontece antes da abertura do pull request, para que o diff mostre a alteração no arquivo de `docs/`.
+
+Documentos com `status: em-revisao` são editados no lugar e continuam `em-revisao`. A conclusão de uma Task aprovada segue o mesmo caminho: o agente cria em `rascunhos/` uma cópia da Task com os critérios marcados e `execucao: concluida`, e a promove depois que o responsável preencher a aprovação.
+
+O caminho completo está no [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md), e o ciclo das Tasks, inclusive em repositórios externos, no [Guia de execução de tasks](guia-de-execucao-de-tasks.md).
 
 Todo documento Markdown começa com um bloco de propriedades contendo, no mínimo, `tipo`, `status`, `area`, `atualizado_em`, `aprovado_por`, `aprovado_em` e `tags`. As tags repetem essas propriedades em seis famílias — `status/`, `tipo/`, `area/`, `modulo/`, `decisao/` e `execucao/` — que agrupam os documentos para leitura e busca. A família `execucao/` é exclusiva de Tasks e não substitui o `status` documental.
 

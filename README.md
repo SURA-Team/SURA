@@ -5,8 +5,8 @@ aliases:
 status: em-revisao
 area: governanca
 atualizado_em: 2026-09-29
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/indice
   - status/em-revisao
@@ -48,6 +48,8 @@ Princípio de leitura:
 │   │   ├── convencoes-do-vault-obsidian.md
 │   │   ├── configuracao-do-obsidian.md
 │   │   ├── guia-de-tarefas-no-clickup.md
+│   │   ├── fluxo-de-alteracao-do-acervo.md
+│   │   ├── guia-de-execucao-de-tasks.md
 │   │   └── glossario.md                  (previsto na TASK-DOC-023)
 │   ├── 01-produto/
 │   │   ├── visao-e-estrategia/
@@ -121,9 +123,9 @@ As pastas devem ser criadas conforme a necessidade. Evite manter diretórios vaz
 | Pasta | Conteúdo | Uso |
 | --- | --- | --- |
 | `docs/` | Acervo do projeto, sob curadoria | Única fonte de contexto, respeitando o `status` de cada documento |
-| [`rascunhos/`](rascunhos/README.md) | Documentos em elaboração, sem validação humana | Único destino da criação de documentos novos |
+| [`rascunhos/`](rascunhos/README.md) | Documentos em elaboração, sem validação humana, apenas nas branches de trabalho | Único destino da criação de documentos novos |
 
-Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade. Somente `status: aprovado` vale como decisão do projeto, e a aprovação é sempre humana. Agentes de IA não preenchem `aprovado_por` nem `aprovado_em`; quando esses campos já estiverem preenchidos no rascunho e houver solicitação humana explícita, podem promover o documento, aplicar `status: aprovado` e sincronizar a tag `status/aprovado`.
+Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade. Somente `status: aprovado` vale como decisão do projeto, e a aprovação é sempre humana: quem aprova é o autor do documento ou, em uma Task, o responsável por ela. Todo documento chega à `main` por pull request, já aprovado e em `docs/`, conforme o [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md). Agentes de IA não preenchem `aprovado_por` nem `aprovado_em`; quando esses campos já estiverem preenchidos no rascunho e houver solicitação humana explícita, podem promover o documento, aplicar `status: aprovado` e sincronizar a tag `status/aprovado`.
 
 O vocabulário de propriedades e tags está em [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md); o passo a passo de configuração do aplicativo está em [Configuração do Obsidian](docs/00-governanca/configuracao-do-obsidian.md).
 
@@ -274,6 +276,8 @@ ADRs mantêm o prefixo em maiúsculas para facilitar sua identificação.
 6. Inclua critérios de aceite objetivos quando o documento representar uma feature ou task.
 7. Revise links relativos, referências e pendências antes do pull request.
 
+O caminho completo — branch, rascunho, aprovação, promoção, pull request e merge — está no [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md). A execução de Tasks, no `docs-sura` ou em repositórios externos, está no [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md).
+
 ## Critérios de aceite
 
 Critérios de aceite devem ser escritos como checklist, ser verificáveis e permanecer diretamente relacionados ao escopo.
@@ -309,6 +313,13 @@ Cada pull request deve, preferencialmente:
 - informar requisitos, regras, features, tasks ou ADRs afetados;
 - indicar decisões pendentes;
 - evitar alterações de formatação sem relação com o objetivo principal.
+
+Todo pull request deve:
+
+- levar à `main` somente documentos aprovados e já promovidos para `docs/`, além de edições no lugar de documentos `em-revisao`;
+- não conter arquivos em `rascunhos/` além do README da pasta;
+- quando entregar uma Task, incluir a Task concluída, com os critérios de aceite marcados e a evidência de cada um na descrição;
+- receber o merge pelo revisor de merge, que também resolve os conflitos com a `main`, depois da aprovação de todos os revisores.
 
 ## Responsabilidade
 

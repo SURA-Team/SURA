@@ -2,9 +2,9 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-09-28
+atualizado_em: 2026-09-29
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
+aprovado_em: 2026-09-29
 tags:
   - tipo/governanca
   - status/aprovado
@@ -22,9 +22,9 @@ Ele vale tanto para pessoas quanto para agentes de IA.
 | Pasta | Conteúdo | Uso pelos agentes de IA |
 | --- | --- | --- |
 | `docs/` | Acervo do projeto, sob curadoria | **Única fonte de contexto.** Respeitando o `status` de cada documento |
-| `rascunhos/` | Documentos em elaboração, ainda sem validação humana | **Único destino da escrita** de documentos novos. Nunca citado como decisão |
+| `rascunhos/` | Documentos em elaboração, ainda sem validação humana, existentes apenas nas branches de trabalho | **Único destino da escrita** de documentos novos. Nunca citado como decisão |
 
-Um agente não deve tratar um documento de `rascunhos/` como requisito, regra, contrato ou decisão. O fluxo completo de aprovação está em [Rascunhos](../../rascunhos/README.md).
+Um agente não deve tratar um documento de `rascunhos/` como requisito, regra, contrato ou decisão. Na `main`, a pasta guarda somente o próprio README: todo documento chega à `main` já aprovado e em `docs/`, conforme o [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md).
 
 ## 2. Propriedades obrigatórias
 
@@ -60,7 +60,7 @@ tags:
 | `decisao` | Somente em ADR | Situação da decisão: `proposto`, `aceito`, `substituido` ou `descontinuado` |
 | `execucao` | Somente em Task concluída | Resultado da execução da Task; use `concluida` quando todos os critérios de aceite tiverem evidência |
 | `atualizado_em` | Sim | Data da última alteração relevante, no formato `AAAA-MM-DD` |
-| `aprovado_por` | Sim | Pessoa que validou; vazio enquanto não houver aprovação |
+| `aprovado_por` | Sim | Pessoa que validou: o autor do documento ou, em uma Task, o responsável por ela; vazio enquanto não houver aprovação |
 | `aprovado_em` | Sim | Data da aprovação; vazio enquanto não houver aprovação |
 | `tags` | Sim | Espelho visual das propriedades, conforme a seção 6 |
 
@@ -129,7 +129,7 @@ Os tipos se agrupam assim na leitura do dia a dia:
 | --- | --- | --- |
 | `aprovado` | Validado por pessoa responsável; vale como contexto e como decisão | `docs/` |
 | `em-revisao` | Está no acervo, mas ainda não foi validado | `docs/` |
-| `rascunho` | Em elaboração; não vale como decisão | `rascunhos/` |
+| `rascunho` | Em elaboração; não vale como decisão | `rascunhos/`, apenas nas branches de trabalho |
 | `obsoleto` | Substituído ou descontinuado; mantido por histórico | `docs/` |
 
 Hoje **nenhum** documento do repositório está `aprovado`. O acervo inteiro está `em-revisao` porque foi importado de fontes legadas e ainda depende de validação. Um agente que precise de uma decisão firme deve verificar o `status` antes de tratar o conteúdo como definitivo.
@@ -396,8 +396,4 @@ O passo a passo está em [Configuração do Obsidian](configuracao-do-obsidian.m
 
 ## 10. Pendências
 
-> **PENDENTE:** definir quem são as pessoas responsáveis por aprovar documentos por área, informação exigida pelo campo `aprovado_por`.
-
 > **PENDENTE:** decidir se o acervo atual, hoje inteiro `em-revisao`, será validado documento a documento ou em lotes por área.
-
-> **PENDENTE:** confirmar se `rascunhos/` deve ser versionado no Git junto com `docs/` ou mantido fora do controle de versão.

@@ -22,6 +22,8 @@ Uma Task é o documento curto, executável e verificável que orienta uma entreg
 
 O `status` informa se o documento foi validado. Quando a entrega estiver comprovadamente encerrada, registre também `execucao: concluida` e a tag `execucao/concluida`; essa classificação permite localizar e colorir Tasks concluídas no grafo sem confundir execução com aprovação documental.
 
+Quem registra a conclusão é o responsável pela Task, que marca os critérios de aceite e envia a Task concluída no pull request da entrega. Quando a entrega for em repositório externo, a Task concluída segue em um pull request irmão no `docs-sura`. O ciclo completo está no [Guia de execução de tasks](../00-governanca/guia-de-execucao-de-tasks.md).
+
 ## Categorias
 
 | Categoria | Diretório | Quando utilizar |
@@ -191,10 +193,11 @@ No sentido inverso, a Feature Spec e o `README.md` do módulo devem apontar para
 1. Confirme que a entrega é curta, executável e verificável; se não for, divida-a.
 2. Identifique a categoria e o módulo ou a área.
 3. Pesquise o prefixo do identificador e defina o próximo número.
-4. Crie o arquivo no subdiretório da categoria.
+4. Crie o arquivo em `rascunhos/09-tasks/<categoria>/`, na branch de trabalho.
 5. Escreva critérios de aceite objetivos e verificáveis, cobrindo sucesso e erros relevantes.
 6. Registre como `PENDENTE` o que depender de decisão humana.
 7. Inclua a task no índice deste documento.
+8. Aprove, promova para o subdiretório da categoria e abra o pull request, conforme o [Fluxo de alteração do acervo](../00-governanca/fluxo-de-alteracao-do-acervo.md).
 
 ---
 
