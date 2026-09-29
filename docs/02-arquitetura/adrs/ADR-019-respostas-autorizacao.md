@@ -1,17 +1,17 @@
 ---
 tipo: adr
-status: Autorizado
+status: aprovado
 identificador: ADR-019
-decisao: proposto
+decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-09-28
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-23
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-23
 tags:
   - tipo/adr
-  - status/em-revisao
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - modulo/autenticacao-e-acessos
   - area/arquitetura
 ---
@@ -20,8 +20,8 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
-| Data | 2026-09-28 |
+| Status | Aceito |
+| Data | 2026-09-23 |
 | Decisores | Eduardo Kipper |
 
 ## Contexto
@@ -38,15 +38,14 @@ O [ADR-007](ADR-007-modelo-de-autorizacao.md) fechou o modelo de autorização: 
 
 Cada item é um objeto com `code` e `scope` opcional, e não um código simples: a [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) distingue permissão irrestrita de permissão condicional. `scope`, quando presente, pertence à enumeração fechada de `self`, `team`, `sector`, `property` e `managementChain`, definida no ADR-007.
 
-### Distinção entre 401, 403 e 503
+### Distinção entre 401 e 403
 
 | Situação | Status | Código |
 |---|---|---|
 | Sem credencial, credencial inválida ou expirada, sessão encerrada | 401 | `AUTH_ACCESS_TOKEN_FAILED` |
 | Credencial válida, permissão ausente | 403 | `FORBIDDEN` |
-| Permissão não pôde ser resolvida por indisponibilidade de dependência, cache ou consulta | 503 | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` |
 
-É a leitura padrão do HTTP, e a distinção entre 401 e 403 dá à auditoria dois eventos naturalmente distintos, como `RN-AUTH-29` exige. É também o que permite ao aplicativo saber quando acionar a renovação do [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): 401 pede renovação, 403 não.
+É a leitura padrão do HTTP, e dá à auditoria dois eventos naturalmente distintos, como `RN-AUTH-29` exige. É também o que permite ao aplicativo saber quando acionar a renovação do [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): 401 pede renovação, 403 não.
 
 ### Detalhe do 403
 
@@ -71,11 +70,8 @@ Catálogo vigente, consolidado a partir dos contratos:
 | Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428) |
 | Autenticação | `AUTH_LOGIN_FAILED`, `AUTH_ACCESS_TOKEN_FAILED`, `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` |
 | Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) |
-| Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` |
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` |
-
-`AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` identifica exclusivamente a indisponibilidade da resolução de permissões. A operação é impedida em modo *fail closed*, conforme o ADR-007. Esse código não substitui `AUTH_RATE_LIMIT_UNAVAILABLE`, que permanece restrito à indisponibilidade do limitador de requisições.
 
 `AUTH_CONFIRM_ACTIVITY_FAILED` fica **descontinuado** pelo ADR-005, junto da operação que o produzia, e não deve ser reutilizado.
 
@@ -83,7 +79,6 @@ Toda falha de validação usa `VALIDATION_ERROR`, conforme o [ADR-011](ADR-011-v
 
 ## Consequências
 
-- A indisponibilidade da resolução de permissões passa a ter código próprio e pode ser tratada de forma distinta da indisponibilidade do limitador de requisições;
 - O cliente ganha tratamento genérico para falta de permissão, sem precisar conhecer um código por operação;
 - a permissão exigida passa a fazer parte do contrato público: renomear uma permissão vira mudança de contrato;
 - o catálogo deixa de crescer por operação e passa a crescer por motivo, o que é verificável em revisão de contrato;
