@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-INFRA-007
 modulo: autenticacao-e-acessos
 area: infraestrutura
 atualizado_em: 2026-09-29
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/infraestrutura
   - modulo/autenticacao-e-acessos
 ---
@@ -18,11 +18,11 @@ tags:
 
 ## Objetivo
 
-Escolher, contratar e configurar em cada ambiente o serviço que envia o código de recuperação de senha, para que a [TASK-AUTH-027](../../../docs/09-tasks/backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md) possa ser implementada e verificada.
+Escolher, contratar e configurar em cada ambiente o serviço que envia o código de recuperação de senha, para que a [TASK-AUTH-027](../../09-tasks/backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md) possa ser implementada e verificada.
 
 ## Contexto
 
-Área de Infraestrutura, a serviço do módulo de Autenticação e Acessos. O [ADR-014](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) fixa o e-mail como canal único da recuperação de senha e registra que "o envio de e-mail passa a ser dependência crítica do acesso. Sem ele, quem esquece a senha não entra, e não há canal alternativo". O ADR não escolhe o serviço de envio, e nenhum documento de `docs/` o define.
+Área de Infraestrutura, a serviço do módulo de Autenticação e Acessos. O [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) fixa o e-mail como canal único da recuperação de senha e registra que "o envio de e-mail passa a ser dependência crítica do acesso. Sem ele, quem esquece a senha não entra, e não há canal alternativo". O ADR não escolhe o serviço de envio, e nenhum documento de `docs/` o define.
 
 O código enviado vale por 600 segundos, com reenvio após 60 segundos. Um envio lento consome a validade antes de o usuário ler a mensagem.
 
@@ -32,8 +32,8 @@ O código enviado vale por 600 segundos, com reenvio após 60 segundos. Um envio
 - registrar a escolha e a justificativa;
 - contratar ou habilitar o serviço escolhido;
 - definir o domínio e o endereço remetente e autenticá-los com SPF, DKIM e DMARC;
-- configurar o serviço por ambiente, isolado conforme o [ADR-004](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md), com credenciais no AWS Secrets Manager;
-- definir como o ambiente local representa o envio sem conexão e sem credencial, conforme o [ADR-022](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md).
+- configurar o serviço por ambiente, isolado conforme o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md), com credenciais no AWS Secrets Manager;
+- definir como o ambiente local representa o envio sem conexão e sem credencial, conforme o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md).
 
 ## Fora do escopo
 
@@ -44,11 +44,11 @@ O código enviado vale por 600 segundos, com reenvio após 60 segundos. Um envio
 
 ## Regras e referências
 
-- [ADR-014 — Recuperação de senha com código de seis dígitos](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
-- [ADR-024 — Infraestrutura como código com Terraform](../../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
-- [FEAT-AUTH-006 — Redefinição de senha](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-006-redefinicao-de-senha.md) (status: aprovado);
-- [HLD geral do SURA, seção 7](../../../docs/02-arquitetura/hld/hld-geral-sura.md#7-segurança-e-lgpd), quanto a segredos no Secrets Manager.
+- [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md);
+- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
+- [FEAT-AUTH-006 — Redefinição de senha](../../03-modulos/autenticacao-e-acessos/features/feat-auth-006-redefinicao-de-senha.md) (status: aprovado);
+- [HLD geral do SURA, seção 7](../../02-arquitetura/hld/hld-geral-sura.md#7-segurança-e-lgpd), quanto a segredos no Secrets Manager.
 
 ## Candidatos
 
@@ -73,6 +73,7 @@ O código enviado vale por 600 segundos, com reenvio após 60 segundos. Um envio
 
 - Candidato da AWS: depende da TASK-INFRA-005, que cria as contas, e da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md), para configurar por código;
 - qualquer candidato: as credenciais ficam no Secrets Manager, o que também depende da TASK-INFRA-005;
+- qualquer candidato: o domínio remetente é definido na [TASK-INFRA-011 — Definir e registrar o domínio público e o provedor de DNS](task-infra-011-definir-dominio-e-dns.md);
 - a TASK-AUTH-027 depende desta task.
 
 ## Registro da escolha

@@ -77,16 +77,16 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `aprovado` |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local | `aprovado` |
 | [TASK-INFRA-004](infraestrutura/task-infra-004-estruturar-a-infraestrutura-em-terraform.md) | Infraestrutura | Estruturar a infraestrutura em Terraform | `aprovado` |
-| [TASK-INFRA-005](infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md) | Infraestrutura | Contratar a AWS e configurar as contas do SURA | `rascunho` |
-| [TASK-INFRA-006](infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md) | Infraestrutura | Definir e contratar o serviço de varredura antimalware | `rascunho` |
-| [TASK-INFRA-007](infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md) | Infraestrutura | Definir e contratar o serviço de envio de e-mail | `rascunho` |
+| [TASK-INFRA-005](infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md) | Infraestrutura | Contratar a AWS e configurar as contas do SURA | `aprovado` |
+| [TASK-INFRA-006](infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md) | Infraestrutura | Definir e contratar o serviço de varredura antimalware | `aprovado` |
+| [TASK-INFRA-007](infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md) | Infraestrutura | Definir e contratar o serviço de envio de e-mail | `aprovado` |
 | [TASK-INFRA-008](infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md) | Infraestrutura | Provisionar a rede dos ambientes AWS | `aprovado` |
 | [TASK-INFRA-009](infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md) | Infraestrutura | Provisionar o API Gateway e o WAF por ambiente | `aprovado` |
 | [TASK-INFRA-010](infraestrutura/task-infra-010-provisionar-buckets-de-arquivos.md) | Infraestrutura | Provisionar os buckets de arquivos por ambiente | `aprovado` |
-| [TASK-INFRA-011](infraestrutura/task-infra-011-definir-dominio-e-dns.md) | Infraestrutura | Definir e registrar o domínio público e o provedor de DNS | `rascunho` |
-| [TASK-INFRA-012](infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md) | Infraestrutura | Contratar as contas de desenvolvedor das lojas de aplicativo | `rascunho` |
-| [TASK-INFRA-013](infraestrutura/task-infra-013-definir-repositorio-e-ci-cd.md) | Infraestrutura | Definir e contratar a plataforma de repositórios e CI/CD | `rascunho` |
-| [TASK-INFRA-014](infraestrutura/task-infra-014-definir-plano-de-suporte-aws.md) | Infraestrutura | Definir e contratar o plano de suporte da AWS | `rascunho` |
+| [TASK-INFRA-011](infraestrutura/task-infra-011-definir-dominio-e-dns.md) | Infraestrutura | Definir e registrar o domínio público e o provedor de DNS | `aprovado` |
+| [TASK-INFRA-012](infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md) | Infraestrutura | Contratar as contas de desenvolvedor das lojas de aplicativo | `aprovado` |
+| [TASK-INFRA-013](infraestrutura/task-infra-013-definir-repositorio-e-ci-cd.md) | Infraestrutura | Definir e contratar a plataforma de repositórios e CI/CD | `aprovado` |
+| [TASK-INFRA-014](infraestrutura/task-infra-014-definir-plano-de-suporte-aws.md) | Infraestrutura | Definir e contratar o plano de suporte da AWS | `aprovado` |
 | [TASK-ORG-001](backend/task-org-001-foto-da-propriedade-por-filed.md) | Backend | Vincular a foto da propriedade por `photoFileId` | `aprovado` |
 | [TASK-ORG-002](backend/task-org-002-controle-otimista-e-vinculo-de-setores.md) | Backend | Controle otimista e vínculo atômico de setores | `aprovado` |
 | [TASK-ORG-003](backend/task-org-003-exportacao-csv-localizada.md) | Backend | Exportação CSV localizada com auditoria | `aprovado` |
@@ -103,6 +103,8 @@ As Tasks com `status: rascunho` estão em elaboração em `rascunhos/` e não va
 As Tasks `TASK-AUTH-015`, `TASK-AUTH-016`, `TASK-AUTH-017`, `TASK-AUTH-023` e `TASK-AUTH-025` a `TASK-AUTH-028` foram validadas e promovidas ao acervo; a `TASK-AUTH-015` foi aprovada em 2026-09-23 e as demais em 2026-09-24.
 
 As Tasks `TASK-AUTH-019`, `TASK-AUTH-020`, `TASK-AUTH-024`, `TASK-DOC-019` a `TASK-DOC-028`, `TASK-ORG-006` e `TASK-UX-009` foram validadas e promovidas ao acervo em 2026-09-25.
+
+As Tasks `TASK-ARQ-001`, `TASK-ARQ-002`, `TASK-AUTH-014`, `TASK-AUTH-018`, `TASK-AUTH-021`, `TASK-AUTH-022`, `TASK-DOC-029` a `TASK-DOC-031`, `TASK-INFRA-001` a `TASK-INFRA-014`, `TASK-ORG-001` a `TASK-ORG-005`, `TASK-ORG-007` e `TASK-USER-001` foram validadas e promovidas ao acervo em 2026-09-29.
 
 A `TASK-DOC-017` foi promovida e depois **devolvida** a `rascunhos/` em 2026-09-23, por escopo defasado: sua versão aprovada cobria três ADRs, e outros seis passaram a incidir sobre o mesmo contrato. A versão atual consolida as nove decisões, incluindo a revisão do ADR-006, e foi aprovada e promovida novamente em 2026-09-24.
 
