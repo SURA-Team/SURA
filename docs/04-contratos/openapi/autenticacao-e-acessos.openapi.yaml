@@ -1,3 +1,13 @@
+# SURA — Controle do documento
+#
+# Nome: Contrato OpenAPI — Autenticação e Acessos
+# Data: 2026-09-28
+# Responsável: João Emanuel Danielski
+# Revisor: Eduardo Kipper
+# Status: Autorizado
+# Task: TASK-DOC-017
+# Branch: docs/task-doc-017-openapi-autenticacao
+
 openapi: 3.0.3
 
 info:
@@ -26,8 +36,8 @@ info:
 servers:
   - url: /api/v1
     description: |
-      Base pública exposta pelo API Gateway, conforme ADR-012. Os caminhos internos dos
-      microsserviços podem diferir, desde que o gateway preserve este contrato.
+      Base comum da API, conforme ADR-012. O prefixo `/api/v1` também é usado
+      internamente pelos microsserviços, sem reescrita de caminho no gateway.
       PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
 
 tags:
@@ -54,18 +64,8 @@ x-sura-adrs:
 
 x-sura-pendencias:
   - >-
-    Definir se a rejeição de campos desconhecidos do ADR-011 também se aplica a
-    parâmetros de consulta e de caminho. Este contrato a aplica somente ao corpo.
-  - >-
     Definir o efeito de `changePassword` sobre as demais sessões e refresh tokens do
     usuário (`RN-AUTH-10`).
-  - >-
-    Aprovar o restante do ADR-007, em especial o módulo proprietário dos perfis e das
-    permissões e o vocabulário do escopo das permissões condicionais.
-  - >-
-    Confirmar que `support`, `coordination` e `direction` são papéis de autorização, e
-    não cargos. Os três vêm da matriz de permissões de Estrutura Organizacional e ainda
-    não eram reconhecidos pelo frontend.
 
 paths:
 
@@ -99,6 +99,8 @@ paths:
                       status:
                         type: string
                         example: ok
+        '400':
+          $ref: '#/components/responses/ValidationError'
 
   /auth/login:
     post:
@@ -111,8 +113,9 @@ paths:
       x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-AUTH-04, RN-AUTH-14, RN-AUTH-15, RN-AUTH-16]
       description: |
         `email` é normalizado com remoção de espaços nas extremidades e conversão para
-        minúsculas. A resposta de falha é neutra e não revela se o usuário existe
-        (`RNF-SEG-07`).
+        minúsculas. `deviceIdentifier` é obrigatório e identifica de forma opaca o
+        dispositivo que receberá o refresh token. A resposta de falha é neutra e não
+        revela se o usuário existe (`RNF-SEG-07`).
       requestBody:
         required: true
         content:
@@ -140,22 +143,6 @@ paths:
                         properties:
                           user:
                             $ref: '#/components/schemas/User'
-              example:
-                success: true
-                data:
-                  accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-                  refreshToken: 8f3c1d2e-opaco
-                  tokenType: Bearer
-                  expiresIn: 900
-                  refreshExpiresIn: 86400
-                  sessionExpiresAt: '2026-09-22T15:30:00Z'
-                  sessionExpiresIn: 3600
-                  activityPromptAfter: 2700
-                  requiresActivityConfirmation: false
-                  user:
-                    id: user-001
-                    email: usuario@exemplo.com
-                    roles: [employee]
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -400,13 +387,15 @@ paths:
       security: []
       x-sura-status: AJUSTE_APROVADO
       x-sura-requisitos: [RF-AUTH-04, RF-AUTH-19]
-      x-sura-regras: [RN-AUTH-03, RN-AUTH-06, RN-AUTH-07, RN-AUTH-08, RN-AUTH-26, RN-AUTH-31, RN-AUTH-32, RN-AUTH-33]
+      x-sura-regras: [RN-AUTH-03, RN-AUTH-06, RN-AUTH-07, RN-AUTH-08, RN-AUTH-26]
       description: |
         - Todo refresh bem-sucedido rotaciona o token e invalida o anterior.
         - O reuso de um token já substituído compromete a sessão e revoga todos os
           refresh tokens dela.
-        - A renovação atualiza a última atividade, mas não estende a expiração da sessão
-          (`RN-AUTH-33`).
+        - Se a sessão estiver ativa, a renovação emite novo access token e renova a
+          janela de inatividade.
+        - Se a sessão tiver sido encerrada por inatividade ou pelo teto absoluto, um
+          refresh token ainda válido cria uma nova sessão e emite novo access token.
         - O cliente usa a renovação após a expiração do access token ou HTTP 401, nunca
           por temporizador preventivo.
       requestBody:
@@ -436,8 +425,7 @@ paths:
         '401':
           description: |
             `AUTH_REFRESH_FAILED` — refresh token inválido, expirado, revogado ou
-            comprometido; sessão expirada, encerrada ou comprometida; ou situação do
-            usuário incompatível.
+            comprometido; dispositivo revogado; ou situação do usuário incompatível.
           content:
             application/json:
               schema:
@@ -447,59 +435,6 @@ paths:
                 error:
                   code: AUTH_REFRESH_FAILED
                   message: Não foi possível renovar o acesso.
-        '429':
-          $ref: '#/components/responses/RateLimitExceeded'
-        '503':
-          $ref: '#/components/responses/RateLimiterUnavailable'
-
-  /auth/session/confirm-activity:
-    post:
-      tags: [Autenticação]
-      summary: Confirmar atividade e estender a sessão
-      operationId: confirmSessionActivity
-      security: []
-      x-sura-status: AJUSTE_APROVADO
-      x-sura-requisitos: [RF-AUTH-23, RF-AUTH-25]
-      x-sura-regras: [RN-AUTH-34, RN-AUTH-35, RN-AUTH-36, RN-AUTH-37]
-      description: |
-        A rota não emite nem rotaciona tokens. Estende apenas a sessão, desde que ela
-        ainda não tenha expirado (`RN-AUTH-35`).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RefreshTokenRequest'
-      responses:
-        '200':
-          description: Sessão estendida.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data]
-                additionalProperties: false
-                properties:
-                  success:
-                    type: boolean
-                    enum: [true]
-                  data:
-                    $ref: '#/components/schemas/SessionWindow'
-              example:
-                success: true
-                data:
-                  sessionExpiresAt: '2026-09-22T16:20:00Z'
-                  sessionExpiresIn: 3600
-                  activityPromptAfter: 2700
-                  requiresActivityConfirmation: false
-        '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          description: '`AUTH_CONFIRM_ACTIVITY_FAILED` — sessão expirada, encerrada, comprometida ou token inválido.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
         '503':
@@ -545,10 +480,10 @@ paths:
                     roles: [employee]
                   session:
                     sessionId: session-001
-                    sessionExpiresAt: '2026-09-22T15:30:00Z'
-                    sessionExpiresIn: 3600
-                    activityPromptAfter: 2700
-                    requiresActivityConfirmation: false
+                    sessionInactivityTimeout: 1800
+                    sessionAbsoluteTimeout: 43200
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
 
@@ -588,6 +523,8 @@ paths:
                 data:
                   loggedOut: true
                   sessionId: session-001
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           description: '`AUTH_ACCESS_TOKEN_FAILED` ou `AUTH_LOGOUT_FAILED`.'
           content:
@@ -595,7 +532,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
-  /me/permissions:
+  /auth/me/permissions:
     get:
       tags: [Permissões]
       summary: Consultar as permissões efetivas do usuário autenticado
@@ -603,11 +540,6 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-requisitos: [RF-AUTH-09]
       x-sura-regras: [RN-AUTH-13]
-      x-sura-pendencia: >-
-        Definir o vocabulário do campo `scope`. A matriz de permissões de Estrutura
-        Organizacional classifica diversas ações como condicionais e cita "próprio
-        usuário, equipe, setor, propriedade e cadeia de gestão", mas repete "Definir
-        escopo da consulta" como observação, sem fechar o modelo.
       description: |
         A interface pode ocultar ações, mas toda permissão é novamente validada no
         backend (`RNF-SEG-04`).
@@ -642,10 +574,13 @@ paths:
                   permissions:
                     - code: structures.properties.read
                     - code: structures.properties.update
-                      scope:
-                        propertyIds: [property-1]
+                      scope: property
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
 components:
 
@@ -658,11 +593,9 @@ components:
         Access token JWT emitido pelo login ou pela renovação, enviado no header
         `Authorization: Bearer <accessToken>`.
 
-        Conteúdo do token, conforme o contrato de origem: `user_id`, `session_id`,
-        `roles`, `token_type`, `iat` e `exp`.
-
-        PENDENTE: o ADR-005 registra como claims mínimas `sub`, `iat` e `exp`, enquanto
-        este contrato usa `user_id`. Conciliar as duas definições.
+        O token é assinado em RS256 e contém as claims `sub`, `sessionId`, `roles`,
+        `iat`, `exp`, `iss` e `aud`, conforme o ADR-005. Permissões não são
+        transportadas no access token.
 
   schemas:
 
@@ -695,14 +628,9 @@ components:
         code:
           $ref: '#/components/schemas/PermissionCode'
         scope:
-          type: object
-          additionalProperties: true
-          description: |
-            Delimita os recursos sobre os quais a permissão pode ser exercida.
-
-            PENDENTE: definir o vocabulário do escopo. A matriz cita "próprio usuário,
-            equipe, setor, propriedade e cadeia de gestão", mas mantém "Definir escopo
-            da consulta" como observação em cada ação condicional.
+          type: string
+          description: Escopo condicional da permissão, conforme o ADR-007.
+          enum: [self, team, sector, property, managementChain]
 
     User:
       type: object
@@ -719,35 +647,32 @@ components:
           example: usuario@exemplo.com
         roles:
           type: array
-          description: Sempre presente. Lista vazia quando não houver papel atribuído.
+          minItems: 1
+          description: Sempre presente, nunca nula e nunca vazia.
           items:
             $ref: '#/components/schemas/RoleCode'
 
     SessionWindow:
       type: object
-      required: [sessionExpiresAt, sessionExpiresIn, activityPromptAfter, requiresActivityConfirmation]
+      description: |
+        Sessão deslizante, sem confirmação explícita de atividade. Cada requisição
+        autenticada bem-sucedida renova a janela de inatividade de 1800 segundos, e 1800
+        segundos sem requisição encerram a sessão. O teto absoluto de 43200 segundos,
+        contado desde a criação da sessão, não é renovado.
+      required: [sessionInactivityTimeout, sessionAbsoluteTimeout]
       properties:
-        sessionExpiresAt:
-          type: string
-          format: date-time
-          description: ISO 8601 em UTC.
-          example: '2026-09-22T15:30:00Z'
-        sessionExpiresIn:
+        sessionInactivityTimeout:
           type: integer
           format: int32
-          description: Validade restante da sessão, em segundos.
-          example: 3600
-        activityPromptAfter:
+          description: Janela de inatividade da sessão, em segundos.
+          enum: [1800]
+          example: 1800
+        sessionAbsoluteTimeout:
           type: integer
           format: int32
-          description: |
-            Segundos, contados a partir do início ou da última extensão da sessão, após
-            os quais o cliente deve solicitar a confirmação de atividade (`RN-AUTH-36`).
-            O temporizador do cliente é apenas experiência de uso; o backend é a fonte de
-            verdade da validade.
-          example: 2700
-        requiresActivityConfirmation:
-          type: boolean
+          description: Teto absoluto da sessão desde sua criação, em segundos.
+          enum: [43200]
+          example: 43200
 
     Session:
       allOf:
@@ -777,17 +702,19 @@ components:
               type: integer
               format: int32
               description: Validade do access token, em segundos.
+              enum: [900]
               example: 900
             refreshExpiresIn:
               type: integer
               format: int32
               description: Validade do refresh token, em segundos.
-              example: 86400
+              enum: [604800]
+              example: 604800
         - $ref: '#/components/schemas/SessionWindow'
 
     LoginRequest:
       type: object
-      required: [email, password]
+      required: [email, password, deviceIdentifier]
       additionalProperties: false
       properties:
         email:
@@ -798,10 +725,18 @@ components:
         password:
           type: string
           minLength: 1
+          maxLength: 72
           format: password
-      example:
-        email: usuario@exemplo.com
-        password: senha-do-usuario
+          description: |
+            Máximo real de 72 bytes após codificação UTF-8. O login não reaplica as
+            regras de composição da senha. Valores acima de 72 bytes são rejeitados com
+            HTTP 400 e `VALIDATION_ERROR`, sem truncagem.
+        deviceIdentifier:
+          type: string
+          minLength: 1
+          description: |
+            Identificador opaco e aleatório do dispositivo, gerado pelo aplicativo no
+            primeiro uso e mantido em armazenamento seguro.
 
     ForgotPasswordRequest:
       type: object
@@ -830,9 +765,6 @@ components:
           type: string
           pattern: '^[0-9]{6}$'
           description: Código numérico de seis dígitos enviado por e-mail.
-      example:
-        email: usuario@exemplo.com
-        code: '483921'
 
     ResetPasswordRequest:
       type: object
@@ -845,12 +777,12 @@ components:
           type: string
           format: password
           minLength: 8
-          maxLength: 128
+          maxLength: 72
           description: |
-            PENDENTE: política adicional de composição de senha, conforme o ADR-006.
-      example:
-        resetToken: 3b9a7c-opaco
-        newPassword: NovaSenha@123
+            Deve conter ao menos uma letra maiúscula, uma letra minúscula, um número e
+            um símbolo. O limite máximo real é de 72 bytes após codificação UTF-8.
+            Valores acima desse limite são rejeitados com HTTP 400 e
+            `VALIDATION_ERROR`, sem truncagem.
 
     ChangePasswordRequest:
       type: object
@@ -860,16 +792,21 @@ components:
         currentPassword:
           type: string
           format: password
+          maxLength: 72
+          description: |
+            Máximo real de 72 bytes após codificação UTF-8. A senha atual não reaplica
+            as regras de composição. Valores acima de 72 bytes são rejeitados com HTTP
+            400 e `VALIDATION_ERROR`, sem truncagem.
         newPassword:
           type: string
           format: password
           minLength: 8
-          maxLength: 128
+          maxLength: 72
           description: |
-            PENDENTE: política adicional de composição de senha, conforme o ADR-006.
-      example:
-        currentPassword: SenhaAtual@123
-        newPassword: NovaSenha@123
+            Deve conter ao menos uma letra maiúscula, uma letra minúscula, um número e
+            um símbolo. O limite máximo real é de 72 bytes após codificação UTF-8.
+            Valores acima desse limite são rejeitados com HTTP 400 e
+            `VALIDATION_ERROR`, sem truncagem.
 
     RefreshTokenRequest:
       type: object
@@ -878,8 +815,6 @@ components:
       properties:
         refreshToken:
           type: string
-      example:
-        refreshToken: refresh-token-atual
 
     MessageEnvelope:
       type: object
@@ -926,7 +861,8 @@ components:
 
     ValidationError:
       description: |
-        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo.
+        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo
+        ou nos parâmetros de consulta. Campos não declarados são rejeitados.
         O erro pode identificar o campo recusado, mas nunca devolve o valor recebido.
       content:
         application/json:
@@ -941,7 +877,7 @@ components:
                 field: email
 
     AccessTokenFailed:
-      description: '`AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado.'
+      description: '`AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou sessão encerrada.'
       content:
         application/json:
           schema:
@@ -951,6 +887,52 @@ components:
             error:
               code: AUTH_ACCESS_TOKEN_FAILED
               message: Sessão inválida ou expirada.
+
+    Forbidden:
+      description: |
+        `FORBIDDEN` — credencial válida, mas a permissão exigida está ausente.
+        `details.requiredPermission` é sempre informado.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, error]
+            additionalProperties: false
+            properties:
+              success:
+                type: boolean
+                enum: [false]
+              error:
+                type: object
+                required: [code, message, details]
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    enum: [FORBIDDEN]
+                  message:
+                    type: string
+                  details:
+                    type: object
+                    required: [requiredPermission]
+                    additionalProperties: false
+                    properties:
+                      requiredPermission:
+                        type: string
+
+    PermissionResolutionUnavailable:
+      description: |
+        `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` — a permissão não pôde ser resolvida
+        e a operação foi impedida em modo *fail closed*, conforme o ADR-007 e o ADR-019.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_PERMISSION_RESOLUTION_UNAVAILABLE
+              message: Serviço temporariamente indisponível.
 
     RateLimitExceeded:
       description: '`AUTH_RATE_LIMIT_EXCEEDED` — limite de requisições excedido (`RNF-SEG-08` e `RNF-SEG-10`).'
