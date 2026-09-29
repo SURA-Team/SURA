@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-004
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
 ---
@@ -22,7 +22,7 @@ Expor o catálogo de cargos em `/job-titles`, com consulta, cadastro, edição, 
 
 ## Contexto
 
-Módulo de Estrutura Organizacional. O [ADR-020](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) tira os cargos de `/sectors/form-options` e reserva o termo `role` ao papel de autorização.
+Módulo de Estrutura Organizacional. O [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) tira os cargos de `/sectors/form-options` e reserva o termo `role` ao papel de autorização.
 
 A renomeação é mudança de contrato público e alcança quatro elementos: a rota, os identificadores no cadastro do setor, os cargos resolvidos e a contagem na propriedade.
 
@@ -36,16 +36,22 @@ A renomeação é mudança de contrato público e alcança quatro elementos: a r
 
 ## Fora do escopo
 
-- Papéis de autorização, que pertencem ao [ADR-013](../../../docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e usam `role`;
-- ajustes no aplicativo, tratados na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
-- glossário, tratado na [TASK-DOC-023](../../../docs/09-tasks/documentacao/task-doc-023-criar-glossario-do-vault.md).
+- Papéis de autorização, que pertencem ao [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e usam `role`;
+- ajustes no aplicativo, tratados na [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- glossário, tratado na [TASK-DOC-023](../../09-tasks/documentacao/task-doc-023-criar-glossario-do-vault.md).
 
 ## Regras e referências
 
-- [ADR-020 — Catálogo de cargos em rota própria](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), que dá a propriedade do catálogo a este módulo;
-- [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
-- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), quanto à relação entre cargo e tipo de setor.
+- [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), que dá a propriedade do catálogo a este módulo;
+- [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão; não constitui decisão aprovada);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão), quanto à relação entre cargo e tipo de setor; usar somente como contexto não validado.
+
+## Dependências
+
+Bloqueada por:
+
+- [TASK-AUTH-018 — Resolver permissões em Estrutura Organizacional com cache e fail closed](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), porque as permissões por ação, inclusive `structures.jobTitles.read`, dependem da resolução de permissões pela Auth API, conforme o ADR-007.
 
 ## Requisitos técnicos
 
@@ -75,7 +81,3 @@ A renomeação é mudança de contrato público e alcança quatro elementos: a r
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)

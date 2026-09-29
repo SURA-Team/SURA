@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-001
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
 ---
@@ -22,7 +22,7 @@ Fazer Estrutura Organizacional armazenar `photoFileId` e resolver `photoUrl` jun
 
 ## Contexto
 
-Módulo de Estrutura Organizacional. O [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) tira o binário do domínio: a propriedade guarda apenas o identificador do arquivo, e a URL de leitura é resolvida no momento da consulta.
+Módulo de Estrutura Organizacional. O [ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) tira o binário do domínio: a propriedade guarda apenas o identificador do arquivo, e a URL de leitura é resolvida no momento da consulta.
 
 ## Escopo
 
@@ -34,15 +34,22 @@ Módulo de Estrutura Organizacional. O [ADR-015](../../../docs/02-arquitetura/ad
 ## Fora do escopo
 
 - Envio, conversão e ciclo de vida do arquivo, tratados na [TASK-ARQ-001](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md);
-- telas do aplicativo, tratadas na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
-- contrato, tratado na [TASK-DOC-022](../../../docs/09-tasks/documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
+- telas do aplicativo, tratadas na [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- contrato, tratado na [TASK-DOC-022](../../09-tasks/documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
 
 ## Regras e referências
 
-- [ADR-015 — Fotos pelo Serviço de Arquivos](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
-- [HLD geral do SURA, seção 5.4](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços);
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), esquemas `Property` e `PropertyInput`.
+- [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
+- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [HLD geral do SURA, seção 5.4](../../02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços);
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), esquemas `Property` e `PropertyInput`.
+
+## Dependências
+
+Bloqueada por:
+
+- [TASK-DOC-029 — Elaborar o contrato OpenAPI do Serviço de Arquivos](../documentacao/task-doc-029-elaborar-contrato-openapi-de-arquivos.md), que define a operação consultada para resolver `photoUrl`;
+- [TASK-ARQ-001 — Envio e ciclo de vida no Serviço de Arquivos](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), que implementa essa operação.
 
 ## Requisitos técnicos
 
@@ -63,7 +70,3 @@ Módulo de Estrutura Organizacional. O [ADR-015](../../../docs/02-arquitetura/ad
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)

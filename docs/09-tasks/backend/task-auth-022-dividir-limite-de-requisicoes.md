@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-022
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,7 +22,7 @@ Aplicar o limite por identidade e por operação sensível na Auth API, com cont
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. O [ADR-009](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) divide a responsabilidade: o gateway limita volume por endereço IP e por cliente, e a Auth API limita por identidade nas operações sensíveis.
+Módulo de Autenticação e Acessos. O [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) divide a responsabilidade: o gateway limita volume por endereço IP e por cliente, e a Auth API limita por identidade nas operações sensíveis.
 
 A divisão existe porque o gateway não enxerga a identidade nem o e-mail tentado, e portanto não pode aplicar o bloqueio por tentativa inválida exigido por `RNF-SEG-08`.
 
@@ -38,15 +38,23 @@ A divisão existe porque o gateway não enxerga a identidade nem o e-mail tentad
 
 - Cache de autorização, tratado na [TASK-AUTH-018](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md);
 - provisionamento do Redis, tratado na [TASK-INFRA-002](../infraestrutura/task-infra-002-provisionar-elasticache-serverless.md);
-- limites das rotas de recuperação de senha quanto a reenvio, já fixados pelo [ADR-014](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md).
+- limites das rotas de recuperação de senha quanto a reenvio, já fixados pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md).
 
 ## Regras e referências
 
-- [ADR-009 — Redis para limite de requisições e cache](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), quanto ao limite da renovação;
-- [ADR-014 — Recuperação de senha com código de seis dígitos](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), quanto a tentativas e reenvios;
-- [Requisitos não funcionais de Autenticação e Acessos](../../../docs/02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-SEG-08` e `RNF-SEG-10`;
-- [Contrato OpenAPI de Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml).
+- [ADR-009 — Redis para limite de requisições e cache](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), quanto ao limite da renovação;
+- [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), quanto a tentativas e reenvios;
+- [Requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-SEG-08` e `RNF-SEG-10`;
+- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml).
+
+## Dependências
+
+Bloqueada por:
+
+- [TASK-INFRA-002 — Provisionar o ElastiCache Serverless por ambiente](../infraestrutura/task-infra-002-provisionar-elasticache-serverless.md), para os contadores nos ambientes AWS;
+- [TASK-INFRA-009 — Provisionar o API Gateway e o WAF por ambiente](../infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md), onde o limite por origem é configurado;
+- [TASK-INFRA-003 — Compor o ambiente de desenvolvimento local](../infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md), para o Redis na máquina local.
 
 ## Requisitos técnicos
 
@@ -67,7 +75,3 @@ A divisão existe porque o gateway não enxerga a identidade nem o e-mail tentad
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)

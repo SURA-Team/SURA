@@ -3,8 +3,8 @@ tipo: indice
 status: rascunho
 area: governanca
 atualizado_em: 2026-09-28
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/indice
   - status/rascunho

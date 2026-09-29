@@ -1,14 +1,14 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-INFRA-004
 area: infraestrutura
-atualizado_em: 2026-09-25
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/infraestrutura
 ---
 
@@ -20,7 +20,7 @@ Estabelecer a base de Terraform do SURA — estado remoto, organização por amb
 
 ## Contexto
 
-Área de Infraestrutura. O [ADR-024](../../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md) escolhe Terraform e o [ADR-004](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) exige infraestrutura reproduzível por código.
+Área de Infraestrutura. O [ADR-024](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md) escolhe Terraform e o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) exige infraestrutura reproduzível por código.
 
 Esta task depende da [TASK-INFRA-005](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), que contrata a AWS e cria as contas onde o estado remoto vive.
 
@@ -38,16 +38,27 @@ Esta task vem **antes** das demais tasks que provisionam recursos na AWS. A [TAS
 ## Fora do escopo
 
 - Provisionamento dos recursos em si, tratado nas `TASK-INFRA-001` e `TASK-INFRA-002`;
-- ambiente de desenvolvimento local, que pelo [ADR-022](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md) não é provisionado por Terraform;
+- ambiente de desenvolvimento local, que pelo [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md) não é provisionado por Terraform;
 - pipeline completo de CI/CD.
 
 ## Regras e referências
 
-- [ADR-024 — Infraestrutura como código com Terraform](../../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
-- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../../docs/02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
-- [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), quanto ao recurso irreversível;
-- [HLD geral do SURA, seção 8](../../../docs/02-arquitetura/hld/hld-geral-sura.md#8-arquitetura-de-implantação).
+- [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md);
+- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-002 — Execução dos microsserviços no ECS com Fargate](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md);
+- [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), quanto ao recurso irreversível;
+- [HLD geral do SURA, seção 8](../../02-arquitetura/hld/hld-geral-sura.md#8-arquitetura-de-implantação).
+
+## Dependências
+
+Bloqueada por:
+
+- [TASK-INFRA-005 — Contratar a AWS e configurar as contas do SURA](task-infra-005-contratar-a-aws-e-configurar-as-contas.md), onde o estado remoto vive;
+- [TASK-INFRA-013 — Definir e contratar a plataforma de repositórios e CI/CD](task-infra-013-definir-repositorio-e-ci-cd.md), onde o fluxo de revisão do plano é integrado ao processo de entrega.
+
+Desbloqueia:
+
+- [TASK-INFRA-001](task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md), [TASK-INFRA-002](task-infra-002-provisionar-elasticache-serverless.md), [TASK-INFRA-008](task-infra-008-provisionar-a-rede-dos-ambientes.md), [TASK-INFRA-009](task-infra-009-provisionar-api-gateway-e-waf.md) e [TASK-INFRA-010](task-infra-010-provisionar-buckets-de-arquivos.md), que provisionam recursos por código.
 
 ## Requisitos técnicos
 
@@ -71,7 +82,3 @@ Esta task vem **antes** das demais tasks que provisionam recursos na AWS. A [TAS
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Infraestrutura](../../../docs/00-governanca/areas/area-infraestrutura.md)

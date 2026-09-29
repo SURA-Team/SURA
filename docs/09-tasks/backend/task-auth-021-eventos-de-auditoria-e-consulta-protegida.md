@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-021
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -22,7 +22,7 @@ Emitir os eventos de auditoria nas categorias definidas, restringir a consulta p
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. O [ADR-008](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define três categorias de registro, o que nunca pode ser gravado e a regra de que quem consulta a auditoria também fica registrado.
+Módulo de Autenticação e Acessos. O [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define três categorias de registro, o que nunca pode ser gravado e a regra de que quem consulta a auditoria também fica registrado.
 
 ## Escopo
 
@@ -35,15 +35,24 @@ Módulo de Autenticação e Acessos. O [ADR-008](../../../docs/02-arquitetura/ad
 ## Fora do escopo
 
 - Arquivamento e retenção, tratados na [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md);
-- formato dos nomes e campos, tratado na [TASK-AUTH-023](../../../docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md);
+- formato dos nomes e campos, tratado na [TASK-AUTH-023](../../09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md);
 - processo de preservação formal por investigação.
 
 ## Regras e referências
 
-- [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), quanto à permissão de auditoria;
-- [Regras de negócio de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-29`, que exige separar falha de autenticação de falta de autorização;
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), quanto ao evento de segurança da reutilização de refresh token.
+- [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), quanto à permissão de auditoria;
+- [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-29`, que exige separar falha de autenticação de falta de autorização;
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), quanto ao evento de segurança da reutilização de refresh token.
+
+## Dependências
+
+Bloqueada por:
+
+- [TASK-DOC-031 — Registrar papéis e permissões no contrato de Estrutura Organizacional](../documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md), que registra o código da permissão de auditoria;
+- [TASK-AUTH-018 — Resolver permissões em Estrutura Organizacional com cache e fail closed](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), que resolve essa permissão como as demais.
+
+Relacionada: [TASK-INFRA-001 — Arquivar a auditoria no S3 com Object Lock](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md), que arquiva os eventos emitidos aqui.
 
 ## Requisitos técnicos
 
@@ -65,8 +74,4 @@ Módulo de Autenticação e Acessos. O [ADR-008](../../../docs/02-arquitetura/ad
 
 ## Pendências
 
-Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+> **PENDENTE:** definir no contrato de autorização o código da permissão específica para consultar e exportar auditoria. O ADR-008 exige uma permissão própria, mas não define seu identificador. O registro é tratado na [TASK-DOC-031](../documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md).

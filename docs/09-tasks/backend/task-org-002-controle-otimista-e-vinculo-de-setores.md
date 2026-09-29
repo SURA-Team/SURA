@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-002
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
 ---
@@ -22,7 +22,7 @@ Implementar a presença derivada do setor, a substituição atômica dos víncul
 
 ## Contexto
 
-Módulo de Estrutura Organizacional. O [ADR-017](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) resolve dois problemas de uma vez: a presença deixa de ser valor único e passa a ser derivada, e a substituição da lista completa de setores passa a exigir controle de concorrência.
+Módulo de Estrutura Organizacional. O [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) resolve dois problemas de uma vez: a presença deixa de ser valor único e passa a ser derivada, e a substituição da lista completa de setores passa a exigir controle de concorrência.
 
 Sem esse controle, duas telas abertas sobre a mesma propriedade descartariam silenciosamente a alteração uma da outra.
 
@@ -36,15 +36,21 @@ Sem esse controle, duas telas abertas sobre a mesma propriedade descartariam sil
 
 ## Fora do escopo
 
-- Tratamento do `ETag` no cliente, tratado na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
-- contrato, tratado na [TASK-DOC-022](../../../docs/09-tasks/documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
+- Tratamento do `ETag` no cliente, tratado na [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- contrato, tratado na [TASK-DOC-022](../../09-tasks/documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
 
 ## Regras e referências
 
-- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
-- [ADR-019 — Respostas e erros de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), quanto aos códigos de precondição;
-- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md);
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `replacePropertySectors`.
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
+- [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), quanto aos códigos de precondição;
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão; usar somente como contexto não validado);
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `replacePropertySectors`.
+
+## Dependências
+
+Bloqueada por:
+
+- [TASK-AUTH-018 — Resolver permissões em Estrutura Organizacional com cache e fail closed](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), porque a resposta HTTP 403 para `sectorId` não autorizado depende da resolução de permissões pela Auth API, conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
 
 ## Requisitos técnicos
 
@@ -76,7 +82,3 @@ Sem esse controle, duas telas abertas sobre a mesma propriedade descartariam sil
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)

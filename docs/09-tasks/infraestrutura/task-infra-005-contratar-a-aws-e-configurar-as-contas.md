@@ -1,14 +1,14 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-INFRA-005
 area: infraestrutura
-atualizado_em: 2026-09-25
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/infraestrutura
 ---
 
@@ -20,7 +20,7 @@ Contratar a AWS para a Rede Andrade e configurar a organização do SURA — con
 
 ## Contexto
 
-Área de Infraestrutura. O [ADR-004](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) define uma conta exclusiva para produção e uma conta de não produção para desenvolvimento e homologação, com acesso entre contas por funções IAM temporárias e auditáveis. A [seção 8.1 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#81-organização-na-aws) fixa a região principal `sa-east-1`.
+Área de Infraestrutura. O [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) define uma conta exclusiva para produção e uma conta de não produção para desenvolvimento e homologação, com acesso entre contas por funções IAM temporárias e auditáveis. A [seção 8.1 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-aws) fixa a região principal `sa-east-1`.
 
 O serviço da AWS **ainda não foi contratado**, e nenhuma dessas contas existe. Esta task é a primeira da cadeia de infraestrutura:
 
@@ -45,15 +45,26 @@ A estrutura foi definida em 2026-09-25: AWS Organizations, com uma conta de gere
 
 - Bucket de estado, VPCs e demais recursos dos ambientes, tratados na TASK-INFRA-004 e nas tasks de provisionamento;
 - separação de desenvolvimento e homologação em contas próprias, que o ADR-004 reserva para seus critérios de revisão;
-- acesso de estações de trabalho às contas, que o [ADR-022](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md) exclui;
+- acesso de estações de trabalho às contas, que o [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md) exclui;
 - escolha dos fornecedores de antimalware e de e-mail, tratada na TASK-INFRA-006 e na TASK-INFRA-007.
 
 ## Regras e referências
 
-- [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
-- [ADR-024 — Infraestrutura como código com Terraform](../../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md), quanto ao estado por conta;
-- [ADR-022 — Ambiente de desenvolvimento local](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md), quanto à ausência de credencial nas estações;
-- [HLD geral do SURA, seção 8.1](../../../docs/02-arquitetura/hld/hld-geral-sura.md#81-organização-na-aws).
+- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [ADR-024 — Infraestrutura como código com Terraform](../../02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md), quanto ao estado por conta;
+- [ADR-022 — Ambiente de desenvolvimento local](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md), quanto à ausência de credencial nas estações;
+- [HLD geral do SURA, seção 8.1](../../02-arquitetura/hld/hld-geral-sura.md#81-organização-na-aws).
+
+## Dependências
+
+Bloqueada por: nenhuma task.
+
+Desbloqueia, além das listadas no Contexto:
+
+- [TASK-INFRA-008 — Provisionar a rede dos ambientes AWS](task-infra-008-provisionar-a-rede-dos-ambientes.md), [TASK-INFRA-009 — Provisionar o API Gateway e o WAF por ambiente](task-infra-009-provisionar-api-gateway-e-waf.md) e [TASK-INFRA-010 — Provisionar os buckets de arquivos por ambiente](task-infra-010-provisionar-buckets-de-arquivos.md);
+- [TASK-INFRA-011 — Definir e registrar o domínio público e o provedor de DNS](task-infra-011-definir-dominio-e-dns.md), quando o registro ou a zona ficarem no Route 53;
+- [TASK-INFRA-013 — Definir e contratar a plataforma de repositórios e CI/CD](task-infra-013-definir-repositorio-e-ci-cd.md), para a autenticação dos pipelines;
+- [TASK-INFRA-014 — Definir e contratar o plano de suporte da AWS](task-infra-014-definir-plano-de-suporte-aws.md).
 
 ## Requisitos técnicos
 
@@ -90,7 +101,3 @@ Preenchido na execução da task.
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Infraestrutura](../../../docs/00-governanca/areas/area-infraestrutura.md)
