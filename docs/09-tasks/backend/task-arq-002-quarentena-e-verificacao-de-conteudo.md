@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ARQ-002
 modulo: arquivos
 area: backend
 atualizado_em: 2026-09-29
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/arquivos
 ---
@@ -22,7 +22,7 @@ Implementar a quarentena do arquivo enviado, a validação de conteúdo real, li
 
 ## Contexto
 
-Módulo de Arquivos. O [ADR-023](../../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) fecha a lacuna que o [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) tinha deixado: declarar o tipo no envio não prova o conteúdo, e o arquivo, uma vez dentro, circula por URL assinada.
+Módulo de Arquivos. O [ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) fecha a lacuna que o [ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) tinha deixado: declarar o tipo no envio não prova o conteúdo, e o arquivo, uma vez dentro, circula por URL assinada.
 
 Esta task altera o fluxo entregue pela [TASK-ARQ-001](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md): entre gravar e servir passa a existir um estado intermediário.
 
@@ -41,16 +41,24 @@ A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra
 ## Fora do escopo
 
 - Envio em duas etapas e limpeza de órfãos, entregues na TASK-ARQ-001;
-- exibição do estado "em verificação" na interface, tratada na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- exibição do estado "em verificação" na interface, tratada na [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
 - escolha e contratação do serviço de varredura, que é decisão operacional e não de arquitetura, tratadas na TASK-INFRA-006;
 - validação própria de tipos de arquivo que ainda não existem no SURA.
 
 ## Regras e referências
 
-- [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md);
-- [ADR-015 — Fotos pelo Serviço de Arquivos](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
-- [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), quanto ao evento de segurança;
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md).
+- [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md);
+- [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
+- [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), quanto ao evento de segurança;
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md).
+
+## Dependências
+
+Bloqueada por:
+
+- [TASK-ARQ-001 — Envio e ciclo de vida no Serviço de Arquivos](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), cujo fluxo esta task altera;
+- [TASK-DOC-029 — Elaborar o contrato OpenAPI do Serviço de Arquivos](../documentacao/task-doc-029-elaborar-contrato-openapi-de-arquivos.md), que registra os estados do arquivo e os limites de dimensões;
+- [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](../infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md), que disponibiliza a varredura.
 
 ## Requisitos técnicos
 
@@ -80,4 +88,4 @@ A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra
 
 ## Pendências
 
-> **PENDENTE:** definir no contrato do Serviço de Arquivos os limites de dimensões aceitos para imagens. O ADR-023 exige a validação, mas não fixa os valores numéricos; esta task não deve escolhê-los silenciosamente.
+> **PENDENTE:** definir no contrato do Serviço de Arquivos os limites de dimensões aceitos para imagens. O ADR-023 exige a validação, mas não fixa os valores numéricos; esta task não deve escolhê-los silenciosamente. O registro é tratado na [TASK-DOC-029](../documentacao/task-doc-029-elaborar-contrato-openapi-de-arquivos.md).
