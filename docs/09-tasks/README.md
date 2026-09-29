@@ -73,16 +73,16 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-029](documentacao/task-doc-029-elaborar-contrato-openapi-de-arquivos.md) | Documentação | Elaborar o contrato OpenAPI do Serviço de Arquivos | `aprovado` |
 | [TASK-DOC-030](documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md) | Documentação | Elaborar o contrato OpenAPI do Serviço de Usuários | `aprovado` |
 | [TASK-DOC-031](documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) | Documentação | Registrar papéis e permissões no contrato de Estrutura Organizacional | `aprovado` |
-| [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `rascunho` |
-| [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `rascunho` |
-| [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local | `rascunho` |
-| [TASK-INFRA-004](infraestrutura/task-infra-004-estruturar-a-infraestrutura-em-terraform.md) | Infraestrutura | Estruturar a infraestrutura em Terraform | `rascunho` |
+| [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |
+| [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `aprovado` |
+| [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local | `aprovado` |
+| [TASK-INFRA-004](infraestrutura/task-infra-004-estruturar-a-infraestrutura-em-terraform.md) | Infraestrutura | Estruturar a infraestrutura em Terraform | `aprovado` |
 | [TASK-INFRA-005](infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md) | Infraestrutura | Contratar a AWS e configurar as contas do SURA | `rascunho` |
 | [TASK-INFRA-006](infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md) | Infraestrutura | Definir e contratar o serviço de varredura antimalware | `rascunho` |
 | [TASK-INFRA-007](infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md) | Infraestrutura | Definir e contratar o serviço de envio de e-mail | `rascunho` |
-| [TASK-INFRA-008](infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md) | Infraestrutura | Provisionar a rede dos ambientes AWS | `rascunho` |
-| [TASK-INFRA-009](infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md) | Infraestrutura | Provisionar o API Gateway e o WAF por ambiente | `rascunho` |
-| [TASK-INFRA-010](infraestrutura/task-infra-010-provisionar-buckets-de-arquivos.md) | Infraestrutura | Provisionar os buckets de arquivos por ambiente | `rascunho` |
+| [TASK-INFRA-008](infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md) | Infraestrutura | Provisionar a rede dos ambientes AWS | `aprovado` |
+| [TASK-INFRA-009](infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md) | Infraestrutura | Provisionar o API Gateway e o WAF por ambiente | `aprovado` |
+| [TASK-INFRA-010](infraestrutura/task-infra-010-provisionar-buckets-de-arquivos.md) | Infraestrutura | Provisionar os buckets de arquivos por ambiente | `aprovado` |
 | [TASK-INFRA-011](infraestrutura/task-infra-011-definir-dominio-e-dns.md) | Infraestrutura | Definir e registrar o domínio público e o provedor de DNS | `rascunho` |
 | [TASK-INFRA-012](infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md) | Infraestrutura | Contratar as contas de desenvolvedor das lojas de aplicativo | `rascunho` |
 | [TASK-INFRA-013](infraestrutura/task-infra-013-definir-repositorio-e-ci-cd.md) | Infraestrutura | Definir e contratar a plataforma de repositórios e CI/CD | `rascunho` |
