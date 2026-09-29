@@ -1,6 +1,6 @@
 ---
 tipo: adr
-status: em-revisao
+status: Autorizado
 identificador: ADR-019
 decisao: proposto
 modulo: autenticacao-e-acessos
@@ -46,7 +46,7 @@ Cada item é um objeto com `code` e `scope` opcional, e não um código simples:
 | Credencial válida, permissão ausente | 403 | `FORBIDDEN` |
 | Permissão não pôde ser resolvida por indisponibilidade de dependência, cache ou consulta | 503 | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` |
 
-É a leitura padrão do HTTP, e dá à auditoria dois eventos naturalmente distintos, como `RN-AUTH-29` exige. É também o que permite ao aplicativo saber quando acionar a renovação do [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): 401 pede renovação, 403 não.
+É a leitura padrão do HTTP, e a distinção entre 401 e 403 dá à auditoria dois eventos naturalmente distintos, como `RN-AUTH-29` exige. É também o que permite ao aplicativo saber quando acionar a renovação do [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): 401 pede renovação, 403 não.
 
 ### Detalhe do 403
 

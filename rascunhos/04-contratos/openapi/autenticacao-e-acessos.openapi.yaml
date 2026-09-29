@@ -4,7 +4,7 @@
 # Data: 2026-09-28
 # Responsável: João Emanuel Danielski
 # Revisor: Eduardo Kipper
-# Status: Rascunho
+# Status: Autorizado
 # Task: TASK-DOC-017
 # Branch: docs/task-doc-017-openapi-autenticacao
 
@@ -99,6 +99,8 @@ paths:
                       status:
                         type: string
                         example: ok
+        '400':
+          $ref: '#/components/responses/ValidationError'
 
   /auth/login:
     post:
@@ -141,7 +143,6 @@ paths:
                         properties:
                           user:
                             $ref: '#/components/schemas/User'
-
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -386,7 +387,7 @@ paths:
       security: []
       x-sura-status: AJUSTE_APROVADO
       x-sura-requisitos: [RF-AUTH-04, RF-AUTH-19]
-      x-sura-regras: [RN-AUTH-03, RN-AUTH-06, RN-AUTH-07, RN-AUTH-08, RN-AUTH-26, RN-AUTH-31, RN-AUTH-32, RN-AUTH-33]
+      x-sura-regras: [RN-AUTH-03, RN-AUTH-06, RN-AUTH-07, RN-AUTH-08, RN-AUTH-26]
       description: |
         - Todo refresh bem-sucedido rotaciona o token e invalida o anterior.
         - O reuso de um token já substituído compromete a sessão e revoga todos os
@@ -442,7 +443,7 @@ paths:
   /auth/me:
     get:
       tags: [Autenticação]
-      summary: Consultar o usuário autenticado
+      summary: Consultar o usuário autenticado e sua sessão
       operationId: getCurrentUser
       x-sura-status: AJUSTE_APROVADO
       x-sura-pendencia: >-
@@ -451,7 +452,7 @@ paths:
       description: A resposta nunca contém tokens.
       responses:
         '200':
-          description: Usuário autenticado.
+          description: Usuário autenticado e janela da sessão.
           content:
             application/json:
               schema:
@@ -463,15 +464,29 @@ paths:
                     type: boolean
                     enum: [true]
                   data:
-                    $ref: '#/components/schemas/User'
+                    type: object
+                    required: [user, session]
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/User'
+                      session:
+                        $ref: '#/components/schemas/Session'
               example:
                 success: true
                 data:
-                  id: user-001
-                  email: usuario@exemplo.com
-                  roles: [employee]
+                  user:
+                    id: user-001
+                    email: usuario@exemplo.com
+                    roles: [employee]
+                  session:
+                    sessionId: session-001
+                    sessionInactivityTimeout: 1800
+                    sessionAbsoluteTimeout: 43200
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+
   /auth/logout:
     post:
       tags: [Autenticação]
@@ -508,6 +523,8 @@ paths:
                 data:
                   loggedOut: true
                   sessionId: session-001
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           description: '`AUTH_ACCESS_TOKEN_FAILED` ou `AUTH_LOGOUT_FAILED`.'
           content:
@@ -558,10 +575,10 @@ paths:
                     - code: structures.properties.read
                     - code: structures.properties.update
                       scope: property
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
-        '403':
-          $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
@@ -637,19 +654,36 @@ components:
 
     SessionWindow:
       type: object
+      description: |
+        Sessão deslizante, sem confirmação explícita de atividade. Cada requisição
+        autenticada bem-sucedida renova a janela de inatividade de 1800 segundos, e 1800
+        segundos sem requisição encerram a sessão. O teto absoluto de 43200 segundos,
+        contado desde a criação da sessão, não é renovado.
       required: [sessionInactivityTimeout, sessionAbsoluteTimeout]
-      additionalProperties: false
       properties:
         sessionInactivityTimeout:
           type: integer
           format: int32
           description: Janela de inatividade da sessão, em segundos.
+          enum: [1800]
           example: 1800
         sessionAbsoluteTimeout:
           type: integer
           format: int32
           description: Teto absoluto da sessão desde sua criação, em segundos.
+          enum: [43200]
           example: 43200
+
+    Session:
+      allOf:
+        - type: object
+          required: [sessionId]
+          properties:
+            sessionId:
+              type: string
+              example: session-001
+        - $ref: '#/components/schemas/SessionWindow'
+
     SessionTokens:
       allOf:
         - type: object
@@ -668,11 +702,13 @@ components:
               type: integer
               format: int32
               description: Validade do access token, em segundos.
+              enum: [900]
               example: 900
             refreshExpiresIn:
               type: integer
               format: int32
               description: Validade do refresh token, em segundos.
+              enum: [604800]
               example: 604800
         - $ref: '#/components/schemas/SessionWindow'
 
