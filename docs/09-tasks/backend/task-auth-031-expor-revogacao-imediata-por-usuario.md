@@ -1,17 +1,17 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-031
 modulo:
   - autenticacao-e-acessos
   - usuarios
 area: backend
 atualizado_em: 2026-09-29
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
   - modulo/usuarios
@@ -27,7 +27,7 @@ Permitir que o Serviço de Usuários ordene à Auth API a revogação imediata d
 
 O [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) exigem efeito imediato. Consultar a situação somente na renovação, como faz a [TASK-AUTH-030 — Separar a credencial e consultar o Serviço de Usuários](../../../docs/09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md), deixa um access token existente utilizável por até 15 minutos.
 
-A revisão proposta do [ADR-025 — Dados de usuário na autenticação](../../../rascunhos/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) mantém a consulta na renovação como defesa adicional e define um comando síncrono de revogação para a inativação.
+A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) mantém a consulta na renovação como defesa adicional e define um comando síncrono de revogação para a inativação.
 
 ## Escopo
 
@@ -50,7 +50,7 @@ A revisão proposta do [ADR-025 — Dados de usuário na autenticação](../../.
 
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seção "Mudança durante a sessão";
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), seção "Efeito sobre o acesso";
-- [ADR-025 — Dados de usuário na autenticação](../../../rascunhos/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), revisão proposta, seção "Inativação e revogação imediata";
+- [ADR-025 — Dados de usuário na autenticação](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), seção "Inativação e revogação imediata";
 - [TASK-AUTH-016 — Vincular o refresh token ao dispositivo](../../../docs/09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md), que implementa a capacidade de revogação por usuário;
 - [TASK-AUTH-015 — Implementar a sessão deslizante e remover a confirmação de atividade](../../../docs/09-tasks/backend/task-auth-015-sessao-deslizante.md), quanto à verificação do estado da sessão em requisições autenticadas.
 

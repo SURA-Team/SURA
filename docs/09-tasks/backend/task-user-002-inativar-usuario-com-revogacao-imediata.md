@@ -1,17 +1,17 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-002
 modulo:
   - usuarios
   - autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-09-29
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
@@ -27,7 +27,7 @@ Implementar `POST /users/{id}/inactivate` no Serviço de Usuários e concluir a 
 
 O [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) atribui a inativação ao Serviço de Usuários e exige que ela derrube o acesso imediatamente. A [TASK-USER-001 — Expor a consulta de usuário para a Auth API](../../../docs/09-tasks/backend/task-user-001-expor-consulta-de-usuario-para-a-auth-api.md) exclui corretamente as mutações de seu escopo e, por isso, não implementa esse fluxo.
 
-A revisão proposta do [ADR-025 — Dados de usuário na autenticação](../../../rascunhos/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) define que o Serviço de Usuários orquestra a inativação e chama de forma síncrona a operação entregue pela [TASK-AUTH-031 — Expor revogação imediata por usuário](task-auth-031-expor-revogacao-imediata-por-usuario.md).
+A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) define que o Serviço de Usuários orquestra a inativação e chama de forma síncrona a operação entregue pela [TASK-AUTH-031 — Expor revogação imediata por usuário](task-auth-031-expor-revogacao-imediata-por-usuario.md).
 
 ## Escopo
 
@@ -51,7 +51,7 @@ A revisão proposta do [ADR-025 — Dados de usuário na autenticação](../../.
 
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), seções "Responsabilidade", "Rotas" e "Efeito sobre o acesso";
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seção "Mudança durante a sessão";
-- [ADR-025 — Dados de usuário na autenticação](../../../rascunhos/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), revisão proposta, seção "Inativação e revogação imediata";
+- [ADR-025 — Dados de usuário na autenticação](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), seção "Inativação e revogação imediata";
 - [Regras de negócio de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-03`;
 - [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), quanto aos efeitos e bloqueios da inativação sobre vínculos e responsabilidades.
 
