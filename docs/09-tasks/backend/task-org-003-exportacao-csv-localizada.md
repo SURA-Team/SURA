@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-003
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-09-29
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
 ---
@@ -22,7 +22,7 @@ Fazer `GET /sectors/report` devolver diretamente um CSV que abra no Excel em por
 
 ## Contexto
 
-Módulo de Estrutura Organizacional. O [ADR-018](../../../docs/02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) troca o CSV embrulhado em JSON por um download HTTP convencional, e fixa o formato exato que o Excel brasileiro lê sem etapa de importação.
+Módulo de Estrutura Organizacional. O [ADR-018](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) troca o CSV embrulhado em JSON por um download HTTP convencional, e fixa o formato exato que o Excel brasileiro lê sem etapa de importação.
 
 Exportação é saída de dado organizacional em massa, e por isso gera evento de auditoria.
 
@@ -36,16 +36,22 @@ Exportação é saída de dado organizacional em massa, e por isso gera evento d
 
 ## Fora do escopo
 
-- Recebimento e gravação do arquivo no cliente, tratados na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- Recebimento e gravação do arquivo no cliente, tratados na [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
 - geração assíncrona com URL temporária, adiada pelo ADR-018;
-- retenção do evento, tratada pelo [ADR-008](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) e pela [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md).
+- retenção do evento, tratada pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) e pela [TASK-INFRA-001](../infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md).
 
 ## Regras e referências
 
-- [ADR-018 — Exportação CSV direta e localizada](../../../docs/02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md);
-- [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `exportSectorsReport`.
+- [ADR-018 — Exportação CSV direta e localizada](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md);
+- [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `exportSectorsReport`.
+
+## Dependências
+
+Bloqueada por:
+
+- [TASK-AUTH-018 — Resolver permissões em Estrutura Organizacional com cache e fail closed](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), porque a verificação de `structures.sectors.read` depende da resolução de permissões pela Auth API, conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
 
 ## Requisitos técnicos
 
