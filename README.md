@@ -47,6 +47,7 @@ Princípio de leitura:
 │   │   ├── guia-para-agentes-de-ia.md
 │   │   ├── convencoes-do-vault-obsidian.md
 │   │   ├── configuracao-do-obsidian.md
+│   │   ├── guia-de-tarefas-no-clickup.md
 │   │   └── glossario.md                  (previsto na TASK-DOC-023)
 │   ├── 01-produto/
 │   │   ├── visao-e-estrategia/

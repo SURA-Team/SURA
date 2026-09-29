@@ -116,6 +116,16 @@ Quando a solicitação for localizada:
 5. informe impactos encontrados em outros documentos;
 6. não amplie automaticamente o escopo quando a atualização adicional depender de decisão humana.
 
+## Tarefas no ClickUp
+
+Ao criar tarefas no ClickUp a partir das Tasks do repositório, siga o [Guia de tarefas no ClickUp](docs/00-governanca/guia-de-tarefas-no-clickup.md). Em resumo:
+
+1. Crie tarefas somente a partir de Tasks de `docs/09-tasks/` com `status: aprovado` e sem `execucao: concluida`.
+2. A Task do repositório é a fonte; a tarefa do ClickUp apenas a reescreve em linguagem simples, sem acrescentar, omitir ou alterar requisitos, critérios de aceite, dependências e pendências.
+3. Escolha o responsável e os revisores conforme o guia e justifique a escolha.
+4. Nunca crie a branch: não use a criação automática do ClickUp, a integração com o GitHub, o `git` nem a API do GitHub. A tarefa informa o repositório, a branch base e o nome da branch, e a pessoa responsável cria a própria branch.
+5. Mostre a prévia da tarefa, pergunte em qual lista do ClickUp ela deve ser criada e só a crie após a confirmação de quem pediu.
+
 ## Validação antes de concluir
 
 - Confirme que o conteúdo atende ao objetivo e ao público do documento.
