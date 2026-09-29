@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-AUTH-021
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -65,8 +65,4 @@ Módulo de Autenticação e Acessos. O [ADR-008](../../../docs/02-arquitetura/ad
 
 ## Pendências
 
-Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
+> **PENDENTE:** definir no contrato de autorização o código da permissão específica para consultar e exportar auditoria. O ADR-008 exige uma permissão própria, mas não define seu identificador.

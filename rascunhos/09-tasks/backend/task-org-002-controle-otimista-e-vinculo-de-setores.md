@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-ORG-002
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -43,7 +43,7 @@ Sem esse controle, duas telas abertas sobre a mesma propriedade descartariam sil
 
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
 - [ADR-019 — Respostas e erros de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), quanto aos códigos de precondição;
-- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md);
+- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão; usar somente como contexto não validado);
 - [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `replacePropertySectors`.
 
 ## Requisitos técnicos
@@ -76,7 +76,3 @@ Sem esse controle, duas telas abertas sobre a mesma propriedade descartariam sil
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)

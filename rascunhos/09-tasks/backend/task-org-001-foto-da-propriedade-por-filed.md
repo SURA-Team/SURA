@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-ORG-001
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -63,7 +63,3 @@ Módulo de Estrutura Organizacional. O [ADR-015](../../../docs/02-arquitetura/ad
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)

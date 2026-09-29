@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-ORG-004
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -44,8 +44,8 @@ A renomeação é mudança de contrato público e alcança quatro elementos: a r
 
 - [ADR-020 — Catálogo de cargos em rota própria](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
 - [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), que dá a propriedade do catálogo a este módulo;
-- [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
-- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), quanto à relação entre cargo e tipo de setor.
+- [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão; não constitui decisão aprovada);
+- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão), quanto à relação entre cargo e tipo de setor; usar somente como contexto não validado.
 
 ## Requisitos técnicos
 
@@ -75,7 +75,3 @@ A renomeação é mudança de contrato público e alcança quatro elementos: a r
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)

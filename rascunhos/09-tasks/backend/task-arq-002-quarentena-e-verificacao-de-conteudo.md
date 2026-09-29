@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-ARQ-002
 modulo: arquivos
 area: backend
-atualizado_em: 2026-09-25
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -50,8 +50,7 @@ A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra
 - [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../../docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md);
 - [ADR-015 — Fotos pelo Serviço de Arquivos](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
 - [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), quanto ao evento de segurança;
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
-- [Módulo — Arquivos](../../../docs/00-governanca/areas/modulo-arquivos.md).
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md).
 
 ## Requisitos técnicos
 
@@ -81,8 +80,4 @@ A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra
 
 ## Pendências
 
-Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Arquivos](../../../docs/00-governanca/areas/modulo-arquivos.md)
+> **PENDENTE:** definir no contrato do Serviço de Arquivos os limites de dimensões aceitos para imagens. O ADR-023 exige a validação, mas não fixa os valores numéricos; esta task não deve escolhê-los silenciosamente.

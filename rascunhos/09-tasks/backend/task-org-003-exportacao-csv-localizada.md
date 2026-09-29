@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-ORG-003
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -75,7 +75,3 @@ O evento de auditoria entra na categoria de segurança do ADR-008 e é retido po
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)

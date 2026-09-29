@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-ARQ-001
 modulo: arquivos
 area: backend
-atualizado_em: 2026-09-25
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -77,7 +77,3 @@ O desenvolvimento pode seguir no ambiente local do [ADR-022](../../../docs/02-ar
 ## Pendências
 
 > **PENDENTE:** o módulo de Arquivos não possui Overview, HLD nem contrato OpenAPI em `docs/`. O escopo acima decorre inteiramente do ADR-015 e do ADR-003; as rotas concretas precisam de um contrato que ainda não existe.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Arquivos](../../../docs/00-governanca/areas/modulo-arquivos.md)

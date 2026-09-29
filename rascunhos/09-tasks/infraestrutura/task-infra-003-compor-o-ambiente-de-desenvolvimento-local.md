@@ -3,7 +3,7 @@ tipo: task
 status: rascunho
 identificador: TASK-INFRA-003
 area: infraestrutura
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-29
 aprovado_por: Eduardo Kipper
 aprovado_em:
 tags:
@@ -22,7 +22,7 @@ Entregar uma composição de contêineres que suba o ambiente de desenvolvimento
 
 Área de Infraestrutura. O [ADR-022](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md) define o ambiente local e o [ADR-021](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) define como as dependências ausentes são simuladas.
 
-Antes desta entrega, o ambiente local não existe em documento algum, e cada pessoa monta o seu de um jeito. Três decisões aprovadas já dependem dele: o Redis crítico do [ADR-009](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md), as URLs assinadas do [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) e os mocks do ADR-021.
+O ADR-022 define os componentes e os limites do ambiente local, mas a composição reproduzível ainda precisa ser entregue e versionada. Três decisões aprovadas já dependem dela: o Redis crítico do [ADR-009](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md), as URLs assinadas do [ADR-015](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) e os mocks do ADR-021.
 
 ## Escopo
 
@@ -36,7 +36,7 @@ Antes desta entrega, o ambiente local não existe em documento algum, e cada pes
 ## Fora do escopo
 
 - Infraestrutura da AWS, tratada na [TASK-INFRA-001](task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) e na [TASK-INFRA-002](task-infra-002-provisionar-elasticache-serverless.md);
-- infraestrutura como código dos ambientes hospedados, registrada como evolução no HLD geral;
+- infraestrutura como código dos ambientes hospedados, definida no [ADR-024 — Infraestrutura como código com Terraform](../../../docs/02-arquitetura/adrs/ADR-024-infraestrutura-como-codigo-com-terraform.md) e tratada na [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura-em-terraform.md);
 - escrita dos contratos OpenAPI que alimentam os mocks;
 - pipeline de CI/CD.
 
@@ -72,7 +72,3 @@ Antes desta entrega, o ambiente local não existe em documento algum, e cada pes
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Infraestrutura](../../../docs/00-governanca/areas/area-infraestrutura.md)

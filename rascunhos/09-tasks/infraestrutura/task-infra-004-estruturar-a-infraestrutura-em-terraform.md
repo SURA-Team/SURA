@@ -3,7 +3,7 @@ tipo: task
 status: rascunho
 identificador: TASK-INFRA-004
 area: infraestrutura
-atualizado_em: 2026-09-25
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -71,7 +71,3 @@ Esta task vem **antes** das demais tasks que provisionam recursos na AWS. A [TAS
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Infraestrutura](../../../docs/00-governanca/areas/area-infraestrutura.md)

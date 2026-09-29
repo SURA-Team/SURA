@@ -3,7 +3,7 @@ tipo: task
 status: rascunho
 identificador: TASK-INFRA-005
 area: infraestrutura
-atualizado_em: 2026-09-25
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -90,7 +90,3 @@ Preenchido na execução da task.
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Infraestrutura](../../../docs/00-governanca/areas/area-infraestrutura.md)

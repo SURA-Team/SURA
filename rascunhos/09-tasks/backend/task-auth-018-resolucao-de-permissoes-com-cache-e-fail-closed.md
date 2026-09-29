@@ -6,7 +6,7 @@ modulo:
   - autenticacao-e-acessos
   - estrutura-organizacional
 area: backend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -50,7 +50,7 @@ Esta é a task de maior alcance do conjunto: ela coloca Estrutura Organizacional
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), quanto a `roles` no token e ao efeito de mudanças na sessão;
 - [ADR-009 — Redis para limite de requisições e cache](../../../docs/02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
 - [ADR-019 — Respostas e erros de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), quanto ao envelope e ao HTTP 403;
-- [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
+- [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão; não constitui decisão aprovada);
 - [HLD geral do SURA, seção 5.4](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
 
 ## Requisitos técnicos
@@ -76,7 +76,3 @@ Esta é a task de maior alcance do conjunto: ela coloca Estrutura Organizacional
 ## Pendências
 
 > **PENDENTE:** o módulo de Estrutura Organizacional ainda não possui Overview, HLD nem contrato OpenAPI para papéis e permissões em `docs/`. Esta task não pode ser executada antes que esse contrato exista. A dependência é de outro módulo e não se resolve dentro desta entrega.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md) · [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md)

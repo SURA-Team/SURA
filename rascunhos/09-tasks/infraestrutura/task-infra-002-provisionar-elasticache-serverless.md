@@ -3,7 +3,7 @@ tipo: task
 status: rascunho
 identificador: TASK-INFRA-002
 area: infraestrutura
-atualizado_em: 2026-09-25
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -67,7 +67,3 @@ Esta task depende da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Infraestrutura](../../../docs/00-governanca/areas/area-infraestrutura.md)

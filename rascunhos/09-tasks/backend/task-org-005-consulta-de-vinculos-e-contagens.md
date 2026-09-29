@@ -6,7 +6,7 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: backend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -48,8 +48,7 @@ Nada é replicado: fosse réplica, a [seção 6.1 do HLD geral](../../../docs/02
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
 - [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
 - [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md), seções 5.4 e 6.1;
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `listPropertyLinkedUsers`;
-- [Módulo — Usuários](../../../docs/00-governanca/areas/modulo-usuarios.md).
+- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `listPropertyLinkedUsers`.
 
 ## Requisitos técnicos
 
@@ -71,6 +70,4 @@ Nada é replicado: fosse réplica, a [seção 6.1 do HLD geral](../../../docs/02
 
 > **PENDENTE:** o módulo de Usuários não possui contrato OpenAPI em `docs/`. Esta task depende da existência desse contrato para definir a operação consultada. A dependência é de outro módulo e não se resolve dentro desta entrega.
 
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Estrutura Organizacional](../../../docs/00-governanca/areas/modulo-estrutura-organizacional.md) · [Usuários](../../../docs/00-governanca/areas/modulo-usuarios.md)
+> **PENDENTE:** definir a validade do cache de vínculos e contagens. O ADR-016 exige vida curta, mas não fixa um valor verificável; a implementação não deve escolher esse prazo silenciosamente.

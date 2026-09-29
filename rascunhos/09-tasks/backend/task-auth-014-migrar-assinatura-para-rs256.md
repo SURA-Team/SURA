@@ -4,7 +4,7 @@ status: rascunho
 identificador: TASK-AUTH-014
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-25
+atualizado_em: 2026-09-29
 aprovado_por:
 aprovado_em:
 tags:
@@ -67,7 +67,3 @@ A chave privada nos ambientes AWS depende da [TASK-INFRA-005](../infraestrutura/
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Backend](../../../docs/00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../../docs/00-governanca/areas/modulo-autenticacao-e-acessos.md)
