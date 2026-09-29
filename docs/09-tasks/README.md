@@ -41,15 +41,15 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | --- | --- | --- | --- |
 | [TASK-ARQ-001](backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) | Backend | Envio e ciclo de vida no Serviço de Arquivos | `rascunho` |
 | [TASK-ARQ-002](backend/task-arq-002-quarentena-e-verificacao-de-conteudo.md) | Backend | Quarentena e verificação de conteúdo dos arquivos | `rascunho` |
-| [TASK-AUTH-014](backend/task-auth-014-migrar-assinatura-para-rs256.md) | Backend | Migrar a assinatura do access token para RS256 | `rascunho` |
+| [TASK-AUTH-014](backend/task-auth-014-migrar-assinatura-para-rs256.md) | Backend | Migrar a assinatura do access token para RS256 | `aprovado` |
 | [TASK-AUTH-015](backend/task-auth-015-sessao-deslizante.md) | Backend | Implementar a sessão deslizante e remover a confirmação de atividade | `aprovado` |
 | [TASK-AUTH-016](backend/task-auth-016-refresh-token-por-dispositivo.md) | Backend | Vincular o refresh token ao dispositivo | `aprovado` |
 | [TASK-AUTH-017](backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md) | Backend | Aplicar bcrypt com custo 12 e a política de composição de senha | `aprovado` |
-| [TASK-AUTH-018](backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) | Backend | Resolver permissões em Estrutura Organizacional com cache e fail closed | `rascunho` |
+| [TASK-AUTH-018](backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) | Backend | Resolver permissões em Estrutura Organizacional com cache e fail closed | `aprovado` |
 | [TASK-AUTH-019](frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) | Frontend | Identificador de dispositivo e desbloqueio local no aplicativo | `aprovado` |
 | [TASK-AUTH-020](frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) | Frontend | Remover a confirmação de atividade e aplicar a política de senha na interface | `aprovado` |
-| [TASK-AUTH-021](backend/task-auth-021-eventos-de-auditoria-e-consulta-protegida.md) | Backend | Emitir os eventos de auditoria e proteger a consulta | `rascunho` |
-| [TASK-AUTH-022](backend/task-auth-022-dividir-limite-de-requisicoes.md) | Backend | Dividir o limite de requisições entre gateway e Auth API | `rascunho` |
+| [TASK-AUTH-021](backend/task-auth-021-eventos-de-auditoria-e-consulta-protegida.md) | Backend | Emitir os eventos de auditoria e proteger a consulta | `aprovado` |
+| [TASK-AUTH-022](backend/task-auth-022-dividir-limite-de-requisicoes.md) | Backend | Dividir o limite de requisições entre gateway e Auth API | `aprovado` |
 | [TASK-AUTH-023](backend/task-auth-023-migrar-para-camelcase-e-api-v1.md) | Backend | Migrar o auth-api para camelCase e /api/v1 | `aprovado` |
 | [TASK-AUTH-024](frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) | Frontend | Acompanhar no aplicativo a migração para camelCase e /api/v1 | `aprovado` |
 | [TASK-AUTH-025](backend/task-auth-025-validacao-estrita-http-400.md) | Backend | Validação estrita com HTTP 400 no envelope | `aprovado` |
