@@ -165,6 +165,11 @@ O script `reset-project` existente em `package.json` não deve ser usado: o arqu
 
 ## Documentação
 
+A fonte de verdade do projeto — requisitos, regras de negócio, ADRs, contratos
+OpenAPI e Tasks — é o repositório
+[`docs-sura`](https://github.com/SURA-Team/docs-sura). Os documentos abaixo
+descrevem somente o código deste repositório.
+
 - [Arquitetura](docs/architecture.md)
 - [Contrato da API](docs/api-contract.md)
 - [Modo mock](docs/mocks.md)
