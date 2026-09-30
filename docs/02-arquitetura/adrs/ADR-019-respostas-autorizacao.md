@@ -2,7 +2,7 @@
 tipo: adr
 status: aprovado
 identificador: ADR-019
-decisao: proposto
+decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
 atualizado_em: 2026-09-28
@@ -11,7 +11,7 @@ aprovado_em: 2026-09-30
 tags:
   - tipo/adr
   - status/aprovado
-  - decisao/proposto
+  - decisao/aceito
   - modulo/autenticacao-e-acessos
   - area/arquitetura
 ---
@@ -20,7 +20,7 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-09-28 |
 | Decisores | Eduardo Kipper |
 
