@@ -2,9 +2,9 @@
 tipo: hld
 status: aprovado
 area: arquitetura
-atualizado_em: 2026-09-27
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-09-27
+atualizado_em: 2026-09-28
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-28
 tags:
   - tipo/hld
   - status/aprovado
@@ -117,12 +117,14 @@ O [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md) define `/api/v1` co
 
 | Serviço                  | Responsabilidade de alto nível                                                                                  |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Autenticação e Acessos   | Login, emissão e renovação de tokens JWT, recuperação de acesso, autorização e controle de perfis e permissões. |
+| Autenticação e Acessos   | Login, emissão e renovação de tokens JWT, recuperação de acesso e exposição dos papéis e permissões efetivos do usuário. |
 | Usuários                 | Cadastro, consulta, atualização, situação e dados funcionais dos usuários.                                      |
-| Estrutura Organizacional | Gestão de propriedades, setores, cargos e seus vínculos.                                                        |
+| Estrutura Organizacional | Gestão de propriedades, setores, cargos e seus vínculos; propriedade de papéis, permissões e vínculos de acesso. |
 | Arquivos                 | Metadados, autorização, envio, consulta e ciclo de vida dos arquivos armazenados.                               |
 | Chat                     | Conversas, participantes, mensagens, histórico e atualização em tempo real.                                     |
 | Gerenciamento de Tarefas | Criação, atribuição, acompanhamento, atualização e conclusão de tarefas.                                        |
+
+O [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md) torna Estrutura Organizacional proprietária de papéis, permissões e vínculos de acesso. A Auth API não é proprietária desses dados: consulta-os em Estrutura Organizacional, mantém cache no Redis e os expõe aos demais serviços, que consultam a Auth API e nunca Estrutura Organizacional diretamente.
 
 Cada serviço deverá:
 
@@ -182,6 +184,7 @@ Os buckets deverão utilizar criptografia, versionamento quando aplicável, bloq
 
 * Todo tráfego externo e interno deve utilizar TLS;
 * O serviço próprio de autenticação emitirá access tokens JWT de curta duração e refresh tokens controlados pelo servidor;
+* O access token é assinado em RS256: somente a Auth API detém a chave privada, mantida no AWS Secrets Manager, e publica a chave pública para que os demais serviços verifiquem o token sem segredo compartilhado. A rotação publica um novo par, com as duas chaves públicas válidas durante a transição, conforme o [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
 * A autorização deverá considerar perfis, permissões e escopo da operação;
 * Segredos e credenciais deverão permanecer no AWS Secrets Manager, com rotação planejada a cada 90 dias;
 * Dados e backups deverão utilizar criptografia em repouso;
@@ -311,8 +314,6 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 * Implementar e propagar as decisões dos ADRs aceitos nos documentos e componentes afetados;
 * Aplicar o ciclo de vida, a rotação, a revogação e a assinatura RS256 definidos no ADR-005;
 * Resolver a divergência entre este HLD (API Gateway e ECS com Fargate) e o HLD do módulo de Autenticação e Acessos (ALB, Nginx e EC2), bem como os clientes previstos (React Native e desktop ou aplicação web em React);
-* Definir proteção das senhas e evolução dos hashes;
-* Definir o modelo de autorização e a propriedade de perfis e permissões;
 * Definir SLA, RTO e RPO;
 * Definir retenção, acesso e integridade de bancos, arquivos, auditoria e logs;
 * Definir limites e segurança específicos dos arquivos;
