@@ -3,13 +3,13 @@ tipo: task
 status: aprovado
 identificador: TASK-DOC-016
 area: documentacao
-atualizado_em: 2026-09-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 23/09/2026
+atualizado_em: 2026-09-30
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-09-30
 tags:
   - tipo/task
   - area/documentacao
-  - status/pendente
+  - status/aprovado
 ---
 
 # TASK-DOC-016 — Elaborar a Visão do Produto do SURA
@@ -22,7 +22,7 @@ Produzir a primeira Visão do Produto do SURA, revisada por uma pessoa responsá
 
 Categoria: documentação. Área relacionada: Produto.
 
-O diretório `docs/01-produto/` não possui documentos: suas categorias contêm somente arquivos `.gitkeep`. A ausência inclui a Visão do Produto, que ocupa o topo da hierarquia documental definida pelo repositório. Como consequência, os documentos dos módulos não têm uma referência de Produto que consolide problema, objetivos, público, escopo e critérios de sucesso do SURA.
+No início da Task, o diretório `docs/01-produto/` não possuía documentos: suas categorias continham somente arquivos `.gitkeep`. A ausência incluía a Visão do Produto, que ocupa o topo da hierarquia documental definida pelo repositório. Essa lacuna foi encerrada com a elaboração, revisão e promoção da Visão do Produto.
 
 O acervo atual está com `status: em-revisao`. Ele pode apoiar o levantamento, mas suas informações devem ser apresentadas à pessoa responsável por Produto para confirmação, sem serem tratadas como decisões validadas.
 
@@ -73,15 +73,22 @@ O acervo atual está com `status: em-revisao`. Ele pode apoiar o levantamento, m
 
 ## Critérios de aceite
 
-- [ ] A Visão do Produto foi criada no local definido, com `status: rascunho` e propriedades obrigatórias.
-- [ ] O documento apresenta problema, público, proposta de valor, objetivos, escopo, capacidades, indicadores, riscos e pendências.
-- [ ] As informações do acervo citam suas fontes e respectivos status.
-- [ ] Informações não confirmadas estão marcadas como `PENDENTE`, sem decisões inventadas.
-- [ ] Os links foram verificados e a revisão de Produto foi registrada.
+- [x] A Visão do Produto foi criada no local definido, com `status: rascunho` e propriedades obrigatórias.
+- [x] O documento apresenta problema, público, proposta de valor, objetivos, escopo, capacidades, indicadores, riscos e pendências.
+- [x] As informações do acervo citam suas fontes e respectivos status.
+- [x] Informações não confirmadas estão marcadas como `PENDENTE`, sem decisões inventadas.
+- [x] Os links foram verificados e a revisão de Produto foi registrada.
+
+### Evidências da verificação
+
+- a Visão foi elaborada no fluxo de `rascunhos/`, revisada por Produto e posteriormente promovida para [Visão do Produto — SURA](../../../docs/01-produto/visao-e-estrategia/visao-do-produto.md), com `status: aprovado`;
+- as seções obrigatórias, o mapa das fontes, o registro das definições, os conflitos e as pendências estão presentes na versão promovida;
+- as decisões confirmadas e a revisão de Produto estão registradas no documento;
+- os links foram verificados; a ausência do mapa `Área — Produto` permanece registrada como lacuna do acervo.
 
 ## Pendências
 
-> **PENDENTE:** identificar as evidências de negócio que sustentam o problema, a proposta de valor, os objetivos e os indicadores do SURA. A inexistência dessas evidências no acervo impede preencher essas seções sem suposições.
+> **RESOLVIDO em 2026-09-30:** as evidências de negócio foram identificadas no briefing, na pesquisa fornecida por Produto e nas confirmações registradas durante a revisão. A metodologia, os participantes, os resultados agregados e as limitações da pesquisa foram documentados, e as evidências utilizadas constam no mapa de fontes da Visão do Produto.
 
 ---
 
