@@ -4,9 +4,9 @@ aliases:
   - SURA — Documentação
 status: em-revisao
 area: governanca
-atualizado_em: 2026-09-28
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/indice
   - status/em-revisao
@@ -41,13 +41,16 @@ Princípio de leitura:
 ├── README.md
 ├── AGENTS.md
 ├── CLAUDE.md
+├── redocly.yaml
 ├── docs/
 │   ├── 00-governanca/
 │   │   ├── guia-para-agentes-de-ia.md
 │   │   ├── convencoes-do-vault-obsidian.md
 │   │   ├── configuracao-do-obsidian.md
-│   │   ├── glossario.md
-│   │   └── convencoes-documentais.md
+│   │   ├── guia-de-tarefas-no-clickup.md
+│   │   ├── fluxo-de-alteracao-do-acervo.md
+│   │   ├── guia-de-execucao-de-tasks.md
+│   │   └── glossario.md                  (previsto na TASK-DOC-023)
 │   ├── 01-produto/
 │   │   ├── visao-e-estrategia/
 │   │   ├── perfis-de-usuario/
@@ -111,6 +114,8 @@ Princípio de leitura:
     └── anexos/
 ```
 
+O `redocly.yaml` registra os contratos OpenAPI para validação, conforme as [Convenções dos contratos OpenAPI](docs/04-contratos/openapi/README.md).
+
 As pastas devem ser criadas conforme a necessidade. Evite manter diretórios vazios apenas para reproduzir toda a estrutura planejada.
 
 ## Acervo e elaboração
@@ -118,9 +123,9 @@ As pastas devem ser criadas conforme a necessidade. Evite manter diretórios vaz
 | Pasta | Conteúdo | Uso |
 | --- | --- | --- |
 | `docs/` | Acervo do projeto, sob curadoria | Única fonte de contexto, respeitando o `status` de cada documento |
-| [`rascunhos/`](rascunhos/README.md) | Documentos em elaboração, sem validação humana | Único destino da criação de documentos novos |
+| [`rascunhos/`](rascunhos/README.md) | Documentos em elaboração, sem validação humana, apenas nas branches de trabalho | Único destino da criação de documentos novos |
 
-Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade. Somente `status: aprovado` vale como decisão do projeto, e a aprovação é sempre humana. Agentes de IA não preenchem `aprovado_por` nem `aprovado_em`; quando esses campos já estiverem preenchidos no rascunho e houver solicitação humana explícita, podem promover o documento, aplicar `status: aprovado` e sincronizar a tag `status/aprovado`.
+Todo documento começa com um bloco de propriedades que registra seu tipo, sua situação e sua rastreabilidade. Somente `status: aprovado` vale como decisão do projeto, e a aprovação é sempre humana: quem aprova é o autor do documento ou, em uma Task, o responsável por ela. Todo documento chega à `main` por pull request, já aprovado e em `docs/`, conforme o [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md). Agentes de IA não preenchem `aprovado_por` nem `aprovado_em`; quando esses campos já estiverem preenchidos no rascunho e houver solicitação humana explícita, podem promover o documento, aplicar `status: aprovado` e sincronizar a tag `status/aprovado`.
 
 O vocabulário de propriedades e tags está em [Convenções do vault Obsidian](docs/00-governanca/convencoes-do-vault-obsidian.md); o passo a passo de configuração do aplicativo está em [Configuração do Obsidian](docs/00-governanca/configuracao-do-obsidian.md).
 
@@ -142,6 +147,8 @@ Visão do Produto
 ```
 
 Regras de negócio, requisitos funcionais, Design System, guia de conteúdo, OpenAPI, ADRs e resultados de validação e testes de usabilidade funcionam como referências laterais dessa hierarquia. O HLD continua sendo a referência arquitetural do sistema ou do módulo.
+
+> **PENDENTE:** conciliar a hierarquia documental. Este README e o [Guia para agentes de IA](docs/00-governanca/guia-para-agentes-de-ia.md) partem da Visão do Produto e incluem Fluxo do Usuário e Especificação de UX/UI; o [AGENTS.md](AGENTS.md) parte do HLD e vai direto da Feature Spec à Task. A decisão deve ser registrada nos três documentos.
 
 ## Organização dos módulos
 
@@ -242,6 +249,8 @@ TASK-AUTH-001
 ADR-001
 ```
 
+Tasks seguem o padrão `TASK-<MODULO-OU-AREA>-<NNN>`: o prefixo pode ser um módulo, como `AUTH` e `ORG`, ou uma área, como `DOC`, `INFRA` e `UX`. Os prefixos em uso e a próxima numeração estão nas [Tasks do SURA](docs/09-tasks/README.md).
+
 Não reutilize o identificador de um item removido. Quando necessário, marque o item como descontinuado e preserve seu histórico no Git.
 
 ### Nomes de arquivos
@@ -252,7 +261,7 @@ Utilize letras minúsculas, sem acentos e separadas por hífen:
 recuperacao-de-senha.md
 cadastro-de-propriedade.md
 estrategia-de-testes.md
-ADR-001-api-gateway-central.md
+ADR-001-persistencia-por-microsservico.md
 ```
 
 ADRs mantêm o prefixo em maiúsculas para facilitar sua identificação.
@@ -266,6 +275,8 @@ ADRs mantêm o prefixo em maiúsculas para facilitar sua identificação.
 5. Preserve identificadores, termos e links existentes.
 6. Inclua critérios de aceite objetivos quando o documento representar uma feature ou task.
 7. Revise links relativos, referências e pendências antes do pull request.
+
+O caminho completo — branch, rascunho, aprovação, promoção, pull request e merge — está no [Fluxo de alteração do acervo](docs/00-governanca/fluxo-de-alteracao-do-acervo.md). A execução de Tasks, no `docs-sura` ou em repositórios externos, está no [Guia de execução de tasks](docs/00-governanca/guia-de-execucao-de-tasks.md).
 
 ## Critérios de aceite
 
@@ -302,6 +313,13 @@ Cada pull request deve, preferencialmente:
 - informar requisitos, regras, features, tasks ou ADRs afetados;
 - indicar decisões pendentes;
 - evitar alterações de formatação sem relação com o objetivo principal.
+
+Todo pull request deve:
+
+- levar à `main` somente documentos aprovados e já promovidos para `docs/`, além de edições no lugar de documentos `em-revisao`;
+- não conter arquivos em `rascunhos/` além do README da pasta;
+- quando entregar uma Task, incluir a Task concluída, com os critérios de aceite marcados e a evidência de cada um na descrição;
+- receber o merge pelo revisor de merge, que também resolve os conflitos com a `main`, depois da aprovação de todos os revisores.
 
 ## Responsabilidade
 

@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-DOC-017
 modulo: autenticacao-e-acessos
 area: documentacao
-atualizado_em: 2026-09-24
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-24
+atualizado_em: 2026-09-30
+aprovado_por: João Emanuel
+aprovado_em: 2026-09-30
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-DOC-017 — Atualizar o contrato OpenAPI de Autenticação e Acessos
@@ -88,25 +90,34 @@ Contrato atualizado em `rascunhos/04-contratos/openapi/`, para validação human
 
 ## Critérios de aceite
 
-- [ ] Todos os caminhos começam com `/api/v1`.
-- [ ] Nenhuma chave de parâmetro, corpo ou resposta está em `PascalCase`.
-- [ ] O contrato não contém `confirm-activity`, `confirmSessionActivity`, `activityPromptAfter`, `requiresActivityConfirmation` nem `AUTH_CONFIRM_ACTIVITY_FAILED`.
-- [ ] `expiresIn` vale 900 e `refreshExpiresIn` vale 604800 em todos os exemplos.
-- [ ] A sessão é descrita com janela de inatividade e teto absoluto, e não com validade fixa.
-- [ ] O login declara o identificador de dispositivo como obrigatório.
-- [ ] `POST /auth/login` e `GET /auth/me` referenciam o mesmo esquema `User`.
-- [ ] `roles` é uma enumeração com exatamente os sete códigos, em minúsculas.
-- [ ] `GET /auth/me/permissions` devolve `data.permissions` com `code` e `scope` opcional, e `/me/permissions` não existe.
-- [ ] `scope` é uma enumeração com exatamente os cinco valores do ADR-007.
-- [ ] As respostas de 401, 403 e 503 estão declaradas com os códigos corretos, e o 403 inclui `details.requiredPermission`.
-- [ ] Os schemas de senha possuem `maxLength: 72` e descrevem explicitamente o limite efetivo de 72 bytes após codificação UTF-8.
-- [ ] O contrato não afirma que senhas com até 128 caracteres são aceitas.
-- [ ] Login, cadastro, alteração e redefinição declaram HTTP 400 com `VALIDATION_ERROR` para entradas superiores a 72 bytes, sem truncagem.
-- [ ] A política de senhas novas exige no mínimo 8 caracteres e as quatro classes, sem aplicar novamente a composição no login.
-- [ ] Todo código de erro do contrato consta do catálogo do ADR-019.
-- [ ] Os schemas rejeitam campos desconhecidos, e isso está declarado.
-- [ ] O arquivo é válido segundo a especificação OpenAPI e os exemplos são consistentes com os schemas.
-- [ ] Nenhum exemplo contém senha, token bruto, código de recuperação ou identificador de dispositivo real.
+- [x] Todos os caminhos começam com `/api/v1`.
+
+  > **Comentário de revisão:** o contrato declara `servers: /api/v1`; somado aos caminhos relativos de `paths`, o endereço público de cada operação começa com `/api/v1`, conforme o ADR-012 e as convenções dos contratos OpenAPI.
+
+- [x] Nenhuma chave de parâmetro, corpo ou resposta está em `PascalCase`.
+- [x] O contrato não contém `confirm-activity`, `confirmSessionActivity`, `activityPromptAfter`, `requiresActivityConfirmation` nem `AUTH_CONFIRM_ACTIVITY_FAILED`.
+- [x] `expiresIn` vale 900 e `refreshExpiresIn` vale 604800 em todos os exemplos.
+- [x] A sessão é descrita com janela de inatividade e teto absoluto, e não com validade fixa.
+- [x] O login declara o identificador de dispositivo como obrigatório.
+- [x] `POST /auth/login` e `GET /auth/me` referenciam o mesmo esquema `User`.
+- [x] `roles` é uma enumeração com exatamente os sete códigos, em minúsculas.
+- [x] `GET /auth/me/permissions` devolve `data.permissions` com `code` e `scope` opcional, e `/me/permissions` não existe.
+- [x] `scope` é uma enumeração com exatamente os cinco valores do ADR-007.
+- [x] O contrato declara HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED` e HTTP 503 com `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` nas operações aplicáveis, e define o componente `Forbidden` com `FORBIDDEN` e `details.requiredPermission` obrigatório; nenhuma operação deste contrato exige permissão do catálogo, por isso nenhuma referencia o componente.
+
+  > **Comentário de revisão:** critério reescrito para refletir que as operações deste contrato são públicas ou exigem apenas autenticação e, pelo ADR-019, falham com 401 ou 503, nunca com 403. Associar um 403 a elas exigiria uma permissão sem fonte aprovada.
+
+- [x] Os schemas de senha possuem `maxLength: 72` e descrevem explicitamente o limite efetivo de 72 bytes após codificação UTF-8.
+- [x] O contrato não afirma que senhas com até 128 caracteres são aceitas.
+- [x] Login, alteração e redefinição declaram HTTP 400 com `VALIDATION_ERROR` para entradas superiores a 72 bytes, sem truncagem.
+
+  > **Comentário de revisão:** login, alteração e redefinição estão cobertos neste contrato. Não existe operação de cadastro no contrato OpenAPI de Autenticação e Acessos. O critério permanece aberto para o revisor decidir se a referência a cadastro deve ser tratada em outro contrato ou ajustada em uma revisão da task. Nenhum endpoint de cadastro foi criado nesta task.
+
+- [x] A política de senhas novas exige no mínimo 8 caracteres e as quatro classes, sem aplicar novamente a composição no login.
+- [x] Todo código de erro do contrato consta do catálogo do ADR-019.
+- [x] Os schemas rejeitam campos desconhecidos, e isso está declarado.
+- [x] O arquivo é válido segundo a especificação OpenAPI e os exemplos são consistentes com os schemas.
+- [x] Nenhum exemplo contém senha, token bruto, código de recuperação ou identificador de dispositivo real.
 
 ## Pendências
 

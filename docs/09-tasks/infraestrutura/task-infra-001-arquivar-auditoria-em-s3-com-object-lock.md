@@ -1,14 +1,14 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-INFRA-001
 area: infraestrutura
-atualizado_em: 2026-09-25
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/infraestrutura
 ---
 
@@ -20,7 +20,7 @@ Provisionar o arquivamento dos registros de auditoria em buckets S3 com Object L
 
 ## Contexto
 
-Área de Infraestrutura. O [ADR-008](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define retenção de 5 anos para eventos de segurança e de alterações de cadastro, 90 dias para log técnico, e exige imutabilidade real para o período longo.
+Área de Infraestrutura. O [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define retenção de 5 anos para eventos de segurança e de alterações de cadastro, 90 dias para log técnico, e exige imutabilidade real para o período longo.
 
 O ponto de atenção desta task é irreversível: **Object Lock em modo *compliance* não pode ser desfeito**. Um objeto gravado com prazo de cinco anos não pode ser apagado nesse período por nenhum principal, incluindo a conta raiz. Um erro de configuração de prazo ou de escopo não tem correção.
 
@@ -28,7 +28,7 @@ Esta task depende da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura
 
 ## Escopo
 
-- Buckets de auditoria por ambiente, conforme o [ADR-004](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- Buckets de auditoria por ambiente, conforme o [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
 - Object Lock em modo *compliance* com retenção de 5 anos no bucket de produção;
 - retenção de 90 dias nos grupos de log técnico do CloudWatch Logs;
 - rotina de exportação dos eventos de segurança e de cadastro para o S3, com verificação de gravação;
@@ -42,10 +42,10 @@ Esta task depende da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura
 
 ## Regras e referências
 
-- [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../../docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
-- [ADR-004 — Isolamento dos ambientes AWS](../../../docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
-- [HLD geral do SURA, seção 7](../../../docs/02-arquitetura/hld/hld-geral-sura.md#7-segurança-e-lgpd).
+- [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
+- [ADR-003 — Armazenamento de arquivos no Amazon S3](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md);
+- [ADR-004 — Isolamento dos ambientes AWS](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+- [HLD geral do SURA, seção 7](../../02-arquitetura/hld/hld-geral-sura.md#7-segurança-e-lgpd).
 
 ## Requisitos técnicos
 
@@ -68,7 +68,3 @@ Esta task depende da [TASK-INFRA-004](task-infra-004-estruturar-a-infraestrutura
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Infraestrutura](../../../docs/00-governanca/areas/area-infraestrutura.md)
