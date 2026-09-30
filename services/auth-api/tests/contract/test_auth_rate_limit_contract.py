@@ -5,7 +5,11 @@ from datetime import timedelta
 
 from sura_common.responses import build_error_response, build_success_response
 
-from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
+from auth_api.api.dependencies import (
+    get_auth_service,
+    get_auth_settings,
+    get_rate_limiter,
+)
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import SessionStatus
 from auth_api.settings import AuthSettings

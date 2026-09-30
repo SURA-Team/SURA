@@ -40,7 +40,9 @@ def test_auth_login_sem_campos_obrigatorios_retorna_validacao(auth_http_context)
 
 
 def test_auth_routes_estao_registradas_e_health_continua_funcionando(auth_http_context) -> None:
-    paths = {route.path for route in auth_http_context.Client.app.routes}
+    # Le as rotas pelo schema OpenAPI, que nao depende da estrutura interna de app.routes
+    # (a partir do FastAPI 0.14x, routers incluidos aparecem como _IncludedRouter).
+    paths = set(auth_http_context.Client.app.openapi()["paths"])
     health_response = auth_http_context.Client.get("/health")
 
     assert "/health" in paths

@@ -15,8 +15,8 @@ from auth_api.infrastructure.database.session import (
 )
 
 __all__ = [
-    "Base",
     "AuditEventModel",
+    "Base",
     "RefreshTokenModel",
     "SessionModel",
     "UserModel",

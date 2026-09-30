@@ -3,7 +3,10 @@ from __future__ import annotations
 import hashlib
 
 from auth_api.api.dependencies import get_auth_settings, get_rate_limiter
-from auth_api.application.auth_service import AUTH_PASSWORD_RESET_FAILED_CODE, AUTH_PASSWORD_RESET_MESSAGE
+from auth_api.application.auth_service import (
+    AUTH_PASSWORD_RESET_FAILED_CODE,
+    AUTH_PASSWORD_RESET_MESSAGE,
+)
 from auth_api.settings import AuthSettings
 
 

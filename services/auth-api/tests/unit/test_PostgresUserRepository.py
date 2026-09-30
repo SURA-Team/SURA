@@ -3,7 +3,11 @@ from __future__ import annotations
 from sqlalchemy.pool import StaticPool
 
 from auth_api.domain.user import User, UserStatus
-from auth_api.infrastructure.database import Base, create_database_engine, create_session_factory
+from auth_api.infrastructure.database import (
+    Base,
+    create_database_engine,
+    create_session_factory,
+)
 from auth_api.infrastructure.repositories import PostgresUserRepository
 
 
