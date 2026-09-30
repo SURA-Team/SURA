@@ -7,8 +7,10 @@
    antes de alterar código, configuração ou dependências do Expo.
 3. Verifique o [estado do produto](docs/product-status.md) para distinguir fluxos
    integrados de protótipos.
-4. Confirme o contrato em [docs/api-contract.md](docs/api-contract.md) ao alterar
-   autenticação ou HTTP.
+4. Leia a Task correspondente no [`docs-sura`](https://github.com/SURA-Team/docs-sura/tree/main/docs/09-tasks)
+   e as fontes que ela cita. Requisitos, regras, ADRs e contratos vêm de lá.
+5. Confirme o contrato na OpenAPI do `docs-sura` ao alterar autenticação ou HTTP;
+   [docs/api-contract.md](docs/api-contract.md) descreve como o app o consome hoje.
 
 ## Configuração
 

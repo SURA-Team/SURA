@@ -43,6 +43,11 @@ sempre que um fluxo mudar de estado.
 
 ## Próximos marcos sugeridos
 
+O planejamento oficial está nas Tasks do `docs-sura`, em
+[`docs/09-tasks/frontend`](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend). Os marcos abaixo são
+sugestões técnicas deste repositório e não substituem as Tasks: um item sem Task
+correspondente precisa virar Task no `docs-sura` antes de ser executado.
+
 ### M1 — Base de engenharia reproduzível
 
 - ~~configurar ESLint sem instalação interativa~~ — feito: `eslint.config.js`
@@ -58,9 +63,12 @@ sempre que um fluxo mudar de estado.
 ### M2 — Autenticação completa
 
 - validar expiração durante o uso do aplicativo;
-- definir refresh e revogação;
-- concluir reset de senha via deep link;
-- alinhar recuperação por e-mail versus telefone.
+- aplicar refresh e revogação conforme o ADR-005;
+- concluir a redefinição de senha em três etapas, conforme o ADR-014, que
+  substitui o deep link;
+- restringir a recuperação ao e-mail, conforme o ADR-014;
+- acompanhar a migração para `camelCase` e `/api/v1`
+  ([TASK-AUTH-024](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md)).
 
 ### M3 — Suporte funcional
 

@@ -18,6 +18,9 @@ Não publicar com identificadores provisórios.
 
 ## Ambientes esperados
 
+O isolamento dos ambientes está no
+[ADR-004 — Isolamento dos ambientes AWS](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md).
+
 | Ambiente | Finalidade | API |
 | --- | --- | --- |
 | Desenvolvimento | Trabalho local e emuladores | A definir |

@@ -52,7 +52,8 @@ Na restauração, o app interpreta `sessionExpiresAt`. Se a data for válida e j
 tiver passado, os dados locais são removidos. Ainda não são aplicadas diretamente
 as durações `expiresIn`, `refreshExpiresIn` ou `sessionExpiresIn`.
 
-Pendências:
+Pendências de implementação no app (as regras de refresh, revogação e validade
+estão no [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)):
 
 - refresh automático;
 - revogação no logout;
@@ -70,10 +71,9 @@ Pendências:
 
 ## Recuperação de senha
 
-O endpoint não deve permitir enumeração de usuários. A resposta apresentada deve
-ser equivalente para contas existentes e inexistentes. Também devem existir no
-backend limites de tentativas, validade curta, uso único e revogação do token de
-reset após sucesso.
+O fluxo, os limites e a resposta que não revela se a conta existe estão no
+[ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md).
+Cabe ao app não diferenciar, na interface, contas existentes e inexistentes.
 
 ## Suporte e anexos
 

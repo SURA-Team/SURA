@@ -291,13 +291,23 @@ ambiente.
   em `src/theme` (ver seção acima). Espaçamentos, raios e valores estritamente
   locais continuam como literais nos próprios componentes.
 
-## Próximas decisões arquiteturais
+## Decisões arquiteturais
 
-Antes de ampliar a área autenticada, definir e registrar em `docs/adr`:
+As decisões de arquitetura do SURA, inclusive as que afetam o aplicativo, são
+registradas como ADRs no repositório `docs-sura`, em
+[`docs/02-arquitetura/adrs`](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs). Não crie ADRs neste
+repositório.
 
-1. expiração da sessão durante o uso e retomada do aplicativo;
-2. refresh, revogação e expiração de tokens;
-3. deep link para redefinição de senha;
-4. ambientes de desenvolvimento, homologação e produção;
-5. estratégia de tipos para o código atual em JSX;
-6. integração real com o canal de suporte.
+Decisões já tomadas que o código ainda não aplica:
+
+| Assunto | Decisão |
+| --- | --- |
+| Expiração da sessão, refresh, revogação e validade dos tokens | [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
+| Redefinição de senha (código de seis dígitos por e-mail, sem deep link) | [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
+| Ambientes de desenvolvimento, homologação e produção | [ADR-004 — Isolamento dos ambientes AWS](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) |
+
+Ainda sem decisão no `docs-sura`, e que devem ser propostas lá antes de
+implementadas:
+
+- estratégia de tipos para o código atual em JSX;
+- integração real com o canal de suporte.

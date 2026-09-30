@@ -1,8 +1,17 @@
 # Contrato da API
 
-Este documento descreve o contrato que o aplicativo atualmente espera. A fonte
-definitiva deve ser uma especificação OpenAPI mantida pelo backend. Quando ela
-existir, adicionar aqui o link e manter somente as decisões específicas do app.
+Este documento descreve como o aplicativo consome a API **no código atual**. Ele
+não é a fonte do contrato.
+
+A fonte do contrato são as especificações OpenAPI do repositório
+[`docs-sura`](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/README.md):
+
+- [contrato de Autenticação e Acessos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml);
+- [contrato de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
+
+Quando este documento e o contrato divergirem, vale o contrato. As divergências
+já conhecidas estão na seção [Divergências em relação ao contrato](#divergências-em-relação-ao-contrato)
+e são resolvidas pelas Tasks citadas lá, não por alteração deste documento.
 
 ## Configuração
 
@@ -82,8 +91,8 @@ atual. Internamente, os nomes são convertidos para camelCase.
 `User.Roles` é a lista de papéis do usuário e vira `user.roles`. Quando o campo
 vem ausente, o normalizador entrega uma lista vazia, para que quem lê permissões
 nunca precise tratar `undefined`. Os papéis reconhecidos pelo app hoje são
-`admin`, `hr`, `manager` e `employee`; backend e produto precisam confirmar o
-vocabulário definitivo.
+`admin`, `hr`, `manager` e `employee`. O vocabulário definitivo, com sete papéis,
+está no [ADR-013 — Identidade e papéis na autenticação](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md).
 
 ### Tratamento atual de erros de login
 
@@ -94,9 +103,10 @@ vocabulário definitivo.
 | Timeout ou falha de rede | Não foi possível conectar ao servidor |
 | Demais falhas | Não foi possível realizar o login |
 
-Os códigos oficiais de erro do backend ainda precisam ser documentados. O app
-também procura textos conhecidos na mensagem, o que deve ser substituído por
-códigos estáveis quando disponíveis.
+O app também procura textos conhecidos na mensagem. Os códigos de erro oficiais
+estão no contrato de Autenticação e Acessos e no
+[ADR-019 — Respostas e erros de autorização](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
+a troca da busca por texto pelos códigos ainda não foi feita no app.
 
 ## Solicitar recuperação de senha
 
@@ -110,12 +120,10 @@ Requisição atual:
 }
 ```
 
-A interface informa que aceita e-mail ou telefone, mas o contrato implementado
-envia sempre o campo `Email`. Backend e produto devem confirmar se telefone é
-suportado e qual seria o payload correto.
-
-Por segurança, a resposta não deve revelar se uma conta existe. O comportamento
-e o limite de reenvios ainda precisam ser confirmados com o backend.
+A interface informa que aceita e-mail ou telefone, mas o app envia sempre o campo
+`Email`. O [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md)
+define o canal (somente e-mail), os limites de reenvio e a resposta que não
+revela se a conta existe.
 
 ## Redefinir senha
 
@@ -130,14 +138,19 @@ Requisição:
 }
 ```
 
-O serviço existe no aplicativo, mas ainda não há tela ou rota que receba o token
-e conclua o fluxo. Permanecem pendentes formato e validade do token, deep link,
-política de senha, códigos de erro e comportamento após o sucesso.
+O serviço existe no aplicativo, mas ainda não há tela ou rota que conclua o
+fluxo. O ADR-014 define a recuperação em três etapas (código de seis dígitos por
+e-mail, validação do código e redefinição com `resetToken`), sem deep link, e o
+[ADR-006 — Proteção e armazenamento de senhas](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md)
+define a política de senha.
 
 ## Propriedades e permissões
 
-Ainda não há endpoint. O aplicativo consome os contratos abaixo por uma
-implementação local, e eles precisam ser confirmados com o backend:
+O aplicativo ainda consome os contratos abaixo por uma implementação local. O
+contrato vigente dessas operações é o
+[contrato de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml);
+os ajustes do app a ele estão na
+[TASK-ORG-006](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md):
 
 - `listProperties({ page, pageSize, search, filters })` devolve `items` e
   `pagination` (`page`, `pageSize`, `totalItems`, `totalPages`).
@@ -186,9 +199,25 @@ esconde o que não foi concedido; recusar a operação continua sendo do servido
 
 ## Sessão e refresh
 
-O app armazena access token, refresh token e metadados, porém ainda não chama um
-endpoint de refresh. Devem ser definidos endpoint e payload, rotação, revogação,
-tolerância de relógio, resposta a HTTP 401 e logout remoto.
+O app armazena access token, refresh token e metadados, porém ainda não chama o
+endpoint de refresh. Validades, rotação e revogação estão definidas no
+[ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
+o identificador de dispositivo usado no refresh está na
+[TASK-AUTH-019](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md).
+
+## Divergências em relação ao contrato
+
+| Divergência no código atual | Decisão | Task |
+| --- | --- | --- |
+| Payloads em `PascalCase` e normalização para `camelCase` | [ADR-010](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md): `camelCase` em todo JSON | [TASK-AUTH-024](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) |
+| Rotas sem prefixo de versão | [ADR-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md): prefixo `/api/v1` | [TASK-AUTH-024](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) |
+| Quatro papéis reconhecidos | ADR-013: sete papéis | Sem Task de frontend no `docs-sura` |
+| Confirmação de atividade da sessão e política de senha na interface | ADR-005 e ADR-006 | [TASK-AUTH-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) |
+| Recuperação de senha por link e campo que aceita telefone | ADR-014: código de seis dígitos, somente e-mail | Sem Task de frontend no `docs-sura` |
+| Refresh de token não utilizado | ADR-005 | Sem Task de frontend no `docs-sura` |
+
+Não trate as linhas desta tabela como decisões do app: elas registram o que o
+código ainda precisa mudar.
 
 ## Histórico de alterações do contrato
 
@@ -196,3 +225,4 @@ tolerância de relógio, resposta a HTTP 401 e logout remoto.
 | --- | --- | --- |
 | 2026-09-04 | Registro inicial baseado no cliente existente | Estado inicial |
 | 2026-09-11 | `User.Roles` no login e contratos de propriedades/permissões | Compatível: `Roles` ausente vira lista vazia |
+| 2026-09-30 | Contrato passa a ser a OpenAPI do `docs-sura`; divergências registradas | Sem mudança de código |
