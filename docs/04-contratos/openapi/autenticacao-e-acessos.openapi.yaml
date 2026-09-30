@@ -893,7 +893,11 @@ components:
     Forbidden:
       description: |
         `FORBIDDEN` — credencial válida, mas a permissão exigida está ausente.
-        `details.requiredPermission` é sempre informado.
+        `details.requiredPermission` é sempre informado, conforme o ADR-019.
+
+        Nenhuma operação deste contrato referencia esta resposta: todas são públicas
+        ou exigem apenas autenticação, e falham com 401 ou 503. O componente registra
+        a forma transversal do 403 para as operações que exigirem permissão do catálogo.
       content:
         application/json:
           schema:
@@ -921,6 +925,14 @@ components:
                     properties:
                       requiredPermission:
                         type: string
+                        description: Código da permissão que bloqueou a operação.
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para realizar esta ação.
+              details:
+                requiredPermission: structures.properties.update
 
     PermissionResolutionUnavailable:
       description: |
