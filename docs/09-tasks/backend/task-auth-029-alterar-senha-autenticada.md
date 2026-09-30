@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-029
 modulo: autenticacao-e-acessos
 area: backend
@@ -9,7 +9,7 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-09-30
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
