@@ -269,10 +269,10 @@ Quando a entrega acontecer em repositório externo, como `SURA` ou `sura-app`, a
 
 - **Repositório da entrega:** <repositório externo informado na Task>
 - **Repositório da Task:** SURA-Team/docs-sura
-- **Branch base:** main, nos dois repositórios
+- **Branch base:** dev no repositório da entrega e main no `docs-sura`
 - **Nome da branch:** backend/task-org-005-consulta-de-vinculos-e-contagens, nos dois repositórios
 
-As branches não são criadas automaticamente. Crie as duas antes de começar, com o mesmo nome. O código vai em um pull request no repositório da entrega, e a Task concluída vai em um pull request irmão no `docs-sura`. Cada pull request traz o link do outro, e o do `docs-sura` só recebe merge depois do merge do código.
+As branches não são criadas automaticamente. Crie as duas antes de começar, com o mesmo nome: a do repositório da entrega a partir da `dev` e a do `docs-sura` a partir da `main`. O código vai em um pull request contra a `dev` no repositório da entrega, e a Task concluída vai em um pull request irmão no `docs-sura`. Cada pull request traz o link do outro, e o do `docs-sura` só recebe merge depois do merge do código.
 ````
 
 ## 9. Fluxo do agente
