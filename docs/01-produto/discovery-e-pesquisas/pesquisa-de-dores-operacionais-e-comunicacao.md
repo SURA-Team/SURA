@@ -2,14 +2,14 @@
 tipo: produto
 aliases:
   - Pesquisa de dores operacionais e comunicação — SURA
-status: rascunho
+status: aprovado
 area: produto
 atualizado_em: 2026-09-30
-aprovado_por:
-aprovado_em:
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-09-30
 tags:
   - tipo/produto
-  - status/rascunho
+  - status/aprovado
   - area/produto
 ---
 
