@@ -2,9 +2,9 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-09-29
+atualizado_em: 2026-09-30
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+aprovado_em: 2026-09-30
 tags:
   - tipo/governanca
   - status/aprovado
@@ -69,13 +69,13 @@ O responsável aprova os documentos que produz, preenchendo `aprovado_por` e `ap
 
 | Categoria da Task          | Responsável indicado                                                                                                                                  | Revisão de código                                    | Revisão técnica                                             | Produto/UX                                       |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------ |
-| `backend/`                 | João; Guilherme ou Henrique quando o escopo for pequeno e bem delimitado                                                                              | João, quando o responsável for Guilherme ou Henrique; Guilherme ou Henrique, quando o responsável for João | Eduardo                                                     | Bianca, quando houver impacto visível ao usuário |
+| `backend/`                 | João ou Eduardo; Guilherme ou Henrique quando o escopo for pequeno e bem delimitado                                                                   | João, quando o responsável for Eduardo; Guilherme ou Henrique, quando o responsável for João; um revisa o outro, quando o responsável for Guilherme ou Henrique | Eduardo, quando não for o responsável                       | Bianca, quando houver impacto visível ao usuário |
 | `frontend/`                | Eduardo                                                                                                                                               | Guilherme ou Henrique                                | —                                                           | Bianca                                           |
 | `testes/`                  | Guilherme                                                                                                                                             | Henrique                                             | Eduardo, quando necessário                                  | —                                                |
 | `infraestrutura/`          | Henrique                                                                                                                                              | Guilherme                                            | Eduardo                                                     | —                                                |
 | `ux-ui/`                   | Bianca                                                                                                                                                | —                                                    | Eduardo, quando a entrega afetar contratos ou implementação | Eduardo                                          |
 | `documentacao/` de Produto | Bianca                                                                                                                                                | —                                                    | Eduardo                                                     | Eduardo                                          |
-| `documentacao/` técnica    | Pessoa cujo papel corresponde ao assunto: arquitetura e contratos com Eduardo, infraestrutura com Henrique, qualidade com Guilherme, backend com João | João, quando não for o responsável; Guilherme ou Henrique, quando João for o responsável | Eduardo, quando não for o responsável                       | —                                                |
+| `documentacao/` técnica    | Pessoa cujo papel corresponde ao assunto: arquitetura e contratos com Eduardo, infraestrutura com Henrique, qualidade com Guilherme, backend com João | João, quando não for o responsável; Guilherme ou Henrique, quando João for o responsável | Eduardo, quando não for o responsável; Bianca, quando Eduardo for o responsável | —                                                |
 
 ### 4.3 Critérios de desempate
 
