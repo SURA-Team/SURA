@@ -107,17 +107,17 @@ Contrato atualizado em `rascunhos/04-contratos/openapi/`, para validação human
 
   > **Comentário de revisão:** critério reescrito para refletir que as operações deste contrato são públicas ou exigem apenas autenticação e, pelo ADR-019, falham com 401 ou 503, nunca com 403. Associar um 403 a elas exigiria uma permissão sem fonte aprovada.
 
-- [ ] Os schemas de senha possuem `maxLength: 72` e descrevem explicitamente o limite efetivo de 72 bytes após codificação UTF-8.
-- [ ] O contrato não afirma que senhas com até 128 caracteres são aceitas.
-- [ ] Login, alteração e redefinição declaram HTTP 400 com `VALIDATION_ERROR` para entradas superiores a 72 bytes, sem truncagem.
+- [x] Os schemas de senha possuem `maxLength: 72` e descrevem explicitamente o limite efetivo de 72 bytes após codificação UTF-8.
+- [x] O contrato não afirma que senhas com até 128 caracteres são aceitas.
+- [x] Login, alteração e redefinição declaram HTTP 400 com `VALIDATION_ERROR` para entradas superiores a 72 bytes, sem truncagem.
 
   > **Comentário de revisão:** login, alteração e redefinição estão cobertos neste contrato. Não existe operação de cadastro no contrato OpenAPI de Autenticação e Acessos. O critério permanece aberto para o revisor decidir se a referência a cadastro deve ser tratada em outro contrato ou ajustada em uma revisão da task. Nenhum endpoint de cadastro foi criado nesta task.
 
-- [ ] A política de senhas novas exige no mínimo 8 caracteres e as quatro classes, sem aplicar novamente a composição no login.
-- [ ] Todo código de erro do contrato consta do catálogo do ADR-019.
-- [ ] Os schemas rejeitam campos desconhecidos, e isso está declarado.
-- [ ] O arquivo é válido segundo a especificação OpenAPI e os exemplos são consistentes com os schemas.
-- [ ] Nenhum exemplo contém senha, token bruto, código de recuperação ou identificador de dispositivo real.
+- [x] A política de senhas novas exige no mínimo 8 caracteres e as quatro classes, sem aplicar novamente a composição no login.
+- [x] Todo código de erro do contrato consta do catálogo do ADR-019.
+- [x] Os schemas rejeitam campos desconhecidos, e isso está declarado.
+- [x] O arquivo é válido segundo a especificação OpenAPI e os exemplos são consistentes com os schemas.
+- [x] Nenhum exemplo contém senha, token bruto, código de recuperação ou identificador de dispositivo real.
 
 ## Pendências
 
