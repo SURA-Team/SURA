@@ -66,6 +66,17 @@ O **S.U.R.A.** integra **pessoas, processos, comunicação, documentos e conheci
 
 ---
 
+## Documentação
+
+A fonte de verdade do projeto — requisitos, regras de negócio, ADRs, contratos
+OpenAPI e Tasks — é o repositório
+[`docs-sura`](https://github.com/SURA-Team/docs-sura). Este README descreve
+somente como trabalhar no código deste repositório. A pasta `docs/dev/` é
+documentação legada e não deve ser usada como fonte; as instruções para agentes
+de IA estão em [`AGENTS.md`](AGENTS.md).
+
+---
+
 ## Convencao de Comandos
 
 Os comandos de desenvolvimento devem ser executados de acordo com a estrutura
@@ -92,16 +103,28 @@ propria em `pyproject.toml`. Os testes podem ser executados a partir da raiz:
 
 #### Refresh Token no `auth-api`
 
-- O access token possui validade de 15 minutos (`900` segundos).
-- O refresh token possui validade de 1 dia (`86400` segundos).
-- A sessão do usuário possui validade de 1 hora (`3600` segundos) e é diferente do refresh token.
-- Sessão expirada bloqueia refresh mesmo quando o refresh token ainda está dentro do TTL de 1 dia.
-- Todo refresh bem-sucedido deve rotacionar o refresh token, emitir novo access token e retornar o novo refresh token.
-- O refresh token fica vinculado ao usuário e à sessão informada na emissão.
-- O valor bruto do refresh token não é persistido; somente o hash deve ser armazenado.
-- Reuse de refresh token antigo já rotacionado deve ser tratado como suspeita de comprometimento da sessão.
-- O contrato documental da rota de refresh fica em `docs/dev/Contratos de API/auth-api-refresh-token.openapi.yaml`.
-- O frontend pode exibir cronômetro de sessão apenas como UX; o backend é a fonte de verdade sobre validade da sessão.
+As regras de tokens e sessões do SURA estão no
+[ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md),
+e o contrato da rota de refresh está no
+[contrato OpenAPI de Autenticação e Acessos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml),
+ambos no repositório `docs-sura`.
+
+O código atual do `auth-api` ainda **não** segue o ADR-005:
+
+| Elemento | Código atual | ADR-005 |
+| --- | --- | --- |
+| Access token | 15 minutos (`900` s) | 15 minutos, assinado em RS256 |
+| Refresh token | 1 dia (`86400` s) | 7 dias, vinculado a usuário, sessão e dispositivo |
+| Sessão | 1 hora fixa (`3600` s) | 30 minutos de inatividade, com teto de 12 horas |
+
+A adequação está nas Tasks
+[TASK-AUTH-014](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-014-migrar-assinatura-para-rs256.md),
+[TASK-AUTH-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-015-sessao-deslizante.md) e
+[TASK-AUTH-016](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md).
+Já seguem o ADR-005 no código atual: a rotação do refresh token a cada renovação,
+a persistência somente do hash e o tratamento do reuso de um token já rotacionado
+como suspeita de comprometimento. O frontend pode exibir cronômetro de sessão
+apenas como UX; o backend é a fonte de verdade sobre a validade da sessão.
 
 Comandos úteis do backend:
 
