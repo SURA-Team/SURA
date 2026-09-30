@@ -2,9 +2,9 @@
 tipo: governanca
 status: aprovado
 area: governanca
-atualizado_em: 2026-09-29
+atualizado_em: 2026-09-30
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+aprovado_em: 2026-09-30
 tags:
   - tipo/governanca
   - status/aprovado
@@ -132,17 +132,20 @@ sequenceDiagram
 
 Use este caminho quando a entrega for código ou configuração em outro repositório. A Task continua no `docs-sura`, e a conclusão dela precisa chegar à `main` deste repositório. Por isso, o trabalho gera **dois PRs irmãos**.
 
+Nos repositórios de código, a `dev` é a branch de desenvolvimento e a `main` é reservada à produção. O PR de código é aberto contra a `dev`; a promoção da `dev` para a `main` não faz parte deste ciclo. No `docs-sura`, a `main` continua sendo a fonte de verdade dos documentos.
+
 | | PR de código | PR irmão |
 | --- | --- | --- |
 | Repositório | Informado na Task, como `SURA` ou `sura-app` | `SURA-Team/docs-sura` |
-| Branch | Nome indicado na tarefa | O mesmo nome, criado a partir da `main` do `docs-sura` |
+| Branch | Nome indicado na tarefa, criado a partir da `dev` | O mesmo nome, criado a partir da `main` do `docs-sura` |
+| Destino do PR | `dev` | `main` |
 | Conteúdo | A implementação | A Task concluída, o índice das Tasks atualizado e, quando a Task pedir, documentos do acervo afetados |
 | Descrição | Link para o PR irmão | Link para o PR de código |
 | Merge | Primeiro | Somente depois do merge do PR de código |
 
 Passo a passo:
 
-1. **Criar as duas branches.** Uma no repositório externo e outra no `docs-sura`, com o mesmo nome.
+1. **Criar as duas branches.** Uma no repositório externo, a partir da `dev`, e outra no `docs-sura`, a partir da `main`, com o mesmo nome.
 2. **Implementar.** O código segue as regras do repositório externo.
 3. **Concluir a Task.** No `docs-sura`, o responsável marca os critérios de aceite e registra a conclusão, conforme a seção 8. A evidência de cada critério aponta para o PR de código.
 4. **Abrir os dois PRs** e colocar em cada descrição o link do outro.
@@ -250,7 +253,7 @@ stateDiagram-v2
 
 ### 10.1 Todos os casos
 
-- [ ] A branch foi criada pelo responsável a partir da `main` atualizada.
+- [ ] A branch do `docs-sura` foi criada pelo responsável a partir da `main` atualizada.
 - [ ] Cada critério de aceite marcado tem evidência na descrição do PR.
 - [ ] A Task tem `execucao: concluida`, a tag `execucao/concluida`, `status: aprovado` e a aprovação do responsável.
 - [ ] O índice das [Tasks do SURA](../09-tasks/README.md) mostra a Task como concluída.
@@ -259,6 +262,7 @@ stateDiagram-v2
 
 ### 10.2 Repositório externo
 
+- [ ] A branch do repositório externo foi criada a partir da `dev` atualizada, e o PR de código tem a `dev` como destino.
 - [ ] As branches do repositório externo e do `docs-sura` têm o mesmo nome.
 - [ ] Cada PR traz na descrição o link do outro.
 - [ ] O PR irmão só vai receber merge depois do merge do PR de código.
