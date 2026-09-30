@@ -10,7 +10,11 @@ pytest.importorskip("fastapi.testclient")
 
 from fastapi.testclient import TestClient
 
-from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
+from auth_api.api.dependencies import (
+    get_auth_service,
+    get_auth_settings,
+    get_rate_limiter,
+)
 from auth_api.application.auth_service import AuthService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User, UserStatus

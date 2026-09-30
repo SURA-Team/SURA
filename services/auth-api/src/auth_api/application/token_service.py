@@ -438,7 +438,7 @@ class JwtTokenService:
             self._refresh_token_repository,
             "find_by_hash",
         ):
-            find_by_hash = getattr(self._refresh_token_repository, "find_by_hash")
+            find_by_hash = self._refresh_token_repository.find_by_hash
             record = find_by_hash(token_hash)
 
             if record is not None:
@@ -448,7 +448,7 @@ class JwtTokenService:
             self._refresh_token_repository,
             "SavedRecords",
         ):
-            saved_records = getattr(self._refresh_token_repository, "SavedRecords")
+            saved_records = self._refresh_token_repository.SavedRecords
 
             for record in reversed(saved_records):
                 if self._read_optional_field(record, "tokenHash", "token_hash") == token_hash:

@@ -12,13 +12,21 @@ import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import uuid4
 
-from auth_api.application.ports.audit_repository import AuditRepository
+from sura_common.responses import (
+    ErrorResponse,
+    SuccessResponse,
+    build_error_response,
+    build_success_response,
+)
+
 from auth_api.application.password_service import PasswordService
-from auth_api.application.ports.password_reset_email_sender import PasswordResetEmailSender
+from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.password_reset_email_sender import (
+    PasswordResetEmailSender,
+)
 from auth_api.application.ports.password_reset_token_repository import (
     PasswordResetTokenRepository,
 )
@@ -30,12 +38,6 @@ from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
 from auth_api.settings import AuthSettings, load_auth_settings
-from sura_common.responses import (
-    ErrorResponse,
-    SuccessResponse,
-    build_error_response,
-    build_success_response,
-)
 
 AUTH_LOGIN_FAILED_CODE = "AUTH_LOGIN_FAILED"
 AUTH_LOGIN_FAILED_MESSAGE = "Nao foi possivel autenticar com as credenciais informadas."
@@ -246,7 +248,8 @@ class AuthService:
                 raw_token=raw_token,
                 expires_at=reset_token.expires_at,
             )
-        except Exception:
+        # Qualquer falha no envio revoga o token emitido, sem expor o erro ao cliente.
+        except Exception:  # noqa: BLE001
             self._password_reset_token_repository.mark_revoked(
                 reset_token.reset_token_id,
                 now,
@@ -1096,7 +1099,8 @@ class AuthService:
 
         try:
             self._audit_repository.record(event)
-        except Exception:
+        # Falha de auditoria nao interrompe o fluxo de autenticacao.
+        except Exception:  # noqa: BLE001
             return
 
     def _filter_audit_metadata(self, metadata: dict[str, Any]) -> dict[str, Any]:

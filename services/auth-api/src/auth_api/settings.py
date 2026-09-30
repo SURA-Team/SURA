@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Mapping
 
 DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 900
 DEFAULT_REFRESH_TOKEN_TTL_SECONDS = 86400
