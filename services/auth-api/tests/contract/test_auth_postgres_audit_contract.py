@@ -40,7 +40,7 @@ def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres()
 
         login_response = client.post(
             "/auth/login",
-            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
+            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         )
         login_data = login_response.json()["data"]
 
@@ -50,7 +50,7 @@ def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres()
 
         confirm_response = client.post(
             "/auth/session/confirm-activity",
-            json={"RefreshToken": login_data["RefreshToken"]},
+            json={"RefreshToken": login_data["refreshToken"]},
         )
 
         assert confirm_response.status_code == 200
@@ -60,7 +60,7 @@ def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres()
 
         refresh_response = client.post(
             "/auth/refresh",
-            json={"RefreshToken": login_data["RefreshToken"]},
+            json={"RefreshToken": login_data["refreshToken"]},
         )
         refreshed_data = refresh_response.json()["data"]
         event_types_after_refresh = _event_types(context["audit_repository"])
@@ -71,7 +71,7 @@ def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres()
 
         logout_response = client.post(
             "/auth/logout",
-            headers={"Authorization": f"Bearer {refreshed_data['AccessToken']}"},
+            headers={"Authorization": f"Bearer {refreshed_data['accessToken']}"},
         )
         event_types_after_logout = _event_types(context["audit_repository"])
 
@@ -93,7 +93,7 @@ def test_LoginFalhoPersistEventLoginFailedNoPostgres() -> None:
 
         response = client.post(
             "/auth/login",
-            json={"Email": "admin@sura.local", "Password": "senha-incorreta"},
+            json={"email": "admin@sura.local", "password": "senha-incorreta", "deviceIdentifier": "dispositivo-teste"},
         )
         events = context["audit_repository"].list_events()
 
@@ -116,17 +116,17 @@ def test_RefreshReusePersistEventosDeAuditoriaPostgresSemTokensOuHashes() -> Non
 
         login_data = client.post(
             "/auth/login",
-            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
+            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         ).json()["data"]
-        refresh_hash = context["token_service"].hash_refresh_token(login_data["RefreshToken"])
+        refresh_hash = context["token_service"].hash_refresh_token(login_data["refreshToken"])
 
         first_refresh = client.post(
             "/auth/refresh",
-            json={"RefreshToken": login_data["RefreshToken"]},
+            json={"RefreshToken": login_data["refreshToken"]},
         )
         second_refresh = client.post(
             "/auth/refresh",
-            json={"RefreshToken": login_data["RefreshToken"]},
+            json={"RefreshToken": login_data["refreshToken"]},
         )
         events = context["audit_repository"].list_events()
         serialized_events = repr(events)
@@ -137,10 +137,10 @@ def test_RefreshReusePersistEventosDeAuditoriaPostgresSemTokensOuHashes() -> Non
         assert AuditEventType.REFRESH_TOKEN_REUSE_DETECTED in event_types
         assert AuditEventType.SESSION_COMPROMISED in event_types
         assert AuditEventType.TOKEN_REFRESH_DENIED in event_types
-        assert login_data["AccessToken"] not in serialized_events
-        assert login_data["RefreshToken"] not in serialized_events
-        assert first_refresh.json()["data"]["AccessToken"] not in serialized_events
-        assert first_refresh.json()["data"]["RefreshToken"] not in serialized_events
+        assert login_data["accessToken"] not in serialized_events
+        assert login_data["refreshToken"] not in serialized_events
+        assert first_refresh.json()["data"]["accessToken"] not in serialized_events
+        assert first_refresh.json()["data"]["refreshToken"] not in serialized_events
         assert refresh_hash not in serialized_events
     finally:
         app.dependency_overrides.clear()

@@ -6,6 +6,8 @@ import re
 
 from pydantic import BaseModel, Field, field_validator
 
+from auth_api.domain.device import DEVICE_IDENTIFIER_MAX_LENGTH
+
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _EMAIL_MAX_LENGTH = 254
 
@@ -22,10 +24,16 @@ def _normalize_and_validate_email(value: str) -> str:
 
 
 class LoginRequest(BaseModel):
-    """Payload de login no contrato HTTP."""
+    """Payload de login no contrato HTTP.
 
-    Email: str = Field(min_length=1)
-    Password: str = Field(min_length=1)
+    Os campos seguem o camelCase do contrato (ADR-010), antecipado nesta rota pela
+    TASK-AUTH-016. deviceIdentifier e obrigatorio e opaco (ADR-005); o limite de
+    tamanho e tecnico, porque o contrato ainda nao define maxLength.
+    """
+
+    email: str = Field(min_length=1)
+    password: str = Field(min_length=1)
+    deviceIdentifier: str = Field(min_length=1, max_length=DEVICE_IDENTIFIER_MAX_LENGTH)
 
 
 class RefreshTokenRequest(BaseModel):
@@ -48,23 +56,27 @@ class PasswordForgotRequest(BaseModel):
 class AuthUserResponse(BaseModel):
     """Usuario retornado no login."""
 
-    Id: str
-    Email: str
+    id: str
+    email: str
 
 
 class AuthTokenResponse(BaseModel):
-    """Resposta HTTP de login e refresh."""
+    """Resposta HTTP de login e refresh.
 
-    AccessToken: str
-    RefreshToken: str
-    TokenType: str
-    ExpiresIn: int
-    RefreshExpiresIn: int
+    Os campos de token ja seguem o camelCase do contrato (TASK-AUTH-016); os campos
+    de janela de sessao mudam na TASK-AUTH-015.
+    """
+
+    accessToken: str
+    refreshToken: str
+    tokenType: str
+    expiresIn: int
+    refreshExpiresIn: int
     SessionExpiresAt: str
     SessionExpiresIn: int
     ActivityPromptAfter: int
     RequiresActivityConfirmation: bool
-    User: AuthUserResponse | None = None
+    user: AuthUserResponse | None = None
 
 
 class SessionActivityResponse(BaseModel):

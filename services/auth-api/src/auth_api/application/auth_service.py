@@ -24,6 +24,7 @@ from sura_common.responses import (
 
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
 )
@@ -33,6 +34,7 @@ from auth_api.application.ports.password_reset_token_repository import (
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.domain.audit import AuditEvent, AuditEventType
+from auth_api.domain.device import Device
 from auth_api.domain.password_reset_token import PasswordResetToken
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
@@ -160,6 +162,7 @@ class AuthService:
         settings: AuthSettings | None = None,
         session_repository: SessionRepository | None = None,
         refresh_token_repository: RefreshTokenRepository | None = None,
+        device_repository: DeviceRepository | None = None,
         password_reset_token_repository: PasswordResetTokenRepository | None = None,
         password_reset_email_sender: PasswordResetEmailSender | None = None,
         audit_repository: AuditRepository | None = None,
@@ -177,6 +180,7 @@ class AuthService:
         self._password_reset_token_ttl_seconds = auth_settings.password_reset_token_ttl_seconds
         self._session_repository = session_repository
         self._refresh_token_repository = refresh_token_repository
+        self._device_repository = device_repository
         self._password_reset_token_repository = password_reset_token_repository
         self._password_reset_email_sender = password_reset_email_sender
         self._audit_repository = audit_repository
@@ -351,8 +355,18 @@ class AuthService:
 
         return build_success_response({"message": AUTH_PASSWORD_RESET_MESSAGE})
 
-    def login(self, email: str, password: str) -> SuccessResponse | ErrorResponse:
-        """Executa o login preservando resposta neutra em falhas."""
+    def login(
+        self,
+        email: str,
+        password: str,
+        device_identifier: str | None = None,
+    ) -> SuccessResponse | ErrorResponse:
+        """Executa o login preservando resposta neutra em falhas.
+
+        O identificador de dispositivo e obrigatorio no contrato HTTP (TASK-AUTH-016);
+        quando ha repositorio de dispositivos, a sessao e o refresh token emitidos
+        ficam vinculados ao dispositivo informado.
+        """
 
         normalized_email = email.strip().lower()
 
@@ -374,7 +388,7 @@ class AuthService:
             return self._deny_login()
 
         if self._session_repository is not None and self._refresh_token_repository is not None:
-            return self._login_with_session(user)
+            return self._login_with_session(user, device_identifier)
 
         response = self._build_success_token_response(user)
         self._record_audit_event(
@@ -654,18 +668,25 @@ class AuthService:
             }
         )
 
-    def _login_with_session(self, user: User) -> SuccessResponse:
-        """Cria sessao e emite tokens vinculados a ela."""
+    def _login_with_session(
+        self,
+        user: User,
+        device_identifier: str | None = None,
+    ) -> SuccessResponse:
+        """Cria sessao e emite tokens vinculados a ela e ao dispositivo."""
 
         assert self._session_repository is not None
 
         now = self._clock()
+        device = self._register_device_login(user, device_identifier, now)
+        device_id = device.device_id if device is not None else None
         session = Session.create(
             session_id=str(uuid4()),
             user_id=user.user_id,
             started_at=now,
             session_ttl_seconds=self._session_ttl_seconds,
             activity_prompt_after_seconds=self._activity_prompt_after_seconds,
+            device_id=device_id,
         )
         self._session_repository.save(session)
 
@@ -680,12 +701,19 @@ class AuthService:
             issued_at=now,
             persist=False,
         )
-        self._persist_refresh_token(refresh_token, user, session.session_id, now)
+        self._persist_refresh_token(
+            refresh_token,
+            user,
+            session.session_id,
+            now,
+            device_id=device_id,
+        )
         self._record_audit_event(
             AuditEventType.SESSION_CREATED,
             user_id=user.user_id,
             session_id=session.session_id,
             success=True,
+            metadata={"device_id": device_id} if device_id is not None else None,
         )
         self._record_audit_event(
             AuditEventType.LOGIN_SUCCEEDED,
@@ -855,12 +883,48 @@ class AuthService:
             user=None,
         )
 
+    def _register_device_login(
+        self,
+        user: User,
+        device_identifier: str | None,
+        seen_at: datetime,
+    ) -> Device | None:
+        """Registra ou reativa o dispositivo do login (ADR-005, TASK-AUTH-016).
+
+        O identificador e opaco: e comparado como recebido, sem interpretacao. Um
+        login com senha reativa um dispositivo revogado, porque a revogacao apenas
+        volta a exigir a senha.
+        """
+
+        if self._device_repository is None or device_identifier is None:
+            return None
+
+        device = self._device_repository.get_by_user_and_identifier(
+            user.user_id,
+            device_identifier,
+        )
+
+        if device is None:
+            device = Device.create(
+                device_id=str(uuid4()),
+                user_id=user.user_id,
+                device_identifier=device_identifier,
+                seen_at=seen_at,
+            )
+        else:
+            device.register_login(at=seen_at)
+
+        self._device_repository.save(device)
+
+        return device
+
     def _persist_refresh_token(
         self,
         refresh_token: str,
         user: User,
         session_id: str,
         issued_at: datetime,
+        device_id: str | None = None,
     ) -> RefreshToken:
         """Monta e salva o registro de refresh token no repositorio estruturado."""
 
@@ -871,6 +935,7 @@ class AuthService:
             user,
             session_id,
             issued_at,
+            device_id=device_id,
         )
         self._refresh_token_repository.save(refresh_token_record)
 
@@ -882,6 +947,7 @@ class AuthService:
         user: User,
         session_id: str,
         issued_at: datetime,
+        device_id: str | None = None,
     ) -> RefreshToken:
         """Monta o registro de refresh token sem persisti-lo, sem armazenar o token bruto."""
 
@@ -901,6 +967,7 @@ class AuthService:
             issued_at=issued_at,
             refresh_token_ttl_seconds=self._refresh_token_expires_in,
             user_roles=tuple(user.roles),
+            device_id=device_id,
         )
 
     def _payload_matches_refresh_record(

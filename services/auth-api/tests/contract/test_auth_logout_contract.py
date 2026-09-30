@@ -29,9 +29,9 @@ def test_auth_logout_valido_revoga_sessao_atual_e_refresh_tokens(
     auth_http_context,
 ) -> None:
     login_data = auth_http_context.login()
-    session_id = _session_id_from_access_token(auth_http_context, login_data["AccessToken"])
+    session_id = _session_id_from_access_token(auth_http_context, login_data["accessToken"])
     refresh_record_before = auth_http_context.RefreshTokenRepository.find_by_hash(
-        auth_http_context.TokenService.hash_refresh_token(login_data["RefreshToken"])
+        auth_http_context.TokenService.hash_refresh_token(login_data["refreshToken"])
     )
 
     assert refresh_record_before is not None
@@ -39,14 +39,14 @@ def test_auth_logout_valido_revoga_sessao_atual_e_refresh_tokens(
 
     response = auth_http_context.Client.post(
         "/auth/logout",
-        headers=_bearer(login_data["AccessToken"]),
+        headers=_bearer(login_data["accessToken"]),
     )
 
     body = response.json()
     data = body["data"]
     session_after_logout = auth_http_context.SessionRepository.get_by_id(session_id)
     refresh_record_after = auth_http_context.RefreshTokenRepository.find_by_hash(
-        auth_http_context.TokenService.hash_refresh_token(login_data["RefreshToken"])
+        auth_http_context.TokenService.hash_refresh_token(login_data["refreshToken"])
     )
 
     assert response.status_code == 200
@@ -57,7 +57,7 @@ def test_auth_logout_valido_revoga_sessao_atual_e_refresh_tokens(
     assert session_after_logout.status == SessionStatus.LOGGED_OUT
     assert refresh_record_after is not None
     assert refresh_record_after.status == RefreshTokenStatus.REVOKED
-    assert "AccessToken" not in data
+    assert "accessToken" not in data
     assert "RefreshToken" not in data
 
 
@@ -76,7 +76,7 @@ def test_auth_logout_com_access_token_expirado_retorna_401(auth_http_context) ->
 
     response = auth_http_context.Client.post(
         "/auth/logout",
-        headers=_bearer(login_data["AccessToken"]),
+        headers=_bearer(login_data["accessToken"]),
     )
     body = response.json()
 
@@ -92,19 +92,19 @@ def test_auth_logout_faz_auth_me_refresh_e_confirm_activity_falharem(
 
     logout_response = auth_http_context.Client.post(
         "/auth/logout",
-        headers=_bearer(login_data["AccessToken"]),
+        headers=_bearer(login_data["accessToken"]),
     )
     me_response = auth_http_context.Client.get(
         "/auth/me",
-        headers=_bearer(login_data["AccessToken"]),
+        headers=_bearer(login_data["accessToken"]),
     )
     refresh_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": login_data["RefreshToken"]},
+        json={"RefreshToken": login_data["refreshToken"]},
     )
     confirm_activity_response = auth_http_context.Client.post(
         "/auth/session/confirm-activity",
-        json={"RefreshToken": login_data["RefreshToken"]},
+        json={"RefreshToken": login_data["refreshToken"]},
     )
 
     assert logout_response.status_code == 200
@@ -123,29 +123,29 @@ def test_auth_logout_nao_encerra_outra_sessao_do_mesmo_usuario(
     segundo_login = auth_http_context.login()
     primeiro_session_id = _session_id_from_access_token(
         auth_http_context,
-        primeiro_login["AccessToken"],
+        primeiro_login["accessToken"],
     )
     segundo_session_id = _session_id_from_access_token(
         auth_http_context,
-        segundo_login["AccessToken"],
+        segundo_login["accessToken"],
     )
 
     response = auth_http_context.Client.post(
         "/auth/logout",
-        headers=_bearer(primeiro_login["AccessToken"]),
+        headers=_bearer(primeiro_login["accessToken"]),
     )
     me_segunda_sessao_response = auth_http_context.Client.get(
         "/auth/me",
-        headers=_bearer(segundo_login["AccessToken"]),
+        headers=_bearer(segundo_login["accessToken"]),
     )
     refresh_segunda_sessao_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": segundo_login["RefreshToken"]},
+        json={"RefreshToken": segundo_login["refreshToken"]},
     )
     primeira_sessao = auth_http_context.SessionRepository.get_by_id(primeiro_session_id)
     segunda_sessao = auth_http_context.SessionRepository.get_by_id(segundo_session_id)
     primeiro_refresh = auth_http_context.RefreshTokenRepository.find_by_hash(
-        auth_http_context.TokenService.hash_refresh_token(primeiro_login["RefreshToken"])
+        auth_http_context.TokenService.hash_refresh_token(primeiro_login["refreshToken"])
     )
 
     assert response.status_code == 200

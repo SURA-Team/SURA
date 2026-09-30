@@ -40,11 +40,11 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
 
         login_response = client.post(
             "/auth/login",
-            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
+            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         )
         login_data = login_response.json()["data"]
         initial_refresh_hash = context["token_service"].hash_refresh_token(
-            login_data["RefreshToken"]
+            login_data["refreshToken"]
         )
         initial_refresh_record = context["refresh_token_repository"].find_by_hash(
             initial_refresh_hash
@@ -54,32 +54,32 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
         assert initial_refresh_record is not None
         assert initial_refresh_record.user_roles == ("admin", "operador")
         assert initial_refresh_record.token_hash == initial_refresh_hash
-        assert initial_refresh_record.token_hash != login_data["RefreshToken"]
+        assert initial_refresh_record.token_hash != login_data["refreshToken"]
 
         initial_me_response = client.get(
             "/auth/me",
-            headers={"Authorization": f"Bearer {login_data['AccessToken']}"},
+            headers={"Authorization": f"Bearer {login_data['accessToken']}"},
         )
         assert initial_me_response.status_code == 200
         assert initial_me_response.json()["data"]["User"]["Roles"] == ["admin", "operador"]
 
         refresh_response = client.post(
             "/auth/refresh",
-            json={"RefreshToken": login_data["RefreshToken"]},
+            json={"RefreshToken": login_data["refreshToken"]},
         )
         refreshed_data = refresh_response.json()["data"]
         rotated_initial_record = context["refresh_token_repository"].find_by_hash(
             initial_refresh_hash
         )
         refreshed_refresh_hash = context["token_service"].hash_refresh_token(
-            refreshed_data["RefreshToken"]
+            refreshed_data["refreshToken"]
         )
         refreshed_refresh_record = context["refresh_token_repository"].find_by_hash(
             refreshed_refresh_hash
         )
 
         assert refresh_response.status_code == 200
-        assert refreshed_data["RefreshToken"] != login_data["RefreshToken"]
+        assert refreshed_data["refreshToken"] != login_data["refreshToken"]
         assert rotated_initial_record.status == RefreshTokenStatus.ROTATED
         assert rotated_initial_record.revoked_at is not None
         assert refreshed_refresh_record is not None
@@ -88,7 +88,7 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
 
         refreshed_me_response = client.get(
             "/auth/me",
-            headers={"Authorization": f"Bearer {refreshed_data['AccessToken']}"},
+            headers={"Authorization": f"Bearer {refreshed_data['accessToken']}"},
         )
         assert refreshed_me_response.status_code == 200
         assert refreshed_me_response.json()["data"]["User"]["Roles"] == ["admin", "operador"]
@@ -107,20 +107,20 @@ def test_ConfirmActivityNaoConsomeRefreshTokenPersistidoERefreshPosteriorRotacio
 
         login_data = client.post(
             "/auth/login",
-            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
+            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         ).json()["data"]
-        refresh_hash = context["token_service"].hash_refresh_token(login_data["RefreshToken"])
+        refresh_hash = context["token_service"].hash_refresh_token(login_data["refreshToken"])
 
         confirm_response = client.post(
             "/auth/session/confirm-activity",
-            json={"RefreshToken": login_data["RefreshToken"]},
+            json={"RefreshToken": login_data["refreshToken"]},
         )
         refresh_record_after_confirm = context["refresh_token_repository"].find_by_hash(
             refresh_hash
         )
 
         assert confirm_response.status_code == 200
-        assert "AccessToken" not in confirm_response.json()["data"]
+        assert "accessToken" not in confirm_response.json()["data"]
         assert "RefreshToken" not in confirm_response.json()["data"]
         assert refresh_record_after_confirm.status == RefreshTokenStatus.ACTIVE
         assert refresh_record_after_confirm.revoked_at is None
@@ -128,7 +128,7 @@ def test_ConfirmActivityNaoConsomeRefreshTokenPersistidoERefreshPosteriorRotacio
 
         refresh_response = client.post(
             "/auth/refresh",
-            json={"RefreshToken": login_data["RefreshToken"]},
+            json={"RefreshToken": login_data["refreshToken"]},
         )
         rotated_refresh_record = context["refresh_token_repository"].find_by_hash(refresh_hash)
 
@@ -150,15 +150,15 @@ def test_LogoutRevogaRefreshTokensPersistidosEReuseMarcaSessaoComprometida() -> 
 
         first_login_data = client.post(
             "/auth/login",
-            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
+            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         ).json()["data"]
         first_refresh_hash = context["token_service"].hash_refresh_token(
-            first_login_data["RefreshToken"]
+            first_login_data["refreshToken"]
         )
 
         logout_response = client.post(
             "/auth/logout",
-            headers={"Authorization": f"Bearer {first_login_data['AccessToken']}"},
+            headers={"Authorization": f"Bearer {first_login_data['accessToken']}"},
         )
         logged_out_refresh_record = context["refresh_token_repository"].find_by_hash(
             first_refresh_hash
@@ -170,18 +170,18 @@ def test_LogoutRevogaRefreshTokensPersistidosEReuseMarcaSessaoComprometida() -> 
 
         second_login_data = client.post(
             "/auth/login",
-            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
+            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         ).json()["data"]
         first_refresh = client.post(
             "/auth/refresh",
-            json={"RefreshToken": second_login_data["RefreshToken"]},
+            json={"RefreshToken": second_login_data["refreshToken"]},
         )
         second_refresh = client.post(
             "/auth/refresh",
-            json={"RefreshToken": second_login_data["RefreshToken"]},
+            json={"RefreshToken": second_login_data["refreshToken"]},
         )
         second_session_id = context["token_service"].validate_access_token(
-            second_login_data["AccessToken"]
+            second_login_data["accessToken"]
         )["session_id"]
         compromised_session = context["session_repository"].get_by_id(second_session_id)
 
