@@ -3,12 +3,20 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from sqlalchemy.pool import StaticPool
 
-from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
+from auth_api.api.dependencies import (
+    get_auth_service,
+    get_auth_settings,
+    get_rate_limiter,
+)
 from auth_api.application.auth_service import AuthService
 from auth_api.application.password_service import PasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User, UserStatus
-from auth_api.infrastructure.database import Base, create_database_engine, create_session_factory
+from auth_api.infrastructure.database import (
+    Base,
+    create_database_engine,
+    create_session_factory,
+)
 from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,

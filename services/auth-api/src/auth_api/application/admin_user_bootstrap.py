@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from auth_api.application.auth_service import UserRepository
 from auth_api.application.password_service import PasswordService
 from auth_api.domain.user import User, UserStatus
-from auth_api.settings import AuthSettings, DEFAULT_AUTH_DEV_USER_ID
+from auth_api.settings import DEFAULT_AUTH_DEV_USER_ID, AuthSettings
 
 ADMIN_ROLE = "admin"
 

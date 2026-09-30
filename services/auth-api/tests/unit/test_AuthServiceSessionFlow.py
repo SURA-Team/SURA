@@ -444,7 +444,7 @@ def test_RefreshNaoInventaRolesQuandoUsuarioNaoTemRoles() -> None:
 
 
 def test_RefreshRetornaConfirmacaoDeAtividadeQuandoSessaoEstaNaJanelaFinal() -> None:
-    auth_service, token_service, _, _, relogio, usuario = CriarAuthService()
+    auth_service, _, _, _, relogio, usuario = CriarAuthService()
     login_data = LoginValido(auth_service, usuario)
     relogio.CurrentTime += timedelta(minutes=50)
 

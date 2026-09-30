@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.encoders import jsonable_encoder
@@ -22,9 +22,14 @@ from auth_api.api.dependencies import (
     get_current_auth_context,
     get_rate_limiter,
 )
-from auth_api.api.schemas import LoginRequest, PasswordForgotRequest, PasswordResetRequest, RefreshTokenRequest
-from auth_api.application.ports.rate_limiter import RateLimiter
+from auth_api.api.schemas import (
+    LoginRequest,
+    PasswordForgotRequest,
+    PasswordResetRequest,
+    RefreshTokenRequest,
+)
 from auth_api.application.auth_service import AuthenticatedContext, AuthService
+from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.settings import AuthSettings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -39,9 +44,9 @@ AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE = "Nao foi possivel validar tentativas agora
 def login(
     request: LoginRequest,
     http_request: Request,
-    auth_service: AuthService = Depends(get_auth_service),
-    settings: AuthSettings = Depends(get_auth_settings),
-    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> SuccessResponse | JSONResponse:
     """Autentica usuario e retorna tokens vinculados a sessao."""
 
@@ -64,9 +69,9 @@ def login(
 def forgot_password(
     request: PasswordForgotRequest,
     http_request: Request,
-    auth_service: AuthService = Depends(get_auth_service),
-    settings: AuthSettings = Depends(get_auth_settings),
-    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> SuccessResponse | JSONResponse:
     """Solicita reset de senha sem exigir autenticacao."""
 
@@ -90,9 +95,9 @@ def forgot_password(
 def reset_password(
     request: PasswordResetRequest,
     http_request: Request,
-    auth_service: AuthService = Depends(get_auth_service),
-    settings: AuthSettings = Depends(get_auth_settings),
-    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> SuccessResponse | JSONResponse:
     """Confirma reset de senha com token recebido por e-mail."""
 
@@ -122,9 +127,9 @@ def reset_password(
 def refresh(
     request: RefreshTokenRequest,
     http_request: Request,
-    auth_service: AuthService = Depends(get_auth_service),
-    settings: AuthSettings = Depends(get_auth_settings),
-    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> SuccessResponse | JSONResponse:
     """Rotaciona refresh token e emite novo access token."""
 
@@ -151,9 +156,9 @@ def refresh(
 def confirm_activity(
     request: RefreshTokenRequest,
     http_request: Request,
-    auth_service: AuthService = Depends(get_auth_service),
-    settings: AuthSettings = Depends(get_auth_settings),
-    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> SuccessResponse | JSONResponse:
     """Confirma atividade de sessao sem gerar ou rotacionar tokens."""
 
@@ -178,7 +183,7 @@ def confirm_activity(
 
 @router.get("/me", response_model=None)
 def me(
-    auth_context: AuthenticatedContext = Depends(get_current_auth_context),
+    auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
 ) -> SuccessResponse:
     """Retorna usuario e sessao associados ao access token validado."""
 
@@ -187,8 +192,8 @@ def me(
 
 @router.post("/logout", response_model=None)
 def logout(
-    auth_context: AuthenticatedContext = Depends(get_current_auth_context),
-    auth_service: AuthService = Depends(get_auth_service),
+    auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> SuccessResponse | JSONResponse:
     """Revoga a sessao autenticada atual."""
 
@@ -227,7 +232,8 @@ def _enforce_rate_limit(
             max_requests=max_requests,
             window_seconds=window_seconds,
         )
-    except Exception:
+    # Qualquer falha do backend de rate limit bloqueia a requisicao com 503 (fail closed).
+    except Exception:  # noqa: BLE001
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content=jsonable_encoder(

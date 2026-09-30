@@ -1,7 +1,9 @@
 """Ports da camada de aplicacao do auth-api."""
 
 from auth_api.application.ports.audit_repository import AuditRepository
-from auth_api.application.ports.password_reset_email_sender import PasswordResetEmailSender
+from auth_api.application.ports.password_reset_email_sender import (
+    PasswordResetEmailSender,
+)
 from auth_api.application.ports.password_reset_token_repository import (
     PasswordResetTokenRepository,
 )
