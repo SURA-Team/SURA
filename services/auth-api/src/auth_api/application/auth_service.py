@@ -150,6 +150,15 @@ class AuthenticatedContext:
     activity_prompt_after_seconds: int
 
 
+@dataclass(frozen=True, slots=True)
+class RevocationResult:
+    """Resultado de uma revogacao de sessao, dispositivo ou usuario (TASK-AUTH-016)."""
+
+    found: bool
+    sessions_revoked: int = 0
+    refresh_tokens_revoked: int = 0
+
+
 class AuthService:
     """Orquestra os fluxos de login e refresh do modulo de autenticacao."""
 
@@ -324,21 +333,7 @@ class AuthService:
             "password_reset_completed",
         )
 
-        sessions_revoked = 0
-        if self._session_repository is not None:
-            sessions_revoked = self._session_repository.revoke_active_by_user(
-                user.user_id,
-                now,
-                "password_reset",
-            )
-
-        refresh_tokens_revoked = 0
-        if self._refresh_token_repository is not None:
-            refresh_tokens_revoked = self._refresh_token_repository.revoke_active_by_user(
-                user.user_id,
-                now,
-                "password_reset",
-            )
+        revocation = self.revoke_user(user.user_id, reason="password_reset")
 
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_SUCCEEDED,
@@ -347,13 +342,142 @@ class AuthService:
             success=True,
             metadata={
                 "reset_token_id": reset_token.reset_token_id,
-                "sessions_revoked": sessions_revoked,
-                "refresh_tokens_revoked": refresh_tokens_revoked,
+                "sessions_revoked": revocation.sessions_revoked,
+                "refresh_tokens_revoked": revocation.refresh_tokens_revoked,
                 "reset_tokens_revoked": revoked_reset_tokens,
             },
         )
 
         return build_success_response({"message": AUTH_PASSWORD_RESET_MESSAGE})
+
+    def revoke_session(self, session_id: str, *, reason: str) -> RevocationResult:
+        """Revoga uma sessao ativa e os refresh tokens dela (TASK-AUTH-016, ADR-005)."""
+
+        if self._session_repository is None or self._refresh_token_repository is None:
+            return RevocationResult(found=False)
+
+        now = self._clock()
+        session = self._session_repository.get_by_id(session_id)
+
+        if session is None:
+            return RevocationResult(found=False)
+
+        sessions_revoked = 0
+        if session.status == SessionStatus.ACTIVE and self._session_repository.revoke(session_id, reason):
+            sessions_revoked = 1
+
+        refresh_tokens_revoked = self._refresh_token_repository.revoke_all_by_session(
+            session_id,
+            now,
+            reason,
+        )
+        self._record_audit_event(
+            AuditEventType.SESSION_REVOKED,
+            user_id=session.user_id,
+            session_id=session_id,
+            reason=reason,
+            success=True,
+            metadata={"revoked_refresh_tokens": refresh_tokens_revoked},
+        )
+
+        return RevocationResult(
+            found=True,
+            sessions_revoked=sessions_revoked,
+            refresh_tokens_revoked=refresh_tokens_revoked,
+        )
+
+    def revoke_device(
+        self,
+        user_id: str,
+        device_identifier: str,
+        *,
+        reason: str,
+    ) -> RevocationResult:
+        """Revoga um dispositivo, suas sessoes e seus refresh tokens (TASK-AUTH-016).
+
+        Os demais dispositivos do usuario nao sao afetados. Pelo ADR-005, o dispositivo
+        so volta a renovar depois de um novo login com senha.
+        """
+
+        if (
+            self._device_repository is None
+            or self._session_repository is None
+            or self._refresh_token_repository is None
+        ):
+            return RevocationResult(found=False)
+
+        device = self._device_repository.get_by_user_and_identifier(user_id, device_identifier)
+
+        if device is None:
+            return RevocationResult(found=False)
+
+        now = self._clock()
+        device.revoke(at=now, reason=reason)
+        self._device_repository.save(device)
+        sessions_revoked = self._session_repository.revoke_active_by_device(
+            device.device_id,
+            now,
+            reason,
+        )
+        refresh_tokens_revoked = self._refresh_token_repository.revoke_active_by_device(
+            device.device_id,
+            now,
+            reason,
+        )
+        self._record_audit_event(
+            AuditEventType.DEVICE_REVOKED,
+            user_id=user_id,
+            reason=reason,
+            success=True,
+            metadata={
+                "device_id": device.device_id,
+                "sessions_revoked": sessions_revoked,
+                "refresh_tokens_revoked": refresh_tokens_revoked,
+            },
+        )
+
+        return RevocationResult(
+            found=True,
+            sessions_revoked=sessions_revoked,
+            refresh_tokens_revoked=refresh_tokens_revoked,
+        )
+
+    def revoke_user(self, user_id: str, *, reason: str) -> RevocationResult:
+        """Revoga todas as sessoes e refresh tokens ativos do usuario (TASK-AUTH-016).
+
+        Usado pela redefinicao de senha. A inativacao do usuario tambem deve usa-lo, mas o
+        disparo pelo Servico de Usuarios ainda nao tem contrato.
+        """
+
+        now = self._clock()
+        sessions_revoked = 0
+        if self._session_repository is not None:
+            sessions_revoked = self._session_repository.revoke_active_by_user(user_id, now, reason)
+
+        refresh_tokens_revoked = 0
+        if self._refresh_token_repository is not None:
+            refresh_tokens_revoked = self._refresh_token_repository.revoke_active_by_user(
+                user_id,
+                now,
+                reason,
+            )
+
+        self._record_audit_event(
+            AuditEventType.USER_SESSIONS_REVOKED,
+            user_id=user_id,
+            reason=reason,
+            success=True,
+            metadata={
+                "sessions_revoked": sessions_revoked,
+                "refresh_tokens_revoked": refresh_tokens_revoked,
+            },
+        )
+
+        return RevocationResult(
+            found=True,
+            sessions_revoked=sessions_revoked,
+            refresh_tokens_revoked=refresh_tokens_revoked,
+        )
 
     def login(
         self,

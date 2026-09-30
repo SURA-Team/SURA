@@ -213,3 +213,26 @@ class PostgresRefreshTokenRepository:
             )
 
             return result.rowcount
+
+    def revoke_active_by_device(self, device_id: str, revoked_at: datetime, reason: str) -> int:
+        """Revoga via UPDATE direto os refresh tokens ativos e nao expirados de um dispositivo."""
+
+        del reason
+
+        with self._session_factory.begin() as session:
+            result = session.execute(
+                update(RefreshTokenModel)
+                .where(
+                    RefreshTokenModel.device_id == device_id,
+                    RefreshTokenModel.status == RefreshTokenStatus.ACTIVE.value,
+                    RefreshTokenModel.expires_at > revoked_at,
+                )
+                .values(
+                    status=RefreshTokenStatus.REVOKED.value,
+                    revoked_at=revoked_at,
+                    updated_at=revoked_at,
+                )
+                .execution_options(synchronize_session=False)
+            )
+
+            return result.rowcount

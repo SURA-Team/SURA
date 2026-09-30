@@ -94,6 +94,49 @@ def test_SessaoERefreshTokenPersistemODispositivo() -> None:
     assert persisted_token.device_id == "device-001"
 
 
+def test_RevogacaoPorDispositivoAlcancaSoAsSessoesETokensDele() -> None:
+    # TASK-AUTH-016: a revogacao por dispositivo nao afeta outro dispositivo do usuario.
+    repositories = _build_repositories()
+    repositories["devices"].save(_create_device())
+    outro = Device.create(
+        device_id="device-002",
+        user_id="user-001",
+        device_identifier="def",
+        seen_at=datetime(2026, 9, 30, 12, 0, tzinfo=UTC),
+    )
+    repositories["devices"].save(outro)
+    agora = datetime.now(UTC)
+
+    for indice, device_id in enumerate(("device-001", "device-002"), start=1):
+        repositories["sessions"].save(
+            Session.create(
+                session_id=f"session-00{indice}",
+                user_id="user-001",
+                started_at=agora,
+                device_id=device_id,
+            )
+        )
+        repositories["refresh_tokens"].save(
+            RefreshToken.create(
+                refresh_token_id=f"rt-00{indice}",
+                user_id="user-001",
+                session_id=f"session-00{indice}",
+                token_hash=f"hash-00{indice}",
+                issued_at=agora,
+                device_id=device_id,
+            )
+        )
+
+    revogado_em = agora + timedelta(minutes=1)
+
+    assert repositories["sessions"].revoke_active_by_device("device-001", revogado_em, "teste") == 1
+    assert repositories["refresh_tokens"].revoke_active_by_device("device-001", revogado_em, "teste") == 1
+    assert repositories["refresh_tokens"].find_active_by_hash("hash-001") is None
+    assert repositories["refresh_tokens"].find_active_by_hash("hash-002") is not None
+    assert repositories["sessions"].get_active_by_id("session-001") is None
+    assert repositories["sessions"].get_active_by_id("session-002") is not None
+
+
 def _build_repositories() -> dict[str, object]:
     engine = create_database_engine(
         "sqlite+pysqlite:///:memory:",
