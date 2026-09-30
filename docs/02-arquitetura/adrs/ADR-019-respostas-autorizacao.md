@@ -22,7 +22,7 @@ tags:
 |---|---|
 | Status | Aceito |
 | Data | 2026-09-28 |
-| Decisores | Eduardo Kipper |
+| Decisores | Eduardo Kipper, João Emanuel |
 
 ## Contexto
 
