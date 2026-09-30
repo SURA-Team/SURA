@@ -3,6 +3,7 @@
 from auth_api.api.schemas.auth import (
     AuthTokenResponse,
     AuthUserResponse,
+    ConfirmActivityRequest,
     CurrentUserResponse,
     CurrentUserSessionData,
     CurrentUserUserData,
@@ -19,6 +20,7 @@ from auth_api.api.schemas.auth import (
 __all__ = [
     "AuthTokenResponse",
     "AuthUserResponse",
+    "ConfirmActivityRequest",
     "CurrentUserResponse",
     "CurrentUserSessionData",
     "CurrentUserUserData",

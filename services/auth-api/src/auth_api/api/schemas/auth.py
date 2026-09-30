@@ -43,7 +43,20 @@ class LoginRequest(BaseModel):
 
 
 class RefreshTokenRequest(BaseModel):
-    """Payload para fluxos baseados no refresh token atual."""
+    """Payload de renovacao no contrato HTTP (RefreshTokenRequest, em camelCase).
+
+    TASK-AUTH-016 antecipa o camelCase deste corpo, conforme o ADR-010.
+    """
+
+    refreshToken: str = Field(min_length=1)
+
+
+class ConfirmActivityRequest(BaseModel):
+    """Payload legado da confirmacao de atividade, ainda em PascalCase.
+
+    A rota nao consta do contrato: a sessao deslizante da TASK-AUTH-015 a substitui.
+    Por isso, o corpo nao foi migrado para camelCase na TASK-AUTH-016.
+    """
 
     RefreshToken: str = Field(min_length=1)
 

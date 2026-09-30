@@ -65,7 +65,7 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
 
         refresh_response = client.post(
             "/auth/refresh",
-            json={"RefreshToken": login_data["refreshToken"]},
+            json={"refreshToken": login_data["refreshToken"]},
         )
         refreshed_data = refresh_response.json()["data"]
         rotated_initial_record = context["refresh_token_repository"].find_by_hash(
@@ -128,7 +128,7 @@ def test_ConfirmActivityNaoConsomeRefreshTokenPersistidoERefreshPosteriorRotacio
 
         refresh_response = client.post(
             "/auth/refresh",
-            json={"RefreshToken": login_data["refreshToken"]},
+            json={"refreshToken": login_data["refreshToken"]},
         )
         rotated_refresh_record = context["refresh_token_repository"].find_by_hash(refresh_hash)
 
@@ -174,11 +174,11 @@ def test_LogoutRevogaRefreshTokensPersistidosEReuseMarcaSessaoComprometida() -> 
         ).json()["data"]
         first_refresh = client.post(
             "/auth/refresh",
-            json={"RefreshToken": second_login_data["refreshToken"]},
+            json={"refreshToken": second_login_data["refreshToken"]},
         )
         second_refresh = client.post(
             "/auth/refresh",
-            json={"RefreshToken": second_login_data["refreshToken"]},
+            json={"refreshToken": second_login_data["refreshToken"]},
         )
         second_session_id = context["token_service"].validate_access_token(
             second_login_data["accessToken"]

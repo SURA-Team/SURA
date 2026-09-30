@@ -49,7 +49,7 @@ def test_auth_fluxo_completo_com_usuario_dev_seedado_por_env(monkeypatch) -> Non
 
             refresh_response = client.post(
                 "/auth/refresh",
-                json={"RefreshToken": login_data["refreshToken"]},
+                json={"refreshToken": login_data["refreshToken"]},
             )
 
             assert refresh_response.status_code == 200

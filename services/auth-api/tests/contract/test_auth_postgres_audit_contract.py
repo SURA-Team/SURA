@@ -60,7 +60,7 @@ def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres()
 
         refresh_response = client.post(
             "/auth/refresh",
-            json={"RefreshToken": login_data["refreshToken"]},
+            json={"refreshToken": login_data["refreshToken"]},
         )
         refreshed_data = refresh_response.json()["data"]
         event_types_after_refresh = _event_types(context["audit_repository"])
@@ -122,11 +122,11 @@ def test_RefreshReusePersistEventosDeAuditoriaPostgresSemTokensOuHashes() -> Non
 
         first_refresh = client.post(
             "/auth/refresh",
-            json={"RefreshToken": login_data["refreshToken"]},
+            json={"refreshToken": login_data["refreshToken"]},
         )
         second_refresh = client.post(
             "/auth/refresh",
-            json={"RefreshToken": login_data["refreshToken"]},
+            json={"refreshToken": login_data["refreshToken"]},
         )
         events = context["audit_repository"].list_events()
         serialized_events = repr(events)

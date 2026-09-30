@@ -100,7 +100,7 @@ def test_auth_logout_faz_auth_me_refresh_e_confirm_activity_falharem(
     )
     refresh_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": login_data["refreshToken"]},
+        json={"refreshToken": login_data["refreshToken"]},
     )
     confirm_activity_response = auth_http_context.Client.post(
         "/auth/session/confirm-activity",
@@ -140,7 +140,7 @@ def test_auth_logout_nao_encerra_outra_sessao_do_mesmo_usuario(
     )
     refresh_segunda_sessao_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": segundo_login["refreshToken"]},
+        json={"refreshToken": segundo_login["refreshToken"]},
     )
     primeira_sessao = auth_http_context.SessionRepository.get_by_id(primeiro_session_id)
     segunda_sessao = auth_http_context.SessionRepository.get_by_id(segundo_session_id)

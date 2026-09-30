@@ -76,7 +76,7 @@ def test_auth_me_com_access_token_do_refresh_preserva_roles(auth_http_context) -
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": login_data["refreshToken"]},
+        json={"refreshToken": login_data["refreshToken"]},
     )
 
     assert refresh_response.status_code == 200
@@ -108,7 +108,7 @@ def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_reque
     auth_http_request_scoped_context.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_request_scoped_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": login_data["refreshToken"]},
+        json={"refreshToken": login_data["refreshToken"]},
     )
 
     assert refresh_response.status_code == 200
@@ -132,7 +132,7 @@ def test_auth_me_apos_refresh_nao_inventa_roles_com_auth_service_recriado_por_re
     auth_http_request_scoped_context_without_roles.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_request_scoped_context_without_roles.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": login_data["refreshToken"]},
+        json={"refreshToken": login_data["refreshToken"]},
     )
 
     assert refresh_response.status_code == 200
@@ -279,7 +279,7 @@ def test_regressoes_parte8_preservam_refresh_confirm_activity_e_health(
 
     refresh_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": refresh_token},
+        json={"refreshToken": refresh_token},
     )
     refresh_data = refresh_response.json()["data"]
 

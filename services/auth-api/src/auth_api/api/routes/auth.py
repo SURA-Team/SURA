@@ -23,6 +23,7 @@ from auth_api.api.dependencies import (
     get_rate_limiter,
 )
 from auth_api.api.schemas import (
+    ConfirmActivityRequest,
     LoginRequest,
     PasswordForgotRequest,
     PasswordResetRequest,
@@ -141,7 +142,7 @@ def refresh(
         rate_limiter,
         flow="refresh",
         http_request=http_request,
-        token=request.RefreshToken,
+        token=request.refreshToken,
         ip_max_requests=settings.refresh_ip_rate_limit_max_requests,
         ip_window_seconds=settings.refresh_ip_rate_limit_window_seconds,
         token_max_requests=settings.refresh_rate_limit_max_requests,
@@ -151,14 +152,14 @@ def refresh(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.refresh(request.RefreshToken)
+    response = auth_service.refresh(request.refreshToken)
 
     return _auth_http_response(response, _to_auth_token_payload)
 
 
 @router.post("/session/confirm-activity", response_model=None)
 def confirm_activity(
-    request: RefreshTokenRequest,
+    request: ConfirmActivityRequest,
     http_request: Request,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],

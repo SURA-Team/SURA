@@ -824,6 +824,16 @@ class AuthService:
                 refresh_token_id=refresh_token_record.refresh_token_id,
             )
 
+        device_denial_reason = self._check_refresh_device(refresh_token_record)
+
+        if device_denial_reason is not None:
+            return self._deny_refresh(
+                device_denial_reason,
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
+
         new_access_token = self._token_service.generate_access_token(
             user,
             session_id=session.session_id,
@@ -840,6 +850,7 @@ class AuthService:
             user,
             session.session_id,
             now,
+            device_id=refresh_token_record.device_id,
         )
         consumed_refresh_token_record = self._refresh_token_repository.consume_active_by_hash(
             token_hash,
@@ -882,6 +893,32 @@ class AuthService:
             current_time=now,
             user=None,
         )
+
+    def _check_refresh_device(self, refresh_token_record: RefreshToken) -> str | None:
+        """Retorna o motivo da negacao quando o dispositivo do token nao pode renovar.
+
+        TASK-AUTH-016 e ADR-005: um dispositivo revogado nao renova, e so um novo login
+        com senha o reativa. Os demais dispositivos do usuario nao sao afetados.
+        """
+
+        if self._device_repository is None:
+            return None
+
+        if refresh_token_record.device_id is None:
+            return "refresh_token_without_device"
+
+        device = self._device_repository.get_by_id(refresh_token_record.device_id)
+
+        if device is None:
+            return "device_not_found"
+
+        if device.user_id != refresh_token_record.user_id:
+            return "device_user_mismatch"
+
+        if device.is_revoked():
+            return "device_revoked"
+
+        return None
 
     def _register_device_login(
         self,

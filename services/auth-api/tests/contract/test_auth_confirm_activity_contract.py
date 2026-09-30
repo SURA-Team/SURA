@@ -105,7 +105,7 @@ def test_auth_confirm_activity_nao_consumo_refresh_e_refresh_posterior_rotaciona
     auth_http_context.Clock.CurrentTime += timedelta(minutes=1)
     refresh_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": refresh_token},
+        json={"refreshToken": refresh_token},
     )
     refresh_data = refresh_response.json()["data"]
     refresh_record_after_refresh = auth_http_context.RefreshTokenRepository.find_by_hash(
@@ -134,7 +134,7 @@ def test_auth_confirm_activity_nao_consumo_refresh_e_refresh_posterior_rotaciona
     auth_http_context.Clock.CurrentTime += timedelta(minutes=1)
     reuse_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": refresh_token},
+        json={"refreshToken": refresh_token},
     )
     refresh_record_after_reuse = auth_http_context.RefreshTokenRepository.find_by_hash(
         refresh_hash
@@ -190,7 +190,7 @@ def test_auth_confirm_activity_com_refresh_rotacionado_retorna_erro_sem_reuse(
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": refresh_token},
+        json={"refreshToken": refresh_token},
     )
 
     assert refresh_response.status_code == 200
