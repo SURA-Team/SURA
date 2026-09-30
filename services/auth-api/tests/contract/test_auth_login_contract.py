@@ -43,8 +43,10 @@ def test_auth_login_sem_campos_obrigatorios_retorna_validacao(auth_http_context)
 
 
 def test_auth_login_sem_identificador_de_dispositivo_retorna_validacao(auth_http_context) -> None:
-    # TASK-AUTH-016: deviceIdentifier e obrigatorio. O HTTP 400 com VALIDATION_ERROR do
-    # ADR-011 depende do tratamento global de validacao (TASK-AUTH-025).
+    # TASK-AUTH-016: deviceIdentifier e obrigatorio. O criterio da Task pede HTTP 400 com
+    # VALIDATION_ERROR (ADR-011), mas essa resposta depende do tratamento global de validacao,
+    # escopo da TASK-AUTH-025. Ate la, o FastAPI responde 422; quando a TASK-AUTH-025 for
+    # entregue, este teste deve passar a esperar 400 e VALIDATION_ERROR.
     response = auth_http_context.Client.post(
         "/auth/login",
         json={"email": auth_http_context.User.email, "password": "senha-segura"},

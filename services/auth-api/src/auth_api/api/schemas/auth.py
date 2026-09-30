@@ -29,6 +29,12 @@ class LoginRequest(BaseModel):
     Os campos seguem o camelCase do contrato (ADR-010), antecipado nesta rota pela
     TASK-AUTH-016. deviceIdentifier e obrigatorio e opaco (ADR-005); o limite de
     tamanho e tecnico, porque o contrato ainda nao define maxLength.
+
+    Quando deviceIdentifier falta ou e invalido, a resposta ainda e HTTP 422, o padrao do
+    FastAPI. O ADR-011 exige HTTP 400 com VALIDATION_ERROR, mas essa conversao e feita por
+    um tratamento global de validacao, que vale para todas as rotas e e escopo da
+    TASK-AUTH-025. Ela nao foi antecipada aqui para nao deixar o login com um formato de
+    erro diferente das demais rotas.
     """
 
     email: str = Field(min_length=1)
