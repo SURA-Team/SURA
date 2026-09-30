@@ -34,6 +34,7 @@ class RefreshToken:
     replaced_by_token_id: str | None = None
     reuse_detected_at: datetime | None = None
     user_roles: tuple[str, ...] = field(default_factory=tuple)
+    device_id: str | None = None
 
     @classmethod
     def create(
@@ -46,6 +47,7 @@ class RefreshToken:
         issued_at: datetime | None = None,
         refresh_token_ttl_seconds: int = 604800,
         user_roles: tuple[str, ...] = (),
+        device_id: str | None = None,
     ) -> RefreshToken:
         """Cria um registro de refresh token sem armazenar o token bruto."""
 
@@ -61,6 +63,7 @@ class RefreshToken:
             created_at=current_time,
             updated_at=current_time,
             user_roles=tuple(user_roles),
+            device_id=device_id,
         )
 
     def is_active(self, current_time: datetime | None = None) -> bool:
