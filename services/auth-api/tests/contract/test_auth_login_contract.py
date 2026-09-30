@@ -8,7 +8,7 @@ def test_auth_login_valido_retorna_contrato_pascal_case(auth_http_context) -> No
     assert data["RefreshToken"]
     assert data["TokenType"] == "Bearer"
     assert data["ExpiresIn"] == 900
-    assert data["RefreshExpiresIn"] == 86400
+    assert data["RefreshExpiresIn"] == 604800
     assert data["SessionExpiresAt"]
     assert data["SessionExpiresIn"] == 3600
     assert data["ActivityPromptAfter"] == 2700

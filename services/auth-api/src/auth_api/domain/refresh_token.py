@@ -44,7 +44,7 @@ class RefreshToken:
         session_id: str,
         token_hash: str,
         issued_at: datetime | None = None,
-        refresh_token_ttl_seconds: int = 86400,
+        refresh_token_ttl_seconds: int = 604800,
         user_roles: tuple[str, ...] = (),
     ) -> RefreshToken:
         """Cria um registro de refresh token sem armazenar o token bruto."""

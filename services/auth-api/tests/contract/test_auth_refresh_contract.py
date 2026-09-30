@@ -23,7 +23,7 @@ def test_auth_refresh_valido_retorna_novos_tokens_sem_authorization(auth_http_co
     assert data["RefreshToken"] != login_data["RefreshToken"]
     assert data["TokenType"] == "Bearer"
     assert data["ExpiresIn"] == 900
-    assert data["RefreshExpiresIn"] == 86400
+    assert data["RefreshExpiresIn"] == 604800
     assert data["SessionExpiresAt"] == session_expires_at
     assert data["SessionExpiresIn"] == 3000
     assert data["ActivityPromptAfter"] == 2700
