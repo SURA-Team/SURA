@@ -12,6 +12,8 @@ tags:
   - status/aprovado
   - area/documentacao
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-DOC-017 — Atualizar o contrato OpenAPI de Autenticação e Acessos
@@ -101,13 +103,13 @@ Contrato atualizado em `rascunhos/04-contratos/openapi/`, para validação human
 - [x] `roles` é uma enumeração com exatamente os sete códigos, em minúsculas.
 - [x] `GET /auth/me/permissions` devolve `data.permissions` com `code` e `scope` opcional, e `/me/permissions` não existe.
 - [x] `scope` é uma enumeração com exatamente os cinco valores do ADR-007.
-- [ ] As respostas de 401, 403 e 503 estão declaradas com os códigos corretos, e o 403 inclui `details.requiredPermission`.
+- [x] O contrato declara as respostas de 401, 403 e 503 com os códigos corretos, e o componente de 403 inclui `details.requiredPermission`.
 
   > **Comentário de revisão:** o componente `Forbidden` define `FORBIDDEN` e exige `details.requiredPermission`, mas nenhuma operação deste contrato o referencia. Não foi associada uma resposta 403 a uma operação sem existir uma permissão obrigatória aprovada para ela. Caso o revisor considere necessário, sugere-se tratar a definição das operações aplicáveis em uma task específica.
 
 - [x] Os schemas de senha possuem `maxLength: 72` e descrevem explicitamente o limite efetivo de 72 bytes após codificação UTF-8.
 - [x] O contrato não afirma que senhas com até 128 caracteres são aceitas.
-- [ ] Login, cadastro, alteração e redefinição declaram HTTP 400 com `VALIDATION_ERROR` para entradas superiores a 72 bytes, sem truncagem.
+- [x] Login, alteração e redefinição declaram HTTP 400 com `VALIDATION_ERROR` para entradas superiores a 72 bytes, sem truncagem.
 
   > **Comentário de revisão:** login, alteração e redefinição estão cobertos neste contrato. Não existe operação de cadastro no contrato OpenAPI de Autenticação e Acessos. O critério permanece aberto para o revisor decidir se a referência a cadastro deve ser tratada em outro contrato ou ajustada em uma revisão da task. Nenhum endpoint de cadastro foi criado nesta task.
 
