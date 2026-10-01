@@ -5,9 +5,9 @@ identificador: TASK-AUTH-016
 modulo: autenticacao-e-acessos
 area: backend
 execucao: concluida
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-30
+aprovado_em: 2026-10-01
 tags:
   - tipo/task
   - status/aprovado
@@ -31,7 +31,7 @@ A ampliação da validade aumenta a janela em que um aparelho perdido mantém ac
 Esta versão foi revisada durante a execução, em 2026-09-30, por decisão de Eduardo Kipper:
 
 - os campos que a task toca seguem o contrato em camelCase, antecipando somente esse trecho da [TASK-AUTH-023](task-auth-023-migrar-para-camelcase-e-api-v1.md);
-- a revogação após a **alteração** de senha passa para a [TASK-AUTH-029](task-auth-029-alterar-senha-autenticada.md), porque a rota `POST /auth/password/change` ainda não existe no backend e o efeito da alteração sobre as sessões é pendência do contrato e de `RN-AUTH-10`;
+- a revogação após a **alteração** de senha passa para a [TASK-AUTH-032](task-auth-032-alterar-senha-autenticada.md), porque a rota `POST /auth/password/change` ainda não existe no backend e o efeito da alteração sobre as sessões é pendência do contrato e de `RN-AUTH-10`;
 - a resposta HTTP 400 com `VALIDATION_ERROR` fica com a [TASK-AUTH-025](task-auth-025-validacao-estrita-http-400.md), que implementa o tratamento global de validação do [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md).
 
 ## Escopo
@@ -50,7 +50,7 @@ Esta versão foi revisada durante a execução, em 2026-09-30, por decisão de E
 - tela de sessões ativas, ainda não especificada em nenhuma Feature Spec;
 - verificação do desbloqueio biométrico, que o backend não realiza e não tem como realizar;
 - rota ou serviço que dispara a revogação por sessão, por dispositivo ou por usuário;
-- rota de alteração de senha e revogação após a alteração, tratadas na TASK-AUTH-029;
+- rota de alteração de senha e revogação após a alteração, tratadas na TASK-AUTH-032;
 - resposta HTTP 400 com `VALIDATION_ERROR`, tratada na TASK-AUTH-025;
 - campos da janela de sessão, tratados na [TASK-AUTH-015](task-auth-015-sessao-deslizante.md), e as demais rotas e o prefixo `/api/v1`, tratados na TASK-AUTH-023.
 
@@ -87,4 +87,4 @@ Esta versão foi revisada durante a execução, em 2026-09-30, por decisão de E
 
 > **PENDENTE:** definir no contrato o tamanho máximo de `deviceIdentifier`. O backend limita o campo a 255 caracteres, como limite técnico da coluna.
 
-> **PENDENTE:** definir o contrato pelo qual o Serviço de Usuários dispara a revogação por usuário na inativação. O caso de uso existe, mas não tem rota nem evento.
+O disparo da revogação por usuário na inativação, que o caso de uso desta task ainda não expõe, é tratado na [TASK-AUTH-031](task-auth-031-expor-revogacao-imediata-por-usuario.md) e na [TASK-USER-002](task-user-002-inativar-usuario-com-revogacao-imediata.md).
