@@ -50,6 +50,7 @@ Todas as contas usam a senha `123456`.
 | `timeout@sura.test` | `employee` | Simulação de timeout (equivalente a `status: 0`, código `REQUEST_TIMEOUT`). |
 | `retomada-recusada@sura.test` | `employee` | Login bem-sucedido; a renovação é recusada (HTTP 401 `AUTH_REFRESH_FAILED`). |
 | `retomada-sem-resposta@sura.test` | `employee` | Login bem-sucedido; a renovação perde a resposta (`status: 0`, `REQUEST_TIMEOUT`). |
+| `retomada-sem-conexao@sura.test` | `employee` | Login bem-sucedido; na primeira retomada de cada execução o aparelho parece sem conexão (`services/network/network-service.mock.js`), sem precisar de modo avião. |
 
 O papel viaja em `user.roles`, uma lista.
 

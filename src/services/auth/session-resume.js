@@ -1,6 +1,6 @@
 import * as LocalAuthentication from "expo-local-authentication";
-import * as Network from "expo-network";
 import { Platform } from "react-native";
+import { isOnline } from "../network/network-service";
 import { clearSession, restoreSession } from "../storage/token-storage";
 import { markSessionStarted } from "./session-activity";
 import { renewSession } from "./session-renewal";
@@ -66,17 +66,6 @@ async function unlockDevice() {
   }
 }
 
-async function isOnline() {
-  try {
-    const state = await Network.getNetworkStateAsync();
-    return state.isConnected !== false && state.isInternetReachable !== false;
-  } catch {
-    // Sem como verificar, a renovação segue; uma falha de rede depois do envio
-    // cai no estado 4.6.
-    return true;
-  }
-}
-
 /**
  * Uma tentativa de retomar o acesso com o refresh token guardado.
  *
@@ -109,7 +98,7 @@ export async function attemptSessionResume({
     }
   }
 
-  if (!(await isOnline())) {
+  if (!(await isOnline({ refreshToken: storedSession.refreshToken }))) {
     return { outcome: RESUME_OUTCOMES.OFFLINE };
   }
 

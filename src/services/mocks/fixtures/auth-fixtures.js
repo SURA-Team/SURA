@@ -23,6 +23,9 @@ export const MOCK_SCENARIOS = Object.freeze({
   REFRESH_REJECTED: "refresh-rejected",
   // O login funciona; a renovação perde a resposta (estado 4.6 da retomada).
   REFRESH_TIMEOUT: "refresh-timeout",
+  // O login funciona; na primeira retomada de cada execução o aparelho parece
+  // sem conexão (estado 4.4). "Tentar novamente" conclui a retomada.
+  OFFLINE_ONCE: "offline-once",
 });
 
 export const MOCK_ACCOUNTS = Object.freeze([
@@ -96,6 +99,15 @@ export const MOCK_ACCOUNTS = Object.freeze([
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.REFRESH_TIMEOUT,
+    roles: Object.freeze([ROLES.EMPLOYEE]),
+    requiresActivityConfirmation: false,
+  }),
+  Object.freeze({
+    id: "99999999-9999-4999-8999-999999999999",
+    email: "retomada-sem-conexao@sura.test",
+    password: MOCK_PASSWORD,
+    status: MOCK_ACCOUNT_STATUS.ACTIVE,
+    scenario: MOCK_SCENARIOS.OFFLINE_ONCE,
     roles: Object.freeze([ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
