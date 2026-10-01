@@ -4,6 +4,14 @@ Este repositório contém exclusivamente a documentação do **SURA — Sistema 
 
 Estas instruções se aplicam a todo o repositório. Arquivos `AGENTS.md` ou `AGENTS.override.md` em diretórios internos podem acrescentar regras específicas ao seu escopo, mas não devem contradizer estas regras sem uma decisão explícita do projeto.
 
+## Tarefas extensas e consumo de tokens
+
+Antes de iniciar uma tarefa extensa ou com alto consumo potencial de tokens
+(como baixar repositórios, instalar dependências ou processar muitos arquivos),
+explique o escopo e ofereça uma alternativa mais curta. Aguarde minha
+confirmação explícita antes de começar. Não crie cópias grandes de arquivos
+sem essa confirmação.
+
 ## Acervo e elaboração
 
 O repositório é dividido em duas áreas, e essa divisão precede todas as demais regras:
