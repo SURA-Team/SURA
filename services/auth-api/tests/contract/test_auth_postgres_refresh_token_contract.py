@@ -207,6 +207,70 @@ def test_LogoutRevogaRefreshTokensPersistidosEReuseMarcaSessaoComprometida() -> 
         app.dependency_overrides.clear()
 
 
+def test_RevogacaoDeDispositivoComRepositoriosPostgresAlcancaSoAqueleDispositivo() -> None:
+    # TASK-AUTH-016: revoke_device revoga sessao e refresh token so do dispositivo
+    # informado; o outro dispositivo do mesmo usuario continua renovando.
+    context = _build_context()
+
+    try:
+        app.dependency_overrides[get_auth_settings] = lambda: context["settings"]
+        app.dependency_overrides[get_auth_service] = context["build_auth_service"]
+        app.dependency_overrides[get_rate_limiter] = lambda: InMemoryRateLimiter()
+        client = TestClient(app)
+
+        def login(device_identifier: str) -> dict:
+            response = client.post(
+                "/auth/login",
+                json={
+                    "email": "admin@sura.local",
+                    "password": "Admin@123456",
+                    "deviceIdentifier": device_identifier,
+                },
+            )
+            assert response.status_code == 200
+            return response.json()["data"]
+
+        revogado = login("dispositivo-revogado")
+        mantido = login("dispositivo-mantido")
+        revogado_record = context["refresh_token_repository"].find_by_hash(
+            context["token_service"].hash_refresh_token(revogado["refreshToken"])
+        )
+        assert revogado_record is not None
+
+        result = context["build_auth_service"]().revoke_device(
+            "user-postgres-001",
+            "dispositivo-revogado",
+            reason="device_revoked",
+        )
+
+        assert result.found is True
+        assert result.sessions_revoked == 1
+        assert result.refresh_tokens_revoked == 1
+
+        revoked_token = context["refresh_token_repository"].find_by_hash(revogado_record.token_hash)
+        revoked_session = context["session_repository"].get_by_id(revogado_record.session_id)
+        device = context["device_repository"].get_by_user_and_identifier(
+            "user-postgres-001",
+            "dispositivo-revogado",
+        )
+
+        assert revoked_token is not None
+        assert revoked_token.status == RefreshTokenStatus.REVOKED
+        assert revoked_session is not None
+        assert revoked_session.status == SessionStatus.REVOKED
+        assert device is not None
+        assert device.is_revoked() is True
+
+        revogado_refresh = client.post("/auth/refresh", json={"refreshToken": revogado["refreshToken"]})
+        mantido_refresh = client.post("/auth/refresh", json={"refreshToken": mantido["refreshToken"]})
+
+        assert revogado_refresh.status_code == 401
+        assert revogado_refresh.json()["error"]["code"] == "AUTH_REFRESH_FAILED"
+        assert mantido_refresh.status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+
+
 def _build_context() -> dict[str, object]:
     settings = AuthSettings(
         database_url="sqlite+pysqlite:///:memory:",
