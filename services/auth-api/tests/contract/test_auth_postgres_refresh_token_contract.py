@@ -21,6 +21,7 @@ from auth_api.infrastructure.database import (
 )
 from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
+    PostgresDeviceRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresUserRepository,
@@ -56,6 +57,19 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
         assert initial_refresh_record.token_hash == initial_refresh_hash
         assert initial_refresh_record.token_hash != login_data["refreshToken"]
 
+        # TASK-AUTH-016: o dispositivo e criado no banco, e a sessao e o refresh token
+        # apontam para ele.
+        device = context["device_repository"].get_by_user_and_identifier(
+            "user-postgres-001",
+            "dispositivo-teste",
+        )
+        session = context["session_repository"].get_by_id(initial_refresh_record.session_id)
+
+        assert device is not None
+        assert initial_refresh_record.device_id == device.device_id
+        assert session is not None
+        assert session.device_id == device.device_id
+
         initial_me_response = client.get(
             "/auth/me",
             headers={"Authorization": f"Bearer {login_data['accessToken']}"},
@@ -85,6 +99,7 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
         assert refreshed_refresh_record is not None
         assert refreshed_refresh_record.status == RefreshTokenStatus.ACTIVE
         assert refreshed_refresh_record.user_roles == ("admin", "operador")
+        assert refreshed_refresh_record.device_id == device.device_id
 
         refreshed_me_response = client.get(
             "/auth/me",
@@ -213,6 +228,7 @@ def _build_context() -> dict[str, object]:
         activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
     )
     refresh_token_repository = PostgresRefreshTokenRepository(session_factory)
+    device_repository = PostgresDeviceRepository(session_factory)
     token_service = JwtTokenService(
         settings=settings,
         refresh_token_repository=refresh_token_repository,
@@ -240,6 +256,7 @@ def _build_context() -> dict[str, object]:
             settings=settings,
             session_repository=session_repository,
             refresh_token_repository=refresh_token_repository,
+            device_repository=device_repository,
         )
 
     return {
@@ -247,5 +264,6 @@ def _build_context() -> dict[str, object]:
         "token_service": token_service,
         "session_repository": session_repository,
         "refresh_token_repository": refresh_token_repository,
+        "device_repository": device_repository,
         "build_auth_service": build_auth_service,
     }
