@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, String, func
+from sqlalchemy import CheckConstraint, DateTime, JSON, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from auth_api.domain.user import UserStatus

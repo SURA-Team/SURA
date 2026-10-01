@@ -4,7 +4,6 @@ import smtplib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.message import EmailMessage
-from typing import Self
 
 import pytest
 
@@ -18,7 +17,7 @@ class FakeSmtpClient:
     LoginCalls: list[tuple[str, str]] = field(default_factory=list)
     StartedTls: bool = False
 
-    def __enter__(self) -> Self:
+    def __enter__(self) -> "FakeSmtpClient":
         return self
 
     def __exit__(self, *exc_info: object) -> None:

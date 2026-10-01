@@ -5,11 +5,7 @@ from datetime import timedelta
 
 from sura_common.responses import build_error_response, build_success_response
 
-from auth_api.api.dependencies import (
-    get_auth_service,
-    get_auth_settings,
-    get_rate_limiter,
-)
+from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import SessionStatus
 from auth_api.settings import AuthSettings
@@ -99,9 +95,8 @@ def test_auth_login_retorna_429_e_nao_verifica_senha_apos_limite(auth_http_conte
         auth_http_context.Client.post(
             "/auth/login",
             json={
-                "email": auth_http_context.User.email,
-                "password": "senha-incorreta",
-                "deviceIdentifier": "dispositivo-teste",
+                "Email": auth_http_context.User.email,
+                "Password": "senha-incorreta",
             },
         )
         for _ in range(6)
@@ -118,9 +113,8 @@ def test_auth_login_falha_fechado_quando_rate_limiter_falha(auth_http_context) -
     response = auth_http_context.Client.post(
         "/auth/login",
         json={
-            "email": auth_http_context.User.email,
-            "password": "senha-segura",
-            "deviceIdentifier": "dispositivo-teste",
+            "Email": auth_http_context.User.email,
+            "Password": "senha-segura",
         },
     )
 
@@ -135,7 +129,7 @@ def test_auth_refresh_falha_fechado_quando_rate_limiter_falha(auth_http_context)
 
     response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"refreshToken": "refresh-token"},
+        json={"RefreshToken": "refresh-token"},
     )
 
     _assert_rate_limit_unavailable(response)
@@ -283,7 +277,7 @@ def test_auth_refresh_rate_limit_grosso_por_ip_bloqueia_tokens_diferentes_e_nao_
     ]
 
     responses = [
-        auth_http_context.Client.post("/auth/refresh", json={"refreshToken": token})
+        auth_http_context.Client.post("/auth/refresh", json={"RefreshToken": token})
         for token in tokens
     ]
 
@@ -311,7 +305,7 @@ def test_auth_refresh_rate_limit_grosso_por_ip_nao_rotaciona_refresh_token_bloqu
     primeiro_login = auth_http_context.login()
     segundo_login = auth_http_context.login()
     segundo_refresh_hash = auth_http_context.TokenService.hash_refresh_token(
-        segundo_login["refreshToken"]
+        segundo_login["RefreshToken"]
     )
     segundo_refresh_before = auth_http_context.RefreshTokenRepository.find_by_hash(
         segundo_refresh_hash
@@ -323,11 +317,11 @@ def test_auth_refresh_rate_limit_grosso_por_ip_nao_rotaciona_refresh_token_bloqu
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
     primeiro_refresh = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"refreshToken": primeiro_login["refreshToken"]},
+        json={"RefreshToken": primeiro_login["RefreshToken"]},
     )
     segundo_refresh = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"refreshToken": segundo_login["refreshToken"]},
+        json={"RefreshToken": segundo_login["RefreshToken"]},
     )
     segundo_refresh_after = auth_http_context.RefreshTokenRepository.find_by_hash(
         segundo_refresh_hash
@@ -351,7 +345,7 @@ def test_auth_refresh_retorna_429_e_nao_executa_reuse_quando_bloqueado(
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
     primeiro_refresh = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"refreshToken": login_data["refreshToken"]},
+        json={"RefreshToken": login_data["RefreshToken"]},
     )
 
     assert primeiro_refresh.status_code == 200
@@ -359,10 +353,10 @@ def test_auth_refresh_retorna_429_e_nao_executa_reuse_quando_bloqueado(
     auth_http_context.Clock.CurrentTime += timedelta(minutes=1)
     segundo_refresh = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"refreshToken": login_data["refreshToken"]},
+        json={"RefreshToken": login_data["RefreshToken"]},
     )
     refresh_antigo = auth_http_context.RefreshTokenRepository.find_by_hash(
-        auth_http_context.TokenService.hash_refresh_token(login_data["refreshToken"])
+        auth_http_context.TokenService.hash_refresh_token(login_data["RefreshToken"])
     )
 
     assert refresh_antigo is not None
@@ -425,7 +419,7 @@ def test_auth_confirm_activity_rate_limit_grosso_por_ip_nao_estende_sessao_bloqu
     primeiro_login = auth_http_context.login()
     segundo_login = auth_http_context.login()
     segundo_refresh_record = auth_http_context.RefreshTokenRepository.find_by_hash(
-        auth_http_context.TokenService.hash_refresh_token(segundo_login["refreshToken"])
+        auth_http_context.TokenService.hash_refresh_token(segundo_login["RefreshToken"])
     )
 
     assert segundo_refresh_record is not None
@@ -439,17 +433,17 @@ def test_auth_confirm_activity_rate_limit_grosso_por_ip_nao_estende_sessao_bloqu
     auth_http_context.Clock.CurrentTime += timedelta(minutes=50)
     primeira_confirmacao = auth_http_context.Client.post(
         "/auth/session/confirm-activity",
-        json={"RefreshToken": primeiro_login["refreshToken"]},
+        json={"RefreshToken": primeiro_login["RefreshToken"]},
     )
     segunda_confirmacao = auth_http_context.Client.post(
         "/auth/session/confirm-activity",
-        json={"RefreshToken": segundo_login["refreshToken"]},
+        json={"RefreshToken": segundo_login["RefreshToken"]},
     )
     segunda_sessao_after = auth_http_context.SessionRepository.get_by_id(
         segundo_refresh_record.session_id
     )
     segundo_refresh_after = auth_http_context.RefreshTokenRepository.find_by_hash(
-        auth_http_context.TokenService.hash_refresh_token(segundo_login["refreshToken"])
+        auth_http_context.TokenService.hash_refresh_token(segundo_login["RefreshToken"])
     )
 
     assert primeira_confirmacao.status_code == 200
@@ -470,7 +464,7 @@ def test_auth_confirm_activity_retorna_429_e_nao_estende_sessao_quando_bloqueado
         AuthSettings(confirm_activity_rate_limit_max_requests=1),
     )
     login_data = auth_http_context.login()
-    refresh_token = login_data["refreshToken"]
+    refresh_token = login_data["RefreshToken"]
     refresh_record = auth_http_context.RefreshTokenRepository.find_by_hash(
         auth_http_context.TokenService.hash_refresh_token(refresh_token)
     )
@@ -512,7 +506,7 @@ def test_auth_refresh_rate_limit_nao_exige_authorization(auth_http_context) -> N
 
     response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"refreshToken": login_data["refreshToken"]},
+        json={"RefreshToken": login_data["RefreshToken"]},
     )
 
     assert response.status_code == 200
@@ -526,11 +520,11 @@ def test_rate_limit_de_refresh_nao_afeta_auth_me_logout_ou_health(auth_http_cont
     login_data = auth_http_context.login()
     primeira_tentativa = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"refreshToken": "refresh-invalido-1"},
+        json={"RefreshToken": "refresh-invalido-1"},
     )
     segunda_tentativa = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"refreshToken": "refresh-invalido-2"},
+        json={"RefreshToken": "refresh-invalido-2"},
     )
 
     assert primeira_tentativa.status_code == 401
@@ -538,12 +532,12 @@ def test_rate_limit_de_refresh_nao_afeta_auth_me_logout_ou_health(auth_http_cont
 
     me_response = auth_http_context.Client.get(
         "/auth/me",
-        headers={"Authorization": f"Bearer {login_data['accessToken']}"},
+        headers={"Authorization": f"Bearer {login_data['AccessToken']}"},
     )
     health_response = auth_http_context.Client.get("/health")
     logout_response = auth_http_context.Client.post(
         "/auth/logout",
-        headers={"Authorization": f"Bearer {login_data['accessToken']}"},
+        headers={"Authorization": f"Bearer {login_data['AccessToken']}"},
     )
 
     assert me_response.status_code == 200

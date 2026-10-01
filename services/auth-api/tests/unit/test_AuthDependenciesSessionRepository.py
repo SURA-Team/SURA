@@ -1,10 +1,7 @@
 from __future__ import annotations
 
 from auth_api.api import dependencies
-from auth_api.infrastructure.repositories import (
-    InMemorySessionRepository,
-    PostgresSessionRepository,
-)
+from auth_api.infrastructure.repositories import InMemorySessionRepository, PostgresSessionRepository
 from auth_api.settings import AuthSettings
 
 

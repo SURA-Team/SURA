@@ -3,20 +3,12 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from sqlalchemy.pool import StaticPool
 
-from auth_api.api.dependencies import (
-    get_auth_service,
-    get_auth_settings,
-    get_rate_limiter,
-)
+from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
 from auth_api.application.auth_service import AuthService
 from auth_api.application.password_service import PasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User, UserStatus
-from auth_api.infrastructure.database import (
-    Base,
-    create_database_engine,
-    create_session_factory,
-)
+from auth_api.infrastructure.database import Base, create_database_engine, create_session_factory
 from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
@@ -75,19 +67,18 @@ def test_LoginEMeFuncionamComUsuarioPersistidoEmRepositorioPostgres() -> None:
         login_response = client.post(
             "/auth/login",
             json={
-                "email": "ADMIN@SURA.LOCAL",
-                "password": "Admin@123456",
-                "deviceIdentifier": "dispositivo-teste",
+                "Email": "ADMIN@SURA.LOCAL",
+                "Password": "Admin@123456",
             },
         )
         assert login_response.status_code == 200
         login_data = login_response.json()["data"]
-        assert login_data["user"]["id"] == "user-postgres-001"
-        assert login_data["user"]["email"] == "admin@sura.local"
+        assert login_data["User"]["Id"] == "user-postgres-001"
+        assert login_data["User"]["Email"] == "admin@sura.local"
 
         me_response = client.get(
             "/auth/me",
-            headers={"Authorization": f"Bearer {login_data['accessToken']}"},
+            headers={"Authorization": f"Bearer {login_data['AccessToken']}"},
         )
         assert me_response.status_code == 200
         assert me_response.json()["data"]["User"]["Roles"] == ["admin", "operador"]
@@ -135,9 +126,8 @@ def test_LoginComUsuarioPersistidoInativoFalhaComErroSeguro() -> None:
         response = client.post(
             "/auth/login",
             json={
-                "email": "inativo@sura.local",
-                "password": "Admin@123456",
-                "deviceIdentifier": "dispositivo-teste",
+                "Email": "inativo@sura.local",
+                "Password": "Admin@123456",
             },
         )
 

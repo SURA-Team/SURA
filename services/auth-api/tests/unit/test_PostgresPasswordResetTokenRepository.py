@@ -9,11 +9,7 @@ from auth_api.domain.password_reset_token import (
     PasswordResetTokenStatus,
 )
 from auth_api.domain.user import User, UserStatus
-from auth_api.infrastructure.database import (
-    Base,
-    create_database_engine,
-    create_session_factory,
-)
+from auth_api.infrastructure.database import Base, create_database_engine, create_session_factory
 from auth_api.infrastructure.database.models import PasswordResetTokenModel
 from auth_api.infrastructure.repositories import (
     PostgresPasswordResetTokenRepository,

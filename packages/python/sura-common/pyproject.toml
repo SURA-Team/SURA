@@ -8,7 +8,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = [
   "pytest>=9.0.0,<10.0.0",
-  "ruff>=0.16.9,<0.17.0",
+  "ruff>=0.8.0,<1.0.0",
 ]
 
 [build-system]
@@ -21,8 +21,3 @@ packages = ["src/sura_common"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-
-[tool.ruff]
-# Fixa a raiz do projeto para o ruff: o lint da o mesmo resultado rodando
-# da raiz do monorepo ou de dentro do pacote.
-src = ["src"]

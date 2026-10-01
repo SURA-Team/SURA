@@ -3,21 +3,13 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from sqlalchemy.pool import StaticPool
 
-from auth_api.api.dependencies import (
-    get_auth_service,
-    get_auth_settings,
-    get_rate_limiter,
-)
+from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
 from auth_api.application.auth_service import AuthService
 from auth_api.application.password_service import PasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.audit import AuditEventType
 from auth_api.domain.user import User, UserStatus
-from auth_api.infrastructure.database import (
-    Base,
-    create_database_engine,
-    create_session_factory,
-)
+from auth_api.infrastructure.database import Base, create_database_engine, create_session_factory
 from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
     PostgresAuditRepository,
@@ -40,7 +32,7 @@ def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres()
 
         login_response = client.post(
             "/auth/login",
-            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
+            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
         )
         login_data = login_response.json()["data"]
 
@@ -50,7 +42,7 @@ def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres()
 
         confirm_response = client.post(
             "/auth/session/confirm-activity",
-            json={"RefreshToken": login_data["refreshToken"]},
+            json={"RefreshToken": login_data["RefreshToken"]},
         )
 
         assert confirm_response.status_code == 200
@@ -60,7 +52,7 @@ def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres()
 
         refresh_response = client.post(
             "/auth/refresh",
-            json={"refreshToken": login_data["refreshToken"]},
+            json={"RefreshToken": login_data["RefreshToken"]},
         )
         refreshed_data = refresh_response.json()["data"]
         event_types_after_refresh = _event_types(context["audit_repository"])
@@ -71,7 +63,7 @@ def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres()
 
         logout_response = client.post(
             "/auth/logout",
-            headers={"Authorization": f"Bearer {refreshed_data['accessToken']}"},
+            headers={"Authorization": f"Bearer {refreshed_data['AccessToken']}"},
         )
         event_types_after_logout = _event_types(context["audit_repository"])
 
@@ -93,7 +85,7 @@ def test_LoginFalhoPersistEventLoginFailedNoPostgres() -> None:
 
         response = client.post(
             "/auth/login",
-            json={"email": "admin@sura.local", "password": "senha-incorreta", "deviceIdentifier": "dispositivo-teste"},
+            json={"Email": "admin@sura.local", "Password": "senha-incorreta"},
         )
         events = context["audit_repository"].list_events()
 
@@ -116,17 +108,17 @@ def test_RefreshReusePersistEventosDeAuditoriaPostgresSemTokensOuHashes() -> Non
 
         login_data = client.post(
             "/auth/login",
-            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
+            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
         ).json()["data"]
-        refresh_hash = context["token_service"].hash_refresh_token(login_data["refreshToken"])
+        refresh_hash = context["token_service"].hash_refresh_token(login_data["RefreshToken"])
 
         first_refresh = client.post(
             "/auth/refresh",
-            json={"refreshToken": login_data["refreshToken"]},
+            json={"RefreshToken": login_data["RefreshToken"]},
         )
         second_refresh = client.post(
             "/auth/refresh",
-            json={"refreshToken": login_data["refreshToken"]},
+            json={"RefreshToken": login_data["RefreshToken"]},
         )
         events = context["audit_repository"].list_events()
         serialized_events = repr(events)
@@ -137,10 +129,10 @@ def test_RefreshReusePersistEventosDeAuditoriaPostgresSemTokensOuHashes() -> Non
         assert AuditEventType.REFRESH_TOKEN_REUSE_DETECTED in event_types
         assert AuditEventType.SESSION_COMPROMISED in event_types
         assert AuditEventType.TOKEN_REFRESH_DENIED in event_types
-        assert login_data["accessToken"] not in serialized_events
-        assert login_data["refreshToken"] not in serialized_events
-        assert first_refresh.json()["data"]["accessToken"] not in serialized_events
-        assert first_refresh.json()["data"]["refreshToken"] not in serialized_events
+        assert login_data["AccessToken"] not in serialized_events
+        assert login_data["RefreshToken"] not in serialized_events
+        assert first_refresh.json()["data"]["AccessToken"] not in serialized_events
+        assert first_refresh.json()["data"]["RefreshToken"] not in serialized_events
         assert refresh_hash not in serialized_events
     finally:
         app.dependency_overrides.clear()

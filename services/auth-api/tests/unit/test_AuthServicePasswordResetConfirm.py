@@ -12,10 +12,7 @@ from auth_api.application.auth_service import (
 from auth_api.application.password_service import PasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.audit import AuditEvent
-from auth_api.domain.password_reset_token import (
-    PasswordResetToken,
-    PasswordResetTokenStatus,
-)
+from auth_api.domain.password_reset_token import PasswordResetToken, PasswordResetTokenStatus
 from auth_api.domain.session import Session
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
@@ -71,7 +68,7 @@ def test_TokenValidoMarcaResetTokenComoUsed() -> None:
 def test_TokenValidoRevogaOutrosResetTokensAtivosDoUsuario() -> None:
     service, _, reset_repo, _, _, clock, user = _build_service()
     raw_token, _ = _issue_active_reset_token(reset_repo, user.user_id, clock.CurrentTime)
-    _outro_raw, outro_hash = _issue_active_reset_token(
+    outro_raw, outro_hash = _issue_active_reset_token(
         reset_repo, user.user_id, clock.CurrentTime, reset_token_id="rt-outro"
     )
 
@@ -192,7 +189,7 @@ def test_TokenRevogadoFalhaComErroSeguro() -> None:
 
 
 def test_UsuarioInexistenteFalhaComErroSeguro() -> None:
-    service, _, reset_repo, _, _, clock, _ = _build_service()
+    service, user_repo, reset_repo, _, _, clock, user = _build_service()
     raw_token, _ = _issue_active_reset_token(
         reset_repo, "user-que-nao-existe", clock.CurrentTime
     )

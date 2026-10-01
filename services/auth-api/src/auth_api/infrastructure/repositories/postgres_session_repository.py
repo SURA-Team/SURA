@@ -140,28 +140,6 @@ class PostgresSessionRepository:
 
             return result.rowcount
 
-    def revoke_active_by_device(self, device_id: str, revoked_at: datetime, reason: str) -> int:
-        """Revoga via UPDATE direto as sessoes ativas e nao expiradas de um dispositivo."""
-
-        with self._session_factory.begin() as db_session:
-            result = db_session.execute(
-                update(SessionModel)
-                .where(
-                    SessionModel.device_id == device_id,
-                    SessionModel.status == SessionStatus.ACTIVE.value,
-                    SessionModel.expires_at > revoked_at,
-                )
-                .values(
-                    status=SessionStatus.REVOKED.value,
-                    ended_at=revoked_at,
-                    end_reason=reason,
-                    updated_at=revoked_at,
-                )
-                .execution_options(synchronize_session=False)
-            )
-
-            return result.rowcount
-
     def _finish_session(
         self,
         session_id: str,

@@ -10,7 +10,7 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
 
     assert settings == AuthSettings(
         access_token_ttl_seconds=900,
-        refresh_token_ttl_seconds=604800,
+        refresh_token_ttl_seconds=86400,
         session_ttl_seconds=3600,
         session_activity_prompt_after_seconds=2700,
         password_reset_token_ttl_seconds=1800,
@@ -313,7 +313,6 @@ def test_SuraEnvLeVariavelDeAmbiente() -> None:
                 "SURA_ENV": env_value,
                 "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
                 "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
-                "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
             }
         )
         assert settings.sura_env == env_value
@@ -340,7 +339,6 @@ def test_ProductionComPostgresEhAceito() -> None:
             "SURA_ENV": "production",
             "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
-            "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
         }
     )
 
@@ -449,25 +447,6 @@ def test_AuthSettingsReprNaoExpoeSenhaSmtp() -> None:
     )
 
     assert "segredo-smtp" not in repr(settings)
-
-
-def test_ProductionSemRefreshTokenPepperFalha() -> None:
-    # TASK-AUTH-016: o pepper do hash do refresh token vem de segredo gerenciado (ADR-005).
-    with pytest.raises(ValueError, match="REFRESH_TOKEN_PEPPER"):
-        load_auth_settings(
-            {
-                "SURA_ENV": "production",
-                "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
-                "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
-            }
-        )
-
-
-def test_RefreshTokenPepperLeVariavelENaoApareceNoRepr() -> None:
-    settings = load_auth_settings({"REFRESH_TOKEN_PEPPER": "pepper-secreto"})
-
-    assert settings.refresh_token_pepper == "pepper-secreto"
-    assert "pepper-secreto" not in repr(settings)
 
 
 def _field_name_for_env(env_name: str) -> str:

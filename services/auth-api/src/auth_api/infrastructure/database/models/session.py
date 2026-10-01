@@ -45,12 +45,6 @@ class SessionModel(Base):
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     end_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    device_id: Mapped[str | None] = mapped_column(
-        String(64),
-        ForeignKey("devices.device_id", ondelete="CASCADE"),
-        nullable=True,
-        index=True,
-    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -76,7 +70,6 @@ class SessionModel(Base):
             confirmed_at=session.confirmed_at,
             ended_at=session.ended_at,
             end_reason=session.end_reason,
-            device_id=session.device_id,
             created_at=session.created_at,
             updated_at=session.updated_at,
         )
@@ -91,7 +84,6 @@ class SessionModel(Base):
         self.confirmed_at = session.confirmed_at
         self.ended_at = session.ended_at
         self.end_reason = session.end_reason
-        self.device_id = session.device_id
         self.created_at = session.created_at
         self.updated_at = session.updated_at
 
@@ -111,7 +103,6 @@ class SessionModel(Base):
             confirmed_at=_ensure_optional_aware_utc(self.confirmed_at),
             ended_at=_ensure_optional_aware_utc(self.ended_at),
             end_reason=self.end_reason,
-            device_id=self.device_id,
         )
 
 

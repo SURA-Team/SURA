@@ -3,10 +3,7 @@ from __future__ import annotations
 from auth_api.api import dependencies
 from auth_api.application.password_service import PasswordService
 from auth_api.domain.user import UserStatus
-from auth_api.infrastructure.repositories import (
-    InMemoryUserRepository,
-    PostgresUserRepository,
-)
+from auth_api.infrastructure.repositories import InMemoryUserRepository, PostgresUserRepository
 from auth_api.settings import AuthSettings
 
 

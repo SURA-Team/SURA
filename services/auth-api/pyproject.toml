@@ -18,7 +18,7 @@ dependencies = [
 dev = [
   "httpx>=0.27.0,<1.0.0",
   "pytest>=9.0.0,<10.0.0",
-  "ruff>=0.16.9,<0.17.0",
+  "ruff>=0.8.0,<1.0.0",
 ]
 
 [build-system]
@@ -34,8 +34,3 @@ testpaths = ["tests"]
 
 [tool.uv.sources]
 sura-common = { path = "../../packages/python/sura-common", editable = true }
-
-[tool.ruff]
-# Fixa a raiz do projeto para o ruff: o lint da o mesmo resultado rodando
-# da raiz do monorepo ou de dentro do pacote.
-src = ["src"]

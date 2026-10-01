@@ -3,25 +3,16 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from sqlalchemy.pool import StaticPool
 
-from auth_api.api.dependencies import (
-    get_auth_service,
-    get_auth_settings,
-    get_rate_limiter,
-)
+from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
 from auth_api.application.auth_service import AuthService
 from auth_api.application.password_service import PasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import SessionStatus
 from auth_api.domain.user import User, UserStatus
-from auth_api.infrastructure.database import (
-    Base,
-    create_database_engine,
-    create_session_factory,
-)
+from auth_api.infrastructure.database import Base, create_database_engine, create_session_factory
 from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
-    PostgresDeviceRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresUserRepository,
@@ -41,11 +32,11 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
 
         login_response = client.post(
             "/auth/login",
-            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
+            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
         )
         login_data = login_response.json()["data"]
         initial_refresh_hash = context["token_service"].hash_refresh_token(
-            login_data["refreshToken"]
+            login_data["RefreshToken"]
         )
         initial_refresh_record = context["refresh_token_repository"].find_by_hash(
             initial_refresh_hash
@@ -55,55 +46,41 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
         assert initial_refresh_record is not None
         assert initial_refresh_record.user_roles == ("admin", "operador")
         assert initial_refresh_record.token_hash == initial_refresh_hash
-        assert initial_refresh_record.token_hash != login_data["refreshToken"]
-
-        # TASK-AUTH-016: o dispositivo e criado no banco, e a sessao e o refresh token
-        # apontam para ele.
-        device = context["device_repository"].get_by_user_and_identifier(
-            "user-postgres-001",
-            "dispositivo-teste",
-        )
-        session = context["session_repository"].get_by_id(initial_refresh_record.session_id)
-
-        assert device is not None
-        assert initial_refresh_record.device_id == device.device_id
-        assert session is not None
-        assert session.device_id == device.device_id
+        assert initial_refresh_record.token_hash != login_data["RefreshToken"]
 
         initial_me_response = client.get(
             "/auth/me",
-            headers={"Authorization": f"Bearer {login_data['accessToken']}"},
+            headers={"Authorization": f"Bearer {login_data['AccessToken']}"},
         )
         assert initial_me_response.status_code == 200
         assert initial_me_response.json()["data"]["User"]["Roles"] == ["admin", "operador"]
 
         refresh_response = client.post(
             "/auth/refresh",
-            json={"refreshToken": login_data["refreshToken"]},
+            json={"RefreshToken": login_data["RefreshToken"]},
         )
         refreshed_data = refresh_response.json()["data"]
         rotated_initial_record = context["refresh_token_repository"].find_by_hash(
             initial_refresh_hash
         )
         refreshed_refresh_hash = context["token_service"].hash_refresh_token(
-            refreshed_data["refreshToken"]
+            refreshed_data["RefreshToken"]
         )
         refreshed_refresh_record = context["refresh_token_repository"].find_by_hash(
             refreshed_refresh_hash
         )
 
         assert refresh_response.status_code == 200
-        assert refreshed_data["refreshToken"] != login_data["refreshToken"]
+        assert refreshed_data["RefreshToken"] != login_data["RefreshToken"]
         assert rotated_initial_record.status == RefreshTokenStatus.ROTATED
         assert rotated_initial_record.revoked_at is not None
         assert refreshed_refresh_record is not None
         assert refreshed_refresh_record.status == RefreshTokenStatus.ACTIVE
         assert refreshed_refresh_record.user_roles == ("admin", "operador")
-        assert refreshed_refresh_record.device_id == device.device_id
 
         refreshed_me_response = client.get(
             "/auth/me",
-            headers={"Authorization": f"Bearer {refreshed_data['accessToken']}"},
+            headers={"Authorization": f"Bearer {refreshed_data['AccessToken']}"},
         )
         assert refreshed_me_response.status_code == 200
         assert refreshed_me_response.json()["data"]["User"]["Roles"] == ["admin", "operador"]
@@ -122,20 +99,20 @@ def test_ConfirmActivityNaoConsomeRefreshTokenPersistidoERefreshPosteriorRotacio
 
         login_data = client.post(
             "/auth/login",
-            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
+            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
         ).json()["data"]
-        refresh_hash = context["token_service"].hash_refresh_token(login_data["refreshToken"])
+        refresh_hash = context["token_service"].hash_refresh_token(login_data["RefreshToken"])
 
         confirm_response = client.post(
             "/auth/session/confirm-activity",
-            json={"RefreshToken": login_data["refreshToken"]},
+            json={"RefreshToken": login_data["RefreshToken"]},
         )
         refresh_record_after_confirm = context["refresh_token_repository"].find_by_hash(
             refresh_hash
         )
 
         assert confirm_response.status_code == 200
-        assert "accessToken" not in confirm_response.json()["data"]
+        assert "AccessToken" not in confirm_response.json()["data"]
         assert "RefreshToken" not in confirm_response.json()["data"]
         assert refresh_record_after_confirm.status == RefreshTokenStatus.ACTIVE
         assert refresh_record_after_confirm.revoked_at is None
@@ -143,7 +120,7 @@ def test_ConfirmActivityNaoConsomeRefreshTokenPersistidoERefreshPosteriorRotacio
 
         refresh_response = client.post(
             "/auth/refresh",
-            json={"refreshToken": login_data["refreshToken"]},
+            json={"RefreshToken": login_data["RefreshToken"]},
         )
         rotated_refresh_record = context["refresh_token_repository"].find_by_hash(refresh_hash)
 
@@ -165,15 +142,15 @@ def test_LogoutRevogaRefreshTokensPersistidosEReuseMarcaSessaoComprometida() -> 
 
         first_login_data = client.post(
             "/auth/login",
-            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
+            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
         ).json()["data"]
         first_refresh_hash = context["token_service"].hash_refresh_token(
-            first_login_data["refreshToken"]
+            first_login_data["RefreshToken"]
         )
 
         logout_response = client.post(
             "/auth/logout",
-            headers={"Authorization": f"Bearer {first_login_data['accessToken']}"},
+            headers={"Authorization": f"Bearer {first_login_data['AccessToken']}"},
         )
         logged_out_refresh_record = context["refresh_token_repository"].find_by_hash(
             first_refresh_hash
@@ -185,88 +162,24 @@ def test_LogoutRevogaRefreshTokensPersistidosEReuseMarcaSessaoComprometida() -> 
 
         second_login_data = client.post(
             "/auth/login",
-            json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
+            json={"Email": "admin@sura.local", "Password": "Admin@123456"},
         ).json()["data"]
         first_refresh = client.post(
             "/auth/refresh",
-            json={"refreshToken": second_login_data["refreshToken"]},
+            json={"RefreshToken": second_login_data["RefreshToken"]},
         )
         second_refresh = client.post(
             "/auth/refresh",
-            json={"refreshToken": second_login_data["refreshToken"]},
+            json={"RefreshToken": second_login_data["RefreshToken"]},
         )
         second_session_id = context["token_service"].validate_access_token(
-            second_login_data["accessToken"]
+            second_login_data["AccessToken"]
         )["session_id"]
         compromised_session = context["session_repository"].get_by_id(second_session_id)
 
         assert first_refresh.status_code == 200
         assert second_refresh.status_code == 401
         assert compromised_session.status == SessionStatus.COMPROMISED
-    finally:
-        app.dependency_overrides.clear()
-
-
-def test_RevogacaoDeDispositivoComRepositoriosPostgresAlcancaSoAqueleDispositivo() -> None:
-    # TASK-AUTH-016: revoke_device revoga sessao e refresh token so do dispositivo
-    # informado; o outro dispositivo do mesmo usuario continua renovando.
-    context = _build_context()
-
-    try:
-        app.dependency_overrides[get_auth_settings] = lambda: context["settings"]
-        app.dependency_overrides[get_auth_service] = context["build_auth_service"]
-        app.dependency_overrides[get_rate_limiter] = lambda: InMemoryRateLimiter()
-        client = TestClient(app)
-
-        def login(device_identifier: str) -> dict:
-            response = client.post(
-                "/auth/login",
-                json={
-                    "email": "admin@sura.local",
-                    "password": "Admin@123456",
-                    "deviceIdentifier": device_identifier,
-                },
-            )
-            assert response.status_code == 200
-            return response.json()["data"]
-
-        revogado = login("dispositivo-revogado")
-        mantido = login("dispositivo-mantido")
-        revogado_record = context["refresh_token_repository"].find_by_hash(
-            context["token_service"].hash_refresh_token(revogado["refreshToken"])
-        )
-        assert revogado_record is not None
-
-        result = context["build_auth_service"]().revoke_device(
-            "user-postgres-001",
-            "dispositivo-revogado",
-            reason="device_revoked",
-        )
-
-        assert result.found is True
-        assert result.sessions_revoked == 1
-        assert result.refresh_tokens_revoked == 1
-
-        revoked_token = context["refresh_token_repository"].find_by_hash(revogado_record.token_hash)
-        revoked_session = context["session_repository"].get_by_id(revogado_record.session_id)
-        device = context["device_repository"].get_by_user_and_identifier(
-            "user-postgres-001",
-            "dispositivo-revogado",
-        )
-
-        assert revoked_token is not None
-        assert revoked_token.status == RefreshTokenStatus.REVOKED
-        assert revoked_session is not None
-        assert revoked_session.status == SessionStatus.REVOKED
-        assert device is not None
-        assert device.is_revoked() is True
-
-        revogado_refresh = client.post("/auth/refresh", json={"refreshToken": revogado["refreshToken"]})
-        mantido_refresh = client.post("/auth/refresh", json={"refreshToken": mantido["refreshToken"]})
-
-        assert revogado_refresh.status_code == 401
-        assert revogado_refresh.json()["error"]["code"] == "AUTH_REFRESH_FAILED"
-        assert mantido_refresh.status_code == 200
     finally:
         app.dependency_overrides.clear()
 
@@ -292,7 +205,6 @@ def _build_context() -> dict[str, object]:
         activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
     )
     refresh_token_repository = PostgresRefreshTokenRepository(session_factory)
-    device_repository = PostgresDeviceRepository(session_factory)
     token_service = JwtTokenService(
         settings=settings,
         refresh_token_repository=refresh_token_repository,
@@ -320,7 +232,6 @@ def _build_context() -> dict[str, object]:
             settings=settings,
             session_repository=session_repository,
             refresh_token_repository=refresh_token_repository,
-            device_repository=device_repository,
         )
 
     return {
@@ -328,6 +239,5 @@ def _build_context() -> dict[str, object]:
         "token_service": token_service,
         "session_repository": session_repository,
         "refresh_token_repository": refresh_token_repository,
-        "device_repository": device_repository,
         "build_auth_service": build_auth_service,
     }

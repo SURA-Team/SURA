@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import base64
-import hashlib
-import hmac
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -167,13 +165,13 @@ def test_GenerateRefreshTokenPersisteRegistroComIdentificadorProprioUsuarioESess
     assert LerCampo(registro, "userId", "user_id") == usuario.user_id
     assert LerCampo(registro, "sessionId", "session_id") == "session-001"
     assert LerCampo(registro, "issuedAt", "issued_at") == instante_de_emissao
-    assert LerCampo(registro, "expiresAt", "expires_at") == instante_de_emissao + timedelta(days=7)
+    assert LerCampo(registro, "expiresAt", "expires_at") == instante_de_emissao + timedelta(days=1)
     assert LerCampo(registro, "tokenHash", "token_hash")
     assert refresh_token not in registro.values()
 
 
-def test_GenerateRefreshTokenConfiguraExpiracaoDeSeteDias() -> None:
-    # Garante que a persistencia respeite a validade de 7 dias do ADR-005 (TASK-AUTH-016).
+def test_GenerateRefreshTokenConfiguraExpiracaoDeUmDia() -> None:
+    # Garante que a persistencia respeite a validade documentada de um dia.
     usuario = CriarUsuario()
     repositorio = InMemoryRefreshTokenRepository()
     instante_de_emissao = datetime(2026, 5, 9, 15, 0, tzinfo=UTC)
@@ -191,7 +189,7 @@ def test_GenerateRefreshTokenConfiguraExpiracaoDeSeteDias() -> None:
     registro = repositorio.SavedRecords[0]
     instante_de_expiracao = LerCampo(registro, "expiresAt", "expires_at")
 
-    assert instante_de_expiracao - instante_de_emissao == timedelta(days=7)
+    assert instante_de_expiracao - instante_de_emissao == timedelta(days=1)
 
 
 def test_GenerateRefreshTokenIncluiClaimsDeSessaoTokenIdUsuarioETipo() -> None:
@@ -215,7 +213,7 @@ def test_GenerateRefreshTokenIncluiClaimsDeSessaoTokenIdUsuarioETipo() -> None:
     assert payload["user_id"] == usuario.user_id
     assert payload["session_id"] == "session-001"
     assert payload["token_type"] == "refresh"
-    assert payload["exp"] - payload["iat"] == 604800
+    assert payload["exp"] - payload["iat"] == 86400
 
 
 def test_ValidateRefreshTokenUsaRefreshSecretENaoJwtSecret() -> None:
@@ -402,14 +400,14 @@ def test_ValidateRefreshTokenExpiradoNaoPermiteRenovarAccessToken() -> None:
         refresh_token=refresh_token,
         user_id=usuario.user_id,
         session_id="session-001",
-        current_time=instante_de_emissao + timedelta(days=7, seconds=1),
+        current_time=instante_de_emissao + timedelta(days=1, seconds=1),
     )
 
     assert usuario_validado is None
 
 
 def test_ValidateRefreshTokenNoInstanteExatoDoVencimentoPermiteRenovarAccessToken() -> None:
-    # Garante que o refresh token ainda seja valido exatamente ao completar 7 dias.
+    # Garante que o refresh token ainda seja valido exatamente ao completar um dia.
     usuario = CriarUsuario()
     repositorio = InMemoryRefreshTokenRepository()
     instante_de_emissao = datetime(2026, 5, 9, 15, 0, tzinfo=UTC)
@@ -427,7 +425,7 @@ def test_ValidateRefreshTokenNoInstanteExatoDoVencimentoPermiteRenovarAccessToke
         refresh_token=refresh_token,
         user_id=usuario.user_id,
         session_id="session-001",
-        current_time=instante_de_emissao + timedelta(days=7),
+        current_time=instante_de_emissao + timedelta(days=1),
     )
 
     assert usuario_validado is not None
@@ -725,27 +723,3 @@ def test_GenerateRefreshTokenAposValidacaoGeraNovoTokenComRotacaoHabilitada() ->
 
     assert refresh_token_da_renovacao != refresh_token_original
     assert len(repositorio.SavedRecords) == 2
-
-
-def test_HashRefreshTokenUsaHmacSha256ComPepper() -> None:
-    # TASK-AUTH-016: somente o hash SHA-256 com pepper e persistido (ADR-005).
-    refresh_token = "token-bruto-de-teste"
-    token_service = JwtTokenService(
-        secret_key="refresh-secret",
-        refresh_token_pepper="pepper-a",
-    )
-
-    esperado = hmac.new(b"pepper-a", refresh_token.encode("utf-8"), hashlib.sha256).hexdigest()
-
-    assert token_service.hash_refresh_token(refresh_token) == esperado
-    assert token_service.hash_refresh_token(refresh_token) != hashlib.sha256(
-        refresh_token.encode("utf-8")
-    ).hexdigest()
-
-
-def test_HashRefreshTokenMudaQuandoOPepperMuda() -> None:
-    refresh_token = "token-bruto-de-teste"
-    service_a = JwtTokenService(secret_key="refresh-secret", refresh_token_pepper="pepper-a")
-    service_b = JwtTokenService(secret_key="refresh-secret", refresh_token_pepper="pepper-b")
-
-    assert service_a.hash_refresh_token(refresh_token) != service_b.hash_refresh_token(refresh_token)

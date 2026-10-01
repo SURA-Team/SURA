@@ -22,9 +22,8 @@ def test_auth_fluxo_completo_com_usuario_dev_seedado_por_env(monkeypatch) -> Non
             login_response = client.post(
                 "/auth/login",
                 json={
-                    "email": email.upper(),
-                    "password": password,
-                    "deviceIdentifier": "dispositivo-teste",
+                    "Email": email.upper(),
+                    "Password": password,
                 },
             )
 
@@ -34,14 +33,14 @@ def test_auth_fluxo_completo_com_usuario_dev_seedado_por_env(monkeypatch) -> Non
 
             login_data = login_response.json()["data"]
 
-            assert login_data["accessToken"]
-            assert login_data["refreshToken"]
-            assert login_data["user"]["id"] == "dev-admin"
-            assert login_data["user"]["email"] == email
+            assert login_data["AccessToken"]
+            assert login_data["RefreshToken"]
+            assert login_data["User"]["Id"] == "dev-admin"
+            assert login_data["User"]["Email"] == email
 
             me_response = client.get(
                 "/auth/me",
-                headers={"Authorization": f"Bearer {login_data['accessToken']}"},
+                headers={"Authorization": f"Bearer {login_data['AccessToken']}"},
             )
 
             assert me_response.status_code == 200
@@ -49,20 +48,20 @@ def test_auth_fluxo_completo_com_usuario_dev_seedado_por_env(monkeypatch) -> Non
 
             refresh_response = client.post(
                 "/auth/refresh",
-                json={"refreshToken": login_data["refreshToken"]},
+                json={"RefreshToken": login_data["RefreshToken"]},
             )
 
             assert refresh_response.status_code == 200
 
             refresh_data = refresh_response.json()["data"]
 
-            assert refresh_data["accessToken"]
-            assert refresh_data["refreshToken"]
-            assert refresh_data["refreshToken"] != login_data["refreshToken"]
+            assert refresh_data["AccessToken"]
+            assert refresh_data["RefreshToken"]
+            assert refresh_data["RefreshToken"] != login_data["RefreshToken"]
 
             me_after_refresh_response = client.get(
                 "/auth/me",
-                headers={"Authorization": f"Bearer {refresh_data['accessToken']}"},
+                headers={"Authorization": f"Bearer {refresh_data['AccessToken']}"},
             )
 
             assert me_after_refresh_response.status_code == 200
@@ -73,23 +72,23 @@ def test_auth_fluxo_completo_com_usuario_dev_seedado_por_env(monkeypatch) -> Non
 
             confirm_response = client.post(
                 "/auth/session/confirm-activity",
-                json={"RefreshToken": refresh_data["refreshToken"]},
+                json={"RefreshToken": refresh_data["RefreshToken"]},
             )
 
             assert confirm_response.status_code == 200
-            assert "accessToken" not in confirm_response.text
+            assert "AccessToken" not in confirm_response.text
             assert "RefreshToken" not in confirm_response.text
 
             logout_response = client.post(
                 "/auth/logout",
-                headers={"Authorization": f"Bearer {refresh_data['accessToken']}"},
+                headers={"Authorization": f"Bearer {refresh_data['AccessToken']}"},
             )
 
             assert logout_response.status_code == 200
 
             me_after_logout_response = client.get(
                 "/auth/me",
-                headers={"Authorization": f"Bearer {refresh_data['accessToken']}"},
+                headers={"Authorization": f"Bearer {refresh_data['AccessToken']}"},
             )
 
             assert me_after_logout_response.status_code == 401
@@ -110,9 +109,8 @@ def test_auth_login_dev_user_desabilitado_continua_sem_usuario_runtime(monkeypat
             response = client.post(
                 "/auth/login",
                 json={
-                    "email": email,
-                    "password": "Admin@123456",
-                    "deviceIdentifier": "dispositivo-teste",
+                    "Email": email,
+                    "Password": "Admin@123456",
                 },
             )
 

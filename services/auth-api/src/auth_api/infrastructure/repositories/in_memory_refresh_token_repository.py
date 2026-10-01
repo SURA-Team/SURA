@@ -163,20 +163,3 @@ class InMemoryRefreshTokenRepository:
                 revoked_count += 1
 
             return revoked_count
-
-    def revoke_active_by_device(self, device_id: str, revoked_at: datetime, reason: str) -> int:
-        """Revoga todos os refresh tokens ativos de um dispositivo."""
-
-        del reason
-
-        with self._lock:
-            revoked_count = 0
-
-            for refresh_token in self._tokens_by_id.values():
-                if refresh_token.device_id != device_id or not refresh_token.is_active(revoked_at):
-                    continue
-
-                refresh_token.mark_revoked(revoked_at=revoked_at)
-                revoked_count += 1
-
-            return revoked_count

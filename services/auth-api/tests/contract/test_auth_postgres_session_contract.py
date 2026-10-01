@@ -10,11 +10,7 @@ from auth_api.application.password_service import PasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.session import SessionStatus
 from auth_api.domain.user import User, UserStatus
-from auth_api.infrastructure.database import (
-    Base,
-    create_database_engine,
-    create_session_factory,
-)
+from auth_api.infrastructure.database import Base, create_database_engine, create_session_factory
 from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     PostgresSessionRepository,

@@ -19,8 +19,6 @@ class AuditEventType(str, Enum):
     SESSION_LOGGED_OUT = "SessionLoggedOut"
     SESSION_REVOKED = "SessionRevoked"
     SESSION_COMPROMISED = "SessionCompromised"
-    DEVICE_REVOKED = "DeviceRevoked"
-    USER_SESSIONS_REVOKED = "UserSessionsRevoked"
     TOKEN_REFRESH_SUCCEEDED = "TokenRefreshSucceeded"
     TOKEN_REFRESH_DENIED = "TokenRefreshDenied"
     REFRESH_TOKEN_ROTATED = "RefreshTokenRotated"

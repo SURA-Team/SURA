@@ -10,17 +10,12 @@ pytest.importorskip("fastapi.testclient")
 
 from fastapi.testclient import TestClient
 
-from auth_api.api.dependencies import (
-    get_auth_service,
-    get_auth_settings,
-    get_rate_limiter,
-)
+from auth_api.api.dependencies import get_auth_service, get_auth_settings, get_rate_limiter
 from auth_api.application.auth_service import AuthService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
-    InMemoryDeviceRepository,
     InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
@@ -107,7 +102,6 @@ class AuthHttpContext:
     TokenService: JwtTokenService
     SessionRepository: InMemorySessionRepository
     RefreshTokenRepository: InMemoryRefreshTokenRepository
-    DeviceRepository: InMemoryDeviceRepository
     PasswordResetTokenRepository: InMemoryPasswordResetTokenRepository
     PasswordResetEmailSender: ContractPasswordResetEmailSender
     AuditRepository: InMemoryAuditRepository
@@ -115,19 +109,12 @@ class AuthHttpContext:
     Clock: ContractClock
     PasswordService: ContractPasswordService
 
-    def login(
-        self,
-        *,
-        email: str | None = None,
-        password: str = "senha-segura",
-        device_identifier: str = "dispositivo-teste",
-    ) -> dict[str, Any]:
+    def login(self, *, email: str | None = None, password: str = "senha-segura") -> dict[str, Any]:
         response = self.Client.post(
             "/auth/login",
             json={
-                "email": email or self.User.email,
-                "password": password,
-                "deviceIdentifier": device_identifier,
+                "Email": email or self.User.email,
+                "Password": password,
             },
         )
 
@@ -185,7 +172,6 @@ def _build_auth_http_context(
         activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
-    device_repository = InMemoryDeviceRepository()
     password_reset_token_repository = InMemoryPasswordResetTokenRepository()
     password_reset_email_sender = ContractPasswordResetEmailSender()
     audit_repository = InMemoryAuditRepository()
@@ -208,7 +194,6 @@ def _build_auth_http_context(
             settings=settings,
             session_repository=session_repository,
             refresh_token_repository=refresh_token_repository,
-            device_repository=device_repository,
             password_reset_token_repository=password_reset_token_repository,
             password_reset_email_sender=password_reset_email_sender,
             audit_repository=audit_repository,
@@ -230,7 +215,6 @@ def _build_auth_http_context(
         TokenService=token_service,
         SessionRepository=session_repository,
         RefreshTokenRepository=refresh_token_repository,
-        DeviceRepository=device_repository,
         PasswordResetTokenRepository=password_reset_token_repository,
         PasswordResetEmailSender=password_reset_email_sender,
         AuditRepository=audit_repository,

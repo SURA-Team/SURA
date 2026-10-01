@@ -4,9 +4,8 @@ Este modulo tem duas funcoes principais:
 - Gerar access tokens JWT para autorizacao de recursos.
 - Gerar e validar refresh tokens opacos assinados para renovar sessao.
 
-O refresh token e armazenado apenas como hash SHA-256 com pepper (HMAC), mantido em
-segredo gerenciado, para reduzir o risco de vazamento caso o armazenamento seja
-comprometido (ADR-005, TASK-AUTH-016).
+O refresh token e armazenado apenas como hash para reduzir o risco de vazamento
+caso o armazenamento seja comprometido.
 """
 
 from __future__ import annotations
@@ -52,16 +51,12 @@ class JwtTokenService:
         refresh_secret: str | None = None,
         access_token_ttl_seconds: int | None = None,
         refresh_token_ttl_seconds: int | None = None,
-        refresh_token_pepper: str | None = None,
     ) -> None:
         auth_settings = settings or load_auth_settings()
 
         # secret_key e mantido para compatibilidade com chamadas antigas.
         self._jwt_secret_key = (jwt_secret or secret_key or auth_settings.jwt_secret).encode("utf-8")
         self._refresh_secret_key = (refresh_secret or secret_key or auth_settings.refresh_secret).encode("utf-8")
-        self._refresh_token_pepper = (
-            refresh_token_pepper or auth_settings.refresh_token_pepper
-        ).encode("utf-8")
         self._algorithm = algorithm or auth_settings.jwt_algorithm
         self._refresh_rotation_enabled = auth_settings.refresh_rotation_enabled
         self._access_token_ttl_seconds = (
@@ -337,17 +332,9 @@ class JwtTokenService:
         return base64.urlsafe_b64encode(signature).rstrip(b"=").decode("utf-8")
 
     def hash_refresh_token(self, refresh_token: str) -> str:
-        """Gera o hash persistivel do refresh token sem armazenar o valor bruto.
+        """Gera o hash persistivel do refresh token sem armazenar o valor bruto."""
 
-        Usa HMAC SHA-256 com o pepper de REFRESH_TOKEN_PEPPER, conforme o ADR-005:
-        sem o pepper, o hash gravado no banco nao permite testar tokens candidatos.
-        """
-
-        return hmac.new(
-            self._refresh_token_pepper,
-            refresh_token.encode("utf-8"),
-            hashlib.sha256,
-        ).hexdigest()
+        return hashlib.sha256(refresh_token.encode("utf-8")).hexdigest()
 
     def _hash_token(self, refresh_token: str) -> str:
         """Alias interno mantido para compatibilidade temporaria de testes antigos."""
@@ -451,7 +438,7 @@ class JwtTokenService:
             self._refresh_token_repository,
             "find_by_hash",
         ):
-            find_by_hash = self._refresh_token_repository.find_by_hash
+            find_by_hash = getattr(self._refresh_token_repository, "find_by_hash")
             record = find_by_hash(token_hash)
 
             if record is not None:
@@ -461,7 +448,7 @@ class JwtTokenService:
             self._refresh_token_repository,
             "SavedRecords",
         ):
-            saved_records = self._refresh_token_repository.SavedRecords
+            saved_records = getattr(self._refresh_token_repository, "SavedRecords")
 
             for record in reversed(saved_records):
                 if self._read_optional_field(record, "tokenHash", "token_hash") == token_hash:
