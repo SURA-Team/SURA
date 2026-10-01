@@ -6,16 +6,8 @@ import { colors, fontVariants, typography } from "@/theme";
 
 const ignoreRequestClose = () => {};
 
-/**
- * Estados da retomada de acesso que o sistema operacional não desenha
- * (Especificação de UX/UI — Retomada de Acesso, 4.4 a 4.6). Usa `Modal`, que
- * fica acima da pilha de navegação nativa, para que nenhuma ação dispare outra
- * renovação. Não há frame próprio no Figma ainda (pendência da especificação):
- * os erros reaproveitam o modal de erro do login.
- *
- * Durante o desbloqueio (`UNLOCKING`) nada é desenhado: um `Modal` aberto
- * poderia ficar na frente da solicitação nativa de biometria no Android.
- */
+// Telas da retomada de acesso (carregando, sem conexão e conexão perdida).
+// Durante o desbloqueio nada é desenhado, para não cobrir a biometria.
 export default function SessionResumeOverlay({ status, onRetry, onGoToLogin }) {
   return (
     <>

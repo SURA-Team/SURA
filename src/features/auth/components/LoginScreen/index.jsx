@@ -69,8 +69,7 @@ export default function LoginScreen({
         title="Que bom ter você aqui"
         description="Use seu e-mail e sua senha para continuar."
       />
-      {/* Orientação neutra depois de uma retomada que não pôde ser concluída
-          (Retomada de Acesso, 4.8): sem motivo técnico. */}
+      {/* Aviso quando a retomada falha, sem motivo técnico. */}
       {notice ? (
         <Text accessibilityRole="alert" style={styles.notice}>
           {notice}

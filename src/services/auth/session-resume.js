@@ -5,9 +5,7 @@ import { clearSession, restoreSession } from "../storage/token-storage";
 import { markSessionStarted } from "./session-activity";
 import { renewSession } from "./session-renewal";
 
-// Textos da seção 6 de "Conteúdo e Mensagens — Recuperação e Política de Senha"
-// (docs-sura), usados pelos estados 4.1 a 4.8 da Especificação de UX/UI —
-// Retomada de Acesso.
+// Textos da seção 6 de "Conteúdo e Mensagens" (docs-sura).
 export const RESUME_MESSAGES = Object.freeze({
   UNLOCK_PROMPT: "Desbloqueie o aparelho para continuar no SURA.",
   RENEWING: "Retomando seu acesso...",
@@ -20,20 +18,16 @@ export const RESUME_MESSAGES = Object.freeze({
   CONNECTION_LOST_ACTION: "Ir para o login",
 });
 
+// Resultado de uma tentativa de retomada (estados 4.x da especificação de UX).
 export const RESUME_OUTCOMES = Object.freeze({
-  // Acesso restabelecido (4.7).
-  RESUMED: "resumed",
-  // Sem conexão antes do envio (4.4): o refresh token não saiu do aparelho.
-  OFFLINE: "offline",
-  // O refresh token foi enviado e a resposta não chegou (4.6).
-  CONNECTION_LOST: "connection-lost",
-  // Login por e-mail e senha (4.3 e 4.8).
-  LOGIN_REQUIRED: "login-required",
+  RESUMED: "resumed", // 4.7
+  OFFLINE: "offline", // 4.4: o token não foi enviado
+  CONNECTION_LOST: "connection-lost", // 4.6: enviado, sem resposta
+  LOGIN_REQUIRED: "login-required", // 4.3 e 4.8
 });
 
 // O que a interface mostra durante a retomada.
 export const RESUME_STATUS = Object.freeze({
-  // A solicitação nativa de biometria ou PIN está aberta (4.2).
   UNLOCKING: "unlocking",
   RENEWING: "renewing",
   OFFLINE: "offline",
@@ -44,8 +38,7 @@ const NETWORK_FAILURE_CODES = new Set(["NETWORK_ERROR", "REQUEST_TIMEOUT"]);
 
 async function isLocalAuthenticationAvailable() {
   try {
-    // `SECRET` cobre o aparelho só com PIN, padrão ou senha; `NONE` é o
-    // aparelho sem biometria nem PIN (4.3).
+    // NONE = sem biometria nem PIN. Aparelho só com PIN retorna SECRET.
     const level = await LocalAuthentication.getEnrolledLevelAsync();
     return level !== LocalAuthentication.SecurityLevel.NONE;
   } catch {
@@ -55,8 +48,7 @@ async function isLocalAuthenticationAvailable() {
 
 async function unlockDevice() {
   try {
-    // `disableDeviceFallback` fica desligado: o PIN do aparelho é alternativa à
-    // biometria.
+    // Aceita o PIN do aparelho como alternativa à biometria.
     const result = await LocalAuthentication.authenticateAsync({
       promptMessage: RESUME_MESSAGES.UNLOCK_PROMPT,
     });
@@ -67,16 +59,9 @@ async function unlockDevice() {
 }
 
 /**
- * Uma tentativa de retomar o acesso com o refresh token guardado.
- *
- * Com `requireUnlock`, nada é enviado antes de o desbloqueio local terminar com
- * sucesso (TASK-AUTH-019, critérios 4 a 6). Sem ele, a renovação acontece
- * direto, para a sessão ainda ativa (decisão 1 do plano).
- *
- * Desbloqueio recusado ou indisponível mantém os tokens guardados: eles não
- * saíram do aparelho e a próxima abertura volta a pedir o desbloqueio. Uma
- * renovação recusada ou sem resposta apaga os tokens, mas não o identificador
- * de dispositivo.
+ * Tenta retomar o acesso com o refresh token guardado (TASK-AUTH-019).
+ * Com `requireUnlock`, o token só é enviado depois do desbloqueio local.
+ * Se a renovação falhar, apaga os tokens (o identificador fica).
  */
 export async function attemptSessionResume({
   requireUnlock = true,
@@ -88,7 +73,7 @@ export async function attemptSessionResume({
   }
 
   if (requireUnlock) {
-    // A versão web está fora da TASK-AUTH-019 e não tem desbloqueio local.
+    // A web não tem desbloqueio local.
     if (Platform.OS === "web" || !(await isLocalAuthenticationAvailable())) {
       return { outcome: RESUME_OUTCOMES.LOGIN_REQUIRED };
     }

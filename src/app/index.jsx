@@ -11,9 +11,7 @@ import { getLoginErrorMessage } from "@/services/http/errors";
 
 export default function HomeScreen() {
   const { loginNotice, signIn } = useAuth();
-  // Depois da abertura, a landing aparece com o painel fechado, inclusive
-  // enquanto o desbloqueio local é pedido. O painel só abre sozinho quando uma
-  // retomada não pode ser concluída (Retomada de Acesso, 4.8).
+  // O login começa fechado e só abre sozinho quando a retomada falha.
   const [isLoginVisible, setIsLoginVisible] = useState(Boolean(loginNotice));
   const [handledNoticeId, setHandledNoticeId] = useState(
     loginNotice?.id ?? null,

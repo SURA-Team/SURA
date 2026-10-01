@@ -2,17 +2,9 @@ function optionalNumber(value) {
   return Number.isFinite(value) ? value : null;
 }
 
-/**
- * Converte a resposta de login e de renovação (`/auth/login` e `/auth/refresh`)
- * para o modelo interno consumido pelo `AuthProvider`. Compartilhado pelas
- * implementações real e mockada, garantindo que os dois modos produzam
- * exatamente a mesma sessão.
- *
- * Os campos de token seguem o camelCase do contrato (TASK-AUTH-016). A janela de
- * sessão ainda chega em PascalCase (`SessionExpiresAt` etc.) até a
- * TASK-AUTH-015; `sessionInactivityTimeout` e `sessionAbsoluteTimeout` são lidos
- * quando existirem. A renovação não devolve `user`.
- */
+// Converte a resposta de login e de renovação para a sessão interna (API e
+// mock). Tokens em camelCase; os campos de sessão em PascalCase ainda vêm
+// assim até a TASK-AUTH-015.
 export function normalizeLoginResponse(data) {
   if (!data?.accessToken) {
     throw new Error("A resposta de login não contém um token de acesso.");

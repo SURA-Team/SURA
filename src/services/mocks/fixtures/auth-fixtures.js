@@ -1,9 +1,7 @@
 /**
  * Cenarios deterministicos de autenticacao usados no modo mock.
  *
- * Os payloads seguem exatamente o formato da API real documentado em
- * `docs/api-contract.md` (tokens em camelCase, janela de sessão ainda em
- * PascalCase), para que o mesmo normalizador atenda mock e API real.
+ * Os payloads têm o mesmo formato da API real (`docs/api-contract.md`).
  */
 import { ROLES } from "../../permissions/roles";
 
@@ -19,13 +17,10 @@ export const MOCK_SCENARIOS = Object.freeze({
   INACTIVE: "inactive",
   SERVER_ERROR: "server-error",
   TIMEOUT: "timeout",
-  // O login funciona; a renovação é recusada (HTTP 401, AUTH_REFRESH_FAILED).
-  REFRESH_REJECTED: "refresh-rejected",
-  // O login funciona; a renovação perde a resposta (estado 4.6 da retomada).
-  REFRESH_TIMEOUT: "refresh-timeout",
-  // O login funciona; na primeira retomada de cada execução o aparelho parece
-  // sem conexão (estado 4.4). "Tentar novamente" conclui a retomada.
-  OFFLINE_ONCE: "offline-once",
+  // Cenários da retomada: o login funciona, e a renovação...
+  REFRESH_REJECTED: "refresh-rejected", // ...é recusada (HTTP 401)
+  REFRESH_TIMEOUT: "refresh-timeout", // ...fica sem resposta
+  OFFLINE_ONCE: "offline-once", // ...começa sem conexão uma vez por execução
 });
 
 export const MOCK_ACCOUNTS = Object.freeze([
@@ -144,11 +139,7 @@ export function findMockAccount(email) {
 
 const MOCK_REFRESH_TOKEN_PREFIX = "mock-refresh-token.";
 
-/**
- * Lê a conta e a geração de um refresh token mockado
- * (`mock-refresh-token.<id da conta>.<geração>`). Devolve `null` para qualquer
- * outro valor.
- */
+// Formato: `mock-refresh-token.<id da conta>.<geração>`. Outro valor: `null`.
 export function parseMockRefreshToken(refreshToken) {
   const value = String(refreshToken ?? "");
   if (!value.startsWith(MOCK_REFRESH_TOKEN_PREFIX)) return null;
@@ -163,11 +154,7 @@ export function parseMockRefreshToken(refreshToken) {
   return { account, generation };
 }
 
-/**
- * Monta o payload de login ou de renovação no mesmo formato da API real.
- * A geração no refresh token imita a rotação: cada renovação devolve um valor
- * novo. A renovação não traz `user`, como na API real.
- */
+// Payload de login ou renovação. A `generation` muda o token a cada renovação.
 export function buildMockLoginPayload(
   account,
   { now = Date.now(), generation = 0, includeUser = true } = {},

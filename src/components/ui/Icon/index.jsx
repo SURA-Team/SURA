@@ -162,8 +162,7 @@ const icons = {
       </>
     ),
   },
-  // Ícones de estado dos modais (sucesso, erro, aviso e sem conexão), com as
-  // cores próprias do desenho; `color` é ignorado.
+  // Ícones de estado dos modais: têm cor própria e ignoram `color`.
   confirmed: {
     viewBox: "0 0 64 64",
     content: () => (
@@ -182,8 +181,7 @@ const icons = {
       />
     ),
   },
-  // Para as confirmações que não são nem um sucesso nem uma recusa: uma
-  // pergunta antes de seguir.
+  // Aviso: confirmação antes de seguir.
   alert: {
     viewBox: "0 0 64 64",
     content: () => (

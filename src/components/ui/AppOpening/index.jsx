@@ -42,8 +42,7 @@ export default function AppOpening({
   onFinish,
   onReady,
 }) {
-  // A dimensão vem da janela, e não só do `absoluteFill`, para o Lottie nunca ser
-  // medido em 0px enquanto o layout do pai ainda não foi resolvido.
+  // Tamanho da janela, para o Lottie nunca ser medido com 0px.
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
 
   // `null` enquanto a preferência de acessibilidade ainda não foi lida.
@@ -156,8 +155,7 @@ export default function AppOpening({
 
 const styles = StyleSheet.create({
   container: {
-    // `absoluteFill`: no React Native 0.86 o `absoluteFillObject` não existe
-    // mais, e espalhá-lo deixava a abertura no fluxo, abaixo da navegação.
+    // O RN 0.86 não tem mais `absoluteFillObject`.
     ...StyleSheet.absoluteFill,
     // Base sob o gradiente, na mesma cor do splash nativo definido em
     // `app.json`, para não haver quadro branco antes do gradiente pintar.

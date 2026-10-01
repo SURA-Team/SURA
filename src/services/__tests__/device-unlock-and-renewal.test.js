@@ -1,7 +1,5 @@
-// TASK-AUTH-019 — identificador de dispositivo e desbloqueio local.
-// Um teste (ou grupo) por critério de aceite, contra a API real simulada por um
-// espião em `fetch`. Os módulos nativos do Expo são substituídos por versões em
-// memória.
+// TASK-AUTH-019: um teste por critério de aceite, com `fetch` espionado e os
+// módulos nativos do Expo em memória.
 
 const mockSecureStore = new Map();
 const mockFiles = new Set();
@@ -216,8 +214,7 @@ describe("critério 2 — o mesmo identificador nos logins seguintes", () => {
 
 describe("critério 3 — reinstalação", () => {
   it("sem o marcador de instalação, apaga identificador e tokens e gera um identificador novo", async () => {
-    // Keychain do iOS sobrevivendo à desinstalação: identificador e tokens
-    // antigos continuam lá, mas o arquivo marcador não.
+    // Simula o iOS: o Keychain sobrou, o arquivo marcador não.
     const previousIdentifier = await getOrCreateDeviceIdentifier();
     await storeLoggedInSession();
 

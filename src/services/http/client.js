@@ -7,11 +7,8 @@ const DEFAULT_TIMEOUT_MS = 15000;
 
 let authenticationRecoveryHandler = null;
 
-/**
- * Registra quem recupera o acesso quando uma chamada autenticada recebe HTTP 401
- * (o `AuthProvider`). O handler devolve `true` quando há um access token novo
- * para repetir a chamada. Devolve a função que desfaz o registro.
- */
+// Registra quem recupera o acesso após um HTTP 401. O handler devolve `true`
+// quando há token novo para repetir a chamada.
 export function setAuthenticationRecoveryHandler(handler) {
   authenticationRecoveryHandler = handler;
 
@@ -39,12 +36,8 @@ async function parseResponse(response) {
   }
 }
 
-/**
- * Faz a requisição à API. Com `authenticated: true`, um HTTP 401 passa pelo
- * handler de recuperação (renovação ou retomada com desbloqueio) e a chamada é
- * repetida uma única vez com o access token novo. A renovação em si
- * (`/auth/refresh`) não é autenticada e nunca passa por aqui.
- */
+// Em chamada autenticada, um HTTP 401 tenta recuperar o acesso e repete a
+// chamada uma vez.
 export async function apiRequest(path, options = {}) {
   if (!options.authenticated) return sendRequest(path, options, null);
 
@@ -59,8 +52,7 @@ export async function apiRequest(path, options = {}) {
 
     const recovered = await recoverAuthentication(accessToken);
     if (!recovered) {
-      // A interface já foi levada ao login; quem chamou não deve mostrar o
-      // motivo técnico.
+      // O app já foi para o login; a tela não deve mostrar outro erro.
       throw new ApiRequestError("A sessão foi encerrada.", {
         status: 401,
         code: "SESSION_ENDED",
@@ -75,7 +67,7 @@ export async function apiRequest(path, options = {}) {
 }
 
 async function recoverAuthentication(rejectedAccessToken) {
-  // Outra chamada já renovou enquanto esta estava em andamento: basta repetir.
+  // Outra chamada já renovou: basta repetir.
   const currentAccessToken = await getAccessToken();
   if (currentAccessToken && currentAccessToken !== rejectedAccessToken) {
     return true;

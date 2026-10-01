@@ -41,8 +41,7 @@ function AppNavigator() {
     );
   }
 
-  // A retomada fica por cima da navegação, sem desmontá-la: concluída durante o
-  // uso, o usuário continua na tela em que estava.
+  // A retomada fica por cima da navegação, sem desmontá-la.
   return (
     <View style={styles.navigator}>
       <AppStack isAuthenticated={isAuthenticated} />

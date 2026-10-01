@@ -5,17 +5,9 @@ import { clearSession } from "./token-storage";
 
 const INSTALL_MARKER_NAME = "sura-install-marker";
 
-/**
- * Garante que uma reinstalação comece sem identificador nem tokens antigos.
- *
- * No iOS o Keychain sobrevive à desinstalação, e o SecureStore devolveria o
- * identificador e o refresh token da instalação anterior. Os arquivos do app, ao
- * contrário, são apagados. Sem o marcador, o app trata a abertura como primeira
- * instalação: apaga identificador e tokens e só então grava o marcador. O
- * identificador novo é gerado no próximo login (TASK-AUTH-019, critério 3).
- *
- * Precisa terminar antes de qualquer leitura de sessão ou de identificador.
- */
+// No iOS, o Keychain sobrevive à desinstalação, mas os arquivos do app não.
+// Sem o arquivo marcador, é uma instalação nova: apaga identificador e tokens.
+// Rodar antes de qualquer leitura da sessão.
 export async function ensureFreshInstallState() {
   if (Platform.OS === "web") return;
 

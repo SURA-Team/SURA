@@ -17,28 +17,19 @@ async function performRenewal() {
   const renewedSession = await refreshSession({
     refreshToken: storedSession.refreshToken,
   });
-  // A renovação não devolve `user`; o usuário da sessão continua o mesmo.
+  // A renovação não devolve `user`: mantém o da sessão guardada.
   const nextSession = {
     ...renewedSession,
     user: renewedSession.user ?? storedSession.user ?? null,
   };
 
-  // O servidor já invalidou o refresh token anterior: o par novo é gravado
-  // assim que a resposta chega.
+  // O token antigo já foi invalidado pelo servidor: grava o novo logo.
   await saveSession(nextSession);
   return nextSession;
 }
 
-/**
- * Ponto único de renovação (TASK-AUTH-019, critério 8).
- *
- * Enquanto uma renovação estiver em andamento, novas chamadas recebem a mesma
- * promessa, e nenhuma segunda requisição sai com o mesmo refresh token, o que
- * dispararia a detecção de reutilização do ADR-005.
- *
- * Não exige desbloqueio: quem chama decide se ele é necessário
- * (`session-resume.js`).
- */
+// Ponto único de renovação: chamadas simultâneas recebem a mesma promessa, e o
+// mesmo refresh token nunca é enviado duas vezes (ADR-005).
 export function renewSession() {
   if (!renewalInProgress) {
     renewalInProgress = performRenewal().finally(() => {

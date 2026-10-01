@@ -140,8 +140,7 @@ describe("modo real continua usando a API", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(fetchSpy.mock.calls[0][0]).toBe("https://api.sura.test/auth/login");
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ method: "POST" });
-    // Corpo em camelCase, com o identificador de dispositivo (TASK-AUTH-016 e
-    // TASK-AUTH-019).
+    // Corpo em camelCase, com o identificador de dispositivo.
     expect(JSON.parse(fetchSpy.mock.calls[0][1].body)).toEqual({
       email: "api@sura.test",
       password: "qualquer",

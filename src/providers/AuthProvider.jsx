@@ -29,18 +29,14 @@ import {
 
 export const AuthContext = createContext(null);
 
-/**
- * `isReadyToResume` adia a retomada da abertura (e a solicitação nativa de
- * desbloqueio) até a animação de abertura sair da frente.
- */
+// `isReadyToResume`: só pede o desbloqueio depois da animação de abertura.
 export default function AuthProvider({ children, isReadyToResume = true }) {
   const [session, setSession] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isRestoringSession, setIsRestoringSession] = useState(true);
   const [hasStoredSession, setHasStoredSession] = useState(false);
   const [resumeStatus, setResumeStatus] = useState(null);
-  // `{ id, message }`: o `id` muda a cada retomada que falha, para a tela de
-  // acesso abrir o login de novo mesmo quando a mensagem se repete.
+  // { id, message }: o id novo faz o login reabrir mesmo com a mesma mensagem.
   const [loginNotice, setLoginNotice] = useState(null);
 
   const sessionRef = useRef(null);
@@ -69,9 +65,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     [applySession],
   );
 
-  // Fluxo de retomada (Especificação de UX/UI — Retomada de Acesso, 4.1 a 4.8).
-  // Uma só retomada por vez: chamadas simultâneas recebem a mesma promessa,
-  // com um único desbloqueio e uma única renovação (TASK-AUTH-019, critério 8).
+  // Uma retomada por vez: chamadas simultâneas recebem a mesma promessa.
   const resumeAccess = useCallback(
     ({ requireUnlock = true } = {}) => {
       if (resumeInProgressRef.current) return resumeInProgressRef.current;
@@ -85,7 +79,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
         for (;;) {
           setResumeStatus(requireUnlock ? RESUME_STATUS.UNLOCKING : null);
 
-          // A renovação silenciosa, com a sessão ainda ativa, não mostra nada.
+          // Sem desbloqueio (sessão ativa), a renovação não mostra nada.
           const result = await attemptSessionResume({
             requireUnlock,
             onRenewalStart: requireUnlock
@@ -102,7 +96,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
           }
 
           if (result.outcome === RESUME_OUTCOMES.OFFLINE) {
-            // "Tentar novamente" recomeça pelo desbloqueio (4.4).
+            // "Tentar novamente" recomeça pelo desbloqueio.
             setResumeStatus(RESUME_STATUS.OFFLINE);
             await waitForUserAction();
             requireUnlock = true;
@@ -134,8 +128,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     resolve?.();
   }, []);
 
-  // Abertura do app: apaga o que sobrou de uma instalação anterior e verifica se
-  // há refresh token para retomar (ADR-005, "Retorno sem digitar a senha").
+  // Abertura: limpa restos de instalação anterior e procura sessão guardada.
   useEffect(() => {
     let isMounted = true;
 
@@ -165,8 +158,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     });
   }, [hasStoredSession, isReadyToResume, isRestoringSession, resumeAccess]);
 
-  // HTTP 401 numa chamada autenticada: com a sessão local ativa, renova sem
-  // desbloqueio; encerrada, entra no fluxo de retomada (decisões 1 e 4 do plano).
+  // HTTP 401: renova direto se a sessão está ativa; senão, pede desbloqueio.
   useEffect(
     () =>
       setAuthenticationRecoveryHandler(() =>
@@ -190,7 +182,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     [applySession],
   );
 
-  // Logout apaga os tokens, mas não o identificador de dispositivo.
+  // Logout mantém o identificador de dispositivo.
   const signOut = useCallback(async () => {
     await clearSession();
     endSession(null);

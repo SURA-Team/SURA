@@ -86,14 +86,7 @@ export async function getRefreshToken() {
   return getItem(STORAGE_KEYS.REFRESH_TOKEN);
 }
 
-/**
- * Lê a sessão guardada sem decidir se ela ainda vale.
- *
- * Sem refresh token não há como retomar o acesso, e a função devolve `null`. A
- * validade fica com o servidor: uma sessão encerrada não é apagada aqui, porque
- * o refresh token ainda permite a retomada após o desbloqueio local
- * (ADR-005, "Retorno sem digitar a senha").
- */
+// Não apaga sessão vencida: o refresh token ainda permite retomar o acesso.
 export async function restoreSession() {
   const [accessToken, refreshToken, metadataValue] = await Promise.all([
     getAccessToken(),

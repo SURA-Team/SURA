@@ -1,18 +1,14 @@
-// Estimativa local da janela de sessão, usada para decidir se uma renovação
-// pode acontecer sem desbloqueio (decisão 1 do plano da TASK-AUTH-019). Fica só
-// em memória: ao abrir o app o desbloqueio é sempre exigido, então não há o que
-// recuperar de uma execução anterior.
+// Estima, em memória, se a sessão do servidor ainda está ativa, para renovar
+// sem pedir desbloqueio.
 
 let sessionStartedAt = null;
 let lastActivityAt = null;
 
-/** Login por senha ou retomada com desbloqueio: o servidor cria sessão nova. */
 export function markSessionStarted(now = Date.now()) {
   sessionStartedAt = now;
   lastActivityAt = now;
 }
 
-/** Cada requisição autenticada bem-sucedida renova a janela de inatividade. */
 export function markAuthenticatedActivity(now = Date.now()) {
   if (sessionStartedAt === null) return;
   lastActivityAt = now;
@@ -23,14 +19,7 @@ export function resetSessionActivity() {
   lastActivityAt = null;
 }
 
-/**
- * Indica se a sessão do servidor ainda deve estar ativa, pela janela de
- * inatividade (`sessionInactivityTimeout`) e pelo teto absoluto
- * (`sessionAbsoluteTimeout`) do contrato, ambos em segundos.
- *
- * Enquanto o backend não devolver esses campos (TASK-AUTH-015), a sessão é
- * tratada como encerrada, e toda retomada exige desbloqueio.
- */
+// Sem os tempos da sessão (chegam com a TASK-AUTH-015), considera encerrada.
 export function isLocalSessionActive(session, now = Date.now()) {
   const inactivityTimeout = session?.sessionInactivityTimeout;
   const absoluteTimeout = session?.sessionAbsoluteTimeout;

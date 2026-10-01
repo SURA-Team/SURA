@@ -4,14 +4,10 @@ import {
 } from "../mocks/fixtures/auth-fixtures";
 import * as apiImplementation from "./network-service.api";
 
-// Contas que já "perderam a conexão" nesta execução do app.
 const reportedOffline = new Set();
 
-/**
- * Para a conta `retomada-sem-conexao@sura.test`, a primeira verificação de
- * cada execução responde "sem conexão", para exercitar o estado 4.4 sem modo
- * avião. Nos demais casos, a conexão real do aparelho continua valendo.
- */
+// `retomada-sem-conexao@sura.test` fica sem conexão só na primeira verificação
+// de cada execução. As outras contas usam a conexão real.
 export async function isOnline({ refreshToken } = {}) {
   const account = parseMockRefreshToken(refreshToken)?.account;
 
