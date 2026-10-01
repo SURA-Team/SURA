@@ -32,6 +32,7 @@ const {
   RESUME_MESSAGES,
   RESUME_OUTCOMES,
 } = require("@/services/auth/session-resume");
+const { ensureFreshInstallState } = require("@/services/storage/install-marker");
 const {
   clearSession,
   restoreSession,
@@ -133,6 +134,18 @@ describe("login e home integrada", () => {
     expect(attemptSessionResume.mock.calls[0][0]).toMatchObject({ requireUnlock: true });
     expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(true);
     expect(router.replace).toHaveBeenCalledWith("/home");
+  });
+
+  it("se a verificação da reinstalação falhar, não retoma a sessão guardada", async () => {
+    ensureFreshInstallState.mockRejectedValueOnce(new Error("Falha de I/O"));
+    restoreSession.mockResolvedValue(SESSION);
+    await render(SessionState);
+
+    const state = renderer.root.findByType("SessionState").props;
+    expect(restoreSession).not.toHaveBeenCalled();
+    expect(attemptSessionResume).not.toHaveBeenCalled();
+    expect(state.isRestoringSession).toBe(false);
+    expect(state.isAuthenticated).toBe(false);
   });
 
   it("espera a abertura terminar antes de pedir o desbloqueio", async () => {

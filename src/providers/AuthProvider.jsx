@@ -133,12 +133,14 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     let isMounted = true;
 
     ensureFreshInstallState()
-      .catch(() => {})
       .then(() => restoreSession())
       .then((storedSession) => {
         if (isMounted) setHasStoredSession(Boolean(storedSession));
       })
-      .catch(() => {})
+      // Sem confirmar a instalação, não retoma: exige login (critério 3).
+      .catch(() => {
+        if (isMounted) setHasStoredSession(false);
+      })
       .finally(() => {
         if (isMounted) setIsRestoringSession(false);
       });
