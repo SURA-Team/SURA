@@ -31,7 +31,18 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "O S.U.R.A. usa o Face ID para retomar seu acesso com segurança."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "O S.U.R.A. usa o Face ID para retomar seu acesso com segurança."
+        }
+      ],
       [
         "expo-image-picker",
         {
