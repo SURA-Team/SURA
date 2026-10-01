@@ -21,6 +21,7 @@ import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import AppOpening from "@/components/ui/AppOpening";
 import Loading from "@/components/ui/Loading";
+import SessionResumeOverlay from "@/features/auth/components/SessionResumeOverlay";
 import useAuth from "@/hooks/useAuth";
 import AuthProvider from "@/providers/AuthProvider";
 import { colors } from "@/theme";
@@ -29,7 +30,8 @@ SplashScreen.preventAutoHideAsync();
 
 
 function AppNavigator() {
-  const { isAuthenticated, isRestoringSession } = useAuth();
+  const { isAuthenticated, isRestoringSession, onResumeAction, resumeStatus } =
+    useAuth();
 
   if (isRestoringSession) {
     return (
@@ -39,6 +41,21 @@ function AppNavigator() {
     );
   }
 
+  // A retomada fica por cima da navegação, sem desmontá-la: concluída durante o
+  // uso, o usuário continua na tela em que estava.
+  return (
+    <View style={styles.navigator}>
+      <AppStack isAuthenticated={isAuthenticated} />
+      <SessionResumeOverlay
+        status={resumeStatus}
+        onRetry={onResumeAction}
+        onGoToLogin={onResumeAction}
+      />
+    </View>
+  );
+}
+
+function AppStack({ isAuthenticated }) {
   return (
     <Stack>
       <Stack.Protected guard={!isAuthenticated}>
@@ -116,7 +133,7 @@ export default function RootLayout() {
     // inteiro.
     <GestureHandlerRootView style={styles.root}>
       {areFontsReady ? (
-        <AuthProvider>
+        <AuthProvider isReadyToResume={!isOpeningVisible}>
           <AppNavigator />
         </AuthProvider>
       ) : null}
@@ -136,6 +153,9 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.background.splash,
+  },
+  navigator: {
+    flex: 1,
   },
   loadingScreen: {
     flex: 1,

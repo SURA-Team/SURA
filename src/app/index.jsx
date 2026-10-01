@@ -10,7 +10,7 @@ import useAuth from "@/hooks/useAuth";
 import { getLoginErrorMessage } from "@/services/http/errors";
 
 export default function HomeScreen() {
-  const { signIn } = useAuth();
+  const { loginNotice, signIn } = useAuth();
   const [isLoginVisible, setIsLoginVisible] = useState(true);
   const [modalConfig, setModalConfig] = useState(null);
 
@@ -61,6 +61,7 @@ export default function HomeScreen() {
 
       <AuthFlow
         visible={isLoginVisible}
+        notice={loginNotice}
         onClose={() => setIsLoginVisible(false)}
         onLogin={handleLogin}
         onContactSubmit={handleContactSubmit}

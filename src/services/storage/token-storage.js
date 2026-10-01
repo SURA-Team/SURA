@@ -53,6 +53,8 @@ export async function saveSession(session) {
     tokenType: session.tokenType,
     expiresIn: session.expiresIn,
     refreshExpiresIn: session.refreshExpiresIn,
+    sessionInactivityTimeout: session.sessionInactivityTimeout,
+    sessionAbsoluteTimeout: session.sessionAbsoluteTimeout,
     sessionExpiresAt: session.sessionExpiresAt,
     sessionExpiresIn: session.sessionExpiresIn,
     activityPromptAfter: session.activityPromptAfter,
@@ -84,6 +86,14 @@ export async function getRefreshToken() {
   return getItem(STORAGE_KEYS.REFRESH_TOKEN);
 }
 
+/**
+ * Lê a sessão guardada sem decidir se ela ainda vale.
+ *
+ * Sem refresh token não há como retomar o acesso, e a função devolve `null`. A
+ * validade fica com o servidor: uma sessão encerrada não é apagada aqui, porque
+ * o refresh token ainda permite a retomada após o desbloqueio local
+ * (ADR-005, "Retorno sem digitar a senha").
+ */
 export async function restoreSession() {
   const [accessToken, refreshToken, metadataValue] = await Promise.all([
     getAccessToken(),
@@ -91,16 +101,10 @@ export async function restoreSession() {
     getItem(STORAGE_KEYS.SESSION),
   ]);
 
-  if (!accessToken || !metadataValue) return null;
+  if (!refreshToken || !metadataValue) return null;
 
   try {
     const metadata = JSON.parse(metadataValue);
-    const sessionExpiresAt = Date.parse(metadata.sessionExpiresAt);
-
-    if (Number.isFinite(sessionExpiresAt) && sessionExpiresAt <= Date.now()) {
-      await clearSession();
-      return null;
-    }
 
     return { ...metadata, accessToken, refreshToken };
   } catch {

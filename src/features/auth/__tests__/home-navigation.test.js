@@ -5,6 +5,13 @@ jest.mock("@/services/storage/token-storage", () => ({
   restoreSession: jest.fn(),
   saveSession: jest.fn(),
 }));
+jest.mock("@/services/storage/install-marker", () => ({
+  ensureFreshInstallState: jest.fn(async () => {}),
+}));
+jest.mock("@/services/auth/session-resume", () => {
+  const actual = jest.requireActual("@/services/auth/session-resume");
+  return { ...actual, attemptSessionResume: jest.fn() };
+});
 jest.mock("@/features/auth/components/AuthFlow", () => "AuthFlow");
 jest.mock("@/features/landing/components/BrandHeader", () => "BrandHeader");
 jest.mock("@/features/landing/components/HeroContent", () => "HeroContent");
@@ -20,6 +27,11 @@ const HomeScreen = require("@/app/home").default;
 const AuthProvider = require("@/providers/AuthProvider").default;
 const { AuthContext } = require("@/providers/AuthProvider");
 const { login } = require("@/services/auth/auth-service");
+const {
+  attemptSessionResume,
+  RESUME_MESSAGES,
+  RESUME_OUTCOMES,
+} = require("@/services/auth/session-resume");
 const {
   clearSession,
   restoreSession,
@@ -62,6 +74,9 @@ beforeEach(() => {
   login.mockResolvedValue(SESSION);
   saveSession.mockResolvedValue(undefined);
   clearSession.mockResolvedValue(undefined);
+  attemptSessionResume.mockResolvedValue({
+    outcome: RESUME_OUTCOMES.LOGIN_REQUIRED,
+  });
 });
 
 afterEach(() => {
@@ -75,10 +90,99 @@ describe("login e home integrada", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("exige Entrar novamente mesmo com uma sessão salva e bloqueia tentativas inválidas", async () => {
+  it("sem sessão salva, não tenta retomar o acesso", async () => {
+    await render(SessionState);
+
+    expect(attemptSessionResume).not.toHaveBeenCalled();
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+  });
+
+  it("com sessão salva, retoma o acesso pelo desbloqueio e abre a home (ADR-005)", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    attemptSessionResume.mockResolvedValue({
+      outcome: RESUME_OUTCOMES.RESUMED,
+      session: SESSION,
+    });
+    await render(SessionState);
+
+    expect(attemptSessionResume).toHaveBeenCalledTimes(1);
+    expect(attemptSessionResume.mock.calls[0][0]).toMatchObject({ requireUnlock: true });
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(true);
+    expect(router.replace).toHaveBeenCalledWith("/home");
+  });
+
+  it("espera a abertura terminar antes de pedir o desbloqueio", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    await act(async () => {
+      renderer = create(
+        React.createElement(
+          AuthProvider,
+          { isReadyToResume: false },
+          React.createElement(SessionState),
+        ),
+      );
+    });
+    expect(attemptSessionResume).not.toHaveBeenCalled();
+
+    await act(async () => {
+      renderer.update(
+        React.createElement(
+          AuthProvider,
+          { isReadyToResume: true },
+          React.createElement(SessionState),
+        ),
+      );
+    });
+    expect(attemptSessionResume).toHaveBeenCalledTimes(1);
+  });
+
+  it("retomada que não pode ser concluída abre o login com a orientação neutra", async () => {
     restoreSession.mockResolvedValue(SESSION);
     await render(SessionState);
-    expect(renderer.root.findByType("SessionState").props.isRestoringSession).toBe(false);
+
+    const state = renderer.root.findByType("SessionState").props;
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.resumeStatus).toBeNull();
+    expect(state.loginNotice).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("sem conexão antes da renovação, espera Tentar novamente e recomeça pelo desbloqueio", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    attemptSessionResume
+      .mockResolvedValueOnce({ outcome: RESUME_OUTCOMES.OFFLINE })
+      .mockResolvedValueOnce({ outcome: RESUME_OUTCOMES.RESUMED, session: SESSION });
+    await render(SessionState);
+
+    expect(renderer.root.findByType("SessionState").props.resumeStatus).toBe("offline");
+    expect(attemptSessionResume).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      renderer.root.findByType("SessionState").props.onResumeAction();
+    });
+    expect(attemptSessionResume).toHaveBeenCalledTimes(2);
+    expect(attemptSessionResume.mock.calls[1][0]).toMatchObject({ requireUnlock: true });
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(true);
+  });
+
+  it("conexão perdida durante a renovação só vai ao login por Ir para o login", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    attemptSessionResume.mockResolvedValue({ outcome: RESUME_OUTCOMES.CONNECTION_LOST });
+    await render(SessionState);
+
+    expect(renderer.root.findByType("SessionState").props.resumeStatus).toBe("connection-lost");
+
+    await act(async () => {
+      renderer.root.findByType("SessionState").props.onResumeAction();
+    });
+    const state = renderer.root.findByType("SessionState").props;
+    expect(attemptSessionResume).toHaveBeenCalledTimes(1);
+    expect(state.resumeStatus).toBeNull();
+    expect(state.loginNotice).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+  });
+
+  it("bloqueia tentativas inválidas e entra depois de autenticar", async () => {
+    await render(SessionState);
     expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
 
     login.mockRejectedValueOnce(new Error("Credenciais inválidas"));
@@ -160,9 +264,14 @@ describe("login e home integrada", () => {
 
   it("entrega o usuário autenticado ao painel e aguarda a limpeza da sessão ao sair", async () => {
     restoreSession.mockResolvedValue(SESSION);
+    attemptSessionResume.mockResolvedValue({
+      outcome: RESUME_OUTCOMES.RESUMED,
+      session: SESSION,
+    });
     const clearing = deferred();
     clearSession.mockReturnValue(clearing.promise);
     await render(HomeScreen);
+    router.replace.mockClear();
     expect(renderer.root.findByType("HomeDashboard").props.user).toEqual(SESSION.user);
 
     let logout;

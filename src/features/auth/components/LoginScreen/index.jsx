@@ -6,7 +6,12 @@ import FormField from "@/features/auth/components/FormField";
 import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import { colors, fontVariants, typography } from "@/theme";
 
-export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
+export default function LoginScreen({
+  notice,
+  onSubmit,
+  onForgotPassword,
+  onHelp,
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -64,6 +69,13 @@ export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
         title="Que bom ter você aqui"
         description="Use seu e-mail e sua senha para continuar."
       />
+      {/* Orientação neutra depois de uma retomada que não pôde ser concluída
+          (Retomada de Acesso, 4.8): sem motivo técnico. */}
+      {notice ? (
+        <Text accessibilityRole="alert" style={styles.notice}>
+          {notice}
+        </Text>
+      ) : null}
       <View style={styles.fieldsSection}>
         <FormField
           label="E-mail"
@@ -110,6 +122,13 @@ export default function LoginScreen({ onSubmit, onForgotPassword, onHelp }) {
 const styles = StyleSheet.create({
   container: { gap: 20 },
   fieldsSection: { marginTop: -20, gap: 20, },
+  notice: {
+    ...typography.p,
+    ...fontVariants.montserrat.medium,
+    marginTop: -20,
+    marginBottom: 20,
+    color: colors.brand.primary,
+  },
   forgotLink: {
     ...typography.p,
     ...fontVariants.montserrat.medium,
