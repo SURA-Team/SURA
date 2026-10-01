@@ -38,7 +38,7 @@ sempre que um fluxo mudar de estado.
 | Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
 | Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram e editam propriedades |
 | Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades e setores pela sessão; autorização de operações continua no servidor |
-| Refresh de token | Planejado | Refresh token é armazenado, mas não utilizado |
+| Refresh de token e desbloqueio local | Parcial | Retomada com biometria ou PIN e renovação única (TASK-AUTH-019); contra a API real só funciona com a sessão ainda ativa até a TASK-AUTH-015. Web sem identificador de dispositivo |
 | Deep link de reset | Planejado | O scheme existe, sem rota de conclusão |
 
 ## Próximos marcos sugeridos

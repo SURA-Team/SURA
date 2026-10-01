@@ -60,8 +60,15 @@ Cobertos hoje em `src/services/__tests__`:
 - garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
   acontece quando os mocks estão desligados.
 
-Ainda faltam: expiração e restauração da sessão e limpeza após falha de
-persistência.
+`src/services/__tests__/device-unlock-and-renewal.test.js` cobre os critérios da
+TASK-AUTH-019 contra a API real simulada (espião em `fetch`), com
+`expo-secure-store`, `expo-crypto`, `expo-file-system`,
+`expo-local-authentication` e `expo-network` substituídos por versões em
+memória: identificador de dispositivo, reinstalação, desbloqueio antes da
+renovação, recusa e ausência de desbloqueio, identificador fora de logs,
+renovação única, estados da retomada e HTTP 401 nas chamadas autenticadas.
+
+Ainda falta: limpeza após falha de persistência.
 
 ### Testes de componentes
 
@@ -69,7 +76,8 @@ O painel tem testes em `src/features/home/__tests__`: ciclo de três estados,
 contadores, progresso de 0% a 100%, lista vazia e tarefa oculta por “Ver menos”.
 Os testes de `src/features/auth/__tests__/home-navigation.test.js` verificam que
 o login só navega após autenticar e salvar a sessão, falhas mantêm o formulário
-aberto e o logout aguarda a limpeza do armazenamento.
+aberto, o logout aguarda a limpeza do armazenamento e a abertura com sessão
+guardada passa pela retomada (sucesso, login, sem conexão e conexão perdida).
 
 Cobrir validação dos formulários, visibilidade da senha, navegação do `AuthFlow`,
 mensagens, estados de loading e filtros de menu por permissão.
@@ -77,7 +85,8 @@ mensagens, estados de loading e filtros de menu por permissão.
 ### Testes de integração
 
 Os cenários de login bem-sucedido, credenciais inválidas, conta inativa e timeout
-já são exercitados pela camada de mocks. Faltam expiração, refresh e logout.
+já são exercitados pela camada de mocks, assim como a renovação recusada e sem
+resposta. Faltam expiração e logout.
 
 ### Testes ponta a ponta
 
@@ -92,7 +101,7 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 - [ ] O app inicia sem tela branca ou erro no console.
 - [ ] Splash e fontes terminam de carregar.
-- [ ] O formulário de login aparece aberto ao iniciar, inclusive com sessão salva.
+- [ ] Sem sessão salva, o formulário de login aparece aberto ao iniciar.
 - [ ] A landing page se adapta a diferentes tamanhos de tela.
 - [ ] Com `EXPO_PUBLIC_USE_MOCKS=false`, a ausência da variável de API produz
       erro compreensível.
@@ -110,8 +119,19 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 ### Sessão
 
-- [ ] Reabrir o app restaura os dados, mas mantém o login até autenticar novamente.
-- [ ] Uma sessão expirada é removida.
+- [ ] Reabrir o app com sessão salva pede biometria ou PIN depois da animação de
+      abertura e, desbloqueado, abre a home sem tela de sucesso.
+- [ ] Cancelar ou recusar o desbloqueio abre o login com “Entre com seu e-mail e
+      sua senha para continuar.”
+- [ ] Aparelho só com PIN aceita o PIN; aparelho sem biometria nem PIN abre o
+      login direto.
+- [ ] Em modo avião, depois do desbloqueio aparece “Sem conexão”; **Tentar
+      novamente** pede o desbloqueio de novo.
+- [ ] `retomada-recusada@sura.test` (mock) termina no login;
+      `retomada-sem-resposta@sura.test` mostra a mensagem de conexão perdida e
+      **Ir para o login**.
+- [ ] No iOS, desinstalar e reinstalar exige login por e-mail e senha.
+- [ ] O Face ID mostra o texto de permissão do `app.json`.
 - [ ] Logout remove os dados e retorna à landing page.
 - [ ] As rotas `/home`, `/properties` e `/sectors` redirecionam sem autenticação.
 

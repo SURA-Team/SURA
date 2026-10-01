@@ -54,9 +54,13 @@ com `replace`), então mantêm a animação padrão da pilha e voltam com
 A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
 `AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a
 tela de acesso da área autenticada (home, propriedades e setores). O formulário
-de login inicia aberto. Restaurar uma sessão não libera as rotas: `isAuthenticated`
-exige também um login bem-sucedido nesta execução do aplicativo. Sair remove o
-acesso às rotas protegidas.
+de login inicia aberto. Uma sessão guardada não libera as rotas sozinha: com
+refresh token guardado, o `AuthProvider` pede o desbloqueio local e renova a
+sessão, e só então `isAuthenticated` passa a valer e o app abre `/home`. A
+retomada (`SessionResumeOverlay`) fica por cima da pilha, sem desmontá-la, e
+também é usada quando uma chamada autenticada recebe HTTP 401 durante o uso.
+Ver [security-and-data.md](security-and-data.md#desbloqueio-local-e-retomada-do-acesso).
+Sair remove o acesso às rotas protegidas.
 
 O painel mantém quatro tarefas demonstrativas em estado local. As transições e
 os indicadores ficam em `features/home/task-model.js`: cada toque percorre
@@ -220,22 +224,35 @@ as ações dos detalhes e a rota `/properties/[id]/edit` exigem
 `structures.properties.update`. Isso não é controle de acesso: quem recusa a
 operação é o servidor.
 
-Ao iniciar, o provider tenta restaurar a sessão persistida. Ao autenticar, salva
-tokens e metadados antes de atualizar o estado em memória. Ao sair, remove todos
-os dados persistidos.
+Ao iniciar, o provider apaga o que sobrou de uma instalação anterior
+(`install-marker.js`) e, com refresh token guardado, inicia a retomada com
+desbloqueio quando a animação de abertura termina. Ao autenticar, salva tokens e
+metadados antes de atualizar o estado em memória. Ao sair, remove os tokens e os
+metadados, mas não o identificador de dispositivo. O provider também registra no
+cliente HTTP o handler que recupera o acesso depois de um HTTP 401.
 
 ### Serviços
 
-- `services/http/client.js`: monta URLs, serializa JSON, aplica timeout e
-  normaliza falhas como `ApiRequestError`.
+- `services/http/client.js`: monta URLs, serializa JSON, aplica timeout,
+  normaliza falhas como `ApiRequestError` e, em chamadas autenticadas, leva o
+  HTTP 401 ao handler de recuperação e repete a chamada uma vez.
 - `services/http/errors.js`: representa erros da API e converte falhas de login
   em mensagens voltadas ao usuário.
 - `services/auth/auth-service.js`: fachada pública do fluxo de autenticação.
   Delega para `auth-service.api.js` (HTTP) ou `auth-service.mock.js` conforme o
   modo configurado.
-- `services/auth/normalize-login-response.js`: converte a resposta PascalCase de
-  login para o modelo interno de sessão. Compartilhado pelas duas implementações.
+- `services/auth/normalize-login-response.js`: converte a resposta de login e de
+  renovação para o modelo interno de sessão. Compartilhado pelas duas
+  implementações.
+- `services/auth/session-renewal.js`: ponto único de renovação; impede duas
+  renovações simultâneas com o mesmo refresh token.
+- `services/auth/session-resume.js`: uma tentativa de retomada (desbloqueio
+  local, verificação de conexão e renovação) e os textos da retomada.
+- `services/auth/session-activity.js`: estimativa local da janela de sessão.
 - `services/storage/token-storage.js`: persiste e restaura tokens e metadados.
+- `services/storage/device-identifier.js`: identificador de dispositivo.
+- `services/storage/install-marker.js`: detecta a reinstalação e apaga
+  identificador e tokens antigos.
 - `services/properties/properties-service.js`: fachada de propriedades
   (`listProperties`, `getPropertyById`, `getPropertyFormOptions`,
   `searchPropertyManagers`, `createProperty`, `updateProperty`).
@@ -283,9 +300,11 @@ ambiente.
 - A foto do cadastro é escolhida com `expo-image-picker`, mas não é enviada a
   lugar nenhum: falta o endpoint de upload. O módulo é nativo, então o
   aplicativo precisa de um novo build do dev client depois desta mudança.
-- Não há refresh automático do access token.
-- Somente `sessionExpiresAt` é usado para invalidar uma sessão restaurada.
-- O cliente HTTP não implementa retry.
+- `expo-local-authentication`, `expo-crypto`, `expo-network` e
+  `expo-file-system` são módulos nativos: depois desta mudança o dev client
+  precisa de um build novo.
+- O cliente HTTP não implementa retry, exceto a repetição única depois de
+  recuperar o acesso num HTTP 401.
 - O fluxo de reset de senha não tem uma rota para receber o deep link.
 - Cores, tipografia e sombras reutilizadas entre componentes estão centralizadas
   em `src/theme` (ver seção acima). Espaçamentos, raios e valores estritamente
