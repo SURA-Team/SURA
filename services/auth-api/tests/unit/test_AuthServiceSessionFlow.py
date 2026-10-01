@@ -161,7 +161,7 @@ def test_LoginValidoCriaSessaoTokensVinculadosESalvaHashDoRefreshToken() -> None
     assert refresh_record.token_hash == token_service.hash_refresh_token(data["refresh_token"])
     assert data["refresh_token"] not in repr(refresh_record)
     assert data["expires_in"] == 900
-    assert data["refresh_expires_in"] == 86400
+    assert data["refresh_expires_in"] == 604800
     assert data["session_expires_in"] == 3600
     assert data["activity_prompt_after"] == 2700
     assert data["requires_activity_confirmation"] is False
@@ -444,7 +444,7 @@ def test_RefreshNaoInventaRolesQuandoUsuarioNaoTemRoles() -> None:
 
 
 def test_RefreshRetornaConfirmacaoDeAtividadeQuandoSessaoEstaNaJanelaFinal() -> None:
-    auth_service, token_service, _, _, relogio, usuario = CriarAuthService()
+    auth_service, _, _, _, relogio, usuario = CriarAuthService()
     login_data = LoginValido(auth_service, usuario)
     relogio.CurrentTime += timedelta(minutes=50)
 

@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Mapping
 
 DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 900
-DEFAULT_REFRESH_TOKEN_TTL_SECONDS = 86400
+DEFAULT_REFRESH_TOKEN_TTL_SECONDS = 604800
 DEFAULT_SESSION_TTL_SECONDS = 3600
 DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS = 2700
 DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS = 1800
@@ -15,6 +15,7 @@ DEFAULT_JWT_ALGORITHM = "HS256"
 DEFAULT_REFRESH_ROTATION_ENABLED = True
 DEFAULT_JWT_SECRET = "dev-only-jwt-secret"
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
+DEFAULT_REFRESH_TOKEN_PEPPER = "dev-only-refresh-token-pepper"
 DEFAULT_DATABASE_URL = ""
 DEFAULT_USER_REPOSITORY_BACKEND = "memory"
 DEFAULT_SESSION_REPOSITORY_BACKEND = "memory"
@@ -68,6 +69,7 @@ class AuthSettings:
     password_reset_token_ttl_seconds: int = DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS
     jwt_secret: str = DEFAULT_JWT_SECRET
     refresh_secret: str = DEFAULT_REFRESH_SECRET
+    refresh_token_pepper: str = field(default=DEFAULT_REFRESH_TOKEN_PEPPER, repr=False)
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     user_repository_backend: str = DEFAULT_USER_REPOSITORY_BACKEND
     session_repository_backend: str = DEFAULT_SESSION_REPOSITORY_BACKEND
@@ -149,6 +151,11 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
     audit_repository_backend = _read_audit_repository_backend(source)
     password_reset_token_repository_backend = _read_password_reset_token_repository_backend(source)
     sura_env = _read_sura_env(source)
+    refresh_token_pepper = _read_string(
+        source,
+        "REFRESH_TOKEN_PEPPER",
+        DEFAULT_REFRESH_TOKEN_PEPPER,
+    )
     password_reset_email_sender_backend = _read_password_reset_email_sender_backend(source)
     smtp_host = _read_string(source, "SMTP_HOST", DEFAULT_SMTP_HOST)
     smtp_use_tls = _read_bool(source, "SMTP_USE_TLS", DEFAULT_SMTP_USE_TLS)
@@ -188,6 +195,10 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         sura_env=sura_env,
         backend=password_reset_token_repository_backend,
     )
+    _validate_refresh_token_pepper_in_production(
+        sura_env=sura_env,
+        pepper=refresh_token_pepper,
+    )
     _validate_password_reset_email_sender_settings(
         backend=password_reset_email_sender_backend,
         smtp_host=smtp_host,
@@ -224,6 +235,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         ),
         jwt_secret=_read_string(source, "JWT_SECRET", DEFAULT_JWT_SECRET),
         refresh_secret=_read_string(source, "REFRESH_SECRET", DEFAULT_REFRESH_SECRET),
+        refresh_token_pepper=refresh_token_pepper,
         database_url=database_url,
         user_repository_backend=user_repository_backend,
         session_repository_backend=session_repository_backend,
@@ -634,3 +646,13 @@ def _validate_password_reset_token_backend_in_production(
         raise ValueError(
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND=memory nao e permitido em SURA_ENV=production."
         )
+
+
+def _validate_refresh_token_pepper_in_production(*, sura_env: str, pepper: str) -> None:
+    """Exige pepper proprio em producao, vindo de segredo gerenciado (ADR-005)."""
+
+    if sura_env != "production":
+        return
+
+    if pepper == DEFAULT_REFRESH_TOKEN_PEPPER:
+        raise ValueError("REFRESH_TOKEN_PEPPER deve ser informado em SURA_ENV=production.")

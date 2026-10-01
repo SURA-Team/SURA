@@ -3,6 +3,7 @@
 from auth_api.infrastructure.database.base import Base
 from auth_api.infrastructure.database.models import (
     AuditEventModel,
+    DeviceModel,
     RefreshTokenModel,
     SessionModel,
     UserModel,
@@ -15,8 +16,9 @@ from auth_api.infrastructure.database.session import (
 )
 
 __all__ = [
-    "Base",
     "AuditEventModel",
+    "Base",
+    "DeviceModel",
     "RefreshTokenModel",
     "SessionModel",
     "UserModel",

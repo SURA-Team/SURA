@@ -14,6 +14,8 @@ from auth_api.application.password_service import (
     validate_password_length,
 )
 
+from auth_api.domain.device import DEVICE_IDENTIFIER_MAX_LENGTH
+
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _EMAIL_MAX_LENGTH = 254
 
@@ -30,17 +32,29 @@ def _normalize_and_validate_email(value: str) -> str:
 
 
 class LoginRequest(BaseModel):
-    """Payload de login no contrato HTTP."""
+    """Payload de login no contrato HTTP.
+
+    Os campos seguem o camelCase do contrato (ADR-010), antecipado nesta rota pela
+    TASK-AUTH-016. deviceIdentifier e obrigatorio e opaco (ADR-005); o limite de
+    tamanho e tecnico, porque o contrato ainda nao define maxLength.
+
+    Quando deviceIdentifier falta ou e invalido, a resposta ainda e HTTP 422, o padrao do
+    FastAPI. O ADR-011 exige HTTP 400 com VALIDATION_ERROR, mas essa conversao e feita por
+    um tratamento global de validacao, que vale para todas as rotas e e escopo da
+    TASK-AUTH-025. Ela nao foi antecipada aqui para nao deixar o login com um formato de
+    erro diferente das demais rotas.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
-    Email: str = Field(min_length=1)
-    Password: str = Field(
+    email: str = Field(min_length=1)
+    password: str = Field(
         min_length=1,
         max_length=72,
         description="Limite efetivo de 72 bytes apos codificacao UTF-8.",
     )
-
+    deviceIdentifier: str = Field(min_length=1, max_length=DEVICE_IDENTIFIER_MAX_LENGTH)
+      
     @field_validator("Password")
     @classmethod
     def _validar_limite_da_senha(cls, value: str) -> str:
@@ -52,7 +66,20 @@ class LoginRequest(BaseModel):
 
 
 class RefreshTokenRequest(BaseModel):
-    """Payload para fluxos baseados no refresh token atual."""
+    """Payload de renovacao no contrato HTTP (RefreshTokenRequest, em camelCase).
+
+    TASK-AUTH-016 antecipa o camelCase deste corpo, conforme o ADR-010.
+    """
+
+    refreshToken: str = Field(min_length=1)
+
+
+class ConfirmActivityRequest(BaseModel):
+    """Payload legado da confirmacao de atividade, ainda em PascalCase.
+
+    A rota nao consta do contrato: a sessao deslizante da TASK-AUTH-015 a substitui.
+    Por isso, o corpo nao foi migrado para camelCase na TASK-AUTH-016.
+    """
 
     RefreshToken: str = Field(min_length=1)
 
@@ -71,23 +98,27 @@ class PasswordForgotRequest(BaseModel):
 class AuthUserResponse(BaseModel):
     """Usuario retornado no login."""
 
-    Id: str
-    Email: str
+    id: str
+    email: str
 
 
 class AuthTokenResponse(BaseModel):
-    """Resposta HTTP de login e refresh."""
+    """Resposta HTTP de login e refresh.
 
-    AccessToken: str
-    RefreshToken: str
-    TokenType: str
-    ExpiresIn: int
-    RefreshExpiresIn: int
+    Os campos de token ja seguem o camelCase do contrato (TASK-AUTH-016); os campos
+    de janela de sessao mudam na TASK-AUTH-015.
+    """
+
+    accessToken: str
+    refreshToken: str
+    tokenType: str
+    expiresIn: int
+    refreshExpiresIn: int
     SessionExpiresAt: str
     SessionExpiresIn: int
     ActivityPromptAfter: int
     RequiresActivityConfirmation: bool
-    User: AuthUserResponse | None = None
+    user: AuthUserResponse | None = None
 
 
 class SessionActivityResponse(BaseModel):

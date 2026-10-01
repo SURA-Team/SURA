@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.encoders import jsonable_encoder
@@ -22,9 +22,15 @@ from auth_api.api.dependencies import (
     get_current_auth_context,
     get_rate_limiter,
 )
-from auth_api.api.schemas import LoginRequest, PasswordForgotRequest, PasswordResetRequest, RefreshTokenRequest
-from auth_api.application.ports.rate_limiter import RateLimiter
+from auth_api.api.schemas import (
+    ConfirmActivityRequest,
+    LoginRequest,
+    PasswordForgotRequest,
+    PasswordResetRequest,
+    RefreshTokenRequest,
+)
 from auth_api.application.auth_service import AuthenticatedContext, AuthService
+from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.settings import AuthSettings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -39,15 +45,15 @@ AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE = "Nao foi possivel validar tentativas agora
 def login(
     request: LoginRequest,
     http_request: Request,
-    auth_service: AuthService = Depends(get_auth_service),
-    settings: AuthSettings = Depends(get_auth_settings),
-    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> SuccessResponse | JSONResponse:
     """Autentica usuario e retorna tokens vinculados a sessao."""
 
     rate_limit_response = _enforce_rate_limit(
         rate_limiter,
-        key=_login_rate_limit_key(http_request, request.Email),
+        key=_login_rate_limit_key(http_request, request.email),
         max_requests=settings.login_rate_limit_max_requests,
         window_seconds=settings.login_rate_limit_window_seconds,
     )
@@ -55,7 +61,11 @@ def login(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.login(request.Email, request.Password)
+    response = auth_service.login(
+        request.email,
+        request.password,
+        device_identifier=request.deviceIdentifier,
+    )
 
     return _auth_http_response(response, _to_auth_token_payload)
 
@@ -64,9 +74,9 @@ def login(
 def forgot_password(
     request: PasswordForgotRequest,
     http_request: Request,
-    auth_service: AuthService = Depends(get_auth_service),
-    settings: AuthSettings = Depends(get_auth_settings),
-    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> SuccessResponse | JSONResponse:
     """Solicita reset de senha sem exigir autenticacao."""
 
@@ -90,9 +100,9 @@ def forgot_password(
 def reset_password(
     request: PasswordResetRequest,
     http_request: Request,
-    auth_service: AuthService = Depends(get_auth_service),
-    settings: AuthSettings = Depends(get_auth_settings),
-    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> SuccessResponse | JSONResponse:
     """Confirma reset de senha com token recebido por e-mail."""
 
@@ -122,9 +132,9 @@ def reset_password(
 def refresh(
     request: RefreshTokenRequest,
     http_request: Request,
-    auth_service: AuthService = Depends(get_auth_service),
-    settings: AuthSettings = Depends(get_auth_settings),
-    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> SuccessResponse | JSONResponse:
     """Rotaciona refresh token e emite novo access token."""
 
@@ -132,7 +142,7 @@ def refresh(
         rate_limiter,
         flow="refresh",
         http_request=http_request,
-        token=request.RefreshToken,
+        token=request.refreshToken,
         ip_max_requests=settings.refresh_ip_rate_limit_max_requests,
         ip_window_seconds=settings.refresh_ip_rate_limit_window_seconds,
         token_max_requests=settings.refresh_rate_limit_max_requests,
@@ -142,18 +152,18 @@ def refresh(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.refresh(request.RefreshToken)
+    response = auth_service.refresh(request.refreshToken)
 
     return _auth_http_response(response, _to_auth_token_payload)
 
 
 @router.post("/session/confirm-activity", response_model=None)
 def confirm_activity(
-    request: RefreshTokenRequest,
+    request: ConfirmActivityRequest,
     http_request: Request,
-    auth_service: AuthService = Depends(get_auth_service),
-    settings: AuthSettings = Depends(get_auth_settings),
-    rate_limiter: RateLimiter = Depends(get_rate_limiter),
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
 ) -> SuccessResponse | JSONResponse:
     """Confirma atividade de sessao sem gerar ou rotacionar tokens."""
 
@@ -178,7 +188,7 @@ def confirm_activity(
 
 @router.get("/me", response_model=None)
 def me(
-    auth_context: AuthenticatedContext = Depends(get_current_auth_context),
+    auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
 ) -> SuccessResponse:
     """Retorna usuario e sessao associados ao access token validado."""
 
@@ -187,8 +197,8 @@ def me(
 
 @router.post("/logout", response_model=None)
 def logout(
-    auth_context: AuthenticatedContext = Depends(get_current_auth_context),
-    auth_service: AuthService = Depends(get_auth_service),
+    auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> SuccessResponse | JSONResponse:
     """Revoga a sessao autenticada atual."""
 
@@ -227,7 +237,8 @@ def _enforce_rate_limit(
             max_requests=max_requests,
             window_seconds=window_seconds,
         )
-    except Exception:
+    # Qualquer falha do backend de rate limit bloqueia a requisicao com 503 (fail closed).
+    except Exception:  # noqa: BLE001
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content=jsonable_encoder(
@@ -396,14 +407,18 @@ def _safe_token_fingerprint(token: str) -> str:
 
 
 def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de tokens para PascalCase."""
+    """Converte payload interno de tokens para o formato publico.
+
+    Os campos de token seguem o camelCase do contrato (TASK-AUTH-016); os campos de
+    janela de sessao continuam em PascalCase ate a TASK-AUTH-015.
+    """
 
     payload = {
-        "AccessToken": data["access_token"],
-        "RefreshToken": data["refresh_token"],
-        "TokenType": data["token_type"],
-        "ExpiresIn": data["expires_in"],
-        "RefreshExpiresIn": data["refresh_expires_in"],
+        "accessToken": data["access_token"],
+        "refreshToken": data["refresh_token"],
+        "tokenType": data["token_type"],
+        "expiresIn": data["expires_in"],
+        "refreshExpiresIn": data["refresh_expires_in"],
         "SessionExpiresAt": data["session_expires_at"],
         "SessionExpiresIn": data["session_expires_in"],
         "ActivityPromptAfter": data["activity_prompt_after"],
@@ -411,9 +426,9 @@ def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
     }
 
     if "user" in data:
-        payload["User"] = {
-            "Id": data["user"]["id"],
-            "Email": data["user"]["email"],
+        payload["user"] = {
+            "id": data["user"]["id"],
+            "email": data["user"]["email"],
         }
 
     return payload

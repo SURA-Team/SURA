@@ -7,7 +7,11 @@ from sqlalchemy.pool import StaticPool
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session
 from auth_api.domain.user import User, UserStatus
-from auth_api.infrastructure.database import Base, create_database_engine, create_session_factory
+from auth_api.infrastructure.database import (
+    Base,
+    create_database_engine,
+    create_session_factory,
+)
 from auth_api.infrastructure.repositories import (
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,

@@ -12,9 +12,10 @@ from auth_api.infrastructure.database import (
 )
 
 
-def test_BaseMetadataPossuiTabelasAteParte15B() -> None:
+def test_BaseMetadataPossuiTabelasAteTaskAuth016() -> None:
     assert set(Base.metadata.tables) == {
         "users",
+        "devices",
         "sessions",
         "refresh_tokens",
         "audit_events",

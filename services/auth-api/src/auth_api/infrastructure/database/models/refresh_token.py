@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, JSON, String, func
+from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
@@ -43,6 +43,12 @@ class RefreshTokenModel(Base):
         index=True,
     )
     user_roles: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    device_id: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("devices.device_id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
     issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -76,6 +82,7 @@ class RefreshTokenModel(Base):
             token_hash=refresh_token.token_hash,
             status=refresh_token.status.value,
             user_roles=list(refresh_token.user_roles),
+            device_id=refresh_token.device_id,
             issued_at=refresh_token.issued_at,
             expires_at=refresh_token.expires_at,
             revoked_at=refresh_token.revoked_at,
@@ -91,6 +98,7 @@ class RefreshTokenModel(Base):
         self.token_hash = refresh_token.token_hash
         self.status = refresh_token.status.value
         self.user_roles = list(refresh_token.user_roles)
+        self.device_id = refresh_token.device_id
         self.issued_at = refresh_token.issued_at
         self.expires_at = refresh_token.expires_at
         self.revoked_at = refresh_token.revoked_at
@@ -120,6 +128,7 @@ class RefreshTokenModel(Base):
             replaced_by_token_id=self.replaced_by_token_id,
             reuse_detected_at=_ensure_optional_aware_utc(self.reuse_detected_at),
             user_roles=self.normalized_roles(),
+            device_id=self.device_id,
         )
 
 

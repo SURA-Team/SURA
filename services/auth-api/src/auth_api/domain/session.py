@@ -33,6 +33,7 @@ class Session:
     confirmed_at: datetime | None = None
     ended_at: datetime | None = None
     end_reason: str | None = None
+    device_id: str | None = None
 
     @classmethod
     def create(
@@ -43,6 +44,7 @@ class Session:
         started_at: datetime | None = None,
         session_ttl_seconds: int = 3600,
         activity_prompt_after_seconds: int = 2700,
+        device_id: str | None = None,
     ) -> Session:
         """Cria uma sessao ativa com expiracao e janela de confirmacao."""
 
@@ -58,6 +60,7 @@ class Session:
             + timedelta(seconds=activity_prompt_after_seconds),
             created_at=current_time,
             updated_at=current_time,
+            device_id=device_id,
         )
 
     def is_active(self, current_time: datetime | None = None) -> bool:
