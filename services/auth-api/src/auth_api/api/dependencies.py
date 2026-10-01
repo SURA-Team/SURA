@@ -20,6 +20,7 @@ from auth_api.application.auth_service import (
 )
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
 )
@@ -40,12 +41,14 @@ from auth_api.infrastructure.email_senders import (
 )
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
+    InMemoryDeviceRepository,
     InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
     PostgresAuditRepository,
+    PostgresDeviceRepository,
     PostgresPasswordResetTokenRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
@@ -57,6 +60,9 @@ from auth_api.settings import AuthSettings, load_auth_settings
 _session_repository: SessionRepository | None = None
 _session_repository_config: tuple[str, str, str] | None = None
 _session_repository_lock = RLock()
+_device_repository: DeviceRepository | None = None
+_device_repository_config: tuple[str, str] | None = None
+_device_repository_lock = RLock()
 _refresh_token_repository: RefreshTokenRepository | None = None
 _refresh_token_repository_config: tuple[str, str] | None = None
 _refresh_token_repository_lock = RLock()
@@ -97,6 +103,7 @@ def get_auth_service() -> AuthService:
         token_service,
         settings=settings,
         session_repository=_get_or_create_session_repository(settings),
+        device_repository=_get_or_create_device_repository(settings),
         refresh_token_repository=refresh_token_repository,
         password_reset_token_repository=_get_or_create_password_reset_token_repository(settings),
         password_reset_email_sender=_build_password_reset_email_sender(settings),
@@ -246,6 +253,32 @@ def _build_session_repository(settings: AuthSettings) -> SessionRepository:
     return InMemorySessionRepository(
         activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds
     )
+
+
+def _get_or_create_device_repository(settings: AuthSettings) -> DeviceRepository:
+    global _device_repository, _device_repository_config
+
+    config = (settings.session_repository_backend, settings.database_url)
+
+    with _device_repository_lock:
+        if _device_repository is None or _device_repository_config != config:
+            _device_repository = _build_device_repository(settings)
+            _device_repository_config = config
+
+        return _device_repository
+
+
+def _build_device_repository(settings: AuthSettings) -> DeviceRepository:
+    """Dispositivos ficam no mesmo backend das sessoes, as quais referenciam (TASK-AUTH-016)."""
+
+    if settings.session_repository_backend == "postgres":
+        engine = create_database_engine(settings.database_url)
+        return PostgresDeviceRepository(create_session_factory(engine))
+
+    if settings.session_repository_backend != "memory":
+        raise ValueError("SESSION_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+
+    return InMemoryDeviceRepository()
 
 
 def _get_or_create_user_repository(

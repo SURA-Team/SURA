@@ -75,18 +75,19 @@ def test_LoginEMeFuncionamComUsuarioPersistidoEmRepositorioPostgres() -> None:
         login_response = client.post(
             "/auth/login",
             json={
-                "Email": "ADMIN@SURA.LOCAL",
-                "Password": "Admin@123456",
+                "email": "ADMIN@SURA.LOCAL",
+                "password": "Admin@123456",
+                "deviceIdentifier": "dispositivo-teste",
             },
         )
         assert login_response.status_code == 200
         login_data = login_response.json()["data"]
-        assert login_data["User"]["Id"] == "user-postgres-001"
-        assert login_data["User"]["Email"] == "admin@sura.local"
+        assert login_data["user"]["id"] == "user-postgres-001"
+        assert login_data["user"]["email"] == "admin@sura.local"
 
         me_response = client.get(
             "/auth/me",
-            headers={"Authorization": f"Bearer {login_data['AccessToken']}"},
+            headers={"Authorization": f"Bearer {login_data['accessToken']}"},
         )
         assert me_response.status_code == 200
         assert me_response.json()["data"]["User"]["Roles"] == ["admin", "operador"]
@@ -134,8 +135,9 @@ def test_LoginComUsuarioPersistidoInativoFalhaComErroSeguro() -> None:
         response = client.post(
             "/auth/login",
             json={
-                "Email": "inativo@sura.local",
-                "Password": "Admin@123456",
+                "email": "inativo@sura.local",
+                "password": "Admin@123456",
+                "deviceIdentifier": "dispositivo-teste",
             },
         )
 
