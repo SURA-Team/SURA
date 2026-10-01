@@ -35,7 +35,7 @@ export default function SessionResumeOverlay({ status, onRetry, onGoToLogin }) {
 
       <AppModal
         visible={status === RESUME_STATUS.OFFLINE}
-        iconName="error"
+        iconName="offline"
         title={RESUME_MESSAGES.OFFLINE_TITLE}
         description={RESUME_MESSAGES.OFFLINE_MESSAGE}
         primaryAction={{
@@ -48,7 +48,7 @@ export default function SessionResumeOverlay({ status, onRetry, onGoToLogin }) {
 
       <AppModal
         visible={status === RESUME_STATUS.CONNECTION_LOST}
-        iconName="error"
+        iconName="offline"
         description={RESUME_MESSAGES.CONNECTION_LOST_MESSAGE}
         primaryAction={{
           label: RESUME_MESSAGES.CONNECTION_LOST_ACTION,
