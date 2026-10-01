@@ -101,7 +101,9 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 - [ ] O app inicia sem tela branca ou erro no console.
 - [ ] Splash e fontes terminam de carregar.
-- [ ] Sem sessão salva, o formulário de login aparece aberto ao iniciar.
+- [ ] Durante a animação de abertura, nada do app aparece por cima ou ao redor.
+- [ ] Depois da abertura, a landing aparece com o login fechado, com ou sem
+      sessão salva (com sessão, a biometria é pedida sobre a landing).
 - [ ] A landing page se adapta a diferentes tamanhos de tela.
 - [ ] Com `EXPO_PUBLIC_USE_MOCKS=false`, a ausência da variável de API produz
       erro compreensível.

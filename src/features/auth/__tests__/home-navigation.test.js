@@ -61,6 +61,9 @@ async function render(Screen) {
 
 async function openLogin() {
   await render(LandingScreen);
+  await act(async () => {
+    renderer.root.findByType("HeroContent").props.onContinue();
+  });
 }
 
 function SessionState() {
@@ -84,10 +87,31 @@ afterEach(() => {
 });
 
 describe("login e home integrada", () => {
-  it("abre o formulário de login sem precisar tocar em Continuar", async () => {
-    await openLogin();
+  it("abre na landing com o login fechado; Continuar abre o login", async () => {
+    await render(LandingScreen);
+    expect(renderer.root.findByType("AuthFlow").props.visible).toBe(false);
+
+    await act(async () => {
+      renderer.root.findByType("HeroContent").props.onContinue();
+    });
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
+    expect(renderer.root.findByType("AuthFlow").props.notice).toBeUndefined();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("mantém a landing durante a retomada e abre o login com a orientação se ela falhar", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    const resume = deferred();
+    attemptSessionResume.mockReturnValue(resume.promise);
+    await render(LandingScreen);
+    expect(renderer.root.findByType("AuthFlow").props.visible).toBe(false);
+
+    await act(async () => {
+      resume.resolve({ outcome: RESUME_OUTCOMES.LOGIN_REQUIRED });
+    });
+    const authFlow = renderer.root.findByType("AuthFlow");
+    expect(authFlow.props.visible).toBe(true);
+    expect(authFlow.props.notice).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
   });
 
   it("sem sessão salva, não tenta retomar o acesso", async () => {
@@ -143,7 +167,7 @@ describe("login e home integrada", () => {
     const state = renderer.root.findByType("SessionState").props;
     expect(state.isAuthenticated).toBe(false);
     expect(state.resumeStatus).toBeNull();
-    expect(state.loginNotice).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -178,7 +202,7 @@ describe("login e home integrada", () => {
     const state = renderer.root.findByType("SessionState").props;
     expect(attemptSessionResume).toHaveBeenCalledTimes(1);
     expect(state.resumeStatus).toBeNull();
-    expect(state.loginNotice).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
   });
 
   it("bloqueia tentativas inválidas e entra depois de autenticar", async () => {

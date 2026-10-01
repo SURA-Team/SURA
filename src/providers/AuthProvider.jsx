@@ -39,9 +39,12 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
   const [isRestoringSession, setIsRestoringSession] = useState(true);
   const [hasStoredSession, setHasStoredSession] = useState(false);
   const [resumeStatus, setResumeStatus] = useState(null);
+  // `{ id, message }`: o `id` muda a cada retomada que falha, para a tela de
+  // acesso abrir o login de novo mesmo quando a mensagem se repete.
   const [loginNotice, setLoginNotice] = useState(null);
 
   const sessionRef = useRef(null);
+  const loginNoticeCountRef = useRef(0);
   const resumeInProgressRef = useRef(null);
   const pendingResumeActionRef = useRef(null);
   const hasStartedOpeningResumeRef = useRef(false);
@@ -56,7 +59,12 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
       resetSessionActivity();
       applySession(null);
       setIsAuthenticated(false);
-      setLoginNotice(notice ?? null);
+      if (notice) {
+        loginNoticeCountRef.current += 1;
+        setLoginNotice({ id: loginNoticeCountRef.current, message: notice });
+      } else {
+        setLoginNotice(null);
+      }
     },
     [applySession],
   );

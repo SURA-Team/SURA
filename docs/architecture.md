@@ -53,8 +53,10 @@ com `replace`), então mantêm a animação padrão da pilha e voltam com
 
 A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
 `AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a
-tela de acesso da área autenticada (home, propriedades e setores). O formulário
-de login inicia aberto. Uma sessão guardada não libera as rotas sozinha: com
+tela de acesso da área autenticada (home, propriedades e setores). Depois da
+abertura, a tela de acesso mostra a landing com o painel de login fechado,
+inclusive durante o desbloqueio local; o painel abre por **Continuar** ou
+sozinho quando uma retomada não pode ser concluída. Uma sessão guardada não libera as rotas sozinha: com
 refresh token guardado, o `AuthProvider` pede o desbloqueio local e renova a
 sessão, e só então `isAuthenticated` passa a valer e o app abre `/home`. A
 retomada (`SessionResumeOverlay`) fica por cima da pilha, sem desmontá-la, e

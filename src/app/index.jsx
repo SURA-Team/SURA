@@ -11,7 +11,18 @@ import { getLoginErrorMessage } from "@/services/http/errors";
 
 export default function HomeScreen() {
   const { loginNotice, signIn } = useAuth();
-  const [isLoginVisible, setIsLoginVisible] = useState(true);
+  // Depois da abertura, a landing aparece com o painel fechado, inclusive
+  // enquanto o desbloqueio local é pedido. O painel só abre sozinho quando uma
+  // retomada não pode ser concluída (Retomada de Acesso, 4.8).
+  const [isLoginVisible, setIsLoginVisible] = useState(Boolean(loginNotice));
+  const [handledNoticeId, setHandledNoticeId] = useState(
+    loginNotice?.id ?? null,
+  );
+
+  if (loginNotice && loginNotice.id !== handledNoticeId) {
+    setHandledNoticeId(loginNotice.id);
+    setIsLoginVisible(true);
+  }
   const [modalConfig, setModalConfig] = useState(null);
 
   async function handleLogin(credentials) {
@@ -61,7 +72,7 @@ export default function HomeScreen() {
 
       <AuthFlow
         visible={isLoginVisible}
-        notice={loginNotice}
+        notice={loginNotice?.message}
         onClose={() => setIsLoginVisible(false)}
         onLogin={handleLogin}
         onContactSubmit={handleContactSubmit}
