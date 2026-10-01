@@ -12,6 +12,10 @@ export async function login({ email, password }) {
   return implementation().login({ email, password });
 }
 
+export async function refreshSession({ refreshToken }) {
+  return implementation().refreshSession({ refreshToken });
+}
+
 export async function forgotPassword({ email }) {
   return implementation().forgotPassword({ email });
 }

@@ -8,6 +8,7 @@ import {
   MOCK_VALID_RESET_TOKEN,
   buildMockLoginPayload,
   findMockAccount,
+  parseMockRefreshToken,
 } from "../mocks/fixtures/auth-fixtures";
 import { normalizeLoginResponse } from "./normalize-login-response";
 
@@ -70,6 +71,39 @@ export async function login({ email, password } = {}) {
   }
 
   return normalizeLoginResponse(buildMockLoginPayload(account));
+}
+
+function refreshFailedError() {
+  // Mesma resposta para token expirado, revogado ou desconhecido, como na API.
+  return new ApiRequestError(
+    "Nao foi possivel renovar a sessao com o token informado.",
+    { status: 401, code: "AUTH_REFRESH_FAILED" },
+  );
+}
+
+export async function refreshSession({ refreshToken } = {}) {
+  const parsedToken = parseMockRefreshToken(refreshToken);
+
+  if (parsedToken?.account.scenario === MOCK_SCENARIOS.REFRESH_TIMEOUT) {
+    await mockTimeoutLatency();
+    throw timeoutError();
+  }
+
+  await mockLatency();
+
+  if (
+    !parsedToken ||
+    parsedToken.account.scenario === MOCK_SCENARIOS.REFRESH_REJECTED
+  ) {
+    throw refreshFailedError();
+  }
+
+  return normalizeLoginResponse(
+    buildMockLoginPayload(parsedToken.account, {
+      generation: parsedToken.generation + 1,
+      includeUser: false,
+    }),
+  );
 }
 
 export async function forgotPassword({ email } = {}) {

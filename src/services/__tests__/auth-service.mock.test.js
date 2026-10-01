@@ -14,6 +14,7 @@ delete process.env.EXPO_PUBLIC_API_BASE_URL;
 const {
   forgotPassword,
   login,
+  refreshSession,
   resetPassword,
 } = require("../auth/auth-service");
 
@@ -36,6 +37,9 @@ describe("login mockado", () => {
       tokenType: "Bearer",
       expiresIn: expect.any(Number),
       refreshExpiresIn: expect.any(Number),
+      // A janela de sessão do contrato só chega com a TASK-AUTH-015.
+      sessionInactivityTimeout: null,
+      sessionAbsoluteTimeout: null,
       sessionExpiresAt: expect.any(String),
       sessionExpiresIn: expect.any(Number),
       activityPromptAfter: expect.any(Number),
@@ -121,6 +125,54 @@ describe("login mockado", () => {
     const error = await expectApiRequestError(login({ email: "", password: "" }));
 
     expect(error.status).toBe(400);
+  });
+});
+
+describe("refreshSession mockado", () => {
+  async function loginAs(email) {
+    return login({ email, password: MOCK_PASSWORD });
+  }
+
+  it("rotaciona o par de tokens e não devolve o usuário, como a API", async () => {
+    const session = await loginAs("admin@sura.test");
+    const renewed = await refreshSession({ refreshToken: session.refreshToken });
+
+    expect(renewed.accessToken).toEqual(expect.any(String));
+    expect(renewed.accessToken).not.toBe(session.accessToken);
+    expect(renewed.refreshToken).not.toBe(session.refreshToken);
+    expect(renewed.user).toBeNull();
+
+    const renewedAgain = await refreshSession({ refreshToken: renewed.refreshToken });
+    expect(renewedAgain.refreshToken).not.toBe(renewed.refreshToken);
+  });
+
+  it("recusa token desconhecido com HTTP 401 AUTH_REFRESH_FAILED", async () => {
+    const error = await expectApiRequestError(
+      refreshSession({ refreshToken: "token-qualquer" }),
+    );
+
+    expect(error.status).toBe(401);
+    expect(error.code).toBe("AUTH_REFRESH_FAILED");
+  });
+
+  it("possui uma conta cuja renovação é recusada", async () => {
+    const session = await loginAs("retomada-recusada@sura.test");
+    const error = await expectApiRequestError(
+      refreshSession({ refreshToken: session.refreshToken }),
+    );
+
+    expect(error.status).toBe(401);
+    expect(error.code).toBe("AUTH_REFRESH_FAILED");
+  });
+
+  it("possui uma conta cuja renovação perde a resposta", async () => {
+    const session = await loginAs("retomada-sem-resposta@sura.test");
+    const error = await expectApiRequestError(
+      refreshSession({ refreshToken: session.refreshToken }),
+    );
+
+    expect(error.status).toBe(0);
+    expect(error.code).toBe("REQUEST_TIMEOUT");
   });
 });
 

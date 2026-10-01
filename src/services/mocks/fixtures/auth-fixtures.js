@@ -1,8 +1,9 @@
 /**
  * Cenarios deterministicos de autenticacao usados no modo mock.
  *
- * Os payloads seguem exatamente o formato PascalCase documentado em
- * `docs/api-contract.md`, para que o mesmo normalizador atenda mock e API real.
+ * Os payloads seguem exatamente o formato da API real documentado em
+ * `docs/api-contract.md` (tokens em camelCase, janela de sessão ainda em
+ * PascalCase), para que o mesmo normalizador atenda mock e API real.
  */
 import { ROLES } from "../../permissions/roles";
 
@@ -18,6 +19,10 @@ export const MOCK_SCENARIOS = Object.freeze({
   INACTIVE: "inactive",
   SERVER_ERROR: "server-error",
   TIMEOUT: "timeout",
+  // O login funciona; a renovação é recusada (HTTP 401, AUTH_REFRESH_FAILED).
+  REFRESH_REJECTED: "refresh-rejected",
+  // O login funciona; a renovação perde a resposta (estado 4.6 da retomada).
+  REFRESH_TIMEOUT: "refresh-timeout",
 });
 
 export const MOCK_ACCOUNTS = Object.freeze([
@@ -76,6 +81,24 @@ export const MOCK_ACCOUNTS = Object.freeze([
     roles: Object.freeze([ROLES.EMPLOYEE]),
     requiresActivityConfirmation: false,
   }),
+  Object.freeze({
+    id: "77777777-7777-4777-8777-777777777777",
+    email: "retomada-recusada@sura.test",
+    password: MOCK_PASSWORD,
+    status: MOCK_ACCOUNT_STATUS.ACTIVE,
+    scenario: MOCK_SCENARIOS.REFRESH_REJECTED,
+    roles: Object.freeze([ROLES.EMPLOYEE]),
+    requiresActivityConfirmation: false,
+  }),
+  Object.freeze({
+    id: "88888888-8888-4888-8888-888888888888",
+    email: "retomada-sem-resposta@sura.test",
+    password: MOCK_PASSWORD,
+    status: MOCK_ACCOUNT_STATUS.ACTIVE,
+    scenario: MOCK_SCENARIOS.REFRESH_TIMEOUT,
+    roles: Object.freeze([ROLES.EMPLOYEE]),
+    requiresActivityConfirmation: false,
+  }),
 ]);
 
 /** E-mail que faz `forgotPassword` falhar de forma deterministica. */
@@ -107,29 +130,58 @@ export function findMockAccount(email) {
   );
 }
 
+const MOCK_REFRESH_TOKEN_PREFIX = "mock-refresh-token.";
+
 /**
- * Monta o payload de login no mesmo formato PascalCase da API real.
- * O sufixo dos tokens facilita identificar uma sessao mockada em depuracao.
+ * Lê a conta e a geração de um refresh token mockado
+ * (`mock-refresh-token.<id da conta>.<geração>`). Devolve `null` para qualquer
+ * outro valor.
  */
-export function buildMockLoginPayload(account, { now = Date.now() } = {}) {
+export function parseMockRefreshToken(refreshToken) {
+  const value = String(refreshToken ?? "");
+  if (!value.startsWith(MOCK_REFRESH_TOKEN_PREFIX)) return null;
+
+  const [accountId, generationValue] = value
+    .slice(MOCK_REFRESH_TOKEN_PREFIX.length)
+    .split(".");
+  const account = MOCK_ACCOUNTS.find((candidate) => candidate.id === accountId);
+  const generation = Number(generationValue);
+
+  if (!account || !Number.isInteger(generation)) return null;
+  return { account, generation };
+}
+
+/**
+ * Monta o payload de login ou de renovação no mesmo formato da API real.
+ * A geração no refresh token imita a rotação: cada renovação devolve um valor
+ * novo. A renovação não traz `user`, como na API real.
+ */
+export function buildMockLoginPayload(
+  account,
+  { now = Date.now(), generation = 0, includeUser = true } = {},
+) {
   const sessionExpiresAt = new Date(
     now + MOCK_SESSION_TIMINGS.sessionExpiresIn * 1000,
   ).toISOString();
 
   return {
-    AccessToken: `mock-access-token.${account.id}`,
-    RefreshToken: `mock-refresh-token.${account.id}`,
-    TokenType: "Bearer",
-    ExpiresIn: MOCK_SESSION_TIMINGS.expiresIn,
-    RefreshExpiresIn: MOCK_SESSION_TIMINGS.refreshExpiresIn,
+    accessToken: `mock-access-token.${account.id}.${generation}`,
+    refreshToken: `${MOCK_REFRESH_TOKEN_PREFIX}${account.id}.${generation}`,
+    tokenType: "Bearer",
+    expiresIn: MOCK_SESSION_TIMINGS.expiresIn,
+    refreshExpiresIn: MOCK_SESSION_TIMINGS.refreshExpiresIn,
     SessionExpiresAt: sessionExpiresAt,
     SessionExpiresIn: MOCK_SESSION_TIMINGS.sessionExpiresIn,
     ActivityPromptAfter: MOCK_SESSION_TIMINGS.activityPromptAfter,
     RequiresActivityConfirmation: account.requiresActivityConfirmation,
-    User: {
-      Id: account.id,
-      Email: account.email,
-      Roles: [...account.roles],
-    },
+    ...(includeUser
+      ? {
+          user: {
+            id: account.id,
+            email: account.email,
+            roles: [...account.roles],
+          },
+        }
+      : {}),
   };
 }
