@@ -83,7 +83,3 @@ A TASK-UX-010 e o índice de Tasks permanecem sem marcação de conclusão. A co
 - [TASK-UX-010 — Disponibilizar no repositório as referências do Figma e os wireframes](../../09-tasks/ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) — aprovado.
 - [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md) — em revisão, ainda não validado nesta branch.
 - [Guia para agentes de IA](../../00-governanca/guia-para-agentes-de-ia.md) — em revisão, ainda não validado.
-
----
-
-**Área:** [Área — UX/UI](../../00-governanca/areas/area-ux-ui.md)

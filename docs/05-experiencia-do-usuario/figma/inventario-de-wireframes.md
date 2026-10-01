@@ -151,7 +151,3 @@ Permissões, decisão de entrega somente por links do Figma e pendências comuns
 - Os quatro frames Background+Shadow em CARGOS / Mobile mantêm os nomes da fonte e são distinguidos pelos respectivos IDs.
 
 Foram listadas **69 entradas**. A contagem inclui contêineres e componentes; não representa somente telas.
-
----
-
-**Área:** [Área — UX/UI](../../00-governanca/areas/area-ux-ui.md)

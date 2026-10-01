@@ -63,7 +63,3 @@ Os 33 frames de primeiro nível aparecem abaixo, com os componentes e conjuntos 
 ## Situação da entrega
 
 Referência estrutural preparada, sem exportações do Design System, conforme a TASK-UX-010. **PENDENTE:** validar a publicação da biblioteca e a completude do catálogo de componentes internos. A visualização por link, confirmada pelo usuário, não comprova a publicação como biblioteca.
-
----
-
-**Área:** [Área — UX/UI](../../00-governanca/areas/area-ux-ui.md)
