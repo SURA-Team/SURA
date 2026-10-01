@@ -248,7 +248,8 @@ class AuthService:
                 raw_token=raw_token,
                 expires_at=reset_token.expires_at,
             )
-        except Exception:
+        # Qualquer falha no envio revoga o token emitido, sem expor o erro ao cliente.
+        except Exception:  # noqa: BLE001
             self._password_reset_token_repository.mark_revoked(
                 reset_token.reset_token_id,
                 now,
@@ -1104,7 +1105,8 @@ class AuthService:
 
         try:
             self._audit_repository.record(event)
-        except Exception:
+        # Falha de auditoria nao interrompe o fluxo de autenticacao.
+        except Exception:  # noqa: BLE001
             return
 
     def _filter_audit_metadata(self, metadata: dict[str, Any]) -> dict[str, Any]:

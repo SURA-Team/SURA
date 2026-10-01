@@ -8,7 +8,10 @@ from auth_api.application.auth_service import AUTH_PASSWORD_FORGOT_MESSAGE, Auth
 from auth_api.application.password_service import PasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.audit import AuditEvent, AuditEventType
-from auth_api.domain.password_reset_token import PasswordResetToken, PasswordResetTokenStatus
+from auth_api.domain.password_reset_token import (
+    PasswordResetToken,
+    PasswordResetTokenStatus,
+)
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,

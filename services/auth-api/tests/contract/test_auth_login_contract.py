@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 
 def test_auth_login_valido_retorna_contrato_pascal_case(auth_http_context) -> None:
     data = auth_http_context.login()
@@ -60,8 +62,25 @@ def test_auth_login_rejeita_campo_desconhecido_sem_expor_valor(auth_http_context
     assert auth_http_context.PasswordService.VerificationCalls == 0
 
 
-def test_auth_login_rejeita_73_bytes_sem_verificar_senha(auth_http_context) -> None:
-    password = "A" * 69 + "\U0001f98a"
+def test_auth_login_aceita_72_bytes_utf8_sem_exigir_composicao(auth_http_context) -> None:
+    password = "a" * 68 + "\U0001f98a"
+    assert len(password.encode("utf-8")) == 72
+
+    response = auth_http_context.Client.post(
+        "/auth/login",
+        json={"Email": auth_http_context.User.email, "Password": password},
+    )
+
+    assert response.status_code == 200
+    assert auth_http_context.PasswordService.VerificationCalls == 1
+
+
+@pytest.mark.parametrize("password", ["A" * 73, "A" * 69 + "\U0001f98a"])
+def test_auth_login_rejeita_73_bytes_sem_verificar_senha(
+    auth_http_context, caplog, password: str
+) -> None:
+    assert len(password.encode("utf-8")) == 73
+
     response = auth_http_context.Client.post(
         "/auth/login",
         json={"Email": auth_http_context.User.email, "Password": password},
@@ -71,6 +90,8 @@ def test_auth_login_rejeita_73_bytes_sem_verificar_senha(auth_http_context) -> N
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert "72 bytes" in response.json()["error"]["message"]
     assert password not in response.text
+    assert password not in caplog.text
+    assert password not in repr(auth_http_context.AuditRepository.list_events())
     assert auth_http_context.PasswordService.VerificationCalls == 0
 
 

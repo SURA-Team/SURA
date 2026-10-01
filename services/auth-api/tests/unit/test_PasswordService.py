@@ -20,6 +20,8 @@ def test_hash_usa_bcrypt_com_custo_12() -> None:
 
 @pytest.mark.parametrize("password", ["A" * 72, "A" * 68 + "🦊"])
 def test_senha_com_72_bytes_pode_ser_gerada_e_verificada(password: str) -> None:
+    assert len(password.encode("utf-8")) == 72
+
     service = PasswordService()
     password_hash = service.hash_password(password)
 
@@ -30,10 +32,13 @@ def test_senha_com_72_bytes_pode_ser_gerada_e_verificada(password: str) -> None:
 def test_senha_com_73_bytes_e_recusada_antes_do_bcrypt(
     password: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    assert len(password.encode("utf-8")) == 73
+
     def bcrypt_nao_deve_ser_chamado(*_args: object, **_kwargs: object) -> None:
         pytest.fail("bcrypt foi chamado para uma entrada acima de 72 bytes")
 
     monkeypatch.setattr(password_module.bcrypt, "gensalt", bcrypt_nao_deve_ser_chamado)
+    monkeypatch.setattr(password_module.bcrypt, "hashpw", bcrypt_nao_deve_ser_chamado)
     monkeypatch.setattr(password_module.bcrypt, "checkpw", bcrypt_nao_deve_ser_chamado)
 
     service = PasswordService()
@@ -60,11 +65,23 @@ def test_senha_nova_exige_tamanho_e_quatro_classes(
         validate_new_password(password)
 
 
-def test_senhas_com_prefixo_de_72_bytes_e_sufixos_distintos_sao_recusadas() -> None:
+def test_senhas_com_prefixo_de_72_bytes_e_sufixos_distintos_sao_recusadas(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def bcrypt_nao_deve_ser_chamado(*_args: object, **_kwargs: object) -> None:
+        pytest.fail("bcrypt foi chamado para uma entrada acima de 72 bytes")
+
+    monkeypatch.setattr(password_module.bcrypt, "gensalt", bcrypt_nao_deve_ser_chamado)
+    monkeypatch.setattr(password_module.bcrypt, "hashpw", bcrypt_nao_deve_ser_chamado)
+    monkeypatch.setattr(password_module.bcrypt, "checkpw", bcrypt_nao_deve_ser_chamado)
+
     service = PasswordService()
     prefix = "A" * 72
 
     for password in (prefix + "x", prefix + "y"):
+        assert len(password.encode("utf-8")) == 73
+        with pytest.raises(PasswordTooLongError):
+            validate_new_password(password)
         with pytest.raises(PasswordTooLongError):
             service.hash_password(password)
         assert service.verify_password(password, "$2b$12$hash") is False

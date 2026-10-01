@@ -60,18 +60,24 @@ def test_auth_password_reset_payload_invalido_retorna_400(auth_http_context) -> 
 
 
 def test_auth_password_reset_senha_curta_retorna_400(auth_http_context) -> None:
+    password = "Aa1!aaa"
+    assert len(password) == 7
+
     response = auth_http_context.Client.post(
         "/auth/password/reset",
-        json={"ResetToken": "qualquer-token", "NewPassword": "curta"},
+        json={"ResetToken": "qualquer-token", "NewPassword": password},
     )
 
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert "8 caracteres" in response.json()["error"]["message"]
+    assert password not in response.text
 
 
 def test_auth_password_reset_senha_sem_simbolo_retorna_400(auth_http_context) -> None:
     password = "NovaSenha1"
+    assert len(password) == 10
+
     response = auth_http_context.Client.post(
         "/auth/password/reset",
         json={"ResetToken": "qualquer-token", "NewPassword": password},
@@ -154,6 +160,7 @@ def test_auth_password_reset_token_muito_longo_retorna_400(auth_http_context) ->
 def test_auth_password_reset_aceita_72_bytes_utf8(auth_http_context) -> None:
     raw_token = _forgot_and_get_raw_token(auth_http_context)
     password = "A" * 65 + "a1!" + "\U0001f98a"
+    assert len(password.encode("utf-8")) == 72
 
     response = auth_http_context.Client.post(
         "/auth/password/reset", json={"ResetToken": raw_token, "NewPassword": password}
@@ -164,6 +171,8 @@ def test_auth_password_reset_aceita_72_bytes_utf8(auth_http_context) -> None:
 
 def test_reset_rejeita_73_bytes_utf8_sem_expor_senha(auth_http_context) -> None:
     password = "A" * 66 + "a1!" + "\U0001f98a"
+    assert len(password.encode("utf-8")) == 73
+
     response = auth_http_context.Client.post(
         "/auth/password/reset",
         json={"ResetToken": "qualquer-token", "NewPassword": password},

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
-from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -36,15 +35,12 @@ app.add_exception_handler(AuthenticationRequiredError, authentication_required_e
 async def auth_validation_error_handler(
     request: Request, exc: RequestValidationError
 ) -> JSONResponse:
-    """Devolve erros de senha seguros no contrato de validacao da Auth API."""
-
-    if request.url.path not in {"/auth/login", "/auth/password/reset"}:
-        return await request_validation_exception_handler(request, exc)
+    """Converte validacao de toda a Auth API em HTTP 400 sem ecoar entradas."""
 
     error = exc.errors()[0]
     location = error.get("loc", ())
     field = location[-1] if location else None
-    known_fields = {"Email", "Password", "ResetToken", "NewPassword"}
+    known_fields = {"Email", "Password", "ResetToken", "NewPassword", "RefreshToken"}
     details = {"field": field} if field in known_fields else None
     error_type = error["type"]
 

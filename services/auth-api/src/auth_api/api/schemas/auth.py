@@ -54,11 +54,15 @@ class LoginRequest(BaseModel):
 class RefreshTokenRequest(BaseModel):
     """Payload para fluxos baseados no refresh token atual."""
 
+    model_config = ConfigDict(extra="forbid")
+
     RefreshToken: str = Field(min_length=1)
 
 
 class PasswordForgotRequest(BaseModel):
     """Payload para solicitar reset de senha sem autenticacao."""
+
+    model_config = ConfigDict(extra="forbid")
 
     Email: str = Field(min_length=1, max_length=_EMAIL_MAX_LENGTH)
 

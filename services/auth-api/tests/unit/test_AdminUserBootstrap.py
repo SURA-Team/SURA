@@ -9,7 +9,11 @@ from auth_api.application.admin_user_bootstrap import (
 )
 from auth_api.application.password_service import PasswordService
 from auth_api.domain.user import User, UserStatus
-from auth_api.infrastructure.database import Base, create_database_engine, create_session_factory
+from auth_api.infrastructure.database import (
+    Base,
+    create_database_engine,
+    create_session_factory,
+)
 from auth_api.infrastructure.database.models import UserModel
 from auth_api.infrastructure.repositories import PostgresUserRepository
 from auth_api.settings import AuthSettings

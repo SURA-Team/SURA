@@ -6,8 +6,15 @@ from sqlalchemy.pool import StaticPool
 
 from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
-from auth_api.infrastructure.database import Base, create_database_engine, create_session_factory
-from auth_api.infrastructure.repositories import PostgresSessionRepository, PostgresUserRepository
+from auth_api.infrastructure.database import (
+    Base,
+    create_database_engine,
+    create_session_factory,
+)
+from auth_api.infrastructure.repositories import (
+    PostgresSessionRepository,
+    PostgresUserRepository,
+)
 
 
 def test_SaveEGetByIdRetornaSessaoPersistida() -> None:
