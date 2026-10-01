@@ -2,6 +2,14 @@
 
 Monorepo de código do SURA — Sistema Unificado Rede Andrade: microsserviços Python em `services/`, pacote Python comum em `packages/python/sura-common/`, frontend web em `apps/web/` e infraestrutura local em `infra/`.
 
+## Tarefas extensas e consumo de tokens
+
+Antes de iniciar uma tarefa extensa ou com alto consumo potencial de tokens
+(como baixar repositórios, instalar dependências ou processar muitos arquivos),
+explique o escopo e ofereça uma alternativa mais curta. Aguarde minha
+confirmação explícita antes de começar. Não crie cópias grandes de arquivos
+sem essa confirmação.
+
 ## Documentação do projeto: `docs-sura`
 
 A fonte de verdade do SURA é o repositório [`SURA-Team/docs-sura`](https://github.com/SURA-Team/docs-sura), na branch `main`: requisitos, regras de negócio, Feature Specs, ADRs, contratos OpenAPI e Tasks. Quando ele estiver clonado ao lado deste repositório (`../docs-sura`), leia de lá; caso contrário, consulte a `main` no GitHub.
