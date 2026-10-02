@@ -5,7 +5,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-09-21
+atualizado_em: 2026-10-02
 aprovado_por:
 aprovado_em:
 tags:
@@ -48,6 +48,8 @@ Célula em branco indica permissão ainda não definida no material. Isso não d
 ## 2. Perfis avaliados
 
 A matriz considera os seguintes perfis/atores: Recursos Humanos, Administrador, Usuário, Suporte, Gestor, Sistema, Coordenação, Direção.
+
+> **Nota de 2026-10-02:** pela revisão de 2026-10-02 do [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e do [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md), ainda não aprovada, os perfis acima não formam uma lista fechada. Perfis são cadastrados no Serviço de Usuários, e apenas o perfil `admin` existe desde a instalação. As colunas desta matriz indicam perfis avaliados no material de origem, e não perfis fixos do sistema.
 
 ## 3. Critério de interpretação
 

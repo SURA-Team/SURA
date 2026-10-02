@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-27
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-09-27
+atualizado_em: 2026-10-02
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-02
 tags:
   - tipo/regra
   - status/aprovado
@@ -191,7 +191,7 @@ Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquit
 
 > **PENDENTE:** validar a obrigatoriedade do perfil indicada pela fonte legada e definir qual módulo mantém sua fonte de verdade.
 
-O [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) fixa o vocabulário de papéis em `admin`, `hr`, `manager`, `employee`, `support`, `coordination` e `direction`.
+O [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) define `roles` como lista aberta de códigos de perfil, em minúsculas, com `admin` como único código garantido. Perfis são cadastrados no Serviço de Usuários, conforme a revisão de 2026-10-02 do [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
 
 ### RN-AUTH-13 — Avaliação de permissão
 
