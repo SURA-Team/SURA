@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-AUTH-005
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-27
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-09-27
+atualizado_em: 2026-10-02
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-02
 tags:
   - tipo/feature
   - status/aprovado
@@ -106,8 +106,6 @@ A falha de autenticação não gera evento de auditoria nesta operação, embora
 ## Pendências
 
 > **PENDENTE:** validar com Produto a capacidade de consultar a identidade do usuário autenticado e criar o requisito funcional correspondente, conforme a pendência registrada em [Requisitos funcionais de Autenticação e Acessos](../requisitos-funcionais.md). A operação já está implementada e publicada no contrato.
-
-> **PENDENTE:** validar no backend os papéis contra a enumeração fechada do [ADR-013](../../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md), conforme a [TASK-AUTH-026](../../../09-tasks/backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md). Hoje o backend devolve os papéis registrados no usuário sem validá-los contra o catálogo.
 
 > **PENDENTE:** definir a raiz do recurso do usuário autenticado, conforme a pendência da [seção 7 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#7-interfaces).
 
