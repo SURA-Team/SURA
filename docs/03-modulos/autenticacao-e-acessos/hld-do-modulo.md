@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-09-28
+atualizado_em: 2026-10-02
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
+aprovado_em: 2026-10-02
 tags:
   - tipo/hld
   - status/aprovado
@@ -56,7 +56,7 @@ A fonte legada foi considerada a referência inicial do estado do backend de aut
 - gestão detalhada de perfis e permissões, consumida pelo serviço de autenticação conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
 - ambientes, pipeline e estratégia de deploy, tratados no HLD geral, no [ADR-004](../../02-arquitetura/adrs/ADR-004-isolamento-dos-ambientes-aws.md) e em `docs/08-operacao/`.
 
-O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) resolve a divergência: Estrutura Organizacional é proprietária de papéis, permissões e vínculos de acesso, enquanto a Auth API consulta e expõe esses dados ao restante do SURA.
+O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), na revisão de 2026-10-02, resolve a divergência: o Serviço de Usuários, por meio do braço de Perfis e Permissões, é proprietário de perfis, permissões registradas e vínculos de acesso, enquanto a Auth API consulta e expõe esses dados ao restante do SURA.
 
 ## 3. Componentes
 
@@ -86,7 +86,7 @@ flowchart LR
 | Auth API | Serviço Python sem estado local, responsável por autenticação, tokens, sessões, senha e auditoria. |
 | PostgreSQL | Persistência de sessões, refresh tokens, tentativas, bloqueios, solicitações de redefinição e auditoria. |
 | Redis | Contadores compartilhados de limite de requisições e cache de autorização, conforme [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Aceito). |
-| Perfis e permissões | Estrutura Organizacional é a fonte de verdade de papéis, permissões e vínculos de acesso, conforme o ADR-007. |
+| Perfis e permissões | O Serviço de Usuários é a fonte de verdade de perfis, permissões registradas e vínculos de acesso, conforme o ADR-007. |
 | Serviço de e-mail | Entrega do código de redefinição de senha. |
 | CloudWatch Logs | Recebimento de logs estruturados e eventos de auditoria. |
 
@@ -120,7 +120,7 @@ O [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs
 | `PasswordResetRequest` | Hash da comprovação de redefinição, validade e uso                                                                                                                                                       | Auth                                             |
 | `AuditLog`             | Eventos de auditoria                                                                                                                                                                                     | Auth                                             |
 
-Papéis, permissões e vínculos de acesso não fazem parte do modelo de dados da Auth API. Conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), Estrutura Organizacional é proprietária desses dados, e a Auth API os consulta e mantém somente cache no Redis, sem espelhamento em seu banco.
+Papéis, permissões e vínculos de acesso não fazem parte do modelo de dados da Auth API. Conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), o Serviço de Usuários é proprietário desses dados, e a Auth API os consulta e mantém somente cache no Redis, sem espelhamento em seu banco.
 
 A sessão e o refresh token são entidades distintas: o refresh token pode estar dentro da validade e, ainda assim, ser recusado porque a sessão expirou, foi encerrada ou foi comprometida (`RN-AUTH-31` e `RN-AUTH-32`).
 
@@ -275,15 +275,15 @@ Os ADRs [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-auten
 
 A cada requisição autenticada, o access token é validado e as permissões exigidas pela operação são verificadas. A falta de permissão resulta em HTTP 403 e gera auditoria de acesso negado (`RF-AUTH-21` e `RN-AUTH-29`).
 
-O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) rejeita o espelhamento de perfis no banco da Auth API: Estrutura Organizacional é a fonte de verdade, e a Auth API consulta esse serviço e mantém cache no Redis.
+O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) rejeita o espelhamento de perfis no banco da Auth API: o Serviço de Usuários é a fonte de verdade, e a Auth API consulta esse serviço e mantém cache no Redis.
 
-O [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) define `roles` no objeto do usuário autenticado, com os códigos `admin`, `hr`, `manager`, `employee`, `support`, `coordination` e `direction`, e o [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) define as permissões efetivas em `data.permissions` e a resposta HTTP 403 com `FORBIDDEN` e `details.requiredPermission`.
+O [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) define `roles` no objeto do usuário autenticado, com os códigos dos perfis do usuário em lista aberta, em minúsculas, e `admin` como único código garantido, e o [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) define as permissões efetivas em `data.permissions` e a resposta HTTP 403 com `FORBIDDEN` e `details.requiredPermission`.
 
 O ADR-007 registra que uma permissão pode ser **irrestrita ou condicional a um escopo**, conforme a [matriz de permissões de Estrutura Organizacional](../estrutura-organizacional/matriz-de-permissoes.md). Por isso cada item de `data.permissions` é um objeto com `code` e `scope` opcional.
 
 O ADR-020 reserva o termo `role` ao papel de autorização em todo o SURA, mantendo o significado da entidade `Role` deste módulo. O catálogo de cargos organizacionais usa `jobTitle`.
 
-O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) define o vocabulário fechado de escopo, atribui papéis e permissões a Estrutura Organizacional, mantém somente `roles` no access token e exige invalidação imediata do cache quando papel, permissão ou vínculo mudar.
+O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) define o vocabulário fechado de escopo, atribui perfis e vínculos de acesso ao Serviço de Usuários, mantém somente `roles` no access token e exige invalidação imediata do cache quando as permissões de um perfil ou o vínculo entre usuário e perfil mudarem.
 
 > **PENDENTE:** definir como o `AuthorizationService` avalia o escopo de uma permissão condicional, o que pode exigir consultar vínculos mantidos por Estrutura Organizacional e Usuários a cada requisição.
 
