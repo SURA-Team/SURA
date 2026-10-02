@@ -78,6 +78,9 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-030](documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md) | Documentação | Elaborar o contrato OpenAPI do Serviço de Usuários | `aprovado` |
 | [TASK-DOC-031](documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) | Documentação | Registrar papéis e permissões no contrato de Estrutura Organizacional | `aprovado` |
 | [TASK-DOC-033](documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md) | Documentação | Elaborar o contrato OpenAPI do Serviço de Arquivos | `aprovado` |
+| [TASK-DOC-034](documentacao/task-doc-034-elaborar-overview-de-estrutura-organizacional.md) | Documentação | Elaborar o Overview de Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-035](documentacao/task-doc-035-elaborar-overview-de-usuarios.md) | Documentação | Elaborar o Overview de Usuários | `aprovado` |
+| [TASK-DOC-036](documentacao/task-doc-036-elaborar-overview-de-arquivos.md) | Documentação | Elaborar o Overview de Arquivos | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `aprovado` |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local | `aprovado` |
@@ -112,6 +115,8 @@ As Tasks `TASK-AUTH-019`, `TASK-AUTH-020`, `TASK-AUTH-024`, `TASK-DOC-019` a `TA
 As Tasks `TASK-ARQ-001`, `TASK-ARQ-002`, `TASK-AUTH-014`, `TASK-AUTH-018`, `TASK-AUTH-021`, `TASK-AUTH-022`, `TASK-DOC-030`, `TASK-DOC-031`, `TASK-DOC-033`, `TASK-INFRA-001` a `TASK-INFRA-014`, `TASK-ORG-001` a `TASK-ORG-005`, `TASK-ORG-007` e `TASK-USER-003` foram validadas e promovidas ao acervo em 2026-09-29.
 
 A `TASK-AUTH-016` foi revisada durante a execução e concluída em 2026-09-30. A revogação após a alteração de senha passou para a `TASK-AUTH-032`, validada e promovida ao acervo em 2026-10-01.
+
+As Tasks `TASK-DOC-034` a `TASK-DOC-036`, que elaboram os Overviews de Estrutura Organizacional, Usuários e Arquivos, foram validadas e promovidas ao acervo em 2026-10-02. As três dependem do inventário de funcionalidades da [TASK-DOC-032](documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md).
 
 A `TASK-DOC-017` foi promovida e depois **devolvida** a `rascunhos/` em 2026-09-23, por escopo defasado: sua versão aprovada cobria três ADRs, e outros seis passaram a incidir sobre o mesmo contrato. A versão atual consolida as nove decisões, incluindo a revisão do ADR-006, e foi aprovada e promovida novamente em 2026-09-24.
 
