@@ -3,9 +3,9 @@ tipo: task
 status: aprovado
 identificador: TASK-DOC-023
 area: documentacao
-atualizado_em: 2026-09-23
+atualizado_em: 2026-10-02
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+aprovado_em: 2026-10-02
 tags:
   - tipo/task
   - status/aprovado
@@ -22,7 +22,7 @@ Criar `docs/00-governanca/glossario.md` e registrar nele os termos cuja confusã
 
 Área de Governança. O glossário é citado por ADRs aprovados e não existe. O caso que o tornou necessário está no [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md): o termo `role` designava ao mesmo tempo o cargo organizacional e o papel de autorização, e desfazer essa colisão exigiu renomear quatro elementos do contrato público.
 
-Com o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), papel e cargo passaram a ter o **mesmo dono**, Estrutura Organizacional. Dois conceitos vizinhos no mesmo módulo são justamente os que voltam a se confundir.
+Na revisão de 2026-10-02 do [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), papel e cargo passaram a ter **donos diferentes**: o perfil de autorização pertence ao Serviço de Usuários, e o cargo, a Estrutura Organizacional. Os dois continuam aparecendo juntos no cadastro do usuário, e é aí que voltam a se confundir.
 
 ## Escopo
 
@@ -59,7 +59,7 @@ O glossário registra **apenas** termos já definidos por documento aprovado, ap
 
 - [ ] O glossário existe em `rascunhos/00-governanca/glossario.md`, com `tipo: governanca` e as tags correspondentes.
 - [ ] Cada termo traz definição, o termo usado nos contratos e o link para o documento que o define.
-- [ ] `role` e `jobTitle` aparecem lado a lado, com a distinção explícita e a menção de que têm o mesmo dono.
+- [ ] `role` e `jobTitle` aparecem lado a lado, com a distinção explícita e o dono de cada um.
 - [ ] Nenhum termo é definido pelo próprio glossário sem fonte aprovada.
 - [ ] Termos cuja fonte ainda está em elaboração são identificados como tal.
 - [ ] O glossário é citado no [Mapa das áreas](../../00-governanca/areas/README.md).

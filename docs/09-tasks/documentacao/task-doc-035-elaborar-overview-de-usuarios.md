@@ -44,8 +44,8 @@ A lista de funcionalidades vem do inventário produzido pela [TASK-DOC-032](../.
 
 - Criar o Overview a partir do [Template — Overview do módulo](../../../templates/overview-do-modulo.md), com todas as seções do template;
 - registrar objetivo, responsabilidades e itens fora dos limites do módulo, nomeando o módulo dono de cada item excluído;
-- registrar os conceitos principais, como usuário, colaborador, situação e vínculo, cada um com a fonte que o sustenta ou `PENDENTE`;
-- agrupar as funcionalidades conforme o inventário da TASK-DOC-032, incluindo as etapas de Gestão de Usuários que o inventário classificar;
+- registrar os conceitos principais, como usuário, colaborador, situação, vínculo, perfil e permissão, cada um com a fonte que o sustenta ou `PENDENTE`;
+- agrupar as funcionalidades conforme o inventário da TASK-DOC-032, incluindo as etapas de Gestão de Usuários que o inventário classificar e o braço de Perfis e Permissões;
 - listar as Feature Specs previstas pelo inventário para o módulo;
 - listar as integrações com Autenticação e Acessos, Estrutura Organizacional e Arquivos, com a situação de cada contrato;
 - levar para a seção de pendências os conflitos e as pendências do inventário que afetam o módulo.
@@ -65,9 +65,9 @@ A lista de funcionalidades vem do inventário produzido pela [TASK-DOC-032](../.
 - [Template — Overview do módulo](../../../templates/overview-do-modulo.md);
 - [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md), como exemplo de Overview aprovado;
 - [Visão do Produto do SURA](../../01-produto/visao-e-estrategia/visao-do-produto.md);
-- ADR-016, ADR-025 e [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), que mantém papéis e permissões fora do módulo;
+- ADR-016, ADR-025, [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md), cujas revisões de 2026-10-02 atribuem ao módulo o braço de Perfis e Permissões;
 - [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.5, 7 e 8 (status: em revisão);
-- Tasks relacionadas: `TASK-USER-001`, [TASK-USER-003](../../09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md), `TASK-DOC-030`, [TASK-AUTH-029](../../09-tasks/backend/task-auth-029-consumir-servico-de-usuarios-por-mock.md), [TASK-AUTH-030](../../09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md) e [TASK-ORG-005](../../09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md);
+- Tasks relacionadas: `TASK-USER-001`, [TASK-USER-004](../../09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), [TASK-DOC-031](../../09-tasks/documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md), [TASK-USER-003](../../09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md), `TASK-DOC-030`, [TASK-AUTH-029](../../09-tasks/backend/task-auth-029-consumir-servico-de-usuarios-por-mock.md), [TASK-AUTH-030](../../09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md) e [TASK-ORG-005](../../09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md);
 - [Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md), seções 2 e 7.
 
 ## Dependências
@@ -87,7 +87,8 @@ Overview em `rascunhos/03-modulos/usuarios/README.md`, com destino em `docs/03-m
 - [ ] Toda funcionalidade do inventário com módulo dono Usuários e recorte `entrega de 23/10` ou `posterior` aparece na seção de funcionalidades; nenhuma com recorte `fora do produto` aparece.
 - [ ] A movimentação e a inativação de colaboradores aparecem como responsabilidade do módulo, com citação do ADR-016.
 - [ ] O e-mail e a situação do usuário aparecem como dados do módulo, e a credencial aparece fora dos limites, como responsabilidade de Autenticação e Acessos, com citação do ADR-025.
-- [ ] Papéis e permissões aparecem fora dos limites, como responsabilidade de Estrutura Organizacional, com citação do ADR-007.
+- [ ] Perfis, vínculos entre perfil e permissão e vínculos entre usuário e perfil aparecem como responsabilidade do módulo, no braço de Perfis e Permissões, com citação do ADR-007.
+- [ ] A definição das permissões aparece fora dos limites, como responsabilidade de cada serviço que as registra, com citação do ADR-007.
 - [ ] Cada conceito principal cita um identificador de fonte ou está marcado como `PENDENTE`.
 - [ ] Toda afirmação apoiada apenas em fonte `em-revisao` informa esse status.
 - [ ] A tabela de Feature Specs lista as previstas pelo inventário para o módulo, com identificador e título; enquanto o arquivo não existir, a linha não tem link.
