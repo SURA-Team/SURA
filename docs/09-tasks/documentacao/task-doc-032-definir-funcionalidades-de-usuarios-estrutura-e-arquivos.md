@@ -64,7 +64,7 @@ O solicitante, Eduardo Kipper, informou em 2026-10-02 o prazo de 23/10/2026 para
 ## O que não deve ser feito (fora do escopo)
 
 - Escrever as Feature Specs, que serão Tasks próprias depois deste inventário;
-- escrever ou alterar contratos OpenAPI, que estão nas [TASK-DOC-022](../../09-tasks/documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md), [TASK-DOC-029](../../09-tasks/documentacao/task-doc-029-elaborar-contrato-openapi-de-arquivos.md), [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md) e [TASK-DOC-031](../../09-tasks/documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md);
+- escrever ou alterar contratos OpenAPI, que estão nas [TASK-DOC-022](../../09-tasks/documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md), [TASK-DOC-033](task-doc-033-elaborar-contrato-openapi-de-arquivos.md), [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md) e [TASK-DOC-031](../../09-tasks/documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md);
 - criar Overview ou HLD dos módulos de Usuários e de Arquivos;
 - decidir arquitetura de busca, como índice compartilhado ou mecanismo de pesquisa. Se for necessária, a decisão vira ADR próprio;
 - alterar Tasks já aprovadas.

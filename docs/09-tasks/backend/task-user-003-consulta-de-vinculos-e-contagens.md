@@ -1,7 +1,7 @@
 ---
 tipo: task
 status: aprovado
-identificador: TASK-USER-001
+identificador: TASK-USER-003
 modulo:
   - usuarios
   - estrutura-organizacional
@@ -17,7 +17,7 @@ tags:
   - modulo/estrutura-organizacional
 ---
 
-# TASK-USER-001 — Expor a consulta de vínculos e contagens no Serviço de Usuários
+# TASK-USER-003 — Expor a consulta de vínculos e contagens no Serviço de Usuários
 
 ## Objetivo
 

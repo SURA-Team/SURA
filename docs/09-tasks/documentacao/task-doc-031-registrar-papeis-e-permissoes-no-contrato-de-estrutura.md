@@ -87,4 +87,4 @@ Contrato de Estrutura Organizacional e Convenções dos contratos OpenAPI atuali
 
 > **PENDENTE:** definir como a Auth API fica sabendo de uma mudança de papel, permissão ou vínculo para invalidar o cache. O ADR-007 e o ADR-009 exigem invalidação imediata de todos os usuários afetados, mas não definem o mecanismo, e a mensageria está fora da arquitetura inicial pela [seção 5.4 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços). A escolha é arquitetural: registrar em ADR com status `Proposto`. Ela pode acrescentar uma operação a este contrato ou ao de Autenticação e Acessos.
 
-> **PENDENTE:** decidir se esta operação interna entra no contrato OpenAPI do serviço ou em contrato interno separado. A mesma decisão está registrada na [TASK-DOC-029](task-doc-029-elaborar-contrato-openapi-de-arquivos.md).
+> **PENDENTE:** decidir se esta operação interna entra no contrato OpenAPI do serviço ou em contrato interno separado. A mesma decisão está registrada na [TASK-DOC-033](task-doc-033-elaborar-contrato-openapi-de-arquivos.md).

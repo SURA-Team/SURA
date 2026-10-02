@@ -57,7 +57,7 @@ A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra
 Bloqueada por:
 
 - [TASK-ARQ-001 — Envio e ciclo de vida no Serviço de Arquivos](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), cujo fluxo esta task altera;
-- [TASK-DOC-029 — Elaborar o contrato OpenAPI do Serviço de Arquivos](../documentacao/task-doc-029-elaborar-contrato-openapi-de-arquivos.md), que registra os estados do arquivo e os limites de dimensões;
+- [TASK-DOC-033 — Elaborar o contrato OpenAPI do Serviço de Arquivos](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md), que registra os estados do arquivo e os limites de dimensões;
 - [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](../infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md), que disponibiliza a varredura.
 
 ## Requisitos técnicos
@@ -88,4 +88,4 @@ Bloqueada por:
 
 ## Pendências
 
-> **PENDENTE:** definir no contrato do Serviço de Arquivos os limites de dimensões aceitos para imagens. O ADR-023 exige a validação, mas não fixa os valores numéricos; esta task não deve escolhê-los silenciosamente. O registro é tratado na [TASK-DOC-029](../documentacao/task-doc-029-elaborar-contrato-openapi-de-arquivos.md).
+> **PENDENTE:** definir no contrato do Serviço de Arquivos os limites de dimensões aceitos para imagens. O ADR-023 exige a validação, mas não fixa os valores numéricos; esta task não deve escolhê-los silenciosamente. O registro é tratado na [TASK-DOC-033](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md).
