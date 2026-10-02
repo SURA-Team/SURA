@@ -55,7 +55,7 @@ Nada é replicado: fosse réplica, a [seção 6.1 do HLD geral](../../02-arquite
 Bloqueada por:
 
 - [TASK-DOC-030 — Elaborar o contrato OpenAPI do Serviço de Usuários](../documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md), que define a operação consultada;
-- [TASK-USER-001 — Expor a consulta de vínculos e contagens no Serviço de Usuários](task-user-001-consulta-de-vinculos-e-contagens.md), que implementa essa operação;
+- [TASK-USER-003 — Expor a consulta de vínculos e contagens no Serviço de Usuários](task-user-003-consulta-de-vinculos-e-contagens.md), que implementa essa operação;
 - [TASK-INFRA-003 — Compor o ambiente de desenvolvimento local](../infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md), para o mock do Serviço de Usuários na máquina local.
 
 ## Requisitos técnicos
@@ -76,6 +76,6 @@ Bloqueada por:
 
 ## Pendências
 
-> **PENDENTE:** o módulo de Usuários não possui contrato OpenAPI em `docs/`. Esta task depende da existência desse contrato para definir a operação consultada. A dependência é de outro módulo e não se resolve dentro desta entrega: o contrato é tratado na [TASK-DOC-030](../documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md), e a implementação, na [TASK-USER-001](task-user-001-consulta-de-vinculos-e-contagens.md).
+> **PENDENTE:** o módulo de Usuários não possui contrato OpenAPI em `docs/`. Esta task depende da existência desse contrato para definir a operação consultada. A dependência é de outro módulo e não se resolve dentro desta entrega: o contrato é tratado na [TASK-DOC-030](../documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md), e a implementação, na [TASK-USER-003](task-user-003-consulta-de-vinculos-e-contagens.md).
 
 > **PENDENTE:** definir a validade do cache de vínculos e contagens. O ADR-016 exige vida curta, mas não fixa um valor verificável; a implementação não deve escolher esse prazo silenciosamente.

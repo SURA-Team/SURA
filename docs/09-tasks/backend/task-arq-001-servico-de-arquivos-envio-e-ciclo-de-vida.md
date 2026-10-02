@@ -54,7 +54,7 @@ O desenvolvimento pode seguir no ambiente local do [ADR-022](../../02-arquitetur
 
 Bloqueada por:
 
-- [TASK-DOC-029 — Elaborar o contrato OpenAPI do Serviço de Arquivos](../documentacao/task-doc-029-elaborar-contrato-openapi-de-arquivos.md), que define as rotas;
+- [TASK-DOC-033 — Elaborar o contrato OpenAPI do Serviço de Arquivos](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md), que define as rotas;
 - [TASK-INFRA-003 — Compor o ambiente de desenvolvimento local](../infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md), para o armazenamento compatível com S3 na máquina local;
 - [TASK-INFRA-005 — Contratar a AWS e configurar as contas do SURA](../infraestrutura/task-infra-005-contratar-a-aws-e-configurar-as-contas.md) e [TASK-INFRA-010 — Provisionar os buckets de arquivos por ambiente](../infraestrutura/task-infra-010-provisionar-buckets-de-arquivos.md), para a implantação nos ambientes AWS.
 
@@ -89,4 +89,4 @@ Desbloqueia:
 
 ## Pendências
 
-> **PENDENTE:** o módulo de Arquivos não possui Overview, HLD nem contrato OpenAPI em `docs/`. O escopo acima decorre inteiramente do ADR-015 e do ADR-003; as rotas concretas precisam de um contrato que ainda não existe, tratado na [TASK-DOC-029](../documentacao/task-doc-029-elaborar-contrato-openapi-de-arquivos.md).
+> **PENDENTE:** o módulo de Arquivos não possui Overview, HLD nem contrato OpenAPI em `docs/`. O escopo acima decorre inteiramente do ADR-015 e do ADR-003; as rotas concretas precisam de um contrato que ainda não existe, tratado na [TASK-DOC-033](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md).

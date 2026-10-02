@@ -27,7 +27,7 @@ Elaborar o primeiro contrato OpenAPI do Serviço de Usuários, cobrindo as opera
 
 Módulo de Usuários, com consumo pelo módulo de Estrutura Organizacional. O [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) tira de Estrutura Organizacional as mutações sobre usuários e faz esse módulo obter vínculos e contagens por consulta síncrona à API de Usuários.
 
-O contrato não existe: as [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) registram como `PENDENTE` a publicação das rotas de movimentação e inativação do Serviço de Usuários, e o módulo não tem documentação em `docs/03-modulos/usuarios/`. Sem o contrato, a TASK-ORG-005 não sabe qual operação consultar, e a TASK-USER-001 não tem o que implementar.
+O contrato não existe: as [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) registram como `PENDENTE` a publicação das rotas de movimentação e inativação do Serviço de Usuários, e o módulo não tem documentação em `docs/03-modulos/usuarios/`. Sem o contrato, a TASK-ORG-005 não sabe qual operação consultar, e a TASK-USER-003 não tem o que implementar.
 
 ## Escopo
 
@@ -41,7 +41,7 @@ O contrato não existe: as [Convenções dos contratos OpenAPI](../../04-contrat
 ## Fora do escopo
 
 - Demais operações de Usuários, como cadastro, consulta e atualização de dados funcionais, que dependem de documentação do módulo ainda inexistente;
-- implementação da consulta, tratada na [TASK-USER-001](../backend/task-user-001-consulta-de-vinculos-e-contagens.md);
+- implementação da consulta, tratada na [TASK-USER-003](../backend/task-user-003-consulta-de-vinculos-e-contagens.md);
 - consumo por Estrutura Organizacional, tratado na [TASK-ORG-005](../backend/task-org-005-consulta-de-vinculos-e-contagens.md);
 - revogação de sessões na inativação, tratada na [TASK-AUTH-016](../../09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md);
 - Overview e HLD do módulo de Usuários.
@@ -60,7 +60,7 @@ Bloqueada por: nenhuma task.
 
 Desbloqueia:
 
-- [TASK-USER-001 — Expor a consulta de vínculos e contagens no Serviço de Usuários](../backend/task-user-001-consulta-de-vinculos-e-contagens.md);
+- [TASK-USER-003 — Expor a consulta de vínculos e contagens no Serviço de Usuários](../backend/task-user-003-consulta-de-vinculos-e-contagens.md);
 - [TASK-ORG-005 — Consultar vínculos e contagens no Serviço de Usuários](../backend/task-org-005-consulta-de-vinculos-e-contagens.md).
 
 ## Entregáveis
@@ -79,4 +79,4 @@ Contrato `usuarios.openapi.yaml` e as Convenções dos contratos OpenAPI atualiz
 
 ## Pendências
 
-> **PENDENTE:** decidir onde fica a consulta de vínculos e contagens, que é consumida apenas por Estrutura Organizacional: no contrato OpenAPI do serviço ou em contrato interno separado. A mesma decisão está registrada na [TASK-DOC-029](task-doc-029-elaborar-contrato-openapi-de-arquivos.md).
+> **PENDENTE:** decidir onde fica a consulta de vínculos e contagens, que é consumida apenas por Estrutura Organizacional: no contrato OpenAPI do serviço ou em contrato interno separado. A mesma decisão está registrada na [TASK-DOC-033](task-doc-033-elaborar-contrato-openapi-de-arquivos.md).
