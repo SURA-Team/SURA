@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-AUTH-030
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-29
+atualizado_em: 2026-10-02
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+aprovado_em: 2026-10-02
 tags:
   - tipo/task
   - status/aprovado
@@ -32,7 +32,7 @@ Estado atual do `auth-api`:
 - a renovação não consulta a situação atual do usuário: lê a situação gravada no registro do refresh token e, na ausência dela, assume usuário ativo. Um usuário inativado depois do login continua renovando, o que descumpre `RN-AUTH-03`;
 - toda falha de login responde HTTP 401.
 
-Esta entrega é uma migração de transição. Ela remove somente e-mail e situação da persistência local. As colunas e os dados de papéis permanecem temporariamente na Auth API para preservar a autorização atual enquanto a resolução de papéis e permissões em Estrutura Organizacional não estiver implementada. A futura `TASK-AUTH-018` ainda está em rascunho e não é fonte de requisitos desta task.
+Esta entrega é uma migração de transição. Ela remove somente e-mail e situação da persistência local. As colunas e os dados de papéis permanecem temporariamente na Auth API para preservar a autorização atual enquanto a resolução de papéis e permissões no Serviço de Usuários não estiver implementada, conforme a revisão de 2026-10-02 do ADR-007. A futura `TASK-AUTH-018` ainda está em rascunho e não é fonte de requisitos desta task.
 
 Nenhum ambiente hospedado existe: a contratação da AWS está prevista na `TASK-INFRA-005`, ainda em rascunho e sem valor de decisão, e os dados locais são fictícios.
 
@@ -51,7 +51,7 @@ Nenhum ambiente hospedado existe: a contratação da AWS está prevista na `TASK
 
 - Contrato de rascunho, mock e cliente HTTP do Serviço de Usuários, tratados na [TASK-AUTH-029 — Consumir o Serviço de Usuários por mock](../../../docs/09-tasks/backend/task-auth-029-consumir-servico-de-usuarios-por-mock.md);
 - declaração de `SERVICE_UNAVAILABLE` no contrato, tratada na [TASK-DOC-029 — Registrar `SERVICE_UNAVAILABLE` no catálogo e no contrato](../../../docs/09-tasks/documentacao/task-doc-029-registrar-service-unavailable-no-catalogo-e-no-contrato.md);
-- resolução de papéis e permissões em Estrutura Organizacional e remoção das colunas locais de papéis, previstas para uma entrega futura associada à `TASK-AUTH-018`; até essa substituição estar implementada, validada e disponível no mesmo ambiente, as colunas e os dados de papéis permanecem na Auth API;
+- resolução de papéis e permissões no Serviço de Usuários e remoção das colunas locais de papéis, previstas para uma entrega futura associada à `TASK-AUTH-018`; até essa substituição estar implementada, validada e disponível no mesmo ambiente, as colunas e os dados de papéis permanecem na Auth API;
 - implementação do Serviço de Usuários, tratada na [TASK-USER-001 — Expor a consulta de usuário para a Auth API](../../../docs/09-tasks/backend/task-user-001-expor-consulta-de-usuario-para-a-auth-api.md).
 
 ## Regras e referências
