@@ -1,0 +1,82 @@
+---
+tipo: feature
+status: rascunho
+identificador: FEAT-USER-008
+modulo: usuarios
+area: produto
+atualizado_em: 2026-10-02
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/feature
+  - status/rascunho
+  - modulo/usuarios
+  - area/produto
+---
+
+# FEAT-USER-008 — Busca de usuários e perfis
+
+## Objetivo
+
+Permitir encontrar usuários e perfis por texto e filtros, vendo apenas os registros que o colaborador tem permissão de consultar.
+
+## Atores
+
+- Colaborador autenticado com permissão de consulta de usuários ou de perfis.
+
+## Pré-condições
+
+- O colaborador está autenticado.
+
+## Fluxo principal
+
+1. O colaborador informa um texto de busca e, se quiser, filtros.
+2. O sistema devolve os usuários ou perfis que correspondem e que estão no escopo do colaborador.
+3. O colaborador abre o detalhe de um registro encontrado.
+
+## Fluxos alternativos e exceções
+
+| Situação | Resultado esperado |
+| --- | --- |
+| Nenhum registro encontrado | Estado "Nenhum resultado encontrado" |
+| Registro fora do escopo do colaborador | Não aparece no resultado |
+
+## Regras relacionadas
+
+| Regra | Aplicação nesta feature |
+| --- | --- |
+| `RB-GCA-113-F` e `RB-GCA-113-G` | Inativos ocultos por padrão e filtro por situação, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
+| ADR-007 | O escopo das permissões condicionais limita o resultado |
+| ADR-001 | Filtrar por dados de outro módulo, como o nome da propriedade, exige consulta por API |
+
+## Estados e validações
+
+| Entidade | Filtros previstos |
+| --- | --- |
+| Usuário | Nome, e-mail, situação, propriedade, setor, cargo, perfil e data de cadastro, conforme a seção 6.4 do Mapa do Módulo (status: em revisão) |
+| Perfil | Nome |
+
+## Critérios de aceite
+
+- [ ] A busca de usuários por nome devolve os usuários cujo nome contém o texto.
+- [ ] Cada filtro aplicado restringe o resultado ao valor escolhido.
+- [ ] Usuários inativos só aparecem com o filtro de situação.
+- [ ] Um usuário fora do escopo do colaborador nunca aparece no resultado.
+- [ ] A busca de perfis por nome devolve os perfis cujo nome contém o texto.
+
+## Referências
+
+- [ADR-007 — Modelo de autorização](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)
+- [ADR-001 — Persistência por microsserviço](../../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md)
+- [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.4, 11.7 e 17 (status: em revisão)
+- [TASK-DOC-032 — Definir as funcionalidades de Usuários, Estrutura Organizacional e Arquivos, incluindo a busca](../../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md)
+
+## Pendências
+
+> **PENDENTE:** o Mapa do Módulo prevê filtro por CPF, mas o CPF não aparece como dado do usuário em nenhuma fonte.
+
+> **PENDENTE:** definir campos de busca, ordenação e paginação. A seção 5 do inventário da TASK-DOC-032 ainda não foi preenchida.
+
+> **PENDENTE:** definir o escopo de cada perfil na consulta de usuários.
+
+> **PENDENTE:** definir se a busca inclui pré-cadastros, como prevê a área Consultas do Mapa do Módulo.
