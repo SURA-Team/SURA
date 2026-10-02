@@ -73,7 +73,7 @@ Permitir encontrar usuários e perfis por texto e filtros, vendo apenas os regis
 
 ## Pendências
 
-> **PENDENTE:** o Mapa do Módulo prevê filtro por CPF, mas o CPF não aparece como dado do usuário em nenhuma fonte.
+> **PENDENTE:** o Mapa do Módulo prevê filtro por CPF. Em 2026-10-02, o CPF passou a ser dado opcional do pré-cadastro, conforme a [FEAT-USER-001 — Pré-cadastro de usuário](feat-user-001-pre-cadastro-de-usuario.md). Falta definir se ele vale como filtro e quem pode buscar por ele.
 
 > **PENDENTE:** definir campos de busca, ordenação e paginação. A seção 5 do inventário da TASK-DOC-032 ainda não foi preenchida.
 
