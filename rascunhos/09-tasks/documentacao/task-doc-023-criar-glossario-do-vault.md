@@ -4,8 +4,8 @@ status: rascunho
 identificador: TASK-DOC-023
 area: documentacao
 atualizado_em: 2026-10-03
-aprovado_por:
-aprovado_em:
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-03
 tags:
   - tipo/task
   - status/rascunho
