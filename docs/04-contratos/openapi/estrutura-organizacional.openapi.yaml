@@ -11,8 +11,8 @@ info:
 
     O módulo possui regras de negócio, casos de uso e matriz de permissões, mas ainda
     não possui Overview nem HLD em `docs/03-modulos/estrutura-organizacional/`. As
-    regras usam a numeração `RB-GCA-<NN>`, e não o padrão `RN-<MODULO>-<NN>` do guia de
-    governança, por isso as operações deste contrato ainda não as referenciam por
+    regras usam o padrão `RN-<MODULO>-<NN>` do guia de governança, com `RN-ORG-<NN>` e
+    `RN-USER-<NN>`, mas as operações deste contrato ainda não as referenciam por
     identificador.
 
     Documentos relacionados:
@@ -64,8 +64,8 @@ x-sura-pendencias:
     setor e cargo; editar, ativar e inativar cargo; consultar ocupantes do cargo;
     hierarquia; e vínculos organizacionais. Definir o que entra no contrato público.
   - >-
-    Vincular as operações às regras `RB-GCA-<NN>` e aos casos de uso de Estrutura
-    Organizacional, depois de resolvida a divergência de convenção de identificadores.
+    Vincular as operações às regras `RN-ORG-<NN>` e `RN-USER-<NN>` e aos casos de uso de
+    Estrutura Organizacional.
   - >-
     Definir quais campos são obrigatórios no cadastro e na edição de propriedade. O
     contrato de origem não os distingue.

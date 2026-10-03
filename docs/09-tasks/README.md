@@ -48,7 +48,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-016](backend/task-auth-016-refresh-token-por-dispositivo.md) | Backend | Vincular o refresh token ao dispositivo | `aprovado` · execução `concluida` |
 | [TASK-AUTH-017](backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md) | Backend | Aplicar bcrypt com custo 12 e a política de composição de senha | `aprovado` |
 | [TASK-AUTH-018](backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) | Backend | Resolver permissões em Estrutura Organizacional com cache e fail closed | `aprovado` |
-| [TASK-AUTH-019](frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) | Frontend | Identificador de dispositivo e desbloqueio local no aplicativo | `aprovado` |
+| [TASK-AUTH-019](frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) | Frontend | Identificador de dispositivo e desbloqueio local no aplicativo | `aprovado` · execução `concluida` |
 | [TASK-AUTH-020](frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) | Frontend | Remover a confirmação de atividade e aplicar a política de senha na interface | `aprovado` |
 | [TASK-AUTH-021](backend/task-auth-021-eventos-de-auditoria-e-consulta-protegida.md) | Backend | Emitir os eventos de auditoria e proteger a consulta | `aprovado` |
 | [TASK-AUTH-022](backend/task-auth-022-dividir-limite-de-requisicoes.md) | Backend | Dividir o limite de requisições entre gateway e Auth API | `aprovado` |
@@ -112,7 +112,9 @@ As Tasks `TASK-AUTH-015`, `TASK-AUTH-016`, `TASK-AUTH-017`, `TASK-AUTH-023` e `T
 
 As Tasks `TASK-AUTH-019`, `TASK-AUTH-020`, `TASK-AUTH-024`, `TASK-DOC-019` a `TASK-DOC-028`, `TASK-ORG-006` e `TASK-UX-009` foram validadas e promovidas ao acervo em 2026-09-25.
 
-As Tasks `TASK-ARQ-001`, `TASK-ARQ-002`, `TASK-AUTH-014`, `TASK-AUTH-018`, `TASK-AUTH-021`, `TASK-AUTH-022`, `TASK-DOC-030`, `TASK-DOC-031`, `TASK-DOC-033`, `TASK-INFRA-001` a `TASK-INFRA-014`, `TASK-ORG-001` a `TASK-ORG-005`, `TASK-ORG-007` e `TASK-USER-003` foram validadas e promovidas ao acervo em 2026-09-29.
+A `TASK-AUTH-019` foi concluída em 2026-10-01, com ajustes da abertura do aplicativo feitos além do escopo e registrados na própria Task.
+
+As Tasks `TASK-ARQ-001`, `TASK-ARQ-002`, `TASK-AUTH-014`, `TASK-AUTH-018`, `TASK-AUTH-021`, `TASK-AUTH-022`, `TASK-DOC-029` a `TASK-DOC-031`, `TASK-INFRA-001` a `TASK-INFRA-014`, `TASK-ORG-001` a `TASK-ORG-005`, `TASK-ORG-007` e `TASK-USER-001` foram validadas e promovidas ao acervo em 2026-09-29.
 
 A `TASK-AUTH-016` foi revisada durante a execução e concluída em 2026-09-30. A revogação após a alteração de senha passou para a `TASK-AUTH-032`, validada e promovida ao acervo em 2026-10-01.
 
