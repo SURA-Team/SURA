@@ -25,7 +25,7 @@ Implementar no serviço de Estrutura Organizacional o cadastro, o detalhe, a edi
 
 Categoria: backend. Módulo: Estrutura Organizacional.
 
-A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md) tem recorte `entrega de 23/10`. O relatório já está na [TASK-ORG-003](task-org-003-exportacao-csv-localizada.md), e a presença derivada e o controle de concorrência, na [TASK-ORG-002](task-org-002-controle-otimista-e-vinculo-de-setores.md). O detalhe, a edição e a inativação de setor entram no contrato pela [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
+A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md) faz parte do recorte do MVP. O relatório já está na [TASK-ORG-003](task-org-003-exportacao-csv-localizada.md), e a presença derivada e o controle de concorrência, na [TASK-ORG-002](task-org-002-controle-otimista-e-vinculo-de-setores.md). O detalhe, a edição e a inativação de setor entram no contrato pela [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
 
 ## Repositório e branch
 
@@ -48,7 +48,7 @@ A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](..
 - Relatório, presença derivada e controle de concorrência, tratados nas TASK-ORG-003 e TASK-ORG-002;
 - vínculo de cargos ao setor, tratado na [TASK-ORG-010](task-org-010-implementar-vinculo-de-cargos-ao-setor.md);
 - busca e filtros, tratados na [TASK-ORG-011](task-org-011-implementar-busca-na-estrutura-organizacional.md);
-- reativação e histórico em tela, cujo recorte não é a entrega de 23/10.
+- reativação e histórico em tela, que não fazem parte do recorte do MVP.
 
 ## Regras e referências
 
@@ -65,7 +65,7 @@ A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](..
 
 ## Dependências
 
-Bloqueada por: [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features da entrega de 23/10](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
+Bloqueada por: [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features do MVP](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
 
 Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.md).
 

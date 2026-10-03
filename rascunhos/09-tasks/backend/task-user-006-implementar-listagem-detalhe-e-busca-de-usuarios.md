@@ -25,7 +25,7 @@ Implementar no Serviço de Usuários a listagem paginada com busca e filtros e o
 
 Categoria: backend. Módulo: Usuários.
 
-Têm recorte `entrega de 23/10` a listagem e o detalhe da [FEAT-USER-004 — Consulta e edição de usuários](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md) e a busca de usuários da [FEAT-USER-008 — Busca de usuários e perfis](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md). A edição e a busca de perfis têm recorte `posterior`. As operações entram no contrato pela [TASK-DOC-039](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md).
+Fazem parte do recorte do MVP a listagem e o detalhe da [FEAT-USER-004 — Consulta e edição de usuários](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md) e a busca de usuários da [FEAT-USER-008 — Busca de usuários e perfis](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md). A edição e a busca de perfis têm recorte `posterior`. As operações entram no contrato pela [TASK-DOC-039](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md).
 
 ## Repositório e branch
 
@@ -60,7 +60,7 @@ Têm recorte `entrega de 23/10` a listagem e o detalhe da [FEAT-USER-004 — Con
 
 ## Dependências
 
-Bloqueada por: [TASK-DOC-039 — Completar o contrato de Usuários para as features da entrega de 23/10](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md) e [TASK-USER-005](task-user-005-implementar-cadastro-de-usuario.md).
+Bloqueada por: [TASK-DOC-039 — Completar o contrato de Usuários para as features do MVP](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md) e [TASK-USER-005](task-user-005-implementar-cadastro-de-usuario.md).
 
 Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 

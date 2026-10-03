@@ -25,9 +25,9 @@ Implementar no Serviço de Usuários o cadastro de usuário com dados cadastrais
 
 Categoria: backend. Módulo: Usuários.
 
-A [FEAT-USER-002 — Cadastro de usuário com documentos](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md) tem recorte `entrega de 23/10`. A [TASK-USER-001](task-user-001-expor-consulta-de-usuario-para-a-auth-api.md) cria o serviço com as consultas da Auth API. O pré-cadastro tem recorte `posterior`, então nesta entrega o cadastro é feito diretamente. A operação entra no contrato pela [TASK-DOC-039](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md).
+A [FEAT-USER-002 — Cadastro de usuário com documentos](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md) faz parte do recorte do MVP. A [TASK-USER-001](task-user-001-expor-consulta-de-usuario-para-a-auth-api.md) cria o serviço com as consultas da Auth API. O pré-cadastro tem recorte `posterior`, então nesta entrega o cadastro é feito diretamente. A operação entra no contrato pela [TASK-DOC-039](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md).
 
-A entrega de 23/10 é no ambiente local; Estrutura Organizacional e Arquivos podem ser consumidos pelo mock de dependência do [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
+No ambiente local, Estrutura Organizacional e Arquivos podem ser consumidos pelo mock de dependência do [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
 
 ## Repositório e branch
 
@@ -67,7 +67,7 @@ A entrega de 23/10 é no ambiente local; Estrutura Organizacional e Arquivos pod
 
 Bloqueada por:
 
-- [TASK-DOC-039 — Completar o contrato de Usuários para as features da entrega de 23/10](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md);
+- [TASK-DOC-039 — Completar o contrato de Usuários para as features do MVP](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md);
 - [TASK-USER-001 — Expor a consulta de usuário para a Auth API](task-user-001-expor-consulta-de-usuario-para-a-auth-api.md), que cria o serviço.
 
 Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).

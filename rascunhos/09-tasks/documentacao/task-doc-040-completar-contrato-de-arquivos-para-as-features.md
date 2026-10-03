@@ -15,17 +15,17 @@ tags:
   - modulo/arquivos
 ---
 
-# TASK-DOC-040 — Completar o contrato de Arquivos para as features da entrega de 23/10
+# TASK-DOC-040 — Completar o contrato de Arquivos para as features do MVP
 
 ## Objetivo
 
-Acrescentar ao contrato do Serviço de Arquivos os detalhes do arquivo no envio, o acesso de pré-visualização e a busca de arquivos, exigidos pelas Feature Specs da entrega de 23/10.
+Acrescentar ao contrato do Serviço de Arquivos os detalhes do arquivo no envio, o acesso de pré-visualização e a busca de arquivos, exigidos pelas Feature Specs do MVP.
 
 ## Contexto
 
 Categoria: documentação. Módulo: Arquivos.
 
-A [TASK-DOC-033](task-doc-033-elaborar-contrato-openapi-de-arquivos.md) cria o contrato com o envio em duas etapas e o ciclo de vida das fotos. As Feature Specs da entrega de 23/10 pedem:
+A [TASK-DOC-033](task-doc-033-elaborar-contrato-openapi-de-arquivos.md) cria o contrato com o envio em duas etapas e o ciclo de vida das fotos. As Feature Specs do MVP pedem:
 
 - [FEAT-ARQ-001 — Envio de arquivo com detalhes](../../03-modulos/arquivos/features/feat-arq-001-envio-de-arquivo.md): detalhes do arquivo, responsável pelo envio e data, e situação distinguível entre em verificação, liberado e removido;
 - [FEAT-ARQ-002 — Pré-visualização de arquivo](../../03-modulos/arquivos/features/feat-arq-002-pre-visualizacao-de-arquivo.md): acesso temporário de leitura com verificação de permissão;

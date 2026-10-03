@@ -15,17 +15,17 @@ tags:
   - modulo/usuarios
 ---
 
-# TASK-DOC-039 — Completar o contrato de Usuários para as features da entrega de 23/10
+# TASK-DOC-039 — Completar o contrato de Usuários para as features do MVP
 
 ## Objetivo
 
-Acrescentar ao contrato do Serviço de Usuários as operações de cadastro, listagem, detalhe e busca de usuários, e o motivo na inativação, exigidos pelas Feature Specs da entrega de 23/10.
+Acrescentar ao contrato do Serviço de Usuários as operações de cadastro, listagem, detalhe e busca de usuários, e o motivo na inativação, exigidos pelas Feature Specs do MVP.
 
 ## Contexto
 
 Categoria: documentação. Módulo: Usuários.
 
-A [TASK-DOC-030](task-doc-030-elaborar-contrato-openapi-de-usuarios.md) cria o contrato com a consulta de vínculos e contagens, a transferência e a inativação, e deixa fora "cadastro, consulta e atualização de dados funcionais". A [TASK-DOC-031](task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) acrescenta perfis e permissões. As Feature Specs da entrega de 23/10 pedem:
+A [TASK-DOC-030](task-doc-030-elaborar-contrato-openapi-de-usuarios.md) cria o contrato com a consulta de vínculos e contagens, a transferência e a inativação, e deixa fora "cadastro, consulta e atualização de dados funcionais". A [TASK-DOC-031](task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) acrescenta perfis e permissões. As Feature Specs do MVP pedem:
 
 - [FEAT-USER-002 — Cadastro de usuário com documentos](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md): cadastro com vínculo oficial e documentos;
 - [FEAT-USER-004 — Consulta e edição de usuários](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md): listagem e detalhe. A edição tem recorte `posterior`;

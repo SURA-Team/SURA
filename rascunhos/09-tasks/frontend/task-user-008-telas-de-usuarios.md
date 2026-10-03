@@ -19,13 +19,13 @@ tags:
 
 ## Objetivo
 
-Implementar as telas de cadastro, lista com busca, detalhe e inativação de usuários, conforme as Feature Specs de Usuários da entrega de 23/10.
+Implementar as telas de cadastro, lista com busca, detalhe e inativação de usuários, conforme as Feature Specs de Usuários do MVP.
 
 ## Contexto
 
 Categoria: frontend. Módulo: Usuários.
 
-Têm recorte `entrega de 23/10`: a [FEAT-USER-002](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md); a listagem e o detalhe da [FEAT-USER-004](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md); a [FEAT-USER-006](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md); e a busca de usuários da [FEAT-USER-008](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md). As telas seguem a especificação da [TASK-UX-012](../ux-ui/task-ux-012-especificar-telas-de-usuarios.md).
+Fazem parte do recorte do MVP: a [FEAT-USER-002](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md); a listagem e o detalhe da [FEAT-USER-004](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md); a [FEAT-USER-006](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md); e a busca de usuários da [FEAT-USER-008](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md). As telas seguem a especificação da [TASK-UX-012](../ux-ui/task-ux-012-especificar-telas-de-usuarios.md).
 
 ## Repositório e branch
 

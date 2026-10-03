@@ -25,7 +25,7 @@ Implementar no serviço de Estrutura Organizacional o vínculo de cargos a um se
 
 Categoria: backend. Módulo: Estrutura Organizacional.
 
-A [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md) tem recorte `entrega de 23/10`. Hoje o contrato só vincula cargos no cadastro do setor (`jobTitleIds`). A operação de vínculo a um setor existente entra no contrato pela [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
+A [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md) faz parte do recorte do MVP. Hoje o contrato só vincula cargos no cadastro do setor (`jobTitleIds`). A operação de vínculo a um setor existente entra no contrato pela [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
 
 ## Repositório e branch
 
@@ -61,7 +61,7 @@ A [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-orga
 
 Bloqueada por:
 
-- [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features da entrega de 23/10](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md);
+- [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features do MVP](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md);
 - [TASK-ORG-004 — Catálogo de cargos em rota própria com ciclo completo](task-org-004-catalogo-de-cargos-em-rota-propria.md).
 
 Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.md).

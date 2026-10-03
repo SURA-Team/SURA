@@ -25,7 +25,7 @@ Exigir e registrar o motivo na inativação de usuário e preparar a inclusão e
 
 Categoria: backend. Módulo: Usuários.
 
-A [FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md) tem recorte `entrega de 23/10`. A [TASK-USER-002](task-user-002-inativar-usuario-com-revogacao-imediata.md) implementa `POST /users/{id}/inactivate` com revogação imediata das sessões. Esta Task acrescenta o motivo e a lista restritiva. O motivo entra no contrato pela [TASK-DOC-039](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md).
+A [FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md) faz parte do recorte do MVP. A [TASK-USER-002](task-user-002-inativar-usuario-com-revogacao-imediata.md) implementa `POST /users/{id}/inactivate` com revogação imediata das sessões. Esta Task acrescenta o motivo e a lista restritiva. O motivo entra no contrato pela [TASK-DOC-039](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md).
 
 ## Repositório e branch
 

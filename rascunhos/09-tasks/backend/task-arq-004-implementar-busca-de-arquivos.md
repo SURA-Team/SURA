@@ -25,7 +25,7 @@ Implementar no Serviço de Arquivos a busca paginada de arquivos por texto e fil
 
 Categoria: backend. Módulo: Arquivos.
 
-A [FEAT-ARQ-007 — Busca de arquivos](../../03-modulos/arquivos/features/feat-arq-007-busca-de-arquivos.md) tem recorte `entrega de 23/10`, confirmado por Eduardo Kipper em 2026-10-03. A operação entra no contrato pela [TASK-DOC-040](../documentacao/task-doc-040-completar-contrato-de-arquivos-para-as-features.md).
+A [FEAT-ARQ-007 — Busca de arquivos](../../03-modulos/arquivos/features/feat-arq-007-busca-de-arquivos.md) faz parte do recorte do MVP, conforme confirmação de Eduardo Kipper em 2026-10-03. A operação entra no contrato pela [TASK-DOC-040](../documentacao/task-doc-040-completar-contrato-de-arquivos-para-as-features.md).
 
 ## Repositório e branch
 

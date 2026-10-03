@@ -15,17 +15,17 @@ tags:
   - modulo/estrutura-organizacional
 ---
 
-# TASK-UX-011 — Especificar as telas de Estrutura Organizacional da entrega de 23/10
+# TASK-UX-011 — Especificar as telas de Estrutura Organizacional do MVP
 
 ## Objetivo
 
-Produzir a especificação de UX/UI das telas de propriedades, setores e cargos da entrega de 23/10, com estados, validações e referências do Figma, para orientar as Tasks de frontend.
+Produzir a especificação de UX/UI das telas de propriedades, setores e cargos do MVP, com estados, validações e referências do Figma, para orientar as Tasks de frontend.
 
 ## Contexto
 
 Categoria: UX/UI. Módulo: Estrutura Organizacional.
 
-Têm recorte `entrega de 23/10` a [FEAT-ORG-001](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md), a [FEAT-ORG-002](../../03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md), a [FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md), a [FEAT-ORG-004](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md), a parte de catálogo da [FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) e a [FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md). Os [Fluxos principais do usuário de Estrutura Organizacional](../../05-experiencia-do-usuario/userflows/fluxos-principais-do-usuario-estrutura-organizacional.md) já descrevem a navegação.
+Fazem parte do recorte do MVP a [FEAT-ORG-001](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md), a [FEAT-ORG-002](../../03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md), a [FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md), a [FEAT-ORG-004](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md), a parte de catálogo da [FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) e a [FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md). Os [Fluxos principais do usuário de Estrutura Organizacional](../../05-experiencia-do-usuario/userflows/fluxos-principais-do-usuario-estrutura-organizacional.md) já descrevem a navegação.
 
 ## Repositório e branch
 
@@ -56,7 +56,7 @@ Têm recorte `entrega de 23/10` a [FEAT-ORG-001](../../03-modulos/estrutura-orga
 
 ## Dependências
 
-- Feature Specs da entrega de 23/10 aprovadas;
+- Feature Specs do MVP aprovadas;
 - acesso aos arquivos do Figma e às referências da TASK-UX-010.
 
 ## Entregáveis

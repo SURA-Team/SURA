@@ -25,7 +25,7 @@ Implementar o envio de arquivo com detalhes, a pré-visualização e a busca de 
 
 Categoria: frontend. Módulo: Arquivos.
 
-A [FEAT-ARQ-001](../../03-modulos/arquivos/features/feat-arq-001-envio-de-arquivo.md), a [FEAT-ARQ-002](../../03-modulos/arquivos/features/feat-arq-002-pre-visualizacao-de-arquivo.md) e a [FEAT-ARQ-007](../../03-modulos/arquivos/features/feat-arq-007-busca-de-arquivos.md) têm recorte `entrega de 23/10`. O envio em duas etapas já é usado pela foto da propriedade na [TASK-ORG-006](task-org-006-ajustes-do-aplicativo-de-estrutura.md). Esta Task generaliza o envio para os demais arquivos e acrescenta a pré-visualização e a busca, conforme a especificação da [TASK-UX-013](../ux-ui/task-ux-013-especificar-telas-de-arquivos.md).
+A [FEAT-ARQ-001](../../03-modulos/arquivos/features/feat-arq-001-envio-de-arquivo.md), a [FEAT-ARQ-002](../../03-modulos/arquivos/features/feat-arq-002-pre-visualizacao-de-arquivo.md) e a [FEAT-ARQ-007](../../03-modulos/arquivos/features/feat-arq-007-busca-de-arquivos.md) fazem parte do recorte do MVP. O envio em duas etapas já é usado pela foto da propriedade na [TASK-ORG-006](task-org-006-ajustes-do-aplicativo-de-estrutura.md). Esta Task generaliza o envio para os demais arquivos e acrescenta a pré-visualização e a busca, conforme a especificação da [TASK-UX-013](../ux-ui/task-ux-013-especificar-telas-de-arquivos.md).
 
 ## Repositório e branch
 

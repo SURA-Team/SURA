@@ -25,7 +25,7 @@ Implementar nas listagens de propriedades, setores e cargos a busca por texto, o
 
 Categoria: backend. Módulo: Estrutura Organizacional.
 
-A [FEAT-ORG-007 — Busca de propriedades, setores e cargos](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md) tem recorte `entrega de 23/10`. A busca por nome de cargo já está na [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md). O filtro de situação e a ordenação entram no contrato pela [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
+A [FEAT-ORG-007 — Busca de propriedades, setores e cargos](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md) faz parte do recorte do MVP. A busca por nome de cargo já está na [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md). O filtro de situação e a ordenação entram no contrato pela [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
 
 ## Repositório e branch
 
@@ -61,7 +61,7 @@ A [FEAT-ORG-007 — Busca de propriedades, setores e cargos](../../03-modulos/es
 
 Bloqueada por:
 
-- [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features da entrega de 23/10](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md);
+- [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features do MVP](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md);
 - [TASK-ORG-008](task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md) e [TASK-ORG-009](task-org-009-implementar-cadastro-e-manutencao-de-setores.md), que implementam as listagens.
 
 Desbloqueia: [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md) e [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.md).

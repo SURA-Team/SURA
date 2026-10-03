@@ -15,17 +15,17 @@ tags:
   - modulo/usuarios
 ---
 
-# TASK-UX-012 — Especificar as telas de Usuários da entrega de 23/10
+# TASK-UX-012 — Especificar as telas de Usuários do MVP
 
 ## Objetivo
 
-Produzir a especificação de UX/UI das telas de cadastro, lista, detalhe, busca e inativação de usuários da entrega de 23/10, para orientar a Task de frontend.
+Produzir a especificação de UX/UI das telas de cadastro, lista, detalhe, busca e inativação de usuários do MVP, para orientar a Task de frontend.
 
 ## Contexto
 
 Categoria: UX/UI. Módulo: Usuários.
 
-Têm recorte `entrega de 23/10`: a [FEAT-USER-002](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md); a listagem e o detalhe da [FEAT-USER-004](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md); a [FEAT-USER-006](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md); e a busca de usuários da [FEAT-USER-008](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md).
+Fazem parte do recorte do MVP: a [FEAT-USER-002](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md); a listagem e o detalhe da [FEAT-USER-004](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md); a [FEAT-USER-006](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md); e a busca de usuários da [FEAT-USER-008](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md).
 
 ## Repositório e branch
 
@@ -55,7 +55,7 @@ Têm recorte `entrega de 23/10`: a [FEAT-USER-002](../../03-modulos/usuarios/fea
 
 ## Dependências
 
-- Feature Specs da entrega de 23/10 aprovadas;
+- Feature Specs do MVP aprovadas;
 - acesso aos arquivos do Figma e às referências da TASK-UX-010.
 
 ## Entregáveis

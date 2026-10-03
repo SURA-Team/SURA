@@ -15,17 +15,17 @@ tags:
   - modulo/arquivos
 ---
 
-# TASK-UX-013 — Especificar as telas de Arquivos da entrega de 23/10
+# TASK-UX-013 — Especificar as telas de Arquivos do MVP
 
 ## Objetivo
 
-Produzir a especificação de UX/UI das telas de envio, pré-visualização e busca de arquivos da entrega de 23/10, para orientar a Task de frontend.
+Produzir a especificação de UX/UI das telas de envio, pré-visualização e busca de arquivos do MVP, para orientar a Task de frontend.
 
 ## Contexto
 
 Categoria: UX/UI. Módulo: Arquivos.
 
-Têm recorte `entrega de 23/10` a [FEAT-ARQ-001 — Envio de arquivo com detalhes](../../03-modulos/arquivos/features/feat-arq-001-envio-de-arquivo.md), a [FEAT-ARQ-002 — Pré-visualização de arquivo](../../03-modulos/arquivos/features/feat-arq-002-pre-visualizacao-de-arquivo.md) e a [FEAT-ARQ-007 — Busca de arquivos](../../03-modulos/arquivos/features/feat-arq-007-busca-de-arquivos.md).
+Fazem parte do recorte do MVP a [FEAT-ARQ-001 — Envio de arquivo com detalhes](../../03-modulos/arquivos/features/feat-arq-001-envio-de-arquivo.md), a [FEAT-ARQ-002 — Pré-visualização de arquivo](../../03-modulos/arquivos/features/feat-arq-002-pre-visualizacao-de-arquivo.md) e a [FEAT-ARQ-007 — Busca de arquivos](../../03-modulos/arquivos/features/feat-arq-007-busca-de-arquivos.md).
 
 ## Repositório e branch
 
@@ -56,7 +56,7 @@ Têm recorte `entrega de 23/10` a [FEAT-ARQ-001 — Envio de arquivo com detalhe
 
 ## Dependências
 
-- Feature Specs da entrega de 23/10 aprovadas;
+- Feature Specs do MVP aprovadas;
 - acesso aos arquivos do Figma e às referências da TASK-UX-010.
 
 ## Entregáveis

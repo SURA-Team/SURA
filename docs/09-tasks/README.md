@@ -85,9 +85,9 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-035](documentacao/task-doc-035-elaborar-overview-de-usuarios.md) | Documentação | Elaborar o Overview de Usuários | `aprovado` |
 | [TASK-DOC-036](documentacao/task-doc-036-elaborar-overview-de-arquivos.md) | Documentação | Elaborar o Overview de Arquivos | `aprovado` |
 | [TASK-DOC-037](documentacao/task-doc-037-propagar-perfis-no-modulo-de-usuarios.md) | Documentação | Registrar no acervo o que as revisões do ADR-007 e do ADR-013 alteram | `aprovado` |
-| [TASK-DOC-038](documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) | Documentação | Completar o contrato de Estrutura Organizacional para as features da entrega de 23/10 | `rascunho` |
-| [TASK-DOC-039](documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md) | Documentação | Completar o contrato de Usuários para as features da entrega de 23/10 | `rascunho` |
-| [TASK-DOC-040](documentacao/task-doc-040-completar-contrato-de-arquivos-para-as-features.md) | Documentação | Completar o contrato de Arquivos para as features da entrega de 23/10 | `rascunho` |
+| [TASK-DOC-038](documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) | Documentação | Completar o contrato de Estrutura Organizacional para as features do MVP | `rascunho` |
+| [TASK-DOC-039](documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md) | Documentação | Completar o contrato de Usuários para as features do MVP | `rascunho` |
+| [TASK-DOC-040](documentacao/task-doc-040-completar-contrato-de-arquivos-para-as-features.md) | Documentação | Completar o contrato de Arquivos para as features do MVP | `rascunho` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `aprovado` |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local | `aprovado` |
@@ -123,9 +123,9 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-008](frontend/task-user-008-telas-de-usuarios.md) | Frontend | Implementar as telas de usuários | `rascunho` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `aprovado` |
 | [TASK-UX-010](ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) | UX/UI | Disponibilizar no repositório as referências do Figma e os wireframes | `aprovado` |
-| [TASK-UX-011](ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md) | UX/UI | Especificar as telas de Estrutura Organizacional da entrega de 23/10 | `rascunho` |
-| [TASK-UX-012](ux-ui/task-ux-012-especificar-telas-de-usuarios.md) | UX/UI | Especificar as telas de Usuários da entrega de 23/10 | `rascunho` |
-| [TASK-UX-013](ux-ui/task-ux-013-especificar-telas-de-arquivos.md) | UX/UI | Especificar as telas de Arquivos da entrega de 23/10 | `rascunho` |
+| [TASK-UX-011](ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md) | UX/UI | Especificar as telas de Estrutura Organizacional do MVP | `rascunho` |
+| [TASK-UX-012](ux-ui/task-ux-012-especificar-telas-de-usuarios.md) | UX/UI | Especificar as telas de Usuários do MVP | `rascunho` |
+| [TASK-UX-013](ux-ui/task-ux-013-especificar-telas-de-arquivos.md) | UX/UI | Especificar as telas de Arquivos do MVP | `rascunho` |
 
 As Tasks com `status: rascunho` estão em elaboração em `rascunhos/` e não valem como requisito ou decisão até sua validação humana e promoção ao acervo. Os links apontam para o caminho de destino em `docs/09-tasks/`, que passa a existir na promoção.
 
@@ -141,7 +141,7 @@ As Tasks `TASK-DOC-034` a `TASK-DOC-036`, que elaboram os Overviews de Estrutura
 
 As revisões de 2026-10-02 do ADR-007 e do ADR-013, que passam perfis e permissões ao Serviço de Usuários e abrem a lista de papéis, estão em `rascunhos/` aguardando aprovação. Delas decorrem a `TASK-USER-004`, que substitui a `TASK-ORG-007`, agora obsoleta, e a `TASK-DOC-037`, além de novas versões das `TASK-AUTH-018`, `TASK-AUTH-026`, `TASK-AUTH-030`, `TASK-DOC-021`, `TASK-DOC-023`, `TASK-DOC-030`, `TASK-DOC-031`, `TASK-DOC-034` e `TASK-DOC-035`. Todas foram validadas e promovidas ao acervo em 2026-10-02.
 
-As Tasks `TASK-ORG-008` a `TASK-ORG-013`, `TASK-USER-005` a `TASK-USER-008`, `TASK-ARQ-003` a `TASK-ARQ-005`, `TASK-DOC-038` a `TASK-DOC-040` e `TASK-UX-011` a `TASK-UX-013` decorrem das Feature Specs com recorte `entrega de 23/10` do inventário da TASK-DOC-032 e estão em rascunho. Em cada módulo, o contrato e a especificação de UX/UI vêm antes do backend e do frontend.
+As Tasks `TASK-ORG-008` a `TASK-ORG-013`, `TASK-USER-005` a `TASK-USER-008`, `TASK-ARQ-003` a `TASK-ARQ-005`, `TASK-DOC-038` a `TASK-DOC-040` e `TASK-UX-011` a `TASK-UX-013` decorrem das Feature Specs incluídas no recorte do MVP do inventário da TASK-DOC-032, serão desenvolvidas ao longo das sprints e estão em rascunho. Em cada módulo, o contrato e a especificação de UX/UI vêm antes do backend e do frontend.
 
 A `TASK-DOC-017` foi promovida e depois **devolvida** a `rascunhos/` em 2026-09-23, por escopo defasado: sua versão aprovada cobria três ADRs, e outros seis passaram a incidir sobre o mesmo contrato. A versão atual consolida as nove decisões, incluindo a revisão do ADR-006, e foi aprovada e promovida novamente em 2026-09-24.
 

@@ -25,9 +25,9 @@ Implementar no serviço de Estrutura Organizacional o cadastro, o detalhe, a edi
 
 Categoria: backend. Módulo: Estrutura Organizacional.
 
-A [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md) tem recorte `entrega de 23/10`. As Tasks existentes cobrem partes isoladas: a [TASK-ORG-001](task-org-001-foto-da-propriedade-por-filed.md) cobre a foto, a [TASK-ORG-002](task-org-002-controle-otimista-e-vinculo-de-setores.md) cobre o controle de concorrência e o vínculo de setores, e a [TASK-ORG-005](task-org-005-consulta-de-vinculos-e-contagens.md) cobre a contagem de colaboradores. Esta Task implementa as operações de propriedade em si, sobre as quais essas partes se apoiam.
+A [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md) faz parte do recorte do MVP. As Tasks existentes cobrem partes isoladas: a [TASK-ORG-001](task-org-001-foto-da-propriedade-por-filed.md) cobre a foto, a [TASK-ORG-002](task-org-002-controle-otimista-e-vinculo-de-setores.md) cobre o controle de concorrência e o vínculo de setores, e a [TASK-ORG-005](task-org-005-consulta-de-vinculos-e-contagens.md) cobre a contagem de colaboradores. Esta Task implementa as operações de propriedade em si, sobre as quais essas partes se apoiam.
 
-A entrega de 23/10 é no ambiente local. Dependências de outros serviços usam o mock de dependência do [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
+No ambiente local, as dependências de outros serviços usam o mock de dependência do [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
 
 ## Repositório e branch
 

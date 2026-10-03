@@ -15,17 +15,17 @@ tags:
   - modulo/estrutura-organizacional
 ---
 
-# TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features da entrega de 23/10
+# TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features do MVP
 
 ## Objetivo
 
-Acrescentar ao Contrato OpenAPI de Estrutura Organizacional as operações e os parâmetros que as Feature Specs da entrega de 23/10 exigem e que o contrato ainda não declara.
+Acrescentar ao Contrato OpenAPI de Estrutura Organizacional as operações e os parâmetros que as Feature Specs do MVP exigem e que o contrato ainda não declara.
 
 ## Contexto
 
 Categoria: documentação. Módulo: Estrutura Organizacional.
 
-A [TASK-DOC-022](task-doc-022-atualizar-contrato-estrutura-organizacional.md) aplicou ao contrato os ADRs de 2026-09-23, inclusive o ciclo completo de cargos do ADR-020. As Feature Specs da entrega de 23/10 pedem operações que nenhuma Task cobre:
+A [TASK-DOC-022](task-doc-022-atualizar-contrato-estrutura-organizacional.md) aplicou ao contrato os ADRs de 2026-09-23, inclusive o ciclo completo de cargos do ADR-020. As Feature Specs do MVP pedem operações que nenhuma Task cobre:
 
 - a [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md) pede detalhe, edição e inativação de setor, que o contrato registra como não definidos;
 - a [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md) pede vínculo de cargos a um setor já existente;
