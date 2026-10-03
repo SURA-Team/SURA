@@ -52,3 +52,28 @@ Os dois conceitos têm o **mesmo dono**, Estrutura Organizacional, conforme o [A
 - **Definição:** cargo organizacional. O catálogo de cargos pertence a Estrutura Organizacional e tem rota própria, com filtro opcional `sectorType`; a leitura exige a permissão `structures.jobTitles.read`.
 - **Definição complementar (fonte em revisão):** um cargo representa a função ocupada pelo usuário dentro de um setor. Ele pertence a exatamente um setor, não concede permissões, não define por si só o acesso ao sistema e não determina, isoladamente, posição hierárquica. Cargo e perfil de acesso são conceitos independentes.
 - **Fonte:** ADR-020, seção "Rota própria e vocabulário"; definição complementar na [seção 4.3 das Regras de negócio de Estrutura Organizacional](../03-modulos/estrutura-organizacional/regras-de-negocio.md#43-cargo), **fonte em revisão**.
+
+## Permissão e escopo
+
+### Permissão
+
+- **Termo nos contratos:** `permissions`, na rota `GET /auth/me/permissions`, que devolve objetos com `code` e `scope` opcional.
+- **Definição:** autorização para uma ação, irrestrita ou condicional a um escopo. A permissão pertence a Estrutura Organizacional. A Auth API a consulta nesse módulo, mantém o resultado em cache e a expõe ao restante do SURA; os serviços de domínio consultam a Auth API, nunca Estrutura Organizacional diretamente. Permissões **não** vão no access token: como podem depender do recurso acessado, são resolvidas a cada requisição. Uma mudança de permissão vale na requisição seguinte, por invalidação imediata do cache. Quando a permissão não pode ser resolvida, a operação é impedida com HTTP 503, em modo *fail closed*.
+- **Fonte:** ADR-007, seções "Propriedade dos dados", "Resolução em tempo de requisição", "Dados no access token", "Indisponibilidade" e "Invalidação".
+
+### Escopo
+
+- **Termo nos contratos:** `scope`.
+- **Definição:** condição que restringe uma permissão condicional. O vocabulário é uma enumeração fechada de cinco valores; acrescentar um valor exige alteração de contrato e novo ADR.
+
+| Valor | Significado |
+| --- | --- |
+| `self` | Apenas o próprio usuário |
+| `team` | A equipe do usuário |
+| `sector` | O setor do usuário |
+| `property` | A propriedade do usuário |
+| `managementChain` | A cadeia de gestão abaixo do usuário |
+
+Estrutura Organizacional, dona da hierarquia, é quem resolve quais registros pertencem à cadeia de gestão de um usuário.
+
+- **Fonte:** ADR-007, seção "Escopo das permissões condicionais".
