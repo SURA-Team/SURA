@@ -13,7 +13,6 @@ from auth_api.application.password_service import (
     validate_new_password,
     validate_password_length,
 )
-
 from auth_api.domain.device import DEVICE_IDENTIFIER_MAX_LENGTH
 
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
