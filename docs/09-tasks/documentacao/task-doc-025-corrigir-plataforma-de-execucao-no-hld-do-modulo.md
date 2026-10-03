@@ -2,14 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-025
+execucao: concluida
 modulo: autenticacao-e-acessos
 area: documentacao
-atualizado_em: 2026-09-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+atualizado_em: 2026-10-03
+aprovado_por: Henrique Gravi
+aprovado_em: 2026-10-03
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/autenticacao-e-acessos
 ---
@@ -60,12 +62,22 @@ HLD do módulo e HLD geral atualizados, em `rascunhos/`, espelhando o caminho de
 
 ## Critérios de aceite
 
-- [ ] O HLD do módulo descreve ECS com Fargate como plataforma de execução.
-- [ ] Nenhuma seção do HLD do módulo cita Nginx ou EC2 como arquitetura vigente.
-- [ ] A seção 12 do HLD geral não lista mais a divergência de plataforma.
-- [ ] A menção aos clientes previstos na mesma pendência foi revisada.
-- [ ] Uma busca por "EC2" no acervo não retorna ocorrência que descreva a arquitetura vigente do SURA.
-- [ ] O histórico da descrição anterior permanece registrado, sem reescrita silenciosa.
+- [x] O HLD do módulo descreve ECS com Fargate como plataforma de execução.
+- [x] Nenhuma seção do HLD do módulo cita Nginx ou EC2 como arquitetura vigente.
+- [x] A seção 12 do HLD geral não lista mais a divergência de plataforma.
+- [x] A menção aos clientes previstos na mesma pendência foi revisada.
+- [x] Uma busca por "EC2" no acervo não retorna ocorrência que descreva a arquitetura vigente do SURA.
+- [x] O histórico da descrição anterior permanece registrado, sem reescrita silenciosa.
+
+## Registro de conclusão
+
+Concluída em 2026-10-03 por Henrique Gravi, na branch `docs/task-doc-025-plataforma-hld`:
+
+- [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md): seção 3.1 com diagrama, componentes e subseção "Plataforma de execução" conforme o ADR-002; a descrição com ALB, Nginx e EC2 ficou registrada como histórico legado; seções 11, 13 e 15 revisadas;
+- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md): a divergência de plataforma saiu da seção 12, e os clientes previstos permanecem como pendência própria, por não terem sido confirmados;
+- [Overview do módulo](../../03-modulos/autenticacao-e-acessos/README.md): a dependência de API Gateway deixou de apontar a divergência como aberta.
+
+Os três documentos estavam aprovados e passaram por rascunho, aprovação do responsável e promoção na branch, conforme o [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md). As ocorrências restantes de "EC2" no acervo aparecem como alternativa rejeitada nos ADRs, como histórico legado ou no texto das Tasks.
 
 ## Pendências
 
