@@ -4,7 +4,6 @@ import hashlib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from auth_api.infrastructure.repositories import build_session_refresh_unit
 from auth_api.application.auth_service import (
     AUTH_PASSWORD_RESET_FAILED_CODE,
     AUTH_PASSWORD_RESET_MESSAGE,
@@ -25,6 +24,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
+    build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings
 

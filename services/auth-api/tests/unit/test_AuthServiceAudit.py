@@ -7,7 +7,6 @@ from datetime import UTC, datetime, timedelta
 from threading import Barrier
 from typing import Any
 
-from auth_api.infrastructure.repositories import build_session_refresh_unit
 from auth_api.application.auth_service import AuthService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.audit import AuditEvent, AuditEventType
@@ -17,6 +16,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings
 
@@ -444,7 +444,7 @@ def test_NenhumEventoDeConfirmacaoDeAtividadeExisteOuEEmitido() -> None:
 
     assert {evento.value for evento in AuditEventType} & eventos_descontinuados == set()
 
-    auth_service, token_service, _, refresh_repository, audit_repository, relogio, usuario = (
+    auth_service, _token_service, _, _refresh_repository, audit_repository, relogio, usuario = (
         CriarAuthService()
     )
     login_data = LoginValido(auth_service, usuario)

@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from auth_api.infrastructure.repositories import build_session_refresh_unit
 from auth_api.application.auth_service import AuthService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.session import SessionStatus
@@ -16,6 +15,7 @@ from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings
 

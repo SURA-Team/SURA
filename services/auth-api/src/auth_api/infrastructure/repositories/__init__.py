@@ -15,6 +15,9 @@ from auth_api.infrastructure.repositories.in_memory_rate_limiter import (
 from auth_api.infrastructure.repositories.in_memory_refresh_token_repository import (
     InMemoryRefreshTokenRepository,
 )
+from auth_api.infrastructure.repositories.in_memory_session_refresh_unit import (
+    InMemorySessionRefreshUnit,
+)
 from auth_api.infrastructure.repositories.in_memory_session_repository import (
     InMemorySessionRepository,
 )
@@ -33,17 +36,14 @@ from auth_api.infrastructure.repositories.postgres_password_reset_token_reposito
 from auth_api.infrastructure.repositories.postgres_refresh_token_repository import (
     PostgresRefreshTokenRepository,
 )
+from auth_api.infrastructure.repositories.postgres_session_refresh_unit import (
+    PostgresSessionRefreshUnit,
+)
 from auth_api.infrastructure.repositories.postgres_session_repository import (
     PostgresSessionRepository,
 )
 from auth_api.infrastructure.repositories.postgres_user_repository import (
     PostgresUserRepository,
-)
-from auth_api.infrastructure.repositories.in_memory_session_refresh_unit import (
-    InMemorySessionRefreshUnit,
-)
-from auth_api.infrastructure.repositories.postgres_session_refresh_unit import (
-    PostgresSessionRefreshUnit,
 )
 from auth_api.infrastructure.repositories.redis_rate_limiter import RedisRateLimiter
 from auth_api.infrastructure.repositories.session_refresh_unit_factory import (

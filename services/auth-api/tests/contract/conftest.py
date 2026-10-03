@@ -10,7 +10,6 @@ pytest.importorskip("fastapi.testclient")
 
 from fastapi.testclient import TestClient
 
-from auth_api.infrastructure.repositories import build_session_refresh_unit
 from auth_api.api.dependencies import (
     get_auth_service,
     get_auth_settings,
@@ -26,6 +25,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    build_session_refresh_unit,
 )
 from auth_api.main import app
 from auth_api.settings import AuthSettings
