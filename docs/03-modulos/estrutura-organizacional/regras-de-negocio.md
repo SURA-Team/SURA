@@ -1633,6 +1633,322 @@ Após o fechamento das pendências, ainda será necessária uma rodada final par
 
 Este documento é uma consolidação das regras de negócio já validadas até 18/08/2026 e está adequado para apresentação e alinhamento gerencial, porém ainda não representa a versão final encerrada da especificação. A rastreabilidade formal entre regras de negócio e requisitos funcionais não deve ser incluída neste documento; ela será tratada no Documento de Requisitos Funcionais. As decisões registradas como confirmadas devem ser consideradas a referência atual de negócio para continuidade da especificação.
 
+## 25. Correspondência de identificadores
+
+As regras deste documento usavam o padrão `RB-GCA-<NN>`, com sufixos alfabéticos. A [TASK-DOC-026 — Unificar a taxonomia de identificadores](../../09-tasks/documentacao/task-doc-026-unificar-taxonomia-de-identificadores.md) converteu cada regra para o padrão `RN-<MODULO>-<NN>` do [Guia para agentes de IA](../../00-governanca/guia-para-agentes-de-ia.md#10-identificadores-e-rastreabilidade), atribuindo o módulo dono do dado conforme o [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md). O conteúdo das regras não mudou.
+
+- Siglas: `ORG` para Estrutura Organizacional e `USER` para Usuários. Nenhuma regra deste documento pertence a Arquivos;
+- a numeração é sequencial por módulo, na ordem em que as regras aparecem neste documento, com no mínimo dois dígitos;
+- os sufixos alfabéticos não têm equivalente no novo padrão: cada regra recebe número próprio;
+- os identificadores antigos aparecem somente nesta tabela e não devem ser usados como referência vigente.
+
+| Identificador antigo | Identificador novo | Módulo | Regra |
+| --- | --- | --- | --- |
+| `RB-GCA-070` | `RN-ORG-01` | Estrutura Organizacional | Conceito de propriedade |
+| `RB-GCA-071` | `RN-ORG-02` | Estrutura Organizacional | Identificação da propriedade |
+| `RB-GCA-072` | `RN-ORG-03` | Estrutura Organizacional | Status da propriedade |
+| `RB-GCA-073` | `RN-ORG-04` | Estrutura Organizacional | Propriedade em implantação |
+| `RB-GCA-074` | `RN-ORG-05` | Estrutura Organizacional | Propriedade ativa |
+| `RB-GCA-075` | `RN-ORG-06` | Estrutura Organizacional | Propriedade temporariamente suspensa |
+| `RB-GCA-075-A` | `RN-ORG-07` | Estrutura Organizacional | Dados obrigatórios da suspensão |
+| `RB-GCA-076` | `RN-ORG-08` | Estrutura Organizacional | Transições de status da propriedade |
+| `RB-GCA-077` | `RN-ORG-09` | Estrutura Organizacional | Suspensão sem prazo |
+| `RB-GCA-078` | `RN-ORG-10` | Estrutura Organizacional | Reativação da propriedade |
+| `RB-GCA-079` | `RN-ORG-11` | Estrutura Organizacional | Exclusão em produção |
+| `RB-GCA-079-A` | `RN-ORG-12` | Estrutura Organizacional | Exclusão em ambientes de teste |
+| `RB-GCA-085` | `RN-ORG-13` | Estrutura Organizacional | Restrição por usuários ativos |
+| `RB-GCA-085-A` | `RN-ORG-14` | Estrutura Organizacional | Suspensão não exige remoção de usuários |
+| `RB-GCA-085-B` | `RN-ORG-15` | Estrutura Organizacional | Preservação do histórico dos usuários |
+| `RB-GCA-085-C` | `RN-ORG-16` | Estrutura Organizacional | Pré-cadastros em andamento |
+| `RB-GCA-085-D` | `RN-ORG-17` | Estrutura Organizacional | Setores globais não são alterados |
+| `RB-GCA-085-E` | `RN-ORG-18` | Estrutura Organizacional | Demais propriedades não são afetadas |
+| `RB-GCA-085-F` | `RN-ORG-19` | Estrutura Organizacional | Encerramento automático Setor × Propriedade |
+| `RB-GCA-085-G` | `RN-ORG-20` | Estrutura Organizacional | Histórico Setor × Propriedade |
+| `RB-GCA-085-H` | `RN-ORG-21` | Estrutura Organizacional | Encerramento das responsabilidades |
+| `RB-GCA-085-I` | `RN-ORG-22` | Estrutura Organizacional | Outras responsabilidades permanecem |
+| `RB-GCA-085-J` | `RN-ORG-23` | Estrutura Organizacional | Histórico das responsabilidades |
+| `RB-GCA-085-K` | `RN-ORG-24` | Estrutura Organizacional | Bloqueio de novos vínculos em propriedade inativa |
+| `RB-GCA-085-L` | `RN-ORG-25` | Estrutura Organizacional | Indisponibilidade para seleção |
+| `RB-GCA-085-M` | `RN-ORG-26` | Estrutura Organizacional | Consulta histórica |
+| `RB-GCA-085-N` | `RN-ORG-27` | Estrutura Organizacional | Reativação não restaura vínculos |
+| `RB-GCA-085-O` | `RN-ORG-28` | Estrutura Organizacional | Novos vínculos após reativação |
+| `RB-GCA-085-P` | `RN-ORG-29` | Estrutura Organizacional | Pré-cadastros não são reabertos |
+| `RB-GCA-085-Q` | `RN-ORG-30` | Estrutura Organizacional | Histórico preservado após reativação |
+| `RB-GCA-086` | `RN-ORG-31` | Estrutura Organizacional | Responsável obrigatório da propriedade |
+| `RB-GCA-086-A` | `RN-ORG-32` | Estrutura Organizacional | Responsável na criação |
+| `RB-GCA-086-B` | `RN-ORG-33` | Estrutura Organizacional | Múltiplos responsáveis por propriedade |
+| `RB-GCA-086-C` | `RN-ORG-34` | Estrutura Organizacional | Responsável principal da propriedade |
+| `RB-GCA-086-D` | `RN-ORG-35` | Estrutura Organizacional | Único responsável torna-se principal |
+| `RB-GCA-086-E` | `RN-ORG-36` | Estrutura Organizacional | Responsáveis adicionais |
+| `RB-GCA-086-F` | `RN-ORG-37` | Estrutura Organizacional | Alteração do principal |
+| `RB-GCA-086-G` | `RN-ORG-38` | Estrutura Organizacional | Remoção do principal |
+| `RB-GCA-086-H` | `RN-ORG-39` | Estrutura Organizacional | Último responsável |
+| `RB-GCA-086-I` | `RN-ORG-40` | Estrutura Organizacional | Propriedade inativa |
+| `RB-GCA-087` | `RN-ORG-41` | Estrutura Organizacional | Responsabilidade específica de Setor × Propriedade |
+| `RB-GCA-087-A` | `RN-ORG-42` | Estrutura Organizacional | Múltiplos responsáveis específicos |
+| `RB-GCA-087-B` | `RN-ORG-43` | Estrutura Organizacional | Principal do setor |
+| `RB-GCA-087-C` | `RN-ORG-44` | Estrutura Organizacional | Único responsável específico torna-se principal |
+| `RB-GCA-087-D` | `RN-ORG-45` | Estrutura Organizacional | Responsáveis adicionais do setor |
+| `RB-GCA-087-E` | `RN-ORG-46` | Estrutura Organizacional | Ausência de responsável específico |
+| `RB-GCA-087-F` | `RN-ORG-47` | Estrutura Organizacional | Alteração ou encerramento do principal do setor |
+| `RB-GCA-087-G` | `RN-ORG-48` | Estrutura Organizacional | Retorno ao responsável da propriedade |
+| `RB-GCA-087-H` | `RN-ORG-49` | Estrutura Organizacional | Escopo da responsabilidade do setor |
+| `RB-GCA-088` | `RN-ORG-50` | Estrutura Organizacional | Usuário responsável por múltiplos setores |
+| `RB-GCA-088-A` | `RN-ORG-51` | Estrutura Organizacional | Vínculo oficial diferente do escopo de responsabilidade |
+| `RB-GCA-088-B` | `RN-ORG-52` | Estrutura Organizacional | Responsabilidade não cria estrutura |
+| `RB-GCA-088-C` | `RN-ORG-53` | Estrutura Organizacional | Responsabilidade não concede permissão |
+| `RB-GCA-088-D` | `RN-ORG-54` | Estrutura Organizacional | Histórico das responsabilidades |
+| `RB-GCA-089` | `RN-ORG-55` | Estrutura Organizacional | Histórico Setor × Propriedade |
+| `RB-GCA-089-A` | `RN-ORG-56` | Estrutura Organizacional | Usuários ativos impedem encerramento |
+| `RB-GCA-089-B` | `RN-ORG-57` | Estrutura Organizacional | Tratamento dos usuários antes do encerramento |
+| `RB-GCA-089-C` | `RN-ORG-58` | Estrutura Organizacional | Pré-cadastros impedem encerramento |
+| `RB-GCA-089-D` | `RN-ORG-59` | Estrutura Organizacional | Responsabilidades encerradas automaticamente |
+| `RB-GCA-089-E` | `RN-ORG-60` | Estrutura Organizacional | Cadastro global do setor permanece |
+| `RB-GCA-090` | `RN-ORG-61` | Estrutura Organizacional | Inativação global do setor |
+| `RB-GCA-090-A` | `RN-ORG-62` | Estrutura Organizacional | Usuários devem ser tratados antes da inativação |
+| `RB-GCA-090-B` | `RN-ORG-63` | Estrutura Organizacional | Pré-cadastros devem ser tratados |
+| `RB-GCA-090-C` | `RN-ORG-64` | Estrutura Organizacional | Responsabilidades devem estar encerradas |
+| `RB-GCA-090-D` | `RN-ORG-65` | Estrutura Organizacional | Histórico do setor |
+| `RB-GCA-091` | `RN-ORG-66` | Estrutura Organizacional | Código interno do setor |
+| `RB-GCA-091-A` | `RN-ORG-67` | Estrutura Organizacional | Nome único do setor |
+| `RB-GCA-091-B` | `RN-ORG-68` | Estrutura Organizacional | Renomeação do setor |
+| `RB-GCA-091-C` | `RN-ORG-69` | Estrutura Organizacional | Histórico da renomeação |
+| `RB-GCA-091-D` | `RN-ORG-70` | Estrutura Organizacional | Reativação do setor |
+| `RB-GCA-091-E` | `RN-ORG-71` | Estrutura Organizacional | Reativação não restaura vínculos |
+| `RB-GCA-091-F` | `RN-ORG-72` | Estrutura Organizacional | Exclusão em produção |
+| `RB-GCA-091-G` | `RN-ORG-73` | Estrutura Organizacional | Exclusão em teste |
+| `RB-GCA-092` | `RN-ORG-74` | Estrutura Organizacional | Cargo pertence a setor |
+| `RB-GCA-092-A` | `RN-ORG-75` | Estrutura Organizacional | Cargo não pode ser criado sem setor |
+| `RB-GCA-092-B` | `RN-ORG-76` | Estrutura Organizacional | Compatibilidade usuário × setor × cargo |
+| `RB-GCA-092-C` | `RN-ORG-77` | Estrutura Organizacional | Disponibilidade do cargo na propriedade |
+| `RB-GCA-092-D` | `RN-ORG-78` | Estrutura Organizacional | Nome único do cargo |
+| `RB-GCA-092-E` | `RN-ORG-79` | Estrutura Organizacional | Cargo pertence a um único setor |
+| `RB-GCA-092-F` | `RN-ORG-80` | Estrutura Organizacional | Cargo compatível com o setor |
+| `RB-GCA-092-G` | `RN-ORG-81` | Estrutura Organizacional | Duplicidade de nome |
+| `RB-GCA-093` | `RN-ORG-82` | Estrutura Organizacional | Status do cargo |
+| `RB-GCA-093-A` | `RN-ORG-83` | Estrutura Organizacional | Reativação do cargo |
+| `RB-GCA-093-B` | `RN-ORG-84` | Estrutura Organizacional | Ocupantes ativos impedem inativação |
+| `RB-GCA-093-C` | `RN-ORG-85` | Estrutura Organizacional | Tratamento dos ocupantes |
+| `RB-GCA-093-D` | `RN-ORG-86` | Estrutura Organizacional | Histórico de ocupantes |
+| `RB-GCA-093-E` | `RN-ORG-87` | Estrutura Organizacional | Reativação não restaura ocupantes |
+| `RB-GCA-094` | `RN-ORG-88` | Estrutura Organizacional | Código interno do cargo |
+| `RB-GCA-094-A` | `RN-ORG-89` | Estrutura Organizacional | Renomeação do cargo |
+| `RB-GCA-094-B` | `RN-ORG-90` | Estrutura Organizacional | Histórico da renomeação |
+| `RB-GCA-094-C` | `RN-ORG-91` | Estrutura Organizacional | Cargo não muda diretamente de setor |
+| `RB-GCA-094-D` | `RN-ORG-92` | Estrutura Organizacional | Novo cargo em transferência de setor |
+| `RB-GCA-094-E` | `RN-ORG-93` | Estrutura Organizacional | Histórico da transferência |
+| `RB-GCA-094-F` | `RN-ORG-94` | Estrutura Organizacional | Inativação automática por setor |
+| `RB-GCA-094-G` | `RN-ORG-95` | Estrutura Organizacional | Histórico da inativação automática |
+| `RB-GCA-095` | `RN-ORG-96` | Estrutura Organizacional | Exclusão de cargo em produção |
+| `RB-GCA-095-A` | `RN-ORG-97` | Estrutura Organizacional | Exclusão de cargo em teste |
+| `RB-GCA-095-B` | `RN-ORG-98` | Estrutura Organizacional | Cargo inativo não pode ser usado |
+| `RB-GCA-095-C` | `RN-ORG-99` | Estrutura Organizacional | Cargo inativo permanece no histórico |
+| `RB-GCA-095-D` | `RN-ORG-100` | Estrutura Organizacional | Pré-cadastros impedem inativação |
+| `RB-GCA-095-D-A` | `RN-ORG-101` | Estrutura Organizacional | Tratamento dos pré-cadastros |
+| `RB-GCA-095-D-B` | `RN-ORG-102` | Estrutura Organizacional | Histórico do pré-cadastro |
+| `RB-GCA-095-E` | `RN-ORG-103` | Estrutura Organizacional | Renomeação com ocupantes ativos |
+| `RB-GCA-095-F` | `RN-ORG-104` | Estrutura Organizacional | Renomeação não altera vínculo |
+| `RB-GCA-096` | `RN-ORG-105` | Estrutura Organizacional | Cargo somente em setor ativo |
+| `RB-GCA-096-A` | `RN-ORG-106` | Estrutura Organizacional | Status inicial |
+| `RB-GCA-096-B` | `RN-ORG-107` | Estrutura Organizacional | Campos obrigatórios |
+| `RB-GCA-096-C` | `RN-ORG-108` | Estrutura Organizacional | Descrição opcional |
+| `RB-GCA-096-D` | `RN-ORG-109` | Estrutura Organizacional | Geração automática do código |
+| `RB-GCA-096-E` | `RN-ORG-110` | Estrutura Organizacional | Código não reutilizável |
+| `RB-GCA-097` | `RN-USER-01` | Usuários | Uma única propriedade oficial |
+| `RB-GCA-097-A` | `RN-USER-02` | Usuários | Responsabilidade não cria vínculo de trabalho |
+| `RB-GCA-097-B` | `RN-USER-03` | Usuários | Atuação eventual não altera propriedade oficial |
+| `RB-GCA-097-C` | `RN-USER-04` | Usuários | Extras fora do vínculo organizacional |
+| `RB-GCA-097-D` | `RN-USER-05` | Usuários | Propriedade oficial prevalece |
+| `RB-GCA-097-E` | `RN-USER-06` | Usuários | Extra não altera setor ou cargo |
+| `RB-GCA-098` | `RN-USER-07` | Usuários | Um único setor oficial |
+| `RB-GCA-098-A` | `RN-USER-08` | Usuários | Atuação eventual em outro setor |
+| `RB-GCA-098-B` | `RN-USER-09` | Usuários | Transferência encerra o setor anterior |
+| `RB-GCA-099` | `RN-USER-10` | Usuários | Um único cargo oficial |
+| `RB-GCA-099-A` | `RN-USER-11` | Usuários | Proibição de múltiplos vínculos oficiais |
+| `RB-GCA-099-B` | `RN-USER-12` | Usuários | Vínculo completo obrigatório |
+| `RB-GCA-099-C` | `RN-USER-13` | Usuários | Vínculo incompleto é inválido |
+| `RB-GCA-099-D` | `RN-USER-14` | Usuários | Compatibilidade mínima |
+| `RB-GCA-102` | `RN-USER-15` | Usuários | Alteração de cargo no mesmo setor |
+| `RB-GCA-102-A` | `RN-USER-16` | Usuários | Propriedade e setor permanecem |
+| `RB-GCA-102-B` | `RN-USER-17` | Usuários | Compatibilidade do novo cargo |
+| `RB-GCA-102-C` | `RN-USER-18` | Usuários | Histórico do cargo anterior |
+| `RB-GCA-102-D` | `RN-USER-19` | Usuários | Motivo e responsável |
+| `RB-GCA-102-E` | `RN-USER-20` | Usuários | Apenas um cargo ativo |
+| `RB-GCA-100` | `RN-USER-21` | Usuários | Transferência entre propriedades |
+| `RB-GCA-100-A` | `RN-USER-22` | Usuários | Histórico do vínculo anterior |
+| `RB-GCA-100-B` | `RN-USER-23` | Usuários | Setor obrigatório no destino |
+| `RB-GCA-100-C` | `RN-USER-24` | Usuários | Cargo obrigatório no destino |
+| `RB-GCA-100-D` | `RN-USER-25` | Usuários | Único vínculo ativo após conclusão |
+| `RB-GCA-101` | `RN-USER-26` | Usuários | Transferência entre setores |
+| `RB-GCA-101-A` | `RN-USER-27` | Usuários | Propriedade permanece a mesma |
+| `RB-GCA-101-B` | `RN-USER-28` | Usuários | Histórico do vínculo anterior |
+| `RB-GCA-101-C` | `RN-USER-29` | Usuários | Novo cargo obrigatório |
+| `RB-GCA-101-D` | `RN-USER-30` | Usuários | Novo vínculo oficial |
+| `RB-GCA-101-E` | `RN-USER-31` | Usuários | Origem envia a transferência |
+| `RB-GCA-101-F` | `RN-USER-32` | Usuários | Aceite obrigatório do destino |
+| `RB-GCA-101-G` | `RN-USER-33` | Usuários | Vínculo atual permanece enquanto pendente |
+| `RB-GCA-101-H` | `RN-USER-34` | Usuários | Destino pode revisar o novo vínculo |
+| `RB-GCA-101-I` | `RN-USER-35` | Usuários | Efetivação somente após aceite |
+| `RB-GCA-101-J` | `RN-USER-36` | Usuários | Destino pode editar dados de destino |
+| `RB-GCA-101-K` | `RN-USER-37` | Usuários | Destino pode alterar cargo sugerido |
+| `RB-GCA-101-L` | `RN-USER-38` | Usuários | Restrição de edição |
+| `RB-GCA-101-M` | `RN-USER-39` | Usuários | Aceite produz efeito organizacional |
+| `RB-GCA-101-N` | `RN-USER-40` | Usuários | Rejeição pelo destino |
+| `RB-GCA-101-O` | `RN-USER-41` | Usuários | Motivo obrigatório na rejeição |
+| `RB-GCA-101-P` | `RN-USER-42` | Usuários | Rejeição preserva vínculo atual |
+| `RB-GCA-101-Q` | `RN-USER-43` | Usuários | Rejeição retorna à origem |
+| `RB-GCA-101-R` | `RN-USER-44` | Usuários | Histórico da rejeição |
+| `RB-GCA-101-S` | `RN-USER-45` | Usuários | Reenvio após rejeição |
+| `RB-GCA-101-T` | `RN-USER-46` | Usuários | Ajustes antes do reenvio |
+| `RB-GCA-101-U` | `RN-USER-47` | Usuários | Histórico do reenvio |
+| `RB-GCA-101-V` | `RN-USER-48` | Usuários | Novo aceite obrigatório |
+| `RB-GCA-103` | `RN-USER-49` | Usuários | Solicitação da origem |
+| `RB-GCA-103-A` | `RN-USER-50` | Usuários | Vínculo permanece ativo enquanto pendente |
+| `RB-GCA-103-B` | `RN-USER-51` | Usuários | Destino revisa novo vínculo |
+| `RB-GCA-103-C` | `RN-USER-52` | Usuários | Destino define setor e cargo válidos |
+| `RB-GCA-103-D` | `RN-USER-53` | Usuários | Destino pode alterar proposta da origem |
+| `RB-GCA-103-E` | `RN-USER-54` | Usuários | Aceite obrigatório |
+| `RB-GCA-103-F` | `RN-USER-55` | Usuários | Encerramento do vínculo anterior |
+| `RB-GCA-103-G` | `RN-USER-56` | Usuários | Rejeição pelo destino |
+| `RB-GCA-103-H` | `RN-USER-57` | Usuários | Rejeição mantém vínculo atual |
+| `RB-GCA-103-I` | `RN-USER-58` | Usuários | Reenvio |
+| `RB-GCA-103-J` | `RN-USER-59` | Usuários | Histórico completo da transferência |
+| `RB-GCA-103-K` | `RN-USER-60` | Usuários | Cancelamento pela origem antes do aceite |
+| `RB-GCA-103-L` | `RN-USER-61` | Usuários | Motivo obrigatório no cancelamento da origem |
+| `RB-GCA-103-M` | `RN-USER-62` | Usuários | Cancelamento não altera vínculo |
+| `RB-GCA-103-N` | `RN-USER-63` | Usuários | Histórico do cancelamento |
+| `RB-GCA-103-O` | `RN-USER-64` | Usuários | Tipo de efetivação |
+| `RB-GCA-103-P` | `RN-USER-65` | Usuários | Transferência imediata |
+| `RB-GCA-103-Q` | `RN-USER-66` | Usuários | Transferência agendada |
+| `RB-GCA-103-R` | `RN-USER-67` | Usuários | Efetivação na data programada |
+| `RB-GCA-103-S` | `RN-USER-68` | Usuários | Datas registradas |
+| `RB-GCA-103-T` | `RN-USER-69` | Usuários | Revalidação antes da efetivação |
+| `RB-GCA-103-U` | `RN-USER-70` | Usuários | Impedimentos na data programada |
+| `RB-GCA-103-V` | `RN-USER-71` | Usuários | Vínculo atual permanece em caso de impedimento |
+| `RB-GCA-103-W` | `RN-USER-72` | Usuários | Pendência para regularização |
+| `RB-GCA-103-X` | `RN-USER-73` | Usuários | Cancelamento antes do aceite |
+| `RB-GCA-103-Y` | `RN-USER-74` | Usuários | Cancelamento após aceite |
+| `RB-GCA-103-Z` | `RN-USER-75` | Usuários | Motivo obrigatório após aceite |
+| `RB-GCA-103-AA` | `RN-USER-76` | Usuários | Vínculo permanece inalterado |
+| `RB-GCA-103-AB` | `RN-USER-77` | Usuários | Histórico de aceite e cancelamento |
+| `RB-GCA-103-AC` | `RN-USER-78` | Usuários | Origem deve ser informada |
+| `RB-GCA-103-AD` | `RN-USER-79` | Usuários | Transferência efetivada não é desfeita |
+| `RB-GCA-103-AE` | `RN-USER-80` | Usuários | Retorno exige nova transferência |
+| `RB-GCA-103-AF` | `RN-USER-81` | Usuários | Histórico de todas as movimentações |
+| `RB-GCA-104` | `RN-USER-82` | Usuários | Inativação encerra o vínculo oficial |
+| `RB-GCA-104-A` | `RN-USER-83` | Usuários | Histórico do vínculo encerrado |
+| `RB-GCA-104-B` | `RN-USER-84` | Usuários | Usuário deixa de contar como ativo |
+| `RB-GCA-104-C` | `RN-ORG-111` | Estrutura Organizacional | Responsabilidades do usuário inativado |
+| `RB-GCA-104-D` | `RN-USER-85` | Usuários | Proteção do último responsável obrigatório |
+| `RB-GCA-104-E` | `RN-USER-86` | Usuários | Reativação não restaura vínculo |
+| `RB-GCA-104-F` | `RN-USER-87` | Usuários | Novo vínculo obrigatório na reativação |
+| `RB-GCA-104-G` | `RN-ORG-112` | Estrutura Organizacional | Reativação não restaura responsabilidades |
+| `RB-GCA-105` | `RN-ORG-113` | Estrutura Organizacional | Gestor derivado da estrutura |
+| `RB-GCA-105-A` | `RN-ORG-114` | Estrutura Organizacional | Gestor pelo setor |
+| `RB-GCA-105-B` | `RN-ORG-115` | Estrutura Organizacional | Gestor pela propriedade |
+| `RB-GCA-105-C` | `RN-ORG-116` | Estrutura Organizacional | Responsáveis adicionais não substituem o gestor |
+| `RB-GCA-105-D` | `RN-ORG-117` | Estrutura Organizacional | Alteração de principal altera a referência |
+| `RB-GCA-105-E` | `RN-ORG-118` | Estrutura Organizacional | Transferência atualiza a referência do usuário |
+| `RB-GCA-105-F` | `RN-ORG-119` | Estrutura Organizacional | Gestor não depende do cargo |
+| `RB-GCA-106` | `RN-ORG-120` | Estrutura Organizacional | Modalidades de abrangência |
+| `RB-GCA-106-A` | `RN-ORG-121` | Estrutura Organizacional | Propriedades específicas |
+| `RB-GCA-106-B` | `RN-ORG-122` | Estrutura Organizacional | Escopo específico é fixo |
+| `RB-GCA-106-C` | `RN-ORG-123` | Estrutura Organizacional | Todos os hotéis |
+| `RB-GCA-106-D` | `RN-ORG-124` | Estrutura Organizacional | Todas as propriedades |
+| `RB-GCA-106-E` | `RN-ORG-125` | Estrutura Organizacional | Escopos não são propriedades |
+| `RB-GCA-106-F` | `RN-ORG-126` | Estrutura Organizacional | Modalidade única |
+| `RB-GCA-106-G` | `RN-ORG-127` | Estrutura Organizacional | Alteração de abrangência |
+| `RB-GCA-106-H` | `RN-ORG-128` | Estrutura Organizacional | Abrangência não cria responsabilidade |
+| `RB-GCA-106-I` | `RN-ORG-129` | Estrutura Organizacional | Não exibição como responsável local |
+| `RB-GCA-106-J` | `RN-ORG-130` | Estrutura Organizacional | Responsável principal preservado |
+| `RB-GCA-107` | `RN-USER-88` | Usuários | Compatibilidade do vínculo organizacional |
+| `RB-GCA-107-A` | `RN-USER-89` | Usuários | Status válido da propriedade |
+| `RB-GCA-107-B` | `RN-USER-90` | Usuários | Propriedade inativa |
+| `RB-GCA-107-C` | `RN-USER-91` | Usuários | Setor ativo |
+| `RB-GCA-107-D` | `RN-USER-92` | Usuários | Setor × Propriedade ativo |
+| `RB-GCA-107-E` | `RN-USER-93` | Usuários | Cargo ativo |
+| `RB-GCA-107-F` | `RN-USER-94` | Usuários | Cargo pertence ao setor |
+| `RB-GCA-107-G` | `RN-USER-95` | Usuários | Bloqueio da operação inválida |
+| `RB-GCA-108` | `RN-ORG-131` | Estrutura Organizacional | Elegibilidade para nova responsabilidade |
+| `RB-GCA-108-A` | `RN-ORG-132` | Estrutura Organizacional | Usuários não elegíveis |
+| `RB-GCA-108-B` | `RN-ORG-133` | Estrutura Organizacional | Responsabilidade de setor exige estrutura válida |
+| `RB-GCA-109` | `RN-ORG-134` | Estrutura Organizacional | Preservação da compatibilidade estrutural |
+| `RB-GCA-109-A` | `RN-ORG-135` | Estrutura Organizacional | Validação prévia de impactos |
+| `RB-GCA-109-B` | `RN-ORG-136` | Estrutura Organizacional | Usuários ativos bloqueiam alterações incompatíveis |
+| `RB-GCA-109-C` | `RN-ORG-137` | Estrutura Organizacional | Processos pendentes bloqueiam alterações incompatíveis |
+| `RB-GCA-109-D` | `RN-ORG-138` | Estrutura Organizacional | Regularização obrigatória |
+| `RB-GCA-109-E` | `RN-ORG-139` | Estrutura Organizacional | Proibição de inconsistência automática |
+| `RB-GCA-109-F` | `RN-ORG-140` | Estrutura Organizacional | Informação do impedimento |
+| `RB-GCA-109-G` | `RN-ORG-141` | Estrutura Organizacional | Aplicação transversal |
+| `RB-GCA-110` | `RN-USER-96` | Usuários | Identificação de vínculo inconsistente |
+| `RB-GCA-110-A` | `RN-USER-97` | Usuários | Visibilidade da inconsistência |
+| `RB-GCA-110-B` | `RN-USER-98` | Usuários | Não correção automática |
+| `RB-GCA-110-C` | `RN-USER-99` | Usuários | Responsável pela regularização |
+| `RB-GCA-110-D` | `RN-USER-100` | Usuários | Autocorreção quando o próprio usuário for responsável |
+| `RB-GCA-110-E` | `RN-USER-101` | Usuários | Formas de regularização |
+| `RB-GCA-110-F` | `RN-USER-102` | Usuários | Preservação histórica da correção |
+| `RB-GCA-110-G` | `RN-USER-103` | Usuários | Encerramento da sinalização |
+| `RB-GCA-110-H` | `RN-USER-104` | Usuários | Manutenção da conta ativa |
+| `RB-GCA-110-I` | `RN-USER-105` | Usuários | Restrição das operações dependentes |
+| `RB-GCA-110-J` | `RN-USER-106` | Usuários | Proibição de inferência automática |
+| `RB-GCA-110-K` | `RN-USER-107` | Usuários | Acesso durante a inconsistência |
+| `RB-GCA-111` | `RN-ORG-142` | Estrutura Organizacional | Independência entre vínculo e responsabilidade |
+| `RB-GCA-111-A` | `RN-ORG-143` | Estrutura Organizacional | Validação independente |
+| `RB-GCA-111-B` | `RN-ORG-144` | Estrutura Organizacional | Inconsistência da própria responsabilidade |
+| `RB-GCA-111-C` | `RN-ORG-145` | Estrutura Organizacional | Inativação continua tendo efeito |
+| `RB-GCA-112` | `RN-ORG-146` | Estrutura Organizacional | Rastreabilidade das alterações |
+| `RB-GCA-112-A` | `RN-ORG-147` | Estrutura Organizacional | Identificação da operação |
+| `RB-GCA-112-B` | `RN-ORG-148` | Estrutura Organizacional | Antes e depois |
+| `RB-GCA-112-C` | `RN-ORG-149` | Estrutura Organizacional | Motivo |
+| `RB-GCA-112-D` | `RN-ORG-150` | Estrutura Organizacional | Operações abrangidas |
+| `RB-GCA-112-E` | `RN-ORG-151` | Estrutura Organizacional | Histórico imutável funcionalmente |
+| `RB-GCA-112-F` | `RN-ORG-152` | Estrutura Organizacional | Encerramento em vez de sobrescrita |
+| `RB-GCA-112-G` | `RN-ORG-153` | Estrutura Organizacional | Consultas comuns |
+| `RB-GCA-112-H` | `RN-ORG-154` | Estrutura Organizacional | Separação de logs de segurança |
+| `RB-GCA-112-I` | `RN-ORG-155` | Estrutura Organizacional | Operações bloqueadas |
+| `RB-GCA-112-J` | `RN-ORG-156` | Estrutura Organizacional | Log técnico de bloqueios |
+| `RB-GCA-112-K` | `RN-ORG-157` | Estrutura Organizacional | Retenção por tempo indeterminado |
+| `RB-GCA-112-L` | `RN-ORG-158` | Estrutura Organizacional | Ausência de exclusão funcional |
+| `RB-GCA-112-M` | `RN-ORG-159` | Estrutura Organizacional | Exclusão técnica excepcional |
+| `RB-GCA-112-N` | `RN-ORG-160` | Estrutura Organizacional | Histórico permanente como regra de negócio |
+| `RB-GCA-113` | `RN-ORG-161` | Estrutura Organizacional | Priorização da situação atual |
+| `RB-GCA-113-A` | `RN-ORG-162` | Estrutura Organizacional | Histórico separado |
+| `RB-GCA-113-B` | `RN-ORG-163` | Estrutura Organizacional | Consulta de propriedade |
+| `RB-GCA-113-C` | `RN-ORG-164` | Estrutura Organizacional | Consulta de Setor × Propriedade |
+| `RB-GCA-113-D` | `RN-ORG-165` | Estrutura Organizacional | Consulta de cargo |
+| `RB-GCA-113-E` | `RN-ORG-166` | Estrutura Organizacional | Consulta de setor global |
+| `RB-GCA-113-F` | `RN-ORG-167` | Estrutura Organizacional | Registros inativos nas listagens |
+| `RB-GCA-113-G` | `RN-ORG-168` | Estrutura Organizacional | Filtro por situação |
+| `RB-GCA-113-H` | `RN-ORG-169` | Estrutura Organizacional | Propriedades operacionais por padrão |
+| `RB-GCA-113-I` | `RN-ORG-170` | Estrutura Organizacional | Setores e cargos operacionais por padrão |
+| `RB-GCA-113-J` | `RN-ORG-171` | Estrutura Organizacional | Vínculos encerrados |
+| `RB-GCA-114` | `RN-ORG-172` | Estrutura Organizacional | Relatórios organizacionais |
+| `RB-GCA-114-A` | `RN-ORG-173` | Estrutura Organizacional | Usuários por propriedade |
+| `RB-GCA-114-B` | `RN-ORG-174` | Estrutura Organizacional | Usuários por setor |
+| `RB-GCA-114-C` | `RN-ORG-175` | Estrutura Organizacional | Usuários por cargo |
+| `RB-GCA-114-D` | `RN-ORG-176` | Estrutura Organizacional | Setores por propriedade |
+| `RB-GCA-114-E` | `RN-ORG-177` | Estrutura Organizacional | Responsáveis por propriedade |
+| `RB-GCA-114-F` | `RN-ORG-178` | Estrutura Organizacional | Responsáveis por Setor × Propriedade |
+| `RB-GCA-114-G` | `RN-ORG-179` | Estrutura Organizacional | Inconsistências organizacionais |
+| `RB-GCA-114-H` | `RN-ORG-180` | Estrutura Organizacional | Filtros |
+| `RB-GCA-114-I` | `RN-ORG-181` | Estrutura Organizacional | Situação atual por padrão |
+| `RB-GCA-114-J` | `RN-ORG-182` | Estrutura Organizacional | Exportação |
+| `RB-GCA-114-K` | `RN-ORG-183` | Estrutura Organizacional | Respeito às autorizações |
+| `RB-GCA-114-L` | `RN-ORG-184` | Estrutura Organizacional | Consulta histórica por data |
+| `RB-GCA-114-M` | `RN-ORG-185` | Estrutura Organizacional | Reconstrução temporal |
+| `RB-GCA-114-N` | `RN-ORG-186` | Estrutura Organizacional | Elementos da fotografia histórica |
+| `RB-GCA-114-O` | `RN-ORG-187` | Estrutura Organizacional | Separação da situação atual |
+| `RB-GCA-114-P` | `RN-ORG-188` | Estrutura Organizacional | Exportação histórica |
+| `RB-GCA-114-Q` | `RN-ORG-189` | Estrutura Organizacional | Nomenclatura histórica |
+| `RB-GCA-115` | `RN-ORG-190` | Estrutura Organizacional | Formação da hierarquia |
+| `RB-GCA-115-A` | `RN-ORG-191` | Estrutura Organizacional | Responsável principal da propriedade |
+| `RB-GCA-115-B` | `RN-ORG-192` | Estrutura Organizacional | Responsável principal do setor |
+| `RB-GCA-115-C` | `RN-ORG-193` | Estrutura Organizacional | Setor sem responsável específico |
+| `RB-GCA-115-D` | `RN-ORG-194` | Estrutura Organizacional | Responsáveis adicionais |
+| `RB-GCA-115-E` | `RN-ORG-195` | Estrutura Organizacional | Cargo não determina hierarquia |
+| `RB-GCA-115-F` | `RN-ORG-196` | Estrutura Organizacional | Precedência do responsável principal da propriedade |
+| `RB-GCA-115-G` | `RN-ORG-197` | Estrutura Organizacional | Prevenção de ciclos |
+
 ## Referências
 
 - [Casos de uso de Estrutura Organizacional](casos-de-uso.md)
