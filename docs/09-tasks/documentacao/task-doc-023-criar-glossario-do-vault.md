@@ -3,9 +3,9 @@ tipo: task
 status: aprovado
 identificador: TASK-DOC-023
 area: documentacao
-atualizado_em: 2026-09-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+atualizado_em: 2026-10-03
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-03
 tags:
   - tipo/task
   - status/aprovado
@@ -57,17 +57,21 @@ O glossário registra **apenas** termos já definidos por documento aprovado, ap
 
 ## Critérios de aceite
 
-- [ ] O glossário existe em `rascunhos/00-governanca/glossario.md`, com `tipo: governanca` e as tags correspondentes.
-- [ ] Cada termo traz definição, o termo usado nos contratos e o link para o documento que o define.
-- [ ] `role` e `jobTitle` aparecem lado a lado, com a distinção explícita e a menção de que têm o mesmo dono.
-- [ ] Nenhum termo é definido pelo próprio glossário sem fonte aprovada.
-- [ ] Termos cuja fonte ainda está em elaboração são identificados como tal.
+- [x] O glossário existe em `rascunhos/00-governanca/glossario.md`, com `tipo: governanca` e as tags correspondentes.
+- [x] Cada termo traz definição, o termo usado nos contratos e o link para o documento que o define.
+- [x] `role` e `jobTitle` aparecem lado a lado, com a distinção explícita e a menção de que têm o mesmo dono.
+- [x] Nenhum termo é definido pelo próprio glossário sem fonte aprovada.
+- [x] Termos cuja fonte ainda está em elaboração são identificados como tal.
 - [ ] O glossário é citado no [Mapa das áreas](../../00-governanca/areas/README.md).
-- [ ] Os links relativos resolvem a partir de `docs/00-governanca/`.
+- [x] Os links relativos resolvem a partir de `docs/00-governanca/`.
 
 ## Pendências
 
-Nenhuma.
+> **PENDENTE:** o critério "O glossário é citado no Mapa das áreas" e o rodapé para o mapa de Governança, pedido em Entregáveis, contrariam a [seção 5.2 das Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md#52-navegação-por-área-e-por-módulo), que descontinuou os mapas de área e de módulo e proíbe criar ou restaurar esses links. O critério permanece desmarcado e a Task não recebe `execucao: concluida` até a decisão de quem aprovou a Task, Eduardo Kipper: revisar a Task para retirar o critério ou mantê-lo.
+
+> **PENDENTE:** o primeiro critério exige o glossário em `rascunhos/00-governanca/glossario.md`, enquanto a [seção 11 do Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md#11-tasks-aprovadas-antes-deste-guia) prevê a promoção para `docs/` antes do pull request. Por decisão do responsável, Guilherme Fischer, em 2026-10-03, o glossário foi elaborado em `rascunhos/` e a promoção para `docs/00-governanca/glossario.md` fica a cargo dele, após a aprovação.
+
+> **PENDENTE:** propriedade, setor e a definição complementar de cargo usam como fonte as Regras de negócio de Estrutura Organizacional, em revisão, e estão marcados no glossário como fonte em revisão, conforme o critério sobre fontes em elaboração.
 
 ---
 
