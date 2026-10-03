@@ -2,7 +2,7 @@
 tipo: hld
 status: em-revisao
 area: arquitetura
-atualizado_em: 2026-09-22
+atualizado_em: 2026-10-03
 aprovado_por:
 aprovado_em:
 tags:
@@ -310,7 +310,7 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 
 * Aprovar ou substituir os ADRs propostos;
 * Aprovar a proposta de ciclo de vida, rotação e revogação dos tokens registrada no ADR-005 e definir as chaves de assinatura;
-* Resolver a divergência entre este HLD (API Gateway e ECS com Fargate) e o HLD do módulo de Autenticação e Acessos (ALB, Nginx e EC2), bem como os clientes previstos (React Native e desktop ou aplicação web em React);
+* Confirmar os clientes previstos do SURA: este HLD cita o aplicativo React Native e o futuro aplicativo desktop, enquanto a fonte legada do [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md#31-visão-lógica) cita uma aplicação web em React no navegador;
 * Definir proteção das senhas e evolução dos hashes;
 * Definir o modelo de autorização e a propriedade de perfis e permissões;
 * Definir SLA, RTO e RPO;

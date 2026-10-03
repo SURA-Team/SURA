@@ -6,7 +6,7 @@ aliases:
 status: em-revisao
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-22
+atualizado_em: 2026-10-03
 aprovado_por:
 aprovado_em:
 tags:
@@ -94,7 +94,7 @@ As tasks decorrentes estão em [tasks do SURA](../../09-tasks/README.md), nas ca
 | Perfis e permissões | Obter dados usados na autorização | Responsabilidade e contrato pendentes no ADR-007 |
 | Canal de redefinição de senha | Entregar o código de redefinição | A fonte legada cita e-mail e SMS; o [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) propõe somente e-mail. Canal e integração permanecem pendentes |
 | Plataforma de logs e auditoria | Receber eventos técnicos e funcionais | Arquitetura parcial no HLD; política pendente no ADR-008 |
-| API Gateway | Expor e proteger as interfaces públicas | Definido em alto nível no HLD; a fonte legada do módulo cita ALB e Nginx, divergência registrada no [HLD do módulo de Autenticação e Acessos](hld-do-modulo.md) |
+| API Gateway | Expor e proteger as interfaces públicas | Definido no HLD geral e no [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) (aceito): WAF e API Gateway com integração privada ao serviço no ECS com Fargate. A descrição legada com ALB e Nginx está registrada como histórico no [HLD do módulo](hld-do-modulo.md#plataforma-de-execução) |
 | Redis | Limite de requisições e cache de autorização | Proposto no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
 
 ## Documentos relacionados
