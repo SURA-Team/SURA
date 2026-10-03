@@ -1,13 +1,13 @@
 ---
 tipo: governanca
-status: em-revisao
+status: aprovado
 area: governanca
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/governanca
-  - status/em-revisao
+  - status/aprovado
   - area/governanca
 ---
 
@@ -111,16 +111,20 @@ Desenvolvimento é responsável pelos detalhes técnicos, decisões arquiteturai
 
 Mantenha na Feature Spec o contexto funcional, o escopo, o comportamento esperado e os critérios de aceite específicos da feature. Crie documento separado quando o conteúdo tiver ciclo de vida próprio, for compartilhado por várias features ou exigir aprofundamento especializado. Se uma solicitação misturar Produto, UX/UI, arquitetura e implementação ou tornar o documento excessivamente extenso, proponha a divisão e conecte os documentos por referências.
 
-Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature Spec e siga seus links para fluxo, especificação de UX/UI e Tasks. Para saber o que existe sobre o módulo fora de `docs/03-modulos/` — ADRs, contratos, requisitos não funcionais e documentos de UX —, consulte o mapa do módulo em `docs/00-governanca/areas/modulo-<modulo>.md`. Referencie requisitos e regras por identificador; OpenAPI, ADRs e Tasks por identificador e link relativo; o frame, página ou protótipo específico do Figma por link; e os componentes do Design System pelo nome usado na fonte correspondente.
+Para rastrear uma feature, comece no `README.md` do módulo, localize a Feature Spec e siga seus links para fluxo, especificação de UX/UI e Tasks. Para localizar documentos do módulo fora de `docs/03-modulos/` — ADRs, contratos, requisitos não funcionais e documentos de UX —, pesquise a propriedade `modulo`, a tag `modulo/<modulo>` e os identificadores relacionados. Referencie requisitos e regras por identificador; OpenAPI, ADRs e Tasks por identificador e link relativo; o frame, página ou protótipo específico do Figma por link; e os componentes do Design System pelo nome usado na fonte correspondente. Os mapas de área e de módulo foram descontinuados e não devem ser recriados nem usados como destinos de links.
 
 ### 5.3 Acervo, elaboração e propriedades
 
 O repositório separa o acervo sob curadoria dos documentos em elaboração:
 
 - `docs/` reúne o acervo do projeto e é a **única fonte de contexto** para pessoas e agentes;
-- `rascunhos/` reúne os documentos em elaboração e é o **único destino da criação** de documentos novos.
+- `rascunhos/` reúne os documentos em elaboração e é o **único destino da criação** de documentos novos. A pasta existe apenas nas branches de trabalho; na `main`, guarda somente o próprio README.
 
-Um documento só chega a `docs/` depois de validação humana registrada em `aprovado_por` e `aprovado_em`. Agentes não preenchem esses campos. Quando ambos já estiverem preenchidos no rascunho e houver solicitação humana explícita, o agente pode promover o documento para o caminho espelhado em `docs/`, inclusive substituir uma versão anterior, aplicar `status: aprovado`, adicionar a tag `status/aprovado` e remover qualquer outra tag `status/*`.
+Um documento só chega a `docs/` depois de validação humana registrada em `aprovado_por` e `aprovado_em`. Quem aprova é o autor do documento — em uma Task, o responsável por ela —, e os revisores aprovam o pull request que leva o documento à `main`. Agentes não preenchem esses campos. Quando ambos já estiverem preenchidos no rascunho e houver solicitação humana explícita, o agente pode promover o documento para o caminho espelhado em `docs/`, na própria branch, inclusive substituir uma versão anterior, aplicar `status: aprovado`, adicionar a tag `status/aprovado` e remover qualquer outra tag `status/*`. A promoção acontece antes da abertura do pull request, para que o diff mostre a alteração no arquivo de `docs/`.
+
+Documentos com `status: em-revisao` são editados no lugar e continuam `em-revisao`. A conclusão de uma Task aprovada segue o mesmo caminho: o agente cria em `rascunhos/` uma cópia da Task com os critérios marcados e `execucao: concluida`, e a promove depois que o responsável preencher a aprovação.
+
+O caminho completo está no [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md), e o ciclo das Tasks, inclusive em repositórios externos, no [Guia de execução de tasks](guia-de-execucao-de-tasks.md).
 
 Todo documento Markdown começa com um bloco de propriedades contendo, no mínimo, `tipo`, `status`, `area`, `atualizado_em`, `aprovado_por`, `aprovado_em` e `tags`. As tags repetem essas propriedades em seis famílias — `status/`, `tipo/`, `area/`, `modulo/`, `decisao/` e `execucao/` — que agrupam os documentos para leitura e busca. A família `execucao/` é exclusiva de Tasks e não substitui o `status` documental.
 
@@ -423,7 +427,3 @@ Ao concluir uma alteração no repositório, apresente de forma breve:
 - pendências ou conflitos que ainda dependem de decisão.
 
 Não substitua a documentação solicitada por uma explicação sobre como ela deveria ser escrita. Quando o usuário pedir a criação do documento, gere o conteúdo propriamente dito.
-
----
-
-**Área:** [Governança](areas/area-governanca.md)

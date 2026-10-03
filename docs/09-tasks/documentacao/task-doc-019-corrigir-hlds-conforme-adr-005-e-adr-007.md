@@ -6,15 +6,17 @@ modulo:
   - autenticacao-e-acessos
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-09-23
+atualizado_em: 2026-09-28
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+aprovado_em: 2026-09-28
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/autenticacao-e-acessos
   - modulo/estrutura-organizacional
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-DOC-019 — Corrigir os HLDs conforme o ADR-005 e o ADR-007
@@ -44,7 +46,7 @@ No [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-
 - seção 6.3: substituir a confirmação de atividade pela sessão deslizante;
 - seção 7: remover a operação de confirmação e registrar `GET /auth/me/permissions`;
 - seção 10: remover os eventos `SessionActivityConfirmationRequested` e `SessionActivityConfirmed`;
-- resolver a pendência da seção 4 sobre `User` ser cópia local ou consulta, agora respondida pelo ADR-007.
+- resolver a pendência da seção 4 sobre `User` ser cópia local ou consulta, respondida pelo ADR-025.
 
 ## Fora do escopo
 
@@ -57,6 +59,7 @@ No [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
 - [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md);
 - [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
+- [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md);
 - [Guia para agentes de IA, seção 4](../../00-governanca/guia-para-agentes-de-ia.md#4-fonte-de-verdade-e-precedência), quanto à precedência do ADR sobre o HLD.
 
 ## Entregáveis
@@ -65,20 +68,16 @@ Versões atualizadas dos dois HLDs em `rascunhos/`, espelhando o caminho de dest
 
 ## Critérios de aceite
 
-- [ ] A seção 5.3 do HLD geral atribui perfis e permissões a Estrutura Organizacional e não à Autenticação.
-- [ ] A seção 7 do HLD geral registra RS256 e a distribuição da chave pública.
-- [ ] A tabela da seção 11 do HLD geral lista ADR-005, ADR-006 e ADR-007 como `Aceito`.
-- [ ] A seção 12 do HLD geral não contém mais as pendências sobre ciclo de vida de tokens, proteção de senhas e modelo de autorização.
-- [ ] A seção 6.3 do HLD do módulo descreve a sessão deslizante e não menciona confirmação de atividade.
-- [ ] A seção 7 do HLD do módulo não lista a operação de confirmação e lista `GET /auth/me/permissions`.
-- [ ] A seção 10 do HLD do módulo não contém os dois eventos descontinuados.
-- [ ] A pendência da seção 4 sobre `User` cita o ADR-007 como resolvida.
-- [ ] Nenhum documento do acervo afirma que a Autenticação é proprietária de perfis e permissões.
+- [x] A seção 5.3 do HLD geral atribui perfis e permissões a Estrutura Organizacional e não à Autenticação.
+- [x] A seção 7 do HLD geral registra RS256 e a distribuição da chave pública.
+- [x] A tabela da seção 11 do HLD geral lista ADR-005, ADR-006 e ADR-007 como `Aceito`.
+- [x] A seção 12 do HLD geral não contém mais as pendências sobre ciclo de vida de tokens, proteção de senhas e modelo de autorização.
+- [x] A seção 6.3 do HLD do módulo descreve a sessão deslizante e não menciona confirmação de atividade.
+- [x] A seção 7 do HLD do módulo não lista a operação de confirmação e lista `GET /auth/me/permissions`.
+- [x] A seção 10 do HLD do módulo não contém os dois eventos descontinuados.
+- [x] A pendência da seção 4 sobre `User` foi substituída pela decisão do ADR-025.
+- [x] Nenhum documento do acervo afirma que a Autenticação é proprietária de perfis e permissões.
 
 ## Pendências
 
 Nenhuma.
-
----
-
-**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md) · [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

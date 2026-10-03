@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-AUTH-017
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-24
+atualizado_em: 2026-09-27
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-24
+aprovado_em: 2026-09-28
 tags:
   - tipo/task
   - status/aprovado
@@ -22,7 +22,7 @@ Fixar `bcrypt` com fator de custo 12 como função de derivação de senha, reje
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. A revisão proposta do [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto) mantém `bcrypt` com custo 12, elimina a truncagem silenciosa após 72 bytes e substitui o máximo de 128 caracteres pelo limite de 72 bytes em UTF-8.
+Módulo de Autenticação e Acessos. O [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito) mantém `bcrypt` com custo 12, elimina a truncagem silenciosa após 72 bytes e substitui o máximo de 128 caracteres pelo limite de 72 bytes em UTF-8.
 
 A exigência das quatro classes tende a aumentar o volume do fluxo de recuperação de senha, que passa a ser caminho comum e não excepcional.
 
@@ -39,14 +39,14 @@ A exigência das quatro classes tende a aumentar o volume do fluxo de recuperaç
 
 - Bloqueio de reutilização de senhas anteriores, tratado pela fonte legada apenas como evolução futura e não decidido pelo ADR-006;
 - lista de bloqueio de senhas comuns, alternativa avaliada e preterida pelo ADR-006;
-- validação na interface, tratada na [TASK-AUTH-020](../frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md).
+- validação na interface, tratada na [TASK-AUTH-020](../../09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md).
 
 ## Regras e referências
 
-- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto);
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito);
 - [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), quanto a não devolver o valor recebido;
 - [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), quanto ao ponto em que a política é aplicada;
-- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), cuja atualização do limite é tratada na [TASK-DOC-017](../documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md).
+- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), cuja atualização do limite é tratada na [TASK-DOC-017](../../09-tasks/documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md).
 
 ## Requisitos técnicos
 
@@ -84,4 +84,4 @@ Nenhuma.
 
 ---
 
-**Área:** [Backend](../../00-governanca/areas/area-backend.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
+**Área:** Backend · **Módulo:** Autenticação e Acessos · **Task vigente:** [TASK-AUTH-017](../../09-tasks/backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md)

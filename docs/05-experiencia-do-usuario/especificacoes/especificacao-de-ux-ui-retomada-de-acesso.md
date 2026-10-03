@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-09-28
+atualizado_em: 2026-10-03
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-09-28
+aprovado_em: 2026-10-03
 tags:
   - tipo/ux
   - status/aprovado
@@ -254,23 +254,20 @@ As mensagens completas e suas regras de uso estão em [Conteúdo e Mensagens —
 
 ### 8.1 Arquivos de referência
 
-- [Wireframe — Autenticação e Acessos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=24-68);
+- [Wireframe — MODULO DE AUTENTICAÇÃO E ACESSOS](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1495);
 - [Design System](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-83451).
 
 ### 8.2 Frames relacionados
 
 | Estado ou contexto | Referência no Figma |
 | --- | --- |
-| Login necessário — mobile | [LOGIN - MOBILE](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=58-1230) |
-| Login necessário — desktop | [LOGIN - DESKTOP](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=242-1046) |
-| Erro de autenticação no login — desktop | [LOGIN ERRO - DESKTOP](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=255-217) |
-| Nova senha e requisitos — mobile | [CRIAR NOVA SENHA - MOBILE](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=1218-6010) |
-| Validação visual da senha — mobile | [Validação visual da senha](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=1261-104) |
-| Redefinição de senha — desktop | [DEFINIR NOVA SENHA - DESKTOP](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=325-339) |
+| Login necessário — mobile | [AUTH 02 · Login](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1760) |
+| Nova senha e requisitos — mobile | [AUTH 03.3 · Recuperar senha — Criar nova senha](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1847) |
+| Validação visual da senha — mobile | [Validação visual da senha](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1873) |
 
 A solicitação de biometria ou PIN é fornecida pelo sistema operacional e, por isso, não possui frame próprio no arquivo do produto. A retomada bem-sucedida também não possui frame, conforme a decisão de restabelecer o acesso sem tela de confirmação adicional.
 
-O arquivo consultado ainda não contém frames específicos para **Retomando acesso**, **Sem conexão antes da renovação**, **Conexão perdida durante a renovação** nem para a orientação neutra de retorno ao login após falha da retomada. O frame **LOGIN ERRO - DESKTOP** registra o padrão visual existente de orientação dentro do card de acesso — título e texto de orientação no agrupamento `Mensagem de erro` —, mas seu conteúdo atual trata de erro de credenciais e não deve ser reutilizado como mensagem da retomada.
+O arquivo consultado ainda não contém frames específicos para **Retomando acesso**, **Sem conexão antes da renovação**, **Conexão perdida durante a renovação** nem para a orientação neutra de retorno ao login após falha da retomada.
 
 ### 8.3 Componentes do Design System
 
@@ -278,7 +275,7 @@ O arquivo consultado ainda não contém frames específicos para **Retomando ace
 | --- | --- | --- |
 | Campo de senha | `Input` | Usar `Size=Large` e `Style=Filled`; alternar entre `State=Default` e `State=Error` conforme a validação. |
 | Mensagem de validação associada ao campo | `Input` | Usar a propriedade `Helper Text` e a camada `Error Text` do próprio componente; não há um componente separado para essa mensagem. |
-| Ações de entrar, criar ou salvar senha | `Button` | Os frames mobile usam `Size=Large, State=Default, Content=Icons + Text, Style=Filled`; o frame desktop de redefinição usa o tamanho `Giant`. |
+| Ações de entrar, criar ou salvar senha | `Button` | Os frames mobile usam `Size=Large, State=Default, Content=Icons + Text, Style=Filled`. |
 | Processamento da retomada | `Loader` | Componente disponível nos tamanhos `Giant`, `Large`, `Medium`, `Small` e `Tiny`; ainda não está aplicado a um frame específico da retomada. |
 | Orientação de retorno ao login | `Alert` | Padrão disponível nos estados `Default`, `Success`, `Info`, `Warning` e `Error`, nos estilos `Outline` e `Filled`; a variante e o frame definitivos da retomada ainda precisam ser definidos. |
 

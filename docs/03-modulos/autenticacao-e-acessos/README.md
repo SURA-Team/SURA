@@ -7,7 +7,7 @@ status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
 atualizado_em: 2026-09-27
-aprovado_por: Eduardo Kipper
+aprovado_por: Guilherme Fischer
 aprovado_em: 2026-09-27
 tags:
   - tipo/overview
@@ -48,12 +48,12 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 | Conceito | Uso no módulo | Fonte ou pendência |
 | --- | --- | --- |
 | Usuário | Identidade cuja credencial e situação são verificadas | Dados cadastrais pertencem ao módulo de Usuários |
-| Sessão | Vínculo usado para controlar renovação, inatividade e encerramento do acesso | Sessão deslizante definida no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): cada requisição autenticada renova a janela de inatividade de 30 minutos, e a sessão termina em até 12 horas após sua criação, pelo teto absoluto. Não há confirmação de atividade |
-| Access token | Credencial de curta duração usada nas requisições autenticadas | JWT confirmado no HLD; validade de 15 minutos e conteúdo definidos no ADR-005 |
-| Refresh token | Credencial usada para renovar o acesso sem novo login | Controle pelo servidor confirmado no HLD; validade de 7 dias, vínculo com dispositivo, rotação e detecção de reutilização definidos no ADR-005 |
-| Perfil e permissão | Informações usadas para autorizar operações | Modelo e fonte de verdade pendentes no [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); vocabulário de papéis proposto no [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e resposta de permissões proposta no [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) |
-| Cargo (`jobTitle`) | Posição organizacional do colaborador | Fora deste módulo; catálogo proposto no [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). Não participa da autorização e não deve ser chamado de `role` |
-| Evento de auditoria | Registro de ações relevantes e seus resultados | Retenção e integridade pendentes no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) |
+| Sessão | Vínculo usado para controlar renovação, inatividade e encerramento do acesso | Janela deslizante de 30 minutos e teto absoluto de 12 horas definidos no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
+| Access token | Credencial de curta duração usada nas requisições autenticadas | JWT RS256 com validade de 15 minutos e claims definidas no ADR-005 |
+| Refresh token | Credencial usada para renovar o acesso sem novo login | Valor opaco com validade de 7 dias, rotação e detecção de reutilização definidas no ADR-005 |
+| Perfil e permissão | Informações usadas para autorizar operações | Estrutura Organizacional é a fonte de verdade conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); o vocabulário de papéis está no [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e a resposta de permissões no [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) |
+| Cargo (`jobTitle`) | Posição organizacional do colaborador | Fora deste módulo; catálogo definido no [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). Não participa da autorização e não deve ser chamado de `role` |
+| Evento de auditoria | Registro de ações relevantes e seus resultados | Retenção e integridade definidas no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) |
 
 ## Funcionalidades
 
@@ -92,11 +92,11 @@ As tasks decorrentes estão em [tasks do SURA](../../09-tasks/README.md), nas ca
 | Dependência | Finalidade | Situação |
 | --- | --- | --- |
 | Módulo de Usuários | Consultar identidade e situação do usuário | Contrato ainda não documentado; movimentação e inativação atribuídas ao Serviço de Usuários no [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) |
-| Perfis e permissões | Obter dados usados na autorização | Responsabilidade e contrato pendentes no ADR-007 |
-| Canal de redefinição de senha | Entregar o código de redefinição | A fonte legada cita e-mail e SMS; o [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) propõe somente e-mail. Canal e integração permanecem pendentes |
-| Plataforma de logs e auditoria | Receber eventos técnicos e funcionais | Arquitetura parcial no HLD; política pendente no ADR-008 |
+| Perfis e permissões | Obter dados usados na autorização | Responsabilidade definida no [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); contrato de integração ainda não documentado |
+| Canal de redefinição de senha | Entregar o código de redefinição | O [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) define somente e-mail; a integração ainda precisa ser detalhada |
+| Plataforma de logs e auditoria | Receber eventos técnicos e funcionais | Política definida no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md); integração operacional ainda precisa ser detalhada |
 | API Gateway | Expor e proteger as interfaces públicas | Definido em alto nível no HLD; a fonte legada do módulo cita ALB e Nginx, divergência registrada no [HLD do módulo de Autenticação e Acessos](hld-do-modulo.md) |
-| Redis | Limite de requisições e cache de autorização | Proposto no [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
+| Redis | Limite de requisições e cache de autorização | Adotado pelo [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
 
 ## Documentos relacionados
 
@@ -120,13 +120,13 @@ Este Overview cita ao longo do texto as decisões que sustentam cada afirmação
 
 > **PENDENTE:** validar com Produto a divisão das funcionalidades em Feature Specs. A divisão registrada acima foi derivada das operações já desenvolvidas no serviço `auth-api` e das operações publicadas no contrato, e não de uma decisão de Produto.
 
-> **PENDENTE:** decidir entre o fluxo de redefinição de senha implementado, em duas etapas com link enviado por e-mail, e o fluxo de três etapas com código de seis dígitos definido pelo contrato e pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md). O conflito está registrado em [FEAT-AUTH-006](features/feat-auth-006-redefinicao-de-senha.md).
+> **PENDENTE:** substituir o fluxo implementado em duas etapas pelo fluxo de três etapas com código de seis dígitos definido no [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md). A implementação está encaminhada na [TASK-AUTH-027](../../09-tasks/backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md), e a diferença atual permanece registrada em [FEAT-AUTH-006](features/feat-auth-006-redefinicao-de-senha.md).
 
-> **PENDENTE:** decidir a convenção de nomes dos campos expostos pelo serviço. O contrato publicado adota `camelCase`, conforme o [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), e a implementação usa `PascalCase` nos campos de negócio.
+> **PENDENTE:** migrar a implementação de `PascalCase` para `camelCase`, conforme o [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), pela [TASK-AUTH-023](../../09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md) e pela [TASK-AUTH-024](../../09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md).
 
-> **PENDENTE:** validar com Produto as capacidades introduzidas pelos ADRs `ADR-013`, `ADR-014` e `ADR-019` que ainda não possuem requisito funcional: consultar a identidade do usuário autenticado, validar o código de redefinição em etapa própria, reenviar o código e consultar as permissões efetivas. Os requisitos correspondentes só devem ser criados após essa validação.
+> **PENDENTE:** validar com Produto as capacidades definidas pelos ADRs `ADR-013`, `ADR-014` e `ADR-019` que ainda não possuem requisito funcional: consultar a identidade do usuário autenticado, validar o código de redefinição em etapa própria, reenviar o código e consultar as permissões efetivas. Os requisitos correspondentes só devem ser criados após essa validação.
 
-> **PENDENTE:** aprovar os itens que o ADR-007 mantém em aberto, em especial o módulo proprietário dos perfis e das permissões, antes de tratar `roles` e `permissions` como contrato estável.
+O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) define Estrutura Organizacional como proprietária de papéis, permissões e vínculos de acesso; a Auth API consulta esses dados e expõe papéis e permissões ao restante do SURA.
 
 ---
 

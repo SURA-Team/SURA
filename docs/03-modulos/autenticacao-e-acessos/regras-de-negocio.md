@@ -7,7 +7,7 @@ status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
 atualizado_em: 2026-09-27
-aprovado_por: Eduardo Kipper
+aprovado_por: Guilherme Fischer
 aprovado_em: 2026-09-27
 tags:
   - tipo/regra
@@ -61,7 +61,7 @@ O refresh token deve estar vinculado ao usuário e à sessão.
 
 Requisito relacionado: `RF-AUTH-03` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
 > **PENDENTE:** definir se também haverá vínculo com dispositivo.
 
@@ -77,7 +77,7 @@ O refresh token deve deixar de ser aceito após o término de sua validade.
 
 Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
 > **PENDENTE:** aprovar a duração. O HLD legado do módulo propõe validade de 1 dia, substituindo a proposta de 1 hora do documento legado de requisitos.
 
@@ -93,9 +93,9 @@ O refresh token identificado como comprometido não deve permitir a renovação 
 
 Requisitos relacionados: `RF-AUTH-03` e `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
-> **PENDENTE:** aprovar a rotação e a detecção de reutilização propostas no ADR-005.
+O [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) determina a rotação a cada renovação bem-sucedida e a revogação da cadeia da sessão quando um refresh token substituído for reutilizado.
 
 ### RN-AUTH-31 — Sessão expirada impede renovação
 
@@ -103,7 +103,7 @@ A renovação do acesso deve ser negada quando a sessão estiver expirada, mesmo
 
 Requisito relacionado: `RF-AUTH-04` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto).
+Referência relacionada: [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
 
 > **PENDENTE:** aprovar a duração da sessão. O HLD legado do módulo propõe 1 hora.
 
@@ -153,11 +153,11 @@ A comprovação usada para redefinir a senha deve possuir validade limitada.
 
 Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Aceito).
 
-> **PENDENTE:** validar a duração. A fonte legada apresenta 30 minutos apenas como exemplo e o ADR-014 propõe 10 minutos.
+O [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) fixa em 10 minutos a validade do código e do `resetToken`.
 
-> **PENDENTE:** o ADR-014 substitui a comprovação única por duas credenciais com validade própria, o código de seis dígitos e o `resetToken`. Confirmar se esta regra passa a valer para ambas.
+> **PENDENTE:** revisar `RN-AUTH-09` para distinguir o código de seis dígitos e o `resetToken`, que o [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) define como credenciais separadas, cada uma com validade e situação de uso próprias.
 
 ### RN-AUTH-10 — Invalidação após redefinição de senha
 
@@ -175,9 +175,9 @@ A comprovação usada para redefinir a senha deve ser aceita uma única vez.
 
 Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto).
+Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Aceito).
 
-> **PENDENTE:** o ADR-014 propõe uso único para o `resetToken`, limite de cinco tentativas para o código e invalidação do código anterior a cada novo envio. Confirmar como essas condições se distribuem entre esta regra e `RN-AUTH-09`.
+> **PENDENTE:** distribuir entre `RN-AUTH-09` e `RN-AUTH-11` as condições definidas pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md): uso único do `resetToken`, limite de cinco tentativas para o código e invalidação do código anterior a cada novo envio.
 
 ## Autorização
 
@@ -187,11 +187,11 @@ Cada usuário deve possuir ao menos um perfil válido.
 
 Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) (status: Proposto).
+Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) (status: Aceito).
 
 > **PENDENTE:** validar a obrigatoriedade do perfil indicada pela fonte legada e definir qual módulo mantém sua fonte de verdade.
 
-> **PENDENTE:** confirmar o vocabulário de perfis do ADR-013 (`admin`, `hr`, `manager`, `employee`, `support`, `coordination` e `direction`). Os quatro primeiros vieram do frontend e os três últimos da matriz de permissões, que segue em elaboração.
+O [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) fixa o vocabulário de papéis em `admin`, `hr`, `manager`, `employee`, `support`, `coordination` e `direction`.
 
 ### RN-AUTH-13 — Avaliação de permissão
 
@@ -199,7 +199,7 @@ As permissões aplicáveis devem ser avaliadas em cada operação protegida.
 
 Requisito relacionado: `RF-AUTH-09` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Proposto).
+Referências relacionadas: [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Aceito).
 
 Uma permissão pode ser irrestrita ou condicional a um escopo, conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e a [matriz de permissões de Estrutura Organizacional](../estrutura-organizacional/matriz-de-permissoes.md).
 
@@ -323,9 +323,9 @@ O evento de acesso negado deve distinguir falha de autenticação de falta de au
 
 Requisito relacionado: `RF-AUTH-21` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-Referência relacionada: [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Proposto).
+Referência relacionada: [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) (status: Aceito).
 
-> **PENDENTE:** o ADR-019 define a resposta de falta de autorização (HTTP 403 com código `FORBIDDEN`), mas não a resposta de falha de autenticação. Definir a distinção entre HTTP 401 e HTTP 403 no contrato.
+> **PENDENTE:** atualizar as regras e o contrato para refletir a distinção definida pelo [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md): HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED` para falha de autenticação e HTTP 403 com `FORBIDDEN` para credencial válida sem permissão.
 
 ### RN-AUTH-30 — Limite para notificação de acesso negado
 

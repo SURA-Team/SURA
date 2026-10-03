@@ -1,13 +1,13 @@
 ---
 tipo: hld
-status: em-revisao
+status: aprovado
 area: arquitetura
-atualizado_em: 2026-09-22
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-28
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-28
 tags:
   - tipo/hld
-  - status/em-revisao
+  - status/aprovado
   - area/arquitetura
 ---
 
@@ -111,18 +111,20 @@ O Amazon API Gateway será o ponto público central de entrada e disponibilizar�
 
 O AWS WAF deverá proteger os endpoints públicos contra padrões conhecidos de ataque e tráfego indevido.
 
-O [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md) propõe expor as rotas públicas sob o prefixo `/api/v1`, aplicado uma única vez no gateway. O alcance do prefixo sobre a API WebSocket permanece pendente no próprio ADR.
+O [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md) define `/api/v1` como prefixo único das rotas públicas, das APIs REST internas e da API WebSocket, sem reescrita de caminho no gateway.
 
 ### 5.3 Microsserviços
 
 | Serviço                  | Responsabilidade de alto nível                                                                                  |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Autenticação e Acessos   | Login, emissão e renovação de tokens JWT, recuperação de acesso, autorização e controle de perfis e permissões. |
+| Autenticação e Acessos   | Login, emissão e renovação de tokens JWT, recuperação de acesso e exposição dos papéis e permissões efetivos do usuário. |
 | Usuários                 | Cadastro, consulta, atualização, situação e dados funcionais dos usuários.                                      |
-| Estrutura Organizacional | Gestão de propriedades, setores, cargos e seus vínculos.                                                        |
+| Estrutura Organizacional | Gestão de propriedades, setores, cargos e seus vínculos; propriedade de papéis, permissões e vínculos de acesso. |
 | Arquivos                 | Metadados, autorização, envio, consulta e ciclo de vida dos arquivos armazenados.                               |
 | Chat                     | Conversas, participantes, mensagens, histórico e atualização em tempo real.                                     |
 | Gerenciamento de Tarefas | Criação, atribuição, acompanhamento, atualização e conclusão de tarefas.                                        |
+
+O [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md) torna Estrutura Organizacional proprietária de papéis, permissões e vínculos de acesso. A Auth API não é proprietária desses dados: consulta-os em Estrutura Organizacional, mantém cache no Redis e os expõe aos demais serviços, que consultam a Auth API e nunca Estrutura Organizacional diretamente.
 
 Cada serviço deverá:
 
@@ -141,7 +143,7 @@ A comunicação inicial entre microsserviços será síncrona, por APIs REST int
 Padrões mínimos:
 
 * JSON como formato principal de troca;
-* versionamento explícito, iniciando por `/v1`; a relação entre esse prefixo interno e o prefixo público `/api/v1` permanece pendente no [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md);
+* versionamento explícito sob o prefixo único `/api/v1`, conforme o [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md);
 * timeouts obrigatórios nas chamadas;
 * retentativas somente para operações seguras ou idempotentes;
 * identificador de correlação propagado entre serviços;
@@ -182,6 +184,7 @@ Os buckets deverão utilizar criptografia, versionamento quando aplicável, bloq
 
 * Todo tráfego externo e interno deve utilizar TLS;
 * O serviço próprio de autenticação emitirá access tokens JWT de curta duração e refresh tokens controlados pelo servidor;
+* O access token é assinado em RS256: somente a Auth API detém a chave privada, mantida no AWS Secrets Manager, e publica a chave pública para que os demais serviços verifiquem o token sem segredo compartilhado. A rotação publica um novo par, com as duas chaves públicas válidas durante a transição, conforme o [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
 * A autorização deverá considerar perfis, permissões e escopo da operação;
 * Segredos e credenciais deverão permanecer no AWS Secrets Manager, com rotação planejada a cada 90 dias;
 * Dados e backups deverão utilizar criptografia em repouso;
@@ -279,26 +282,26 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 
 | ADR                                                              | Assunto                                                                          | Status   |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------- |
-| [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md)      | Persistência lógica independente por microsserviço em Amazon RDS for PostgreSQL | Proposto |
-| [ADR-002](../adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no Amazon ECS com AWS Fargate            | Proposto |
-| [ADR-003](../adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Armazenamento de arquivos no Amazon S3                                   | Proposto |
-| [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-aws.md)       | Isolamento de produção em conta AWS exclusiva                                   | Proposto |
-| [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida, conteúdo, rotação e revogação de tokens e sessões                 | Proposto |
-| [ADR-006](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas                                                | Proposto |
-| [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md)              | Modelo de autorização e propriedade de perfis e permissões                       | Proposto |
-| [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Retenção, acesso e integridade dos registros de auditoria                        | Proposto |
-| [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | Redis para limite de requisições e cache de autorização          | Proposto |
-| [ADR-010](../adrs/ADR-010-camel-case-contratos-publicos.md)      | `camelCase` em parâmetros, corpos e respostas dos contratos públicos            | Proposto |
-| [ADR-011](../adrs/ADR-011-validacao-http-400-segura-e-estrita.md) | Falhas de validação em HTTP 400, sem eco da entrada e com rejeição de campos desconhecidos | Proposto |
-| [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md)       | Versionamento das rotas públicas em `/api/v1` no API Gateway                    | Proposto |
-| [ADR-013](../adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) | Objeto único de usuário autenticado e vocabulário estável de papéis            | Proposto |
-| [ADR-014](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) | Recuperação de senha com código de seis dígitos e `resetToken` intermediário | Proposto |
-| [ADR-015](../adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)     | Fotos enviadas ao Serviço de Arquivos e referenciadas por `photoFileId`         | Proposto |
-| [ADR-016](../adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) | Movimentação e inativação de colaboradores no Serviço de Usuários          | Proposto |
-| [ADR-017](../adrs/ADR-017-presenca-e-vinculo-setores.md)         | Presença multivalorada do setor e substituição atômica dos vínculos             | Proposto |
-| [ADR-018](../adrs/ADR-018-exportacao-csv-direta-localizada.md)   | Exportação em `text/csv` direta e localizada em português do Brasil             | Proposto |
-| [ADR-019](../adrs/ADR-019-respostas-autorizacao.md)              | Envelope padrão para permissões e HTTP 403 com `FORBIDDEN`                      | Proposto |
-| [ADR-020](../adrs/ADR-020-catalogo-cargos-rota-propria.md)       | Catálogo de cargos exposto em rota própria                                       | Proposto |
+| [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md)      | Persistência lógica independente por microsserviço em Amazon RDS for PostgreSQL | Aceito |
+| [ADR-002](../adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md) | Execução dos microsserviços no Amazon ECS com AWS Fargate            | Aceito |
+| [ADR-003](../adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) | Armazenamento de arquivos no Amazon S3                                   | Aceito |
+| [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-aws.md)       | Isolamento de produção em conta AWS exclusiva                                   | Aceito |
+| [ADR-005](../adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Ciclo de vida, conteúdo, rotação e revogação de tokens e sessões                 | Aceito |
+| [ADR-006](../adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) | Proteção e armazenamento de senhas                                                | Aceito |
+| [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md)              | Modelo de autorização e propriedade de perfis e permissões                       | Aceito |
+| [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Retenção, acesso e integridade dos registros de auditoria                        | Aceito |
+| [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | Redis para limite de requisições e cache de autorização          | Aceito |
+| [ADR-010](../adrs/ADR-010-camel-case-contratos-publicos.md)      | `camelCase` em parâmetros, corpos e respostas dos contratos públicos            | Aceito |
+| [ADR-011](../adrs/ADR-011-validacao-http-400-segura-e-estrita.md) | Falhas de validação em HTTP 400, sem eco da entrada e com rejeição de campos desconhecidos | Aceito |
+| [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md)       | Versionamento das rotas públicas em `/api/v1` no API Gateway                    | Aceito |
+| [ADR-013](../adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) | Objeto único de usuário autenticado e vocabulário estável de papéis            | Aceito |
+| [ADR-014](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) | Recuperação de senha com código de seis dígitos e `resetToken` intermediário | Aceito |
+| [ADR-015](../adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)     | Fotos enviadas ao Serviço de Arquivos e referenciadas por `photoFileId`         | Aceito |
+| [ADR-016](../adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) | Movimentação e inativação de colaboradores no Serviço de Usuários          | Aceito |
+| [ADR-017](../adrs/ADR-017-presenca-e-vinculo-setores.md)         | Presença multivalorada do setor e substituição atômica dos vínculos             | Aceito |
+| [ADR-018](../adrs/ADR-018-exportacao-csv-direta-localizada.md)   | Exportação em `text/csv` direta e localizada em português do Brasil             | Aceito |
+| [ADR-019](../adrs/ADR-019-respostas-autorizacao.md)              | Envelope padrão para permissões e HTTP 403 com `FORBIDDEN`                      | Aceito |
+| [ADR-020](../adrs/ADR-020-catalogo-cargos-rota-propria.md)       | Catálogo de cargos exposto em rota própria                                       | Aceito |
 
 Os ADRs `ADR-010` a `ADR-020` foram derivados da revisão do contrato de API do SURA e alcançam também os módulos de Estrutura Organizacional, Usuários e Arquivos. Estrutura Organizacional possui regras de negócio, casos de uso e matriz de permissões, mas nenhum dos três módulos possui Overview ou HLD em `docs/03-modulos/`.
 
@@ -308,11 +311,9 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 
 ## 12. Pendências para evolução
 
-* Aprovar ou substituir os ADRs propostos;
-* Aprovar a proposta de ciclo de vida, rotação e revogação dos tokens registrada no ADR-005 e definir as chaves de assinatura;
+* Implementar e propagar as decisões dos ADRs aceitos nos documentos e componentes afetados;
+* Aplicar o ciclo de vida, a rotação, a revogação e a assinatura RS256 definidos no ADR-005;
 * Resolver a divergência entre este HLD (API Gateway e ECS com Fargate) e o HLD do módulo de Autenticação e Acessos (ALB, Nginx e EC2), bem como os clientes previstos (React Native e desktop ou aplicação web em React);
-* Definir proteção das senhas e evolução dos hashes;
-* Definir o modelo de autorização e a propriedade de perfis e permissões;
 * Definir SLA, RTO e RPO;
 * Definir retenção, acesso e integridade de bancos, arquivos, auditoria e logs;
 * Definir limites e segurança específicos dos arquivos;
@@ -323,19 +324,14 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 * Revisar e aprovar as [convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) para Autenticação e Acessos e Estrutura Organizacional, e elaborar os contratos de Usuários, Arquivos, Chat e Gerenciamento de Tarefas;
 * Propagar aos clientes a distinção entre `papel de autorização` (`role`) e `cargo` (`jobTitle`), decidida no ADR-020;
 * Criar o Overview e o HLD dos módulos de Estrutura Organizacional, Usuários e Arquivos, alcançados pelos ADRs `ADR-015` a `ADR-018` e `ADR-020`;
-* Aprovar o ADR-007 antes de tratar como contrato as respostas de papéis e permissões propostas nos ADRs `ADR-013` e `ADR-019`;
+* Aplicar aos contratos as decisões dos ADRs `ADR-007`, `ADR-013` e `ADR-019` sobre papéis e permissões;
 * Decidir a convenção de identificadores e a taxonomia de módulos: as regras de Estrutura Organizacional usam `RB-GCA-<NN>` e agrupam Cadastros, Acessos e Arquivos como um único módulo, enquanto o guia de governança usa `RN-<MODULO>-<NN>` e este HLD trata os seis módulos separadamente.
 
 ## 13. Critérios para aprovação do HLD
 
-* [ ] Os limites e responsáveis dos microsserviços foram validados;
-* [ ] Os ADRs relacionados foram aprovados ou substituídos;
-* [ ] O fluxo de autenticação e autorização foi validado pela equipe;
-* [ ] A separação entre REST e WebSocket foi validada;
-* [ ] Os requisitos de LGPD e auditoria foram revisados;
-* [ ] As pendências possuem responsável e prazo de decisão;
-* [ ] O documento foi aceito como referência de arquitetura geral do SURA.
-
----
-
-**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md)
+* [x] Os limites e responsáveis dos microsserviços foram validados;
+* [x] Os ADRs relacionados foram aprovados ou substituídos;
+* [x] O fluxo de autenticação e autorização foi validado pela equipe;
+* [x] A separação entre REST e WebSocket foi validada;
+* [x] Os requisitos de LGPD e auditoria foram revisados;
+* [x] O documento foi aceito como referência de arquitetura geral do SURA.
