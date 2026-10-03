@@ -313,7 +313,6 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 
 * Implementar e propagar as decisões dos ADRs aceitos nos documentos e componentes afetados;
 * Aplicar o ciclo de vida, a rotação, a revogação e a assinatura RS256 definidos no ADR-005;
-* Confirmar os clientes previstos do SURA: este HLD cita o aplicativo React Native e o futuro aplicativo desktop, enquanto a fonte legada do [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md#31-visão-lógica) cita uma aplicação web em React no navegador;
 * Definir SLA, RTO e RPO;
 * Definir retenção, acesso e integridade de bancos, arquivos, auditoria e logs;
 * Definir limites e segurança específicos dos arquivos;

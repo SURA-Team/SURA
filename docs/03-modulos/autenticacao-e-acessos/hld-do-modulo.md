@@ -105,7 +105,7 @@ A Auth API segue o [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-micr
 
 > **Histórico — descrição legada:** a fonte legada (`Protótipo de Alto Nível`, versão 1.0 de 05/03/2026) descrevia a entrada como AWS ALB, Nginx como proxy reverso e execução em instâncias EC2. Essa descrição foi superada pelo ADR-002, que rejeita EC2 gerenciada pela equipe, e **não representa a arquitetura vigente**. A divergência com o HLD geral foi encerrada pela [TASK-DOC-025](../../09-tasks/documentacao/task-doc-025-corrigir-plataforma-de-execucao-no-hld-do-modulo.md) em 2026-10-03. Eventual migração do que estiver em execução hoje é trabalho de infraestrutura, fora deste documento.
 
-> **PENDENTE:** a fonte legada cita cliente web em React no navegador, e o HLD geral cita somente aplicativo React Native e futuro aplicativo desktop. Confirmar os clientes do SURA.
+Os clientes do SURA são o aplicativo React Native e o futuro aplicativo desktop, conforme a [seção 5.1 do HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#51-clientes).
 
 ### 3.2 Componentes internos da Auth API
 

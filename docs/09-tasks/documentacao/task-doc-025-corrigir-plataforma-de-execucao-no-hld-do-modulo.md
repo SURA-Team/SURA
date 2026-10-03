@@ -73,8 +73,8 @@ HLD do módulo e HLD geral atualizados, em `rascunhos/`, espelhando o caminho de
 
 Concluída em 2026-10-03 por Henrique Gravi, na branch `docs/task-doc-025-plataforma-hld`:
 
-- [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md): seção 3.1 com diagrama, componentes e subseção "Plataforma de execução" conforme o ADR-002; a descrição com ALB, Nginx e EC2 ficou registrada como histórico legado; seções 11, 13 e 15 revisadas;
-- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md): a divergência de plataforma saiu da seção 12, e os clientes previstos permanecem como pendência própria, por não terem sido confirmados;
+- [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md): seção 3.1 com diagrama, componentes e subseção "Plataforma de execução" conforme o ADR-002; a descrição com ALB, Nginx e EC2 ficou registrada como histórico legado; seções 11, 13 e 15 revisadas; a pendência sobre os clientes foi encerrada;
+- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md): a divergência de plataforma e a menção aos clientes previstos saíram da seção 12. Na revisão do PR #27, Eduardo Kipper confirmou que os clientes do SURA são o aplicativo React Native e o futuro aplicativo desktop;
 - [Overview do módulo](../../03-modulos/autenticacao-e-acessos/README.md): a dependência de API Gateway deixou de apontar a divergência como aberta.
 
 Os três documentos estavam aprovados e passaram por rascunho, aprovação do responsável e promoção na branch, conforme o [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md). As ocorrências restantes de "EC2" no acervo aparecem como alternativa rejeitada nos ADRs, como histórico legado ou no texto das Tasks.
