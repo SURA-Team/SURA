@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-10-02
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+atualizado_em: 2026-10-03
+aprovado_por: Henrique Gravi
+aprovado_em: 2026-10-03
 tags:
   - tipo/overview
   - status/aprovado
@@ -95,7 +95,7 @@ As tasks decorrentes estão em [tasks do SURA](../../09-tasks/README.md), nas ca
 | Perfis e permissões | Obter dados usados na autorização | Responsabilidade definida no [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); contrato de integração ainda não documentado |
 | Canal de redefinição de senha | Entregar o código de redefinição | O [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) define somente e-mail; a integração ainda precisa ser detalhada |
 | Plataforma de logs e auditoria | Receber eventos técnicos e funcionais | Política definida no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md); integração operacional ainda precisa ser detalhada |
-| API Gateway | Expor e proteger as interfaces públicas | Definido em alto nível no HLD; a fonte legada do módulo cita ALB e Nginx, divergência registrada no [HLD do módulo de Autenticação e Acessos](hld-do-modulo.md) |
+| API Gateway | Expor e proteger as interfaces públicas | Definido no HLD geral e no [ADR-002](../../02-arquitetura/adrs/ADR-002-execucao-dos-microsservicos-no-ecs-com-fargate.md): WAF e API Gateway com integração privada ao serviço no ECS com Fargate. A descrição legada com ALB e Nginx está registrada como histórico no [HLD do módulo](hld-do-modulo.md#plataforma-de-execução) |
 | Redis | Limite de requisições e cache de autorização | Adotado pelo [ADR-009](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) |
 
 ## Documentos relacionados

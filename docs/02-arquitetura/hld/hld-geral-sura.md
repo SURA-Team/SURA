@@ -362,7 +362,6 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 
 * Implementar e propagar as decisões dos ADRs aceitos nos documentos e componentes afetados;
 * Aplicar o ciclo de vida, a rotação, a revogação e a assinatura RS256 definidos no ADR-005;
-* Resolver a divergência entre este HLD (API Gateway e ECS com Fargate) e o HLD do módulo de Autenticação e Acessos (ALB, Nginx e EC2), bem como os clientes previstos (React Native e desktop ou aplicação web em React);
 * Definir SLA, RTO e RPO;
 * Definir retenção, acesso e integridade de bancos, arquivos, auditoria e logs;
 * Definir limites e segurança específicos dos arquivos;
