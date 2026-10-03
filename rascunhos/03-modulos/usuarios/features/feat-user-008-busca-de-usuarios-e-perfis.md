@@ -4,7 +4,7 @@ status: rascunho
 identificador: FEAT-USER-008
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-03
 aprovado_por:
 aprovado_em:
 tags:
@@ -79,4 +79,4 @@ Permitir encontrar usuários e perfis por texto e filtros, vendo apenas os regis
 
 > **PENDENTE:** definir o escopo de cada perfil na consulta de usuários.
 
-> **PENDENTE:** definir se a busca inclui pré-cadastros, como prevê a área Consultas do Mapa do Módulo.
+> **PENDENTE:** definir se a busca de usuários também encontra pré-cadastros. A consulta dos pré-cadastros recebidos pelo RH está na [FEAT-USER-001 — Pré-cadastro de usuário](feat-user-001-pre-cadastro-de-usuario.md).

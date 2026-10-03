@@ -6,7 +6,7 @@ modulo:
   - usuarios
   - arquivos
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-03
 aprovado_por:
 aprovado_em:
 tags:
@@ -113,7 +113,7 @@ Capacidades técnicas que decorrem da decisão de 2026-10-02 e não são telas: 
 
 | # | Funcionalidade | Módulo dono | Fonte | Recorte | Cobertura | Task ou Feature Spec | Observação |
 |---|---|---|---|---|---|---|---|
-| 1 | Fazer o pré-cadastro, com nome, breve descrição da pessoa, telefone, e-mail e CPF opcional | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | depende de decisão | `FEAT-USER-001` | Nome, breve descrição e CPF opcional foram definidos por Eduardo Kipper em 2026-10-02. O Mapa prevê pré-cadastro, aprovação pelo RH e cadastro efetivo; a lista não traz a aprovação. Ver conflito C2. |
+| 1 | Fazer o pré-cadastro, com nome, breve descrição da pessoa, telefone, e-mail e CPF opcional | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | depende de decisão | `FEAT-USER-001` | Nome, breve descrição e CPF opcional foram definidos por Eduardo Kipper em 2026-10-02. Em 2026-10-03, Eduardo Kipper definiu o fluxo: o gerente envia o pré-cadastro, e o RH o analisa, solicita os dados ao candidato e faz o cadastro, sem aprovação. Ver conflito C2. |
 | 2 | Buscar usuários | Usuários | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-008` | Detalhamento na seção 5. |
 | 3 | Cadastrar usuário, com envio de documentos | Usuários | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | depende de decisão | `FEAT-USER-002` | Os documentos vão ao Serviço de Arquivos. Tipos, tamanhos e retenção de documentos estão em aberto no `INV-001` do [Inventário de anotações da TASK-DOC-027](../../09-tasks/documentacao/inventario-task-doc-027.md). |
 | 4 | Enviar link de acesso, com o login temporário e o download do aplicativo | PENDENTE | Lista de 2026-10-02 | posterior | depende de decisão | `FEAT-USER-003` | A credencial é gravada só pela Auth API, conforme o [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), mas o envio parte do cadastro de usuário. Falta definir o dono e o canal de envio. |
@@ -145,32 +145,32 @@ A lista de 2026-10-02 trata a busca dentro de cada entidade: propriedades, setor
 
 ## 4. Itens do Mapa do Módulo sem correspondência na lista
 
-Os itens abaixo estão na seção 13 do Mapa do Módulo e não aparecem na lista de 2026-10-02. Cada um precisa ser incluído no inventário ou registrado como descartado, com o motivo.
+Os itens abaixo estão na seção 13 do Mapa do Módulo e não aparecem na lista de 2026-10-02. Em 2026-10-03, Eduardo Kipper decidiu a inclusão ou o descarte de cada um, com o motivo registrado na coluna "Decisão".
 
 | Área do Mapa | Item | Correspondência provável | Decisão |
 |---|---|---|---|
-| Usuários — Pré-cadastros | Salvar rascunho | — | PENDENTE |
-| Usuários — Pré-cadastros | Enviar para análise | — | PENDENTE |
-| Usuários — Pré-cadastros | Corrigir pré-cadastro devolvido | — | PENDENTE |
-| Usuários — Pré-cadastros | Reenviar para análise | — | PENDENTE |
-| Usuários — Pré-cadastros | Visualizar histórico do pré-cadastro | Histórico do usuário, seção 3.3, item 10 | PENDENTE |
-| Usuários — Aprovação RH | Visualizar pré-cadastros pendentes, conferir dados, aprovar, devolver, reprovar e registrar decisão | — | PENDENTE |
-| Usuários — Cadastro efetivo | Gerar cadastro após aprovação | Cadastro de usuário, seção 3.3, item 3 | PENDENTE |
-| Usuários — Cadastro efetivo | Complementar dados do usuário | Cadastro de usuário, seção 3.3, item 3 | PENDENTE |
-| Usuários — Cadastro efetivo | Vincular propriedade, setor e cargo | Cadastro de usuário, seção 3.3, item 3 | PENDENTE |
-| Usuários — Cadastro efetivo | Vincular gestor | — | PENDENTE. O gestor é derivado, e não cadastrado; ver conflito C3 |
-| Usuários — Cadastro efetivo | Ativar usuário | Link de acesso, seção 3.3, item 4 | PENDENTE |
-| Usuários | Visualizar arquivos do usuário | — | PENDENTE |
-| Estrutura Organizacional — Hierarquia | Visualizar estrutura, vínculos e gestores | — | PENDENTE. A hierarquia está incompleta na seção 23.1 das Regras de negócio de Estrutura Organizacional |
-| Perfis e Permissões | Editar perfil | Vincular permissões ao perfil, seção 3.2, item 4 | PENDENTE. Falta definir se nome e descrição do perfil são editáveis |
-| Perfis e Permissões | Matriz de permissões | — | PENDENTE |
-| Perfis e Permissões | Usuários vinculados ao perfil | — | PENDENTE |
-| Arquivos | Arquivos por pré-cadastro | — | PENDENTE |
-| Arquivos | Arquivos por usuário | — | PENDENTE |
-| Arquivos | Categorizar arquivo | Etiquetar arquivos, seção 3.4, item 7 | PENDENTE |
-| Arquivos | Vincular arquivo a pré-cadastro, usuário, propriedade ou setor | — | PENDENTE |
-| Arquivos | Baixar arquivo | — | PENDENTE |
-| Consultas | Consultar pré-cadastros | — | PENDENTE |
+| Usuários — Pré-cadastros | Salvar rascunho | — | Descartado. Fluxo definido por Eduardo Kipper em 2026-10-03: o gerente envia o pré-cadastro, e o RH o analisa, solicita os dados ao candidato e faz o cadastro, sem rascunho |
+| Usuários — Pré-cadastros | Enviar para análise | Pré-cadastro, seção 3.3, item 1 | Incluído: o gerente envia o pré-cadastro ao RH, conforme a `FEAT-USER-001` |
+| Usuários — Pré-cadastros | Corrigir pré-cadastro devolvido | — | Descartado. Fluxo definido por Eduardo Kipper em 2026-10-03: o gerente envia o pré-cadastro, e o RH o analisa, solicita os dados ao candidato e faz o cadastro, sem devolução |
+| Usuários — Pré-cadastros | Reenviar para análise | — | Descartado. Fluxo definido por Eduardo Kipper em 2026-10-03: o gerente envia o pré-cadastro, e o RH o analisa, solicita os dados ao candidato e faz o cadastro, sem devolução |
+| Usuários — Pré-cadastros | Visualizar histórico do pré-cadastro | Histórico do usuário, seção 3.3, item 10 | Incluído no histórico do usuário, conforme a `FEAT-USER-007` |
+| Usuários — Aprovação RH | Visualizar pré-cadastros pendentes, conferir dados, aprovar, devolver, reprovar e registrar decisão | Pré-cadastro, seção 3.3, item 1 | Visualizar e conferir: incluídos na `FEAT-USER-001`. Aprovar, devolver, reprovar e registrar decisão: descartados. Fluxo definido por Eduardo Kipper em 2026-10-03: o gerente envia o pré-cadastro, e o RH o analisa, solicita os dados ao candidato e faz o cadastro |
+| Usuários — Cadastro efetivo | Gerar cadastro após aprovação | Cadastro de usuário, seção 3.3, item 3 | Incluído: o RH faz o cadastro a partir do pré-cadastro, sem aprovação, conforme a `FEAT-USER-002` |
+| Usuários — Cadastro efetivo | Complementar dados do usuário | Cadastro de usuário, seção 3.3, item 3 | Incluído: o RH completa os dados solicitados ao candidato, conforme a `FEAT-USER-002` |
+| Usuários — Cadastro efetivo | Vincular propriedade, setor e cargo | Cadastro de usuário, seção 3.3, item 3 | Incluído no vínculo oficial, conforme a `FEAT-USER-002` |
+| Usuários — Cadastro efetivo | Vincular gestor | — | Descartado. O gestor é derivado da estrutura, e não cadastrado, conforme `RB-GCA-105`; ver conflito C3 |
+| Usuários — Cadastro efetivo | Ativar usuário | Link de acesso, seção 3.3, item 4 | Incluído no link de acesso, conforme a `FEAT-USER-003` |
+| Usuários | Visualizar arquivos do usuário | — | Descartado por Eduardo Kipper em 2026-10-03. Os documentos do usuário aparecem no cadastro, conforme a `FEAT-USER-002`, e os arquivos se organizam por pastas e etiquetas |
+| Estrutura Organizacional — Hierarquia | Visualizar estrutura, vínculos e gestores | — | Descartado por Eduardo Kipper em 2026-10-03. A hierarquia continua nas regras e na derivação do gestor, sem tela própria |
+| Perfis e Permissões | Editar perfil | Vincular permissões ao perfil, seção 3.2, item 4 | Incluído: alterar as permissões do perfil está na `FEAT-USER-010`. Falta definir se nome e descrição são editáveis, conforme a `FEAT-USER-009` |
+| Perfis e Permissões | Matriz de permissões | Vincular permissões ao perfil, seção 3.2, item 4 | Incluído: o Mapa descreve a matriz como visualizar e controlar permissões por módulo, funcionalidade e ação, que é a `FEAT-USER-010`, confirmado por Eduardo Kipper em 2026-10-03 |
+| Perfis e Permissões | Usuários vinculados ao perfil | Detalhar perfil, seção 3.2, item 3 | Incluído no detalhe do perfil, conforme a `FEAT-USER-009` |
+| Arquivos | Arquivos por pré-cadastro | — | Descartado por Eduardo Kipper em 2026-10-03. Os arquivos se organizam por pastas e etiquetas |
+| Arquivos | Arquivos por usuário | — | Descartado por Eduardo Kipper em 2026-10-03. Os arquivos se organizam por pastas e etiquetas |
+| Arquivos | Categorizar arquivo | Etiquetar arquivos, seção 3.4, item 7 | Incluído nas etiquetas, conforme a `FEAT-ARQ-004`. A relação com as categorias fixas do Mapa é o conflito C5 |
+| Arquivos | Vincular arquivo a pré-cadastro, usuário, propriedade ou setor | — | Descartado por Eduardo Kipper em 2026-10-03. Os arquivos se organizam por pastas e etiquetas |
+| Arquivos | Baixar arquivo | Pré-visualizar arquivo, seção 3.4, item 3 | PENDENTE. Falta definir se baixar é permissão distinta de visualizar, conforme a `FEAT-ARQ-002` |
+| Consultas | Consultar pré-cadastros | Pré-cadastro, seção 3.3, item 1 | Incluído: o RH consulta os pré-cadastros recebidos, conforme a `FEAT-USER-001` |
 
 ## 5. Busca
 
@@ -185,7 +185,7 @@ Conflitos identificados no levantamento. A etapa 032.4 completa esta lista.
 | # | Conflito | Fontes envolvidas |
 |---|---|---|
 | C1 | Dono de perfil e permissão. O ADR-007 aprovado atribui papel, permissão e vínculos de acesso a Estrutura Organizacional, e o ADR-013 aprovado fixa sete códigos de papel. A decisão de 2026-10-02 atribui perfis ao módulo de Usuários, sem limite de quantidade, com permissões criadas por cada módulo. As novas versões dos ADRs aguardam aprovação, e a TASK-ORG-007 e a TASK-DOC-031 precisam ser revistas. | ADR-007; ADR-013; TASK-ORG-007; TASK-DOC-031; Lista de 2026-10-02 |
-| C2 | Etapas do cadastro de usuário. O Mapa prevê pré-cadastro pelo gerente, aprovação pelo RH e cadastro efetivo. A lista traz pré-cadastro com telefone e e-mail, cadastro com documentos e link de acesso, sem aprovação pelo RH. | Mapa, seções 6.5, 11 e 13; Lista de 2026-10-02 |
+| C2 | Etapas do cadastro de usuário. O Mapa prevê pré-cadastro pelo gerente, aprovação pelo RH e cadastro efetivo. A lista traz pré-cadastro com telefone e e-mail, cadastro com documentos e link de acesso, sem aprovação pelo RH. **Resolvido em 2026-10-03** por Eduardo Kipper: o gerente envia o pré-cadastro, o RH o analisa, solicita os dados cadastrais ao candidato e faz o cadastro; não há aprovação, devolução nem reprovação. | Mapa, seções 6.5, 11 e 13; Lista de 2026-10-02 |
 | C3 | Múltiplos vínculos e gestor derivado. O Mapa prevê "Vincular gestor" como ação do cadastro efetivo. A seção 23.4 das [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md#234-revisão-dos-casos-de-uso-originais-após-as-decisões-de-negócio) define um único vínculo oficial Propriedade + Setor + Cargo e um gestor derivado do responsável principal, e não cadastrado manualmente. | Mapa, seções 6.1, 11.3 e 13; Regras de negócio de Estrutura Organizacional, seção 23.4 (em revisão) |
 | C4 | Cargo e perfil. A seção 4 do Mapa prevê "controlar permissões por perfil, cargo ou necessidade de uso". O ADR-020 reserva `role` ao perfil de autorização e usa `jobTitle` para cargo, e o ADR-007 concede permissões apenas por perfil. As permissões por pasta e arquivo da seção 3.4, item 9, também precisam ser compatibilizadas com esse modelo. | Mapa, seção 4; ADR-007; ADR-020; Lista de 2026-10-02 |
 | C5 | Categorias e etiquetas de arquivo. O Mapa prevê categorias fixas, como documento pessoal e contrato. A lista traz etiquetas e pastas. | Mapa, seção 6.3; Lista de 2026-10-02 |

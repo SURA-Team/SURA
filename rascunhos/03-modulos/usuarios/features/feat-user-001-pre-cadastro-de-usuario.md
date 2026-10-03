@@ -4,7 +4,7 @@ status: rascunho
 identificador: FEAT-USER-001
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-03
 aprovado_por:
 aprovado_em:
 tags:
@@ -18,12 +18,12 @@ tags:
 
 ## Objetivo
 
-Permitir iniciar o cadastro de uma pessoa com os dados mínimos que a identificam e permitem contatá-la, antes do cadastro completo.
+Permitir que o gerente envie ao RH o pré-cadastro de uma pessoa, com os dados mínimos que a identificam e permitem contatá-la, e que o RH acompanhe os pré-cadastros recebidos até fazer o cadastro completo.
 
 ## Atores
 
-- Gestor ou gerente da unidade, que inicia o pré-cadastro, conforme a seção 14 do Mapa do Módulo (status: em revisão).
-- Recursos Humanos e Administrador.
+- Gerente da unidade, que envia o pré-cadastro.
+- Recursos Humanos, que analisa o pré-cadastro, solicita os dados cadastrais ao candidato e faz o cadastro.
 
 ## Pré-condições
 
@@ -31,10 +31,11 @@ Permitir iniciar o cadastro de uma pessoa com os dados mínimos que a identifica
 
 ## Fluxo principal
 
-1. O colaborador informa o nome da pessoa, uma breve descrição dela, o telefone, o e-mail e, se tiver, o CPF.
-2. O sistema valida os dados obrigatórios.
-3. O pré-cadastro é registrado, e o registro fica no histórico.
-4. O pré-cadastro segue para o cadastro completo, na [FEAT-USER-002 — Cadastro de usuário com documentos](feat-user-002-cadastro-de-usuario-com-documentos.md).
+1. O gerente informa o nome da pessoa, uma breve descrição dela, o telefone, o e-mail e, se tiver, o CPF, e envia o pré-cadastro ao RH.
+2. O sistema valida os dados obrigatórios e registra o pré-cadastro, com o gerente que o enviou e a data.
+3. O RH consulta os pré-cadastros recebidos e abre o detalhe de um deles.
+4. O RH solicita ao candidato os dados cadastrais.
+5. Com os dados recebidos, o RH faz o cadastro completo a partir do pré-cadastro, na [FEAT-USER-002 — Cadastro de usuário com documentos](feat-user-002-cadastro-de-usuario-com-documentos.md).
 
 ## Fluxos alternativos e exceções
 
@@ -51,6 +52,7 @@ Permitir iniciar o cadastro de uma pessoa com os dados mínimos que a identifica
 | --- | --- |
 | Decisão de Eduardo Kipper, 2026-10-02 | O pré-cadastro contém nome, breve descrição da pessoa e CPF opcional |
 | Lista de funcionalidades de 2026-10-02 | O pré-cadastro contém telefone e e-mail |
+| Decisão de Eduardo Kipper, 2026-10-03 | O gerente envia o pré-cadastro; o RH o analisa, solicita os dados cadastrais ao candidato e faz o cadastro. Não há aprovação, devolução nem reprovação do pré-cadastro |
 
 ## Estados e validações
 
@@ -64,7 +66,9 @@ Permitir iniciar o cadastro de uma pessoa com os dados mínimos que a identifica
 
 ## Critérios de aceite
 
-- [ ] Um pré-cadastro com nome e breve descrição é registrado.
+- [ ] Um pré-cadastro com nome e breve descrição, enviado pelo gerente, é registrado com o gerente e a data do envio.
+- [ ] O RH vê, na lista de pré-cadastros recebidos, o pré-cadastro enviado pelo gerente.
+- [ ] O RH abre o detalhe do pré-cadastro e inicia o cadastro completo a partir dele, com os dados do pré-cadastro preenchidos.
 - [ ] Um pré-cadastro sem CPF é registrado.
 - [ ] Um pré-cadastro com CPF guarda o CPF informado.
 - [ ] Um pré-cadastro sem nome ou sem descrição não é registrado, e o campo ausente é indicado.
@@ -85,7 +89,9 @@ Permitir iniciar o cadastro de uma pessoa com os dados mínimos que a identifica
 
 > **PENDENTE:** confirmar se o pré-cadastro indica propriedade, setor e cargo, como prevê a seção 9.1 do Mapa do Módulo. As regras `RB-GCA-085-C`, `RB-GCA-089-C`, `RB-GCA-090-B` e `RB-GCA-095-D`, que bloqueiam inativações por pré-cadastros em andamento, pressupõem essa indicação.
 
-> **PENDENTE:** definir as etapas do pré-cadastro. O Mapa do Módulo prevê rascunho, envio ao RH, análise, devolução para ajuste, aprovação e reprovação; a lista de funcionalidades de 2026-10-02 não traz a aprovação pelo RH. É o conflito C2 do inventário da TASK-DOC-032.
+> **PENDENTE:** definir como o RH solicita os dados cadastrais ao candidato: pelo próprio SURA, por e-mail, por telefone ou fora do sistema.
+
+> **PENDENTE:** definir as situações do pré-cadastro, como recebido, aguardando dados do candidato e cadastrado, e se um pré-cadastro pode ser cancelado.
 
 > **PENDENTE:** o CPF é dado pessoal. Definir quem pode vê-lo e o tratamento exigido pela LGPD.
 
