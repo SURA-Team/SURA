@@ -53,13 +53,13 @@ No ambiente local, Estrutura Organizacional e Arquivos podem ser consumidos pelo
 ## Regras e referências
 
 - [FEAT-USER-002 — Cadastro de usuário com documentos](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RB-GCA-097` a `RB-GCA-099-D`, `RB-GCA-105` a `RB-GCA-105-F` e `RB-GCA-107` a `RB-GCA-107-G` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `, ` e ` (status: em revisão);
 - [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), ADR-008, ADR-015, ADR-021 e ADR-025.
 
 ## Requisitos técnicos
 
 - O Serviço de Usuários não recebe nem guarda senha, conforme o ADR-025;
-- o gestor não é campo do cadastro: é derivado da estrutura, conforme `RB-GCA-105`;
+- o gestor não é campo do cadastro: é derivado da estrutura, conforme `RN-ORG-113`;
 - as consultas a Estrutura Organizacional seguem a seção 5.4 do [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços);
 - as respostas de erro seguem o catálogo do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md).
 

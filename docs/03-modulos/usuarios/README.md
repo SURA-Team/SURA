@@ -48,8 +48,8 @@ O módulo de Usuários mantém o cadastro das pessoas que usam o SURA: dados cad
 | Usuário | Pessoa cadastrada no SURA, com dados cadastrais e situação | ADR-025 |
 | Situação | Condição que permite ou impede o acesso | ADR-025; `RN-AUTH-01` e `RN-AUTH-03`. Os valores ativo, pendente, inativo e bloqueado vêm do Mapa do Módulo (em revisão) |
 | Pré-cadastro | Registro inicial da pessoa, com nome, breve descrição, telefone, e-mail e CPF opcional | Decisões de Eduardo Kipper: nome, descrição e CPF em 2026-10-02; fluxo em 2026-10-03, em que o gerente envia e o RH analisa, solicita os dados ao candidato e faz o cadastro, sem aprovação |
-| Vínculo oficial | Uma propriedade, um setor e um cargo, sempre completos e compatíveis | `RB-GCA-097` a `RB-GCA-099-D` das [Regras de negócio de Estrutura Organizacional](../estrutura-organizacional/regras-de-negocio.md) (em revisão) |
-| Gestor | Derivado da estrutura organizacional, e não cadastrado | `RB-GCA-105` (em revisão) |
+| Vínculo oficial | Uma propriedade, um setor e um cargo, sempre completos e compatíveis | ` das [Regras de negócio de Estrutura Organizacional](../estrutura-organizacional/regras-de-negocio.md) (em revisão) |
+| Gestor | Derivado da estrutura organizacional, e não cadastrado | `RN-ORG-113` (em revisão) |
 | Perfil de acesso (`role`) | Conjunto de permissões atribuído ao usuário; sem limite de quantidade, com `admin` garantido | ADR-007 e [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) |
 | Permissão e escopo | Ação permitida, irrestrita ou condicional a `self`, `team`, `sector`, `property` ou `managementChain` | ADR-007 |
 | Lista restritiva | Impedimento aplicado conforme o motivo da inativação | `PENDENTE`: nenhuma fonte define a lista |

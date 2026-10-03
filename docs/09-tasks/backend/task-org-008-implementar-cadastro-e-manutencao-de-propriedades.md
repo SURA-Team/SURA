@@ -54,7 +54,7 @@ No ambiente local, as dependências de outros serviços usam o mock de dependên
 ## Regras e referências
 
 - [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RB-GCA-079`, `RB-GCA-085`, `RB-GCA-085-K` a `RB-GCA-085-M` e `RB-GCA-113-B` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-11`, `RN-ORG-13`, ` e `RN-ORG-163` (status: em revisão);
 - [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md);
 - ADR-007, ADR-008, ADR-016 e ADR-021.
 
@@ -62,7 +62,7 @@ No ambiente local, as dependências de outros serviços usam o mock de dependên
 
 - Os dados de propriedade vivem só no banco de Estrutura Organizacional;
 - a consulta ao Serviço de Usuários segue a seção 5.4 do [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços): timeout, retentativa só em leitura e circuit breaker;
-- não há exclusão de propriedade em produção, conforme `RB-GCA-079`;
+- não há exclusão de propriedade em produção, conforme `RN-ORG-11`;
 - as respostas de erro seguem o catálogo do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md).
 
 ## Dependências
@@ -92,4 +92,4 @@ Desbloqueia: [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md).
 
 > **PENDENTE:** definir os campos obrigatórios do cadastro, conforme a seção 23.2 das Regras de negócio de Estrutura Organizacional e o `PropertyInput` do contrato.
 
-> **PENDENTE:** decidir se pré-cadastros em andamento bloqueiam a inativação nesta entrega, como exige `RB-GCA-085-C`. O pré-cadastro tem recorte `posterior`.
+> **PENDENTE:** decidir se pré-cadastros em andamento bloqueiam a inativação nesta entrega, como exige `RN-ORG-16`. O pré-cadastro tem recorte `posterior`.

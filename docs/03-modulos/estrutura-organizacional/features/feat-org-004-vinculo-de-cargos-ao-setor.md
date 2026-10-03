@@ -45,16 +45,16 @@ Permitir definir quais cargos pertencem a cada setor e consultar o detalhe de um
 
 ## Regras relacionadas
 
-As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão; numeração provisória).
+As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão).
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-092` e `RB-GCA-092-A` | Todo cargo exige um setor |
-| `RB-GCA-092-E` | O cargo pertence a um único setor |
-| `RB-GCA-094-C` | O cargo não muda diretamente de setor |
-| `RB-GCA-096` | O cargo só é criado em setor ativo |
-| `RB-GCA-092-B` e `RB-GCA-092-F` | O usuário só ocupa cargo do setor em que está lotado |
-| `RB-GCA-113-D` | Consulta dos ocupantes do cargo |
+| `RN-ORG-74` e `RN-ORG-75` | Todo cargo exige um setor |
+| `RN-ORG-79` | O cargo pertence a um único setor |
+| `RN-ORG-91` | O cargo não muda diretamente de setor |
+| `RN-ORG-105` | O cargo só é criado em setor ativo |
+| `RN-ORG-76` e `RN-ORG-80` | O usuário só ocupa cargo do setor em que está lotado |
+| `RN-ORG-165` | Consulta dos ocupantes do cargo |
 
 ## Estados e validações
 
@@ -79,6 +79,6 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-> **PENDENTE:** conciliar o modelo do vínculo. As regras dizem que o cargo pertence a um único setor e não muda de setor (`RB-GCA-092-E` e `RB-GCA-094-C`); o contrato vincula cargos pelo cadastro do setor (`jobTitleIds`) e filtra o catálogo por tipo de setor; e os Fluxos principais do usuário de Estrutura Organizacional preveem "Alterar o setor vinculado" do cargo.
+> **PENDENTE:** conciliar o modelo do vínculo. As regras dizem que o cargo pertence a um único setor e não muda de setor (`RN-ORG-79` e `RN-ORG-91`); o contrato vincula cargos pelo cadastro do setor (`jobTitleIds`) e filtra o catálogo por tipo de setor; e os Fluxos principais do usuário de Estrutura Organizacional preveem "Alterar o setor vinculado" do cargo.
 
 > **PENDENTE:** o contrato não tem operação de vínculo de cargo a um setor já existente nem de detalhe do cargo no setor.

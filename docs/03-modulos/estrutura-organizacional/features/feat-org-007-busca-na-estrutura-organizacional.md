@@ -45,12 +45,12 @@ Permitir encontrar propriedades, setores e cargos por texto e filtros, com resul
 
 ## Regras relacionadas
 
-As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão; numeração provisória).
+As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão).
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-113-F` e `RB-GCA-113-G` | Inativos ocultos por padrão e filtro por situação |
-| `RB-GCA-113-H` e `RB-GCA-113-I` | Listagens priorizam registros operacionais e ativos |
+| `RN-ORG-167` e `RN-ORG-168` | Inativos ocultos por padrão e filtro por situação |
+| `RN-ORG-169` e `RN-ORG-170` | Listagens priorizam registros operacionais e ativos |
 
 ## Estados e validações
 
@@ -80,7 +80,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-> **PENDENTE:** o contrato não tem filtro de situação nem parâmetro de ordenação em nenhuma listagem, embora `RB-GCA-113-G` exija filtro por situação.
+> **PENDENTE:** o contrato não tem filtro de situação nem parâmetro de ordenação em nenhuma listagem, embora `RN-ORG-168` exija filtro por situação.
 
 > **PENDENTE:** definir o tamanho máximo de página, que está pendente no contrato, e o comportamento do texto de busca de setores, que o contrato não descreve.
 

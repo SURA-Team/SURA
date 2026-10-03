@@ -51,16 +51,16 @@ Permitir listar, cadastrar, consultar, editar e inativar os cargos da Rede Andra
 
 ## Regras relacionadas
 
-As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão; numeração provisória).
+As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão).
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-092-D` e `RB-GCA-092-G` | Nome único em todo o SURA |
-| `RB-GCA-093` a `RB-GCA-093-E` | Situação ativo ou inativo; ocupantes ativos bloqueiam a inativação; reativação não restaura ocupantes |
-| `RB-GCA-094` a `RB-GCA-094-B` | Código único e permanente; troca de nome com histórico |
-| `RB-GCA-095` a `RB-GCA-095-F` | Sem exclusão em produção; efeitos do cargo inativo; pré-cadastros bloqueiam a inativação |
-| `RB-GCA-096-A` a `RB-GCA-096-E` | Nasce ativo; campos obrigatórios; código automático e nunca reutilizado |
-| `RB-GCA-113-D` | Consulta dos ocupantes |
+| `RN-ORG-78` e `RN-ORG-81` | Nome único em todo o SURA |
+| ` | Situação ativo ou inativo; ocupantes ativos bloqueiam a inativação; reativação não restaura ocupantes |
+| ` | Código único e permanente; troca de nome com histórico |
+| ` | Sem exclusão em produção; efeitos do cargo inativo; pré-cadastros bloqueiam a inativação |
+| ` | Nasce ativo; campos obrigatórios; código automático e nunca reutilizado |
+| `RN-ORG-165` | Consulta dos ocupantes |
 
 ## Estados e validações
 
@@ -93,6 +93,6 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 > **PENDENTE:** o contrato está defasado em relação ao ADR-020: tem só a listagem, sem cadastro, edição, ativação, inativação, permissão, paginação e busca, e o esquema do cargo tem apenas identificador e nome.
 
-> **PENDENTE:** conciliar a exclusão de cargo. O ADR-020 e a TASK-ORG-004 preveem excluir; `RB-GCA-095` proíbe exclusão em produção.
+> **PENDENTE:** conciliar a exclusão de cargo. O ADR-020 e a TASK-ORG-004 preveem excluir; `RN-ORG-96` proíbe exclusão em produção.
 
 > **PENDENTE:** o Serviço de Usuários não tem operação para listar os ocupantes de um cargo. A TASK-USER-003 consulta vínculos por propriedade.

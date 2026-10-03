@@ -48,13 +48,13 @@ As regras de negócio, os casos de uso e a matriz de permissões do módulo est�
 
 | Conceito | Uso no módulo | Fonte ou pendência |
 | --- | --- | --- |
-| Propriedade | Unidade da Rede Andrade, como hotel ou sede, com situação própria | `RB-GCA-070` a `RB-GCA-078` das [Regras de negócio de Estrutura Organizacional](regras-de-negocio.md) (em revisão) |
+| Propriedade | Unidade da Rede Andrade, como hotel ou sede, com situação própria | ` das [Regras de negócio de Estrutura Organizacional](regras-de-negocio.md) (em revisão) |
 | Setor | Área global, disponível numa propriedade pelo vínculo Setor × Propriedade | Seção 4.2 das Regras de negócio (em revisão); ADR-017 |
 | Presença | Lista derivada dos vínculos do setor, em hotéis ou na sede | ADR-017 |
 | Cargo (`jobTitle`) | Posição organizacional, ligada a um setor. Não é perfil de acesso e não se chama `role` | ADR-020 |
-| Vínculo oficial | Propriedade, setor e cargo do colaborador, sempre um único e completo | `RB-GCA-097` a `RB-GCA-099-D` (em revisão). O dado pertence ao módulo de Usuários |
-| Responsável | Pessoa responsável por uma propriedade ou por um setor numa propriedade, com um principal | `RB-GCA-086` e `RB-GCA-087` (em revisão) |
-| Gestor | Derivado do responsável principal, e não cadastrado | `RB-GCA-105` (em revisão) |
+| Vínculo oficial | Propriedade, setor e cargo do colaborador, sempre um único e completo | ` (em revisão). O dado pertence ao módulo de Usuários |
+| Responsável | Pessoa responsável por uma propriedade ou por um setor numa propriedade, com um principal | `RN-ORG-31` e `RN-ORG-41` (em revisão) |
+| Gestor | Derivado do responsável principal, e não cadastrado | `RN-ORG-113` (em revisão) |
 | Cadeia de gestão | Registros abaixo de um usuário na hierarquia, usada no escopo `managementChain` | ADR-007 |
 
 ## Funcionalidades

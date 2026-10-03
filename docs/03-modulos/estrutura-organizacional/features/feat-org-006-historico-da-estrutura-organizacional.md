@@ -44,13 +44,13 @@ Permitir consultar as alterações feitas em uma propriedade, em um setor ou em 
 
 ## Regras relacionadas
 
-As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão; numeração provisória).
+As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão).
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-112` a `RB-GCA-112-N` | Conteúdo, imutabilidade e retenção do histórico; consulta não gera histórico; tentativas bloqueadas ficam fora |
-| `RB-GCA-113-A` | O histórico fica em área separada da situação atual |
-| `RB-GCA-091-C`, `RB-GCA-094-B`, `RB-GCA-085-G` e `RB-GCA-085-J` | Trocas de nome e encerramentos de vínculo e de responsabilidade entram no histórico |
+| ` | Conteúdo, imutabilidade e retenção do histórico; consulta não gera histórico; tentativas bloqueadas ficam fora |
+| `RN-ORG-162` | O histórico fica em área separada da situação atual |
+| `RN-ORG-69`, `RN-ORG-90`, `RN-ORG-20` e `RN-ORG-23` | Trocas de nome e encerramentos de vínculo e de responsabilidade entram no histórico |
 
 ## Estados e validações
 
@@ -76,7 +76,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-> **PENDENTE:** definir se o histórico exibido é uma consulta à trilha de auditoria do ADR-008 ou um registro próprio do módulo. É o conflito C7 do inventário da TASK-DOC-032. `RB-GCA-112-K` prevê retenção indefinida; o ADR-008 define 5 anos para alterações de cadastro.
+> **PENDENTE:** definir se o histórico exibido é uma consulta à trilha de auditoria do ADR-008 ou um registro próprio do módulo. É o conflito C7 do inventário da TASK-DOC-032. `RN-ORG-157` prevê retenção indefinida; o ADR-008 define 5 anos para alterações de cadastro.
 
 > **PENDENTE:** o contrato tem só o histórico da propriedade, com data e descrição, sem responsável, antes e depois ou motivo, e não tem histórico de setor nem de cargo.
 

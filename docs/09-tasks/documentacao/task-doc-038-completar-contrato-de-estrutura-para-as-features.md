@@ -41,7 +41,7 @@ A [TASK-DOC-022](task-doc-022-atualizar-contrato-estrutura-organizacional.md) ap
 
 - Declarar o detalhe, a edição e a inativação de setor, com `If-Match` na edição e na inativação, conforme o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
 - declarar a operação de vínculo de cargos a um setor existente, conforme a decisão registrada na pendência da FEAT-ORG-004;
-- acrescentar o filtro de situação (`status`) a `listProperties`, `listSectors` e `listJobTitles`, com inativos ocultos quando o filtro não é informado, conforme `RB-GCA-113-F` e `RB-GCA-113-G`;
+- acrescentar o filtro de situação (`status`) a `listProperties`, `listSectors` e `listJobTitles`, com inativos ocultos quando o filtro não é informado, conforme `RN-ORG-167` e `RN-ORG-168`;
 - declarar a ordenação disponível em cada listagem;
 - declarar o tamanho máximo de página, hoje pendente no contrato;
 - declarar o código da permissão de cada operação nova em `x-sura-permissao`.
@@ -56,7 +56,7 @@ A [TASK-DOC-022](task-doc-022-atualizar-contrato-estrutura-organizacional.md) ap
 
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
 - [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RB-GCA-090` a `RB-GCA-091-G` e `RB-GCA-113-F` a `RB-GCA-113-I` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), ` e ` (status: em revisão);
 - [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md), [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
 
 ## Dependências

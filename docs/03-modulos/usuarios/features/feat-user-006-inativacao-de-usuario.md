@@ -52,8 +52,8 @@ Permitir inativar um usuário, informando o motivo, com efeito imediato no acess
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-104` a `RB-GCA-104-D` | Encerramento do vínculo e das responsabilidades, histórico com motivo e bloqueio pelo último responsável, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
-| `RB-GCA-104-E` a `RB-GCA-104-G` | Reativação não restaura vínculo nem responsabilidades |
+| `RN-USER-82` a `RN-USER-84`, `RN-ORG-111` e `RN-USER-85` | Encerramento do vínculo e das responsabilidades, histórico com motivo e bloqueio pelo último responsável, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
+| `RN-USER-86` a `RN-USER-87` e `RN-ORG-112` | Reativação não restaura vínculo nem responsabilidades |
 | ADR-005 e ADR-025 | Revogação imediata de todas as sessões, confirmada antes de concluir |
 | `RN-AUTH-01` e `RN-AUTH-03` | Usuário inativo não faz login nem renova o acesso |
 

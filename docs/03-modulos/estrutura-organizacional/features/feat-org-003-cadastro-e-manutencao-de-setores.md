@@ -60,16 +60,16 @@ Relatório:
 
 ## Regras relacionadas
 
-As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão; numeração provisória).
+As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão).
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-090` a `RB-GCA-090-D` | Condições e efeitos da inativação do setor |
-| `RB-GCA-091` e `RB-GCA-091-A` | Código interno único e permanente; nome único |
-| `RB-GCA-091-B` e `RB-GCA-091-C` | Troca de nome permitida, com histórico |
-| `RB-GCA-091-D` a `RB-GCA-091-G` | Reativação sem restaurar vínculos; sem exclusão em produção |
-| `RB-GCA-094-F` | Inativar o setor inativa seus cargos |
-| `RB-GCA-113-E` e `RB-GCA-113-I` | Detalhe mostra as propriedades em que o setor está ativo; listagem prioriza ativos |
+| ` | Condições e efeitos da inativação do setor |
+| `RN-ORG-66` e `RN-ORG-67` | Código interno único e permanente; nome único |
+| `RN-ORG-68` e `RN-ORG-69` | Troca de nome permitida, com histórico |
+| ` | Reativação sem restaurar vínculos; sem exclusão em produção |
+| `RN-ORG-94` | Inativar o setor inativa seus cargos |
+| `RN-ORG-166` e `RN-ORG-170` | Detalhe mostra as propriedades em que o setor está ativo; listagem prioriza ativos |
 
 ## Estados e validações
 
@@ -102,4 +102,4 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 > **PENDENTE:** definir os campos obrigatórios do setor e a regra de geração do código interno, conforme a seção 23.2 das Regras de negócio de Estrutura Organizacional.
 
-> **PENDENTE:** conciliar a exportação. `RB-GCA-114-J` fala em "Excel e PDF" e a Matriz de permissões pede controle de exportação separado da visualização; o ADR-018 decide CSV com a permissão de leitura de setores.
+> **PENDENTE:** conciliar a exportação. `RN-ORG-182` fala em "Excel e PDF" e a Matriz de permissões pede controle de exportação separado da visualização; o ADR-018 decide CSV com a permissão de leitura de setores.

@@ -49,7 +49,7 @@ Permitir listar os usuários, consultar o detalhe de um usuário e editar seus d
 | Regra | Aplicação nesta feature |
 | --- | --- |
 | ADR-016 | Lotação e situação não mudam por edição genérica: usam a [FEAT-USER-005](feat-user-005-transferencia-de-usuario.md) e a [FEAT-USER-006](feat-user-006-inativacao-de-usuario.md) |
-| `RB-GCA-113` a `RB-GCA-113-J` | Situação atual primeiro, histórico separado e inativos por filtro, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
+| ` | Situação atual primeiro, histórico separado e inativos por filtro, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
 
 ## Estados e validações
 

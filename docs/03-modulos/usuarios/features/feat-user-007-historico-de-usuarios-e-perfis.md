@@ -45,7 +45,7 @@ Permitir consultar as alterações feitas em um usuário e em um perfil: o que m
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-112` a `RB-GCA-112-N` | Conteúdo e imutabilidade do histórico, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
+| ` | Conteúdo e imutabilidade do histórico, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
 | ADR-008 | Alterações de cadastro na auditoria, com consulta protegida por permissão própria |
 
 ## Estados e validações
@@ -69,6 +69,6 @@ Permitir consultar as alterações feitas em um usuário e em um perfil: o que m
 
 ## Pendências
 
-> **PENDENTE:** definir se o histórico exibido é uma consulta à trilha de auditoria do ADR-008 ou um registro próprio do módulo. É o conflito C7 do inventário da TASK-DOC-032. `RB-GCA-112-K` prevê retenção indefinida; o ADR-008 define 5 anos.
+> **PENDENTE:** definir se o histórico exibido é uma consulta à trilha de auditoria do ADR-008 ou um registro próprio do módulo. É o conflito C7 do inventário da TASK-DOC-032. `RN-ORG-157` prevê retenção indefinida; o ADR-008 define 5 anos.
 
 > **PENDENTE:** definir o que o acesso "parcial" do Gestor ao histórico inclui.

@@ -56,7 +56,7 @@ A [TASK-DOC-030](task-doc-030-elaborar-contrato-openapi-de-usuarios.md) cria o c
 
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), que reserva transferência e inativação a operações próprias;
 - [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), que proíbe senha no Serviço de Usuários;
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RB-GCA-097` a `RB-GCA-099-D`, `RB-GCA-104-A` e `RB-GCA-105` a `RB-GCA-105-F` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `, `RN-USER-83` e ` (status: em revisão);
 - [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) e os ADR-010, ADR-011, ADR-012 e ADR-019.
 
 ## Dependências

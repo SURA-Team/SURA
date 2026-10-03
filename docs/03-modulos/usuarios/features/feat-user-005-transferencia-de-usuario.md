@@ -48,15 +48,15 @@ Permitir transferir um usuário para outra propriedade ou para outro setor, pres
 
 ## Regras relacionadas
 
-As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão; numeração provisória).
+As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão).
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-100` a `RB-GCA-100-D` | Transferência entre propriedades, com setor e cargo obrigatórios no destino e histórico |
-| `RB-GCA-101` a `RB-GCA-101-V` | Transferência entre setores, com envio pela origem e aceite pelo destino |
-| `RB-GCA-103` a `RB-GCA-103-AF` | Aceite, cancelamento, efetivação imediata ou agendada e impedimentos |
-| `RB-GCA-102` a `RB-GCA-102-E` | Troca de cargo no mesmo setor, com data, motivo e autor |
-| `RB-GCA-105-E` | Gestor derivado do destino |
+| ` | Transferência entre propriedades, com setor e cargo obrigatórios no destino e histórico |
+| ` | Transferência entre setores, com envio pela origem e aceite pelo destino |
+| ` | Aceite, cancelamento, efetivação imediata ou agendada e impedimentos |
+| ` | Troca de cargo no mesmo setor, com data, motivo e autor |
+| `RN-ORG-118` | Gestor derivado do destino |
 
 ## Estados e validações
 

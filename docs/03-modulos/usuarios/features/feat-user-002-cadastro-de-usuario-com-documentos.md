@@ -50,13 +50,13 @@ Permitir completar o cadastro de um usuário a partir do pré-cadastro, com os d
 
 ## Regras relacionadas
 
-As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão; numeração provisória).
+As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão).
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-097` a `RB-GCA-099-D` | Um único vínculo oficial, completo e compatível |
-| `RB-GCA-105` a `RB-GCA-105-F` | Gestor derivado da estrutura; o cargo não define o gestor |
-| `RB-GCA-107` a `RB-GCA-107-G` | Compatibilidade e situações válidas para o vínculo |
+| ` | Um único vínculo oficial, completo e compatível |
+| ` | Gestor derivado da estrutura; o cargo não define o gestor |
+| ` | Compatibilidade e situações válidas para o vínculo |
 
 ## Estados e validações
 

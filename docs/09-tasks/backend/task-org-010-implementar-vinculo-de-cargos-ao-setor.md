@@ -49,7 +49,7 @@ A [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-orga
 ## Regras e referências
 
 - [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RB-GCA-092` a `RB-GCA-092-F`, `RB-GCA-094-C` e `RB-GCA-096` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `, `RN-ORG-91` e `RN-ORG-105` (status: em revisão);
 - [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
 
 ## Requisitos técnicos
@@ -77,4 +77,4 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 
 > **PENDENTE:** definir o repositório e a branch base. O serviço de Estrutura Organizacional ainda não existe no repositório de backend.
 
-> **PENDENTE:** decidir o modelo do vínculo: se um cargo pertence a um único setor, como dizem `RB-GCA-092-E` e `RB-GCA-094-C`, ou se pode ser vinculado a vários setores pelo cadastro do setor, como faz o contrato. Esta Task não pode ser executada sem essa decisão.
+> **PENDENTE:** decidir o modelo do vínculo: se um cargo pertence a um único setor, como dizem `RN-ORG-79` e `RN-ORG-91`, ou se pode ser vinculado a vários setores pelo cadastro do setor, como faz o contrato. Esta Task não pode ser executada sem essa decisão.

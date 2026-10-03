@@ -45,7 +45,7 @@ Permitir encontrar usuários e perfis por texto e filtros, vendo apenas os regis
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-113-F` e `RB-GCA-113-G` | Inativos ocultos por padrão e filtro por situação, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
+| `RN-ORG-167` e `RN-ORG-168` | Inativos ocultos por padrão e filtro por situação, conforme as [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md) (status: em revisão) |
 | ADR-007 | O escopo das permissões condicionais limita o resultado |
 | ADR-001 | Filtrar por dados de outro módulo, como o nome da propriedade, exige consulta por API |
 

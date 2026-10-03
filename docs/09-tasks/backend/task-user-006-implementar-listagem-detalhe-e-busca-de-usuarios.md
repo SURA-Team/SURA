@@ -49,7 +49,7 @@ Fazem parte do recorte do MVP a listagem e o detalhe da [FEAT-USER-004 — Consu
 ## Regras e referências
 
 - FEAT-USER-004 e FEAT-USER-008;
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RB-GCA-105` e `RB-GCA-113-F` a `RB-GCA-113-J` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-113` e ` (status: em revisão);
 - [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e ADR-007.
 
 ## Requisitos técnicos

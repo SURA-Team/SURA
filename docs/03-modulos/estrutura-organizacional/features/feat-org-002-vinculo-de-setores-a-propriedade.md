@@ -49,15 +49,15 @@ Permitir definir quais setores existem em cada propriedade e consultar o detalhe
 
 ## Regras relacionadas
 
-As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão; numeração provisória).
+As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão).
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
 | Seção 4.2 | O setor é global, e a disponibilidade na propriedade vem do vínculo |
-| `RB-GCA-087` a `RB-GCA-087-H` | Responsáveis opcionais do setor na propriedade; na falta, vale o responsável da propriedade |
-| `RB-GCA-089` a `RB-GCA-089-E` | Encerramento do vínculo preserva o histórico e é bloqueado por usuários ativos ou pré-cadastros |
-| `RB-GCA-092-C` | Cargo só fica disponível na propriedade se o setor estiver vinculado |
-| `RB-GCA-113-C` e `RB-GCA-113-J` | Conteúdo do detalhe do setor na propriedade; vínculos encerrados ficam fora das consultas principais |
+| ` | Responsáveis opcionais do setor na propriedade; na falta, vale o responsável da propriedade |
+| ` | Encerramento do vínculo preserva o histórico e é bloqueado por usuários ativos ou pré-cadastros |
+| `RN-ORG-77` | Cargo só fica disponível na propriedade se o setor estiver vinculado |
+| `RN-ORG-164` e `RN-ORG-171` | Conteúdo do detalhe do setor na propriedade; vínculos encerrados ficam fora das consultas principais |
 
 ## Estados e validações
 
@@ -86,6 +86,6 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-> **PENDENTE:** definir como a substituição da lista bloqueia a remoção de um setor que ainda tem usuários ativos ou pré-cadastros na propriedade, como exigem `RB-GCA-089-A` e `RB-GCA-089-C`. O contrato não prevê esse bloqueio.
+> **PENDENTE:** definir como a substituição da lista bloqueia a remoção de um setor que ainda tem usuários ativos ou pré-cadastros na propriedade, como exigem `RN-ORG-56` e `RN-ORG-58`. O contrato não prevê esse bloqueio.
 
 > **PENDENTE:** o contrato não tem operação para o detalhe do setor na propriedade nem para os responsáveis específicos do setor.

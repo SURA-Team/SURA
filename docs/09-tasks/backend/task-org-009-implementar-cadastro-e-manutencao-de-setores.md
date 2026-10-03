@@ -38,8 +38,8 @@ A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](..
 - Implementar `createSector` e `listSectors` e as operações de detalhe, edição e inativação de setor definidas pela TASK-DOC-038;
 - validar a unicidade do nome sem diferenciar maiúsculas e acentos;
 - criar o setor ativo, com presença vazia;
-- bloquear a inativação de setor com vínculos ativos com propriedades, conforme `RB-GCA-090`;
-- inativar os cargos do setor quando o setor for inativado, conforme `RB-GCA-094-F`;
+- bloquear a inativação de setor com vínculos ativos com propriedades, conforme `RN-ORG-61`;
+- inativar os cargos do setor quando o setor for inativado, conforme `RN-ORG-94`;
 - emitir evento de auditoria em cadastro, edição e inativação, conforme o [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
 - verificar a permissão de cada operação por meio da Auth API.
 
@@ -53,14 +53,14 @@ A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](..
 ## Regras e referências
 
 - [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RB-GCA-090` a `RB-GCA-091-G`, `RB-GCA-094-F`, `RB-GCA-113-E` e `RB-GCA-113-I` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `, `RN-ORG-94`, `RN-ORG-166` e `RN-ORG-170` (status: em revisão);
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
 
 ## Requisitos técnicos
 
 - A edição e a inativação exigem `If-Match`, conforme o ADR-017;
-- não há exclusão de setor em produção, conforme `RB-GCA-091-F`;
+- não há exclusão de setor em produção, conforme `RN-ORG-72`;
 - as respostas de erro seguem o catálogo do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md).
 
 ## Dependências

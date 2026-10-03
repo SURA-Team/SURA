@@ -78,4 +78,4 @@ Permitir escolher quais permissões cada perfil concede e com qual escopo.
 
 > **PENDENTE:** o mecanismo pelo qual a Auth API fica sabendo da mudança, para invalidar o cache, não está definido. A pendência está na [TASK-DOC-031](../../../09-tasks/documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md).
 
-> **PENDENTE:** conciliar a abrangência por propriedades das regras de Estrutura Organizacional (`RB-GCA-106` a `RB-GCA-106-J`) com os cinco escopos do ADR-007.
+> **PENDENTE:** conciliar a abrangência por propriedades das regras de Estrutura Organizacional (`) com os cinco escopos do ADR-007.

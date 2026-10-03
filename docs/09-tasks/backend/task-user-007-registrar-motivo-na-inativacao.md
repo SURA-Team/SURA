@@ -36,7 +36,7 @@ A [FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../
 ## O que deve ser feito (escopo)
 
 - Exigir o motivo em `POST /users/{id}/inactivate`;
-- registrar o motivo no histórico do vínculo encerrado, conforme `RB-GCA-104-A`, e no evento de auditoria do [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
+- registrar o motivo no histórico do vínculo encerrado, conforme `RN-USER-83`, e no evento de auditoria do [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
 - devolver o motivo no detalhe do usuário inativo;
 - incluir a pessoa na lista restritiva quando o motivo exigir, conforme a decisão registrada na pendência.
 
@@ -48,7 +48,7 @@ A [FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../
 ## Regras e referências
 
 - [FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RB-GCA-104` a `RB-GCA-104-D` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-USER-82` a `RN-USER-84`, `RN-ORG-111` e `RN-USER-85` (status: em revisão);
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) e ADR-008.
 
 ## Requisitos técnicos

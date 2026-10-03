@@ -145,7 +145,7 @@ Itens da seção 13 do Mapa do Módulo que não estão na lista de 2026-10-02, c
 | Aprovação RH | Visualizar pré-cadastros pendentes e conferir dados | Incluídos na `FEAT-USER-001` |
 | Aprovação RH | Aprovar, devolver, reprovar e registrar decisão | Descartados: o fluxo do pré-cadastro não tem aprovação (conflito C2) |
 | Cadastro efetivo | Gerar cadastro, complementar dados e vincular propriedade, setor e cargo | Incluídos na `FEAT-USER-002` |
-| Cadastro efetivo | Vincular gestor | Descartado: o gestor é derivado, conforme `RB-GCA-105` (conflito C3) |
+| Cadastro efetivo | Vincular gestor | Descartado: o gestor é derivado, conforme `RN-ORG-113` (conflito C3) |
 | Cadastro efetivo | Ativar usuário | Incluído na `FEAT-USER-003` |
 | Usuários | Visualizar arquivos do usuário | Descartado: os arquivos se organizam por pastas e etiquetas |
 | Hierarquia | Visualizar estrutura, vínculos e gestores | Descartado: a hierarquia continua nas regras e na derivação do gestor, sem tela própria |

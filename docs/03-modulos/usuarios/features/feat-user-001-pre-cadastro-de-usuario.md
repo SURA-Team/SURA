@@ -78,7 +78,7 @@ Permitir que o gerente envie ao RH o pré-cadastro de uma pessoa, com os dados m
 
 - [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.5, 7, 9.1, 11.1 e 14 (status: em revisão)
 - [Modelo de Dados Conceitual Inicial](../../../02-arquitetura/diagramas/modelo-de-dados-conceitual-inicial.md), seções 6.1 e 6.2 (status: em revisão)
-- [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md), `RB-GCA-085-C`, `RB-GCA-089-C`, `RB-GCA-090-B` e `RB-GCA-095-D` (status: em revisão)
+- [Regras de negócio de Estrutura Organizacional](../../estrutura-organizacional/regras-de-negocio.md), `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` (status: em revisão)
 - [TASK-DOC-032 — Definir as funcionalidades de Usuários, Estrutura Organizacional e Arquivos, incluindo a busca](../../../09-tasks/documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md)
 
 ## Pendências
@@ -87,7 +87,7 @@ Permitir que o gerente envie ao RH o pré-cadastro de uma pessoa, com os dados m
 
 > **PENDENTE:** definir a validação do CPF quando informado, como formato e dígitos verificadores, e se o CPF precisa ser único entre usuários e pré-cadastros. Também falta definir o tratamento de e-mail duplicado, porque `RN-AUTH-02` está pendente.
 
-> **PENDENTE:** confirmar se o pré-cadastro indica propriedade, setor e cargo, como prevê a seção 9.1 do Mapa do Módulo. As regras `RB-GCA-085-C`, `RB-GCA-089-C`, `RB-GCA-090-B` e `RB-GCA-095-D`, que bloqueiam inativações por pré-cadastros em andamento, pressupõem essa indicação.
+> **PENDENTE:** confirmar se o pré-cadastro indica propriedade, setor e cargo, como prevê a seção 9.1 do Mapa do Módulo. As regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100`, que bloqueiam inativações por pré-cadastros em andamento, pressupõem essa indicação.
 
 > **PENDENTE:** definir como o RH solicita os dados cadastrais ao candidato: pelo próprio SURA, por e-mail, por telefone ou fora do sistema.
 

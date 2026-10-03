@@ -71,17 +71,17 @@ Inativar:
 
 ## Regras relacionadas
 
-As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão; numeração provisória).
+As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão).
 
 | Regra | Aplicação nesta feature |
 | --- | --- |
-| `RB-GCA-071` | Código interno único da propriedade |
-| `RB-GCA-072` a `RB-GCA-078` | Situações da propriedade e transições permitidas |
-| `RB-GCA-079` e `RB-GCA-079-A` | Sem exclusão em produção |
-| `RB-GCA-085` a `RB-GCA-085-Q` | Bloqueios e efeitos da inativação e da reativação |
-| `RB-GCA-086` a `RB-GCA-086-I` | Responsável obrigatório desde o cadastro, com um principal |
-| `RB-GCA-109` a `RB-GCA-109-G` | Validação de impactos antes de alteração estrutural |
-| `RB-GCA-113-B` e `RB-GCA-113-H` | Conteúdo do detalhe e ordem da listagem |
+| `RN-ORG-02` | Código interno único da propriedade |
+| ` | Situações da propriedade e transições permitidas |
+| `RN-ORG-11` e `RN-ORG-12` | Sem exclusão em produção |
+| ` | Bloqueios e efeitos da inativação e da reativação |
+| ` | Responsável obrigatório desde o cadastro, com um principal |
+| ` | Validação de impactos antes de alteração estrutural |
+| `RN-ORG-163` e `RN-ORG-169` | Conteúdo do detalhe e ordem da listagem |
 
 ## Estados e validações
 
