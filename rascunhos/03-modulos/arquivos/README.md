@@ -111,7 +111,7 @@ As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção
 
 > **PENDENTE:** decidir como pastas e etiquetas se relacionam com as categorias fixas do Mapa do Módulo e com o vínculo do arquivo. A decisão pode afetar o ADR-003, que associa a política de armazenamento à categoria. É o conflito C5 do inventário da TASK-DOC-032.
 
-> **PENDENTE:** decidir como as permissões de visualização de pastas e arquivos se relacionam com o modelo de autorização do [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+> **PENDENTE:** definir como restringir a visualização de uma pasta ou de um arquivo específico, já que as permissões são concedidas apenas pelo perfil, com permissão e escopo, conforme decisão de Eduardo Kipper de 2026-10-03. O escopo do [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) tem cinco valores fixos, `self`, `team`, `sector`, `property` e `managementChain`, e não prevê restrição por pasta ou por arquivo; acrescentar um valor exige alteração de contrato e novo ADR.
 
 > **PENDENTE:** definir quem visualiza cada arquivo enquanto as permissões por pasta, fora do MVP, não existem.
 

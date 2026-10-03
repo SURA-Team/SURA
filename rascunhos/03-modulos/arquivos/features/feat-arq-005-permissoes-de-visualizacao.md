@@ -4,7 +4,7 @@ status: rascunho
 identificador: FEAT-ARQ-005
 modulo: arquivos
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-03
 aprovado_por:
 aprovado_em:
 tags:
@@ -49,6 +49,7 @@ Permitir definir quem pode ver cada pasta e cada arquivo, de modo que um colabor
 | Regra | Aplicação nesta feature |
 | --- | --- |
 | ADR-003 | O Serviço de Arquivos guarda as permissões e autoriza o acesso |
+| Decisão de Eduardo Kipper, 2026-10-03 | Permissões são concedidas apenas pelo perfil, que define a permissão e o escopo; cargo não concede permissão |
 | ADR-019 | Resposta de acesso negado |
 | ADR-008 | Alteração de permissão é registrada na auditoria |
 
@@ -75,7 +76,7 @@ Permitir definir quem pode ver cada pasta e cada arquivo, de modo que um colabor
 
 ## Pendências
 
-> **PENDENTE:** decidir como a permissão de visualização se relaciona com o modelo de autorização por perfil e permissão do [ADR-007](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md): permissão por pasta ou arquivo concedida a pessoas, a perfis ou por escopo, como setor e propriedade. A decisão é arquitetural.
+> **PENDENTE:** definir como restringir a visualização de uma pasta ou de um arquivo específico usando apenas perfil, permissão e escopo. O escopo do [ADR-007](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) tem cinco valores fixos, `self`, `team`, `sector`, `property` e `managementChain`, e não prevê restrição por pasta ou por arquivo; acrescentar um valor exige alteração de contrato e novo ADR.
 
 > **PENDENTE:** definir se a permissão de uma pasta vale para os arquivos dentro dela, e se um arquivo pode ter permissão diferente da pasta.
 
