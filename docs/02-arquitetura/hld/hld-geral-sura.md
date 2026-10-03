@@ -3,7 +3,7 @@ tipo: hld
 status: aprovado
 area: arquitetura
 atualizado_em: 2026-10-03
-aprovado_por: Guilherme Fischer
+aprovado_por: Henrique Gravi
 aprovado_em: 2026-10-03
 tags:
   - tipo/hld
@@ -43,7 +43,8 @@ O HLD não descreve regras de negócio, payloads de API, modelos completos de da
 * Persistência em PostgreSQL;
 * Armazenamento de arquivos em Amazon S3;
 * Execução dos serviços em contêineres no Amazon ECS com AWS Fargate;
-* Ambientes de desenvolvimento, homologação e produção;
+* Ambiente de desenvolvimento local, na máquina de quem desenvolve, com as dependências em contêiner, conforme o [ADR-022](../adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
+* Ambientes hospedados na AWS para desenvolvimento, homologação e produção;
 * Segurança, auditoria, observabilidade, disponibilidade e escalabilidade em alto nível.
 
 ### Fora do escopo
@@ -152,6 +153,27 @@ Padrões mínimos:
 
 Mensageria não faz parte da arquitetura inicial. Caso surja necessidade de processamento assíncrono, desacoplamento ou grande volume de eventos, a adoção deverá ser registrada em novo ADR.
 
+#### Mocks de dependência
+
+O SURA distingue dois tipos de mock, conforme o [ADR-021](../adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) e o [glossário](../../00-governanca/glossario.md):
+
+| Termo | O que é |
+| --- | --- |
+| **Mock de cliente** | Backend simulado consumido pelo aplicativo, construído a partir das telas |
+| **Mock de dependência** | Serviço dependente simulado, consumido por outro serviço |
+
+Quando um serviço dependente ainda não estiver desenvolvido ou estiver inoperante, o serviço consumidor usa um mock de dependência nos ambientes de desenvolvimento, com prioridade para o ambiente local da [seção 8.3](#83-ambiente-de-desenvolvimento-local):
+
+* o mock é gerado a partir do contrato OpenAPI do serviço dependente e servido em contêiner pelo Prism; não se escreve mock à mão;
+* o Toxiproxy, posicionado entre o consumidor e o mock, simula latência, timeout, desconexão e limitação de banda, para exercitar os timeouts, as retentativas e o circuit breaker exigidos nesta seção;
+* quando o serviço dependente ainda não tiver contrato, o contrato de rascunho das operações consumidas e o mock nascem na mesma entrega e são revisados no mesmo pull request.
+
+Limites de uso:
+
+* o mock de dependência não alcança homologação nem produção, e essa exclusão precisa ser explícita e verificável na entrega;
+* o mock precisa simular falha, e não apenas sucesso;
+* um resultado obtido contra mock não satisfaz sozinho um critério de aceite que dependa da integração com o serviço real.
+
 ### 5.5 Comunicação em tempo real
 
 O Chat utilizará WebSocket por meio do API Gateway. O Serviço de Chat será responsável por autorizar a conexão, manter o vínculo entre usuário e sessão e distribuir novas mensagens aos participantes.
@@ -237,6 +259,31 @@ Cada serviço deverá possuir pipeline independente para:
 
 A promoção entre desenvolvimento, homologação e produção deverá utilizar o mesmo artefato versionado, mediante aprovações compatíveis com o ambiente.
 
+### 8.3 Ambiente de desenvolvimento local
+
+Além dos ambientes hospedados na AWS, o SURA possui um ambiente de desenvolvimento local, definido pelo [ADR-022](../adrs/ADR-022-ambiente-de-desenvolvimento-local.md). O backend é executado na máquina de quem desenvolve, e todas as suas dependências sobem em contêiner na mesma máquina:
+
+| Dependência | Ambiente local |
+| --- | --- |
+| PostgreSQL | Contêiner com uma instância, um banco lógico por serviço e credenciais distintas, espelhando o [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md) |
+| Redis | Contêiner, no lugar do ElastiCache Serverless |
+| Armazenamento de objetos | Contêiner compatível com a API do S3 |
+| Segredos | Arquivo local de configuração não versionado, acompanhado de arquivo de exemplo versionado sem valores reais |
+| Dependências entre serviços | Prism e Toxiproxy, conforme a [seção 5.4](#54-comunicação-entre-serviços) e o [ADR-021](../adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) |
+
+O ambiente funciona sem conexão. Nenhuma estação de trabalho recebe credencial da AWS nem acessa recursos das contas de produção ou de não produção, e dado pessoal de produção não entra no ambiente local.
+
+O ambiente local é fiel na topologia de dados, nos contratos, no envelope de resposta e no comportamento de falha, mas não é idêntico à AWS. Ele **não reproduz**:
+
+| Componente | O que não é reproduzido localmente |
+| --- | --- |
+| Armazenamento de objetos | Object Lock e políticas de ciclo de vida do S3 |
+| Segredos | Rotação de segredos do AWS Secrets Manager |
+| Rede | Política de rede: VPC, sub-redes privadas e IAM |
+| Cache | Escala do ElastiCache Serverless |
+
+O que depende desses itens, como o Object Lock do [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md), é verificado no ambiente de desenvolvimento da AWS, e não localmente.
+
 ## 9. Observabilidade e auditoria
 
 ### Logs
@@ -302,6 +349,8 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | [ADR-018](../adrs/ADR-018-exportacao-csv-direta-localizada.md)   | Exportação em `text/csv` direta e localizada em português do Brasil             | Aceito |
 | [ADR-019](../adrs/ADR-019-respostas-autorizacao.md)              | Envelope padrão para permissões e HTTP 403 com `FORBIDDEN`                      | Aceito |
 | [ADR-020](../adrs/ADR-020-catalogo-cargos-rota-propria.md)       | Catálogo de cargos exposto em rota própria                                       | Aceito |
+| [ADR-021](../adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) | Mocks de dependências entre serviços gerados a partir do contrato OpenAPI | Aceito |
+| [ADR-022](../adrs/ADR-022-ambiente-de-desenvolvimento-local.md) | Ambiente de desenvolvimento local com dependências em contêiner | Aceito |
 
 Os ADRs `ADR-010` a `ADR-020` foram derivados da revisão do contrato de API do SURA e alcançam também os módulos de Estrutura Organizacional, Usuários e Arquivos. Estrutura Organizacional possui regras de negócio, casos de uso e matriz de permissões, mas nenhum dos três módulos possui Overview ou HLD em `docs/03-modulos/`.
 

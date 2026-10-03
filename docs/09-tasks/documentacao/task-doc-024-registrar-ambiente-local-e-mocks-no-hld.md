@@ -2,13 +2,15 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-024
+execucao: concluida
 area: documentacao
-atualizado_em: 2026-09-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+atualizado_em: 2026-10-03
+aprovado_por: Henrique Gravi
+aprovado_em: 2026-10-03
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
 ---
 
@@ -35,8 +37,10 @@ No [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md):
 
 Nos mapas de área:
 
-- registrar ADR-021 e ADR-022 no [mapa Área — Arquitetura](../../00-governanca/areas/area-arquitetura.md);
-- referenciar o ADR-022 no [mapa Área — Infraestrutura](../../00-governanca/areas/area-infraestrutura.md).
+- ~~registrar ADR-021 e ADR-022 no mapa Área — Arquitetura;~~
+- ~~referenciar o ADR-022 no mapa Área — Infraestrutura.~~
+
+> **Retirado:** os mapas de área foram descontinuados pela [seção 5.2 das Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md#52-navegação-por-área-e-por-módulo); retirado por decisão do responsável em 2026-10-03, sujeita à confirmação na revisão do pull request.
 
 ## Fora do escopo
 
@@ -52,18 +56,29 @@ Nos mapas de área:
 
 ## Entregáveis
 
-HLD geral atualizado e mapas de área ajustados, em `rascunhos/`, espelhando o caminho de destino.
+HLD geral atualizado, em `rascunhos/`, espelhando o caminho de destino. Os mapas de área foram retirados do escopo, conforme a seção Escopo.
 
 ## Critérios de aceite
 
-- [ ] A seção 8 do HLD geral descreve o ambiente de desenvolvimento local e suas dependências em contêiner.
-- [ ] A seção 8 registra explicitamente o que o ambiente local não reproduz: Object Lock, rotação de segredos, política de rede e escala do cache.
-- [ ] A seção 5.4 registra a política de mocks de dependência e a distinção entre mock de cliente e mock de dependência.
-- [ ] A seção 2 inclui o ambiente local no escopo.
-- [ ] A tabela da seção 11 lista ADR-021 e ADR-022 como `Aceito`.
-- [ ] O mapa Área — Arquitetura lista os dois ADRs.
-- [ ] O mapa Área — Infraestrutura referencia o ADR-022.
-- [ ] Nenhum documento do acervo afirma que os únicos ambientes do SURA são os hospedados na AWS.
+- [x] A seção 8 do HLD geral descreve o ambiente de desenvolvimento local e suas dependências em contêiner.
+- [x] A seção 8 registra explicitamente o que o ambiente local não reproduz: Object Lock, rotação de segredos, política de rede e escala do cache.
+- [x] A seção 5.4 registra a política de mocks de dependência e a distinção entre mock de cliente e mock de dependência.
+- [x] A seção 2 inclui o ambiente local no escopo.
+- [x] A tabela da seção 11 lista ADR-021 e ADR-022 como `Aceito`.
+- [x] ~~O mapa Área — Arquitetura lista os dois ADRs.~~ **Retirado:** os mapas de área foram descontinuados pela [seção 5.2 das Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md#52-navegação-por-área-e-por-módulo); retirado por decisão do responsável em 2026-10-03, sujeita à confirmação na revisão do pull request.
+- [x] ~~O mapa Área — Infraestrutura referencia o ADR-022.~~ **Retirado** pelo mesmo motivo.
+- [x] Nenhum documento do acervo afirma que os únicos ambientes do SURA são os hospedados na AWS.
+
+## Registro de conclusão
+
+Concluída em 2026-10-03 por Henrique Gravi, na branch `docs/task-doc-024-ambiente-local-mocks`, no [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md):
+
+- seção 2: o escopo inclui o ambiente de desenvolvimento local, ao lado dos ambientes hospedados na AWS;
+- seção 5.4: nova subseção "Mocks de dependência", com a distinção entre mock de cliente e mock de dependência, o uso de Prism e Toxiproxy e os limites de uso do ADR-021;
+- seção 8.3: nova seção "Ambiente de desenvolvimento local", com as dependências em contêiner e o que não é reproduzido localmente, conforme o ADR-022;
+- seção 11: ADR-021 e ADR-022 incluídos como `Aceito`.
+
+Os critérios dos mapas de área foram retirados porque os mapas foram descontinuados. Nenhum documento do acervo afirma que os únicos ambientes do SURA são os hospedados na AWS.
 
 ## Pendências
 
