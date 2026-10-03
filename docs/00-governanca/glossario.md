@@ -3,7 +3,7 @@ tipo: governanca
 status: aprovado
 area: governanca
 atualizado_em: 2026-10-03
-aprovado_por: Guilherme Fischer
+aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-03
 tags:
   - tipo/governanca
@@ -29,20 +29,20 @@ Fontes com `status: em-revisao` estão marcadas como **fonte em revisão**: o te
 
 ## Papel de autorização e cargo
 
-Os dois conceitos têm o **mesmo dono**, Estrutura Organizacional, conforme o [ADR-007 — Modelo de autorização](../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Antes do [ADR-020 — Catálogo de cargos em rota própria](../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md), o termo `role` designava os dois, e desfazer a colisão exigiu renomear quatro elementos do contrato público. Por isso a distinção abaixo vale em todo o SURA: **`role` é sempre papel de autorização; cargo é sempre `jobTitle`**.
+Os dois conceitos têm **donos diferentes**: o papel de autorização pertence ao Serviço de Usuários, no braço de Perfis e Permissões, e o cargo pertence a Estrutura Organizacional, conforme o [ADR-007 — Modelo de autorização](../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Os dois aparecem juntos no cadastro do usuário. Antes do [ADR-020 — Catálogo de cargos em rota própria](../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md), o termo `role` designava os dois, e desfazer a colisão exigiu renomear quatro elementos do contrato público. Por isso a distinção abaixo vale em todo o SURA: **`role` é sempre papel de autorização; cargo é sempre `jobTitle`**.
 
 | Aspecto | Papel de autorização | Cargo |
 | --- | --- | --- |
 | Termo nos contratos | `role`; a lista `roles` no objeto `User` e no access token | `jobTitle`; `jobTitles`, `jobTitleIds`, `jobTitlesCount` e a rota `GET /job-titles` |
 | O que é | Papel de autorização | Cargo organizacional |
-| Dono | Estrutura Organizacional | Estrutura Organizacional |
+| Dono | Usuários, no braço de Perfis e Permissões | Estrutura Organizacional |
 | Fonte | [ADR-013 — Identidade e papéis na autenticação](../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e ADR-007 | ADR-020 |
 
 ### Papel de autorização
 
 - **Termo nos contratos:** `role`, usado na lista `roles`.
-- **Definição:** papel de autorização do usuário. `roles` é sempre uma lista, nunca nula e nunca vazia, porque todo usuário precisa ter ao menos um perfil válido (`RN-AUTH-12`). `roles` viaja no access token, e uma mudança de papel passa a valer na renovação seguinte do token, em até 15 minutos.
-- **Fonte:** ADR-013, seções "Objeto do usuário autenticado" e "Origem de `roles`"; ADR-007, quanto à propriedade dos dados.
+- **Definição:** papel de autorização do usuário, isto é, o código de um perfil de acesso. `roles` traz os códigos dos perfis do usuário, em lista aberta: perfis são cadastrados sem limite de quantidade, os códigos são estáveis e em minúsculas, e o perfil `admin` existe desde a instalação, sem depender de cadastro. `roles` é sempre uma lista, nunca nula e nunca vazia, porque todo usuário precisa ter ao menos um perfil válido (`RN-AUTH-12`). `roles` viaja no access token, e uma mudança de papel passa a valer na renovação seguinte do token, em até 15 minutos. O cliente não trata um código desconhecido como erro.
+- **Fonte:** ADR-013, seções "Objeto do usuário autenticado", "Vocabulário de papéis" e "Origem de `roles`"; ADR-007, seções "Propriedade dos dados" e "Perfis cadastráveis".
 
 ### Cargo
 
@@ -56,20 +56,20 @@ Os dois conceitos têm o **mesmo dono**, Estrutura Organizacional, conforme o [A
 ### Permissão
 
 - **Termo nos contratos:** `permissions`, na rota `GET /auth/me/permissions`, que devolve objetos com `code` e `scope` opcional.
-- **Definição:** uma permissão é irrestrita ou condicional a um escopo. A permissão pertence a Estrutura Organizacional. A Auth API a consulta nesse módulo, mantém o resultado em cache e a expõe ao restante do SURA; os serviços de domínio consultam a Auth API, nunca Estrutura Organizacional diretamente. Permissões **não** vão no access token: como podem depender do recurso acessado, são resolvidas a cada requisição. Uma mudança de permissão vale na requisição seguinte, por invalidação imediata do cache. Quando a permissão não pode ser resolvida, a operação é impedida com HTTP 503, em modo *fail closed*.
-- **Fonte:** ADR-007, seções "Propriedade dos dados", "Resolução em tempo de requisição", "Dados no access token", "Indisponibilidade" e "Invalidação".
+- **Definição:** uma permissão é irrestrita ou condicional a um escopo. Cada serviço declara em código as próprias permissões e as registra no Serviço de Usuários na implantação; o braço de Perfis e Permissões apenas as vincula a perfis, definindo o escopo de cada vínculo, e não cria permissões. A Auth API consulta o Serviço de Usuários, mantém o resultado em cache e o expõe ao restante do SURA; os serviços de domínio consultam a Auth API, nunca o Serviço de Usuários diretamente. Permissões **não** vão no access token: como podem depender do recurso acessado, são resolvidas a cada requisição. Uma mudança de permissão vale na requisição seguinte, por invalidação imediata do cache. Quando a permissão não pode ser resolvida, a operação é impedida com HTTP 503, em modo *fail closed*.
+- **Fonte:** ADR-007, seções "Propriedade dos dados", "Registro das permissões", "Resolução em tempo de requisição", "Dados no access token", "Indisponibilidade" e "Invalidação".
 
 ### Escopo
 
 - **Termo nos contratos:** `scope`.
-- **Definição:** escopo a que uma permissão condicional está sujeita. O vocabulário é uma enumeração fechada de cinco valores; acrescentar um valor exige alteração de contrato e novo ADR.
+- **Definição:** escopo a que uma permissão condicional está sujeita, definido no vínculo entre perfil e permissão. O vocabulário é uma enumeração fechada de cinco valores; acrescentar um valor exige alteração de contrato e novo ADR.
 
-| Valor | Significado |
-| --- | --- |
-| `self` | Apenas o próprio usuário |
-| `team` | A equipe do usuário |
-| `sector` | O setor do usuário |
-| `property` | A propriedade do usuário |
+| Valor             | Significado                          |
+| ----------------- | ------------------------------------ |
+| `self`            | Apenas o próprio usuário             |
+| `team`            | A equipe do usuário                  |
+| `sector`          | O setor do usuário                   |
+| `property`        | A propriedade do usuário             |
 | `managementChain` | A cadeia de gestão abaixo do usuário |
 
 Estrutura Organizacional, dona da hierarquia, é quem resolve quais registros pertencem à cadeia de gestão de um usuário.
@@ -154,8 +154,6 @@ O SURA usa dois termos distintos para "mock", porque são coisas diferentes. Os 
 > **PENDENTE:** a TASK-DOC-023 pede que o glossário seja citado no Mapa das áreas e tenha rodapé para o mapa de Governança. A [seção 5.2 das Convenções do vault Obsidian](convencoes-do-vault-obsidian.md#52-navegação-por-área-e-por-módulo) descontinuou os mapas de área e de módulo e proíbe criar ou restaurar esses rodapés e links. Por isso, este glossário não tem rodapé de área nem foi registrado em mapa. Responsável pela decisão: quem aprovou a Task, Eduardo Kipper.
 
 > **PENDENTE:** as definições de propriedade, de setor e a definição complementar de cargo vêm das Regras de negócio de Estrutura Organizacional, em revisão. Quando esse documento for aprovado, reconferir as definições e retirar a marcação de fonte em revisão.
-
-> **PENDENTE:** na revisão deste glossário, Eduardo Kipper informou que os papéis mudaram: apenas `admin` vem criado por padrão, e os demais são cadastrados no sistema e recebem permissões. Por isso o vocabulário fechado de sete códigos do ADR-013 foi retirado deste glossário. A seção "Papel de autorização e cargo", inclusive a propriedade dos dados, deve ser revista quando as novas versões do ADR-007 e do ADR-013 forem aprovadas.
 
 ## Referências
 

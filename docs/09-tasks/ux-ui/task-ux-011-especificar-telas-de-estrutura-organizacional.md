@@ -52,7 +52,8 @@ Fazem parte do recorte do MVP a [FEAT-ORG-001](../../03-modulos/estrutura-organi
 
 - Feature Specs listadas no contexto;
 - [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 16 e 17 (status: em revisão);
-- [TASK-UX-010 — Disponibilizar no repositório as referências do Figma e os wireframes](task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md).
+- [TASK-UX-010 — Disponibilizar no repositório as referências do Figma e os wireframes](task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md);
+- [Referências do Figma](../../05-experiencia-do-usuario/figma/referencias-do-figma.md), [Inventário de wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md) e [Design System do SURA](../../05-experiencia-do-usuario/design-system/design-system-do-sura.md).
 
 ## Dependências
 
@@ -76,6 +77,6 @@ Desbloqueia: [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md) e
 
 ## Pendências
 
-> **PENDENTE:** confirmar se os frames do Figma das telas do escopo já existem ou precisam ser desenhados antes da especificação.
+> **PENDENTE:** o [Inventário de wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md) tem frames de Propriedades (PROP 01 a 05), Setores (SET 01 a 04) e Cargos (CARG 01 a 04). Identificar as telas e os estados do escopo que não têm frame correspondente, como confirmações e estados de erro, e registrá-los para desenho antes da aprovação desta especificação.
 
 > **PENDENTE:** as decisões em aberto nas Feature Specs, como campos obrigatórios e modelo do vínculo de cargos, afetam as telas e devem ser resolvidas antes da aprovação desta especificação.

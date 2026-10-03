@@ -51,12 +51,13 @@ Fazem parte do recorte do MVP: a [FEAT-USER-002](../../03-modulos/usuarios/featu
 
 - Feature Specs listadas no contexto;
 - [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.5, 16 e 17 (status: em revisão);
-- [TASK-UX-010 — Disponibilizar no repositório as referências do Figma e os wireframes](task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md).
+- [TASK-UX-010 — Disponibilizar no repositório as referências do Figma e os wireframes](task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md);
+- [Referências do Figma](../../05-experiencia-do-usuario/figma/referencias-do-figma.md), [Inventário de wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md) e [Design System do SURA](../../05-experiencia-do-usuario/design-system/design-system-do-sura.md).
 
 ## Dependências
 
 - Feature Specs do MVP aprovadas;
-- acesso aos arquivos do Figma e às referências da TASK-UX-010.
+- frames das telas de Usuários desenhados no Figma, que ainda não existem;
 
 ## Entregáveis
 
@@ -75,6 +76,6 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 
 ## Pendências
 
-> **PENDENTE:** confirmar se os frames do Figma das telas do escopo já existem ou precisam ser desenhados.
+> **PENDENTE:** o [Inventário de wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md) não tem frames de Usuários. As telas do escopo precisam ser desenhadas no Figma antes da especificação, e falta definir quem desenha e quando.
 
 > **PENDENTE:** os dados cadastrais, a lista de documentos e o catálogo de motivos de inativação ainda não foram definidos e afetam as telas.
