@@ -48,7 +48,7 @@ Módulo de Estrutura Organizacional. O [ADR-015](../../02-arquitetura/adrs/ADR-0
 
 Bloqueada por:
 
-- [TASK-DOC-029 — Elaborar o contrato OpenAPI do Serviço de Arquivos](../documentacao/task-doc-029-elaborar-contrato-openapi-de-arquivos.md), que define a operação consultada para resolver `photoUrl`;
+- [TASK-DOC-033 — Elaborar o contrato OpenAPI do Serviço de Arquivos](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md), que define a operação consultada para resolver `photoUrl`;
 - [TASK-ARQ-001 — Envio e ciclo de vida no Serviço de Arquivos](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), que implementa essa operação.
 
 ## Requisitos técnicos

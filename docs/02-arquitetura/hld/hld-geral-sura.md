@@ -2,9 +2,9 @@
 tipo: hld
 status: aprovado
 area: arquitetura
-atualizado_em: 2026-09-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
+atualizado_em: 2026-10-03
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-03
 tags:
   - tipo/hld
   - status/aprovado
@@ -325,7 +325,6 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 * Propagar aos clientes a distinção entre `papel de autorização` (`role`) e `cargo` (`jobTitle`), decidida no ADR-020;
 * Criar o Overview e o HLD dos módulos de Estrutura Organizacional, Usuários e Arquivos, alcançados pelos ADRs `ADR-015` a `ADR-018` e `ADR-020`;
 * Aplicar aos contratos as decisões dos ADRs `ADR-007`, `ADR-013` e `ADR-019` sobre papéis e permissões;
-* Decidir a convenção de identificadores e a taxonomia de módulos: as regras de Estrutura Organizacional usam `RB-GCA-<NN>` e agrupam Cadastros, Acessos e Arquivos como um único módulo, enquanto o guia de governança usa `RN-<MODULO>-<NN>` e este HLD trata os seis módulos separadamente.
 
 ## 13. Critérios para aprovação do HLD
 

@@ -1,7 +1,7 @@
 ---
 tipo: task
 status: aprovado
-identificador: TASK-DOC-029
+identificador: TASK-DOC-033
 modulo: arquivos
 area: documentacao
 atualizado_em: 2026-09-29
@@ -14,7 +14,7 @@ tags:
   - modulo/arquivos
 ---
 
-# TASK-DOC-029 — Elaborar o contrato OpenAPI do Serviço de Arquivos
+# TASK-DOC-033 — Elaborar o contrato OpenAPI do Serviço de Arquivos
 
 ## Objetivo
 
