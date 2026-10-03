@@ -2,9 +2,9 @@
 tipo: ux
 status: aprovado
 area: ux-ui
-atualizado_em: 2026-10-01
+atualizado_em: 2026-10-03
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-01
+aprovado_em: 2026-10-03
 tags:
   - tipo/ux
   - status/aprovado
@@ -19,11 +19,12 @@ Registrar os arquivos fornecidos pelo usuário e o inventário consultado no Fig
 
 ## Arquivos e páginas
 
-A consulta das páginas de cada arquivo retornou uma página por arquivo. Os parâmetros temporários `t` dos links fornecidos foram removidos; as chaves e os `node-id` foram preservados.
+A consulta das páginas de cada arquivo retornou uma página para DESIGN SYSTEM e IDENTIDADE VISUAL. O arquivo WIREFRAME foi reorganizado em páginas por módulo; as páginas abaixo foram informadas pelo usuário e consultadas em 2026-10-03. Os parâmetros temporários `t` dos links fornecidos foram removidos; as chaves e os `node-id` foram preservados.
 
 | Arquivo | Página consultada | Conteúdo observado | Inventário |
 | --- | --- | --- | --- |
-| WIREFRAME | [WIREFRAME ALTA FIDELIDADE](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=24-68) | Acesso e recuperação de senha, tela inicial, propriedades, setores, cargos, componentes e estados agrupados | [Inventário de páginas e frames — Wireframes](inventario-de-wireframes.md) |
+| WIREFRAME | [MODULO DE AUTENTICAÇÃO E ACESSOS](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1495) | Entrada, login, recuperação de senha, ajuda e pop-ups gerais, em mobile | [Inventário de páginas e frames — Wireframes](inventario-de-wireframes.md) |
+| WIREFRAME | [MODULO DE GESTÃO DE USUARIOS E ESTRUTURA ORGANIZACIONAL](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-2209) | Propriedades, setores e cargos, em mobile | [Inventário de páginas e frames — Wireframes](inventario-de-wireframes.md) |
 | DESIGN SYSTEM | [DESIGN SYSTEM](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-83451) | 33 frames de primeiro nível com referências e famílias de componentes | [Design System do SURA](../design-system/design-system-do-sura.md) |
 | IDENTIDADE VISUAL | [Page 1](https://www.figma.com/design/duLRDp9KE44Pj9z7mVqbxp/IDENTIDADE-VISUAL?node-id=0-1) | Seção IDENTIDADE VISUAL com logotipos, ícones, referências visuais e apresentação da marca | Seção Identidade visual deste documento |
 
@@ -71,7 +72,7 @@ A mudança está registrada na [revisão da TASK-UX-010 — Disponibilizar no re
 ## Pendências de execução e de documentação
 
 - O usuário confirmou em 2026-10-01 que as subtarefas estão no ClickUp e dividem a TASK-UX-010 em partes. Esta entrega apoia o inventário da **UX-010.1 — Inventariar arquivos do Figma e definir permissão dos links**. **PENDENTE:** adicionar o link da subtarefa no ClickUp para rastreabilidade e conferir seus critérios. A tentativa de consulta retornou falta de acesso ao workspace; seu conteúdo não foi consultado. O inventário não cria nem renumera subtarefas.
-- **Conferência concluída pelo usuário em 2026-10-01:** as telas foram revisadas e o inventário foi confirmado como correto e completo. A pendência de cobertura das telas está encerrada.
+- **Conferência concluída pelo usuário em 2026-10-03:** as telas do inventário reorganizado foram revisadas e o inventário foi confirmado como correto. A pendência de cobertura das telas está encerrada.
 - Conforme decisão do usuário, o [Inventário de páginas e frames — Wireframes](inventario-de-wireframes.md) é o índice único de wireframes da entrega. Não serão criados índices separados por módulo. **PENDENTE:** conferir os links internos e o acesso aos destinos do Figma.
 - **PENDENTE:** completar o mapa da área UX/UI, referenciado no rodapé; o arquivo existe nesta branch, mas contém somente um título. Também não foram encontrados nesta branch os mapas de Autenticação e Acessos e Estrutura Organizacional, nem o Overview de Estrutura Organizacional; são lacunas do acervo, sem exigência de criação de índices por módulo nesta entrega.
 - **PENDENTE:** reconciliar a orientação recebida, que descreve as Convenções do vault como aprovadas, com o arquivo desta branch, cujo cabeçalho ainda registra `status: em-revisao`. O README e o Guia para agentes de IA também estão em revisão, ainda não validados. Nenhum desses status foi alterado.
