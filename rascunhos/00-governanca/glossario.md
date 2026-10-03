@@ -1,0 +1,54 @@
+---
+tipo: governanca
+status: rascunho
+area: governanca
+atualizado_em: 2026-10-03
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/governanca
+  - status/rascunho
+  - area/governanca
+---
+
+# Glossário do SURA
+
+Este glossário reúne os termos cuja confusão já produziu decisão arquitetural. Ele **não cria definições**: cada termo aponta para o documento que o define, e é esse documento que vale como fonte. Em caso de divergência, prevalece a fonte.
+
+Origem: [TASK-DOC-023 — Criar o glossário do vault](../09-tasks/documentacao/task-doc-023-criar-glossario-do-vault.md).
+
+## Como ler
+
+Cada termo traz:
+
+- **Termo nos contratos:** como o termo aparece nos contratos públicos. Os nomes foram conferidos no [Contrato OpenAPI de Autenticação e Acessos](../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) e no [Contrato OpenAPI de Estrutura Organizacional](../04-contratos/openapi/estrutura-organizacional.openapi.yaml), que estão **em revisão**;
+- **Definição:** o que a fonte diz, sem acréscimos;
+- **Fonte:** o documento que define o termo e a situação dele.
+
+Fontes com `status: em-revisao` estão marcadas como **fonte em revisão**: o termo pode ser consultado, mas a definição ainda não foi validada.
+
+## Papel de autorização e cargo
+
+Os dois conceitos têm o **mesmo dono**, Estrutura Organizacional, conforme o [ADR-007 — Modelo de autorização](../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Antes do [ADR-020 — Catálogo de cargos em rota própria](../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md), o termo `role` designava os dois, e desfazer a colisão exigiu renomear quatro elementos do contrato público. Por isso a distinção abaixo vale em todo o SURA: **`role` é sempre papel de autorização; cargo é sempre `jobTitle`**.
+
+| Aspecto | Papel de autorização | Cargo |
+| --- | --- | --- |
+| Termo nos contratos | `role`; a lista `roles` no objeto `User` e no access token | `jobTitle`; `jobTitles`, `jobTitleIds`, `jobTitlesCount` e a rota `GET /job-titles` |
+| O que é | Papel de autorização | Cargo organizacional |
+| Dono | Estrutura Organizacional | Estrutura Organizacional |
+| Valores | Enumeração fechada de sete códigos: `admin`, `hr`, `manager`, `employee`, `support`, `coordination` e `direction` | Catálogo cadastrado pelo módulo |
+| Como muda | Acrescentar um código exige alteração de contrato e novo ADR | O módulo expõe o ciclo completo: consultar, cadastrar, editar, ativar, inativar e excluir cargo |
+| Fonte | [ADR-013 — Identidade e papéis na autenticação](../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e ADR-007 | ADR-020 |
+
+### Papel de autorização
+
+- **Termo nos contratos:** `role`, usado na lista `roles`.
+- **Definição:** papel de autorização do usuário. `roles` é sempre uma lista, nunca nula e nunca vazia, porque todo usuário precisa ter ao menos um perfil válido (`RN-AUTH-12`). O vocabulário é uma enumeração fechada de sete códigos estáveis e em minúsculas, que correspondem aos perfis da [Matriz de permissões de Estrutura Organizacional](../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (fonte em revisão): Administrador (`admin`), Recursos Humanos (`hr`), Gestor (`manager`), Usuário (`employee`), Suporte (`support`), Coordenação (`coordination`) e Direção (`direction`). O ator "Sistema" da matriz não é perfil humano e não recebe código. `roles` viaja no access token, e uma mudança de papel passa a valer na renovação seguinte do token, em até 15 minutos.
+- **Fonte:** ADR-013, seções "Vocabulário de papéis" e "Origem de `roles`"; ADR-007, quanto à propriedade dos dados.
+
+### Cargo
+
+- **Termo nos contratos:** `jobTitle`; no contrato, `jobTitles` para os cargos resolvidos do setor, `jobTitleIds` para os cargos do setor no cadastro, `jobTitlesCount` para a contagem na propriedade e `GET /job-titles` para o catálogo.
+- **Definição:** cargo organizacional. O catálogo de cargos pertence a Estrutura Organizacional e tem rota própria, com filtro opcional `sectorType`; a leitura exige a permissão `structures.jobTitles.read`.
+- **Definição complementar (fonte em revisão):** um cargo representa a função ocupada pelo usuário dentro de um setor. Ele pertence a exatamente um setor, não concede permissões, não define por si só o acesso ao sistema e não determina, isoladamente, posição hierárquica. Cargo e perfil de acesso são conceitos independentes.
+- **Fonte:** ADR-020, seção "Rota própria e vocabulário"; definição complementar na [seção 4.3 das Regras de negócio de Estrutura Organizacional](../03-modulos/estrutura-organizacional/regras-de-negocio.md#43-cargo), **fonte em revisão**.
