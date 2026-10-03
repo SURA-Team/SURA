@@ -129,3 +129,24 @@ O [ADR-017 — Presença multivalorada e vínculo atômico de setores](../02-arq
 - **Termo nos contratos:** `presence`, como `sector.presence`.
 - **Definição:** lista somente leitura, sempre calculada a partir dos tipos das propriedades vinculadas ao setor. Removido o último vínculo com propriedades de um tipo, esse tipo sai da lista; um setor sem vínculo algum tem lista vazia, e isso é estado válido. A presença não é armazenada de forma independente, de modo que não pode divergir dos vínculos.
 - **Fonte:** ADR-017, seção "Presença derivada".
+
+## Mock de cliente e mock de dependência
+
+O SURA usa dois termos distintos para "mock", porque são coisas diferentes. Os dois estão definidos no [ADR-021 — Mocks de dependências entre serviços](../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), que trata apenas do mock de dependência.
+
+| Termo | O que é |
+| --- | --- |
+| Mock de cliente | Backend simulado consumido pelo aplicativo, construído a partir das telas |
+| Mock de dependência | Serviço dependente simulado, consumido por outro serviço |
+
+### Mock de cliente
+
+- **Termo nos contratos:** não se aplica; é termo de engenharia e não aparece nos contratos.
+- **Definição:** backend simulado consumido pelo aplicativo, construído a partir das telas.
+- **Fonte:** ADR-021, seção "Vocabulário".
+
+### Mock de dependência
+
+- **Termo nos contratos:** não se aplica; é termo de engenharia e não aparece nos contratos.
+- **Definição:** serviço dependente simulado, consumido por outro serviço. É gerado a partir do contrato OpenAPI do serviço dependente e servido pelo Prism, nunca escrito à mão, e é exclusivo dos ambientes de desenvolvimento: não alcança homologação nem produção. Um mock não satisfaz critério de aceite sozinho.
+- **Fonte:** ADR-021, seções "Vocabulário", "Forma" e "Limites de uso".
