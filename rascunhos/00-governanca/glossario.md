@@ -106,3 +106,26 @@ Os três termos estão definidos no [ADR-005 — Ciclo de vida dos tokens e sess
 - **Termo nos contratos:** `refreshToken`.
 - **Definição:** valor opaco, gerado por gerador criptograficamente seguro, com validade de 7 dias e vinculado a usuário, sessão e dispositivo. Somente o hash é persistido; o valor bruto nunca é gravado. É rotacionado a cada renovação bem-sucedida, e o uso de um token já substituído é tratado como suspeita de comprometimento, com a revogação da cadeia de tokens da sessão. Na renovação, uma sessão ativa recebe novo access token e tem a janela de inatividade renovada; uma sessão encerrada por inatividade ou pelo teto dá lugar a uma nova sessão.
 - **Fonte:** ADR-005, seções "Refresh token e dispositivo" e "Renovação".
+
+## Propriedade, setor e presença
+
+O [ADR-017 — Presença multivalorada e vínculo atômico de setores](../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) define a presença e o vínculo entre setor e propriedade, mas não define propriedade nem setor. Essas duas definições vêm das Regras de negócio de Estrutura Organizacional, que são **fonte em revisão**.
+
+### Propriedade
+
+- **Termo nos contratos:** `Property`, nas rotas `/properties`.
+- **Definição (fonte em revisão):** uma propriedade representa uma unidade física ou operacional da Rede Andrade. Pode representar hotel, sede administrativa, futuras sedes ou outras unidades operacionais que venham a existir. Não existe hierarquia de importância entre propriedades.
+- **Fonte:** [seção 4.1 das Regras de negócio de Estrutura Organizacional](../03-modulos/estrutura-organizacional/regras-de-negocio.md#41-propriedade), **fonte em revisão**.
+
+### Setor
+
+- **Termo nos contratos:** `Sector`; `sectorIds` para os setores vinculados a uma propriedade.
+- **Definição (fonte em revisão):** um setor é um cadastro global da organização. O setor não pertence diretamente a uma propriedade; sua disponibilidade em uma unidade é representada por um vínculo Setor × Propriedade.
+- **Vínculo com a propriedade:** `PUT /properties/{id}/sectors` substitui a lista completa de `sectorIds` da propriedade em uma única operação, sem aplicação parcial.
+- **Fonte:** [seção 4.2 das Regras de negócio de Estrutura Organizacional](../03-modulos/estrutura-organizacional/regras-de-negocio.md#42-setor), **fonte em revisão**; vínculo no ADR-017, seção "Substituição atômica dos vínculos".
+
+### Presença
+
+- **Termo nos contratos:** `presence`, como `sector.presence`.
+- **Definição:** lista somente leitura, sempre calculada a partir dos tipos das propriedades vinculadas ao setor. Removido o último vínculo com propriedades de um tipo, esse tipo sai da lista; um setor sem vínculo algum tem lista vazia, e isso é estado válido. A presença não é armazenada de forma independente, de modo que não pode divergir dos vínculos.
+- **Fonte:** ADR-017, seção "Presença derivada".
