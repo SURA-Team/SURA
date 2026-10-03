@@ -150,3 +150,21 @@ O SURA usa dois termos distintos para "mock", porque são coisas diferentes. Os 
 - **Termo nos contratos:** não se aplica; é termo de engenharia e não aparece nos contratos.
 - **Definição:** serviço dependente simulado, consumido por outro serviço. É gerado a partir do contrato OpenAPI do serviço dependente e servido pelo Prism, nunca escrito à mão, e é exclusivo dos ambientes de desenvolvimento: não alcança homologação nem produção. Um mock não satisfaz critério de aceite sozinho.
 - **Fonte:** ADR-021, seções "Vocabulário", "Forma" e "Limites de uso".
+
+## Pendências
+
+> **PENDENTE:** a TASK-DOC-023 pede que o glossário seja citado no Mapa das áreas e tenha rodapé para o mapa de Governança. A [seção 5.2 das Convenções do vault Obsidian](convencoes-do-vault-obsidian.md#52-navegação-por-área-e-por-módulo) descontinuou os mapas de área e de módulo e proíbe criar ou restaurar esses rodapés e links. Por isso, este glossário não tem rodapé de área nem foi registrado em mapa. Responsável pela decisão: quem aprovou a Task, Eduardo Kipper.
+
+> **PENDENTE:** as definições de propriedade, de setor e a definição complementar de cargo vêm das Regras de negócio de Estrutura Organizacional, e a correspondência entre perfis e códigos de papel cita a Matriz de permissões de Estrutura Organizacional, ambas em revisão. Quando esses documentos forem aprovados, reconferir as definições e retirar a marcação de fonte em revisão.
+
+## Referências
+
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)
+- [ADR-007 — Modelo de autorização](../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)
+- [ADR-013 — Identidade e papéis na autenticação](../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md)
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)
+- [ADR-020 — Catálogo de cargos em rota própria](../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md)
+- [ADR-021 — Mocks de dependências entre serviços](../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md)
+- [Regras de negócio de Estrutura Organizacional](../03-modulos/estrutura-organizacional/regras-de-negocio.md), em revisão
+- [Matriz de permissões de Estrutura Organizacional](../03-modulos/estrutura-organizacional/matriz-de-permissoes.md), em revisão
+- [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md)
