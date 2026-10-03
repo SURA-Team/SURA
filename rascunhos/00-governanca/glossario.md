@@ -77,3 +77,32 @@ Os dois conceitos têm o **mesmo dono**, Estrutura Organizacional, conforme o [A
 Estrutura Organizacional, dona da hierarquia, é quem resolve quais registros pertencem à cadeia de gestão de um usuário.
 
 - **Fonte:** ADR-007, seção "Escopo das permissões condicionais".
+
+## Sessão e tokens
+
+Os três termos estão definidos no [ADR-005 — Ciclo de vida dos tokens e sessões](../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
+
+| Elemento | Validade |
+| --- | --- |
+| Access token | 15 minutos |
+| Inatividade da sessão | 30 minutos |
+| Teto absoluto da sessão | 12 horas |
+| Refresh token | 7 dias |
+
+### Sessão
+
+- **Termo nos contratos:** `sessionId`, também presente como claim do access token.
+- **Definição:** a sessão é **deslizante**, renovada pelo uso e não por confirmação do usuário. Cada requisição autenticada bem-sucedida renova a janela de inatividade de 30 minutos; 30 minutos sem nenhuma requisição encerram a sessão; independentemente da atividade, a sessão termina 12 horas após sua criação. Não existe confirmação de atividade, operação de ping nem aviso de expiração emitido pelo backend. A revogação pode ser feita por sessão, por dispositivo ou por usuário, e a inativação do usuário revoga imediatamente todas as sessões e refresh tokens.
+- **Fonte:** ADR-005, seções "Validades", "Sessão deslizante" e "Mudança durante a sessão".
+
+### Access token
+
+- **Termo nos contratos:** `accessToken`.
+- **Definição:** JWT assinado em RS256, com validade de 15 minutos. Somente a Auth API detém a chave privada; qualquer serviço verifica o token com a chave pública. Carrega as claims `sub`, `sessionId`, `roles`, `iat`, `exp`, `iss` e `aud`, e **não** carrega permissões.
+- **Fonte:** ADR-005, seções "Assinatura e chaves" e "Access token".
+
+### Refresh token
+
+- **Termo nos contratos:** `refreshToken`.
+- **Definição:** valor opaco, gerado por gerador criptograficamente seguro, com validade de 7 dias e vinculado a usuário, sessão e dispositivo. Somente o hash é persistido; o valor bruto nunca é gravado. É rotacionado a cada renovação bem-sucedida, e o uso de um token já substituído é tratado como suspeita de comprometimento, com a revogação da cadeia de tokens da sessão. Na renovação, uma sessão ativa recebe novo access token e tem a janela de inatividade renovada; uma sessão encerrada por inatividade ou pelo teto dá lugar a uma nova sessão.
+- **Fonte:** ADR-005, seções "Refresh token e dispositivo" e "Renovação".
