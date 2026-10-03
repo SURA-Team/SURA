@@ -1,13 +1,13 @@
 ---
 tipo: governanca
-status: rascunho
+status: aprovado
 area: governanca
 atualizado_em: 2026-10-03
 aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-03
 tags:
   - tipo/governanca
-  - status/rascunho
+  - status/aprovado
   - area/governanca
 ---
 
