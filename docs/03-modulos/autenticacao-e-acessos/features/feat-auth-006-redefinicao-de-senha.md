@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-006
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -28,7 +28,7 @@ tags:
 
 Os nomes de campo citados neste documento seguem o contrato OpenAPI publicado. A implementação atual usa outra convenção de nomes e ainda não possui Task registrada para o ajuste.
 
-> **Conflito de fontes registrado:** o contrato publicado e o [ADR-014](../../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto) descrevem três etapas, com código de seis dígitos enviado por e-mail e um token intermediário. O backend implementa duas etapas, com um token opaco enviado como link por e-mail. Este documento descreve as duas realidades separadamente e não escolhe uma delas.
+> **Diferença de implementação registrada:** o contrato publicado e o [ADR-014](../../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Aceito) definem três etapas, com código de seis dígitos enviado por e-mail e um token intermediário. O backend ainda implementa duas etapas, com um token opaco enviado como link por e-mail. A migração está encaminhada na [TASK-AUTH-027](../../../09-tasks/backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md), e este documento mantém as duas realidades identificadas até sua conclusão.
 
 ## Objetivo
 
@@ -128,20 +128,20 @@ A alteração de senha pelo usuário autenticado (`RF-AUTH-24`) não pertence a 
 
 - [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operações `forgotPassword`, `verifyPasswordCode` e `resetPassword`
 - [HLD do módulo de Autenticação e Acessos, seção 6.5](../hld-do-modulo.md#65-redefinição-e-alteração-de-senha)
-- [ADR-006 — Proteção e armazenamento de senhas](../../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto)
-- [ADR-014 — Recuperação de senha com código de seis dígitos](../../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Proposto)
+- [ADR-006 — Proteção e armazenamento de senhas](../../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito)
+- [ADR-014 — Recuperação de senha com código de seis dígitos](../../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Aceito)
 
 ## Pendências
 
-> **PENDENTE:** decidir entre o fluxo de duas etapas com link implementado no backend e o fluxo de três etapas com código de seis dígitos do contrato publicado e do ADR-014 antes de registrar a Task correspondente.
+> **PENDENTE:** implementar o fluxo de três etapas definido pelo [ADR-014](../../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) e remover o fluxo de duas etapas com link, conforme a [TASK-AUTH-027](../../../09-tasks/backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md).
 
-> **PENDENTE:** validar a duração da comprovação (`RN-AUTH-09`). A implementação usa 1800 segundos, a fonte legada cita 30 minutos como exemplo e o ADR-014 propõe 10 minutos.
+> **PENDENTE:** alterar a validade implementada de 1800 para 600 segundos e distinguir o código do `resetToken`, conforme o [ADR-014](../../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), pela [TASK-AUTH-027](../../../09-tasks/backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md).
 
-> **PENDENTE:** confirmar o canal de entrega. O ADR-014 fixa o e-mail, o [Overview de Autenticação e Acessos](../README.md) registra e-mail e SMS como pendência da fonte legada, e a implementação envia por e-mail.
+O [ADR-014](../../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) define o e-mail como único canal de entrega; SMS está fora do escopo e depende de novo ADR.
 
-> **PENDENTE:** definir a política de composição da nova senha, conforme o ADR-006. A implementação exige apenas de 8 a 128 caracteres.
+> **PENDENTE:** aplicar à nova senha a política do [ADR-006](../../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md): de 8 a 72 bytes em UTF-8, com maiúscula, minúscula, número e símbolo, sem truncagem. A implementação atual exige apenas de 8 a 128 caracteres; a correção está encaminhada na [TASK-AUTH-017](../../../09-tasks/backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md).
 
-> **PENDENTE:** definir os eventos de auditoria das etapas introduzidas pelo ADR-014, hoje não cobertas por `RN-AUTH-20` a `RN-AUTH-23`.
+> **PENDENTE:** definir os eventos de auditoria para envio e reenvio do código, validação do código e emissão do `resetToken` introduzidos pelo [ADR-014](../../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), ainda não cobertos por `RN-AUTH-20` a `RN-AUTH-23`.
 
 ---
 

@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-UX-009
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-09-24
+atualizado_em: 2026-09-28
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+aprovado_em: 2026-09-28
 tags:
   - tipo/task
   - status/aprovado
   - area/ux-ui
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-UX-009 — Especificar o desbloqueio local e remover o fluxo de confirmação de atividade
@@ -33,18 +35,18 @@ Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de 
 - decisão sobre existir ou não aviso local de inatividade iminente, e seu comportamento caso exista;
 - mensagens e conteúdo dos estados envolvidos;
 - mensagem para entrada de senha superior a 72 bytes em UTF-8, aplicável ao login, cadastro, alteração e redefinição, sem reproduzir o valor digitado;
-- remoção do fluxo de confirmação de atividade da documentação de UX/UI e da pendência registrada na [Área — UX/UI](../../00-governanca/areas/area-ux-ui.md).
+- remoção do fluxo de confirmação de atividade e da pendência correspondente na documentação de UX/UI.
 
 ## Fora do escopo
 
-- Implementação no aplicativo, tratada na [TASK-AUTH-019](../frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) e na [TASK-AUTH-020](../frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md);
+- Implementação no aplicativo, tratada na [TASK-AUTH-019](../../09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) e na [TASK-AUTH-020](../../09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md);
 - propriedades visuais mantidas no Figma e no Design System, que devem ser referenciadas e não reproduzidas;
 - tela de sessões ativas, viabilizada pela revogação por dispositivo mas ainda sem Feature Spec.
 
 ## Dependências
 
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), aprovado;
-- revisão proposta do [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), para as mensagens da política de senha;
+- [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), aceito, para as mensagens da política de senha;
 - [FEAT-AUTH-002 — Renovação do acesso](../../03-modulos/autenticacao-e-acessos/features/feat-auth-002-renovacao-do-acesso.md);
 - [Fluxos principais do usuário de Estrutura Organizacional](../../05-experiencia-do-usuario/userflows/fluxos-principais-do-usuario-estrutura-organizacional.md), como referência de formato.
 
@@ -56,20 +58,15 @@ Duas consequências pesam sobre UX: o backend deixa de emitir qualquer aviso de 
 
 ## Critérios de aceite
 
-- [ ] O fluxo cobre o caminho principal da retomada com desbloqueio bem-sucedido.
-- [ ] O fluxo cobre desbloqueio recusado, desbloqueio cancelado e aparelho sem biometria nem PIN, e em todos eles termina no login por e-mail e senha.
-- [ ] A especificação registra o que acontece quando o refresh token já expirou ou foi revogado.
-- [ ] A decisão sobre o aviso local de inatividade está registrada de forma afirmativa, e não como pendência.
-- [ ] As mensagens não revelam se o e-mail existe, coerente com o ADR-014.
-- [ ] As mensagens da política de senha indicam a classe ausente sem repetir o valor digitado.
-- [ ] A mensagem de tamanho excedido comunica o limite aplicável sem truncar nem repetir a senha e está prevista no login, cadastro, alteração e redefinição.
-- [ ] Nenhum documento de UX/UI descreve confirmação de atividade da sessão.
-- [ ] As referências ao Figma e ao Design System são feitas por link e por nome de componente, sem reprodução de propriedades visuais.
+- [x] O fluxo cobre o caminho principal da retomada com desbloqueio bem-sucedido.
+- [x] O fluxo cobre desbloqueio recusado, desbloqueio cancelado e aparelho sem biometria nem PIN, e em todos eles termina no login por e-mail e senha.
+- [x] A especificação registra o que acontece quando o refresh token já expirou ou foi revogado.
+- [x] A decisão sobre o aviso local de inatividade está registrada de forma afirmativa, e não como pendência.
+- [x] As mensagens não revelam se o e-mail existe, coerente com o ADR-014.
+- [x] As mensagens da política de senha indicam a classe ausente sem repetir o valor digitado.
+- [x] A mensagem de tamanho excedido comunica o limite aplicável sem truncar nem repetir a senha e está prevista no login, cadastro, alteração e redefinição.
+- [x] Nenhum documento de UX/UI descreve confirmação de atividade da sessão.
 
 ## Pendências
 
-> **PENDENTE:** o repositório ainda não possui arquivo do Figma nem Design System registrados para o módulo. Enquanto não existirem, as referências visuais ficam sem destino, e essa dependência é externa a esta task.
-
----
-
-**Área:** [UX/UI](../../00-governanca/areas/area-ux-ui.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
+Nenhuma

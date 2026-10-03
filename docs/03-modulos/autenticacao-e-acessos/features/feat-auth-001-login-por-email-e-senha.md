@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-001
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -48,10 +48,10 @@ Permitir que o usuário se autentique com e-mail e senha, criando uma sessão co
 2. O sistema aplica o limite de requisições da operação antes de qualquer verificação de credencial.
 3. O sistema normaliza o e-mail removendo espaços nas extremidades e convertendo para minúsculas.
 4. O sistema localiza o usuário, verifica sua situação e confere a senha.
-5. O sistema cria uma sessão ativa com validade própria e janela de confirmação de atividade.
+5. O sistema cria uma sessão ativa, com janela de inatividade e teto absoluto conforme o ADR-005.
 6. O sistema emite o access token e o refresh token vinculados a essa sessão e persiste o refresh token somente por hash.
 7. O sistema registra os eventos de auditoria de criação de sessão e de login bem-sucedido.
-8. O sistema devolve os tokens, a janela da sessão e os dados do usuário autenticado.
+8. O sistema devolve os tokens, a validade da sessão e os dados do usuário autenticado.
 
 ## Fluxos alternativos e exceções
 
@@ -83,13 +83,13 @@ Requisitos: `RF-AUTH-01`, `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-06`, `RF-AUTH-10`
 | --- | --- |
 | E-mail | Normalizado com remoção de espaços e conversão para minúsculas |
 | Senha | Verificada contra o hash persistido; nunca devolvida nem registrada |
-| Sessão | Criada no estado ativo, com instante de expiração e instante a partir do qual a confirmação de atividade deve ser solicitada |
+| Sessão | Criada no estado ativo, com janela de inatividade de 30 minutos e teto absoluto de 12 horas, conforme o ADR-005 |
 | Access token | Credencial de curta duração vinculada à sessão |
 | Refresh token | Valor opaco persistido apenas como hash, vinculado ao usuário e à sessão |
 
 ## Critérios de aceite
 
-- [ ] Uma autenticação válida retorna HTTP 200 com os tokens, a janela da sessão e os dados do usuário definidos pela operação `login` do contrato.
+- [ ] Uma autenticação válida retorna HTTP 200 com os tokens, a validade da sessão e os dados do usuário definidos pela operação `login` do contrato.
 - [ ] A resposta de sucesso inclui o usuário autenticado com identificador, e-mail e papéis, conforme o schema `User` do contrato.
 - [ ] E-mail inexistente, situação impeditiva e senha incorreta retornam HTTP 401 com o código `AUTH_LOGIN_FAILED` e a mesma mensagem.
 - [ ] Um e-mail informado com espaços nas extremidades ou em maiúsculas autentica o mesmo usuário que a forma normalizada.
@@ -116,14 +116,14 @@ Requisitos: `RF-AUTH-01`, `RF-AUTH-02`, `RF-AUTH-03`, `RF-AUTH-06`, `RF-AUTH-10`
 - [HLD do módulo de Autenticação e Acessos, seção 6.1](../hld-do-modulo.md#61-login)
 - [Requisitos funcionais de Autenticação e Acessos](../requisitos-funcionais.md)
 - [Regras de negócio de Autenticação e Acessos](../regras-de-negocio.md)
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto)
-- [ADR-006 — Proteção e armazenamento de senhas](../../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Proposto)
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito)
+- [ADR-006 — Proteção e armazenamento de senhas](../../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito)
 
 ## Pendências
 
 > **PENDENTE:** validar com Produto a divisão desta funcionalidade em Feature Spec própria. A divisão adotada aqui reproduz as operações já implementadas no backend e não substitui a validação registrada no [Overview de Autenticação e Acessos](../README.md).
 
-> **PENDENTE:** aprovar os valores de validade de access token, refresh token e sessão propostos no ADR-005. O backend já opera com 900, 86400 e 3600 segundos, valores iguais aos da proposta, mas ainda sem aprovação registrada.
+> **PENDENTE:** alinhar o backend às validades definidas no [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): access token de 900 segundos, inatividade da sessão de 1800 segundos, teto absoluto de 43200 segundos e refresh token de 604800 segundos. A implementação ainda opera com 900, 86400 e 3600 segundos; a migração da sessão está encaminhada na [TASK-AUTH-015](../../../09-tasks/backend/task-auth-015-sessao-deslizante.md).
 
 > **PENDENTE:** confirmar se o login sempre cria uma nova sessão ou pode reutilizar uma sessão existente, conforme a pendência da [seção 6.1 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#61-login). A implementação atual sempre cria uma nova sessão.
 

@@ -1,13 +1,13 @@
 ---
 tipo: governanca
-status: em-revisao
+status: aprovado
 area: governanca
-atualizado_em: 2026-09-25
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-29
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-09-29
 tags:
   - tipo/governanca
-  - status/em-revisao
+  - status/aprovado
   - area/governanca
 ---
 
@@ -22,9 +22,9 @@ Ele vale tanto para pessoas quanto para agentes de IA.
 | Pasta | Conteúdo | Uso pelos agentes de IA |
 | --- | --- | --- |
 | `docs/` | Acervo do projeto, sob curadoria | **Única fonte de contexto.** Respeitando o `status` de cada documento |
-| `rascunhos/` | Documentos em elaboração, ainda sem validação humana | **Único destino da escrita** de documentos novos. Nunca citado como decisão |
+| `rascunhos/` | Documentos em elaboração, ainda sem validação humana, existentes apenas nas branches de trabalho | **Único destino da escrita** de documentos novos. Nunca citado como decisão |
 
-Um agente não deve tratar um documento de `rascunhos/` como requisito, regra, contrato ou decisão. O fluxo completo de aprovação está em [Rascunhos](../../rascunhos/README.md).
+Um agente não deve tratar um documento de `rascunhos/` como requisito, regra, contrato ou decisão. Na `main`, a pasta guarda somente o próprio README: todo documento chega à `main` já aprovado e em `docs/`, conforme o [Fluxo de alteração do acervo](fluxo-de-alteracao-do-acervo.md).
 
 ## 2. Propriedades obrigatórias
 
@@ -60,7 +60,7 @@ tags:
 | `decisao` | Somente em ADR | Situação da decisão: `proposto`, `aceito`, `substituido` ou `descontinuado` |
 | `execucao` | Somente em Task concluída | Resultado da execução da Task; use `concluida` quando todos os critérios de aceite tiverem evidência |
 | `atualizado_em` | Sim | Data da última alteração relevante, no formato `AAAA-MM-DD` |
-| `aprovado_por` | Sim | Pessoa que validou; vazio enquanto não houver aprovação |
+| `aprovado_por` | Sim | Pessoa que validou: o autor do documento ou, em uma Task, o responsável por ela; vazio enquanto não houver aprovação |
 | `aprovado_em` | Sim | Data da aprovação; vazio enquanto não houver aprovação |
 | `tags` | Sim | Espelho visual das propriedades, conforme a seção 6 |
 
@@ -129,7 +129,7 @@ Os tipos se agrupam assim na leitura do dia a dia:
 | --- | --- | --- |
 | `aprovado` | Validado por pessoa responsável; vale como contexto e como decisão | `docs/` |
 | `em-revisao` | Está no acervo, mas ainda não foi validado | `docs/` |
-| `rascunho` | Em elaboração; não vale como decisão | `rascunhos/` |
+| `rascunho` | Em elaboração; não vale como decisão | `rascunhos/`, apenas nas branches de trabalho |
 | `obsoleto` | Substituído ou descontinuado; mantido por histórico | `docs/` |
 
 Hoje **nenhum** documento do repositório está `aprovado`. O acervo inteiro está `em-revisao` porque foi importado de fontes legadas e ainda depende de validação. Um agente que precise de uma decisão firme deve verificar o `status` antes de tratar o conteúdo como definitivo.
@@ -165,8 +165,8 @@ A `area` responde "de quem é o documento"; a **sub-área** responde "de que mó
 A sub-área existe por três motivos:
 
 1. **dá a cada módulo um nó de nome único.** A tag `modulo/autenticacao-e-acessos` é inconfundível no grafo e agrupa em torno de si os arquivos de nome genérico da seção 2.1;
-2. **mantém a `area` limpa.** Sem ela, o HLD de um módulo precisa escolher entre a disciplina e o módulo. Com ela, o HLD é `area: arquitetura` e sub-área `autenticacao-e-acessos`, sem exceções nem notas de desvio nos mapas;
-3. **reúne o que o Overview não alcança.** Os documentos de um módulo estão espalhados por `02-arquitetura/` (ADRs e requisitos não funcionais), `03-modulos/`, `04-contratos/`, `05-experiencia-do-usuario/` e `09-tasks/`. O mapa do módulo é o único lugar que os lista juntos.
+2. **mantém a `area` limpa.** Sem ela, o HLD de um módulo precisa escolher entre a disciplina e o módulo. Com ela, o HLD é `area: arquitetura` e sub-área `autenticacao-e-acessos`, sem exceções nem notas de desvio nos documentos;
+3. **permite localizar o que o Overview não alcança.** Os documentos de um módulo estão espalhados por `02-arquitetura/` (ADRs e requisitos não funcionais), `03-modulos/`, `04-contratos/`, `05-experiencia-do-usuario/` e `09-tasks/`. A propriedade e a tag `modulo/*` permitem reuni-los por busca e pelo painel de tags.
 
 Preencha `modulo` sempre que o documento tratar de um módulo específico, inclusive fora de `03-modulos/`. Um ADR cuja decisão vale para todo o SURA permanece **sem** `modulo`; um ADR que decide algo de um módulo recebe o dele. Quando o documento pertencer a mais de um módulo, liste todos:
 
@@ -176,34 +176,11 @@ modulo:
   - usuarios
 ```
 
-### 5.2 Mapas de área e de módulo
+### 5.2 Navegação por área e por módulo
 
-Os mapas ficam em [`docs/00-governanca/areas/`](areas/README.md), em duas famílias: `area-<disciplina>.md` e `modulo-<modulo>.md`. Todo documento termina com um rodapé apontando para os mapas a que pertence. Isso produz dois efeitos:
+Os mapas de área e de módulo em `docs/00-governanca/areas/` foram descontinuados. A navegação transversal ocorre pelas propriedades `area` e `modulo`, pelas tags `area/*` e `modulo/*`, pelos links diretos entre documentos relacionados e pela busca por identificadores.
 
-- na leitura, um clique leva de qualquer documento ao panorama da sua disciplina ou do seu módulo;
-- no painel de backlinks de um mapa, a lista do módulo se mantém sozinha, sem depender de edição manual.
-
-Os mapas ficam fora do grafo: quem agrupa os documentos ali são as tags `area/` e `modulo/`, conforme a [seção 3 da Configuração do Obsidian](configuracao-do-obsidian.md#3-colorir-o-grafo).
-
-Ao criar um documento, mantenha o rodapé. Sem módulo:
-
-```markdown
----
-
-**Área:** [Arquitetura](<caminho-relativo>/00-governanca/areas/area-arquitetura.md)
-```
-
-Com módulo, os dois eixos na mesma linha, separados por `·`:
-
-```markdown
----
-
-**Área:** [Arquitetura](<caminho-relativo>/00-governanca/areas/area-arquitetura.md) · **Módulo:** [Autenticação e Acessos](<caminho-relativo>/00-governanca/areas/modulo-autenticacao-e-acessos.md)
-```
-
-O caminho é relativo à pasta do documento. Se a área ou o módulo ainda não tiver mapa, crie-o a partir de um dos existentes e registre-o em [Mapa das áreas](areas/README.md).
-
-O mapa do módulo é um índice (`tipo: indice`) e não repete conteúdo: ele diz **onde está cada coisa**, enquanto o `README.md` do módulo, que é o Overview, diz **o que o módulo é**.
+Não crie, restaure ou valide rodapés e links para `area-<disciplina>.md`, `modulo-<modulo>.md` ou `docs/00-governanca/areas/README.md`. Documentos novos não precisam de rodapé de área ou módulo; sua classificação permanece registrada no bloco de propriedades e nas tags.
 
 ## 6. Tags
 
@@ -375,7 +352,7 @@ Todo link interno usa caminho relativo, como `../regras-de-negocio.md`. Não use
 Duas coisas diferentes recebem tratamentos diferentes:
 
 - **proveniência** é o vínculo entre uma afirmação e a fonte dela — "esta validade vem do `ADR-005`". Nunca remova, nunca substitua por indireção;
-- **catálogo** é a enumeração do que existe. Pode ser consolidado num único lugar, e o lugar do catálogo de um módulo é o mapa do módulo.
+- **catálogo** é a enumeração do que existe. Quando necessário, pode ser consolidado em um documento próprio; a navegação geral por módulo usa propriedades, tags e busca por identificadores.
 
 Ao consolidar um catálogo, verifique item a item se aquele apontamento aparece em outro lugar do documento. Se for a única ocorrência, ele não é catálogo: é proveniência, e fica.
 
@@ -419,12 +396,4 @@ O passo a passo está em [Configuração do Obsidian](configuracao-do-obsidian.m
 
 ## 10. Pendências
 
-> **PENDENTE:** definir quem são as pessoas responsáveis por aprovar documentos por área, informação exigida pelo campo `aprovado_por`.
-
 > **PENDENTE:** decidir se o acervo atual, hoje inteiro `em-revisao`, será validado documento a documento ou em lotes por área.
-
-> **PENDENTE:** confirmar se `rascunhos/` deve ser versionado no Git junto com `docs/` ou mantido fora do controle de versão.
-
----
-
-**Área:** [Governança](areas/area-governanca.md)

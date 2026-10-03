@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-007
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -23,7 +23,7 @@ tags:
 | Status | Em revisão |
 | Data da revisão | 2026-09-23 |
 | Situação da implementação | Implementada com ajustes pendentes |
-| Fonte da implementação | `services/auth-api` no repositório `SURA`, rotas de login, senha, renovação e confirmação de atividade |
+| Fonte da implementação | `services/auth-api` no repositório `SURA`, rotas de login, senha e renovação |
 | Fonte do comportamento esperado | [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), respostas `RateLimitExceeded` e `RateLimiterUnavailable` |
 
 ## Objetivo
@@ -70,7 +70,6 @@ Requisitos não funcionais: `RNF-SEG-08` e `RNF-SEG-10`.
 | Solicitação de redefinição de senha | Origem; depois e-mail | 5 requisições em 300 segundos por chave |
 | Conclusão da redefinição de senha | Origem; depois origem e comprovação | 5 requisições em 300 segundos por chave |
 | Renovação do acesso | Origem; depois origem e refresh token | 30 em 60 segundos por origem; 10 em 60 segundos por token |
-| Confirmação de atividade | Origem; depois origem e refresh token | 30 em 60 segundos por origem; 10 em 60 segundos por token |
 
 As rotas de identidade do usuário autenticado, de logout e de verificação de disponibilidade não possuem limite.
 
@@ -95,11 +94,11 @@ As rotas de identidade do usuário autenticado, de logout e de verificação de 
 - [Contrato OpenAPI de Autenticação e Acessos](../../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml)
 - [HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md), seções 8 e 11
 - [Requisitos não funcionais de Autenticação e Acessos](../../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md)
-- [ADR-009 — Redis para limite de requisições e cache](../../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Proposto)
+- [ADR-009 — Redis para limite de requisições e cache](../../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) (status: Aceito)
 
 ## Pendências
 
-> **PENDENTE:** registrar no [ADR-009](../../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) a decisão de *fail closed* quando o limitador estiver indisponível, hoje implementada e descrita no contrato, mas mantida como item não decidido no ADR.
+O [ADR-009](../../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) determina modo *fail closed* quando o Redis estiver indisponível: a operação protegida é impedida com HTTP 503 e `AUTH_RATE_LIMIT_UNAVAILABLE`.
 
 > **PENDENTE:** validar os limites e as janelas por rota. Os valores atuais são padrões da implementação e não constam de requisito, regra ou ADR aprovado.
 

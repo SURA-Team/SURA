@@ -1,15 +1,15 @@
 ---
 tipo: feature
-status: em-revisao
+status: aprovado
 identificador: FEAT-AUTH-002
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-23
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-09-27
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-09-27
 tags:
   - tipo/feature
-  - status/em-revisao
+  - status/aprovado
   - modulo/autenticacao-e-acessos
   - area/produto
 ---
@@ -51,7 +51,7 @@ Permitir que o usuário continue acessando o sistema após a expiração do acce
 5. O sistema emite um novo access token e um novo refresh token, invalida o token apresentado e registra a substituição.
 6. O sistema atualiza a última atividade da sessão sem alterar sua expiração (`RN-AUTH-33`).
 7. O sistema registra os eventos de auditoria de rotação e de renovação bem-sucedida.
-8. O sistema devolve o novo par de tokens e a janela da sessão, sem os dados do usuário.
+8. O sistema devolve o novo par de tokens e a validade da sessão, sem os dados do usuário.
 
 ## Fluxos alternativos e exceções
 
@@ -103,7 +103,7 @@ Requisitos: `RF-AUTH-04` e `RF-AUTH-19`.
 | 1 | Erros de validação do corpo devolvem a estrutura padrão do framework, em HTTP 422, e incluem o conteúdo recebido — o que expõe o refresh token enviado | Contraria o envelope de erro e a validação em HTTP 400 do contrato | Não registrada |
 | 2 | Campos desconhecidos no corpo são aceitos e descartados | Diverge do schema `RefreshTokenRequest` do contrato | Não registrada |
 | 3 | O limite por IP usa apenas o endereço observado pela camada de aplicação, sem considerar cabeçalhos de proxy | Atrás de balanceador, todas as requisições compartilham a mesma chave e o limite deixa de ser por origem | Não registrada |
-| 4 | Existe um caminho interno de emissão de tokens sem sessão que não produz os campos de janela da sessão exigidos pela resposta | Qualquer montagem do serviço sem os repositórios de sessão e de refresh token resultaria em erro interno | Não registrada |
+| 4 | Existe um caminho interno de emissão de tokens sem sessão que não produz os campos de validade da sessão exigidos pela resposta | Qualquer montagem do serviço sem os repositórios de sessão e de refresh token resultaria em erro interno | Não registrada |
 | 5 | Os nomes dos campos do payload não seguem a convenção do contrato | Divergência de convenção entre implementação e contrato publicado | Não registrada |
 
 ## Referências
@@ -112,15 +112,15 @@ Requisitos: `RF-AUTH-04` e `RF-AUTH-19`.
 - [HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md), seções 6.2 e 6.6
 - [FEAT-AUTH-001 — Login por e-mail e senha](feat-auth-001-login-por-email-e-senha.md)
 - [FEAT-AUTH-003 — Confirmação de atividade da sessão](feat-auth-003-confirmacao-de-atividade-da-sessao.md)
-- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Proposto)
+- [ADR-005 — Ciclo de vida dos tokens e sessões](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito)
 
 ## Pendências
 
-> **PENDENTE:** aprovar a rotação e a detecção de reutilização propostas no ADR-005 (`RN-AUTH-08`). O comportamento já está implementado, mas permanece sem decisão registrada.
+O [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) aprova a rotação do refresh token e a detecção de reutilização descritas em `RN-AUTH-08`.
 
 > **PENDENTE:** confirmar se o refresh token possui assinatura ou é validado somente por hash, conforme a pendência da [seção 6.2 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#62-renovação-do-acesso). A implementação assina o valor e também o localiza por hash.
 
-> **PENDENTE:** confirmar se o hash do refresh token utiliza *pepper*, como propõe o ADR-005. A implementação usa SHA-256 sem *pepper*.
+> **PENDENTE:** aplicar ao hash SHA-256 do refresh token o *pepper* em segredo gerenciado exigido pelo [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), conforme a [TASK-AUTH-016](../../../09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md). A implementação atual ainda usa SHA-256 sem *pepper*.
 
 > **PENDENTE:** detalhar na Task de frontend correspondente a renovação única compartilhada entre requisições descrita na [seção 6.6 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#66-consistência-no-cliente).
 
