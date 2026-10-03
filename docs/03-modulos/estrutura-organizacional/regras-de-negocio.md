@@ -1622,7 +1622,7 @@ Alguns casos de uso deverão ser revisados para refletir decisões tomadas duran
 
 Após o fechamento das pendências, ainda será necessária uma rodada final para:
 
-- revisar e renumerar as regras RB-GCA;
+- revisar as regras, já renumeradas para `RN-ORG` e `RN-USER` conforme a seção 25;
 - eliminar duplicidades e consolidar regras equivalentes;
 - conferir referências cruzadas entre propriedade, setor, cargo, vínculo, responsabilidade e transferência;
 - validar cobertura de todos os casos de uso da Estrutura Organizacional;
