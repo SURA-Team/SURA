@@ -1,23 +1,25 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-ORG-007
 modulo:
   - estrutura-organizacional
   - autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-29
+atualizado_em: 2026-10-02
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+aprovado_em: 2026-10-02
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/backend
   - modulo/estrutura-organizacional
   - modulo/autenticacao-e-acessos
 ---
 
 # TASK-ORG-007 — Expor à Auth API os papéis e as permissões do usuário
+
+> **Obsoleta.** A revisão de 2026-10-02 do [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) tirou de Estrutura Organizacional a propriedade de perfil e permissão e a atribuiu ao Serviço de Usuários, no braço de Perfis e Permissões. A entrega desta Task passou para a [TASK-USER-004 — Manter perfis e expô-los à Auth API](task-user-004-manter-perfis-e-expor-a-auth-api.md). Este documento é mantido apenas por histórico e não deve ser executado.
 
 ## Objetivo
 

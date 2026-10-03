@@ -118,13 +118,13 @@ O [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md) define `/api/v1` co
 | Serviço                  | Responsabilidade de alto nível                                                                                  |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | Autenticação e Acessos   | Login, emissão e renovação de tokens JWT, recuperação de acesso e exposição dos papéis e permissões efetivos do usuário. |
-| Usuários                 | Cadastro, consulta, atualização, situação e dados funcionais dos usuários.                                      |
-| Estrutura Organizacional | Gestão de propriedades, setores, cargos e seus vínculos; propriedade de papéis, permissões e vínculos de acesso. |
+| Usuários                 | Cadastro, consulta, atualização, situação e dados funcionais dos usuários; propriedade de perfis, permissões registradas e vínculos de acesso. |
+| Estrutura Organizacional | Gestão de propriedades, setores, cargos e seus vínculos; resolução da cadeia de gestão usada nas permissões condicionais. |
 | Arquivos                 | Metadados, autorização, envio, consulta e ciclo de vida dos arquivos armazenados.                               |
 | Chat                     | Conversas, participantes, mensagens, histórico e atualização em tempo real.                                     |
 | Gerenciamento de Tarefas | Criação, atribuição, acompanhamento, atualização e conclusão de tarefas.                                        |
 
-O [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md) torna Estrutura Organizacional proprietária de papéis, permissões e vínculos de acesso. A Auth API não é proprietária desses dados: consulta-os em Estrutura Organizacional, mantém cache no Redis e os expõe aos demais serviços, que consultam a Auth API e nunca Estrutura Organizacional diretamente.
+A revisão de 2026-10-02 do [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md) torna o Serviço de Usuários, por meio do braço de Perfis e Permissões, proprietário de perfis, vínculos entre perfil e permissão e vínculos entre usuário e perfil. Cada serviço declara as próprias permissões e as registra no Serviço de Usuários na implantação. A Auth API não é proprietária desses dados: consulta-os no Serviço de Usuários, mantém cache no Redis e os expõe aos demais serviços, que consultam a Auth API e nunca o Serviço de Usuários diretamente para resolver autorização. Estrutura Organizacional resolve quais registros pertencem à cadeia de gestão (`managementChain`).
 
 Cada serviço deverá:
 
