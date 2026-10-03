@@ -77,7 +77,7 @@ Permitir que um colaborador encontre arquivos por texto e filtros, vendo apenas 
 
 > **PENDENTE:** definir os campos de busca, a ordenação e a paginação. A seção 5 do inventário da TASK-DOC-032 ainda não foi preenchida.
 
-> **PENDENTE:** definir se a busca é feita dentro do módulo ou por uma consulta global entre módulos, conforme a pendência da TASK-DOC-032.
+> **Decisão:** no recorte do MVP, feito por Bianca Volpato em 2026-10-02, a busca é feita dentro de cada módulo. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
 
 > **PENDENTE:** definir se a busca alcança o conteúdo do arquivo ou apenas os detalhes.
 

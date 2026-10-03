@@ -84,4 +84,4 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 > **PENDENTE:** definir o tamanho máximo de página, que está pendente no contrato, e o comportamento do texto de busca de setores, que o contrato não descreve.
 
-> **PENDENTE:** definir se a busca é feita dentro do módulo ou por uma consulta global entre módulos, conforme a pendência da TASK-DOC-032.
+> **Decisão:** no recorte do MVP, feito por Bianca Volpato em 2026-10-02, a busca é feita dentro de cada módulo. A busca global entre módulos não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).

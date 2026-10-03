@@ -67,6 +67,8 @@ O módulo não tem requisitos funcionais próprios. As funcionalidades vêm da l
 | Organização | Pastas, etiquetas e mover, copiar e colar | Posterior |
 | Acesso | Permissões de visualização de pastas e arquivos | Posterior |
 
+A busca é feita dentro de cada módulo, conforme o recorte do MVP feito por Bianca Volpato em 2026-10-02. A busca global entre módulos não faz parte do MVP e está registrada como proposta no Discovery de busca global entre módulos, em `docs/01-produto/discovery-e-pesquisas/` depois da promoção.
+
 ### Feature Specs
 
 As Feature Specs estão em rascunho; os links serão acrescentados quando forem promovidas.

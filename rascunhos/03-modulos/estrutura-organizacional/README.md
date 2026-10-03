@@ -72,6 +72,8 @@ O módulo não tem requisitos funcionais próprios. As funcionalidades vêm da l
 
 Hierarquia, responsáveis e cadeia de gestão têm regras em revisão, mas ainda não aparecem no inventário como funcionalidades de tela.
 
+A busca é feita dentro de cada módulo, conforme o recorte do MVP feito por Bianca Volpato em 2026-10-02. A busca global entre módulos não faz parte do MVP e está registrada como proposta no Discovery de busca global entre módulos, em `docs/01-produto/discovery-e-pesquisas/` depois da promoção.
+
 ### Feature Specs
 
 As Feature Specs estão em rascunho; os links serão acrescentados quando forem promovidas.
@@ -124,6 +126,8 @@ As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção
 
 > **PENDENTE:** definir se o histórico exibido é a trilha de auditoria do ADR-008 ou um registro próprio do módulo. É o conflito C7 do inventário da TASK-DOC-032.
 
-> **PENDENTE:** decidir se a busca é feita dentro do módulo ou por uma consulta global entre módulos, conforme a pendência da TASK-DOC-032.
+
+
+
 
 > **PENDENTE:** o serviço de Estrutura Organizacional ainda não existe no repositório de backend, e as Tasks não informam o repositório.

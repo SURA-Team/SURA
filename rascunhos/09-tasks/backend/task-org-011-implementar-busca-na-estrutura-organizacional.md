@@ -43,7 +43,7 @@ A [FEAT-ORG-007 — Busca de propriedades, setores e cargos](../../03-modulos/es
 ## O que não deve ser feito (fora do escopo)
 
 - Busca por nome de cargo, já tratada na TASK-ORG-004;
-- consulta global entre módulos, que depende de decisão de arquitetura.
+- busca global entre módulos, que não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
 
 ## Regras e referências
 

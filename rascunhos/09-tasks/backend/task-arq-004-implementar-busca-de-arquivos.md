@@ -44,7 +44,7 @@ A [FEAT-ARQ-007 — Busca de arquivos](../../03-modulos/arquivos/features/feat-a
 
 - Filtros por propriedade, setor e etiqueta, que dependem de decisões ainda abertas;
 - busca no conteúdo do arquivo;
-- consulta global entre módulos, que depende de decisão de arquitetura;
+- busca global entre módulos, que não faz parte do MVP e está registrada como proposta no [Discovery de busca global entre módulos](../../01-produto/discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md);
 - exportação do resultado.
 
 ## Regras e referências

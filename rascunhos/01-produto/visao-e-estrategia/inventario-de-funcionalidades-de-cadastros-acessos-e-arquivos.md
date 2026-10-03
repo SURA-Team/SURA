@@ -176,7 +176,7 @@ Os itens abaixo estão na seção 13 do Mapa do Módulo e não aparecem na lista
 
 > **PENDENTE:** preencher na etapa 032.3, para Estrutura Organizacional, Usuários e Arquivos, as entidades pesquisáveis, os campos de busca, os filtros, a ordenação, a paginação e a permissão e o escopo que limitam o resultado.
 
-Na seleção do recorte de 2026-10-02, feita por Bianca Volpato, a busca da entrega de 23/10 é feita dentro de cada módulo, como posiciona a lista de 2026-10-02. A consulta global entre módulos, prevista na área Consultas do Mapa do Módulo, fica para depois de 23/10. Pelo [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), cada serviço tem banco próprio, e uma consulta global exigiria agregação entre serviços ou índice compartilhado, decisão que precisaria de ADR próprio.
+Na seleção do recorte de 2026-10-02, feita por Bianca Volpato, a busca da entrega de 23/10 é feita dentro de cada módulo, como posiciona a lista de 2026-10-02. A consulta global entre módulos, prevista na área Consultas do Mapa do Módulo, fica para depois de 23/10. Pelo [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), cada serviço tem banco próprio, e uma consulta global exigiria agregação entre serviços ou índice compartilhado, decisão que precisaria de ADR próprio. A oportunidade está registrada como proposta no [Discovery de busca global entre módulos](../discovery-e-pesquisas/discovery-de-busca-global-entre-modulos.md).
 
 ## 6. Conflitos entre fontes
 
