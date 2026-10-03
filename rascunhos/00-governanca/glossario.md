@@ -58,13 +58,13 @@ Os dois conceitos têm o **mesmo dono**, Estrutura Organizacional, conforme o [A
 ### Permissão
 
 - **Termo nos contratos:** `permissions`, na rota `GET /auth/me/permissions`, que devolve objetos com `code` e `scope` opcional.
-- **Definição:** autorização para uma ação, irrestrita ou condicional a um escopo. A permissão pertence a Estrutura Organizacional. A Auth API a consulta nesse módulo, mantém o resultado em cache e a expõe ao restante do SURA; os serviços de domínio consultam a Auth API, nunca Estrutura Organizacional diretamente. Permissões **não** vão no access token: como podem depender do recurso acessado, são resolvidas a cada requisição. Uma mudança de permissão vale na requisição seguinte, por invalidação imediata do cache. Quando a permissão não pode ser resolvida, a operação é impedida com HTTP 503, em modo *fail closed*.
+- **Definição:** uma permissão é irrestrita ou condicional a um escopo. A permissão pertence a Estrutura Organizacional. A Auth API a consulta nesse módulo, mantém o resultado em cache e a expõe ao restante do SURA; os serviços de domínio consultam a Auth API, nunca Estrutura Organizacional diretamente. Permissões **não** vão no access token: como podem depender do recurso acessado, são resolvidas a cada requisição. Uma mudança de permissão vale na requisição seguinte, por invalidação imediata do cache. Quando a permissão não pode ser resolvida, a operação é impedida com HTTP 503, em modo *fail closed*.
 - **Fonte:** ADR-007, seções "Propriedade dos dados", "Resolução em tempo de requisição", "Dados no access token", "Indisponibilidade" e "Invalidação".
 
 ### Escopo
 
 - **Termo nos contratos:** `scope`.
-- **Definição:** condição que restringe uma permissão condicional. O vocabulário é uma enumeração fechada de cinco valores; acrescentar um valor exige alteração de contrato e novo ADR.
+- **Definição:** escopo a que uma permissão condicional está sujeita. O vocabulário é uma enumeração fechada de cinco valores; acrescentar um valor exige alteração de contrato e novo ADR.
 
 | Valor | Significado |
 | --- | --- |
