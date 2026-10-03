@@ -57,7 +57,13 @@ def test_toda_rota_com_corpo_rejeita_campos_ausentes(
 
     body = _assert_safe_validation(response, validation_context, caplog)
     assert "obrigatorio" in body["error"]["message"]
-    assert body["error"]["details"]["field"] in {"Email", "ResetToken", "RefreshToken"}
+    assert body["error"]["details"]["field"] in {
+        "email",
+        "refreshToken",
+        "Email",
+        "ResetToken",
+        "RefreshToken",
+    }
 
 
 @pytest.mark.parametrize("path", _BODY_ROUTES)
@@ -75,7 +81,7 @@ def test_toda_rota_com_corpo_rejeita_estrutura_e_json_invalidos(
 @pytest.mark.parametrize(
     ("path", "payload", "field"),
     [
-        ("/auth/refresh", {"RefreshToken": {"segredo": _SECRET}}, "RefreshToken"),
+        ("/auth/refresh", {"refreshToken": {"segredo": _SECRET}}, "refreshToken"),
         (
             "/auth/session/confirm-activity",
             {"RefreshToken": {"segredo": _SECRET}},
@@ -96,9 +102,16 @@ def test_campos_invalidos_identificados_sem_ecoar_entrada(
 @pytest.mark.parametrize(
     ("path", "payload"),
     [
-        ("/auth/login", {"Email": "alice@example.com", "Password": "Senha@123"}),
+        (
+            "/auth/login",
+            {
+                "email": "alice@example.com",
+                "password": "Senha@123",
+                "deviceIdentifier": "dispositivo-teste",
+            },
+        ),
         ("/auth/password/reset", {"ResetToken": "token", "NewPassword": "Senha@123"}),
-        ("/auth/refresh", {"RefreshToken": "token", "Password": _SECRET}),
+        ("/auth/refresh", {"refreshToken": "token", "password": _SECRET}),
         ("/auth/session/confirm-activity", {"RefreshToken": "token", "Password": _SECRET}),
         ("/auth/password/forgot", {"Email": "alice@example.com", "ResetToken": _SECRET}),
     ],

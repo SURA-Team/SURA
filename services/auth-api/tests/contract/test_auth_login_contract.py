@@ -3,28 +3,31 @@ from __future__ import annotations
 import pytest
 
 
-def test_auth_login_valido_retorna_contrato_pascal_case(auth_http_context) -> None:
+def test_auth_login_valido_retorna_tokens_em_camel_case(auth_http_context) -> None:
+    # TASK-AUTH-016 antecipa o camelCase dos campos de token; a janela de sessao muda na
+    # TASK-AUTH-015.
     data = auth_http_context.login()
 
-    assert data["AccessToken"]
-    assert data["RefreshToken"]
-    assert data["TokenType"] == "Bearer"
-    assert data["ExpiresIn"] == 900
-    assert data["RefreshExpiresIn"] == 86400
+    assert data["accessToken"]
+    assert data["refreshToken"]
+    assert data["tokenType"] == "Bearer"
+    assert data["expiresIn"] == 900
+    assert data["refreshExpiresIn"] == 604800
     assert data["SessionExpiresAt"]
     assert data["SessionExpiresIn"] == 3600
     assert data["ActivityPromptAfter"] == 2700
     assert data["RequiresActivityConfirmation"] is False
-    assert data["User"]["Id"] == auth_http_context.User.user_id
-    assert data["User"]["Email"] == auth_http_context.User.email
+    assert data["user"]["id"] == auth_http_context.User.user_id
+    assert data["user"]["email"] == auth_http_context.User.email
 
 
 def test_auth_login_invalido_retorna_erro_seguro(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/auth/login",
         json={
-            "Email": "nao-existe@example.com",
-            "Password": "senha-segura",
+            "email": "nao-existe@example.com",
+            "password": "senha-segura",
+            "deviceIdentifier": "dispositivo-teste",
         },
     )
 
@@ -36,11 +39,39 @@ def test_auth_login_invalido_retorna_erro_seguro(auth_http_context) -> None:
 
 
 def test_auth_login_sem_campos_obrigatorios_retorna_validacao(auth_http_context) -> None:
-    response = auth_http_context.Client.post("/auth/login", json={"Email": auth_http_context.User.email})
+    response = auth_http_context.Client.post("/auth/login", json={"email": auth_http_context.User.email})
 
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
-    assert response.json()["error"]["details"]["field"] == "Password"
+    assert response.json()["error"]["details"]["field"] == "password"
+
+
+def test_auth_login_sem_identificador_de_dispositivo_retorna_validacao(auth_http_context) -> None:
+    # TASK-AUTH-016: deviceIdentifier e obrigatorio; a falha sai como HTTP 400 (ADR-011).
+    response = auth_http_context.Client.post(
+        "/auth/login",
+        json={"email": auth_http_context.User.email, "password": "senha-segura"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["details"]["field"] == "deviceIdentifier"
+    assert auth_http_context.PasswordService.VerificationCalls == 0
+
+
+def test_auth_login_com_campos_pascal_case_retorna_validacao(auth_http_context) -> None:
+    response = auth_http_context.Client.post(
+        "/auth/login",
+        json={
+            "Email": auth_http_context.User.email,
+            "Password": "senha-segura",
+            "DeviceIdentifier": "dispositivo-teste",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["details"]["field"] == "email"
     assert "obrigatorio" in response.json()["error"]["message"]
 
 
@@ -49,8 +80,9 @@ def test_auth_login_rejeita_campo_desconhecido_sem_expor_valor(auth_http_context
     response = auth_http_context.Client.post(
         "/auth/login",
         json={
-            "Email": auth_http_context.User.email,
-            "Password": "Senha@123",
+            "email": auth_http_context.User.email,
+            "password": "Senha@123",
+            "deviceIdentifier": "dispositivo-teste",
             "OutroCampo": secret,
         },
     )
@@ -68,7 +100,11 @@ def test_auth_login_aceita_72_bytes_utf8_sem_exigir_composicao(auth_http_context
 
     response = auth_http_context.Client.post(
         "/auth/login",
-        json={"Email": auth_http_context.User.email, "Password": password},
+        json={
+            "email": auth_http_context.User.email,
+            "password": password,
+            "deviceIdentifier": "dispositivo-teste",
+        },
     )
 
     assert response.status_code == 200
@@ -83,7 +119,11 @@ def test_auth_login_rejeita_73_bytes_sem_verificar_senha(
 
     response = auth_http_context.Client.post(
         "/auth/login",
-        json={"Email": auth_http_context.User.email, "Password": password},
+        json={
+            "email": auth_http_context.User.email,
+            "password": password,
+            "deviceIdentifier": "dispositivo-teste",
+        },
     )
 
     assert response.status_code == 400
@@ -95,7 +135,46 @@ def test_auth_login_rejeita_73_bytes_sem_verificar_senha(
     assert auth_http_context.PasswordService.VerificationCalls == 0
 
 
+def test_auth_login_vincula_sessao_e_refresh_token_ao_dispositivo(auth_http_context) -> None:
+    # TASK-AUTH-016: o refresh token emitido fica associado a usuario, sessao e dispositivo.
+    data = auth_http_context.login(device_identifier="aparelho-aleatorio-001")
+
+    device = auth_http_context.DeviceRepository.get_by_user_and_identifier(
+        auth_http_context.User.user_id,
+        "aparelho-aleatorio-001",
+    )
+    refresh_record = auth_http_context.RefreshTokenRepository.find_by_hash(
+        auth_http_context.TokenService.hash_refresh_token(data["refreshToken"])
+    )
+
+    assert device is not None
+    assert refresh_record is not None
+    assert refresh_record.user_id == auth_http_context.User.user_id
+    assert refresh_record.device_id == device.device_id
+    session = auth_http_context.SessionRepository.get_by_id(refresh_record.session_id)
+    assert session is not None
+    assert session.device_id == device.device_id
+
+
+def test_auth_login_repetido_no_mesmo_dispositivo_reaproveita_o_registro(auth_http_context) -> None:
+    primeiro = auth_http_context.login(device_identifier="aparelho-001")
+    segundo = auth_http_context.login(device_identifier="aparelho-001")
+    outro = auth_http_context.login(device_identifier="aparelho-002")
+
+    def device_id(data: dict) -> str | None:
+        record = auth_http_context.RefreshTokenRepository.find_by_hash(
+            auth_http_context.TokenService.hash_refresh_token(data["refreshToken"])
+        )
+        assert record is not None
+        return record.device_id
+
+    assert device_id(primeiro) == device_id(segundo)
+    assert device_id(outro) != device_id(primeiro)
+
+
 def test_auth_routes_estao_registradas_e_health_continua_funcionando(auth_http_context) -> None:
+    # Le as rotas pelo schema OpenAPI, que nao depende da estrutura interna de app.routes
+    # (a partir do FastAPI 0.14x, routers incluidos aparecem como _IncludedRouter).
     paths = set(auth_http_context.Client.app.openapi()["paths"])
     health_response = auth_http_context.Client.get("/health")
 

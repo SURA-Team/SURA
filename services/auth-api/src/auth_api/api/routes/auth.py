@@ -23,6 +23,7 @@ from auth_api.api.dependencies import (
     get_rate_limiter,
 )
 from auth_api.api.schemas import (
+    ConfirmActivityRequest,
     LoginRequest,
     PasswordForgotRequest,
     PasswordResetRequest,
@@ -52,7 +53,7 @@ def login(
 
     rate_limit_response = _enforce_rate_limit(
         rate_limiter,
-        key=_login_rate_limit_key(http_request, request.Email),
+        key=_login_rate_limit_key(http_request, request.email),
         max_requests=settings.login_rate_limit_max_requests,
         window_seconds=settings.login_rate_limit_window_seconds,
     )
@@ -60,7 +61,11 @@ def login(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.login(request.Email, request.Password)
+    response = auth_service.login(
+        request.email,
+        request.password,
+        device_identifier=request.deviceIdentifier,
+    )
 
     return _auth_http_response(response, _to_auth_token_payload)
 
@@ -137,7 +142,7 @@ def refresh(
         rate_limiter,
         flow="refresh",
         http_request=http_request,
-        token=request.RefreshToken,
+        token=request.refreshToken,
         ip_max_requests=settings.refresh_ip_rate_limit_max_requests,
         ip_window_seconds=settings.refresh_ip_rate_limit_window_seconds,
         token_max_requests=settings.refresh_rate_limit_max_requests,
@@ -147,14 +152,14 @@ def refresh(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.refresh(request.RefreshToken)
+    response = auth_service.refresh(request.refreshToken)
 
     return _auth_http_response(response, _to_auth_token_payload)
 
 
 @router.post("/session/confirm-activity", response_model=None)
 def confirm_activity(
-    request: RefreshTokenRequest,
+    request: ConfirmActivityRequest,
     http_request: Request,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
@@ -402,14 +407,18 @@ def _safe_token_fingerprint(token: str) -> str:
 
 
 def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de tokens para PascalCase."""
+    """Converte payload interno de tokens para o formato publico.
+
+    Os campos de token seguem o camelCase do contrato (TASK-AUTH-016); os campos de
+    janela de sessao continuam em PascalCase ate a TASK-AUTH-015.
+    """
 
     payload = {
-        "AccessToken": data["access_token"],
-        "RefreshToken": data["refresh_token"],
-        "TokenType": data["token_type"],
-        "ExpiresIn": data["expires_in"],
-        "RefreshExpiresIn": data["refresh_expires_in"],
+        "accessToken": data["access_token"],
+        "refreshToken": data["refresh_token"],
+        "tokenType": data["token_type"],
+        "expiresIn": data["expires_in"],
+        "refreshExpiresIn": data["refresh_expires_in"],
         "SessionExpiresAt": data["session_expires_at"],
         "SessionExpiresIn": data["session_expires_in"],
         "ActivityPromptAfter": data["activity_prompt_after"],
@@ -417,9 +426,9 @@ def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
     }
 
     if "user" in data:
-        payload["User"] = {
-            "Id": data["user"]["id"],
-            "Email": data["user"]["email"],
+        payload["user"] = {
+            "id": data["user"]["id"],
+            "email": data["user"]["email"],
         }
 
     return payload

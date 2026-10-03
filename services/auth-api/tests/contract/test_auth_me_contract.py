@@ -50,7 +50,7 @@ def _assert_auth_me_unauthorized(auth_http_context, headers: dict[str, str] | No
 
 def test_auth_me_com_access_token_valido_retorna_contexto_pascal_case(auth_http_context) -> None:
     login_data = auth_http_context.login()
-    access_token = login_data["AccessToken"]
+    access_token = login_data["accessToken"]
     session_id = _session_id_from_access_token(auth_http_context, access_token)
 
     response = auth_http_context.Client.get("/auth/me", headers=_bearer(access_token))
@@ -67,7 +67,7 @@ def test_auth_me_com_access_token_valido_retorna_contexto_pascal_case(auth_http_
     assert data["Session"]["SessionExpiresIn"] == 3600
     assert data["Session"]["ActivityPromptAfter"] == 2700
     assert data["Session"]["RequiresActivityConfirmation"] is False
-    assert "AccessToken" not in data
+    assert "accessToken" not in data
     assert "RefreshToken" not in data
 
 
@@ -76,7 +76,7 @@ def test_auth_me_com_access_token_do_refresh_preserva_roles(auth_http_context) -
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": login_data["RefreshToken"]},
+        json={"refreshToken": login_data["refreshToken"]},
     )
 
     assert refresh_response.status_code == 200
@@ -84,7 +84,7 @@ def test_auth_me_com_access_token_do_refresh_preserva_roles(auth_http_context) -
     refresh_data = refresh_response.json()["data"]
     me_response = auth_http_context.Client.get(
         "/auth/me",
-        headers=_bearer(refresh_data["AccessToken"]),
+        headers=_bearer(refresh_data["accessToken"]),
     )
     me_data = me_response.json()["data"]
 
@@ -99,7 +99,7 @@ def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_reque
     login_data = auth_http_request_scoped_context.login()
     access_me_response = auth_http_request_scoped_context.Client.get(
         "/auth/me",
-        headers=_bearer(login_data["AccessToken"]),
+        headers=_bearer(login_data["accessToken"]),
     )
 
     assert access_me_response.status_code == 200
@@ -108,7 +108,7 @@ def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_reque
     auth_http_request_scoped_context.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_request_scoped_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": login_data["RefreshToken"]},
+        json={"refreshToken": login_data["refreshToken"]},
     )
 
     assert refresh_response.status_code == 200
@@ -116,7 +116,7 @@ def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_reque
     refresh_data = refresh_response.json()["data"]
     refreshed_me_response = auth_http_request_scoped_context.Client.get(
         "/auth/me",
-        headers=_bearer(refresh_data["AccessToken"]),
+        headers=_bearer(refresh_data["accessToken"]),
     )
     refreshed_me_data = refreshed_me_response.json()["data"]
 
@@ -132,7 +132,7 @@ def test_auth_me_apos_refresh_nao_inventa_roles_com_auth_service_recriado_por_re
     auth_http_request_scoped_context_without_roles.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_request_scoped_context_without_roles.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": login_data["RefreshToken"]},
+        json={"refreshToken": login_data["refreshToken"]},
     )
 
     assert refresh_response.status_code == 200
@@ -140,7 +140,7 @@ def test_auth_me_apos_refresh_nao_inventa_roles_com_auth_service_recriado_por_re
     refresh_data = refresh_response.json()["data"]
     me_response = auth_http_request_scoped_context_without_roles.Client.get(
         "/auth/me",
-        headers=_bearer(refresh_data["AccessToken"]),
+        headers=_bearer(refresh_data["accessToken"]),
     )
 
     assert me_response.status_code == 200
@@ -166,7 +166,7 @@ def test_auth_me_rejeita_access_token_expirado(auth_http_context) -> None:
     login_data = auth_http_context.login()
     auth_http_context.Clock.CurrentTime += timedelta(seconds=901)
 
-    _assert_auth_me_unauthorized(auth_http_context, _bearer(login_data["AccessToken"]))
+    _assert_auth_me_unauthorized(auth_http_context, _bearer(login_data["accessToken"]))
 
 
 def test_auth_me_rejeita_access_token_com_assinatura_invalida(auth_http_context) -> None:
@@ -174,14 +174,14 @@ def test_auth_me_rejeita_access_token_com_assinatura_invalida(auth_http_context)
 
     _assert_auth_me_unauthorized(
         auth_http_context,
-        _bearer(_tamper_token(login_data["AccessToken"])),
+        _bearer(_tamper_token(login_data["accessToken"])),
     )
 
 
 def test_auth_me_rejeita_refresh_token_usado_como_bearer(auth_http_context) -> None:
     login_data = auth_http_context.login()
 
-    _assert_auth_me_unauthorized(auth_http_context, _bearer(login_data["RefreshToken"]))
+    _assert_auth_me_unauthorized(auth_http_context, _bearer(login_data["refreshToken"]))
 
 
 def test_auth_me_rejeita_access_token_com_session_id_inexistente(auth_http_context) -> None:
@@ -192,7 +192,7 @@ def test_auth_me_rejeita_access_token_com_session_id_inexistente(auth_http_conte
         issued_at=auth_http_context.Clock.CurrentTime,
     )
 
-    assert access_token != login_data["AccessToken"]
+    assert access_token != login_data["accessToken"]
 
     _assert_auth_me_unauthorized(auth_http_context, _bearer(access_token))
 
@@ -209,7 +209,7 @@ def test_auth_me_rejeita_access_token_sem_session_id(auth_http_context) -> None:
 
 def test_auth_me_rejeita_sessao_expirada_mesmo_com_access_token_valido(auth_http_context) -> None:
     login_data = auth_http_context.login()
-    session_id = _session_id_from_access_token(auth_http_context, login_data["AccessToken"])
+    session_id = _session_id_from_access_token(auth_http_context, login_data["accessToken"])
     auth_http_context.Clock.CurrentTime += timedelta(seconds=3601)
     fresh_access_token = auth_http_context.TokenService.generate_access_token(
         auth_http_context.User,
@@ -234,7 +234,7 @@ def test_auth_me_rejeita_sessao_revogada_comprometida_ou_em_logout(
     Status: SessionStatus,
 ) -> None:
     login_data = auth_http_context.login()
-    session_id = _session_id_from_access_token(auth_http_context, login_data["AccessToken"])
+    session_id = _session_id_from_access_token(auth_http_context, login_data["accessToken"])
     session = auth_http_context.SessionRepository.get_by_id(session_id)
 
     assert session is not None
@@ -248,12 +248,12 @@ def test_auth_me_rejeita_sessao_revogada_comprometida_ou_em_logout(
 
     auth_http_context.SessionRepository.save(session)
 
-    _assert_auth_me_unauthorized(auth_http_context, _bearer(login_data["AccessToken"]))
+    _assert_auth_me_unauthorized(auth_http_context, _bearer(login_data["accessToken"]))
 
 
 def test_auth_me_rejeita_user_id_divergente_da_sessao(auth_http_context) -> None:
     login_data = auth_http_context.login()
-    session_id = _session_id_from_access_token(auth_http_context, login_data["AccessToken"])
+    session_id = _session_id_from_access_token(auth_http_context, login_data["accessToken"])
     usuario_divergente = User(
         user_id="user-002",
         email="bob@example.com",
@@ -274,23 +274,23 @@ def test_regressoes_parte8_preservam_refresh_confirm_activity_e_health(
 ) -> None:
     login_data = auth_http_context.login()
     session_expires_at = login_data["SessionExpiresAt"]
-    refresh_token = login_data["RefreshToken"]
+    refresh_token = login_data["refreshToken"]
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
 
     refresh_response = auth_http_context.Client.post(
         "/auth/refresh",
-        json={"RefreshToken": refresh_token},
+        json={"refreshToken": refresh_token},
     )
     refresh_data = refresh_response.json()["data"]
 
     assert refresh_response.status_code == 200
-    assert refresh_data["AccessToken"]
-    assert refresh_data["RefreshToken"]
-    assert refresh_data["RefreshToken"] != refresh_token
+    assert refresh_data["accessToken"]
+    assert refresh_data["refreshToken"]
+    assert refresh_data["refreshToken"] != refresh_token
     assert refresh_data["SessionExpiresAt"] == session_expires_at
     assert refresh_data["SessionExpiresIn"] == 3000
 
-    current_refresh_token = refresh_data["RefreshToken"]
+    current_refresh_token = refresh_data["refreshToken"]
     refresh_hash = auth_http_context.TokenService.hash_refresh_token(current_refresh_token)
     refresh_record_before = auth_http_context.RefreshTokenRepository.find_by_hash(refresh_hash)
 
@@ -306,7 +306,7 @@ def test_regressoes_parte8_preservam_refresh_confirm_activity_e_health(
     health_response = auth_http_context.Client.get("/health")
 
     assert confirm_response.status_code == 200
-    assert "AccessToken" not in confirm_data
+    assert "accessToken" not in confirm_data
     assert "RefreshToken" not in confirm_data
     assert "TokenType" not in confirm_data
     assert refresh_record_after is not None

@@ -40,14 +40,24 @@ async def auth_validation_error_handler(
     error = exc.errors()[0]
     location = error.get("loc", ())
     field = location[-1] if location else None
-    known_fields = {"Email", "Password", "ResetToken", "NewPassword", "RefreshToken"}
+    # login e refresh ja usam camelCase (TASK-AUTH-016); as demais rotas seguem em PascalCase.
+    known_fields = {
+        "email",
+        "password",
+        "deviceIdentifier",
+        "refreshToken",
+        "Email",
+        "ResetToken",
+        "NewPassword",
+        "RefreshToken",
+    }
     details = {"field": field} if field in known_fields else None
     error_type = error["type"]
 
     if error_type == "extra_forbidden":
         message = "O corpo contem um campo desconhecido."
     elif error_type in {"password_too_long", "string_too_long"} and field in {
-        "Password",
+        "password",
         "NewPassword",
     }:
         message = f"{field}: a senha deve ter no maximo 72 bytes em UTF-8."
@@ -55,8 +65,8 @@ async def auth_validation_error_handler(
         message = f"NewPassword: {error['msg']}"
     elif error_type == "string_too_short" and field == "NewPassword":
         message = "NewPassword: a senha deve ter pelo menos 8 caracteres."
-    elif error_type == "string_too_short" and field == "Password":
-        message = "Password: a senha e obrigatoria."
+    elif error_type == "string_too_short" and field == "password":
+        message = "password: a senha e obrigatoria."
     elif error_type == "string_too_long" and field == "ResetToken":
         message = "ResetToken: excede o tamanho permitido."
     elif error_type == "missing" and field in known_fields:
