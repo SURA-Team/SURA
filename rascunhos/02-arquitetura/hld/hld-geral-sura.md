@@ -3,8 +3,8 @@ tipo: hld
 status: rascunho
 area: arquitetura
 atualizado_em: 2026-10-03
-aprovado_por:
-aprovado_em:
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-03
 tags:
   - tipo/hld
   - status/rascunho
