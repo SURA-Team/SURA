@@ -36,20 +36,18 @@ Os dois conceitos têm o **mesmo dono**, Estrutura Organizacional, conforme o [A
 | Termo nos contratos | `role`; a lista `roles` no objeto `User` e no access token | `jobTitle`; `jobTitles`, `jobTitleIds`, `jobTitlesCount` e a rota `GET /job-titles` |
 | O que é | Papel de autorização | Cargo organizacional |
 | Dono | Estrutura Organizacional | Estrutura Organizacional |
-| Valores | Enumeração fechada de sete códigos: `admin`, `hr`, `manager`, `employee`, `support`, `coordination` e `direction` | Catálogo cadastrado pelo módulo |
-| Como muda | Acrescentar um código exige alteração de contrato e novo ADR | O módulo expõe o ciclo completo: consultar, cadastrar, editar, ativar, inativar e excluir cargo |
 | Fonte | [ADR-013 — Identidade e papéis na autenticação](../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e ADR-007 | ADR-020 |
 
 ### Papel de autorização
 
 - **Termo nos contratos:** `role`, usado na lista `roles`.
-- **Definição:** papel de autorização do usuário. `roles` é sempre uma lista, nunca nula e nunca vazia, porque todo usuário precisa ter ao menos um perfil válido (`RN-AUTH-12`). O vocabulário é uma enumeração fechada de sete códigos estáveis e em minúsculas, que correspondem aos perfis da [Matriz de permissões de Estrutura Organizacional](../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (fonte em revisão): Administrador (`admin`), Recursos Humanos (`hr`), Gestor (`manager`), Usuário (`employee`), Suporte (`support`), Coordenação (`coordination`) e Direção (`direction`). O ator "Sistema" da matriz não é perfil humano e não recebe código. `roles` viaja no access token, e uma mudança de papel passa a valer na renovação seguinte do token, em até 15 minutos.
-- **Fonte:** ADR-013, seções "Vocabulário de papéis" e "Origem de `roles`"; ADR-007, quanto à propriedade dos dados.
+- **Definição:** papel de autorização do usuário. `roles` é sempre uma lista, nunca nula e nunca vazia, porque todo usuário precisa ter ao menos um perfil válido (`RN-AUTH-12`). `roles` viaja no access token, e uma mudança de papel passa a valer na renovação seguinte do token, em até 15 minutos.
+- **Fonte:** ADR-013, seções "Objeto do usuário autenticado" e "Origem de `roles`"; ADR-007, quanto à propriedade dos dados.
 
 ### Cargo
 
 - **Termo nos contratos:** `jobTitle`; no contrato, `jobTitles` para os cargos resolvidos do setor, `jobTitleIds` para os cargos do setor no cadastro, `jobTitlesCount` para a contagem na propriedade e `GET /job-titles` para o catálogo.
-- **Definição:** cargo organizacional. O catálogo de cargos pertence a Estrutura Organizacional e tem rota própria, com filtro opcional `sectorType`; a leitura exige a permissão `structures.jobTitles.read`.
+- **Definição:** cargo organizacional. O catálogo de cargos pertence a Estrutura Organizacional e tem rota própria, com filtro opcional `sectorType`; a leitura exige a permissão `structures.jobTitles.read`. O módulo expõe o ciclo completo: consultar, cadastrar, editar, ativar, inativar e excluir cargo.
 - **Definição complementar (fonte em revisão):** um cargo representa a função ocupada pelo usuário dentro de um setor. Ele pertence a exatamente um setor, não concede permissões, não define por si só o acesso ao sistema e não determina, isoladamente, posição hierárquica. Cargo e perfil de acesso são conceitos independentes.
 - **Fonte:** ADR-020, seção "Rota própria e vocabulário"; definição complementar na [seção 4.3 das Regras de negócio de Estrutura Organizacional](../03-modulos/estrutura-organizacional/regras-de-negocio.md#43-cargo), **fonte em revisão**.
 
@@ -155,7 +153,9 @@ O SURA usa dois termos distintos para "mock", porque são coisas diferentes. Os 
 
 > **PENDENTE:** a TASK-DOC-023 pede que o glossário seja citado no Mapa das áreas e tenha rodapé para o mapa de Governança. A [seção 5.2 das Convenções do vault Obsidian](convencoes-do-vault-obsidian.md#52-navegação-por-área-e-por-módulo) descontinuou os mapas de área e de módulo e proíbe criar ou restaurar esses rodapés e links. Por isso, este glossário não tem rodapé de área nem foi registrado em mapa. Responsável pela decisão: quem aprovou a Task, Eduardo Kipper.
 
-> **PENDENTE:** as definições de propriedade, de setor e a definição complementar de cargo vêm das Regras de negócio de Estrutura Organizacional, e a correspondência entre perfis e códigos de papel cita a Matriz de permissões de Estrutura Organizacional, ambas em revisão. Quando esses documentos forem aprovados, reconferir as definições e retirar a marcação de fonte em revisão.
+> **PENDENTE:** as definições de propriedade, de setor e a definição complementar de cargo vêm das Regras de negócio de Estrutura Organizacional, em revisão. Quando esse documento for aprovado, reconferir as definições e retirar a marcação de fonte em revisão.
+
+> **PENDENTE:** na revisão deste glossário, Eduardo Kipper informou que os papéis mudaram: apenas `admin` vem criado por padrão, e os demais são cadastrados no sistema e recebem permissões. Por isso o vocabulário fechado de sete códigos do ADR-013 foi retirado deste glossário. A seção "Papel de autorização e cargo", inclusive a propriedade dos dados, deve ser revista quando as novas versões do ADR-007 e do ADR-013 forem aprovadas.
 
 ## Referências
 
@@ -166,5 +166,4 @@ O SURA usa dois termos distintos para "mock", porque são coisas diferentes. Os 
 - [ADR-020 — Catálogo de cargos em rota própria](../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md)
 - [ADR-021 — Mocks de dependências entre serviços](../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md)
 - [Regras de negócio de Estrutura Organizacional](../03-modulos/estrutura-organizacional/regras-de-negocio.md), em revisão
-- [Matriz de permissões de Estrutura Organizacional](../03-modulos/estrutura-organizacional/matriz-de-permissoes.md), em revisão
 - [Convenções do vault Obsidian](convencoes-do-vault-obsidian.md)
