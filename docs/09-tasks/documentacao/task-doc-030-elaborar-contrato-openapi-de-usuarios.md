@@ -6,9 +6,9 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-09-29
+atualizado_em: 2026-10-02
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+aprovado_em: 2026-10-02
 tags:
   - tipo/task
   - status/aprovado
@@ -44,6 +44,7 @@ O contrato não existe: as [Convenções dos contratos OpenAPI](../../04-contrat
 - implementação da consulta, tratada na [TASK-USER-003](../backend/task-user-003-consulta-de-vinculos-e-contagens.md);
 - consumo por Estrutura Organizacional, tratado na [TASK-ORG-005](../backend/task-org-005-consulta-de-vinculos-e-contagens.md);
 - revogação de sessões na inativação, tratada na [TASK-AUTH-016](../../09-tasks/backend/task-auth-016-refresh-token-por-dispositivo.md);
+- perfis e permissões, que entram neste mesmo contrato pela [TASK-DOC-031](task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md), conforme a revisão de 2026-10-02 do [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
 - Overview e HLD do módulo de Usuários.
 
 ## Regras e referências
@@ -61,7 +62,8 @@ Bloqueada por: nenhuma task.
 Desbloqueia:
 
 - [TASK-USER-003 — Expor a consulta de vínculos e contagens no Serviço de Usuários](../backend/task-user-003-consulta-de-vinculos-e-contagens.md);
-- [TASK-ORG-005 — Consultar vínculos e contagens no Serviço de Usuários](../backend/task-org-005-consulta-de-vinculos-e-contagens.md).
+- [TASK-ORG-005 — Consultar vínculos e contagens no Serviço de Usuários](../backend/task-org-005-consulta-de-vinculos-e-contagens.md);
+- [TASK-DOC-031 — Registrar perfis e permissões no contrato de Usuários](task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md), que acrescenta ao contrato as operações de perfis e permissões.
 
 ## Entregáveis
 

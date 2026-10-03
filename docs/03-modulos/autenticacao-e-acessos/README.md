@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-27
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-09-27
+atualizado_em: 2026-10-02
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-02
 tags:
   - tipo/overview
   - status/aprovado
@@ -51,7 +51,7 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 | Sessão | Vínculo usado para controlar renovação, inatividade e encerramento do acesso | Janela deslizante de 30 minutos e teto absoluto de 12 horas definidos no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
 | Access token | Credencial de curta duração usada nas requisições autenticadas | JWT RS256 com validade de 15 minutos e claims definidas no ADR-005 |
 | Refresh token | Credencial usada para renovar o acesso sem novo login | Valor opaco com validade de 7 dias, rotação e detecção de reutilização definidas no ADR-005 |
-| Perfil e permissão | Informações usadas para autorizar operações | Estrutura Organizacional é a fonte de verdade conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); o vocabulário de papéis está no [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e a resposta de permissões no [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) |
+| Perfil e permissão | Informações usadas para autorizar operações | O Serviço de Usuários é a fonte de verdade conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); o vocabulário de papéis está no [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e a resposta de permissões no [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) |
 | Cargo (`jobTitle`) | Posição organizacional do colaborador | Fora deste módulo; catálogo definido no [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). Não participa da autorização e não deve ser chamado de `role` |
 | Evento de auditoria | Registro de ações relevantes e seus resultados | Retenção e integridade definidas no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) |
 
@@ -126,7 +126,7 @@ Este Overview cita ao longo do texto as decisões que sustentam cada afirmação
 
 > **PENDENTE:** validar com Produto as capacidades definidas pelos ADRs `ADR-013`, `ADR-014` e `ADR-019` que ainda não possuem requisito funcional: consultar a identidade do usuário autenticado, validar o código de redefinição em etapa própria, reenviar o código e consultar as permissões efetivas. Os requisitos correspondentes só devem ser criados após essa validação.
 
-O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) define Estrutura Organizacional como proprietária de papéis, permissões e vínculos de acesso; a Auth API consulta esses dados e expõe papéis e permissões ao restante do SURA.
+O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), na revisão de 2026-10-02, define o Serviço de Usuários, por meio do braço de Perfis e Permissões, como proprietário de perfis, permissões registradas e vínculos de acesso; a Auth API consulta esses dados e expõe papéis e permissões ao restante do SURA.
 
 ---
 

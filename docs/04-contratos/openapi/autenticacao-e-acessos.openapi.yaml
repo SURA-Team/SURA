@@ -1,14 +1,14 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-09-28
+# Data: 2026-10-02
 # Responsável: João Emanuel Danielski
-# aprovado_por: João Emanuel
-# aprovado_em: 2026-09-30
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-10-02
 # Revisor: Eduardo Kipper
 # Status: Autorizado
-# Task: TASK-DOC-017
-# Branch: docs/task-doc-017-openapi-autenticacao
+# Task: TASK-DOC-037
+# Branch: docs/task-doc-037-propagar-perfis-no-acervo
 
 openapi: 3.0.3
 
@@ -604,15 +604,14 @@ components:
     RoleCode:
       type: string
       description: |
-        Código de papel de autorização. Não confundir com cargo organizacional, exposto
-        pelo contrato de Estrutura Organizacional.
+        Código de um perfil de autorização do usuário. Não confundir com cargo
+        organizacional, exposto pelo contrato de Estrutura Organizacional.
 
-        Correspondência com os perfis da matriz de permissões de Estrutura
-        Organizacional: `hr` (Recursos Humanos), `admin` (Administrador), `manager`
-        (Gestor), `employee` (Usuário), `support` (Suporte), `coordination`
-        (Coordenação) e `direction` (Direção). O ator "Sistema" da matriz não é perfil
-        humano e não possui código.
-      enum: [admin, hr, manager, employee, support, coordination, direction]
+        Lista aberta, conforme o ADR-013: os perfis são cadastrados no Serviço de
+        Usuários, e o cliente não deve tratar um código desconhecido como erro. Os
+        códigos são estáveis e em minúsculas, e `admin` é o único código garantido.
+        O ator "Sistema" da matriz de permissões não é perfil humano e não possui código.
+      example: admin
 
     PermissionCode:
       type: string
