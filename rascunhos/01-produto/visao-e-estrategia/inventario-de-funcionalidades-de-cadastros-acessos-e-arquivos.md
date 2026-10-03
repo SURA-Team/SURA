@@ -32,7 +32,7 @@ O documento é preenchido por etapas, conforme as subtarefas da TASK-DOC-032 no 
 | 032.2 | Recorte e cobertura, seção 3 | Cobertura preliminar; recorte a definir na seleção do MVP |
 | 032.3 | Busca, seção 5 | A preencher |
 | 032.4 | Conflitos entre fontes, seção 6 | Conflitos preliminares registrados |
-| 032.5 | Feature Specs a criar, seção 7 | A preencher depois do recorte |
+| 032.5 | Feature Specs a criar, seção 7 | Rascunhadas em 2026-10-02 para todas as funcionalidades, antes do recorte |
 | 032.6 | Validação do recorte, seção 8 | A preencher |
 
 ## 2. Fontes e valores usados
@@ -53,44 +53,44 @@ O documento é preenchido por etapas, conforme as subtarefas da TASK-DOC-032 no 
 
 #### Propriedades
 
-| #   | Funcionalidade                                              | Módulo dono              | Fonte                                           | Recorte   | Cobertura                  | Task ou Feature Spec     | Observação                                                                                                                                    |
-| --- | ----------------------------------------------------------- | ------------------------ | ----------------------------------------------- | --------- | -------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Cadastrar propriedade, com envio de foto                    | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13; ADR-015    | a definir | precisa de Feature Spec    | `TASK-ORG-001` (parcial) | A foto é enviada ao Serviço de Arquivos, e a propriedade guarda `photoFileId`, conforme o ADR-015. A TASK-ORG-001 cobre só o vínculo da foto. |
-| 2   | Detalhar propriedade                                        | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13             | a definir | precisa de Feature Spec    | —                        |                                                                                                                                               |
-| 3   | Editar propriedade                                          | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13             | a definir | precisa de Feature Spec    | `TASK-ORG-002` (parcial) | A TASK-ORG-002 cobre o controle otimista de concorrência.                                                                                     |
-| 4   | Listar propriedades                                         | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13             | a definir | precisa de Feature Spec    | `TASK-ORG-005` (parcial) | A contagem de colaboradores vem do Serviço de Usuários, conforme o ADR-016, pela TASK-ORG-005 e pela TASK-USER-003.                           |
-| 5   | Inativar propriedade                                        | Estrutura Organizacional | Lista de 2026-10-02; ADR-016                    | a definir | precisa de Feature Spec    | —                        | O ADR-016 cita a rota `POST /properties/{id}/inactivate`.                                                                                     |
-| 6   | Vincular setores à propriedade e detalhar o setor vinculado | Estrutura Organizacional | Lista de 2026-10-02                             | a definir | coberta por Task existente | `TASK-ORG-002`           | A TASK-ORG-002 cobre a substituição atômica dos vínculos de setores no backend.                                                               |
-| 7   | Transferir usuários                                         | Usuários                 | Lista de 2026-10-02; ADR-016                    | a definir | precisa de Feature Spec    | —                        | Aparece na tela da propriedade, mas a mutação é do Serviço de Usuários, em `POST /users/{id}/transfer`, conforme o ADR-016.                   |
-| 8   | Inativar usuários a partir da propriedade                   | Usuários                 | Lista de 2026-10-02; ADR-016                    | a definir | coberta por Task existente | `TASK-USER-002`          | A lista o descreve como braço do módulo de Usuários. É a mesma operação da seção 3.3, item 7.                                                 |
-| 9   | Histórico da propriedade                                    | Estrutura Organizacional | Lista de 2026-10-02                             | a definir | precisa de Feature Spec    | —                        | Ver conflito C7.                                                                                                                              |
-| 10  | Buscar propriedades, com filtro                             | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | precisa de Feature Spec    | —                        | Detalhamento na seção 5.                                                                                                                      |
+| # | Funcionalidade | Módulo dono | Fonte | Recorte | Cobertura | Task ou Feature Spec | Observação |
+|---|---|---|---|---|---|---|---|
+| 1 | Cadastrar propriedade, com envio de foto | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13; ADR-015 | a definir | precisa de Feature Spec | `TASK-ORG-001` (parcial); `FEAT-ORG-001` | A foto é enviada ao Serviço de Arquivos, e a propriedade guarda `photoFileId`, conforme o ADR-015. A TASK-ORG-001 cobre só o vínculo da foto. |
+| 2 | Detalhar propriedade | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-ORG-001` | |
+| 3 | Editar propriedade | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `TASK-ORG-002` (parcial); `FEAT-ORG-001` | A TASK-ORG-002 cobre o controle otimista de concorrência. |
+| 4 | Listar propriedades | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `TASK-ORG-005` (parcial); `FEAT-ORG-001` | A contagem de colaboradores vem do Serviço de Usuários, conforme o ADR-016, pela TASK-ORG-005 e pela TASK-USER-003. |
+| 5 | Inativar propriedade | Estrutura Organizacional | Lista de 2026-10-02; ADR-016 | a definir | precisa de Feature Spec | `FEAT-ORG-001` | O ADR-016 cita a rota `POST /properties/{id}/inactivate`. |
+| 6 | Vincular setores à propriedade e detalhar o setor vinculado | Estrutura Organizacional | Lista de 2026-10-02 | a definir | coberta por Task existente | `TASK-ORG-002`; `FEAT-ORG-002` | A TASK-ORG-002 cobre a substituição atômica dos vínculos de setores no backend. |
+| 7 | Transferir usuários | Usuários | Lista de 2026-10-02; ADR-016 | a definir | precisa de Feature Spec | `FEAT-USER-005` | Aparece na tela da propriedade, mas a mutação é do Serviço de Usuários, em `POST /users/{id}/transfer`, conforme o ADR-016. |
+| 8 | Inativar usuários a partir da propriedade | Usuários | Lista de 2026-10-02; ADR-016 | a definir | coberta por Task existente | `TASK-USER-002`; `FEAT-USER-006` | A lista o descreve como braço do módulo de Usuários. É a mesma operação da seção 3.3, item 7. |
+| 9 | Histórico da propriedade | Estrutura Organizacional | Lista de 2026-10-02 | a definir | precisa de Feature Spec | `FEAT-ORG-006` | Ver conflito C7. |
+| 10 | Buscar propriedades, com filtro | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | precisa de Feature Spec | `FEAT-ORG-007` | Detalhamento na seção 5. |
 
 #### Setores
 
 | # | Funcionalidade | Módulo dono | Fonte | Recorte | Cobertura | Task ou Feature Spec | Observação |
 |---|---|---|---|---|---|---|---|
-| 1 | Gerar relatório do setor | Estrutura Organizacional | Lista de 2026-10-02; ADR-018 | a definir | coberta por Task existente | `TASK-ORG-003` | Exportação CSV de `GET /sectors/report`, conforme o [ADR-018](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md). |
-| 2 | Cadastrar setor | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | |
-| 3 | Detalhar setor | Estrutura Organizacional | Lista de 2026-10-02 | a definir | precisa de Feature Spec | `TASK-ORG-002` (parcial) | A TASK-ORG-002 cobre a presença derivada do setor. |
-| 4 | Editar setor | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `TASK-ORG-002` (parcial) | A TASK-ORG-002 cobre o controle otimista de concorrência. |
-| 5 | Listar setores | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | |
-| 6 | Vincular cargos ao setor e detalhar o cargo vinculado | Estrutura Organizacional | Lista de 2026-10-02 | a definir | precisa de Feature Spec | — | |
-| 7 | Histórico do setor | Estrutura Organizacional | Lista de 2026-10-02 | a definir | precisa de Feature Spec | — | Ver conflito C7. |
-| 8 | Buscar setores, com filtro | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | precisa de Feature Spec | — | Detalhamento na seção 5. |
+| 1 | Gerar relatório do setor | Estrutura Organizacional | Lista de 2026-10-02; ADR-018 | a definir | coberta por Task existente | `TASK-ORG-003`; `FEAT-ORG-003` | Exportação CSV de `GET /sectors/report`, conforme o [ADR-018](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md). |
+| 2 | Cadastrar setor | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-ORG-003` | |
+| 3 | Detalhar setor | Estrutura Organizacional | Lista de 2026-10-02 | a definir | precisa de Feature Spec | `TASK-ORG-002` (parcial); `FEAT-ORG-003` | A TASK-ORG-002 cobre a presença derivada do setor. |
+| 4 | Editar setor | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `TASK-ORG-002` (parcial); `FEAT-ORG-003` | A TASK-ORG-002 cobre o controle otimista de concorrência. |
+| 5 | Listar setores | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-ORG-003` | |
+| 6 | Vincular cargos ao setor e detalhar o cargo vinculado | Estrutura Organizacional | Lista de 2026-10-02 | a definir | precisa de Feature Spec | `FEAT-ORG-004` | |
+| 7 | Histórico do setor | Estrutura Organizacional | Lista de 2026-10-02 | a definir | precisa de Feature Spec | `FEAT-ORG-006` | Ver conflito C7. |
+| 8 | Buscar setores, com filtro | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | precisa de Feature Spec | `FEAT-ORG-007` | Detalhamento na seção 5. |
 
 #### Cargos
 
 | # | Funcionalidade | Módulo dono | Fonte | Recorte | Cobertura | Task ou Feature Spec | Observação |
 |---|---|---|---|---|---|---|---|
-| 1 | Listar cargos | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13; ADR-020 | a definir | coberta por Task existente | `TASK-ORG-004` | Catálogo em `/job-titles`, conforme o [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). |
-| 2 | Cadastrar cargo | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13; ADR-020 | a definir | coberta por Task existente | `TASK-ORG-004` | |
-| 3 | Detalhar cargo | Estrutura Organizacional | Lista de 2026-10-02; ADR-020 | a definir | coberta por Task existente | `TASK-ORG-004` | |
-| 4 | Editar cargo | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13; ADR-020 | a definir | coberta por Task existente | `TASK-ORG-004` | |
-| 5 | Inativar cargo | Estrutura Organizacional | Lista de 2026-10-02; ADR-020 | a definir | coberta por Task existente | `TASK-ORG-004` | |
-| 6 | Histórico do cargo | Estrutura Organizacional | Lista de 2026-10-02 | a definir | precisa de Feature Spec | — | Ver conflito C7. |
-| 7 | Visualizar colaboradores do cargo | Estrutura Organizacional | Lista de 2026-10-02; ADR-016 | a definir | precisa de Feature Spec | — | Os colaboradores são dados do Serviço de Usuários, consultados conforme o ADR-016. A TASK-USER-003 expõe vínculos por propriedade, não por cargo. |
-| 8 | Buscar cargos, com filtro | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | coberta por Task existente | `TASK-ORG-004` (parcial) | A TASK-ORG-004 cobre a busca por trecho do nome. Os filtros ficam na seção 5. |
+| 1 | Listar cargos | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13; ADR-020 | a definir | coberta por Task existente | `TASK-ORG-004`; `FEAT-ORG-005` | Catálogo em `/job-titles`, conforme o [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). |
+| 2 | Cadastrar cargo | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13; ADR-020 | a definir | coberta por Task existente | `TASK-ORG-004`; `FEAT-ORG-005` | |
+| 3 | Detalhar cargo | Estrutura Organizacional | Lista de 2026-10-02; ADR-020 | a definir | coberta por Task existente | `TASK-ORG-004`; `FEAT-ORG-005` | |
+| 4 | Editar cargo | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13; ADR-020 | a definir | coberta por Task existente | `TASK-ORG-004`; `FEAT-ORG-005` | |
+| 5 | Inativar cargo | Estrutura Organizacional | Lista de 2026-10-02; ADR-020 | a definir | coberta por Task existente | `TASK-ORG-004`; `FEAT-ORG-005` | |
+| 6 | Histórico do cargo | Estrutura Organizacional | Lista de 2026-10-02 | a definir | precisa de Feature Spec | `FEAT-ORG-006` | Ver conflito C7. |
+| 7 | Visualizar colaboradores do cargo | Estrutura Organizacional | Lista de 2026-10-02; ADR-016 | a definir | precisa de Feature Spec | `FEAT-ORG-005` | Os colaboradores são dados do Serviço de Usuários, consultados conforme o ADR-016. A TASK-USER-003 expõe vínculos por propriedade, não por cargo. |
+| 8 | Buscar cargos, com filtro | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | coberta por Task existente | `TASK-ORG-004` (parcial); `FEAT-ORG-007` | A TASK-ORG-004 cobre a busca por trecho do nome. Os filtros ficam na seção 5. |
 
 ### 3.2 Perfis e Permissões
 
@@ -98,12 +98,12 @@ Em 2026-10-02, Eduardo Kipper decidiu que Perfis e Permissões é um braço do m
 
 | # | Funcionalidade | Módulo dono | Fonte | Recorte | Cobertura | Task ou Feature Spec | Observação |
 |---|---|---|---|---|---|---|---|
-| 1 | Criar perfil | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | O perfil `admin` existe desde a instalação, conforme a solicitação de 2026-10-02. |
-| 2 | Listar perfis | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | |
-| 3 | Detalhar perfil e listar as permissões dele | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | |
-| 4 | Vincular permissões ao perfil | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | Só vincula permissões registradas pelos módulos. O escopo de cada vínculo usa os valores do ADR-007. |
-| 5 | Buscar perfis | Usuários | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | precisa de Feature Spec | — | Detalhamento na seção 5. |
-| 6 | Histórico do perfil | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | Ver conflito C7. |
+| 1 | Criar perfil | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-USER-009` | O perfil `admin` existe desde a instalação, conforme a solicitação de 2026-10-02. |
+| 2 | Listar perfis | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-USER-009` | |
+| 3 | Detalhar perfil e listar as permissões dele | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-USER-009` | |
+| 4 | Vincular permissões ao perfil | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-USER-010` | Só vincula permissões registradas pelos módulos. O escopo de cada vínculo usa os valores do ADR-007. |
+| 5 | Buscar perfis | Usuários | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | precisa de Feature Spec | `FEAT-USER-008` | Detalhamento na seção 5. |
+| 6 | Histórico do perfil | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-USER-007` | Ver conflito C7. |
 
 Capacidades técnicas que decorrem da decisão de 2026-10-02 e não são telas: o registro, por cada serviço, do catálogo das próprias permissões, e a consulta de perfis e permissões pela Auth API. São trabalho de Task de backend, não de Feature Spec, e substituem a [TASK-ORG-007](../../09-tasks/backend/task-org-007-expor-papeis-e-permissoes-a-auth-api.md), que atribui essa consulta a Estrutura Organizacional.
 
@@ -111,31 +111,31 @@ Capacidades técnicas que decorrem da decisão de 2026-10-02 e não são telas: 
 
 | # | Funcionalidade | Módulo dono | Fonte | Recorte | Cobertura | Task ou Feature Spec | Observação |
 |---|---|---|---|---|---|---|---|
-| 1 | Fazer o pré-cadastro, com telefone e e-mail | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | depende de decisão | — | O Mapa prevê pré-cadastro, aprovação pelo RH e cadastro efetivo. A lista não traz a aprovação. Ver conflito C2. |
-| 2 | Buscar usuários | Usuários | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | precisa de Feature Spec | — | Detalhamento na seção 5. |
-| 3 | Cadastrar usuário, com envio de documentos | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | depende de decisão | — | Os documentos vão ao Serviço de Arquivos. Tipos, tamanhos e retenção de documentos estão em aberto no `INV-001` do [Inventário de anotações da TASK-DOC-027](../../09-tasks/documentacao/inventario-task-doc-027.md). |
-| 4 | Enviar link de acesso, com o login temporário e o download do aplicativo | PENDENTE | Lista de 2026-10-02 | a definir | depende de decisão | — | A credencial é gravada só pela Auth API, conforme o [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), mas o envio parte do cadastro de usuário. Falta definir o dono e o canal de envio. |
-| 5 | Listar usuários | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | |
-| 6 | Detalhar usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | |
-| 7 | Inativar usuário, com motivo e bloqueio por lista restritiva conforme o motivo | Usuários | Lista de 2026-10-02; Mapa, seção 13; ADR-016 | a definir | depende de decisão | `TASK-USER-002` (parcial) | A TASK-USER-002 cobre a inativação com revogação imediata. Motivo e lista restritiva não têm regra. Ver conflito C6. |
-| 8 | Editar dados do usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | |
-| 9 | Vincular perfil ao usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 ("Definir perfil de acesso") | a definir | precisa de Feature Spec | — | Vínculo do braço de Perfis e Permissões, conforme a seção 3.2. |
-| 10 | Histórico do usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | Ver conflito C7. |
+| 1 | Fazer o pré-cadastro, com nome, breve descrição da pessoa, telefone, e-mail e CPF opcional | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | depende de decisão | `FEAT-USER-001` | Nome, breve descrição e CPF opcional foram definidos por Eduardo Kipper em 2026-10-02. O Mapa prevê pré-cadastro, aprovação pelo RH e cadastro efetivo; a lista não traz a aprovação. Ver conflito C2. |
+| 2 | Buscar usuários | Usuários | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | precisa de Feature Spec | `FEAT-USER-008` | Detalhamento na seção 5. |
+| 3 | Cadastrar usuário, com envio de documentos | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | depende de decisão | `FEAT-USER-002` | Os documentos vão ao Serviço de Arquivos. Tipos, tamanhos e retenção de documentos estão em aberto no `INV-001` do [Inventário de anotações da TASK-DOC-027](../../09-tasks/documentacao/inventario-task-doc-027.md). |
+| 4 | Enviar link de acesso, com o login temporário e o download do aplicativo | PENDENTE | Lista de 2026-10-02 | a definir | depende de decisão | `FEAT-USER-003` | A credencial é gravada só pela Auth API, conforme o [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), mas o envio parte do cadastro de usuário. Falta definir o dono e o canal de envio. |
+| 5 | Listar usuários | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-USER-004` | |
+| 6 | Detalhar usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-USER-004` | |
+| 7 | Inativar usuário, com motivo e bloqueio por lista restritiva conforme o motivo | Usuários | Lista de 2026-10-02; Mapa, seção 13; ADR-016 | a definir | depende de decisão | `TASK-USER-002` (parcial); `FEAT-USER-006` | A TASK-USER-002 cobre a inativação com revogação imediata. Motivo e lista restritiva não têm regra. Ver conflito C6. |
+| 8 | Editar dados do usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-USER-004` | |
+| 9 | Vincular perfil ao usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 ("Definir perfil de acesso") | a definir | precisa de Feature Spec | `FEAT-USER-011` | Vínculo do braço de Perfis e Permissões, conforme a seção 3.2. |
+| 10 | Histórico do usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-USER-007` | Ver conflito C7. |
 
 ### 3.4 Arquivos
 
 | # | Funcionalidade | Módulo dono | Fonte | Recorte | Cobertura | Task ou Feature Spec | Observação |
 |---|---|---|---|---|---|---|---|
-| 1 | Buscar arquivos, com filtro | Arquivos | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | precisa de Feature Spec | — | Detalhamento na seção 5. |
-| 2 | Anexar arquivo, com detalhes | Arquivos | Lista de 2026-10-02; Mapa, seção 13 | a definir | depende de decisão | `TASK-ARQ-001`, `TASK-ARQ-002` (parcial) | As Tasks cobrem o envio em duas etapas e a verificação de conteúdo. Os tipos aceitos além de fotos dependem do `INV-001`. |
-| 3 | Pré-visualizar arquivo | Arquivos | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `TASK-ARQ-001` (parcial) | A TASK-ARQ-001 cobre a URL assinada de leitura. |
-| 4 | Excluir arquivo | Arquivos | Lista de 2026-10-02 | a definir | depende de decisão | — | A retenção está em aberto no `INV-001`. |
-| 5 | Alterar arquivo | Arquivos | Lista de 2026-10-02; Mapa, seção 13 ("Substituir arquivo") | a definir | precisa de Feature Spec | — | **PENDENTE:** definir se "alterar" é editar os detalhes, substituir o arquivo ou ambos. |
-| 6 | Histórico do arquivo | Arquivos | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | — | Ver conflito C7. |
-| 7 | Etiquetar arquivos | Arquivos | Lista de 2026-10-02 | a definir | precisa de Feature Spec | — | Ver conflito C5. |
-| 8 | Organizar arquivos em pastas | Arquivos | Lista de 2026-10-02 | a definir | precisa de Feature Spec | — | |
-| 9 | Definir permissões de visualização de pastas e arquivos | Arquivos | Lista de 2026-10-02; Mapa, seção 13; ADR-003 | a definir | depende de decisão | — | O [ADR-003](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) atribui ao Serviço de Arquivos a autorização. Ver conflito C4. |
-| 10 | Mover, copiar e colar arquivos | Arquivos | Lista de 2026-10-02 | a definir | precisa de Feature Spec | — | |
+| 1 | Buscar arquivos, com filtro | Arquivos | Lista de 2026-10-02; Mapa, seção 13 (Consultas) | a definir | precisa de Feature Spec | `FEAT-ARQ-007` | Detalhamento na seção 5. |
+| 2 | Anexar arquivo, com detalhes | Arquivos | Lista de 2026-10-02; Mapa, seção 13 | a definir | depende de decisão | `TASK-ARQ-001`, `TASK-ARQ-002` (parcial); `FEAT-ARQ-001` | As Tasks cobrem o envio em duas etapas e a verificação de conteúdo. Os tipos aceitos além de fotos dependem do `INV-001`. |
+| 3 | Pré-visualizar arquivo | Arquivos | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `TASK-ARQ-001` (parcial); `FEAT-ARQ-002` | A TASK-ARQ-001 cobre a URL assinada de leitura. |
+| 4 | Excluir arquivo | Arquivos | Lista de 2026-10-02 | a definir | depende de decisão | `FEAT-ARQ-003` | A retenção está em aberto no `INV-001`. |
+| 5 | Alterar arquivo | Arquivos | Lista de 2026-10-02; Mapa, seção 13 ("Substituir arquivo") | a definir | precisa de Feature Spec | `FEAT-ARQ-003` | **PENDENTE:** definir se "alterar" é editar os detalhes, substituir o arquivo ou ambos. |
+| 6 | Histórico do arquivo | Arquivos | Lista de 2026-10-02; Mapa, seção 13 | a definir | precisa de Feature Spec | `FEAT-ARQ-006` | Ver conflito C7. |
+| 7 | Etiquetar arquivos | Arquivos | Lista de 2026-10-02 | a definir | precisa de Feature Spec | `FEAT-ARQ-004` | Ver conflito C5. |
+| 8 | Organizar arquivos em pastas | Arquivos | Lista de 2026-10-02 | a definir | precisa de Feature Spec | `FEAT-ARQ-004` | |
+| 9 | Definir permissões de visualização de pastas e arquivos | Arquivos | Lista de 2026-10-02; Mapa, seção 13; ADR-003 | a definir | depende de decisão | `FEAT-ARQ-005` | O [ADR-003](../../02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) atribui ao Serviço de Arquivos a autorização. Ver conflito C4. |
+| 10 | Mover, copiar e colar arquivos | Arquivos | Lista de 2026-10-02 | a definir | precisa de Feature Spec | `FEAT-ARQ-004` | |
 
 ### 3.5 Consultas
 
@@ -192,7 +192,37 @@ Conflitos identificados no levantamento. A etapa 032.4 completa esta lista.
 
 ## 7. Feature Specs a criar
 
-> **PENDENTE:** preencher na etapa 032.5, depois da seleção do MVP, com identificador proposto, título e módulo de cada funcionalidade com recorte `entrega de 23/10` e cobertura `precisa de Feature Spec`.
+Em 2026-10-02, a pedido de Eduardo Kipper, foram rascunhadas Feature Specs para todas as funcionalidades do inventário, agrupadas por entidade, antes da seleção do recorte. Todas estão em `rascunhos/` e aguardam validação.
+
+| Identificador | Título | Módulo | Linhas do inventário |
+| --- | --- | --- | --- |
+| [FEAT-ORG-001](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md) | Cadastro e manutenção de propriedades | Estrutura Organizacional | Propriedades 1 a 5 |
+| [FEAT-ORG-002](../../03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md) | Vínculo de setores à propriedade | Estrutura Organizacional | Propriedades 6 |
+| [FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md) | Cadastro e manutenção de setores e relatório do setor | Estrutura Organizacional | Setores 1 a 5 |
+| [FEAT-ORG-004](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md) | Vínculo de cargos ao setor | Estrutura Organizacional | Setores 6 |
+| [FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) | Catálogo de cargos e colaboradores do cargo | Estrutura Organizacional | Cargos 1 a 5 e 7 |
+| [FEAT-ORG-006](../../03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md) | Histórico de propriedades, setores e cargos | Estrutura Organizacional | Propriedades 9; Setores 7; Cargos 6 |
+| [FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md) | Busca de propriedades, setores e cargos | Estrutura Organizacional | Propriedades 10; Setores 8; Cargos 8 |
+| [FEAT-USER-001](../../03-modulos/usuarios/features/feat-user-001-pre-cadastro-de-usuario.md) | Pré-cadastro de usuário | Usuários | 3.3, item 1 |
+| [FEAT-USER-002](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md) | Cadastro de usuário com documentos | Usuários | 3.3, item 3 |
+| [FEAT-USER-003](../../03-modulos/usuarios/features/feat-user-003-link-de-acesso.md) | Link de acesso para o novo usuário | Usuários | 3.3, item 4 |
+| [FEAT-USER-004](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md) | Consulta e edição de usuários | Usuários | 3.3, itens 5, 6 e 8 |
+| [FEAT-USER-005](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md) | Transferência de usuário | Usuários | Propriedades 7 |
+| [FEAT-USER-006](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md) | Inativação de usuário com motivo e lista restritiva | Usuários | Propriedades 8; 3.3, item 7 |
+| [FEAT-USER-007](../../03-modulos/usuarios/features/feat-user-007-historico-de-usuarios-e-perfis.md) | Histórico de usuários e perfis | Usuários | 3.2, item 6; 3.3, item 10 |
+| [FEAT-USER-008](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md) | Busca de usuários e perfis | Usuários | 3.2, item 5; 3.3, item 2 |
+| [FEAT-USER-009](../../03-modulos/usuarios/features/feat-user-009-gestao-de-perfis.md) | Gestão de perfis de acesso | Usuários | 3.2, itens 1 a 3 |
+| [FEAT-USER-010](../../03-modulos/usuarios/features/feat-user-010-vinculo-de-permissoes-ao-perfil.md) | Vínculo de permissões ao perfil | Usuários | 3.2, item 4 |
+| [FEAT-USER-011](../../03-modulos/usuarios/features/feat-user-011-vinculo-de-perfil-ao-usuario.md) | Vínculo de perfil ao usuário | Usuários | 3.3, item 9 |
+| [FEAT-ARQ-001](../../03-modulos/arquivos/features/feat-arq-001-envio-de-arquivo.md) | Envio de arquivo com detalhes | Arquivos | 3.4, item 2 |
+| [FEAT-ARQ-002](../../03-modulos/arquivos/features/feat-arq-002-pre-visualizacao-de-arquivo.md) | Pré-visualização de arquivo | Arquivos | 3.4, item 3 |
+| [FEAT-ARQ-003](../../03-modulos/arquivos/features/feat-arq-003-alteracao-e-exclusao-de-arquivo.md) | Alteração e exclusão de arquivo | Arquivos | 3.4, itens 4 e 5 |
+| [FEAT-ARQ-004](../../03-modulos/arquivos/features/feat-arq-004-organizacao-em-pastas-e-etiquetas.md) | Organização em pastas e etiquetas | Arquivos | 3.4, itens 7, 8 e 10 |
+| [FEAT-ARQ-005](../../03-modulos/arquivos/features/feat-arq-005-permissoes-de-visualizacao.md) | Permissões de visualização de pastas e arquivos | Arquivos | 3.4, item 9 |
+| [FEAT-ARQ-006](../../03-modulos/arquivos/features/feat-arq-006-historico-do-arquivo.md) | Histórico do arquivo | Arquivos | 3.4, item 6 |
+| [FEAT-ARQ-007](../../03-modulos/arquivos/features/feat-arq-007-busca-de-arquivos.md) | Busca de arquivos | Arquivos | 3.4, item 1 |
+
+> **PENDENTE:** depois da seleção do recorte, marcar quais destas Feature Specs entram na entrega de 23/10 e ajustar as que tratarem de funcionalidades com recorte `posterior` ou `fora do produto`.
 
 ## 8. Validação do recorte
 
