@@ -23,7 +23,6 @@ from auth_api.api.dependencies import (
     get_rate_limiter,
 )
 from auth_api.api.schemas import (
-    ConfirmActivityRequest,
     LoginRequest,
     PasswordForgotRequest,
     PasswordResetRequest,
@@ -155,35 +154,6 @@ def refresh(
     response = auth_service.refresh(request.refreshToken)
 
     return _auth_http_response(response, _to_auth_token_payload)
-
-
-@router.post("/session/confirm-activity", response_model=None)
-def confirm_activity(
-    request: ConfirmActivityRequest,
-    http_request: Request,
-    auth_service: Annotated[AuthService, Depends(get_auth_service)],
-    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
-    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
-) -> SuccessResponse | JSONResponse:
-    """Confirma atividade de sessao sem gerar ou rotacionar tokens."""
-
-    rate_limit_response = _enforce_token_flow_rate_limits(
-        rate_limiter,
-        flow="confirm_activity",
-        http_request=http_request,
-        token=request.RefreshToken,
-        ip_max_requests=settings.confirm_activity_ip_rate_limit_max_requests,
-        ip_window_seconds=settings.confirm_activity_ip_rate_limit_window_seconds,
-        token_max_requests=settings.confirm_activity_rate_limit_max_requests,
-        token_window_seconds=settings.confirm_activity_rate_limit_window_seconds,
-    )
-
-    if rate_limit_response is not None:
-        return rate_limit_response
-
-    response = auth_service.confirm_activity_with_refresh_token(request.RefreshToken)
-
-    return _auth_http_response(response, _to_session_activity_payload)
 
 
 @router.get("/me", response_model=None)
@@ -419,10 +389,8 @@ def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
         "tokenType": data["token_type"],
         "expiresIn": data["expires_in"],
         "refreshExpiresIn": data["refresh_expires_in"],
-        "SessionExpiresAt": data["session_expires_at"],
-        "SessionExpiresIn": data["session_expires_in"],
-        "ActivityPromptAfter": data["activity_prompt_after"],
-        "RequiresActivityConfirmation": data["requires_activity_confirmation"],
+        "sessionInactivityTimeout": data["session_inactivity_timeout"],
+        "sessionAbsoluteTimeout": data["session_absolute_timeout"],
     }
 
     if "user" in data:
@@ -434,21 +402,13 @@ def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
-def _to_session_activity_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de sessao para PascalCase."""
-
-    return {
-        "SessionExpiresAt": data["session_expires_at"],
-        "SessionExpiresIn": data["session_expires_in"],
-        "ActivityPromptAfter": data["activity_prompt_after"],
-        "RequiresActivityConfirmation": data["requires_activity_confirmation"],
-    }
-
-
 def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, Any]:
-    """Converte contexto autenticado para o contrato PascalCase de /auth/me."""
+    """Converte contexto autenticado para o payload de /auth/me.
 
-    session = auth_context.session
+    Somente os campos da janela de sessao seguem o contrato da TASK-AUTH-015. Os
+    demais nomes continuam em PascalCase ate a TASK-AUTH-023, que faz a migracao
+    geral para camelCase e o prefixo /api/v1.
+    """
 
     return {
         "User": {
@@ -457,12 +417,8 @@ def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, An
         },
         "Session": {
             "SessionId": auth_context.session_id,
-            "SessionExpiresAt": session.expires_at.isoformat(),
-            "SessionExpiresIn": session.seconds_remaining(auth_context.authenticated_at),
-            "ActivityPromptAfter": auth_context.activity_prompt_after_seconds,
-            "RequiresActivityConfirmation": session.requires_activity_confirmation(
-                auth_context.authenticated_at
-            ),
+            "sessionInactivityTimeout": auth_context.session_inactivity_timeout_seconds,
+            "sessionAbsoluteTimeout": auth_context.session_absolute_timeout_seconds,
         },
     }
 

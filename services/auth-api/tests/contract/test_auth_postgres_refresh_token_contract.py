@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from sqlalchemy.pool import StaticPool
 
+from auth_api.infrastructure.repositories import build_session_refresh_unit
 from auth_api.api.dependencies import (
     get_auth_service,
     get_auth_settings,
@@ -111,7 +112,7 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
         app.dependency_overrides.clear()
 
 
-def test_ConfirmActivityNaoConsomeRefreshTokenPersistidoERefreshPosteriorRotaciona() -> None:
+def test_RequisicaoAutenticadaNaoConsomeRefreshTokenPersistidoERefreshPosteriorRotaciona() -> None:
     context = _build_context()
 
     try:
@@ -126,20 +127,18 @@ def test_ConfirmActivityNaoConsomeRefreshTokenPersistidoERefreshPosteriorRotacio
         ).json()["data"]
         refresh_hash = context["token_service"].hash_refresh_token(login_data["refreshToken"])
 
-        confirm_response = client.post(
-            "/auth/session/confirm-activity",
-            json={"RefreshToken": login_data["refreshToken"]},
+        # Uma requisicao autenticada renova a janela de inatividade sem tocar no
+        # refresh token persistido.
+        me_response = client.get(
+            "/auth/me",
+            headers={"Authorization": f"Bearer {login_data['accessToken']}"},
         )
-        refresh_record_after_confirm = context["refresh_token_repository"].find_by_hash(
-            refresh_hash
-        )
+        refresh_record_after_me = context["refresh_token_repository"].find_by_hash(refresh_hash)
 
-        assert confirm_response.status_code == 200
-        assert "accessToken" not in confirm_response.json()["data"]
-        assert "RefreshToken" not in confirm_response.json()["data"]
-        assert refresh_record_after_confirm.status == RefreshTokenStatus.ACTIVE
-        assert refresh_record_after_confirm.revoked_at is None
-        assert refresh_record_after_confirm.replaced_by_token_id is None
+        assert me_response.status_code == 200
+        assert refresh_record_after_me.status == RefreshTokenStatus.ACTIVE
+        assert refresh_record_after_me.revoked_at is None
+        assert refresh_record_after_me.replaced_by_token_id is None
 
         refresh_response = client.post(
             "/auth/refresh",
@@ -289,7 +288,8 @@ def _build_context() -> dict[str, object]:
     user_repository = PostgresUserRepository(session_factory)
     session_repository = PostgresSessionRepository(
         session_factory,
-        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
     )
     refresh_token_repository = PostgresRefreshTokenRepository(session_factory)
     device_repository = PostgresDeviceRepository(session_factory)
@@ -320,6 +320,7 @@ def _build_context() -> dict[str, object]:
             settings=settings,
             session_repository=session_repository,
             refresh_token_repository=refresh_token_repository,
+            session_refresh_unit=build_session_refresh_unit(session_repository, refresh_token_repository),
             device_repository=device_repository,
         )
 

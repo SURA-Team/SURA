@@ -6,10 +6,13 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from auth_api.domain.session import (
+    DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
+    DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
+)
+
 DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 900
 DEFAULT_REFRESH_TOKEN_TTL_SECONDS = 604800
-DEFAULT_SESSION_TTL_SECONDS = 3600
-DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS = 2700
 DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS = 1800
 DEFAULT_JWT_ALGORITHM = "HS256"
 DEFAULT_REFRESH_ROTATION_ENABLED = True
@@ -34,12 +37,8 @@ DEFAULT_LOGIN_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS = 10
 DEFAULT_REFRESH_RATE_LIMIT_WINDOW_SECONDS = 60
-DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS = 10
-DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_REFRESH_IP_RATE_LIMIT_MAX_REQUESTS = 30
 DEFAULT_REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS = 60
-DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS = 30
-DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_CORS_ALLOWED_ORIGINS: tuple[str, ...] = ("http://localhost:5173",)
 DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS = 300
@@ -64,8 +63,8 @@ class AuthSettings:
 
     access_token_ttl_seconds: int = DEFAULT_ACCESS_TOKEN_TTL_SECONDS
     refresh_token_ttl_seconds: int = DEFAULT_REFRESH_TOKEN_TTL_SECONDS
-    session_ttl_seconds: int = DEFAULT_SESSION_TTL_SECONDS
-    session_activity_prompt_after_seconds: int = DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS
+    session_inactivity_timeout_seconds: int = DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS
+    session_absolute_timeout_seconds: int = DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS
     password_reset_token_ttl_seconds: int = DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS
     jwt_secret: str = DEFAULT_JWT_SECRET
     refresh_secret: str = DEFAULT_REFRESH_SECRET
@@ -93,14 +92,8 @@ class AuthSettings:
     login_rate_limit_window_seconds: int = DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS
     refresh_rate_limit_max_requests: int = DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS
     refresh_rate_limit_window_seconds: int = DEFAULT_REFRESH_RATE_LIMIT_WINDOW_SECONDS
-    confirm_activity_rate_limit_max_requests: int = DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS
-    confirm_activity_rate_limit_window_seconds: int = DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS
     refresh_ip_rate_limit_max_requests: int = DEFAULT_REFRESH_IP_RATE_LIMIT_MAX_REQUESTS
     refresh_ip_rate_limit_window_seconds: int = DEFAULT_REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS
-    confirm_activity_ip_rate_limit_max_requests: int = DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS
-    confirm_activity_ip_rate_limit_window_seconds: int = (
-        DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS
-    )
     cors_allowed_origins: tuple[str, ...] = DEFAULT_CORS_ALLOWED_ORIGINS
     password_forgot_rate_limit_max_requests: int = DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS
     password_forgot_rate_limit_window_seconds: int = (
@@ -183,6 +176,10 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         backend=refresh_token_repository_backend,
         database_url=database_url,
     )
+    _validate_session_and_refresh_token_backends_match(
+        session_backend=session_repository_backend,
+        refresh_token_backend=refresh_token_repository_backend,
+    )
     _validate_audit_repository_settings(
         backend=audit_repository_backend,
         database_url=database_url,
@@ -218,15 +215,15 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "REFRESH_TOKEN_TTL_SECONDS",
             DEFAULT_REFRESH_TOKEN_TTL_SECONDS,
         ),
-        session_ttl_seconds=_read_positive_int(
+        session_inactivity_timeout_seconds=_read_positive_int(
             source,
-            "SESSION_TTL_SECONDS",
-            DEFAULT_SESSION_TTL_SECONDS,
+            "SESSION_INACTIVITY_TIMEOUT_SECONDS",
+            DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
         ),
-        session_activity_prompt_after_seconds=_read_positive_int(
+        session_absolute_timeout_seconds=_read_positive_int(
             source,
-            "SESSION_ACTIVITY_PROMPT_AFTER_SECONDS",
-            DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS,
+            "SESSION_ABSOLUTE_TIMEOUT_SECONDS",
+            DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
         ),
         password_reset_token_ttl_seconds=_read_positive_int(
             source,
@@ -284,16 +281,6 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "REFRESH_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_REFRESH_RATE_LIMIT_WINDOW_SECONDS,
         ),
-        confirm_activity_rate_limit_max_requests=_read_positive_int(
-            source,
-            "CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS",
-            DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_MAX_REQUESTS,
-        ),
-        confirm_activity_rate_limit_window_seconds=_read_positive_int(
-            source,
-            "CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS",
-            DEFAULT_CONFIRM_ACTIVITY_RATE_LIMIT_WINDOW_SECONDS,
-        ),
         refresh_ip_rate_limit_max_requests=_read_positive_int(
             source,
             "REFRESH_IP_RATE_LIMIT_MAX_REQUESTS",
@@ -303,16 +290,6 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             source,
             "REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS,
-        ),
-        confirm_activity_ip_rate_limit_max_requests=_read_positive_int(
-            source,
-            "CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS",
-            DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_MAX_REQUESTS,
-        ),
-        confirm_activity_ip_rate_limit_window_seconds=_read_positive_int(
-            source,
-            "CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS",
-            DEFAULT_CONFIRM_ACTIVITY_IP_RATE_LIMIT_WINDOW_SECONDS,
         ),
         cors_allowed_origins=_read_csv_tuple(
             source,
@@ -543,6 +520,26 @@ def _validate_auth_dev_user_settings(
     if not password:
         raise ValueError(
             "AUTH_DEV_USER_PASSWORD deve ser informado quando AUTH_DEV_USER_ENABLED=true."
+        )
+
+
+def _validate_session_and_refresh_token_backends_match(
+    *,
+    session_backend: str,
+    refresh_token_backend: str,
+) -> None:
+    """Sessao e refresh token exigem o mesmo backend (TASK-AUTH-015).
+
+    O refresh decide a sessao, rotaciona o token e cria a sessao sucessora em uma unica
+    unidade transacional. Um par misto nao teria como ser atomico, e nao ha alternativa
+    nao atomica.
+    """
+
+    if session_backend != refresh_token_backend:
+        raise ValueError(
+            "SESSION_REPOSITORY_BACKEND e REFRESH_TOKEN_REPOSITORY_BACKEND devem ser iguais "
+            f"(memory+memory ou postgres+postgres); recebido {session_backend}+"
+            f"{refresh_token_backend}. O refresh exige uma unica unidade transacional."
         )
 
 

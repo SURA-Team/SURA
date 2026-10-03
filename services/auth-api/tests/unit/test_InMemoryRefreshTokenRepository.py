@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from threading import Barrier
 
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.infrastructure.repositories import InMemoryRefreshTokenRepository
@@ -71,59 +72,67 @@ def test_FindActiveByHashNaoRetornaTokenExpirado() -> None:
     assert repositorio.find_active_by_hash(refresh_token.token_hash) is None
 
 
-def test_MarkRotatedDefineStatusReplacedByTokenIdERevokedAt() -> None:
+def test_RotateActiveByHashRotacionaPaiEPersisteFilhoAtomicamente() -> None:
     repositorio = InMemoryRefreshTokenRepository()
     rotated_at = datetime.now(UTC)
     refresh_token = CriarRefreshToken()
+    substituto = CriarRefreshToken(RefreshTokenId="rt-002")
     repositorio.save(refresh_token)
 
-    assert (
-        repositorio.mark_rotated(
-            refresh_token.refresh_token_id,
-            "rt-002",
-            rotated_at,
-        )
-        is True
+    rotacionado = repositorio.rotate_active_by_hash(
+        refresh_token.token_hash,
+        substituto,
+        rotated_at,
     )
 
     token_rotacionado = repositorio.find_by_hash(refresh_token.token_hash)
+    token_novo = repositorio.find_by_hash(substituto.token_hash)
 
+    assert rotacionado is not None
+    assert rotacionado.status == RefreshTokenStatus.ROTATED
     assert token_rotacionado is not None
     assert token_rotacionado.status == RefreshTokenStatus.ROTATED
     assert token_rotacionado.replaced_by_token_id == "rt-002"
     assert token_rotacionado.revoked_at == rotated_at
     assert repositorio.find_active_by_hash(refresh_token.token_hash) is None
+    assert token_novo is not None
+    assert token_novo.status == RefreshTokenStatus.ACTIVE
+    assert repositorio.find_active_by_hash(substituto.token_hash) is not None
 
 
-def test_ConsumeActiveByHashRotacionaTokenAtivoUmaUnicaVez() -> None:
+def test_RotateActiveByHashRotacionaTokenAtivoUmaUnicaVez() -> None:
     repositorio = InMemoryRefreshTokenRepository()
-    consumed_at = datetime.now(UTC)
+    rotated_at = datetime.now(UTC)
     refresh_token = CriarRefreshToken()
+    primeiro_substituto = CriarRefreshToken(RefreshTokenId="rt-substituto")
+    segundo_substituto = CriarRefreshToken(RefreshTokenId="rt-outro-substituto")
     repositorio.save(refresh_token)
 
-    primeiro_consumo = repositorio.consume_active_by_hash(
+    primeira_rotacao = repositorio.rotate_active_by_hash(
         refresh_token.token_hash,
-        "rt-substituto",
-        consumed_at,
+        primeiro_substituto,
+        rotated_at,
     )
-    segundo_consumo = repositorio.consume_active_by_hash(
+    segunda_rotacao = repositorio.rotate_active_by_hash(
         refresh_token.token_hash,
-        "rt-outro-substituto",
-        consumed_at,
+        segundo_substituto,
+        rotated_at,
     )
 
     token_persistido = repositorio.find_by_hash(refresh_token.token_hash)
 
-    assert primeiro_consumo is not None
-    assert primeiro_consumo.status == RefreshTokenStatus.ROTATED
-    assert primeiro_consumo.replaced_by_token_id == "rt-substituto"
-    assert segundo_consumo is None
+    assert primeira_rotacao is not None
+    assert primeira_rotacao.status == RefreshTokenStatus.ROTATED
+    assert primeira_rotacao.replaced_by_token_id == "rt-substituto"
+    assert segunda_rotacao is None
     assert token_persistido is not None
     assert token_persistido.status == RefreshTokenStatus.ROTATED
     assert token_persistido.replaced_by_token_id == "rt-substituto"
+    # O substituto da chamada perdedora nao pode ter sido persistido.
+    assert repositorio.find_by_hash(segundo_substituto.token_hash) is None
 
 
-def test_ConsumeActiveByHashRetornaNoneParaTokenInativoOuExpirado() -> None:
+def test_RotateActiveByHashRetornaNoneParaTokenInativoOuExpirado() -> None:
     repositorio = InMemoryRefreshTokenRepository()
     now = datetime.now(UTC)
 
@@ -136,31 +145,39 @@ def test_ConsumeActiveByHashRetornaNoneParaTokenInativoOuExpirado() -> None:
     token_revogado.mark_revoked(revoked_at=now)
     repositorio.save(token_expirado)
     repositorio.save(token_revogado)
+    substituto = CriarRefreshToken(RefreshTokenId="rt-novo")
 
-    assert repositorio.consume_active_by_hash(token_expirado.token_hash, "rt-novo", now) is None
-    assert repositorio.consume_active_by_hash(token_revogado.token_hash, "rt-novo", now) is None
-    assert repositorio.consume_active_by_hash("hash-inexistente", "rt-novo", now) is None
+    assert (
+        repositorio.rotate_active_by_hash(token_expirado.token_hash, substituto, now) is None
+    )
+    assert (
+        repositorio.rotate_active_by_hash(token_revogado.token_hash, substituto, now) is None
+    )
+    assert repositorio.rotate_active_by_hash("hash-inexistente", substituto, now) is None
+    assert repositorio.find_by_hash(substituto.token_hash) is None
 
 
-def test_ConsumeActiveByHashSobConcorrenciaApenasUmaChamadaVence() -> None:
+def test_RotateActiveByHashSobConcorrenciaApenasUmaChamadaVence() -> None:
     repositorio = InMemoryRefreshTokenRepository()
-    consumed_at = datetime.now(UTC)
+    rotated_at = datetime.now(UTC)
     refresh_token = CriarRefreshToken()
     repositorio.save(refresh_token)
+    candidato_um = CriarRefreshToken(RefreshTokenId="rt-candidato-um")
+    candidato_dois = CriarRefreshToken(RefreshTokenId="rt-candidato-dois")
+    partida_simultanea = Barrier(2)
+
+    def rotacionar(substituto: RefreshToken):
+        partida_simultanea.wait()
+
+        return repositorio.rotate_active_by_hash(
+            refresh_token.token_hash,
+            substituto,
+            rotated_at,
+        )
 
     with ThreadPoolExecutor(max_workers=2) as executor:
-        futuro_um = executor.submit(
-            repositorio.consume_active_by_hash,
-            refresh_token.token_hash,
-            "rt-candidato-um",
-            consumed_at,
-        )
-        futuro_dois = executor.submit(
-            repositorio.consume_active_by_hash,
-            refresh_token.token_hash,
-            "rt-candidato-dois",
-            consumed_at,
-        )
+        futuro_um = executor.submit(rotacionar, candidato_um)
+        futuro_dois = executor.submit(rotacionar, candidato_dois)
         resultado_um = futuro_um.result()
         resultado_dois = futuro_dois.result()
 
@@ -168,12 +185,19 @@ def test_ConsumeActiveByHashSobConcorrenciaApenasUmaChamadaVence() -> None:
     vencedores = [resultado for resultado in resultados if resultado is not None]
     perdedores = [resultado for resultado in resultados if resultado is None]
     token_final = repositorio.find_by_hash(refresh_token.token_hash)
+    filhos_persistidos = [
+        candidato
+        for candidato in (candidato_um, candidato_dois)
+        if repositorio.find_by_hash(candidato.token_hash) is not None
+    ]
 
     assert len(vencedores) == 1
     assert len(perdedores) == 1
     assert token_final is not None
     assert token_final.status == RefreshTokenStatus.ROTATED
     assert token_final.replaced_by_token_id == vencedores[0].replaced_by_token_id
+    assert len(filhos_persistidos) == 1
+    assert filhos_persistidos[0].refresh_token_id == token_final.replaced_by_token_id
 
 
 def test_MarkRevokedDefineStatusERevokedAt() -> None:
@@ -192,20 +216,162 @@ def test_MarkRevokedDefineStatusERevokedAt() -> None:
     assert repositorio.find_active_by_hash(refresh_token.token_hash) is None
 
 
-def test_MarkReusedDefineStatusEReuseDetectedAt() -> None:
+def test_MarkReusedAndRevokeChainComTokenInexistenteRetornaTuplaVazia() -> None:
+    repositorio = InMemoryRefreshTokenRepository()
+
+    assert repositorio.mark_reused_and_revoke_chain("rt-inexistente", datetime.now(UTC)) == ()
+
+
+def test_MarkReusedAndRevokeChainComTokenSemDescendenteMarcaSomenteEle() -> None:
     repositorio = InMemoryRefreshTokenRepository()
     reused_at = datetime.now(UTC)
     refresh_token = CriarRefreshToken()
     repositorio.save(refresh_token)
 
-    assert repositorio.mark_reused(refresh_token.refresh_token_id, reused_at) is True
+    sessoes = repositorio.mark_reused_and_revoke_chain(
+        refresh_token.refresh_token_id,
+        reused_at,
+    )
 
     token_reutilizado = repositorio.find_by_hash(refresh_token.token_hash)
 
+    assert sessoes == ("session-001",)
     assert token_reutilizado is not None
     assert token_reutilizado.status == RefreshTokenStatus.REUSED
     assert token_reutilizado.reuse_detected_at == reused_at
     assert repositorio.find_active_by_hash(refresh_token.token_hash) is None
+
+
+def _salvar_cadeia(
+    repositorio: InMemoryRefreshTokenRepository,
+    *,
+    Sessoes: list[str],
+) -> list[RefreshToken]:
+    """Monta R0 -> R1 -> ... na ordem informada, cada no em uma sessao.
+
+    Os nos intermediarios ficam ROTATED apontando para o sucessor, e o ultimo fica
+    ACTIVE, como acontece depois de renovacoes bem-sucedidas.
+    """
+
+    tokens = [
+        CriarRefreshToken(RefreshTokenId=f"rt-{indice}", SessionId=sessao)
+        for indice, sessao in enumerate(Sessoes)
+    ]
+
+    for indice, token in enumerate(tokens[:-1]):
+        token.mark_rotated(replaced_by_token_id=tokens[indice + 1].refresh_token_id)
+
+    for token in tokens:
+        repositorio.save(token)
+
+    return tokens
+
+
+def test_MarkReusedAndRevokeChainContemFilhoEmOutraSessao() -> None:
+    repositorio = InMemoryRefreshTokenRepository()
+    reused_at = datetime.now(UTC)
+    r0, r1 = _salvar_cadeia(repositorio, Sessoes=["session-0", "session-1"])
+
+    sessoes = repositorio.mark_reused_and_revoke_chain(r0.refresh_token_id, reused_at)
+
+    assert sessoes == ("session-0", "session-1")
+    assert repositorio.find_by_hash(r0.token_hash).status == RefreshTokenStatus.REUSED
+    assert repositorio.find_by_hash(r1.token_hash).status == RefreshTokenStatus.REVOKED
+    assert repositorio.find_active_by_session("session-1") == []
+
+
+def test_MarkReusedAndRevokeChainAlcancaTodaACadeiaDeTresNos() -> None:
+    repositorio = InMemoryRefreshTokenRepository()
+    reused_at = datetime.now(UTC)
+    r0, r1, r2 = _salvar_cadeia(
+        repositorio,
+        Sessoes=["session-0", "session-1", "session-2"],
+    )
+
+    sessoes = repositorio.mark_reused_and_revoke_chain(r0.refresh_token_id, reused_at)
+
+    assert sessoes == ("session-0", "session-1", "session-2")
+    assert repositorio.find_by_hash(r0.token_hash).status == RefreshTokenStatus.REUSED
+    # R1 estava ROTATED: o historico da cadeia e preservado.
+    assert repositorio.find_by_hash(r1.token_hash).status == RefreshTokenStatus.ROTATED
+    # R2 era o unico que ainda concedia renovacao.
+    assert repositorio.find_by_hash(r2.token_hash).status == RefreshTokenStatus.REVOKED
+    assert all(
+        repositorio.find_by_hash(token.token_hash).status != RefreshTokenStatus.ACTIVE
+        for token in (r0, r1, r2)
+    )
+
+
+def test_MarkReusedAndRevokeChainNaoDuplicaSessionIdRepetido() -> None:
+    repositorio = InMemoryRefreshTokenRepository()
+    reused_at = datetime.now(UTC)
+    r0, r1, r2 = _salvar_cadeia(
+        repositorio,
+        Sessoes=["session-0", "session-0", "session-1"],
+    )
+
+    sessoes = repositorio.mark_reused_and_revoke_chain(r0.refresh_token_id, reused_at)
+
+    assert sessoes == ("session-0", "session-1")
+    assert repositorio.find_by_hash(r2.token_hash).status == RefreshTokenStatus.REVOKED
+    assert r1.session_id == "session-0"
+
+
+def test_MarkReusedAndRevokeChainAtravessaDescendenteRevogado() -> None:
+    repositorio = InMemoryRefreshTokenRepository()
+    reused_at = datetime.now(UTC)
+    r0, r1, r2 = _salvar_cadeia(
+        repositorio,
+        Sessoes=["session-0", "session-1", "session-2"],
+    )
+    # R1 ja revogado antes do reuse: a caminhada nao pode parar nele.
+    r1_revogado = repositorio.find_by_hash(r1.token_hash)
+    r1_revogado.mark_revoked(revoked_at=reused_at - timedelta(minutes=1))
+    r1_revogado.replaced_by_token_id = r2.refresh_token_id
+    repositorio.save(r1_revogado)
+
+    sessoes = repositorio.mark_reused_and_revoke_chain(r0.refresh_token_id, reused_at)
+
+    assert sessoes == ("session-0", "session-1", "session-2")
+    assert repositorio.find_by_hash(r2.token_hash).status == RefreshTokenStatus.REVOKED
+    assert repositorio.find_by_hash(r1.token_hash).revoked_at == reused_at - timedelta(minutes=1)
+
+
+def test_MarkReusedAndRevokeChainNaoEntraEmLoopComCicloArtificial() -> None:
+    repositorio = InMemoryRefreshTokenRepository()
+    reused_at = datetime.now(UTC)
+    r0, r1 = _salvar_cadeia(repositorio, Sessoes=["session-0", "session-1"])
+    # Ciclo artificial: so pode acontecer por corrupcao de dados, e a protecao
+    # `visited` garante que a caminhada termina.
+    r1_ciclico = repositorio.find_by_hash(r1.token_hash)
+    r1_ciclico.replaced_by_token_id = r0.refresh_token_id
+    repositorio.save(r1_ciclico)
+
+    sessoes = repositorio.mark_reused_and_revoke_chain(r0.refresh_token_id, reused_at)
+
+    assert sessoes == ("session-0", "session-1")
+    assert repositorio.find_by_hash(r0.token_hash).status == RefreshTokenStatus.REUSED
+    assert repositorio.find_by_hash(r1.token_hash).status == RefreshTokenStatus.REVOKED
+
+
+def test_MarkReusedAndRevokeChainNaoAlcancaSessaoForaDaCadeia() -> None:
+    repositorio = InMemoryRefreshTokenRepository()
+    reused_at = datetime.now(UTC)
+    r0, _ = _salvar_cadeia(repositorio, Sessoes=["session-0", "session-1"])
+    token_independente = CriarRefreshToken(
+        RefreshTokenId="rt-independente",
+        SessionId="session-independente",
+    )
+    repositorio.save(token_independente)
+
+    sessoes = repositorio.mark_reused_and_revoke_chain(r0.refresh_token_id, reused_at)
+
+    assert "session-independente" not in sessoes
+    assert (
+        repositorio.find_by_hash(token_independente.token_hash).status
+        == RefreshTokenStatus.ACTIVE
+    )
+    assert repositorio.find_active_by_session("session-independente") != []
 
 
 def test_FindActiveBySessionListaTokensAtivosDaSessao() -> None:
@@ -274,11 +440,11 @@ def test_RepositorioNaoSalvaTokenBruto() -> None:
 def test_OperacoesRetornamFalseParaRefreshTokenInexistente() -> None:
     repositorio = InMemoryRefreshTokenRepository()
     now = datetime.now(UTC)
+    substituto = CriarRefreshToken(RefreshTokenId="rt-novo")
 
-    assert repositorio.consume_active_by_hash("hash-inexistente", "rt-novo", now) is None
-    assert repositorio.mark_rotated("rt-inexistente", "rt-novo", now) is False
+    assert repositorio.rotate_active_by_hash("hash-inexistente", substituto, now) is None
     assert repositorio.mark_revoked("rt-inexistente", now, "motivo") is False
-    assert repositorio.mark_reused("rt-inexistente", now) is False
+    assert repositorio.mark_reused_and_revoke_chain("rt-inexistente", now) == ()
 
 
 def test_RevokeActiveByUserRevogaTokensAtivosDoUsuario() -> None:

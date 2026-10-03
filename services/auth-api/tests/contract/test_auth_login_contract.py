@@ -2,8 +2,8 @@ from __future__ import annotations
 
 
 def test_auth_login_valido_retorna_tokens_em_camel_case(auth_http_context) -> None:
-    # TASK-AUTH-016 antecipa o camelCase dos campos de token; a janela de sessao muda na
-    # TASK-AUTH-015.
+    # TASK-AUTH-016 antecipou o camelCase dos campos de token; a janela de sessao
+    # segue o contrato da TASK-AUTH-015.
     data = auth_http_context.login()
 
     assert data["accessToken"]
@@ -11,12 +11,18 @@ def test_auth_login_valido_retorna_tokens_em_camel_case(auth_http_context) -> No
     assert data["tokenType"] == "Bearer"
     assert data["expiresIn"] == 900
     assert data["refreshExpiresIn"] == 604800
-    assert data["SessionExpiresAt"]
-    assert data["SessionExpiresIn"] == 3600
-    assert data["ActivityPromptAfter"] == 2700
-    assert data["RequiresActivityConfirmation"] is False
+    assert data["sessionInactivityTimeout"] == 1800
+    assert data["sessionAbsoluteTimeout"] == 43200
     assert data["user"]["id"] == auth_http_context.User.user_id
     assert data["user"]["email"] == auth_http_context.User.email
+
+    for campo_descontinuado in (
+        "SessionExpiresAt",
+        "SessionExpiresIn",
+        "ActivityPromptAfter",
+        "RequiresActivityConfirmation",
+    ):
+        assert campo_descontinuado not in data
 
 
 def test_auth_login_invalido_retorna_erro_seguro(auth_http_context) -> None:
@@ -118,5 +124,6 @@ def test_auth_routes_estao_registradas_e_health_continua_funcionando(auth_http_c
     assert "/auth/refresh" in paths
     assert "/auth/me" in paths
     assert "/auth/logout" in paths
-    assert "/auth/session/confirm-activity" in paths
+    # A confirmacao de atividade foi descontinuada pela TASK-AUTH-015.
+    assert "/auth/session/confirm-activity" not in paths
     assert health_response.status_code == 200

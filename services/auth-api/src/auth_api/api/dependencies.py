@@ -8,6 +8,8 @@ from typing import Annotated, NoReturn
 from fastapi import Depends, Header, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session as OrmSession
+from sqlalchemy.orm import sessionmaker
 from sura_common.responses import ErrorResponse, build_error_response
 
 from auth_api.application.admin_user_bootstrap import build_configured_user
@@ -54,6 +56,7 @@ from auth_api.infrastructure.repositories import (
     PostgresSessionRepository,
     PostgresUserRepository,
     RedisRateLimiter,
+    build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings, load_auth_settings
 
@@ -78,6 +81,12 @@ _user_repository_lock = RLock()
 _rate_limiter: RateLimiter | None = None
 _rate_limiter_config: tuple[str, str] | None = None
 _rate_limiter_lock = RLock()
+# Sessoes e refresh tokens compartilham UM engine/sessionmaker no PostgreSQL: so assim a
+# unidade de refresh consegue decidir, rotacionar e criar a sessao sucessora numa unica
+# transacao (TASK-AUTH-015).
+_session_refresh_session_factory: sessionmaker[OrmSession] | None = None
+_session_refresh_session_factory_url: str | None = None
+_session_refresh_session_factory_lock = RLock()
 
 
 def get_auth_settings() -> AuthSettings:
@@ -92,19 +101,28 @@ def get_auth_service() -> AuthService:
     settings = get_auth_settings()
     password_service = PasswordService()
     refresh_token_repository = _get_or_create_refresh_token_repository(settings)
+    session_repository = _get_or_create_session_repository(settings)
     token_service = JwtTokenService(
         settings=settings,
         refresh_token_repository=refresh_token_repository,
     )
+
+    device_repository = _get_or_create_device_repository(settings)
 
     return AuthService(
         _get_or_create_user_repository(settings, password_service),
         password_service,
         token_service,
         settings=settings,
-        session_repository=_get_or_create_session_repository(settings),
-        device_repository=_get_or_create_device_repository(settings),
+        session_repository=session_repository,
+        device_repository=device_repository,
         refresh_token_repository=refresh_token_repository,
+        # Falha rapido se sessao e refresh token nao estiverem no mesmo backend.
+        session_refresh_unit=build_session_refresh_unit(
+            session_repository,
+            refresh_token_repository,
+            device_repository=device_repository,
+        ),
         password_reset_token_repository=_get_or_create_password_reset_token_repository(settings),
         password_reset_email_sender=_build_password_reset_email_sender(settings),
         audit_repository=_get_or_create_audit_repository(settings),
@@ -211,10 +229,29 @@ def _get_or_create_refresh_token_repository(settings: AuthSettings) -> RefreshTo
         return _refresh_token_repository
 
 
+def _get_or_create_session_refresh_session_factory(database_url: str) -> sessionmaker[OrmSession]:
+    """Fabrica de sessoes compartilhada entre sessoes e refresh tokens."""
+
+    global _session_refresh_session_factory, _session_refresh_session_factory_url
+
+    with _session_refresh_session_factory_lock:
+        if (
+            _session_refresh_session_factory is None
+            or _session_refresh_session_factory_url != database_url
+        ):
+            _session_refresh_session_factory = create_session_factory(
+                create_database_engine(database_url)
+            )
+            _session_refresh_session_factory_url = database_url
+
+        return _session_refresh_session_factory
+
+
 def _build_refresh_token_repository(settings: AuthSettings) -> RefreshTokenRepository:
     if settings.refresh_token_repository_backend == "postgres":
-        engine = create_database_engine(settings.database_url)
-        return PostgresRefreshTokenRepository(create_session_factory(engine))
+        return PostgresRefreshTokenRepository(
+            _get_or_create_session_refresh_session_factory(settings.database_url)
+        )
 
     if settings.refresh_token_repository_backend != "memory":
         raise ValueError("REFRESH_TOKEN_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
@@ -228,7 +265,8 @@ def _get_or_create_session_repository(settings: AuthSettings) -> SessionReposito
     config = (
         settings.session_repository_backend,
         settings.database_url,
-        str(settings.session_activity_prompt_after_seconds),
+        str(settings.session_inactivity_timeout_seconds),
+        str(settings.session_absolute_timeout_seconds),
     )
 
     with _session_repository_lock:
@@ -241,17 +279,18 @@ def _get_or_create_session_repository(settings: AuthSettings) -> SessionReposito
 
 def _build_session_repository(settings: AuthSettings) -> SessionRepository:
     if settings.session_repository_backend == "postgres":
-        engine = create_database_engine(settings.database_url)
         return PostgresSessionRepository(
-            create_session_factory(engine),
-            activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+            _get_or_create_session_refresh_session_factory(settings.database_url),
+            inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+            absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
         )
 
     if settings.session_repository_backend != "memory":
         raise ValueError("SESSION_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
 
     return InMemorySessionRepository(
-        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
     )
 
 
@@ -377,11 +416,23 @@ async def authentication_required_exception_handler(
     )
 
 
+AUTHENTICATED_SESSION_ID_STATE = "authenticated_session_id"
+AUTHENTICATED_ACTIVITY_RECORDER_STATE = "authenticated_activity_recorder"
+
+
 def get_current_auth_context(
+    request: Request,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     authorization: Annotated[str | None, Header(alias="Authorization")] = None,
 ) -> AuthenticatedContext:
-    """Valida Authorization Bearer e retorna contexto autenticado reutilizavel."""
+    """Valida Authorization Bearer e retorna contexto autenticado reutilizavel.
+
+    Marca a requisicao como autenticada em `request.state` somente depois de obter
+    um contexto valido. A gravacao da atividade nao acontece aqui: neste ponto a
+    autenticacao funcionou, mas ainda nao se sabe se o endpoint terminara com
+    sucesso. Quem decide e agenda e o middleware, depois da resposta
+    (TASK-AUTH-015).
+    """
 
     access_token = _extract_bearer_token(authorization)
 
@@ -392,6 +443,13 @@ def get_current_auth_context(
 
     if context is None:
         _raise_authentication_required()
+
+    setattr(request.state, AUTHENTICATED_SESSION_ID_STATE, context.session_id)
+    setattr(
+        request.state,
+        AUTHENTICATED_ACTIVITY_RECORDER_STATE,
+        auth_service.record_authenticated_activity,
+    )
 
     return context
 

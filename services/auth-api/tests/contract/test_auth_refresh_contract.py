@@ -2,10 +2,22 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from auth_api.domain.session import SessionStatus
+
+
+def _session_id_do_access_token(auth_http_context, access_token: str) -> str:
+    payload = auth_http_context.TokenService.validate_access_token(
+        access_token,
+        current_time=auth_http_context.Clock.CurrentTime,
+    )
+
+    assert payload is not None
+
+    return payload["session_id"]
+
 
 def test_auth_refresh_valido_retorna_novos_tokens_sem_authorization(auth_http_context) -> None:
     login_data = auth_http_context.login()
-    session_expires_at = login_data["SessionExpiresAt"]
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
 
     response = auth_http_context.Client.post(
@@ -24,15 +36,24 @@ def test_auth_refresh_valido_retorna_novos_tokens_sem_authorization(auth_http_co
     assert data["tokenType"] == "Bearer"
     assert data["expiresIn"] == 900
     assert data["refreshExpiresIn"] == 604800
-    assert data["SessionExpiresAt"] == session_expires_at
-    assert data["SessionExpiresIn"] == 3000
-    assert data["ActivityPromptAfter"] == 2700
-    assert data["RequiresActivityConfirmation"] is False
+    assert data["sessionInactivityTimeout"] == 1800
+    assert data["sessionAbsoluteTimeout"] == 43200
+
+    for campo_descontinuado in (
+        "SessionExpiresAt",
+        "SessionExpiresIn",
+        "ActivityPromptAfter",
+        "RequiresActivityConfirmation",
+    ):
+        assert campo_descontinuado not in data
 
 
-def test_auth_refresh_nao_estende_sessao(auth_http_context) -> None:
+def test_auth_refresh_de_sessao_ativa_nao_desloca_o_teto_e_renova_a_inatividade(
+    auth_http_context,
+) -> None:
     login_data = auth_http_context.login()
-    session_expires_at = login_data["SessionExpiresAt"]
+    session_id = _session_id_do_access_token(auth_http_context, login_data["accessToken"])
+    sessao_antes = auth_http_context.SessionRepository.get_by_id(session_id)
     auth_http_context.Clock.CurrentTime += timedelta(minutes=20)
 
     response = auth_http_context.Client.post(
@@ -40,27 +61,16 @@ def test_auth_refresh_nao_estende_sessao(auth_http_context) -> None:
         json={"refreshToken": login_data["refreshToken"]},
     )
 
-    data = response.json()["data"]
+    sessao_depois = auth_http_context.SessionRepository.get_by_id(session_id)
 
     assert response.status_code == 200
-    assert data["SessionExpiresAt"] == session_expires_at
-    assert data["SessionExpiresIn"] == 2400
-
-
-def test_auth_refresh_retorna_confirmacao_requerida_na_janela_final(auth_http_context) -> None:
-    login_data = auth_http_context.login()
-    auth_http_context.Clock.CurrentTime += timedelta(minutes=50)
-
-    response = auth_http_context.Client.post(
-        "/auth/refresh",
-        json={"refreshToken": login_data["refreshToken"]},
-    )
-
-    data = response.json()["data"]
-
-    assert response.status_code == 200
-    assert data["SessionExpiresIn"] == 600
-    assert data["RequiresActivityConfirmation"] is True
+    assert _session_id_do_access_token(
+        auth_http_context,
+        response.json()["data"]["accessToken"],
+    ) == session_id
+    assert sessao_depois.started_at == sessao_antes.started_at
+    assert sessao_depois.expires_at == sessao_antes.expires_at
+    assert sessao_depois.last_activity_at == auth_http_context.Clock.CurrentTime
 
 
 def test_auth_refresh_token_antigo_rotacionado_retorna_erro_seguro(auth_http_context) -> None:
@@ -85,9 +95,41 @@ def test_auth_refresh_token_antigo_rotacionado_retorna_erro_seguro(auth_http_con
     assert body["error"]["code"] == "AUTH_REFRESH_FAILED"
 
 
-def test_auth_refresh_com_sessao_expirada_retorna_erro_seguro(auth_http_context) -> None:
+def test_auth_refresh_sobre_sessao_encerrada_cria_nova_sessao(auth_http_context) -> None:
+    # Criterio 6 da TASK-AUTH-015 no nivel HTTP. A cobertura detalhada do fluxo esta
+    # nos testes unitarios; aqui prova-se o contrato da resposta.
     login_data = auth_http_context.login()
-    auth_http_context.Clock.CurrentTime += timedelta(seconds=3601)
+    sessao_antiga_id = _session_id_do_access_token(auth_http_context, login_data["accessToken"])
+    auth_http_context.Clock.CurrentTime += timedelta(seconds=1800)
+
+    response = auth_http_context.Client.post(
+        "/auth/refresh",
+        json={"refreshToken": login_data["refreshToken"]},
+    )
+    data = response.json()["data"]
+    sessao_nova_id = _session_id_do_access_token(auth_http_context, data["accessToken"])
+
+    assert response.status_code == 200
+    assert data["accessToken"]
+    assert data["refreshToken"] != login_data["refreshToken"]
+    assert data["sessionInactivityTimeout"] == 1800
+    assert data["sessionAbsoluteTimeout"] == 43200
+    assert sessao_nova_id != sessao_antiga_id
+    assert (
+        auth_http_context.SessionRepository.get_by_id(sessao_antiga_id).status
+        == SessionStatus.EXPIRED
+    )
+    assert (
+        auth_http_context.SessionRepository.get_by_id(sessao_nova_id).status
+        == SessionStatus.ACTIVE
+    )
+
+
+def test_auth_refresh_sobre_sessao_revogada_retorna_erro_seguro(auth_http_context) -> None:
+    login_data = auth_http_context.login()
+    sessao_id = _session_id_do_access_token(auth_http_context, login_data["accessToken"])
+    auth_http_context.SessionRepository.revoke(sessao_id, "admin")
+    auth_http_context.Clock.CurrentTime += timedelta(seconds=1801)
 
     response = auth_http_context.Client.post(
         "/auth/refresh",
@@ -98,6 +140,9 @@ def test_auth_refresh_com_sessao_expirada_retorna_erro_seguro(auth_http_context)
     assert response.status_code == 401
     assert body["success"] is False
     assert body["error"]["code"] == "AUTH_REFRESH_FAILED"
+    assert (
+        auth_http_context.SessionRepository.get_by_id(sessao_id).status == SessionStatus.REVOKED
+    )
 
 
 def test_auth_refresh_invalido_retorna_erro_seguro(auth_http_context) -> None:

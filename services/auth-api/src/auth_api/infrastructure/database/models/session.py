@@ -7,7 +7,12 @@ from datetime import UTC, datetime
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from auth_api.domain.session import Session, SessionStatus
+from auth_api.domain.session import (
+    DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
+    DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
+    Session,
+    SessionStatus,
+)
 from auth_api.infrastructure.database.base import Base
 
 
@@ -38,9 +43,11 @@ class SessionModel(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    activity_confirmation_required_at: Mapped[datetime] = mapped_column(
+    # Colunas legadas da confirmacao de atividade, descontinuada pela TASK-AUTH-015.
+    # Permanecem no banco, nullable e inertes: nada as le e sessoes novas gravam NULL.
+    activity_confirmation_required_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
-        nullable=False,
+        nullable=True,
     )
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -72,8 +79,6 @@ class SessionModel(Base):
             started_at=session.started_at,
             expires_at=session.expires_at,
             last_activity_at=session.last_activity_at,
-            activity_confirmation_required_at=session.activity_confirmation_required_at,
-            confirmed_at=session.confirmed_at,
             ended_at=session.ended_at,
             end_reason=session.end_reason,
             device_id=session.device_id,
@@ -87,31 +92,37 @@ class SessionModel(Base):
         self.started_at = session.started_at
         self.expires_at = session.expires_at
         self.last_activity_at = session.last_activity_at
-        self.activity_confirmation_required_at = session.activity_confirmation_required_at
-        self.confirmed_at = session.confirmed_at
         self.ended_at = session.ended_at
         self.end_reason = session.end_reason
         self.device_id = session.device_id
         self.created_at = session.created_at
         self.updated_at = session.updated_at
 
-    def to_domain(self) -> Session:
+    def to_domain(
+        self,
+        *,
+        inactivity_timeout_seconds: int = DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
+        absolute_timeout_seconds: int = DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
+    ) -> Session:
+        """Reconstroi a sessao do dominio sob a politica informada pelo repositorio.
+
+        As colunas legadas da confirmacao de atividade sao ignoradas.
+        """
+
         return Session(
             session_id=self.session_id,
             user_id=self.user_id,
             started_at=_ensure_aware_utc(self.started_at),
             expires_at=_ensure_aware_utc(self.expires_at),
             last_activity_at=_ensure_aware_utc(self.last_activity_at),
-            activity_confirmation_required_at=_ensure_aware_utc(
-                self.activity_confirmation_required_at
-            ),
             created_at=_ensure_aware_utc(self.created_at),
             updated_at=_ensure_aware_utc(self.updated_at),
             status=SessionStatus(self.status),
-            confirmed_at=_ensure_optional_aware_utc(self.confirmed_at),
             ended_at=_ensure_optional_aware_utc(self.ended_at),
             end_reason=self.end_reason,
             device_id=self.device_id,
+            inactivity_timeout_seconds=inactivity_timeout_seconds,
+            absolute_timeout_seconds=absolute_timeout_seconds,
         )
 
 

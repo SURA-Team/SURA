@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.pool import StaticPool
 
+from auth_api.infrastructure.repositories import build_session_refresh_unit
 from auth_api.application.auth_service import AuthService
 from auth_api.application.password_service import PasswordService
 from auth_api.application.token_service import JwtTokenService
@@ -16,14 +17,16 @@ from auth_api.infrastructure.database import (
     create_session_factory,
 )
 from auth_api.infrastructure.repositories import (
-    InMemoryRefreshTokenRepository,
+    PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresUserRepository,
 )
 from auth_api.settings import AuthSettings
 
 
-def test_LoginMeConfirmActivityELogoutFuncionamComSessaoPersistida() -> None:
+def test_LoginAtividadeELogoutFuncionamComSessaoPersistida() -> None:
+    # Fluxo da sessao deslizante com persistencia: login, requisicao autenticada que
+    # registra atividade, e logout.
     context = _build_context()
     login_response = context["auth_service"].login("admin@sura.local", "Admin@123456")
 
@@ -35,6 +38,7 @@ def test_LoginMeConfirmActivityELogoutFuncionamComSessaoPersistida() -> None:
         context["clock"].CurrentTime,
     )
     persisted_session = context["session_repository"].get_by_id(session_id)
+    original_started_at = persisted_session.started_at
     original_expires_at = persisted_session.expires_at
 
     assert persisted_session is not None
@@ -45,14 +49,15 @@ def test_LoginMeConfirmActivityELogoutFuncionamComSessaoPersistida() -> None:
     assert auth_context.session_id == session_id
 
     context["clock"].CurrentTime += timedelta(minutes=10)
-    confirm_response = context["auth_service"].confirm_activity_with_refresh_token(
-        login_data["refresh_token"]
-    )
-    confirmed_session = context["session_repository"].get_by_id(session_id)
 
-    assert confirm_response["success"] is True
-    assert confirmed_session.confirmed_at is not None
-    assert confirmed_session.expires_at > original_expires_at
+    assert context["auth_service"].record_authenticated_activity(session_id) is True
+
+    session_apos_atividade = context["session_repository"].get_by_id(session_id)
+
+    assert session_apos_atividade.last_activity_at == context["clock"].CurrentTime
+    # A atividade nao desloca o inicio nem o teto absoluto.
+    assert session_apos_atividade.started_at == original_started_at
+    assert session_apos_atividade.expires_at == original_expires_at
 
     logout_response = context["auth_service"].logout(auth_context)
     logged_out_session = context["session_repository"].get_by_id(session_id)
@@ -103,9 +108,10 @@ def _build_context() -> dict[str, object]:
     user_repository = PostgresUserRepository(session_factory)
     session_repository = PostgresSessionRepository(
         session_factory,
-        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
     )
-    refresh_token_repository = InMemoryRefreshTokenRepository()
+    refresh_token_repository = PostgresRefreshTokenRepository(session_factory)
     token_service = JwtTokenService(
         settings=settings,
         refresh_token_repository=refresh_token_repository,
@@ -126,6 +132,7 @@ def _build_context() -> dict[str, object]:
         settings=settings,
         session_repository=session_repository,
         refresh_token_repository=refresh_token_repository,
+        session_refresh_unit=build_session_refresh_unit(session_repository, refresh_token_repository, clock=clock),
         clock=clock,
     )
 

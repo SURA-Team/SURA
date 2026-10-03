@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from sqlalchemy.pool import StaticPool
 
+from auth_api.infrastructure.repositories import build_session_refresh_unit
 from auth_api.api.dependencies import (
     get_auth_service,
     get_auth_settings,
@@ -50,7 +51,8 @@ def test_LoginEMeFuncionamComUsuarioPersistidoEmRepositorioPostgres() -> None:
         )
     )
     session_repository = InMemorySessionRepository(
-        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
     token_service = JwtTokenService(
@@ -64,6 +66,7 @@ def test_LoginEMeFuncionamComUsuarioPersistidoEmRepositorioPostgres() -> None:
         settings=settings,
         session_repository=session_repository,
         refresh_token_repository=refresh_token_repository,
+        session_refresh_unit=build_session_refresh_unit(session_repository, refresh_token_repository),
     )
 
     try:
@@ -117,13 +120,19 @@ def test_LoginComUsuarioPersistidoInativoFalhaComErroSeguro() -> None:
             roles=("admin",),
         )
     )
+    in_memory_session_repository = InMemorySessionRepository()
+    in_memory_refresh_token_repository = InMemoryRefreshTokenRepository()
     auth_service = AuthService(
         user_repository,
         password_service,
         JwtTokenService(settings=settings),
         settings=settings,
-        session_repository=InMemorySessionRepository(),
-        refresh_token_repository=InMemoryRefreshTokenRepository(),
+        session_repository=in_memory_session_repository,
+        refresh_token_repository=in_memory_refresh_token_repository,
+        session_refresh_unit=build_session_refresh_unit(
+            in_memory_session_repository,
+            in_memory_refresh_token_repository,
+        ),
     )
 
     try:

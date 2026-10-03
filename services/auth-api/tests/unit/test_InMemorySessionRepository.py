@@ -1,10 +1,16 @@
 from __future__ import annotations
 
+import random
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
-from auth_api.domain.session import Session, SessionStatus
+from auth_api.domain.session import (
+    DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
+    DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
+    Session,
+    SessionStatus,
+)
 from auth_api.infrastructure.repositories import InMemorySessionRepository
-from auth_api.settings import DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS
 
 
 def CriarSessao(
@@ -12,13 +18,17 @@ def CriarSessao(
     SessionId: str = "session-001",
     UserId: str = "user-001",
     StartedAt: datetime | None = None,
-    SessionTtlSeconds: int = 3600,
+    DeviceId: str | None = None,
+    InactivityTimeoutSeconds: int = DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
+    AbsoluteTimeoutSeconds: int = DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
 ) -> Session:
     return Session.create(
         session_id=SessionId,
         user_id=UserId,
         started_at=StartedAt or datetime.now(UTC),
-        session_ttl_seconds=SessionTtlSeconds,
+        device_id=DeviceId,
+        inactivity_timeout_seconds=InactivityTimeoutSeconds,
+        absolute_timeout_seconds=AbsoluteTimeoutSeconds,
     )
 
 
@@ -52,28 +62,116 @@ def test_GetActiveByIdRetornaSessaoAtiva() -> None:
     assert sessao_ativa.status == SessionStatus.ACTIVE
 
 
-def test_GetActiveByIdNaoRetornaSessaoExpirada() -> None:
+def test_GetActiveByIdNaoRetornaSessaoExpiradaPorInatividade() -> None:
     repositorio = InMemorySessionRepository()
-    sessao = CriarSessao(
-        StartedAt=datetime.now(UTC) - timedelta(seconds=10),
-        SessionTtlSeconds=1,
-    )
+    sessao = CriarSessao(StartedAt=datetime.now(UTC) - timedelta(seconds=1801))
     repositorio.save(sessao)
 
     assert repositorio.get_active_by_id(sessao.session_id) is None
 
 
-def test_MarkExpiredAlteraStatusDaSessao() -> None:
+def test_GetActiveByIdNaoRetornaSessaoExpiradaPeloTetoAbsoluto() -> None:
+    repositorio = InMemorySessionRepository()
+    agora = datetime.now(UTC)
+    sessao = CriarSessao(StartedAt=agora - timedelta(seconds=43200))
+    repositorio.save(sessao)
+    repositorio.update_last_activity(sessao.session_id, agora - timedelta(seconds=10))
+
+    assert repositorio.get_active_by_id(sessao.session_id) is None
+
+
+def test_MarkExpiredIfDueExpiraSessaoVencidaUmaUnicaVez() -> None:
     repositorio = InMemorySessionRepository()
     sessao = CriarSessao()
     repositorio.save(sessao)
+    vencimento = sessao.started_at + timedelta(seconds=1800)
 
-    assert repositorio.mark_expired(sessao.session_id) is True
+    assert repositorio.mark_expired_if_due(sessao.session_id, vencimento) is True
+    # A segunda tentativa nao efetiva nenhuma transicao: a sessao ja esta EXPIRED.
+    assert repositorio.mark_expired_if_due(sessao.session_id, vencimento) is False
 
     sessao_expirada = repositorio.get_by_id(sessao.session_id)
 
     assert sessao_expirada is not None
     assert sessao_expirada.status == SessionStatus.EXPIRED
+    assert sessao_expirada.end_reason == "expired"
+    assert sessao_expirada.ended_at == vencimento
+
+
+def test_MarkExpiredIfDueNaoExpiraSessaoAindaValida() -> None:
+    repositorio = InMemorySessionRepository()
+    sessao = CriarSessao()
+    repositorio.save(sessao)
+
+    assert repositorio.mark_expired_if_due(
+        sessao.session_id,
+        sessao.started_at + timedelta(seconds=1799),
+    ) is False
+    assert repositorio.get_by_id(sessao.session_id).status == SessionStatus.ACTIVE
+
+
+def test_MarkExpiredIfDueRespeitaAtividadeMaisRecenteQueALeituraAntiga() -> None:
+    repositorio = InMemorySessionRepository()
+    sessao = CriarSessao()
+    repositorio.save(sessao)
+    repositorio.update_last_activity(sessao.session_id, sessao.started_at + timedelta(seconds=1799))
+
+    # A decisao de expirar foi tomada sobre uma leitura anterior a atividade.
+    assert repositorio.mark_expired_if_due(
+        sessao.session_id,
+        sessao.started_at + timedelta(seconds=1800),
+    ) is False
+    assert repositorio.get_by_id(sessao.session_id).status == SessionStatus.ACTIVE
+
+
+def test_MarkExpiredIfDueExpiraPeloTetoMesmoComAtividadeRecente() -> None:
+    repositorio = InMemorySessionRepository()
+    sessao = CriarSessao()
+    repositorio.save(sessao)
+    teto = sessao.started_at + timedelta(seconds=43200)
+    repositorio.update_last_activity(sessao.session_id, teto - timedelta(seconds=10))
+
+    assert repositorio.mark_expired_if_due(sessao.session_id, teto) is True
+
+
+def test_MarkExpiredIfDueNuncaAlteraSessaoEncerradaPorDecisao() -> None:
+    repositorio = InMemorySessionRepository()
+    agora = datetime.now(UTC)
+    casos = {
+        "session-revogada": lambda: repositorio.revoke("session-revogada", "motivo"),
+        "session-logout": lambda: repositorio.mark_logged_out("session-logout", "logout"),
+        "session-comprometida": lambda: repositorio.mark_compromised("session-comprometida", "reuse"),
+    }
+    status_esperados = {
+        "session-revogada": SessionStatus.REVOKED,
+        "session-logout": SessionStatus.LOGGED_OUT,
+        "session-comprometida": SessionStatus.COMPROMISED,
+    }
+
+    for session_id, encerrar in casos.items():
+        repositorio.save(CriarSessao(SessionId=session_id, StartedAt=agora))
+        encerrar()
+
+        # Muito alem de qualquer janela: o tempo nao pode reclassificar o status.
+        assert repositorio.mark_expired_if_due(session_id, agora + timedelta(days=2)) is False
+        assert repositorio.get_by_id(session_id).status == status_esperados[session_id]
+
+
+def test_MarkExpiredIfDueConcorrenteTemExatamenteUmVencedor() -> None:
+    repositorio = InMemorySessionRepository()
+    sessao = CriarSessao()
+    repositorio.save(sessao)
+    vencimento = sessao.started_at + timedelta(seconds=1800)
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        resultados = list(
+            executor.map(
+                lambda _: repositorio.mark_expired_if_due(sessao.session_id, vencimento),
+                range(16),
+            )
+        )
+
+    assert resultados.count(True) == 1
 
 
 def test_RevokeAlteraStatusERegistraMotivo() -> None:
@@ -121,7 +219,7 @@ def test_MarkCompromisedAlteraStatusERegistraMotivo() -> None:
     assert sessao_comprometida.ended_at is not None
 
 
-def test_UpdateLastActivityAtualizaHorario() -> None:
+def test_UpdateLastActivityAvancaHorarioEmSessaoAtiva() -> None:
     repositorio = InMemorySessionRepository()
     sessao = CriarSessao()
     activity_at = datetime.now(UTC) + timedelta(minutes=5)
@@ -136,57 +234,70 @@ def test_UpdateLastActivityAtualizaHorario() -> None:
     assert sessao_atualizada.updated_at == activity_at
 
 
-def test_ExtendSessionPorConfirmacaoDeAtividadeAtualizaSessao() -> None:
+def test_UpdateLastActivityNaoRetrocedeNemAceitaInstanteIgual() -> None:
     repositorio = InMemorySessionRepository()
-    started_at = datetime.now(UTC)
-    confirmed_at = started_at + timedelta(minutes=50)
-    new_expires_at = confirmed_at + timedelta(hours=1)
-    sessao = CriarSessao(StartedAt=started_at)
+    sessao = CriarSessao()
     repositorio.save(sessao)
+    t2 = sessao.started_at + timedelta(minutes=10)
+    t1 = sessao.started_at + timedelta(minutes=5)
 
-    assert repositorio.extend_session(sessao.session_id, new_expires_at, confirmed_at) is True
-
-    sessao_estendida = repositorio.get_by_id(sessao.session_id)
-
-    assert sessao_estendida is not None
-    assert sessao_estendida.expires_at == new_expires_at
-    assert sessao_estendida.confirmed_at == confirmed_at
-    assert sessao_estendida.last_activity_at == confirmed_at
-    assert sessao_estendida.activity_confirmation_required_at == confirmed_at + timedelta(
-        seconds=DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS
-    )
+    assert repositorio.update_last_activity(sessao.session_id, t2) is True
+    assert repositorio.update_last_activity(sessao.session_id, t1) is False
+    assert repositorio.get_by_id(sessao.session_id).last_activity_at == t2
+    assert repositorio.update_last_activity(sessao.session_id, t2) is False
+    assert repositorio.get_by_id(sessao.session_id).last_activity_at == t2
 
 
-def test_ExtendSessionNaoAlteraNemDependeDeRefreshToken() -> None:
+def test_UpdateLastActivityNaoEscreveEmSessaoEncerrada() -> None:
     repositorio = InMemorySessionRepository()
-    started_at = datetime.now(UTC)
-    confirmed_at = started_at + timedelta(minutes=50)
-    sessao = CriarSessao(StartedAt=started_at)
+    agora = datetime.now(UTC)
+    casos = {
+        "session-revogada": lambda: repositorio.revoke("session-revogada", "motivo"),
+        "session-logout": lambda: repositorio.mark_logged_out("session-logout", "logout"),
+        "session-comprometida": lambda: repositorio.mark_compromised("session-comprometida", "reuse"),
+        "session-expirada": lambda: repositorio.mark_expired_if_due(
+            "session-expirada",
+            agora + timedelta(seconds=1800),
+        ),
+    }
+
+    for session_id, encerrar in casos.items():
+        sessao = CriarSessao(SessionId=session_id, StartedAt=agora)
+        repositorio.save(sessao)
+        encerrar()
+
+        assert repositorio.update_last_activity(session_id, agora + timedelta(minutes=5)) is False
+        assert repositorio.get_by_id(session_id).last_activity_at == agora
+
+
+def test_UpdateLastActivityConcorrenteConvergeParaOMaiorInstante() -> None:
+    repositorio = InMemorySessionRepository()
+    sessao = CriarSessao()
     repositorio.save(sessao)
+    instantes = [sessao.started_at + timedelta(seconds=segundo) for segundo in range(1, 51)]
+    random.shuffle(instantes)
 
-    resultado = repositorio.extend_session(
-        sessao.session_id,
-        confirmed_at + timedelta(hours=1),
-        confirmed_at,
-    )
-    sessao_estendida = repositorio.get_by_id(sessao.session_id)
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(
+            executor.map(
+                lambda instante: repositorio.update_last_activity(sessao.session_id, instante),
+                instantes,
+            )
+        )
 
-    assert resultado is True
-    assert sessao_estendida is not None
-    assert not hasattr(sessao_estendida, "refresh_token")
-    assert not hasattr(sessao_estendida, "refresh_token_id")
+    assert repositorio.get_by_id(sessao.session_id).last_activity_at == max(instantes)
 
 
 def test_OperacoesRetornamFalseParaSessaoInexistente() -> None:
     repositorio = InMemorySessionRepository()
-    now = datetime.now(UTC)
 
-    assert repositorio.mark_expired("session-inexistente") is False
-    assert repositorio.extend_session("session-inexistente", now + timedelta(hours=1), now) is False
+    assert repositorio.mark_expired_if_due("session-inexistente", datetime.now(UTC)) is False
     assert repositorio.revoke("session-inexistente", "motivo") is False
     assert repositorio.mark_logged_out("session-inexistente", "motivo") is False
     assert repositorio.mark_compromised("session-inexistente", "motivo") is False
-    assert repositorio.update_last_activity("session-inexistente", now) is False
+    assert (
+        repositorio.update_last_activity("session-inexistente", datetime.now(UTC)) is False
+    )
 
 
 def test_RevokeActiveByUserRevogaSessoesAtivasDoUsuario() -> None:

@@ -17,6 +17,12 @@ class PostgresRefreshTokenRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
+    @property
+    def session_factory(self) -> sessionmaker[Session]:
+        """Fabrica de sessoes SQLAlchemy, compartilhada com a unidade de refresh."""
+
+        return self._session_factory
+
     def save(self, refresh_token: RefreshToken) -> None:
         with self._session_factory.begin() as session:
             refresh_token_model = session.get(RefreshTokenModel, refresh_token.refresh_token_id)
@@ -49,80 +55,69 @@ class PostgresRefreshTokenRepository:
 
         return refresh_token
 
-    def consume_active_by_hash(
-        self,
-        token_hash: str,
-        replaced_by_token_id: str,
-        consumed_at: datetime,
-    ) -> RefreshToken | None:
-        """Consome atomicamente um refresh token ativo via UPDATE condicional.
-
-        O UPDATE so afeta a linha se ela ainda estiver com status ACTIVE no momento
-        da escrita: o banco reavalia a clausula WHERE apos adquirir o lock da linha,
-        entao apenas uma transacao concorrente consegue rotacionar o token antigo.
-        """
-
-        if not token_hash:
-            return None
-
-        with self._session_factory.begin() as session:
-            refresh_token_model = session.scalar(
-                select(RefreshTokenModel).where(RefreshTokenModel.token_hash == token_hash)
-            )
-
-            if refresh_token_model is None or not refresh_token_model.to_domain().is_active(
-                consumed_at
-            ):
-                return None
-
-            result = session.execute(
-                update(RefreshTokenModel)
-                .where(
-                    RefreshTokenModel.token_hash == token_hash,
-                    RefreshTokenModel.status == RefreshTokenStatus.ACTIVE.value,
-                    RefreshTokenModel.expires_at > consumed_at,
-                )
-                .values(
-                    status=RefreshTokenStatus.ROTATED.value,
-                    replaced_by_token_id=replaced_by_token_id,
-                    revoked_at=consumed_at,
-                    updated_at=consumed_at,
-                )
-                # O SQLite devolve `expires_at` como datetime naive para o atributo ORM
-                # (a normalizacao para UTC aware so acontece em `to_domain`), entao o
-                # sincronizador "evaluate" do ORM (Python puro) explode comparando
-                # naive x aware. O UPDATE em si roda inteiramente no banco usando o
-                # `consumed_at` vinculado: desligar a sincronizacao automatica nao
-                # afeta a condicao SQL, e o `session.refresh` logo abaixo recarrega o
-                # estado correto da linha a partir do banco.
-                .execution_options(synchronize_session=False)
-            )
-
-            if result.rowcount != 1:
-                return None
-
-            session.refresh(refresh_token_model)
-
-            return refresh_token_model.to_domain()
-
-    def mark_rotated(
+    def mark_reused_and_revoke_chain(
         self,
         refresh_token_id: str,
-        replaced_by_token_id: str,
-        rotated_at: datetime,
-    ) -> bool:
+        reused_at: datetime,
+    ) -> tuple[str, ...]:
+        """Contem a cadeia de substituicao atingida por um reuse, em uma transacao.
+
+        Cada no e travado com `SELECT ... FOR UPDATE`: uma rotacao concorrente do
+        rabo da cadeia fica bloqueada ate o commit e depois perde a disputa, e uma
+        rotacao que tenha concluido antes deixa o `replaced_by_token_id` atualizado,
+        de modo que a caminhada alcanca o filho novo. Nenhum descendente escapa.
+        """
+
+        if not refresh_token_id:
+            return ()
+
         with self._session_factory.begin() as session:
-            refresh_token_model = session.get(RefreshTokenModel, refresh_token_id)
+            presented_model = session.scalar(
+                select(RefreshTokenModel)
+                .where(RefreshTokenModel.refresh_token_id == refresh_token_id)
+                .with_for_update()
+            )
 
-            if refresh_token_model is None:
-                return False
+            if presented_model is None:
+                return ()
 
-            refresh_token_model.status = RefreshTokenStatus.ROTATED.value
-            refresh_token_model.replaced_by_token_id = replaced_by_token_id
-            refresh_token_model.revoked_at = rotated_at
-            refresh_token_model.updated_at = rotated_at
+            presented_model.status = RefreshTokenStatus.REUSED.value
+            presented_model.reuse_detected_at = reused_at
+            presented_model.updated_at = reused_at
 
-            return True
+            session_ids: list[str] = [presented_model.session_id]
+            visited = {presented_model.refresh_token_id}
+            next_token_id = presented_model.replaced_by_token_id
+
+            # A cadeia e linear: cada token tem no maximo um sucessor, porque
+            # `replaced_by_token_id` e escrito uma unica vez pela rotacao atomica.
+            # `visited` existe apenas como protecao contra ciclo acidental.
+            while next_token_id is not None and next_token_id not in visited:
+                descendant_model = session.scalar(
+                    select(RefreshTokenModel)
+                    .where(RefreshTokenModel.refresh_token_id == next_token_id)
+                    .with_for_update()
+                )
+
+                if descendant_model is None:
+                    break
+
+                visited.add(descendant_model.refresh_token_id)
+
+                if descendant_model.session_id not in session_ids:
+                    session_ids.append(descendant_model.session_id)
+
+                # So os descendentes que ainda concedem renovacao mudam de estado. Um
+                # descendente ja ROTATED ou REVOKED guarda o historico da cadeia, e
+                # quem ainda concede acesso e o proximo no, alcancado pela caminhada.
+                if descendant_model.status == RefreshTokenStatus.ACTIVE.value:
+                    descendant_model.status = RefreshTokenStatus.REVOKED.value
+                    descendant_model.revoked_at = reused_at
+                    descendant_model.updated_at = reused_at
+
+                next_token_id = descendant_model.replaced_by_token_id
+
+            return tuple(session_ids)
 
     def mark_revoked(self, refresh_token_id: str, revoked_at: datetime, reason: str) -> bool:
         del reason
@@ -136,19 +131,6 @@ class PostgresRefreshTokenRepository:
             refresh_token_model.status = RefreshTokenStatus.REVOKED.value
             refresh_token_model.revoked_at = revoked_at
             refresh_token_model.updated_at = revoked_at
-
-            return True
-
-    def mark_reused(self, refresh_token_id: str, reused_at: datetime) -> bool:
-        with self._session_factory.begin() as session:
-            refresh_token_model = session.get(RefreshTokenModel, refresh_token_id)
-
-            if refresh_token_model is None:
-                return False
-
-            refresh_token_model.status = RefreshTokenStatus.REUSED.value
-            refresh_token_model.reuse_detected_at = reused_at
-            refresh_token_model.updated_at = reused_at
 
             return True
 

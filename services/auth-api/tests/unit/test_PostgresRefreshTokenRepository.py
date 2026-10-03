@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import event
 from sqlalchemy.pool import StaticPool
 
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
@@ -56,78 +57,160 @@ def test_FindActiveByHashRetornaSomenteTokenAtivoENaoExpirado() -> None:
     assert repository.find_active_by_hash("missing") is None
 
 
-def test_ConsumeActiveByHashRotacionaTokenAtivoUmaUnicaVez() -> None:
-    repository = _build_repository()
-    consumed_at = datetime.now(UTC)
-    repository.save(_create_refresh_token())
-
-    primeiro_consumo = repository.consume_active_by_hash("hash-seguro", "refresh-substituto", consumed_at)
-    segundo_consumo = repository.consume_active_by_hash(
-        "hash-seguro", "refresh-outro-substituto", consumed_at
-    )
-
-    token_persistido = repository.find_by_hash("hash-seguro")
-
-    assert primeiro_consumo is not None
-    assert primeiro_consumo.status == RefreshTokenStatus.ROTATED
-    assert primeiro_consumo.replaced_by_token_id == "refresh-substituto"
-    assert segundo_consumo is None
-    assert token_persistido is not None
-    assert token_persistido.status == RefreshTokenStatus.ROTATED
-    assert token_persistido.replaced_by_token_id == "refresh-substituto"
-    assert token_persistido.revoked_at == consumed_at
-
-
-def test_ConsumeActiveByHashRetornaNoneParaTokenInativoOuExpiradoOuInexistente() -> None:
+def test_MarkRevokedAtualizaStatus() -> None:
     repository = _build_repository()
     now = datetime.now(UTC)
 
-    repository.save(
-        _create_refresh_token(
-            RefreshTokenId="expirado",
-            TokenHash="hash-expirado",
-            IssuedAt=now - timedelta(days=2),
-        )
-    )
-    repository.save(_create_refresh_token(RefreshTokenId="revogado", TokenHash="hash-revogado"))
-    repository.mark_revoked("revogado", now, "logout")
-
-    assert repository.consume_active_by_hash("hash-expirado", "refresh-novo", now) is None
-    assert repository.consume_active_by_hash("hash-revogado", "refresh-novo", now) is None
-    assert repository.consume_active_by_hash("hash-inexistente", "refresh-novo", now) is None
-
-
-def test_MarkRotatedRevokedEReusedAtualizamStatus() -> None:
-    repository = _build_repository()
-    now = datetime.now(UTC)
-
-    repository.save(_create_refresh_token(RefreshTokenId="rotated", TokenHash="hash-rotated"))
     repository.save(_create_refresh_token(RefreshTokenId="revoked", TokenHash="hash-revoked"))
-    repository.save(_create_refresh_token(RefreshTokenId="reused", TokenHash="hash-reused"))
 
-    rotated = repository.mark_rotated("rotated", "replacement", now)
     revoked = repository.mark_revoked("revoked", now, "logout")
-    reused = repository.mark_reused("reused", now)
-
-    rotated_token = repository.find_by_hash("hash-rotated")
     revoked_token = repository.find_by_hash("hash-revoked")
-    reused_token = repository.find_by_hash("hash-reused")
-
-    assert rotated is True
-    assert rotated_token is not None
-    assert rotated_token.status == RefreshTokenStatus.ROTATED
-    assert rotated_token.replaced_by_token_id == "replacement"
-    assert rotated_token.revoked_at == now
 
     assert revoked is True
     assert revoked_token is not None
     assert revoked_token.status == RefreshTokenStatus.REVOKED
     assert revoked_token.revoked_at == now
 
-    assert reused is True
+
+def _salvar_cadeia(
+    repository: PostgresRefreshTokenRepository,
+    *,
+    Sessoes: list[str],
+) -> list[RefreshToken]:
+    """Monta R0 -> R1 -> ... na ordem informada, cada no em uma sessao."""
+
+    tokens = [
+        _create_refresh_token(
+            RefreshTokenId=f"rt-{indice}",
+            TokenHash=f"hash-rt-{indice}",
+            SessionId=sessao,
+        )
+        for indice, sessao in enumerate(Sessoes)
+    ]
+
+    for indice, token in enumerate(tokens[:-1]):
+        token.mark_rotated(replaced_by_token_id=tokens[indice + 1].refresh_token_id)
+
+    # Do fim para o inicio, para que o alvo da FK auto-referente exista antes do
+    # ponteiro ser gravado.
+    for token in reversed(tokens):
+        repository.save(token)
+
+    return tokens
+
+
+def test_MarkReusedAndRevokeChainComTokenInexistenteRetornaTuplaVazia() -> None:
+    repository = _build_repository()
+
+    assert repository.mark_reused_and_revoke_chain("missing", datetime.now(UTC)) == ()
+
+
+def test_MarkReusedAndRevokeChainComTokenSemDescendenteMarcaSomenteEle() -> None:
+    repository = _build_repository()
+    reused_at = datetime.now(UTC)
+    repository.save(_create_refresh_token())
+
+    sessoes = repository.mark_reused_and_revoke_chain("refresh-001", reused_at)
+
+    reused_token = repository.find_by_hash("hash-seguro")
+
+    assert sessoes == ("session-001",)
     assert reused_token is not None
     assert reused_token.status == RefreshTokenStatus.REUSED
-    assert reused_token.reuse_detected_at == now
+    assert reused_token.reuse_detected_at == reused_at
+
+
+def test_MarkReusedAndRevokeChainContemFilhoEmOutraSessao() -> None:
+    repository = _build_repository(EnforceForeignKeys=True)
+    reused_at = datetime.now(UTC)
+    _salvar_cadeia(repository, Sessoes=["session-0", "session-1"])
+
+    sessoes = repository.mark_reused_and_revoke_chain("rt-0", reused_at)
+
+    assert sessoes == ("session-0", "session-1")
+    assert repository.find_by_hash("hash-rt-0").status == RefreshTokenStatus.REUSED
+    assert repository.find_by_hash("hash-rt-1").status == RefreshTokenStatus.REVOKED
+    assert repository.find_active_by_session("session-1") == []
+
+
+def test_MarkReusedAndRevokeChainAlcancaTodaACadeiaDeTresNos() -> None:
+    repository = _build_repository(EnforceForeignKeys=True)
+    reused_at = datetime.now(UTC)
+    _salvar_cadeia(repository, Sessoes=["session-0", "session-1", "session-2"])
+
+    sessoes = repository.mark_reused_and_revoke_chain("rt-0", reused_at)
+
+    assert sessoes == ("session-0", "session-1", "session-2")
+    assert repository.find_by_hash("hash-rt-0").status == RefreshTokenStatus.REUSED
+    # R1 estava ROTATED: o historico da cadeia e preservado.
+    assert repository.find_by_hash("hash-rt-1").status == RefreshTokenStatus.ROTATED
+    # R2 era o unico que ainda concedia renovacao.
+    assert repository.find_by_hash("hash-rt-2").status == RefreshTokenStatus.REVOKED
+    assert all(
+        repository.find_by_hash(f"hash-rt-{indice}").status != RefreshTokenStatus.ACTIVE
+        for indice in range(3)
+    )
+
+
+def test_MarkReusedAndRevokeChainNaoDuplicaSessionIdRepetido() -> None:
+    repository = _build_repository(EnforceForeignKeys=True)
+    reused_at = datetime.now(UTC)
+    _salvar_cadeia(repository, Sessoes=["session-0", "session-0", "session-1"])
+
+    sessoes = repository.mark_reused_and_revoke_chain("rt-0", reused_at)
+
+    assert sessoes == ("session-0", "session-1")
+    assert repository.find_by_hash("hash-rt-2").status == RefreshTokenStatus.REVOKED
+
+
+def test_MarkReusedAndRevokeChainAtravessaDescendenteRevogado() -> None:
+    repository = _build_repository(EnforceForeignKeys=True)
+    reused_at = datetime.now(UTC)
+    _salvar_cadeia(repository, Sessoes=["session-0", "session-1", "session-2"])
+    # R1 ja revogado antes do reuse: a caminhada nao pode parar nele.
+    repository.mark_revoked("rt-1", reused_at - timedelta(minutes=1), "logout")
+
+    sessoes = repository.mark_reused_and_revoke_chain("rt-0", reused_at)
+
+    assert sessoes == ("session-0", "session-1", "session-2")
+    assert repository.find_by_hash("hash-rt-2").status == RefreshTokenStatus.REVOKED
+    assert repository.find_by_hash("hash-rt-1").revoked_at == reused_at - timedelta(minutes=1)
+
+
+def test_MarkReusedAndRevokeChainNaoEntraEmLoopComCicloArtificial() -> None:
+    repository = _build_repository()
+    reused_at = datetime.now(UTC)
+    tokens = _salvar_cadeia(repository, Sessoes=["session-0", "session-1"])
+    # Ciclo artificial: so ocorre por corrupcao de dados, e a protecao `visited`
+    # garante que a caminhada termina.
+    ciclico = repository.find_by_hash("hash-rt-1")
+    ciclico.replaced_by_token_id = tokens[0].refresh_token_id
+    repository.save(ciclico)
+
+    sessoes = repository.mark_reused_and_revoke_chain("rt-0", reused_at)
+
+    assert sessoes == ("session-0", "session-1")
+    assert repository.find_by_hash("hash-rt-0").status == RefreshTokenStatus.REUSED
+    assert repository.find_by_hash("hash-rt-1").status == RefreshTokenStatus.REVOKED
+
+
+def test_MarkReusedAndRevokeChainNaoAlcancaSessaoForaDaCadeia() -> None:
+    repository = _build_repository(EnforceForeignKeys=True)
+    reused_at = datetime.now(UTC)
+    _salvar_cadeia(repository, Sessoes=["session-0", "session-1"])
+    repository.save(
+        _create_refresh_token(
+            RefreshTokenId="rt-independente",
+            TokenHash="hash-independente",
+            SessionId="session-002",
+        )
+    )
+
+    sessoes = repository.mark_reused_and_revoke_chain("rt-0", reused_at)
+
+    assert "session-002" not in sessoes
+    assert repository.find_by_hash("hash-independente").status == RefreshTokenStatus.ACTIVE
+    assert repository.find_active_by_session("session-002") != []
 
 
 def test_FindActiveBySessionListaSomenteTokensAtivosDaSessao() -> None:
@@ -187,10 +270,8 @@ def test_OperacoesRetornamFalseOuVazioParaRefreshTokenInexistente() -> None:
     assert repository.find_by_hash("missing") is None
     assert repository.find_active_by_hash("missing") is None
     assert repository.find_active_by_session("missing") == []
-    assert repository.consume_active_by_hash("missing", "replacement", now) is None
-    assert repository.mark_rotated("missing", "replacement", now) is False
     assert repository.mark_revoked("missing", now, "logout") is False
-    assert repository.mark_reused("missing", now) is False
+    assert repository.mark_reused_and_revoke_chain("missing", now) == ()
     assert repository.revoke_all_by_session("missing", now, "logout") == 0
 
 
@@ -267,12 +348,29 @@ def test_RevokeActiveByUserRetornaZeroParaUsuarioSemTokens() -> None:
     assert repository.revoke_active_by_user("user-inexistente", now, "password_reset") == 0
 
 
-def _build_repository() -> PostgresRefreshTokenRepository:
+def _build_repository(*, EnforceForeignKeys: bool = False) -> PostgresRefreshTokenRepository:
+    """Monta o repositorio sobre SQLite em memoria com usuario e sessoes semeados.
+
+    `EnforceForeignKeys` liga o `PRAGMA foreign_keys=ON` **apenas nesta fixture**,
+    para os testes que precisam reproduzir o enforcement real do PostgreSQL. O
+    pragma nao e ligado globalmente: fazer isso poderia expor violacoes latentes em
+    tabelas sem relacao com esta task.
+    """
+
     engine = create_database_engine(
         "sqlite+pysqlite:///:memory:",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+
+    if EnforceForeignKeys:
+
+        @event.listens_for(engine, "connect")
+        def _ligar_foreign_keys(dbapi_connection, _) -> None:
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
     Base.metadata.create_all(engine)
     session_factory = create_session_factory(engine)
     PostgresUserRepository(session_factory).save(
@@ -285,8 +383,9 @@ def _build_repository() -> PostgresRefreshTokenRepository:
         )
     )
     session_repository = PostgresSessionRepository(session_factory)
-    session_repository.save(_create_session("session-001"))
-    session_repository.save(_create_session("session-002"))
+
+    for session_id in ("session-001", "session-002", "session-0", "session-1", "session-2"):
+        session_repository.save(_create_session(session_id))
 
     return PostgresRefreshTokenRepository(session_factory)
 
@@ -296,8 +395,6 @@ def _create_session(session_id: str) -> Session:
         session_id=session_id,
         user_id="user-001",
         started_at=datetime.now(UTC) - timedelta(seconds=10),
-        session_ttl_seconds=3600,
-        activity_prompt_after_seconds=2700,
     )
 
 
