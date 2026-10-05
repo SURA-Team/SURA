@@ -59,6 +59,12 @@ def test_SectorInputRecusaValorInvalido(field: str, value: Any) -> None:
         SectorInput.model_validate(_body(**{field: value}))
 
 
+def test_SectorInputRecusaNomeCujaFormaDeComparacaoPassaDoLimite() -> None:
+    # "ß" vira "ss" na comparacao: 200 caracteres viram 400 em normalized_name.
+    with pytest.raises(ValidationError):
+        SectorInput.model_validate(_body(name="ß" * 200))
+
+
 def test_SectorInputRecusaCampoDesconhecido() -> None:
     with pytest.raises(ValidationError):
         SectorInput.model_validate(_body(presence=["hotels"]))

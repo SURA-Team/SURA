@@ -13,6 +13,7 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from org_api.domain.sector import SectorType
+from org_api.domain.sector_name import normalize_sector_name
 
 SECTOR_NAME_MAX_LENGTH = 255
 JOB_TITLE_ID_MAX_LENGTH = 64
@@ -35,6 +36,10 @@ class SectorInput(BaseModel):
         normalized = " ".join(value.split())
         if not normalized:
             raise ValueError("O nome do setor nao pode ficar vazio.")
+        # A forma de comparacao pode crescer (por exemplo, "ß" vira "ss") e tambem
+        # precisa caber na coluna normalized_name.
+        if len(normalize_sector_name(normalized)) > SECTOR_NAME_MAX_LENGTH:
+            raise ValueError("O nome do setor e longo demais.")
         return normalized
 
     @field_validator("jobTitleIds")
