@@ -8,8 +8,10 @@ from org_api.api import dependencies
 from org_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryPropertyRepository,
+    InMemorySectorRepository,
     PostgresAuditRepository,
     PostgresPropertyRepository,
+    PostgresSectorRepository,
 )
 from org_api.settings import load_org_settings
 
@@ -26,6 +28,7 @@ def test_BackendMemoryUsaRepositoriosEmMemoria() -> None:
 
     assert isinstance(dependencies.build_property_repository(settings), InMemoryPropertyRepository)
     assert isinstance(dependencies.build_audit_repository(settings), InMemoryAuditRepository)
+    assert isinstance(dependencies.build_sector_repository(settings), InMemorySectorRepository)
 
 
 def test_BackendPostgresUsaRepositoriosPostgres(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -36,6 +39,7 @@ def test_BackendPostgresUsaRepositoriosPostgres(monkeypatch: pytest.MonkeyPatch)
 
     assert isinstance(dependencies.build_property_repository(settings), PostgresPropertyRepository)
     assert isinstance(dependencies.build_audit_repository(settings), PostgresAuditRepository)
+    assert isinstance(dependencies.build_sector_repository(settings), PostgresSectorRepository)
 
 
 @pytest.mark.parametrize(

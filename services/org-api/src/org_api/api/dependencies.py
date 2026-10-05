@@ -17,12 +17,15 @@ from sura_common.tracing import (
 
 from org_api.application.ports.audit_repository import AuditRepository
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
+from org_api.application.ports.job_title_catalog import JobTitleCatalog
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
 from org_api.application.ports.property_repository import PropertyRepository
+from org_api.application.ports.sector_repository import SectorRepository
 from org_api.application.property_service import PropertyService
+from org_api.application.sector_service import SectorService
 from org_api.domain.permissions import Principal
 from org_api.infrastructure.clients import (
     AuthApiPermissionResolver,
@@ -34,10 +37,13 @@ from org_api.infrastructure.database import (
     create_session_factory,
 )
 from org_api.infrastructure.repositories import (
+    EmptyJobTitleCatalog,
     InMemoryAuditRepository,
     InMemoryPropertyRepository,
+    InMemorySectorRepository,
     PostgresAuditRepository,
     PostgresPropertyRepository,
+    PostgresSectorRepository,
 )
 from org_api.settings import OrgSettings, load_org_settings
 
@@ -69,6 +75,26 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
         return PostgresPropertyRepository(get_session_factory())
 
     return InMemoryPropertyRepository(audit_repository=get_audit_repository())
+
+
+@lru_cache
+def get_sector_repository() -> SectorRepository:
+    return build_sector_repository(get_org_settings())
+
+
+def build_sector_repository(settings: OrgSettings) -> SectorRepository:
+    """Escolhe o repositorio de setores pelo ORG_REPOSITORY_BACKEND."""
+
+    if settings.repository_backend == "postgres":
+        return PostgresSectorRepository(get_session_factory())
+
+    return InMemorySectorRepository(audit_repository=get_audit_repository())
+
+
+@lru_cache
+def get_job_title_catalog() -> JobTitleCatalog:
+    # O catalogo de cargos e a TASK-ORG-004; ate la, nenhum cargo existe.
+    return EmptyJobTitleCatalog()
 
 
 def build_audit_repository(settings: OrgSettings) -> AuditRepository:
@@ -110,6 +136,13 @@ def get_property_service(
         repository=repository,
         collaborator_counter=collaborator_counter,
     )
+
+
+def get_sector_service(
+    repository: Annotated[SectorRepository, Depends(get_sector_repository)],
+    job_title_catalog: Annotated[JobTitleCatalog, Depends(get_job_title_catalog)],
+) -> SectorService:
+    return SectorService(repository=repository, job_title_catalog=job_title_catalog)
 
 
 # O identificador vem do cliente e vai para a auditoria (coluna de 128 caracteres) e

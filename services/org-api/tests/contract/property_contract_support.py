@@ -9,8 +9,10 @@ from fastapi.testclient import TestClient
 from org_api.api.dependencies import (
     get_audit_repository,
     get_collaborator_counter,
+    get_job_title_catalog,
     get_permission_resolver,
     get_property_repository,
+    get_sector_repository,
 )
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
@@ -19,16 +21,20 @@ from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolutionUnavailableError,
 )
+from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
+    SECTORS_CREATE,
+    SECTORS_READ,
     GrantedPermission,
     Principal,
 )
 from org_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryPropertyRepository,
+    InMemorySectorRepository,
 )
 from org_api.main import app
 
@@ -53,9 +59,16 @@ class ContractPermissionResolver:
         if access_token == UNAVAILABLE_TOKEN:
             raise PermissionResolutionUnavailableError
         if access_token == ADMIN_TOKEN:
-            return _principal("admin-1", PROPERTIES_READ, PROPERTIES_CREATE, PROPERTIES_UPDATE)
+            return _principal(
+                "admin-1",
+                PROPERTIES_READ,
+                PROPERTIES_CREATE,
+                PROPERTIES_UPDATE,
+                SECTORS_READ,
+                SECTORS_CREATE,
+            )
         if access_token == READER_TOKEN:
-            return _principal("reader-1", PROPERTIES_READ)
+            return _principal("reader-1", PROPERTIES_READ, SECTORS_READ)
         if access_token == SCOPED_TOKEN:
             return Principal(
                 user_id="scoped-1",
@@ -80,12 +93,28 @@ class ContractCollaboratorCounter:
 
 
 @dataclass
+class ContractJobTitleCatalog:
+    """Catalogo de cargos dos testes, no lugar do que a TASK-ORG-004 vai entregar."""
+
+    job_titles: dict[str, JobTitleRef] = field(default_factory=dict)
+
+    def find_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitleRef]:
+        return {
+            job_title_id: self.job_titles[job_title_id]
+            for job_title_id in job_title_ids
+            if job_title_id in self.job_titles
+        }
+
+
+@dataclass
 class ContractContext:
     client: TestClient
     resolver: ContractPermissionResolver
     counter: ContractCollaboratorCounter
     repository: InMemoryPropertyRepository
     audit: InMemoryAuditRepository
+    sector_repository: InMemorySectorRepository
+    job_title_catalog: ContractJobTitleCatalog
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -138,11 +167,15 @@ def contract_context() -> Iterator[ContractContext]:
     counter = ContractCollaboratorCounter()
     audit = InMemoryAuditRepository()
     repository = InMemoryPropertyRepository(audit_repository=audit)
+    sector_repository = InMemorySectorRepository(audit_repository=audit)
+    job_title_catalog = ContractJobTitleCatalog()
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_collaborator_counter] = lambda: counter
     app.dependency_overrides[get_property_repository] = lambda: repository
     app.dependency_overrides[get_audit_repository] = lambda: audit
+    app.dependency_overrides[get_sector_repository] = lambda: sector_repository
+    app.dependency_overrides[get_job_title_catalog] = lambda: job_title_catalog
 
     try:
         yield ContractContext(
@@ -151,6 +184,8 @@ def contract_context() -> Iterator[ContractContext]:
             counter=counter,
             repository=repository,
             audit=audit,
+            sector_repository=sector_repository,
+            job_title_catalog=job_title_catalog,
         )
     finally:
         app.dependency_overrides.clear()
