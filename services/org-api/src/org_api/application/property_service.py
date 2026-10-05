@@ -1,0 +1,159 @@
+"""Casos de uso de cadastro e manutencao de propriedades (FEAT-ORG-001)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from org_api.application.errors import (
+    PermissionDeniedError,
+    PropertyAlreadyExistsError,
+    PropertyNotFoundError,
+)
+from org_api.application.ports.audit_repository import AuditRepository
+from org_api.application.ports.collaborator_counter import (
+    CollaboratorCounter,
+    CollaboratorCountUnavailableError,
+)
+from org_api.application.ports.property_repository import PropertyRepository
+from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.permissions import (
+    PROPERTIES_CREATE,
+    PROPERTIES_READ,
+    PROPERTIES_UPDATE,
+    Principal,
+)
+from org_api.domain.property import Property, PropertyData, PropertyStatus
+
+PROPERTY_RESOURCE_TYPE = "property"
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyView:
+    """Propriedade com os dados que vem de fora do proprio cadastro.
+
+    `collaborators_count` e None quando o Servico de Usuarios nao responde: a
+    propriedade continua sendo exibida, sem a contagem (FEAT-ORG-001).
+    `job_titles_count` e 0 enquanto o vinculo de cargos ao setor (TASK-ORG-010) nao
+    existe.
+    """
+
+    property: Property
+    collaborators_count: int | None
+    job_titles_count: int = 0
+
+
+def _new_property_id() -> str:
+    return f"property-{uuid4()}"
+
+
+def _new_audit_event_id() -> str:
+    return f"audit-{uuid4()}"
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class PropertyService:
+    """Orquestra autorizacao, regras, persistencia e auditoria das propriedades."""
+
+    def __init__(
+        self,
+        repository: PropertyRepository,
+        audit_repository: AuditRepository,
+        collaborator_counter: CollaboratorCounter,
+        property_id_factory: Callable[[], str] = _new_property_id,
+        audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
+        clock: Callable[[], datetime] = _utc_now,
+    ) -> None:
+        self._repository = repository
+        self._audit_repository = audit_repository
+        self._collaborator_counter = collaborator_counter
+        self._property_id_factory = property_id_factory
+        self._audit_event_id_factory = audit_event_id_factory
+        self._clock = clock
+
+    def create(
+        self,
+        principal: Principal,
+        data: PropertyData,
+        correlation_id: str | None = None,
+    ) -> PropertyView:
+        """Cadastra uma propriedade com CNPJ inedito."""
+
+        _require(principal, PROPERTIES_CREATE)
+
+        if data.status is PropertyStatus.INACTIVE:
+            # O contrato preve HTTP 403 para a tentativa nao autorizada de cadastrar
+            # propriedade inativa, sem dizer quem pode. Ate a decisao, cadastrar ja
+            # inativa exige tambem a permissao da inativacao.
+            _require(principal, PROPERTIES_UPDATE)
+
+        if self._repository.get_by_document(data.document) is not None:
+            raise PropertyAlreadyExistsError
+
+        now = self._clock()
+        prop = Property(
+            property_id=self._property_id_factory(),
+            data=data,
+            created_at=now,
+            updated_at=now,
+        )
+        self._repository.save(prop)
+        self._record_audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
+
+        return self._view(prop)
+
+    def get(self, principal: Principal, property_id: str) -> PropertyView:
+        """Consulta uma propriedade, inclusive inativa."""
+
+        _require(principal, PROPERTIES_READ)
+
+        return self._view(self._get_existing(property_id))
+
+    def _get_existing(self, property_id: str) -> Property:
+        prop = self._repository.get_by_id(property_id)
+
+        if prop is None:
+            raise PropertyNotFoundError
+
+        return prop
+
+    def _view(self, prop: Property) -> PropertyView:
+        return PropertyView(
+            property=prop,
+            collaborators_count=self._count_collaborators_or_none(prop.property_id),
+        )
+
+    def _count_collaborators_or_none(self, property_id: str) -> int | None:
+        try:
+            return self._collaborator_counter.count_active_collaborators(property_id)
+        except CollaboratorCountUnavailableError:
+            return None
+
+    def _record_audit(
+        self,
+        action: AuditAction,
+        prop: Property,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        self._audit_repository.record(
+            AuditEvent(
+                event_id=self._audit_event_id_factory(),
+                action=action,
+                resource_type=PROPERTY_RESOURCE_TYPE,
+                resource_id=prop.property_id,
+                user_id=principal.user_id,
+                correlation_id=correlation_id,
+                created_at=self._clock(),
+            )
+        )
+
+
+def _require(principal: Principal, permission: str) -> None:
+    if not principal.has_unrestricted(permission):
+        raise PermissionDeniedError(permission)
