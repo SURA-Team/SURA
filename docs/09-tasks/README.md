@@ -69,7 +69,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos | `aprovado` |
 | [TASK-DOC-018](documentacao/task-doc-018-descontinuar-confirmacao-de-atividade.md) | Documentação | Descontinuar a confirmação de atividade no acervo | `aprovado` |
 | [TASK-DOC-019](documentacao/task-doc-019-corrigir-hlds-conforme-adr-005-e-adr-007.md) | Documentação | Corrigir os HLDs conforme o ADR-005 e o ADR-007 | `aprovado` · execução `concluida` |
-| [TASK-DOC-020](documentacao/task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md) | Documentação | Corrigir o acervo conforme o ADR-010 e o ADR-012 | `aprovado` |
+| [TASK-DOC-020](documentacao/task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md) | Documentação | Corrigir o acervo conforme o ADR-010 e o ADR-012 | `aprovado` · execução `concluida` |
 | [TASK-DOC-021](documentacao/task-doc-021-registrar-adr-013-014-e-019-no-acervo.md) | Documentação | Registrar no acervo o que o ADR-013, o ADR-014 e o ADR-019 alteram | `aprovado` |
 | [TASK-DOC-022](documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md) | Documentação | Atualizar o contrato OpenAPI de Estrutura Organizacional | `aprovado` |
 | [TASK-DOC-023](documentacao/task-doc-023-criar-glossario-do-vault.md) | Documentação | Criar o glossário do vault | `aprovado` |
