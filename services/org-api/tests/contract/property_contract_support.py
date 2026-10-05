@@ -128,8 +128,8 @@ def _principal(user_id: str, *codes: str) -> Principal:
 def contract_context() -> Iterator[ContractContext]:
     resolver = ContractPermissionResolver()
     counter = ContractCollaboratorCounter()
-    repository = InMemoryPropertyRepository()
     audit = InMemoryAuditRepository()
+    repository = InMemoryPropertyRepository(audit_repository=audit)
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_collaborator_counter] = lambda: counter

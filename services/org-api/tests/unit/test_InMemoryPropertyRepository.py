@@ -2,8 +2,14 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
+
+from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
-from org_api.infrastructure.repositories import InMemoryPropertyRepository
+from org_api.infrastructure.repositories import (
+    InMemoryAuditRepository,
+    InMemoryPropertyRepository,
+)
 
 NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
@@ -84,3 +90,37 @@ def test_ListSelectableOmitePropriedadesInativas() -> None:
     )
 
     assert [prop.property_id for prop in repository.list_selectable()] == ["p-1"]
+
+
+def test_SaveComEventoGravaNaAuditoriaInformada() -> None:
+    audit = InMemoryAuditRepository()
+    repository = InMemoryPropertyRepository(audit_repository=audit)
+    event = AuditEvent(
+        event_id="audit-1",
+        action=AuditAction.PROPERTY_CREATED,
+        resource_type="property",
+        resource_id="p-1",
+        user_id="user-1",
+        correlation_id=None,
+    )
+
+    repository.save(_property("p-1", "Hotel A", "11111111000111"), event)
+
+    assert audit.list_events() == [event]
+
+
+def test_SaveComEventoSemAuditoriaConfiguradaNaoGravaAPropriedade() -> None:
+    repository = InMemoryPropertyRepository()
+    event = AuditEvent(
+        event_id="audit-1",
+        action=AuditAction.PROPERTY_CREATED,
+        resource_type="property",
+        resource_id="p-1",
+        user_id=None,
+        correlation_id=None,
+    )
+
+    with pytest.raises(ValueError):
+        repository.save(_property("p-1", "Hotel A", "11111111000111"), event)
+
+    assert repository.get_by_id("p-1") is None

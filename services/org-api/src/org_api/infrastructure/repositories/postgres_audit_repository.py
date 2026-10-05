@@ -33,10 +33,8 @@ class PostgresAuditRepository:
         self._session_factory = session_factory
 
     def record(self, event: AuditEvent) -> None:
-        safe_event = replace(event, metadata=_filter_sensitive_metadata(event.metadata))
-
         with self._session_factory.begin() as session:
-            session.add(AuditEventModel.create(safe_event))
+            session.add(safe_audit_event_model(event))
 
     def list_events(self) -> list[AuditEvent]:
         with self._session_factory() as session:
@@ -48,6 +46,14 @@ class PostgresAuditRepository:
             ).all()
 
             return [model.to_domain() for model in models]
+
+
+def safe_audit_event_model(event: AuditEvent) -> AuditEventModel:
+    """Monta o modelo do evento sem os metadados sensiveis."""
+
+    return AuditEventModel.create(
+        replace(event, metadata=_filter_sensitive_metadata(event.metadata))
+    )
 
 
 def _filter_sensitive_metadata(metadata: dict[str, Any]) -> dict[str, Any]:

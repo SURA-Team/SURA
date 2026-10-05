@@ -68,7 +68,7 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
     if settings.repository_backend == "postgres":
         return PostgresPropertyRepository(get_session_factory())
 
-    return InMemoryPropertyRepository()
+    return InMemoryPropertyRepository(audit_repository=get_audit_repository())
 
 
 def build_audit_repository(settings: OrgSettings) -> AuditRepository:
@@ -104,12 +104,10 @@ def get_permission_resolver() -> PermissionResolver:
 
 def get_property_service(
     repository: Annotated[PropertyRepository, Depends(get_property_repository)],
-    audit_repository: Annotated[AuditRepository, Depends(get_audit_repository)],
     collaborator_counter: Annotated[CollaboratorCounter, Depends(get_collaborator_counter)],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
-        audit_repository=audit_repository,
         collaborator_counter=collaborator_counter,
     )
 

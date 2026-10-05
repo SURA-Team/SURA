@@ -16,7 +16,6 @@ from org_api.application.errors import (
     PropertyHasLinkedUsersError,
     PropertyNotFoundError,
 )
-from org_api.application.ports.audit_repository import AuditRepository
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCounter,
     CollaboratorCountUnavailableError,
@@ -83,14 +82,12 @@ class PropertyService:
     def __init__(
         self,
         repository: PropertyRepository,
-        audit_repository: AuditRepository,
         collaborator_counter: CollaboratorCounter,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._repository = repository
-        self._audit_repository = audit_repository
         self._collaborator_counter = collaborator_counter
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
@@ -122,8 +119,10 @@ class PropertyService:
             created_at=now,
             updated_at=now,
         )
-        self._repository.save(prop)
-        self._record_audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
+        self._repository.save(
+            prop,
+            self._audit_event(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id),
+        )
 
         return self._view(prop)
 
@@ -146,8 +145,10 @@ class PropertyService:
             raise PropertyAlreadyExistsError
 
         updated = current.with_data(data, updated_at=self._clock())
-        self._repository.save(updated)
-        self._record_audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
+        self._repository.save(
+            updated,
+            self._audit_event(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id),
+        )
 
         return self._view(updated)
 
@@ -182,12 +183,14 @@ class PropertyService:
             raise PropertyHasLinkedUsersError(linked_users)
 
         inactive = current.inactivate(updated_at=self._clock())
-        self._repository.save(inactive)
-        self._record_audit(
-            AuditAction.PROPERTY_INACTIVATED,
+        self._repository.save(
             inactive,
-            principal,
-            correlation_id,
+            self._audit_event(
+                AuditAction.PROPERTY_INACTIVATED,
+                inactive,
+                principal,
+                correlation_id,
+            ),
         )
 
         return PropertyView(property=inactive, collaborators_count=0)
@@ -259,23 +262,21 @@ class PropertyService:
         except CollaboratorCountUnavailableError:
             return None
 
-    def _record_audit(
+    def _audit_event(
         self,
         action: AuditAction,
         prop: Property,
         principal: Principal,
         correlation_id: str | None,
-    ) -> None:
-        self._audit_repository.record(
-            AuditEvent(
-                event_id=self._audit_event_id_factory(),
-                action=action,
-                resource_type=PROPERTY_RESOURCE_TYPE,
-                resource_id=prop.property_id,
-                user_id=principal.user_id,
-                correlation_id=correlation_id,
-                created_at=self._clock(),
-            )
+    ) -> AuditEvent:
+        return AuditEvent(
+            event_id=self._audit_event_id_factory(),
+            action=action,
+            resource_type=PROPERTY_RESOURCE_TYPE,
+            resource_id=prop.property_id,
+            user_id=principal.user_id,
+            correlation_id=correlation_id,
+            created_at=self._clock(),
         )
 
 

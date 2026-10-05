@@ -72,13 +72,12 @@ def property_data(**overrides: object) -> PropertyData:
 
 
 def build_context() -> ServiceContext:
-    repository = InMemoryPropertyRepository()
     audit = InMemoryAuditRepository()
+    repository = InMemoryPropertyRepository(audit_repository=audit)
     counter = FakeCollaboratorCounter()
     sequence = iter(range(1, 1000))
     service = PropertyService(
         repository=repository,
-        audit_repository=audit,
         collaborator_counter=counter,
         property_id_factory=lambda: f"property-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",

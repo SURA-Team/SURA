@@ -2,19 +2,31 @@
 
 from __future__ import annotations
 
+from org_api.application.ports.audit_repository import AuditRepository
 from org_api.application.ports.property_repository import PropertyPage
+from org_api.domain.audit import AuditEvent
 from org_api.domain.property import Property
 
 
 class InMemoryPropertyRepository:
     """Guarda as propriedades em dicionario, com a ordenacao da listagem."""
 
-    def __init__(self, properties: list[Property] | None = None) -> None:
+    def __init__(
+        self,
+        properties: list[Property] | None = None,
+        audit_repository: AuditRepository | None = None,
+    ) -> None:
         self._properties: dict[str, Property] = {}
+        self._audit_repository = audit_repository
         for prop in properties or []:
             self.save(prop)
 
-    def save(self, prop: Property) -> None:
+    def save(self, prop: Property, audit_event: AuditEvent | None = None) -> None:
+        if audit_event is not None:
+            if self._audit_repository is None:
+                raise ValueError("Repositorio de auditoria nao configurado.")
+            self._audit_repository.record(audit_event)
+
         self._properties[prop.property_id] = prop
 
     def get_by_id(self, property_id: str) -> Property | None:
