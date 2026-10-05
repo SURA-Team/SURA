@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -44,6 +45,17 @@ class PropertyView:
     property: Property
     collaborators_count: int | None
     job_titles_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyListResult:
+    """Pagina de propriedades no formato de `Pagination` do contrato."""
+
+    items: tuple[PropertyView, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
 
 
 def _new_property_id() -> str:
@@ -138,6 +150,46 @@ class PropertyService:
         _require(principal, PROPERTIES_READ)
 
         return self._view(self._get_existing(property_id))
+
+    def list(self, principal: Principal, page: int, page_size: int) -> PropertyListResult:
+        """Lista as propriedades paginadas, operacionais primeiro (`RN-ORG-169`).
+
+        Quando a pagina pedida passa da ultima e ha resultados, devolve a ultima pagina
+        e o numero dela, como descreve o parametro `page` do contrato.
+        """
+
+        _require(principal, PROPERTIES_READ)
+
+        effective_page = page
+        result = self._repository.list_page(offset=(page - 1) * page_size, limit=page_size)
+        total_pages = math.ceil(result.total_items / page_size)
+
+        if total_pages and page > total_pages:
+            effective_page = total_pages
+            result = self._repository.list_page(
+                offset=(total_pages - 1) * page_size,
+                limit=page_size,
+            )
+
+        return PropertyListResult(
+            items=tuple(self._view(prop) for prop in result.items),
+            page=effective_page,
+            page_size=page_size,
+            total_items=result.total_items,
+            total_pages=total_pages,
+        )
+
+    def list_selectable(self, principal: Principal) -> tuple[Property, ...]:
+        """Lista as propriedades que podem ser escolhidas em novos vinculos.
+
+        A propriedade inativa fica de fora, mas continua acessivel por `get`. O
+        contrato ainda nao tem rota de opcoes de selecao de propriedade; este caso de
+        uso e o ponto que essa rota, ou o servico que montar o vinculo, deve usar.
+        """
+
+        _require(principal, PROPERTIES_READ)
+
+        return self._repository.list_selectable()
 
     def _get_existing(self, property_id: str) -> Property:
         prop = self._repository.get_by_id(property_id)
