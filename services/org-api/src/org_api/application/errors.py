@@ -44,3 +44,13 @@ class PropertyHasLinkedUsersError(Exception):
 class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503,
     `SERVICE_UNAVAILABLE`, do ADR-025)."""
+
+
+class SectorAlreadyExistsError(Exception):
+    """Nome de setor ja usado, ignorando caixa e acento (HTTP 409,
+    `SECTOR_ALREADY_EXISTS`)."""
+
+
+class UnknownJobTitlesError(Exception):
+    """Um ou mais cargos informados nao existem no catalogo (HTTP 400,
+    `VALIDATION_ERROR` no campo `jobTitleIds`)."""
