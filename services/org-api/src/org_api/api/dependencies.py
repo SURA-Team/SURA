@@ -1,0 +1,111 @@
+"""Dependencias FastAPI do org-api: configuracao, adaptadores, servico e usuario."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Annotated
+
+import httpx
+from fastapi import Depends, Header
+from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
+
+from org_api.application.ports.audit_repository import AuditRepository
+from org_api.application.ports.collaborator_counter import CollaboratorCounter
+from org_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PermissionResolver,
+)
+from org_api.application.ports.property_repository import PropertyRepository
+from org_api.application.property_service import PropertyService
+from org_api.domain.permissions import Principal
+from org_api.infrastructure.clients import (
+    AuthApiPermissionResolver,
+    CircuitBreaker,
+    UnavailableCollaboratorCounter,
+)
+from org_api.infrastructure.repositories import (
+    InMemoryAuditRepository,
+    InMemoryPropertyRepository,
+)
+from org_api.settings import OrgSettings, load_org_settings
+
+
+@lru_cache
+def get_org_settings() -> OrgSettings:
+    return load_org_settings()
+
+
+@lru_cache
+def get_property_repository() -> PropertyRepository:
+    return InMemoryPropertyRepository()
+
+
+@lru_cache
+def get_audit_repository() -> AuditRepository:
+    return InMemoryAuditRepository()
+
+
+@lru_cache
+def get_collaborator_counter() -> CollaboratorCounter:
+    return UnavailableCollaboratorCounter()
+
+
+@lru_cache
+def get_permission_resolver() -> PermissionResolver:
+    settings = get_org_settings()
+
+    return AuthApiPermissionResolver(
+        client=httpx.Client(
+            base_url=settings.auth_api_base_url,
+            timeout=settings.auth_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.auth_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.auth_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.auth_api_max_retries,
+    )
+
+
+def get_property_service(
+    repository: Annotated[PropertyRepository, Depends(get_property_repository)],
+    audit_repository: Annotated[AuditRepository, Depends(get_audit_repository)],
+    collaborator_counter: Annotated[CollaboratorCounter, Depends(get_collaborator_counter)],
+) -> PropertyService:
+    return PropertyService(
+        repository=repository,
+        audit_repository=audit_repository,
+        collaborator_counter=collaborator_counter,
+    )
+
+
+def get_correlation_id(
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+) -> str:
+    return get_or_create_correlation_id(correlation_id)
+
+
+def get_principal(
+    resolver: Annotated[PermissionResolver, Depends(get_permission_resolver)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+) -> Principal:
+    """Resolve o usuario autenticado; sem Bearer token, responde 401 sem consultar."""
+
+    access_token = _extract_bearer_token(authorization)
+    if access_token is None:
+        raise AccessTokenRejectedError
+
+    return resolver.resolve(access_token, correlation_id)
+
+
+def _extract_bearer_token(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+
+    scheme, _, token = authorization.strip().partition(" ")
+    token = token.strip()
+    if scheme.lower() != "bearer" or not token:
+        return None
+
+    return token
