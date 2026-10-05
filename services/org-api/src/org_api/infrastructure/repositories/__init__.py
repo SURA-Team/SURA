@@ -6,6 +6,9 @@ from org_api.infrastructure.repositories.in_memory_audit_repository import (
 from org_api.infrastructure.repositories.in_memory_property_repository import (
     InMemoryPropertyRepository,
 )
+from org_api.infrastructure.repositories.postgres_audit_repository import (
+    PostgresAuditRepository,
+)
 from org_api.infrastructure.repositories.postgres_property_repository import (
     PostgresPropertyRepository,
 )
@@ -13,5 +16,6 @@ from org_api.infrastructure.repositories.postgres_property_repository import (
 __all__ = [
     "InMemoryAuditRepository",
     "InMemoryPropertyRepository",
+    "PostgresAuditRepository",
     "PostgresPropertyRepository",
 ]
