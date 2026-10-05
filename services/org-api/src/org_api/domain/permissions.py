@@ -1,0 +1,48 @@
+"""Catalogo das permissoes declaradas por Estrutura Organizacional.
+
+Cada servico declara em codigo as proprias permissoes (ADR-007). Os codigos seguem o
+`x-sura-permissao` das operacoes do contrato de Estrutura Organizacional.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+PROPERTIES_READ = "structures.properties.read"
+PROPERTIES_CREATE = "structures.properties.create"
+PROPERTIES_UPDATE = "structures.properties.update"
+
+PERMISSION_CATALOG: tuple[str, ...] = (
+    PROPERTIES_READ,
+    PROPERTIES_CREATE,
+    PROPERTIES_UPDATE,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class GrantedPermission:
+    """Permissao efetiva do usuario, irrestrita ou condicional a um escopo."""
+
+    code: str
+    scope: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Principal:
+    """Usuario autenticado e suas permissoes efetivas, resolvidas pela Auth API."""
+
+    user_id: str | None
+    permissions: tuple[GrantedPermission, ...]
+
+    def has_unrestricted(self, code: str) -> bool:
+        """Indica se o usuario possui a permissao sem restricao de escopo.
+
+        A avaliacao de escopo (`self`, `team`, `sector`, `property` e
+        `managementChain`, do ADR-007) ainda nao foi implementada neste servico. Ate
+        la, uma permissao condicional nao autoriza a operacao, em modo fail closed.
+        """
+
+        return any(
+            permission.code == code and permission.scope is None
+            for permission in self.permissions
+        )
