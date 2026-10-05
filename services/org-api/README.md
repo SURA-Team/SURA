@@ -1,6 +1,11 @@
 # org-api — Estrutura Organizacional
 
-Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa o cadastro e a manutenção de propriedades da [TASK-ORG-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), conforme a [FEAT-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md) e o [contrato OpenAPI de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
+Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa:
+
+- o cadastro e a manutenção de propriedades da [TASK-ORG-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), conforme a [FEAT-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
+- o cadastro e a listagem de setores, parte da [TASK-ORG-009](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), conforme a [FEAT-ORG-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md).
+
+As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
 
 ## Rotas
 
@@ -11,6 +16,8 @@ Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa o ca
 | `getProperty` | `GET /api/v1/properties/{id}` |
 | `updateProperty` | `PUT /api/v1/properties/{id}` |
 | `inactivateProperty` | `POST /api/v1/properties/{id}/inactivate` |
+| `listSectors` | `GET /api/v1/sectors` |
+| `createSector` | `POST /api/v1/sectors` |
 | Health check | `GET /health` |
 
 O tipo da propriedade (`type`) é informado só no cadastro. A edição recebe os mesmos campos sem `type` e responde HTTP 400 com `VALIDATION_ERROR` no campo `type` quando ele é enviado, porque a revisão de 2026-10-05 do [ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) torna o tipo imutável. O contrato ainda aceita `type` na edição; a atualização dele é a [TASK-DOC-038](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
@@ -47,3 +54,6 @@ As variáveis estão em [`.env.example`](.env.example).
 - Foto, `ETag`/`If-Match`, setores, contagem real de colaboradores, cargos, busca e filtros ficam nas TASK-ORG-001, TASK-ORG-002, TASK-ORG-005, TASK-ORG-010 e TASK-ORG-011. `photoFileId` e `photoDescription` são guardados como recebidos, sem validação no Serviço de Arquivos.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
 - Docker e Docker Compose do serviço ficam fora desta entrega.
+- Detalhe, edição e inativação de setor ainda não existem: dependem da TASK-DOC-038, que define as operações no contrato, da TASK-ORG-002 (vínculo de setores à propriedade e `If-Match`) e da TASK-ORG-004 (cargos).
+- O catálogo de cargos é a TASK-ORG-004. Até lá, nenhum cargo existe: `createSector` aceita `jobTitleIds` vazio e responde HTTP 400 no campo `jobTitleIds` para qualquer cargo informado.
+- `propertiesCount` do setor é 0 até a TASK-ORG-002, e `collaboratorsCount` fica de fora até haver o cliente do Serviço de Usuários.
