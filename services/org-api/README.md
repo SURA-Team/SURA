@@ -1,0 +1,47 @@
+# org-api — Estrutura Organizacional
+
+Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa o cadastro e a manutenção de propriedades da [TASK-ORG-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), conforme a [FEAT-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md) e o [contrato OpenAPI de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
+
+## Rotas
+
+| Operação | Rota |
+| --- | --- |
+| `listProperties` | `GET /api/v1/properties` |
+| `createProperty` | `POST /api/v1/properties` |
+| `getProperty` | `GET /api/v1/properties/{id}` |
+| `updateProperty` | `PUT /api/v1/properties/{id}` |
+| `inactivateProperty` | `POST /api/v1/properties/{id}/inactivate` |
+| Health check | `GET /health` |
+
+## Como rodar
+
+Da raiz do monorepo:
+
+```bash
+python -m pip install -e "packages/python/sura-common[dev]" -e "services/org-api[dev]"
+python -m ruff check services/org-api/src services/org-api/tests services/org-api/alembic
+python -m pytest services/org-api
+uvicorn org_api.main:app --port 8010
+```
+
+Com PostgreSQL, defina `ORG_REPOSITORY_BACKEND=postgres` e `DATABASE_URL`, e aplique as migrations de dentro de `services/org-api`:
+
+```bash
+alembic upgrade head
+```
+
+As variáveis estão em [`.env.example`](.env.example).
+
+## Dependências de outros serviços
+
+| Dependência | Uso | Situação |
+| --- | --- | --- |
+| Auth API | `GET /api/v1/auth/me/permissions`, com o access token recebido, para resolver as permissões (ADR-007). Timeout, uma retentativa e circuit breaker (HLD geral, seção 5.4) | A operação está no contrato de Autenticação e Acessos, mas ainda não está implementada no `auth-api`. No ambiente local, use o mock de dependência do ADR-021 |
+| Serviço de Usuários | Quantidade de colaboradores com vínculo ativo (ADR-016) | O cliente HTTP é a TASK-ORG-005. Até lá, o serviço responde como se Usuários estivesse indisponível: a listagem e o detalhe saem sem `collaboratorsCount`, e a inativação responde HTTP 503 |
+
+## Limites desta versão
+
+- Uma permissão condicional a escopo (`scope`) ainda não autoriza a operação: só a permissão irrestrita autoriza.
+- Foto, `ETag`/`If-Match`, setores, contagem real de colaboradores, cargos, busca e filtros ficam nas TASK-ORG-001, TASK-ORG-002, TASK-ORG-005, TASK-ORG-010 e TASK-ORG-011. `photoFileId` e `photoDescription` são guardados como recebidos, sem validação no Serviço de Arquivos.
+- A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
+- Docker e Docker Compose do serviço ficam fora desta entrega.
