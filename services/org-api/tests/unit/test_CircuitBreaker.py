@@ -67,3 +67,47 @@ def test_FalhaNaChamadaDeTesteReabreOCircuito() -> None:
 def test_ConfiguracaoInvalidaERecusada(threshold: int, timeout: float) -> None:
     with pytest.raises(ValueError):
         CircuitBreaker(failure_threshold=threshold, reset_timeout_seconds=timeout)
+
+
+def test_MeioAbertoLiberaUmaUnicaChamadaDeTesteEntreConcorrentes() -> None:
+    clock = FakeClock()
+    breaker = CircuitBreaker(failure_threshold=1, reset_timeout_seconds=30, clock=clock)
+    breaker.record_failure()
+
+    clock.now = 30.0
+    breaker.before_call()
+
+    with pytest.raises(CircuitOpenError):
+        breaker.before_call()
+    with pytest.raises(CircuitOpenError):
+        breaker.before_call()
+
+
+def test_SucessoDaChamadaDeTesteLiberaAsChamadasSeguintes() -> None:
+    clock = FakeClock()
+    breaker = CircuitBreaker(failure_threshold=1, reset_timeout_seconds=30, clock=clock)
+    breaker.record_failure()
+
+    clock.now = 30.0
+    breaker.before_call()
+    breaker.record_success()
+
+    breaker.before_call()
+    breaker.before_call()
+
+
+def test_FalhaDaChamadaDeTesteReabrePorMaisUmPeriodo() -> None:
+    clock = FakeClock()
+    breaker = CircuitBreaker(failure_threshold=3, reset_timeout_seconds=30, clock=clock)
+    for _ in range(3):
+        breaker.record_failure()
+
+    clock.now = 30.0
+    breaker.before_call()
+    breaker.record_failure()
+
+    clock.now = 59.0
+    with pytest.raises(CircuitOpenError):
+        breaker.before_call()
+    clock.now = 60.0
+    breaker.before_call()
