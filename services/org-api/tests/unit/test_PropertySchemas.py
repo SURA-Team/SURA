@@ -10,6 +10,7 @@ from org_api.api.presenters import present_property
 from org_api.api.schemas.property import PropertyInput, PropertyListQuery
 from org_api.application.property_service import PropertyView
 from org_api.domain.property import Property, PropertyStatus, PropertyType
+from org_api.infrastructure.database import PropertyModel
 
 NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
@@ -63,6 +64,54 @@ def test_PropertyInputExigeOsCamposObrigatorios(field: str) -> None:
 def test_PropertyInputRecusaValorInvalido(field: str, value: str) -> None:
     with pytest.raises(ValidationError):
         PropertyInput.model_validate(_body(**{field: value}))
+
+
+@pytest.mark.parametrize(
+    ("field", "limit"),
+    [
+        ("name", 255),
+        ("zipCode", 16),
+        ("city", 255),
+        ("addressLine", 500),
+        ("managerId", 64),
+        ("phone", 32),
+        ("photoFileId", 64),
+        ("photoDescription", 500),
+    ],
+)
+def test_PropertyInputRecusaValorAcimaDoTamanhoDaColuna(field: str, limit: int) -> None:
+    PropertyInput.model_validate(_body(**{field: "a" * limit}))
+
+    with pytest.raises(ValidationError):
+        PropertyInput.model_validate(_body(**{field: "a" * (limit + 1)}))
+
+
+def test_PropertyInputRecusaEmailAcimaDe254Caracteres() -> None:
+    with pytest.raises(ValidationError):
+        PropertyInput.model_validate(_body(email="a" * 250 + "@x.com"))
+
+
+def test_LimitesDoSchemaAcompanhamAsColunasDaTabela() -> None:
+    columns = PropertyModel.__table__.columns
+    fields = PropertyInput.model_fields
+    pairs = {
+        "name": "name",
+        "zipCode": "zip_code",
+        "city": "city",
+        "addressLine": "address_line",
+        "managerId": "manager_id",
+        "phone": "phone",
+        "email": "email",
+        "photoFileId": "photo_file_id",
+        "photoDescription": "photo_description",
+        "stateCode": "state_code",
+    }
+
+    for field_name, column_name in pairs.items():
+        max_lengths = [
+            item.max_length for item in fields[field_name].metadata if hasattr(item, "max_length")
+        ]
+        assert max_lengths == [columns[column_name].type.length], field_name
 
 
 def test_PropertyInputRecusaCampoDesconhecido() -> None:

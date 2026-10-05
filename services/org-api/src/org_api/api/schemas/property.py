@@ -27,20 +27,22 @@ class PropertyInput(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str = Field(min_length=1)
+    # Os limites de tamanho acompanham as colunas da tabela properties, para que um
+    # valor longo demais seja recusado com HTTP 400, e nao no banco.
+    name: str = Field(min_length=1, max_length=255)
     document: str = Field(pattern=_CNPJ_PATTERN, description="CNPJ, somente digitos.")
     type: PropertyType
     status: PropertyStatus = PropertyStatus.ACTIVE
-    zipCode: str = Field(min_length=1)
+    zipCode: str = Field(min_length=1, max_length=16)
     stateCode: str = Field(min_length=2, max_length=2)
-    city: str = Field(min_length=1)
-    addressLine: str = Field(min_length=1)
-    managerId: str | None = None
-    phone: str | None = None
-    email: str | None = None
+    city: str = Field(min_length=1, max_length=255)
+    addressLine: str = Field(min_length=1, max_length=500)
+    managerId: str | None = Field(default=None, max_length=64)
+    phone: str | None = Field(default=None, max_length=32)
+    email: str | None = Field(default=None, max_length=254)
     notes: str | None = None
-    photoFileId: str | None = None
-    photoDescription: str | None = None
+    photoFileId: str | None = Field(default=None, max_length=64)
+    photoDescription: str | None = Field(default=None, max_length=500)
 
     @field_validator("name", "city", "addressLine", "zipCode")
     @classmethod

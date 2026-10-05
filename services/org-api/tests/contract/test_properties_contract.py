@@ -334,3 +334,14 @@ def test_CorrelacaoRecebidaERepassadaParaAAuthApi(api: ContractContext) -> None:
     )
 
     assert api.resolver.calls[-1] == ("token-admin", "corr-123")
+
+
+def test_CadastroComNomeAcimaDoLimiteRetorna400(api: ContractContext) -> None:
+    response = api.client.post(
+        "/api/v1/properties",
+        json=property_body(name="a" * 256),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "name"}
