@@ -1,7 +1,19 @@
 """Clientes de dependencias externas do org-api."""
 
+from org_api.infrastructure.clients.auth_api_permission_resolver import (
+    AuthApiPermissionResolver,
+)
+from org_api.infrastructure.clients.circuit_breaker import (
+    CircuitBreaker,
+    CircuitOpenError,
+)
 from org_api.infrastructure.clients.unavailable_collaborator_counter import (
     UnavailableCollaboratorCounter,
 )
 
-__all__ = ["UnavailableCollaboratorCounter"]
+__all__ = [
+    "AuthApiPermissionResolver",
+    "CircuitBreaker",
+    "CircuitOpenError",
+    "UnavailableCollaboratorCounter",
+]

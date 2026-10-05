@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+import base64
+import json
+from collections.abc import Callable
+
+import httpx
+import pytest
+
+from org_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PermissionResolutionUnavailableError,
+)
+from org_api.domain.permissions import GrantedPermission
+from org_api.infrastructure.clients import AuthApiPermissionResolver, CircuitBreaker
+
+
+def _token(sub: str = "user-1") -> str:
+    def encode(value: dict[str, str]) -> str:
+        raw = base64.urlsafe_b64encode(json.dumps(value).encode()).decode()
+        return raw.rstrip("=")
+
+    return f"{encode({'alg': 'RS256'})}.{encode({'sub': sub})}.assinatura"
+
+
+def _resolver(
+    handler: Callable[[httpx.Request], httpx.Response],
+    breaker: CircuitBreaker | None = None,
+) -> AuthApiPermissionResolver:
+    client = httpx.Client(base_url="http://auth-api", transport=httpx.MockTransport(handler))
+    return AuthApiPermissionResolver(
+        client=client,
+        circuit_breaker=breaker or CircuitBreaker(failure_threshold=3, reset_timeout_seconds=30),
+    )
+
+
+def _ok(permissions: list[dict[str, str]]) -> httpx.Response:
+    return httpx.Response(200, json={"success": True, "data": {"permissions": permissions}})
+
+
+def test_ResolveRepassaTokenECorrelacaoEDevolvePermissoes() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _ok(
+            [
+                {"code": "structures.properties.read"},
+                {"code": "structures.properties.update", "scope": "property"},
+            ]
+        )
+
+    token = _token("user-42")
+    principal = _resolver(handler).resolve(token, correlation_id="corr-1")
+
+    assert seen[0].url.path == "/api/v1/auth/me/permissions"
+    assert seen[0].headers["Authorization"] == f"Bearer {token}"
+    assert seen[0].headers["X-Correlation-ID"] == "corr-1"
+    assert principal.user_id == "user-42"
+    assert principal.permissions == (
+        GrantedPermission("structures.properties.read"),
+        GrantedPermission("structures.properties.update", scope="property"),
+    )
+
+
+def test_ResolveConverte401EmTokenRecusado() -> None:
+    resolver = _resolver(lambda request: httpx.Response(401, json={"success": False}))
+
+    with pytest.raises(AccessTokenRejectedError):
+        resolver.resolve(_token(), correlation_id=None)
+
+
+@pytest.mark.parametrize("status_code", [400, 403, 503])
+def test_ResolveTrataOutrasRespostasComoIndisponibilidade(status_code: int) -> None:
+    resolver = _resolver(lambda request: httpx.Response(status_code, json={}))
+
+    with pytest.raises(PermissionResolutionUnavailableError):
+        resolver.resolve(_token(), correlation_id=None)
+
+
+def test_ResolveRecusaCorpoForaDoContrato() -> None:
+    resolver = _resolver(lambda request: httpx.Response(200, json={"data": {}}))
+
+    with pytest.raises(PermissionResolutionUnavailableError):
+        resolver.resolve(_token(), correlation_id=None)
+
+
+def test_ResolveRetentaUmaVezAposFalhaDeRede() -> None:
+    calls = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise httpx.ConnectTimeout("timeout", request=request)
+        return _ok([{"code": "structures.properties.read"}])
+
+    principal = _resolver(handler).resolve(_token(), correlation_id=None)
+
+    assert calls["count"] == 2
+    assert principal.has_unrestricted("structures.properties.read") is True
+
+
+def test_ResolveDesisteDepoisDaRetentativa() -> None:
+    calls = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        raise httpx.ReadTimeout("timeout", request=request)
+
+    with pytest.raises(PermissionResolutionUnavailableError):
+        _resolver(handler).resolve(_token(), correlation_id=None)
+
+    assert calls["count"] == 2
+
+
+def test_CircuitoAbertoImpedeAChamada() -> None:
+    calls = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        return httpx.Response(503, json={})
+
+    resolver = _resolver(handler, CircuitBreaker(failure_threshold=1, reset_timeout_seconds=30))
+
+    with pytest.raises(PermissionResolutionUnavailableError):
+        resolver.resolve(_token(), correlation_id=None)
+    calls_before = calls["count"]
+    with pytest.raises(PermissionResolutionUnavailableError):
+        resolver.resolve(_token(), correlation_id=None)
+
+    assert calls["count"] == calls_before
+
+
+def test_TokenSemFormatoJwtResolveSemUsuario() -> None:
+    resolver = _resolver(lambda request: _ok([]))
+
+    assert resolver.resolve("token-opaco", correlation_id=None).user_id is None
