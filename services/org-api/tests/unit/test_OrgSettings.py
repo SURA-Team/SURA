@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+import pytest
+
+from org_api.settings import OrgSettings, load_org_settings
+
+
+def test_LoadOrgSettingsUsaPadroesSemVariaveis() -> None:
+    assert load_org_settings({}) == OrgSettings()
+
+
+def test_LoadOrgSettingsLeAsVariaveisDaAuthApi() -> None:
+    settings = load_org_settings(
+        {
+            "AUTH_API_BASE_URL": "http://auth-api:8000",
+            "AUTH_API_TIMEOUT_SECONDS": "1.5",
+            "AUTH_API_MAX_RETRIES": "0",
+            "AUTH_API_CIRCUIT_FAILURE_THRESHOLD": "3",
+            "AUTH_API_CIRCUIT_RESET_SECONDS": "10",
+        }
+    )
+
+    assert settings.auth_api_base_url == "http://auth-api:8000"
+    assert settings.auth_api_timeout_seconds == 1.5
+    assert settings.auth_api_max_retries == 0
+    assert settings.auth_api_circuit_failure_threshold == 3
+    assert settings.auth_api_circuit_reset_seconds == 10
+
+
+def test_LoadOrgSettingsNormalizaAUrlDoPostgres() -> None:
+    settings = load_org_settings(
+        {"ORG_REPOSITORY_BACKEND": "postgres", "DATABASE_URL": "postgresql://u:p@db/org"}
+    )
+
+    assert settings.repository_backend == "postgres"
+    assert settings.database_url == "postgresql+psycopg://u:p@db/org"
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"ORG_REPOSITORY_BACKEND": "mysql"},
+        {"ORG_REPOSITORY_BACKEND": "postgres"},
+        {"AUTH_API_TIMEOUT_SECONDS": "0"},
+        {"AUTH_API_MAX_RETRIES": "-1"},
+    ],
+)
+def test_LoadOrgSettingsRecusaValoresInvalidos(env: dict[str, str]) -> None:
+    with pytest.raises(ValueError):
+        load_org_settings(env)
+
+
+def test_DatabaseUrlNaoApareceNoRepr() -> None:
+    settings = load_org_settings(
+        {"ORG_REPOSITORY_BACKEND": "postgres", "DATABASE_URL": "postgresql://u:segredo@db/org"}
+    )
+
+    assert "segredo" not in repr(settings)
