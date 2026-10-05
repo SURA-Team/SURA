@@ -31,7 +31,6 @@ export const MOCK_ACCOUNTS = Object.freeze([
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,
     roles: Object.freeze([ROLES.ADMIN]),
-    requiresActivityConfirmation: false,
   }),
   Object.freeze({
     id: "66666666-6666-4666-8666-666666666666",
@@ -40,7 +39,6 @@ export const MOCK_ACCOUNTS = Object.freeze([
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,
     roles: Object.freeze([ROLES.HR]),
-    requiresActivityConfirmation: false,
   }),
   Object.freeze({
     id: "22222222-2222-4222-8222-222222222222",
@@ -49,8 +47,6 @@ export const MOCK_ACCOUNTS = Object.freeze([
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,
     roles: Object.freeze([ROLES.MANAGER]),
-    // Exercita o fluxo de confirmacao periodica de atividade.
-    requiresActivityConfirmation: true,
   }),
   Object.freeze({
     id: "33333333-3333-4333-8333-333333333333",
@@ -59,7 +55,6 @@ export const MOCK_ACCOUNTS = Object.freeze([
     status: MOCK_ACCOUNT_STATUS.INACTIVE,
     scenario: MOCK_SCENARIOS.INACTIVE,
     roles: Object.freeze([ROLES.EMPLOYEE]),
-    requiresActivityConfirmation: false,
   }),
   Object.freeze({
     id: "44444444-4444-4444-8444-444444444444",
@@ -68,7 +63,6 @@ export const MOCK_ACCOUNTS = Object.freeze([
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SERVER_ERROR,
     roles: Object.freeze([ROLES.EMPLOYEE]),
-    requiresActivityConfirmation: false,
   }),
   Object.freeze({
     id: "55555555-5555-4555-8555-555555555555",
@@ -77,7 +71,6 @@ export const MOCK_ACCOUNTS = Object.freeze([
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.TIMEOUT,
     roles: Object.freeze([ROLES.EMPLOYEE]),
-    requiresActivityConfirmation: false,
   }),
   Object.freeze({
     id: "77777777-7777-4777-8777-777777777777",
@@ -86,7 +79,6 @@ export const MOCK_ACCOUNTS = Object.freeze([
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.REFRESH_REJECTED,
     roles: Object.freeze([ROLES.EMPLOYEE]),
-    requiresActivityConfirmation: false,
   }),
   Object.freeze({
     id: "88888888-8888-4888-8888-888888888888",
@@ -95,7 +87,6 @@ export const MOCK_ACCOUNTS = Object.freeze([
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.REFRESH_TIMEOUT,
     roles: Object.freeze([ROLES.EMPLOYEE]),
-    requiresActivityConfirmation: false,
   }),
   Object.freeze({
     id: "99999999-9999-4999-8999-999999999999",
@@ -104,7 +95,6 @@ export const MOCK_ACCOUNTS = Object.freeze([
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.OFFLINE_ONCE,
     roles: Object.freeze([ROLES.EMPLOYEE]),
-    requiresActivityConfirmation: false,
   }),
 ]);
 
@@ -124,7 +114,6 @@ export const MOCK_SESSION_TIMINGS = Object.freeze({
   expiresIn: 3600,
   refreshExpiresIn: 86400,
   sessionExpiresIn: 3600,
-  activityPromptAfter: 900,
 });
 
 export function findMockAccount(email) {
@@ -171,8 +160,6 @@ export function buildMockLoginPayload(
     refreshExpiresIn: MOCK_SESSION_TIMINGS.refreshExpiresIn,
     SessionExpiresAt: sessionExpiresAt,
     SessionExpiresIn: MOCK_SESSION_TIMINGS.sessionExpiresIn,
-    ActivityPromptAfter: MOCK_SESSION_TIMINGS.activityPromptAfter,
-    RequiresActivityConfirmation: account.requiresActivityConfirmation,
     ...(includeUser
       ? {
           user: {

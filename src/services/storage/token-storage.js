@@ -57,8 +57,6 @@ export async function saveSession(session) {
     sessionAbsoluteTimeout: session.sessionAbsoluteTimeout,
     sessionExpiresAt: session.sessionExpiresAt,
     sessionExpiresIn: session.sessionExpiresIn,
-    activityPromptAfter: session.activityPromptAfter,
-    requiresActivityConfirmation: session.requiresActivityConfirmation,
     user: session.user,
   };
 

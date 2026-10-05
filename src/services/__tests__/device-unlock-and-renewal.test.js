@@ -87,8 +87,6 @@ function tokenPayload({ access, refresh, user }) {
     refreshExpiresIn: 604800,
     SessionExpiresAt: "2026-10-01T12:00:00+00:00",
     SessionExpiresIn: 1800,
-    ActivityPromptAfter: 900,
-    RequiresActivityConfirmation: false,
     ...(user ? { user } : {}),
   };
 }

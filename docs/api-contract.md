@@ -81,8 +81,6 @@ Resposta esperada dentro de `data`, ou diretamente no corpo:
   "refreshExpiresIn": 604800,
   "SessionExpiresAt": "2026-09-04T18:00:00Z",
   "SessionExpiresIn": 0,
-  "ActivityPromptAfter": 0,
-  "RequiresActivityConfirmation": false,
   "user": {
     "id": "...",
     "email": "usuario@exemplo.com",
@@ -100,6 +98,10 @@ existirem; ausentes, viram `null`.
 
 `accessToken` é obrigatório. Os demais campos são opcionais no normalizador
 atual.
+
+O app não lê os campos da confirmação de atividade, descontinuada pelo
+[ADR-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)
+(TASK-AUTH-020): se o backend ainda os enviar, eles são ignorados.
 
 `user.roles` é a lista de papéis do usuário. Quando o campo vem ausente, o
 normalizador entrega uma lista vazia, para que quem lê permissões nunca precise

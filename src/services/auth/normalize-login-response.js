@@ -20,8 +20,6 @@ export function normalizeLoginResponse(data) {
     sessionAbsoluteTimeout: optionalNumber(data.sessionAbsoluteTimeout),
     sessionExpiresAt: data.SessionExpiresAt,
     sessionExpiresIn: data.SessionExpiresIn,
-    activityPromptAfter: data.ActivityPromptAfter,
-    requiresActivityConfirmation: data.RequiresActivityConfirmation,
     user: data.user
       ? {
           id: data.user.id,

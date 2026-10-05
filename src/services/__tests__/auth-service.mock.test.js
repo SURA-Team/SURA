@@ -42,8 +42,6 @@ describe("login mockado", () => {
       sessionAbsoluteTimeout: null,
       sessionExpiresAt: expect.any(String),
       sessionExpiresIn: expect.any(Number),
-      activityPromptAfter: expect.any(Number),
-      requiresActivityConfirmation: false,
       user: {
         id: expect.any(String),
         email: "admin@sura.test",
@@ -60,15 +58,6 @@ describe("login mockado", () => {
     });
 
     expect(session.user.email).toBe("admin@sura.test");
-  });
-
-  it("expõe requiresActivityConfirmation quando a conta exige", async () => {
-    const session = await login({
-      email: "gestor@sura.test",
-      password: MOCK_PASSWORD,
-    });
-
-    expect(session.requiresActivityConfirmation).toBe(true);
   });
 
   it("rejeita senha incorreta com o equivalente a HTTP 401", async () => {
