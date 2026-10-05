@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-09-27
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-09-27
+atualizado_em: 2026-10-05
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-05
 tags:
   - tipo/requisito-nao-funcional
   - status/aprovado
@@ -264,11 +264,11 @@ Consultas e exportações relevantes de registros devem ser auditáveis.
 
 ### RNF-AUD-09 — Campos obrigatórios
 
-Eventos devem conter os campos mínimos definidos no schema oficial.
+Eventos devem conter os campos mínimos definidos no schema oficial, com o nome do evento e o nome de cada campo em `camelCase`.
 
-> **PENDENTE:** publicar o schema e suas regras de versionamento. A fonte legada propõe `timestamp`, tipo do evento, usuário quando aplicável, resultado, origem e identificador de correlação. O HLD legado do módulo acrescenta `user_agent`, `resource` e `metadata` sanitizada e propõe campos próprios para os eventos de renovação, listados no [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
+Referência relacionada: [ADR-010 — camelCase nos contratos públicos](../adrs/ADR-010-camel-case-contratos-publicos.md) (status: Aceito), que define `camelCase` para os nomes e os campos dos eventos de auditoria, sem exceção por superfície. Campos em português mantêm o idioma, como `dataHora`.
 
-O [ADR-010](../adrs/ADR-010-camel-case-contratos-publicos.md) define `camelCase` para os nomes e os campos dos eventos de auditoria, sem exceção por superfície.
+> **PENDENTE:** publicar o schema e suas regras de versionamento. A fonte legada propõe `timestamp`, tipo do evento, usuário quando aplicável, resultado, origem e identificador de correlação. O HLD legado do módulo acrescenta `userAgent`, `resource` e `metadata` sanitizada e propõe campos próprios para os eventos de renovação, listados na [seção 10 do HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md#10-auditoria-e-observabilidade).
 
 ## Referências
 

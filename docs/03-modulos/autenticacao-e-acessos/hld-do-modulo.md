@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-10-03
-aprovado_por: Henrique Gravi
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-05
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-05
 tags:
   - tipo/hld
   - status/aprovado
@@ -302,22 +302,24 @@ O [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) define o
 
 ## 10. Auditoria e observabilidade
 
-Os eventos são enviados em JSON estruturado ao CloudWatch Logs e não podem conter senhas nem tokens completos (`RNF-LGPD-01`, `RNF-LGPD-04` e `RNF-AUD-06`). A retenção e a imutabilidade dependem do [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md).
+Os eventos são enviados em JSON estruturado ao CloudWatch Logs e não podem conter senhas nem tokens completos (`RNF-LGPD-01`, `RNF-LGPD-04` e `RNF-AUD-06`). A retenção e a imutabilidade estão definidas no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md): os eventos de segurança, como login, falha de autenticação, sessão, renovação e autorização negada, são retidos por 5 anos e arquivados no Amazon S3 com Object Lock em modo *compliance*, conforme a [seção 9 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#9-observabilidade-e-auditoria).
 
-Nomenclatura proposta pela fonte legada, a ser formalizada no contrato de eventos:
+Conforme o [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), os nomes e os campos dos eventos de auditoria usam `camelCase` (`RNF-AUD-09`). Nomenclatura da fonte legada convertida para essa convenção, a ser formalizada no contrato de eventos:
 
 | Grupo | Eventos |
 | --- | --- |
-| Login e bloqueio | `login_success`, `login_failure`, `usuario_bloqueado`, `usuario_desbloqueado` |
-| Emissão e logout | `token_emitido`, `logout` |
-| Renovação — referência de negócio | `token_renovado` |
-| Renovação — nomes técnicos | `TokenRefreshSucceeded`, `RefreshTokenRotated`, `RefreshTokenReuseDetected`, `TokenRefreshDeniedExpiredToken`, `TokenRefreshDeniedExpiredSession`, `TokenRefreshDeniedRevokedToken`, `TokenRefreshDeniedInvalidToken`, `TokenRefreshDeniedInactiveUser`, `TokenRefreshDeniedBlockedUser`, `TokenRefreshDeniedRateLimited` |
-| Senha | `senha_reset_solicitada`, `senha_alterada`, `senha_reset_falha` |
-| Acesso negado | `acesso_negado_autenticacao`, `acesso_negado_autorizacao` |
+| Login e bloqueio | `loginSuccess`, `loginFailure`, `usuarioBloqueado`, `usuarioDesbloqueado` |
+| Emissão e logout | `tokenEmitido`, `logout` |
+| Renovação — referência de negócio | `tokenRenovado` |
+| Renovação — nomes técnicos | `tokenRefreshSucceeded`, `refreshTokenRotated`, `refreshTokenReuseDetected`, `tokenRefreshDeniedExpiredToken`, `tokenRefreshDeniedExpiredSession`, `tokenRefreshDeniedRevokedToken`, `tokenRefreshDeniedInvalidToken`, `tokenRefreshDeniedInactiveUser`, `tokenRefreshDeniedBlockedUser`, `tokenRefreshDeniedRateLimited` |
+| Senha | `senhaResetSolicitada`, `senhaAlterada`, `senhaResetFalha` |
+| Acesso negado | `acessoNegadoAutenticacao`, `acessoNegadoAutorizacao` |
 
-Campos propostos para os eventos de renovação, quando disponíveis: `UserId`, `RefreshTokenId`, `IpAddress`, `UserAgent`, `EventType`, `FailureReason`, `CreatedAt` e `CorrelationId` ou `RequestId`.
+Campos propostos para os eventos de renovação, quando disponíveis: `userId`, `refreshTokenId`, `ipAddress`, `userAgent`, `eventType`, `failureReason`, `createdAt` e `correlationId` ou `requestId`.
 
-O [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) define `camelCase` para os nomes e os campos dos eventos de auditoria. A atualização da nomenclatura desta seção está encaminhada na [TASK-DOC-020](../../09-tasks/documentacao/task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md).
+A conversão mantém o idioma de cada nome, como prevê o ADR-010 para os campos em português. Eventos já gravados permanecem no formato anterior, e consultas sobre a trilha histórica precisam considerar as duas convenções. A conversão no código está na [TASK-AUTH-023 — Migrar o auth-api para camelCase e /api/v1](../../09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md).
+
+> **PENDENTE:** decidir o idioma dos nomes e dos campos dos eventos de auditoria, hoje misturado entre português e inglês. O ADR-010 não trata o idioma; a decisão deve ser registrada no contrato de eventos ou em ADR próprio.
 
 > **PENDENTE:** definir os eventos de auditoria para envio e reenvio do código, validação do código e emissão do `resetToken` introduzidos pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), ainda não cobertos por `RN-AUTH-20` a `RN-AUTH-23`.
 

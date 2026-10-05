@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-DOC-020
 modulo: autenticacao-e-acessos
 area: documentacao
-atualizado_em: 2026-09-23
+atualizado_em: 2026-10-05
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+aprovado_em: 2026-10-05
 tags:
   - tipo/task
   - status/aprovado
@@ -64,20 +64,20 @@ Versões atualizadas dos requisitos não funcionais, dos dois HLDs e do mapa de 
 
 ## Critérios de aceite
 
-- [ ] `RNF-AUD-09` descreve `camelCase` para nomes e campos de evento, sem menção a `snake_case` ou `PascalCase`.
-- [ ] A seção 10 do HLD do módulo lista os eventos em `camelCase`.
-- [ ] A seção 5.4 do HLD geral não menciona `/v1` interno e registra o prefixo único `/api/v1`.
-- [ ] A seção 5.2 do HLD geral registra o prefixo na API WebSocket.
-- [ ] A seção 9 do HLD geral registra as três categorias de retenção e o arquivamento com Object Lock.
-- [ ] O Redis consta da arquitetura descrita no HLD geral.
-- [ ] A tabela da seção 11 do HLD geral lista ADR-008 a ADR-012 como `Aceito`.
-- [ ] A seção 12 do HLD geral não contém mais as pendências sobre retenção, imutabilidade e versionamento.
+- [x] `RNF-AUD-09` descreve `camelCase` para nomes e campos de evento, sem menção a `snake_case` ou `PascalCase`.
+- [x] A seção 10 do HLD do módulo lista os eventos em `camelCase`.
+- [x] A seção 5.4 do HLD geral não menciona `/v1` interno e registra o prefixo único `/api/v1`.
+- [x] A seção 5.2 do HLD geral registra o prefixo na API WebSocket.
+- [x] A seção 9 do HLD geral registra as três categorias de retenção e o arquivamento com Object Lock.
+- [x] O Redis consta da arquitetura descrita no HLD geral.
+- [x] A tabela da seção 11 do HLD geral lista ADR-008 a ADR-012 como `Aceito`.
+- [x] A seção 12 do HLD geral não contém mais as pendências sobre retenção, imutabilidade e versionamento.
 - [ ] O mapa Área — Arquitetura lista os cinco ADRs.
-- [ ] Nenhum documento do acervo orienta a usar `snake_case` ou `PascalCase` em evento, nem `/v1` como prefixo interno.
+- [x] Nenhum documento do acervo orienta a usar `snake_case` ou `PascalCase` em evento, nem `/v1` como prefixo interno.
 
 ## Pendências
 
-Nenhuma.
+> **PENDENTE:** o critério do mapa Área — Arquitetura não pode ser cumprido. Os mapas de área e de módulo foram descontinuados, conforme a [seção 5.2 das Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md#52-navegação-por-área-e-por-módulo), e o arquivo `docs/00-governanca/areas/area-arquitetura.md` não existe. Definir se o critério será retirado da Task ou substituído por outra forma de registro.
 
 ---
 
