@@ -42,7 +42,7 @@ class SessionRepository(Protocol):
     def mark_compromised(self, session_id: str, reason: str) -> bool: ...
 
     def update_last_activity(self, session_id: str, at: datetime) -> bool:
-        """Avanca o instante de ultima atividade da sessao (TASK-AUTH-015).
+        """Avanca o instante de ultima atividade da sessao.
 
         Retorna True somente quando o valor foi efetivamente avancado. Retorna
         False quando a sessao nao existe, nao esta `ACTIVE`, ou quando `at` e igual

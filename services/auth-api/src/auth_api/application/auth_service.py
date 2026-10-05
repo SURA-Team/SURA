@@ -618,15 +618,12 @@ class AuthService:
         if session.user_id != normalized_user_id:
             return None
 
-        # A classificacao verifica o status de encerramento por decisao antes do tempo
-        # e so expira a sessao de forma condicional, relendo o estado quando perde.
         outcome, session = self._classify_session(session, now)
 
         if outcome != "valid":
             return None
 
-        # A gravacao de atividade da requisicao bem-sucedida nao acontece aqui: ela
-        # depende do desfecho da resposta e e feita depois dela (TASK-AUTH-015).
+        # A atividade e gravada depois da resposta, porque depende do status final.
         return AuthenticatedContext(
             user_id=normalized_user_id,
             session_id=normalized_session_id,
@@ -868,10 +865,7 @@ class AuthService:
                 refresh_token_id=refresh_token_record.refresh_token_id,
             )
 
-        # Pre-leitura SEM mutacao: apenas nega cedo o que ja e inequivocamente negado.
-        # A autoridade final e a leitura sob lock dentro da unidade de refresh, que
-        # reclassifica a sessao no instante da decisao (ADR-005: status de encerramento
-        # por decisao antes do tempo; so sessao ACTIVE ou EXPIRED pode ser renovada).
+        # Nega cedo; a decisao final e a da unidade de refresh, sob lock.
         if session.status not in {SessionStatus.ACTIVE, SessionStatus.EXPIRED}:
             return self._deny_refresh(
                 self._session_denial_reason(session),
@@ -904,13 +898,7 @@ class AuthService:
         refresh_device_id = refresh_token_record.device_id
 
         def build_artifacts(target: RefreshTarget, decision_now: datetime) -> RefreshArtifacts:
-            """Fabrica ESTRITAMENTE LOCAL, chamada pela unidade com os locks seguros.
-
-            So criptografia, ids, hash e objetos em memoria: nada de rede, banco ou
-            auditoria. Tudo usa `decision_now`, o instante lido depois dos locks, e a
-            sessao que a unidade escolheu. Qualquer excecao aqui desfaz a renovacao
-            inteira, antes do commit.
-            """
+            """Gera o material sob os locks da unidade; por isso nao acessa rede, banco ou auditoria."""
 
             new_refresh_token, replacement = self._issue_replacement_refresh_token(
                 refresh_user,
@@ -1275,11 +1263,7 @@ class AuthService:
     ) -> None:
         """Marca reuse suspeito e contem a cadeia de substituicao atingida.
 
-        A cadeia pode atravessar sessoes, porque a renovacao sobre sessao encerrada
-        cria sessao nova (TASK-AUTH-015). Comprometer apenas a sessao do token
-        apresentado deixaria ativo o filho em outra sessao, enfraquecendo a protecao
-        da TASK-AUTH-016. A contencao acompanha a cadeia, e nunca o usuario ou o
-        dispositivo inteiros.
+        A cadeia pode atravessar sessoes, porque o refresh sobre sessao expirada cria outra.
         """
 
         assert self._session_repository is not None
@@ -1304,8 +1288,7 @@ class AuthService:
                 affected_session_id,
                 "refresh_token_reuse_detected",
             )
-            # Alcanca refresh tokens ativos da sessao atingida que estejam fora da
-            # cadeia principal, preservando o efeito que a TASK-AUTH-016 ja tinha.
+            # Tambem revoga tokens ativos da sessao que estejam fora da cadeia.
             self._refresh_token_repository.revoke_all_by_session(
                 affected_session_id,
                 reused_at,

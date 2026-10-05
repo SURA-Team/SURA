@@ -81,9 +81,7 @@ _user_repository_lock = RLock()
 _rate_limiter: RateLimiter | None = None
 _rate_limiter_config: tuple[str, str] | None = None
 _rate_limiter_lock = RLock()
-# Sessoes e refresh tokens compartilham UM engine/sessionmaker no PostgreSQL: so assim a
-# unidade de refresh consegue decidir, rotacionar e criar a sessao sucessora numa unica
-# transacao (TASK-AUTH-015).
+# Sessoes e refresh tokens compartilham o sessionmaker para o refresh caber em uma transacao.
 _session_refresh_session_factory: sessionmaker[OrmSession] | None = None
 _session_refresh_session_factory_url: str | None = None
 _session_refresh_session_factory_lock = RLock()
@@ -427,11 +425,7 @@ def get_current_auth_context(
 ) -> AuthenticatedContext:
     """Valida Authorization Bearer e retorna contexto autenticado reutilizavel.
 
-    Marca a requisicao como autenticada em `request.state` somente depois de obter
-    um contexto valido. A gravacao da atividade nao acontece aqui: neste ponto a
-    autenticacao funcionou, mas ainda nao se sabe se o endpoint terminara com
-    sucesso. Quem decide e agenda e o middleware, depois da resposta
-    (TASK-AUTH-015).
+    Apenas marca a requisicao em `request.state`; o middleware grava a atividade depois da resposta.
     """
 
     access_token = _extract_bearer_token(authorization)

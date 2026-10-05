@@ -1,4 +1,4 @@
-"""Unidade transacional em memoria do refresh de sessao (TASK-AUTH-015)."""
+"""Unidade transacional em memoria do refresh de sessao."""
 
 from __future__ import annotations
 
@@ -21,32 +21,11 @@ from auth_api.infrastructure.repositories.in_memory_session_repository import (
 )
 
 
-class _RefreshAborted(Exception):
-    """Aborta a unidade depois de mutacoes, para acionar o rollback local."""
-
-    def __init__(self, outcome: SessionRefreshOutcome) -> None:
-        super().__init__("refresh abortado")
-        self.outcome = outcome
-
-
 class InMemorySessionRefreshUnit:
-    """Mesma semantica publica da unidade PostgreSQL, sobre os repositorios em memoria.
+    """Unidade de refresh para desenvolvimento e testes, sobre os repositorios em memoria.
 
-    Os dois repositorios passam a compartilhar UM unico `RLock`, e a unidade o segura
-    durante toda a decisao. Todos os metodos publicos dos repositorios tomam esse lock,
-    que e reentrante, entao a unidade reaproveita a API publica sem que nenhum leitor
-    concorrente observe estado parcial.
-
-    Ordem de locks: lock compartilhado (sessao/refresh) e, dentro dele, o lock
-    interno do repositorio de dispositivos para ler a revogacao. `revoke_device` so toma
-    o lock do dispositivo (que e solto) e DEPOIS o lock compartilhado nas varreduras,
-    entao nao existe ordem invertida.
-
-    Nenhuma mutacao acontece antes de todas as condicoes que podem fazer o refresh
-    perder terem sido verificadas, e a fabrica de material so e chamada pelo vencedor.
-    Para o que ainda possa falhar depois de mutar — por exemplo a propria fabrica no
-    ramo da sessao sucessora —, o estado dos dois repositorios e copiado antes e
-    restaurado, para que o resultado seja equivalente ao rollback do PostgreSQL.
+    Sessoes e refresh tokens compartilham um unico lock durante a decisao, e o material
+    e gerado antes de qualquer mutacao, para que uma falha nao deixe estado parcial.
     """
 
     def __init__(
@@ -61,34 +40,16 @@ class InMemorySessionRefreshUnit:
         self._refresh_tokens = refresh_token_repository
         self._devices = device_repository
         self._clock = clock
-        # Lock unico sobre sessoes e refresh tokens. Idempotente.
         self._refresh_tokens.adopt_lock(self._sessions.lock)
         self._lock = self._sessions.lock
 
     def refresh(self, request: SessionRefreshRequest) -> SessionRefreshOutcome:
         with self._lock:
-            sessions_before = self._sessions.snapshot_state()
-            refresh_tokens_before = self._refresh_tokens.snapshot_state()
+            denial_reason = self._device_denial_reason(request)
+            # Lido depois dos locks, para que uma requisicao bloqueada nao decida sobre um instante antigo.
+            decision_now = self._clock()
 
-            try:
-                # Primeiro TODAS as protecoes (lock compartilhado, ja seguro, e a leitura
-                # do dispositivo, que pode esperar o lock proprio do repositorio de
-                # dispositivos). So depois o instante normativo da decisao e lido: uma
-                # requisicao que ficou bloqueada nao decide sobre um instante antigo.
-                denial_reason = self._device_denial_reason(request)
-                decision_now = self._clock()
-
-                return self._decide_and_apply(request, decision_now, denial_reason)
-            except _RefreshAborted as aborted:
-                self._sessions.restore_state(sessions_before)
-                self._refresh_tokens.restore_state(refresh_tokens_before)
-
-                return aborted.outcome
-            except BaseException:
-                self._sessions.restore_state(sessions_before)
-                self._refresh_tokens.restore_state(refresh_tokens_before)
-
-                raise
+            return self._decide_and_apply(request, decision_now, denial_reason)
 
     def _device_denial_reason(self, request: SessionRefreshRequest) -> str | None:
         if self._devices is None or request.device_id is None:
@@ -171,15 +132,18 @@ class InMemorySessionRefreshUnit:
             )
 
             if rotated is None:
-                raise _RefreshAborted(
-                    SessionRefreshOutcome("conflict", decision_now, current_session)
-                )
+                return SessionRefreshOutcome("conflict", decision_now, current_session)
 
             self._sessions.update_last_activity(current_session.session_id, decision_now)
             current_session.update_last_activity(decision_now)
 
             return SessionRefreshOutcome("same_session", decision_now, current_session, artifacts)
 
+        artifacts = self._build_artifacts(
+            request,
+            RefreshTarget(request.successor_session_id, request.user_id, request.device_id),
+            decision_now,
+        )
         session_expired_now = False
 
         if current_session.status == SessionStatus.ACTIVE:
@@ -197,11 +161,6 @@ class InMemorySessionRefreshUnit:
             device_id=request.device_id,
         )
         self._sessions.save(successor_session)
-        artifacts = self._build_artifacts(
-            request,
-            RefreshTarget(successor_session.session_id, request.user_id, request.device_id),
-            decision_now,
-        )
         rotated = self._refresh_tokens.rotate_active_by_hash(
             request.token_hash,
             artifacts.replacement,
@@ -209,7 +168,7 @@ class InMemorySessionRefreshUnit:
         )
 
         if rotated is None:
-            raise _RefreshAborted(SessionRefreshOutcome("conflict", decision_now, current_session))
+            return SessionRefreshOutcome("conflict", decision_now, current_session)
 
         return SessionRefreshOutcome(
             "new_session",

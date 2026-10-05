@@ -74,15 +74,7 @@ class PostgresSessionRepository:
         return session
 
     def mark_expired_if_due(self, session_id: str, now: datetime) -> bool:
-        """Expira a sessao em um unico UPDATE condicional, sem SELECT previo.
-
-        O banco reavalia a clausula WHERE apos adquirir o lock da linha. Por isso, de
-        duas chamadas concorrentes sobre a mesma sessao vencida, apenas uma satisfaz
-        `status = ACTIVE`; e uma atividade mais recente, que tornou a sessao valida,
-        faz a condicao temporal falhar. `REVOKED`, `COMPROMISED` e `LOGGED_OUT` nunca
-        satisfazem o WHERE. A condicao temporal e o complemento exato de
-        `_revoke_active`: `now >= limite` equivale a `coluna <= now - timeout`.
-        """
+        """Expira a sessao com um UPDATE condicional, para que so uma chamada concorrente venca."""
 
         absolute_threshold = now - timedelta(seconds=self._absolute_timeout_seconds)
         inactivity_threshold = now - timedelta(seconds=self._inactivity_timeout_seconds)
@@ -134,14 +126,7 @@ class PostgresSessionRepository:
         )
 
     def update_last_activity(self, session_id: str, at: datetime) -> bool:
-        """Avanca `last_activity_at` em um unico UPDATE condicional (TASK-AUTH-015).
-
-        O banco reavalia a clausula WHERE apos adquirir o lock da linha, entao duas
-        gravacoes concorrentes convergem para o maior instante em qualquer ordem de
-        commit, sem read-modify-write. `rowcount == 0` significa sessao inexistente,
-        sessao nao ativa ou instante igual/anterior, e nao e desambiguado por
-        consulta extra: nenhum chamador precisa dessa distincao.
-        """
+        """Avanca `last_activity_at` com um UPDATE condicional, para nunca retroceder sob concorrencia."""
 
         with self._session_factory.begin() as db_session:
             result = db_session.execute(
@@ -182,13 +167,7 @@ class PostgresSessionRepository:
         revoked_at: datetime,
         reason: str,
     ) -> int:
-        """Revoga as sessoes do escopo que ainda estao ativas no instante informado.
-
-        A validade temporal segue a politica da sessao deslizante e e identica a de
-        `Session.is_active`: o teto vem de `started_at`, nunca do `expires_at`
-        historico, e a inatividade vem de `last_activity_at`. As comparacoes sao
-        estritas porque a igualdade encerra a sessao.
-        """
+        """Revoga as sessoes do escopo ainda ativas, com a mesma regra temporal de `Session.is_active`."""
 
         absolute_threshold = revoked_at - timedelta(seconds=self._absolute_timeout_seconds)
         inactivity_threshold = revoked_at - timedelta(seconds=self._inactivity_timeout_seconds)

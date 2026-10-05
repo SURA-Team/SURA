@@ -34,18 +34,6 @@ class InMemorySessionRepository:
 
         return self._lock
 
-    def snapshot_state(self) -> dict[str, Session]:
-        """Copia o estado, para o rollback local da unidade de refresh."""
-
-        with self._lock:
-            return {key: deepcopy(value) for key, value in self._sessions_by_id.items()}
-
-    def restore_state(self, state: dict[str, Session]) -> None:
-        """Restaura o estado copiado por `snapshot_state`."""
-
-        with self._lock:
-            self._sessions_by_id = state
-
     def save(self, session: Session) -> None:
         """Salva ou substitui uma sessao por id.
 
@@ -169,7 +157,7 @@ class InMemorySessionRepository:
             return True
 
     def update_last_activity(self, session_id: str, at: datetime) -> bool:
-        """Avanca o ultimo instante de atividade de uma sessao ativa (TASK-AUTH-015).
+        """Avanca o ultimo instante de atividade de uma sessao ativa.
 
         Retorna True somente quando o valor avanca. Sessao inexistente, sessao que
         nao esteja `ACTIVE` e instante igual ou anterior ao gravado retornam False.

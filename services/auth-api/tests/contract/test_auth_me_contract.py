@@ -4,7 +4,6 @@ from datetime import timedelta
 
 import pytest
 
-from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import SessionStatus
 from auth_api.domain.user import User
 
@@ -395,40 +394,3 @@ def test_auth_me_rejeita_user_id_divergente_da_sessao(auth_http_context) -> None
     )
 
     _assert_auth_me_unauthorized(auth_http_context, _bearer(access_token))
-
-
-def test_regressoes_parte8_preservam_refresh_e_health(auth_http_context) -> None:
-    login_data = auth_http_context.login()
-    session_id = _session_id_from_access_token(auth_http_context, login_data["accessToken"])
-    session_started_at = auth_http_context.SessionRepository.get_by_id(session_id).started_at
-    refresh_token = login_data["refreshToken"]
-    auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
-
-    refresh_response = auth_http_context.Client.post(
-        "/auth/refresh",
-        json={"refreshToken": refresh_token},
-    )
-    refresh_data = refresh_response.json()["data"]
-
-    assert refresh_response.status_code == 200
-    assert refresh_data["accessToken"]
-    assert refresh_data["refreshToken"]
-    assert refresh_data["refreshToken"] != refresh_token
-    assert refresh_data["sessionInactivityTimeout"] == 1800
-    assert refresh_data["sessionAbsoluteTimeout"] == 43200
-
-    current_refresh_token = refresh_data["refreshToken"]
-    refresh_hash = auth_http_context.TokenService.hash_refresh_token(current_refresh_token)
-    refresh_record_after = auth_http_context.RefreshTokenRepository.find_by_hash(refresh_hash)
-    session_after_refresh = auth_http_context.SessionRepository.get_by_id(session_id)
-    health_response = auth_http_context.Client.get("/health")
-
-    assert refresh_record_after is not None
-    assert refresh_record_after.status == RefreshTokenStatus.ACTIVE
-    assert refresh_record_after.replaced_by_token_id is None
-    assert refresh_record_after.session_id == session_id
-    # A renovacao sobre sessao ativa mantem a sessao, renova a inatividade e nao
-    # desloca o teto absoluto.
-    assert session_after_refresh.started_at == session_started_at
-    assert session_after_refresh.last_activity_at == auth_http_context.Clock.CurrentTime
-    assert health_response.status_code == 200

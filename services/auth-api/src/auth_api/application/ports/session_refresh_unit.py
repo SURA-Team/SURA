@@ -1,4 +1,4 @@
-"""Port da unidade transacional do refresh de sessao (TASK-AUTH-015)."""
+"""Port da unidade transacional do refresh de sessao."""
 
 from __future__ import annotations
 
@@ -23,11 +23,7 @@ class RefreshTarget:
 
 @dataclass(frozen=True, slots=True)
 class RefreshArtifacts:
-    """Material da renovacao vencedora, produzido ANTES do commit.
-
-    `replacement` e o registro persistivel do refresh token; `refresh_token` e o valor
-    bruto, que nunca e persistido; `access_token` e o JWT da sessao escolhida.
-    """
+    """Material da renovacao vencedora; `refresh_token` e o valor bruto, nunca persistido."""
 
     access_token: str
     refresh_token: str
@@ -35,15 +31,9 @@ class RefreshArtifacts:
 
 
 class RefreshArtifactsFactory(Protocol):
-    """Produz o material da resposta enquanto a transacao ainda esta aberta.
+    """Produz o material da resposta dentro da transacao, usando `decision_now` como emissao.
 
-    CONTRATO ESTRITAMENTE LOCAL: so criptografia, identificadores, hash e objetos em
-    memoria. E proibido rede, banco, auditoria ou HTTP, porque a fabrica roda com os
-    locks de dispositivo e sessao segurados. Qualquer excecao desfaz toda a
-    renovacao (rollback), sem material parcial.
-
-    `decision_now` e o instante lido depois dos locks, e DEVE ser o `iat` do access token,
-    o `issued_at` do refresh token e a base dos seus vencimentos.
+    Roda com os locks seguros, por isso nao deve acessar rede, banco ou auditoria.
     """
 
     def __call__(self, target: RefreshTarget, decision_now: datetime) -> RefreshArtifacts: ...
@@ -51,12 +41,7 @@ class RefreshArtifactsFactory(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class SessionRefreshRequest:
-    """Pedido de renovacao.
-
-    A decisao entre manter a sessao (`session_id`) ou criar a sucessora so pode ser
-    tomada dentro da unidade, sob os locks. O chamador entrega apenas identificadores e a
-    fabrica do material; nenhum token e gerado antes de a unidade decidir.
-    """
+    """Pedido de renovacao; a escolha entre manter a sessao ou criar a sucessora fica na unidade."""
 
     token_hash: str
     session_id: str
@@ -69,24 +54,16 @@ class SessionRefreshRequest:
 
 @dataclass(frozen=True, slots=True)
 class SessionRefreshOutcome:
-    """Resultado da unidade.
-
-    `decision_now` e o instante lido DEPOIS de os locks serem adquiridos. E o ponto de
-    linearizacao: toda decisao temporal da unidade usa este instante, e nao o instante
-    em que a requisicao comecou.
-    """
+    """Resultado da unidade; `decision_now` e o instante usado em todas as decisoes temporais."""
 
     kind: SessionRefreshOutcomeKind
     decision_now: datetime
-    # same_session: a sessao atual apos a renovacao. new_session: a sessao criada.
-    # denied: a sessao como lida sob o lock (None se nao existe). conflict: idem.
+    # A sessao renovada ou criada; em negacao ou conflito, a sessao lida (None se nao existe).
     session: Session | None
-    # Material do refresh vencedor, ja persistido. None sem sucesso.
     artifacts: RefreshArtifacts | None = None
-    # True somente quando ESTA transacao efetivou ACTIVE -> EXPIRED.
+    # True somente quando esta renovacao expirou a sessao, para auditar uma unica vez.
     session_expired_now: bool = False
-    # Motivo da negacao por dispositivo (reusa os motivos de auditoria ja
-    # existentes). None quando a negacao vem do estado da sessao.
+    # Motivo de auditoria quando a negacao vem do dispositivo.
     denial_reason: str | None = None
 
     @property
@@ -95,15 +72,6 @@ class SessionRefreshOutcome:
 
 
 class SessionRefreshUnit(Protocol):
-    """Decide e aplica, de forma atomica, uma renovacao de sessao.
-
-    Ordem de locks: dispositivo -> sessao -> refresh token. Garante numa unica unidade
-    transacional: revalidacao do dispositivo, decisao entre
-    manter a sessao ou criar a sucessora, rotacao do refresh token, producao do material
-    da resposta, persistencia do sucessor, `replaced_by_token_id`, atividade da sessao no
-    sucesso, expiracao `ACTIVE -> EXPIRED` e criacao da sessao sucessora. Qualquer falha
-    antes do commit desfaz tudo. Um refresh que nao vence a rotacao nao tem nenhum efeito
-    e nao chama a fabrica de material.
-    """
+    """Decide e aplica uma renovacao de forma atomica: uma falha nao deixa estado parcial."""
 
     def refresh(self, request: SessionRefreshRequest) -> SessionRefreshOutcome: ...

@@ -1,4 +1,4 @@
-"""Unidade transacional PostgreSQL do refresh de sessao (TASK-AUTH-015)."""
+"""Unidade transacional PostgreSQL do refresh de sessao."""
 
 from __future__ import annotations
 
@@ -25,23 +25,8 @@ from auth_api.infrastructure.database.models import (
 
 
 class PostgresSessionRefreshUnit:
-    """Decide e aplica um refresh em UMA transacao sobre dispositivo, sessao e token.
-
-    Ordem de locks: dispositivo -> sessao -> refresh token.
-    - dispositivo: `FOR SHARE`. Conflita com o UPDATE de `devices.revoked_at`, que e o
-      ponto de linearizacao de `revoke_device`. A FK `sessions.device_id` so toma `KEY
-      SHARE`, compativel com esse UPDATE, e por isso nao serializa nada sozinha;
-    - sessao: `FOR NO KEY UPDATE`, que nao conflita com o `KEY SHARE` das FKs de
-      `refresh_tokens.session_id`;
-    - refresh token: o UPDATE condicional trava a linha e reavalia o WHERE.
-
-    Garantias que dependem do PostgreSQL em READ COMMITTED, e nao de isolamento forte:
-    cada statement ve a versao mais recente, e toda decisao e tomada DEPOIS de todos os
-    locks, sobre linhas ja travadas. `decision_now` e lido somente nesse ponto.
-
-    O material da resposta (tokens) e produzido por uma fabrica estritamente local ainda
-    dentro da transacao: se ela falhar, tudo e desfeito. Nada que possa falhar localmente
-    acontece depois do commit.
+    """Decide e aplica um refresh em uma unica transacao, para que renovacoes concorrentes
+    do mesmo token tenham um so vencedor e uma falha nao deixe estado parcial.
     """
 
     def __init__(
@@ -69,9 +54,7 @@ class PostgresSessionRefreshUnit:
                     .with_for_update(key_share=True)
                 )
             )
-            # O instante normativo da decisao e lido SOMENTE depois de TODOS os locks
-            # estarem adquiridos: uma requisicao que ficou bloqueada nao decide sobre um
-            # instante antigo.
+            # Lido depois dos locks, para que uma requisicao bloqueada nao decida sobre um instante antigo.
             decision_now = self._clock()
 
             if denial_reason is not None:
@@ -85,8 +68,6 @@ class PostgresSessionRefreshUnit:
                 absolute_timeout_seconds=self._absolute_timeout_seconds,
             )
 
-            # Status de encerramento por decisao antes do tempo: a leitura protegida e
-            # a autoridade final, e nao a pre-leitura feita pelo servico.
             if current_session.status not in {SessionStatus.ACTIVE, SessionStatus.EXPIRED}:
                 return SessionRefreshOutcome("denied", decision_now, current_session)
 
@@ -159,11 +140,7 @@ class PostgresSessionRefreshUnit:
 
     @staticmethod
     def _lock_device(db_session: OrmSession, request: SessionRefreshRequest) -> str | None:
-        """Trava o dispositivo e devolve o motivo da negacao, se houver.
-
-        A releitura sob lock impede que uma sessao sucessora criada aqui escape de um
-        `revoke_device` concorrente (TASK-AUTH-016).
-        """
+        """Trava o dispositivo e devolve o motivo da negacao, se houver."""
 
         # Token sem dispositivo: a politica de dispositivo pertence ao servico.
         if request.device_id is None:
@@ -211,11 +188,7 @@ class PostgresSessionRefreshUnit:
         request: SessionRefreshRequest,
         decision_now: datetime,
     ) -> bool:
-        """Marca o refresh token como ROTATED, sem preencher `replaced_by_token_id`.
-
-        O ponteiro so pode ser gravado depois que a linha do sucessor existe, por causa
-        da FK auto-referente.
-        """
+        """Marca o token como ROTATED; o ponteiro para o sucessor e gravado depois, por causa da FK."""
 
         result = db_session.execute(
             update(RefreshTokenModel)

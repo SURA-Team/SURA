@@ -23,25 +23,9 @@ class InMemoryRefreshTokenRepository:
         return self._lock
 
     def adopt_lock(self, lock: RLock) -> None:
-        """Passa a usar o lock informado, para ser atomico junto de outro repositorio.
-
-        A unidade de refresh precisa de UM unico lock sobre sessoes e refresh tokens.
-        Chamado na montagem, antes do uso concorrente; e idempotente.
-        """
+        """Passa a usar o lock informado, para ser atomico junto de outro repositorio."""
 
         self._lock = lock
-
-    def snapshot_state(self) -> dict[str, RefreshToken]:
-        """Copia o estado, para o rollback local da unidade de refresh."""
-
-        with self._lock:
-            return {key: deepcopy(value) for key, value in self._tokens_by_id.items()}
-
-    def restore_state(self, state: dict[str, RefreshToken]) -> None:
-        """Restaura o estado copiado por `snapshot_state`."""
-
-        with self._lock:
-            self._tokens_by_id = state
 
     def save(self, refresh_token: RefreshToken) -> None:
         """Salva ou substitui um registro de refresh token por id."""
@@ -82,7 +66,7 @@ class InMemoryRefreshTokenRepository:
         replacement: RefreshToken,
         rotated_at: datetime,
     ) -> RefreshToken | None:
-        """Rotaciona um refresh token ativo sob um unico lock (TASK-AUTH-015).
+        """Rotaciona um refresh token ativo sob um unico lock.
 
         Todos os leitores deste repositorio tomam o mesmo `RLock`, entao nenhum
         observa o filho sem o pai rotacionado nem o contrario. Quando o token antigo

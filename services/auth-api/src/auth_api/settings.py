@@ -528,12 +528,7 @@ def _validate_session_and_refresh_token_backends_match(
     session_backend: str,
     refresh_token_backend: str,
 ) -> None:
-    """Sessao e refresh token exigem o mesmo backend (TASK-AUTH-015).
-
-    O refresh decide a sessao, rotaciona o token e cria a sessao sucessora em uma unica
-    unidade transacional. Um par misto nao teria como ser atomico, e nao ha alternativa
-    nao atomica.
-    """
+    """Exige o mesmo backend, porque o refresh altera sessao e token em uma unica transacao."""
 
     if session_backend != refresh_token_backend:
         raise ValueError(

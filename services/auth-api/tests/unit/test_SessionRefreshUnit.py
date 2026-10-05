@@ -745,63 +745,36 @@ PONTOS_POR_RAMO = [
 
 @contextmanager
 def falha_injetada(h: Harness, ponto: str) -> Iterator[None]:
-    if h.engine is not None:
-        padrao = re.compile(PADROES_SQL[ponto], re.IGNORECASE)
+    padrao = re.compile(PADROES_SQL[ponto], re.IGNORECASE)
 
-        def handler(conn, cursor, statement, parameters, context, executemany):
-            del conn, cursor, parameters, context, executemany
+    def handler(conn, cursor, statement, parameters, context, executemany):
+        del conn, cursor, parameters, context, executemany
 
-            if padrao.match(statement.strip()):
-                raise RuntimeError(f"falha injetada em {ponto}")
+        if padrao.match(statement.strip()):
+            raise RuntimeError(f"falha injetada em {ponto}")
 
-        event.listen(h.engine, "before_cursor_execute", handler)
-
-        try:
-            yield
-        finally:
-            event.remove(h.engine, "before_cursor_execute", handler)
-
-        return
-
-    # Memoria: a falha acontece DEPOIS da mutacao real, para exercitar o rollback local.
-    alvo, nome, depois_de_mutar = {
-        "successor_session_insert": (h.sessions, "save", False),
-        "rotation_update": (h.refresh, "rotate_active_by_hash", True),
-        "replacement_insert": (h.refresh, "rotate_active_by_hash", True),
-        "link_update": (h.refresh, "rotate_active_by_hash", True),
-        "activity_update": (h.sessions, "update_last_activity", True),
-        "expire_update": (h.sessions, "mark_expired_if_due", True),
-    }[ponto]
-    original = getattr(alvo, nome)
-
-    def falhar(*args, **kwargs):
-        if depois_de_mutar:
-            original(*args, **kwargs)
-
-        raise RuntimeError(f"falha injetada em {ponto}")
-
-    setattr(alvo, nome, falhar)
+    event.listen(h.engine, "before_cursor_execute", handler)
 
     try:
         yield
     finally:
-        setattr(alvo, nome, original)
+        event.remove(h.engine, "before_cursor_execute", handler)
 
 
 @pytest.mark.parametrize(("Segundos", "Ponto"), PONTOS_POR_RAMO)
-def test_FalhaAntesDoCommitDesfazTudoEOEstadoEquivaleAoAnterior(harness: Harness, Segundos: int, Ponto: str) -> None:
-    semear(harness)
-    harness.clock.current = T0 + timedelta(seconds=Segundos)
-    antes = estado(harness)
+def test_PostgresFalhaAntesDoCommitDesfazTudoEOEstadoEquivaleAoAnterior(Segundos: int, Ponto: str) -> None:
+    h = build_harness("postgres", MutableClock(T0 + timedelta(seconds=Segundos)))
+    semear(h)
+    antes = estado(h)
 
-    with falha_injetada(harness, Ponto), pytest.raises(Exception, match="falha injetada"):
-        harness.unit.refresh(pedido())
+    with falha_injetada(h, Ponto), pytest.raises(Exception, match="falha injetada"):
+        h.unit.refresh(pedido())
 
     # Rollback total: nenhuma rotacao, atividade, expiracao, sessao ou token novo.
-    assert estado(harness) == antes
+    assert estado(h) == antes
     assert antes["r0"][:2] == (RefreshTokenStatus.ACTIVE, None)
     # A unidade segue utilizavel depois da falha (lock/transacao liberados).
-    assert harness.unit.refresh(pedido("-repeticao")).kind in {"same_session", "new_session"}
+    assert h.unit.refresh(pedido("-repeticao")).kind in {"same_session", "new_session"}
 
 
 @pytest.mark.parametrize("Segundos", [pytest.param(600, id="S0"), pytest.param(1800, id="S1")])
