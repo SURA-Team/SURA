@@ -16,14 +16,16 @@ import pytest
 pytest.importorskip("fastapi.testclient")
 
 from fastapi import Depends, HTTPException
+from fastapi.responses import RedirectResponse
 from fastapi.testclient import TestClient
 from starlette.background import BackgroundTask, BackgroundTasks
 
 from auth_api.api.dependencies import get_current_auth_context
 from auth_api.application.auth_service import AuthenticatedContext
-from auth_api.main import _compor_background, app
+from auth_api.main import _append_background_task, app
 
 ROTA_SUCESSO = "/testes/atividade/sucesso"
+ROTA_TRES_XX = "/testes/atividade/redirecionamento"
 ROTA_QUATRO_XX = "/testes/atividade/conflito"
 ROTA_CINCO_XX = "/testes/atividade/erro-interno"
 
@@ -43,6 +45,14 @@ def rotas_de_apoio(auth_http_context) -> Iterator[dict[str, list]]:
         observacoes["atividade_durante_o_handler"].append(sessao.last_activity_at)
 
         return {"ok": "sim"}
+
+    @app.get(ROTA_TRES_XX)
+    def _redirecionamento(
+        auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
+    ) -> RedirectResponse:
+        del auth_context
+
+        return RedirectResponse(url="/health", status_code=307)
 
     @app.get(ROTA_QUATRO_XX)
     def _conflito(
@@ -81,21 +91,21 @@ def _session_id(auth_http_context, access_token: str) -> str:
     return payload["session_id"]
 
 
-def test_ComporBackgroundPreservaTarefaJaExistenteNaResposta() -> None:
+def test_TarefaDeBackgroundJaExistenteNaRespostaEPreservada() -> None:
     executadas: list[str] = []
     existente = BackgroundTask(executadas.append, "existente")
     nova = BackgroundTask(executadas.append, "nova")
 
-    composta = _compor_background(existente, nova)
+    composta = _append_background_task(existente, nova)
 
     assert isinstance(composta, BackgroundTasks)
     assert composta.tasks == [existente, nova]
     # Sem tarefa previa, a nova e usada diretamente.
-    assert _compor_background(None, nova) is nova
+    assert _append_background_task(None, nova) is nova
     # Com um conjunto previo, a nova e acrescentada ao fim, sem substituir.
     conjunto = BackgroundTasks([existente])
 
-    assert _compor_background(conjunto, nova) is conjunto
+    assert _append_background_task(conjunto, nova) is conjunto
     assert conjunto.tasks == [existente, nova]
 
 
@@ -125,6 +135,7 @@ def test_AtividadeEGravadaSomenteDepoisDeOHandlerTerminar(
 def test_FalhaAoGravarAtividadeNoBackgroundNaoAfetaARespostaBemSucedida(
     auth_http_context,
     rotas_de_apoio,
+    caplog,
 ) -> None:
     del rotas_de_apoio
     login_data = auth_http_context.login()
@@ -154,8 +165,12 @@ def test_FalhaAoGravarAtividadeNoBackgroundNaoAfetaARespostaBemSucedida(
     assert body["data"]["Session"]["SessionId"] == session_id
     assert body["data"]["Session"]["sessionInactivityTimeout"] == 1800
     assert body["data"]["Session"]["sessionAbsoluteTimeout"] == 43200
-    # Exatamente uma tentativa, sem retry sincrono nem segunda escrita.
+    # Exatamente uma tentativa, sem retry sincrono nem segunda escrita, e a falha fica no log.
     assert chamadas == [session_id]
+    assert any(
+        registro.levelname == "WARNING" and "atividade da sessao" in registro.getMessage()
+        for registro in caplog.records
+    )
 
     sessao_depois = auth_http_context.SessionRepository.get_by_id(session_id)
 
@@ -165,9 +180,13 @@ def test_FalhaAoGravarAtividadeNoBackgroundNaoAfetaARespostaBemSucedida(
 
 @pytest.mark.parametrize(
     ("Rota", "StatusEsperado"),
-    [pytest.param(ROTA_QUATRO_XX, 409, id="4xx"), pytest.param(ROTA_CINCO_XX, 500, id="5xx")],
+    [
+        pytest.param(ROTA_TRES_XX, 307, id="3xx"),
+        pytest.param(ROTA_QUATRO_XX, 409, id="4xx"),
+        pytest.param(ROTA_CINCO_XX, 500, id="5xx"),
+    ],
 )
-def test_RequisicaoAutenticadaQueTerminaEmErroNaoRenovaAtividade(
+def test_RequisicaoAutenticadaQueNaoTerminaEm2xxNaoRenovaAtividade(
     auth_http_context,
     rotas_de_apoio,
     Rota: str,
@@ -179,11 +198,12 @@ def test_RequisicaoAutenticadaQueTerminaEmErroNaoRenovaAtividade(
     atividade_antes = auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at
     auth_http_context.Clock.CurrentTime += timedelta(minutes=5)
 
-    # A autenticacao ocorreu (nao e 401); a falha veio depois, no handler. O cliente
-    # tolerante devolve o 500 real em vez de propagar a excecao do servidor.
+    # A autenticacao ocorreu (nao e 401); o desfecho veio depois, no handler. O cliente
+    # devolve o status real, sem seguir o redirecionamento nem propagar a excecao.
     response = TestClient(app, raise_server_exceptions=False).get(
         Rota,
         headers=_bearer(login_data["accessToken"]),
+        follow_redirects=False,
     )
 
     assert response.status_code == StatusEsperado

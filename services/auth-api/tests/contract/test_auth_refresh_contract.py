@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from fastapi.testclient import TestClient
+
 from auth_api.domain.session import SessionStatus
+from auth_api.main import app
 
 
 def _session_id_do_access_token(auth_http_context, access_token: str) -> str:
@@ -71,6 +74,35 @@ def test_auth_refresh_de_sessao_ativa_nao_desloca_o_teto_e_renova_a_inatividade(
     assert sessao_depois.started_at == sessao_antes.started_at
     assert sessao_depois.expires_at == sessao_antes.expires_at
     assert sessao_depois.last_activity_at == auth_http_context.Clock.CurrentTime
+
+
+def test_auth_refresh_com_falha_de_infraestrutura_retorna_500_e_preserva_o_refresh_token(
+    auth_http_context,
+    monkeypatch,
+) -> None:
+    login_data = auth_http_context.login()
+    auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
+
+    def banco_indisponivel(*args, **kwargs):
+        raise RuntimeError("banco indisponivel")
+
+    monkeypatch.setattr(auth_http_context.RefreshTokenRepository, "rotate_active_by_hash", banco_indisponivel)
+    response = TestClient(app, raise_server_exceptions=False).post(
+        "/auth/refresh",
+        json={"refreshToken": login_data["refreshToken"]},
+    )
+
+    # Indisponibilidade nao e falha de autenticacao: o cliente nao e mandado para o login.
+    assert response.status_code == 500
+    assert "AUTH_REFRESH_FAILED" not in response.text
+
+    monkeypatch.undo()
+    repeticao = auth_http_context.Client.post(
+        "/auth/refresh",
+        json={"refreshToken": login_data["refreshToken"]},
+    )
+
+    assert repeticao.status_code == 200
 
 
 def test_auth_refresh_token_antigo_rotacionado_retorna_erro_seguro(auth_http_context) -> None:

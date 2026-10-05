@@ -8,6 +8,7 @@ abaixo replica o comportamento esperado sem depender do pacote legado em
 from __future__ import annotations
 
 import hashlib
+import logging
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -47,10 +48,9 @@ from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
 from auth_api.settings import AuthSettings, load_auth_settings
 
+logger = logging.getLogger(__name__)
+
 SessionOutcome = Literal["valid", "ended", "denied"]
-# Perder uma disputa temporal leva a reler a sessao. O numero de tentativas e pequeno
-# porque a cadeia de estados possiveis e curta: valida -> vencida -> expirada.
-_SESSION_RECLASSIFICATION_ATTEMPTS = 3
 AUTH_LOGIN_FAILED_CODE = "AUTH_LOGIN_FAILED"
 AUTH_LOGIN_FAILED_MESSAGE = "Nao foi possivel autenticar com as credenciais informadas."
 AUTH_REFRESH_FAILED_CODE = "AUTH_REFRESH_FAILED"
@@ -639,18 +639,10 @@ class AuthService:
         )
 
     def record_authenticated_activity(self, session_id: str) -> bool:
-        """Registra que uma requisicao autenticada terminou com sucesso agora.
+        """Registra a atividade de uma requisicao autenticada bem-sucedida.
 
-        Usado pela gravacao posterior a resposta (TASK-AUTH-015). O repositorio ja
-        garante que `last_activity_at` nunca retrocede e que apenas sessoes `ACTIVE`
-        sao alteradas, entao uma sessao encerrada entre a autenticacao e a gravacao
-        — um logout, por exemplo — nao e revivida aqui. Nao gera evento de auditoria:
-        nenhuma fonte exige um evento por requisicao.
-
-        A gravacao e best-effort: ela roda depois de a resposta ja ter sido enviada,
-        entao uma falha de persistencia nao pode escapar da tarefa e invalidar uma
-        requisicao bem-sucedida. Nao ha retry: a janela de inatividade volta a
-        avancar no proximo uso.
+        Best-effort: roda depois do envio da resposta, entao uma falha e registrada em log
+        e nao invalida a requisicao.
         """
 
         if self._session_repository is None or not session_id:
@@ -658,8 +650,8 @@ class AuthService:
 
         try:
             return self._session_repository.update_last_activity(session_id, self._clock())
-        # Falha de persistencia da atividade nao afeta uma resposta ja produzida.
-        except Exception:  # noqa: BLE001
+        except Exception:
+            logger.warning("Falha ao registrar a atividade da sessao.", exc_info=True)
             return False
 
     def logout(self, auth_context: AuthenticatedContext) -> SuccessResponse | ErrorResponse:
@@ -934,26 +926,18 @@ class AuthService:
 
             return RefreshArtifacts(access_token, new_refresh_token, replacement)
 
-        try:
-            outcome = self._session_refresh_unit.refresh(
-                SessionRefreshRequest(
-                    token_hash=token_hash,
-                    session_id=session.session_id,
-                    user_id=user.user_id,
-                    device_id=refresh_device_id,
-                    successor_session_id=str(uuid4()),
-                    artifacts_factory=build_artifacts,
-                )
+        # Uma excecao aqui e falha de infraestrutura, e nao de autenticacao: ela segue
+        # como erro de servidor, e o rollback mantem o refresh token valido.
+        outcome = self._session_refresh_unit.refresh(
+            SessionRefreshRequest(
+                token_hash=token_hash,
+                session_id=session.session_id,
+                user_id=user.user_id,
+                device_id=refresh_device_id,
+                successor_session_id=str(uuid4()),
+                artifacts_factory=build_artifacts,
             )
-        # Qualquer falha antes do commit desfez tudo: R0 continua ACTIVE e o cliente
-        # pode repetir a renovacao. O motivo tecnico nao vaza.
-        except Exception:  # noqa: BLE001
-            return self._deny_refresh(
-                "refresh_unit_failed",
-                user_id=refresh_token_record.user_id,
-                session_id=refresh_token_record.session_id,
-                refresh_token_id=refresh_token_record.refresh_token_id,
-            )
+        )
 
         if outcome.kind == "denied":
             if outcome.denial_reason is not None:
@@ -1056,42 +1040,38 @@ class AuthService:
         session: Session,
         now: datetime,
     ) -> tuple[SessionOutcome, Session]:
-        """Classifica uma sessao lida, sem confiar em que a leitura ainda e atual.
+        """Classifica a sessao em `valid`, `ended` (expirada por tempo) ou `denied`.
 
-        Retorna `valid`, `ended` (expirada por tempo, apta a ser substituida por uma
-        sessao nova no refresh) ou `denied` (encerrada por decisao, ou estado que nao
-        pode ser resolvido). A ordem e obrigatoria: o status de encerramento por
-        decisao vem antes do tempo.
-
-        A expiracao de uma sessao ACTIVE vencida e condicional. Quando a transicao e
-        perdida — outra requisicao ja expirou a sessao, ou uma atividade mais recente a
-        tornou valida —, o estado e relido e reclassificado, e `SessionExpired` so e
-        emitido por quem efetivou a transicao.
+        O encerramento por decisao vem antes do tempo. Se a expiracao condicional perder
+        para outra operacao, a sessao e relida uma unica vez.
         """
 
         assert self._session_repository is not None
 
-        for _ in range(_SESSION_RECLASSIFICATION_ATTEMPTS):
-            if session.status == SessionStatus.EXPIRED:
-                return "ended", session
+        if session.status == SessionStatus.EXPIRED:
+            return "ended", session
 
-            if session.status != SessionStatus.ACTIVE:
-                return "denied", session
+        if session.status != SessionStatus.ACTIVE:
+            return "denied", session
 
-            if not session.is_expired(now):
-                return "valid", session
+        if not session.is_expired(now):
+            return "valid", session
 
-            if self._expire_session_if_due(session, now):
-                return "ended", session
+        if self._expire_session_if_due(session, now):
+            return "ended", session
 
-            reloaded_session = self._session_repository.get_by_id(session.session_id)
+        reloaded_session = self._session_repository.get_by_id(session.session_id)
 
-            if reloaded_session is None:
-                return "denied", session
+        if reloaded_session is None:
+            return "denied", session
 
-            session = reloaded_session
+        if reloaded_session.status == SessionStatus.EXPIRED:
+            return "ended", reloaded_session
 
-        return "denied", session
+        if reloaded_session.status == SessionStatus.ACTIVE and not reloaded_session.is_expired(now):
+            return "valid", reloaded_session
+
+        return "denied", reloaded_session
 
     def _expire_session_if_due(self, session: Session, now: datetime) -> bool:
         """Expira a sessao de forma condicional e audita somente a transicao efetivada."""

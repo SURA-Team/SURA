@@ -29,31 +29,24 @@ app.add_middleware(
 app.add_exception_handler(AuthenticationRequiredError, authentication_required_exception_handler)
 
 
-def _compor_background(existente, nova: BackgroundTask) -> BackgroundTask:
+def _append_background_task(existing, task: BackgroundTask) -> BackgroundTask:
     """Acrescenta uma tarefa sem descartar a que a resposta ja tiver."""
 
-    if existente is None:
-        return nova
+    if existing is None:
+        return task
 
-    if isinstance(existente, BackgroundTasks):
-        existente.tasks.append(nova)
-        return existente
+    if isinstance(existing, BackgroundTasks):
+        existing.tasks.append(task)
+        return existing
 
-    return BackgroundTasks([existente, nova])
+    return BackgroundTasks([existing, task])
 
 
 @app.middleware("http")
-async def registrar_atividade_da_sessao(request: Request, call_next) -> Response:
-    """Grava a ultima atividade apos uma requisicao autenticada bem-sucedida.
+async def record_session_activity(request: Request, call_next) -> Response:
+    """Grava a ultima atividade depois de uma resposta autenticada 2xx.
 
-    TASK-AUTH-015: a sessao e deslizante e renovada pelo uso. A gravacao acontece
-    aqui, e nao na dependencia de autenticacao, por dois motivos: so depois do
-    handler se sabe se a requisicao terminou com sucesso, e a escrita nao pode
-    atrasar o envio da resposta. Por isso ela e anexada em `response.background`,
-    que o Starlette executa depois de enviar o corpo.
-
-    Se `call_next` levantar excecao, nao ha resposta e nada e agendado. A
-    monotonicidade e o filtro de sessao ativa ficam no repositorio.
+    A gravacao roda em `response.background`, depois do envio do corpo, para nao atrasar a resposta.
     """
 
     response = await call_next(request)
@@ -63,10 +56,10 @@ async def registrar_atividade_da_sessao(request: Request, call_next) -> Response
     if session_id is None or recorder is None:
         return response
 
-    if not 200 <= response.status_code < 400:
+    if not 200 <= response.status_code < 300:
         return response
 
-    response.background = _compor_background(
+    response.background = _append_background_task(
         response.background,
         BackgroundTask(recorder, session_id),
     )

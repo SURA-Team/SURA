@@ -436,7 +436,9 @@ def test_FalhaNaGeracaoDoMaterialDesfazTudoEORefreshPodeSerRepetido(
     sessao_original = ctx.todas_sessoes()[0]
     _armar_falha(ctx, monkeypatch, Falha)
 
-    assert ctx.service.refresh(dados["refresh_token"])["success"] is False
+    # A falha sobe como erro de servidor, e nao como falha de autenticacao.
+    with pytest.raises(RuntimeError, match="falha injetada"):
+        ctx.service.refresh(dados["refresh_token"])
 
     # R0 nao foi consumido e S0 nao foi expirada nem renovada pela tentativa abortada.
     tokens = ctx.todos_tokens()
