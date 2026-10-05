@@ -345,3 +345,18 @@ def test_CadastroComNomeAcimaDoLimiteRetorna400(api: ContractContext) -> None:
 
     assert response.status_code == 400
     assert response.json()["error"]["details"] == {"field": "name"}
+
+
+def test_CorrelacaoLongaDemaisESubstituidaAntesDaAuditoria(api: ContractContext) -> None:
+    long_id = "c" * 500
+
+    response = api.client.post(
+        "/api/v1/properties",
+        json=property_body(),
+        headers={**api.headers(), "X-Correlation-ID": long_id},
+    )
+
+    assert response.status_code == 201
+    [event] = api.audit.list_events()
+    assert event.correlation_id != long_id
+    assert len(event.correlation_id or "") <= 128

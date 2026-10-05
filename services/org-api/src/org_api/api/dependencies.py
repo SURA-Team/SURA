@@ -2,13 +2,18 @@
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from typing import Annotated
 
 import httpx
 from fastapi import Depends, Header
 from sqlalchemy.orm import Session, sessionmaker
-from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
+from sura_common.tracing import (
+    CORRELATION_ID_HEADER,
+    generate_correlation_id,
+    get_or_create_correlation_id,
+)
 
 from org_api.application.ports.audit_repository import AuditRepository
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
@@ -109,10 +114,24 @@ def get_property_service(
     )
 
 
+# O identificador vem do cliente e vai para a auditoria (coluna de 128 caracteres) e
+# para a Auth API. Fora desse tamanho ou com caracteres inesperados, e substituido.
+CORRELATION_ID_MAX_LENGTH = 128
+_CORRELATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]+$")
+
+
 def get_correlation_id(
     correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
 ) -> str:
-    return get_or_create_correlation_id(correlation_id)
+    """Usa o X-Correlation-ID recebido quando valido; senao, gera um novo."""
+
+    normalized = get_or_create_correlation_id(correlation_id)
+    if len(normalized) > CORRELATION_ID_MAX_LENGTH or not _CORRELATION_ID_PATTERN.fullmatch(
+        normalized
+    ):
+        return generate_correlation_id()
+
+    return normalized
 
 
 def get_principal(
