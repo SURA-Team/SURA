@@ -7,6 +7,7 @@ from typing import Annotated
 
 import httpx
 from fastapi import Depends, Header
+from sqlalchemy.orm import Session, sessionmaker
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from org_api.application.ports.audit_repository import AuditRepository
@@ -23,9 +24,15 @@ from org_api.infrastructure.clients import (
     CircuitBreaker,
     UnavailableCollaboratorCounter,
 )
+from org_api.infrastructure.database import (
+    create_database_engine,
+    create_session_factory,
+)
 from org_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryPropertyRepository,
+    PostgresAuditRepository,
+    PostgresPropertyRepository,
 )
 from org_api.settings import OrgSettings, load_org_settings
 
@@ -36,12 +43,35 @@ def get_org_settings() -> OrgSettings:
 
 
 @lru_cache
+def get_session_factory() -> sessionmaker[Session]:
+    return create_session_factory(create_database_engine(get_org_settings().database_url))
+
+
+@lru_cache
 def get_property_repository() -> PropertyRepository:
-    return InMemoryPropertyRepository()
+    return build_property_repository(get_org_settings())
 
 
 @lru_cache
 def get_audit_repository() -> AuditRepository:
+    return build_audit_repository(get_org_settings())
+
+
+def build_property_repository(settings: OrgSettings) -> PropertyRepository:
+    """Escolhe o repositorio de propriedades pelo ORG_REPOSITORY_BACKEND."""
+
+    if settings.repository_backend == "postgres":
+        return PostgresPropertyRepository(get_session_factory())
+
+    return InMemoryPropertyRepository()
+
+
+def build_audit_repository(settings: OrgSettings) -> AuditRepository:
+    """Escolhe o repositorio de auditoria pelo ORG_REPOSITORY_BACKEND."""
+
+    if settings.repository_backend == "postgres":
+        return PostgresAuditRepository(get_session_factory())
+
     return InMemoryAuditRepository()
 
 

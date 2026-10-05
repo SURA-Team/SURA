@@ -1,0 +1,53 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import pytest
+
+from org_api.api import dependencies
+from org_api.infrastructure.repositories import (
+    InMemoryAuditRepository,
+    InMemoryPropertyRepository,
+    PostgresAuditRepository,
+    PostgresPropertyRepository,
+)
+from org_api.settings import load_org_settings
+
+
+@pytest.fixture(autouse=True)
+def _limpar_caches() -> Iterator[None]:
+    dependencies.get_session_factory.cache_clear()
+    yield
+    dependencies.get_session_factory.cache_clear()
+
+
+def test_BackendMemoryUsaRepositoriosEmMemoria() -> None:
+    settings = load_org_settings({})
+
+    assert isinstance(dependencies.build_property_repository(settings), InMemoryPropertyRepository)
+    assert isinstance(dependencies.build_audit_repository(settings), InMemoryAuditRepository)
+
+
+def test_BackendPostgresUsaRepositoriosPostgres(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = load_org_settings(
+        {"ORG_REPOSITORY_BACKEND": "postgres", "DATABASE_URL": "sqlite+pysqlite:///:memory:"}
+    )
+    monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
+
+    assert isinstance(dependencies.build_property_repository(settings), PostgresPropertyRepository)
+    assert isinstance(dependencies.build_audit_repository(settings), PostgresAuditRepository)
+
+
+@pytest.mark.parametrize(
+    ("authorization", "expected"),
+    [
+        (None, None),
+        ("", None),
+        ("Basic abc", None),
+        ("Bearer ", None),
+        ("Bearer token-1", "token-1"),
+        ("bearer   token-2 ", "token-2"),
+    ],
+)
+def test_ExtractBearerToken(authorization: str | None, expected: str | None) -> None:
+    assert dependencies._extract_bearer_token(authorization) == expected
