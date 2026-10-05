@@ -1,0 +1,101 @@
+"""Schemas HTTP de propriedade, conforme o contrato de Estrutura Organizacional.
+
+Os campos seguem o camelCase do ADR-010, e campos desconhecidos sao recusados com
+HTTP 400 (ADR-011).
+
+Os campos obrigatorios do `PropertyInput` estao PENDENTES no contrato. Ate a decisao,
+sao obrigatorios os campos de entrada que o schema `Property` de resposta exige:
+name, document, type, stateCode, city, zipCode e addressLine. `status` e opcional e
+vale `active` quando omitido.
+"""
+
+from __future__ import annotations
+
+import re
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from org_api.domain.brazilian_states import find_state
+from org_api.domain.property import PropertyData, PropertyStatus, PropertyType
+
+_EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_CNPJ_PATTERN = r"^\d{14}$"
+
+
+class PropertyInput(BaseModel):
+    """Corpo do cadastro e da edicao de propriedade (`PropertyInput`)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1)
+    document: str = Field(pattern=_CNPJ_PATTERN, description="CNPJ, somente digitos.")
+    type: PropertyType
+    status: PropertyStatus = PropertyStatus.ACTIVE
+    zipCode: str = Field(min_length=1)
+    stateCode: str = Field(min_length=2, max_length=2)
+    city: str = Field(min_length=1)
+    addressLine: str = Field(min_length=1)
+    managerId: str | None = None
+    phone: str | None = None
+    email: str | None = None
+    notes: str | None = None
+    photoFileId: str | None = None
+    photoDescription: str | None = None
+
+    @field_validator("name", "city", "addressLine", "zipCode")
+    @classmethod
+    def _recusar_somente_espacos(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("O campo nao pode ficar vazio.")
+        return stripped
+
+    @field_validator("stateCode")
+    @classmethod
+    def _validar_uf(cls, value: str) -> str:
+        state = find_state(value)
+        if state is None:
+            raise ValueError("stateCode deve ser a sigla de uma unidade federativa.")
+        return state.code
+
+    @field_validator("email")
+    @classmethod
+    def _validar_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = value.strip().lower()
+        if not _EMAIL_PATTERN.fullmatch(normalized):
+            raise ValueError("email deve ter um formato valido.")
+        return normalized
+
+    def to_domain(self) -> PropertyData:
+        return PropertyData(
+            name=self.name,
+            document=self.document,
+            type=self.type,
+            status=self.status,
+            state_code=self.stateCode,
+            city=self.city,
+            zip_code=self.zipCode,
+            address_line=self.addressLine,
+            manager_id=self.managerId,
+            phone=self.phone,
+            email=self.email,
+            notes=self.notes,
+            photo_file_id=self.photoFileId,
+            photo_description=self.photoDescription,
+        )
+
+
+class PropertyListQuery(BaseModel):
+    """Parametros de consulta aceitos pela listagem nesta entrega.
+
+    `search`, `type` e `region` sao a busca e os filtros da TASK-ORG-011. Ate la, sao
+    recusados como qualquer parametro desconhecido. O limite maximo de `pageSize` esta
+    PENDENTE no contrato; o valor padrao de 20 e uma escolha desta entrega.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: int = Field(default=1, ge=1)
+    pageSize: int = Field(default=20, ge=1)
