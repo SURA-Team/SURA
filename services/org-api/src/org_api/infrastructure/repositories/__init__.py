@@ -18,6 +18,9 @@ from org_api.infrastructure.repositories.postgres_audit_repository import (
 from org_api.infrastructure.repositories.postgres_property_repository import (
     PostgresPropertyRepository,
 )
+from org_api.infrastructure.repositories.postgres_sector_repository import (
+    PostgresSectorRepository,
+)
 
 __all__ = [
     "EmptyJobTitleCatalog",
@@ -26,4 +29,5 @@ __all__ = [
     "InMemorySectorRepository",
     "PostgresAuditRepository",
     "PostgresPropertyRepository",
+    "PostgresSectorRepository",
 ]
