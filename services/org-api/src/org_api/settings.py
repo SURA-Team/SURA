@@ -65,12 +65,10 @@ def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
             "AUTH_API_MAX_RETRIES",
             DEFAULT_AUTH_API_MAX_RETRIES,
         ),
-        auth_api_circuit_failure_threshold=int(
-            _read_positive_float(
-                source,
-                "AUTH_API_CIRCUIT_FAILURE_THRESHOLD",
-                DEFAULT_AUTH_API_CIRCUIT_FAILURE_THRESHOLD,
-            )
+        auth_api_circuit_failure_threshold=_read_positive_int(
+            source,
+            "AUTH_API_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_AUTH_API_CIRCUIT_FAILURE_THRESHOLD,
         ),
         auth_api_circuit_reset_seconds=_read_positive_float(
             source,
@@ -99,6 +97,13 @@ def _read_positive_float(source: Mapping[str, str], name: str, default: float) -
         raise ValueError(f"{name} deve ser um numero positivo.") from exc
     if value <= 0:
         raise ValueError(f"{name} deve ser um numero positivo.")
+    return value
+
+
+def _read_positive_int(source: Mapping[str, str], name: str, default: int) -> int:
+    value = _read_non_negative_int(source, name, default)
+    if value == 0:
+        raise ValueError(f"{name} deve ser um inteiro positivo.")
     return value
 
 

@@ -43,6 +43,9 @@ def test_LoadOrgSettingsNormalizaAUrlDoPostgres() -> None:
         {"ORG_REPOSITORY_BACKEND": "postgres"},
         {"AUTH_API_TIMEOUT_SECONDS": "0"},
         {"AUTH_API_MAX_RETRIES": "-1"},
+        {"AUTH_API_CIRCUIT_FAILURE_THRESHOLD": "0.5"},
+        {"AUTH_API_CIRCUIT_FAILURE_THRESHOLD": "0"},
+        {"AUTH_API_CIRCUIT_FAILURE_THRESHOLD": "2.0"},
     ],
 )
 def test_LoadOrgSettingsRecusaValoresInvalidos(env: dict[str, str]) -> None:
