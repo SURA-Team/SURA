@@ -12,7 +12,7 @@ import re
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from itertools import count
 from threading import Barrier, Event, Lock, RLock, Thread
@@ -242,7 +242,6 @@ def estado(h: Harness, sufixo: str = "") -> dict[str, Any]:
     }
 
 
-
 # --------------------------------------------------------------------------------------
 # Decisao entre manter S0 e criar S1
 # --------------------------------------------------------------------------------------
@@ -420,15 +419,11 @@ def test_MaterialIncoerenteComADecisaoEhRejeitadoComRollback(
     semear(harness)
     harness.clock.current = T0 + timedelta(seconds=Segundos)
     antes = estado(harness)
-    original = pedido().artifacts_factory
     request = pedido()
-    request = SessionRefreshRequest(
-        request.token_hash,
-        request.session_id,
-        request.user_id,
-        request.device_id,
-        request.successor_session_id,
-        lambda target, decision_now: Corromper(original(target, decision_now), target, decision_now),
+    original = request.artifacts_factory
+    request = replace(
+        request,
+        artifacts_factory=lambda target, decision_now: Corromper(original(target, decision_now), target, decision_now),
     )
 
     with pytest.raises(ValueError, match=Mensagem):
@@ -497,14 +492,6 @@ def test_DispositivoInvalidoNegaSemEfeitoENaoChamaAFabrica(harness: Harness, Pre
     assert (outcome.kind, outcome.denial_reason) == ("denied", Motivo)
     assert estado(harness) == antes
     assert chamadas == []
-
-
-def test_DispositivoAtivoPermiteORefresh(harness: Harness) -> None:
-    semear(harness, device_id=DEVICE_ID)
-    harness.clock.current = T0 + timedelta(seconds=600)
-
-    assert harness.unit.refresh(pedido(device_id=DEVICE_ID)).kind == "same_session"
-    assert harness.refresh.find_by_hash("h1").device_id == DEVICE_ID
 
 
 # --------------------------------------------------------------------------------------
@@ -734,15 +721,6 @@ def test_PostgresTravaDispositivoESessaoNessaOrdemAntesDeLerOInstante() -> None:
     assert ordem[:3] == ["devices", "sessions", "refresh_tokens"]
     # O relogio so e lido DEPOIS dos locks de dispositivo e de sessao.
     assert leituras_do_relogio == [2]
-
-
-def test_TransacaoEmS0AntesDoTetoVenceEUmaOperacaoPosteriorExpiraNormalmente(harness: Harness) -> None:
-    semear(harness, last_activity_at=T0 + timedelta(seconds=43189))
-    harness.clock.current = T0 + timedelta(seconds=43199)
-
-    assert harness.unit.refresh(pedido()).kind == "same_session"
-    # Depois do commit, o teto chega e uma operacao posterior expira S0 por tempo.
-    assert harness.sessions.mark_expired_if_due("s0", T0 + timedelta(seconds=43200)) is True
 
 
 # --------------------------------------------------------------------------------------

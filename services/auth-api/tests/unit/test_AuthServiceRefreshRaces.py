@@ -195,6 +195,11 @@ def build_ctx(backend: str) -> Ctx:
     return Ctx(service, clock, sessions, refresh, token_service, audit, gate, factory)
 
 
+@pytest.fixture(params=BACKENDS)
+def ctx(request) -> Ctx:
+    return build_ctx(request.param)
+
+
 def login(ctx: Ctx) -> dict[str, Any]:
     response = ctx.service.login(EMAIL, "senha", IDENTIFICADOR)
 
@@ -216,7 +221,6 @@ def segundos_do_ramo(ramo: str) -> int:
 # --------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("Backend", BACKENDS)
 @pytest.mark.parametrize(
     ("AtividadeEm", "RefreshEm", "CriaS1"),
     [
@@ -227,12 +231,11 @@ def segundos_do_ramo(ramo: str) -> int:
     ],
 )
 def test_RefreshNasBordasMantemS0OuCriaS1ComNovoAccess(
-    Backend: str,
+    ctx: Ctx,
     AtividadeEm: int | None,
     RefreshEm: int,
     CriaS1: bool,
 ) -> None:
-    ctx = build_ctx(Backend)
     dados = login(ctx)
     s0 = ctx.sessao_do_access(dados["access_token"], T0)
     r0 = ctx.token_por_bruto(dados["refresh_token"])
@@ -268,11 +271,9 @@ def test_RefreshNasBordasMantemS0OuCriaS1ComNovoAccess(
         assert sessoes[s0].expires_at == T0 + timedelta(seconds=43200)
 
 
-@pytest.mark.parametrize("Backend", BACKENDS)
-def test_ExpiracaoConcorrenteEntrePreValidacaoEUnidadeTerminaEmS1(Backend: str) -> None:
+def test_ExpiracaoConcorrenteEntrePreValidacaoEUnidadeTerminaEmS1(ctx: Ctx) -> None:
     # A pre-validacao ve S0 valida em 1799 s; antes da unidade, outra operacao expira S0
     # em 1800 s. O sucesso nunca pode ficar ligado a S0 ja EXPIRED.
-    ctx = build_ctx(Backend)
     dados = login(ctx)
     s0 = ctx.sessao_do_access(dados["access_token"], T0)
     ctx.clock.current = em(1799)
@@ -302,10 +303,8 @@ def test_ExpiracaoConcorrenteEntrePreValidacaoEUnidadeTerminaEmS1(Backend: str) 
 # --------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("Backend", BACKENDS)
 @pytest.mark.parametrize("Ramo", ["S0", "S1"])
-def test_RevokeDevicePrimeiroDepoisORefreshPausadoNegaESemCriarSessao(Backend: str, Ramo: str) -> None:
-    ctx = build_ctx(Backend)
+def test_RevokeDevicePrimeiroDepoisORefreshPausadoNegaESemCriarSessao(ctx: Ctx, Ramo: str) -> None:
     dados = login(ctx)
     ctx.clock.current = em(segundos_do_ramo(Ramo))
     ctx.gate.before = lambda: ctx.service.revoke_device(USER_ID, IDENTIFICADOR, reason="manual")
@@ -319,10 +318,8 @@ def test_RevokeDevicePrimeiroDepoisORefreshPausadoNegaESemCriarSessao(Backend: s
     assert not ctx.autentica(dados["access_token"])
 
 
-@pytest.mark.parametrize("Backend", BACKENDS)
 @pytest.mark.parametrize("Ramo", ["S0", "S1"])
-def test_RefreshPrimeiroDepoisRevokeDeviceAlcancaSessaoEToken(Backend: str, Ramo: str) -> None:
-    ctx = build_ctx(Backend)
+def test_RefreshPrimeiroDepoisRevokeDeviceAlcancaSessaoEToken(ctx: Ctx, Ramo: str) -> None:
     dados = login(ctx)
     ctx.clock.current = em(segundos_do_ramo(Ramo))
     novo = ctx.service.refresh(dados["refresh_token"])["data"]
@@ -343,10 +340,8 @@ def test_RefreshPrimeiroDepoisRevokeDeviceAlcancaSessaoEToken(Backend: str, Ramo
 # --------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("Backend", BACKENDS)
 @pytest.mark.parametrize("Ramo", ["S0", "S1"])
-def test_RevokeUserSequencialAlcancaASessaoEOTokenCriadosPeloRefresh(Backend: str, Ramo: str) -> None:
-    ctx = build_ctx(Backend)
+def test_RevokeUserSequencialAlcancaASessaoEOTokenCriadosPeloRefresh(ctx: Ctx, Ramo: str) -> None:
     dados = login(ctx)
     ctx.clock.current = em(segundos_do_ramo(Ramo))
     novo = ctx.service.refresh(dados["refresh_token"])["data"]
@@ -367,11 +362,9 @@ def test_RevokeUserSequencialAlcancaASessaoEOTokenCriadosPeloRefresh(Backend: st
 # --------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("Backend", BACKENDS)
 @pytest.mark.parametrize("Encerramento", ["logout", "revoke_session"])
 @pytest.mark.parametrize("Ordem", ["encerramento_primeiro", "refresh_primeiro"])
-def test_EncerramentoDaSessaoXRefreshNasDuasOrdens(Backend: str, Encerramento: str, Ordem: str) -> None:
-    ctx = build_ctx(Backend)
+def test_EncerramentoDaSessaoXRefreshNasDuasOrdens(ctx: Ctx, Encerramento: str, Ordem: str) -> None:
     dados = login(ctx)
     s0 = ctx.sessao_do_access(dados["access_token"], T0)
     ctx.clock.current = em(600)
@@ -430,16 +423,14 @@ def _armar_falha(ctx: Ctx, monkeypatch: pytest.MonkeyPatch, Falha: str) -> None:
     ctx.gate.before = lambda: ctx.armed.__setitem__("v", True)
 
 
-@pytest.mark.parametrize("Backend", BACKENDS)
 @pytest.mark.parametrize("Ramo", ["S0", "S1"])
 @pytest.mark.parametrize("Falha", list(ALVOS_DE_FALHA))
 def test_FalhaNaGeracaoDoMaterialDesfazTudoEORefreshPodeSerRepetido(
-    Backend: str,
+    ctx: Ctx,
     Ramo: str,
     Falha: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ctx = build_ctx(Backend)
     dados = login(ctx)
     ctx.clock.current = em(segundos_do_ramo(Ramo))
     sessao_original = ctx.todas_sessoes()[0]
@@ -463,13 +454,11 @@ def test_FalhaNaGeracaoDoMaterialDesfazTudoEORefreshPodeSerRepetido(
     assert ctx.service.refresh(dados["refresh_token"])["success"] is True
 
 
-@pytest.mark.parametrize("Backend", BACKENDS)
 @pytest.mark.parametrize(
     ("Decisao", "Ramo"),
     [pytest.param(1500, "S0", id="S0"), pytest.param(2400, "S1", id="S1")],
 )
-def test_TodoOMaterialDaRenovacaoUsaODecisionNowEATtlCompleto(Backend: str, Decisao: int, Ramo: str) -> None:
-    ctx = build_ctx(Backend)
+def test_TodoOMaterialDaRenovacaoUsaODecisionNowEATtlCompleto(ctx: Ctx, Decisao: int, Ramo: str) -> None:
     dados = login(ctx)
     s0 = ctx.sessao_do_access(dados["access_token"], T0)
     ctx.clock.current = em(600)
@@ -535,9 +524,7 @@ def test_DuasRenovacoesConcorrentesSobreSessaoVencidaTemUmaVencedoraEUmSessionEx
     assert tipos.count(AuditEventType.TOKEN_REFRESH_SUCCEEDED) == 1
 
 
-@pytest.mark.parametrize("Backend", BACKENDS)
-def test_ReuseContemACadeiaEntreSessoesSemAfetarSessaoIndependente(Backend: str) -> None:
-    ctx = build_ctx(Backend)
+def test_ReuseContemACadeiaEntreSessoesSemAfetarSessaoIndependente(ctx: Ctx) -> None:
     cadeia = login(ctx)
     independente = login(ctx)
     r0 = cadeia["refresh_token"]
