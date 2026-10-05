@@ -24,7 +24,7 @@ tags:
 | --- | --- |
 | Documento | High-Level Design (HLD) do módulo de Autenticação e Acessos |
 | Versão | 0.1 |
-| Status | Em revisão |
+| Status | Aprovado |
 | Data da revisão | 2026-10-05 |
 | Fonte inicial | Documento legado `Protótipo de Alto Nível` (HLD), versão 1.0 de 05/03/2026, incluindo a atualização complementar de refresh token e sessão |
 | Público-alvo | Desenvolvimento, arquitetura, qualidade e responsáveis técnicos |
