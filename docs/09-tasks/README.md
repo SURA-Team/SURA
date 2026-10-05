@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: em-revisao
 area: governanca
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-05
 aprovado_por:
 aprovado_em:
 tags:
@@ -161,7 +161,7 @@ As Tasks `TASK-AUTH-029`, `TASK-AUTH-030`, `TASK-DOC-029` e `TASK-USER-001` deco
 
 A `TASK-AUTH-023` e a `TASK-AUTH-024` são duas metades da mesma entrega e precisam ser implantadas em sequência, backend primeiro. As Tasks de Estrutura Organizacional dependem da `TASK-DOC-022`, que atualiza o contrato do módulo.
 
-A `TASK-INFRA-005` contrata a AWS e cria as contas; sem ela, nenhuma task que provisiona ou implanta recursos na AWS pode ser concluída. A `TASK-ARQ-002` depende da `TASK-INFRA-006`, que escolhe o serviço de varredura antimalware, e a `TASK-AUTH-027` depende da `TASK-INFRA-007`, que escolhe o serviço de envio de e-mail.
+A `TASK-INFRA-005` contrata a AWS e cria as contas; sem ela, nenhuma task que provisiona ou implanta recursos na AWS pode ser concluída. A `TASK-ARQ-002` usa uma varredura antimalware simulada no ambiente local, e a integração com o serviço real depende da `TASK-INFRA-006`, que o escolhe. A `TASK-AUTH-027` depende da `TASK-INFRA-007`, que escolhe o serviço de envio de e-mail.
 
 As Tasks `TASK-DOC-030`, `TASK-DOC-031`, `TASK-DOC-033`, `TASK-ORG-007`, `TASK-USER-003` e `TASK-INFRA-008` a `TASK-INFRA-014` foram criadas para resolver dependências de outras tasks. Cada task registra, na seção `Dependências`, o que a bloqueia e o que ela desbloqueia. As principais cadeias são:
 
