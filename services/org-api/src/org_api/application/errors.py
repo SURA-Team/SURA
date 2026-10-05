@@ -21,3 +21,12 @@ class PropertyNotFoundError(Exception):
 
 class PropertyAlreadyExistsError(Exception):
     """CNPJ ja cadastrado em outra propriedade (HTTP 409, `PROPERTY_ALREADY_EXISTS`)."""
+
+
+class InvalidStatusChangeError(Exception):
+    """A edicao tentou uma mudanca de situacao que tem rota propria ou esta fora do
+    escopo (HTTP 400, `VALIDATION_ERROR` no campo `status`).
+
+    A inativacao usa `POST /properties/{id}/inactivate`, e a reativacao depende de
+    decisao registrada na FEAT-ORG-001.
+    """

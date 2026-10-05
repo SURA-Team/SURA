@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from org_api.application.errors import (
+    InvalidStatusChangeError,
     PermissionDeniedError,
     PropertyAlreadyExistsError,
     PropertyNotFoundError,
@@ -107,6 +108,30 @@ class PropertyService:
 
         return self._view(prop)
 
+    def update(
+        self,
+        principal: Principal,
+        property_id: str,
+        data: PropertyData,
+        correlation_id: str | None = None,
+    ) -> PropertyView:
+        """Substitui os dados editaveis de uma propriedade."""
+
+        _require(principal, PROPERTIES_UPDATE)
+
+        current = self._get_existing(property_id)
+        _ensure_status_change_allowed(current.status, data.status)
+
+        owner = self._repository.get_by_document(data.document)
+        if owner is not None and owner.property_id != current.property_id:
+            raise PropertyAlreadyExistsError
+
+        updated = current.with_data(data, updated_at=self._clock())
+        self._repository.save(updated)
+        self._record_audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
+
+        return self._view(updated)
+
     def get(self, principal: Principal, property_id: str) -> PropertyView:
         """Consulta uma propriedade, inclusive inativa."""
 
@@ -152,6 +177,16 @@ class PropertyService:
                 created_at=self._clock(),
             )
         )
+
+
+def _ensure_status_change_allowed(current: PropertyStatus, requested: PropertyStatus) -> None:
+    """Aceita manter a situacao ou alternar entre ativa e em implantacao."""
+
+    if current is requested:
+        return
+
+    if PropertyStatus.INACTIVE in (current, requested):
+        raise InvalidStatusChangeError
 
 
 def _require(principal: Principal, permission: str) -> None:
