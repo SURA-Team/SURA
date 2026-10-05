@@ -4,6 +4,7 @@ import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormField from "@/features/auth/components/FormField";
 import LoadingOverlay from "@/components/ui/LoadingOverlay";
+import { validateLoginPassword } from "@/features/auth/password-policy";
 import { colors, fontVariants, typography } from "@/theme";
 
 export default function LoginScreen({
@@ -26,8 +27,11 @@ export default function LoginScreen({
 
   function handlePasswordChange(value) {
     setPassword(value);
-    if (fieldErrors.password) {
-      setFieldErrors((current) => ({ ...current, password: undefined }));
+    // O limite de 72 bytes aparece enquanto se digita; a composição não é
+    // reavaliada no login (ADR-006).
+    const passwordError = validateLoginPassword(value) ?? undefined;
+    if (passwordError || fieldErrors.password) {
+      setFieldErrors((current) => ({ ...current, password: passwordError }));
     }
   }
 
@@ -45,6 +49,9 @@ export default function LoginScreen({
 
     if (!password) {
       nextErrors.password = "Digite sua senha.";
+    } else {
+      const passwordError = validateLoginPassword(password);
+      if (passwordError) nextErrors.password = passwordError;
     }
 
     if (Object.keys(nextErrors).length) {

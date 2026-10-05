@@ -37,6 +37,10 @@ assinatura.
 
 - A senha é enviada para o endpoint de login e não é persistida pelo código do
   app.
+- A política de senha da interface fica em `src/features/auth/password-policy.js`
+  (TASK-AUTH-020, conforme o ADR-006): toda entrada de senha acima de 72 bytes em
+  UTF-8 é recusada antes do envio, sem truncagem, e as mensagens nunca repetem o
+  valor digitado. A validação do servidor continua sendo a fonte de verdade.
 - Em Android e iOS, tokens e metadados são persistidos com Expo SecureStore.
 - Na web, são persistidos em `sessionStorage` e permanecem acessíveis ao
   JavaScript da mesma origem até o encerramento da sessão do navegador.
