@@ -163,9 +163,15 @@ def test_FalhaAoGravarAtividadeNoBackgroundNaoAfetaARespostaBemSucedida(
     assert sessao_depois.last_activity_at == sessao_antes.last_activity_at
 
 
-def test_RequisicaoAutenticadaQueTerminaEm4xxNaoRenovaAtividade(
+@pytest.mark.parametrize(
+    ("Rota", "StatusEsperado"),
+    [pytest.param(ROTA_QUATRO_XX, 409, id="4xx"), pytest.param(ROTA_CINCO_XX, 500, id="5xx")],
+)
+def test_RequisicaoAutenticadaQueTerminaEmErroNaoRenovaAtividade(
     auth_http_context,
     rotas_de_apoio,
+    Rota: str,
+    StatusEsperado: int,
 ) -> None:
     del rotas_de_apoio
     login_data = auth_http_context.login()
@@ -173,42 +179,15 @@ def test_RequisicaoAutenticadaQueTerminaEm4xxNaoRenovaAtividade(
     atividade_antes = auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at
     auth_http_context.Clock.CurrentTime += timedelta(minutes=5)
 
-    response = auth_http_context.Client.get(
-        ROTA_QUATRO_XX,
+    # A autenticacao ocorreu (nao e 401); a falha veio depois, no handler. O cliente
+    # tolerante devolve o 500 real em vez de propagar a excecao do servidor.
+    response = TestClient(app, raise_server_exceptions=False).get(
+        Rota,
         headers=_bearer(login_data["accessToken"]),
     )
 
-    # A autenticacao ocorreu (nao e 401); a falha veio depois, no handler.
-    assert response.status_code == 409
-    assert (
-        auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at
-        == atividade_antes
-    )
-
-
-def test_RequisicaoAutenticadaQueTerminaEm5xxNaoRenovaAtividade(
-    auth_http_context,
-    rotas_de_apoio,
-) -> None:
-    del rotas_de_apoio
-    login_data = auth_http_context.login()
-    session_id = _session_id(auth_http_context, login_data["accessToken"])
-    atividade_antes = auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at
-    auth_http_context.Clock.CurrentTime += timedelta(minutes=5)
-
-    # O cliente padrao propaga a excecao do servidor; aqui observamos o 500 real,
-    # sem mascarar a excecao em producao.
-    cliente_tolerante = TestClient(app, raise_server_exceptions=False)
-    response = cliente_tolerante.get(
-        ROTA_CINCO_XX,
-        headers=_bearer(login_data["accessToken"]),
-    )
-
-    assert response.status_code == 500
-    assert (
-        auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at
-        == atividade_antes
-    )
+    assert response.status_code == StatusEsperado
+    assert auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at == atividade_antes
 
 
 def test_ExcecaoAntesDeProduzirRespostaNaoAgendaAtividade(

@@ -40,24 +40,15 @@ def test_PoliticaPadraoDoDominioEADoAuthSettings() -> None:
     assert settings.session_absolute_timeout_seconds == DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS
 
 
-def test_CreateSessionAtivaComExpiresAtNoTetoAbsoluto() -> None:
+def test_CreateSessionAtivaComTetoEInatividadeContadosDoInicio() -> None:
     session = CriarSessao()
 
     assert session.status == SessionStatus.ACTIVE
     assert session.is_active(STARTED_AT) is True
-    assert session.expires_at == STARTED_AT + timedelta(
-        seconds=DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS
-    )
-    assert session.absolute_expires_at == session.expires_at
-
-
-def test_CreateSessionIniciaUltimaAtividadeNoStartedAt() -> None:
-    session = CriarSessao()
-
     assert session.last_activity_at == STARTED_AT
-    assert session.inactivity_expires_at == STARTED_AT + timedelta(
-        seconds=DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS
-    )
+    assert session.expires_at == STARTED_AT + timedelta(seconds=DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS)
+    assert session.absolute_expires_at == session.expires_at
+    assert session.inactivity_expires_at == STARTED_AT + timedelta(seconds=DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS)
 
 
 def test_CreateSessionRespeitaPoliticaInformada() -> None:
@@ -111,33 +102,16 @@ def test_AtividadeNaoDeslocaOTetoAbsoluto() -> None:
     assert session.is_expired(STARTED_AT + timedelta(seconds=43200)) is True
 
 
-def test_UpdateLastActivityAvancaParaInstanteMaior() -> None:
+def test_UpdateLastActivitySoAvancaENuncaRetrocede() -> None:
     session = CriarSessao()
+    t1 = STARTED_AT + timedelta(minutes=5)
     t2 = STARTED_AT + timedelta(minutes=10)
 
     assert session.update_last_activity(t2) is True
-    assert session.last_activity_at == t2
-    assert session.updated_at == t2
-
-
-def test_UpdateLastActivityNaoRetrocede() -> None:
-    session = CriarSessao()
-    t2 = STARTED_AT + timedelta(minutes=10)
-    t1 = STARTED_AT + timedelta(minutes=5)
-    session.update_last_activity(t2)
-
+    # Instante anterior ou igual ao gravado nao altera nada.
     assert session.update_last_activity(t1) is False
-    assert session.last_activity_at == t2
-    assert session.updated_at == t2
-
-
-def test_UpdateLastActivityComInstanteIgualNaoAltera() -> None:
-    session = CriarSessao()
-    t2 = STARTED_AT + timedelta(minutes=10)
-    session.update_last_activity(t2)
-
     assert session.update_last_activity(t2) is False
-    assert session.last_activity_at == t2
+    assert (session.last_activity_at, session.updated_at) == (t2, t2)
 
 
 @pytest.mark.parametrize(
@@ -172,24 +146,15 @@ def test_EncerramentoPorDecisaoNaoEClassificadoComoExpiracao(
     assert session.is_active(encerrado_em) is False
 
 
-def test_MarkExpiredRegistraStatusEMotivoDeExpiracao() -> None:
+def test_MarkExpiredRegistraStatusEMotivoEValeMesmoDentroDasJanelas() -> None:
     session = CriarSessao()
-    expirado_em = STARTED_AT + timedelta(seconds=1800)
 
-    session.mark_expired(expirado_em)
-
-    assert session.status == SessionStatus.EXPIRED
-    assert session.ended_at == expirado_em
-    assert session.end_reason == "expired"
-    assert session.is_expired(expirado_em) is True
-    assert session.is_active(expirado_em) is False
-
-
-def test_StatusExpiredMantemIsExpiredMesmoDentroDasJanelas() -> None:
-    session = CriarSessao()
     session.mark_expired(STARTED_AT)
 
+    assert (session.status, session.ended_at, session.end_reason) == (SessionStatus.EXPIRED, STARTED_AT, "expired")
+    # O status EXPIRED encerra a sessao mesmo dentro das duas janelas temporais.
     assert session.is_expired(STARTED_AT) is True
+    assert session.is_active(STARTED_AT) is False
 
 
 def test_SessionNaoCarregaComportamentoDeConfirmacaoDeAtividade() -> None:

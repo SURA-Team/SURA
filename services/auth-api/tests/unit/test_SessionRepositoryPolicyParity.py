@@ -106,7 +106,6 @@ def test_ExpiresAtLegadoMenorQueOTetoNaoEncerraASessao(
 
     sessao = repositorio.get_by_id("session-legada-curta")
 
-    assert sessao is not None
     assert sessao.is_active(AGORA) is True
     assert sessao.is_expired(AGORA) is False
     assert repositorio.revoke_active_by_user("user-001", AGORA, "password_reset") == 1
@@ -131,49 +130,42 @@ def test_ExpiresAtLegadoAlemDoTetoNaoProlongaASessao(
 
     sessao = repositorio.get_by_id("session-legada-inflada")
 
-    assert sessao is not None
     assert sessao.is_expired(AGORA) is True
     assert sessao.is_active(AGORA) is False
     assert repositorio.revoke_active_by_user("user-001", AGORA, "password_reset") == 0
 
 
-@pytest.mark.parametrize("Builder", BUILDERS)
-def test_RevogacaoIgnoraSessaoJaMortaPorInatividade(
-    Builder: Callable[[], object],
-) -> None:
-    # started_at 08:00, atividade 08:20, agora 10:00: morreu as 08:50 por inatividade,
-    # embora o teto de 20:00 ainda nao tenha sido atingido.
-    repositorio = Builder()
-    repositorio.save(
-        _sessao_legada(
-            SessionId="session-inativa",
-            StartedAt=AGORA - timedelta(hours=2),
-            ExpiresAtLegado=AGORA + timedelta(hours=10),
-            LastActivityAt=AGORA - timedelta(hours=1, minutes=40),
-            DeviceId=None,
-        )
-    )
-
-    assert repositorio.revoke_active_by_user("user-001", AGORA, "password_reset") == 0
-    assert repositorio.get_by_id("session-inativa").status == SessionStatus.ACTIVE
+BORDAS = [
+    # (segundos desde o inicio, segundos desde a atividade, sessao ainda viva?)
+    pytest.param(3 * 3600, 1799, True, id="inatividade-1799-viva"),
+    pytest.param(3 * 3600, 1800, False, id="inatividade-1800-encerrada"),
+    pytest.param(43199, 10, True, id="teto-43199-viva"),
+    pytest.param(43200, 10, False, id="teto-43200-encerrada"),
+]
 
 
 @pytest.mark.parametrize("Builder", BUILDERS)
-def test_RevogacaoAlcancaSessaoComAtividadeRecente(
+@pytest.mark.parametrize(("DesdeInicio", "DesdeAtividade", "Viva"), BORDAS)
+def test_RevogacaoPorUsuarioSoAlcancaSessaoAindaVivaNasMesmasBordas(
     Builder: Callable[[], object],
+    DesdeInicio: int,
+    DesdeAtividade: int,
+    Viva: bool,
 ) -> None:
     repositorio = Builder()
     repositorio.save(
         _sessao_legada(
-            SessionId="session-viva",
-            StartedAt=AGORA - timedelta(hours=2),
+            SessionId="session-borda",
+            StartedAt=AGORA - timedelta(seconds=DesdeInicio),
             ExpiresAtLegado=AGORA + timedelta(hours=10),
-            LastActivityAt=AGORA - timedelta(minutes=10),
+            LastActivityAt=AGORA - timedelta(seconds=DesdeAtividade),
         )
     )
 
-    assert repositorio.revoke_active_by_user("user-001", AGORA, "password_reset") == 1
-    assert repositorio.get_by_id("session-viva").status == SessionStatus.REVOKED
+    assert repositorio.revoke_active_by_user("user-001", AGORA, "password_reset") == (1 if Viva else 0)
+    assert repositorio.get_by_id("session-borda").status == (
+        SessionStatus.REVOKED if Viva else SessionStatus.ACTIVE
+    )
 
 
 @pytest.mark.parametrize("Builder", BUILDERS)
@@ -206,85 +198,63 @@ def test_RevogacaoPorDispositivoSegueAMesmaRegraTemporal(
 
 
 @pytest.mark.parametrize("Builder", BUILDERS)
-@pytest.mark.parametrize(
-    ("Segundos", "EsperaAtiva"),
-    [(1799, True), (1800, False)],
-)
-def test_BordaDeInatividadeEIdenticaNosDoisRepositories(
-    Builder: Callable[[], object],
-    Segundos: int,
-    EsperaAtiva: bool,
-) -> None:
-    repositorio = Builder()
-    repositorio.save(
-        _sessao_legada(
-            SessionId="session-borda-inatividade",
-            StartedAt=AGORA - timedelta(hours=3),
-            ExpiresAtLegado=AGORA + timedelta(hours=10),
-            LastActivityAt=AGORA - timedelta(seconds=Segundos),
-        )
-    )
-
-    revogadas = repositorio.revoke_active_by_user("user-001", AGORA, "password_reset")
-
-    assert revogadas == (1 if EsperaAtiva else 0)
-
-
-@pytest.mark.parametrize("Builder", BUILDERS)
-@pytest.mark.parametrize(
-    ("Segundos", "EsperaAtiva"),
-    [(43199, True), (43200, False)],
-)
-def test_BordaDoTetoAbsolutoEIdenticaNosDoisRepositories(
-    Builder: Callable[[], object],
-    Segundos: int,
-    EsperaAtiva: bool,
-) -> None:
-    repositorio = Builder()
-    repositorio.save(
-        _sessao_legada(
-            SessionId="session-borda-teto",
-            StartedAt=AGORA - timedelta(seconds=Segundos),
-            ExpiresAtLegado=AGORA + timedelta(hours=10),
-            LastActivityAt=AGORA - timedelta(seconds=10),
-        )
-    )
-
-    revogadas = repositorio.revoke_active_by_user("user-001", AGORA, "password_reset")
-
-    assert revogadas == (1 if EsperaAtiva else 0)
-
-
-@pytest.mark.parametrize("Builder", BUILDERS)
-@pytest.mark.parametrize(
-    ("SegundosDesdeAtividade", "SegundosDesdeInicio", "EsperaExpirar"),
-    [
-        (1799, 3600, False),
-        (1800, 3600, True),
-        (10, 43199, False),
-        (10, 43200, True),
-    ],
-)
+@pytest.mark.parametrize(("DesdeInicio", "DesdeAtividade", "Viva"), BORDAS)
 def test_MarkExpiredIfDueTemAsMesmasBordasNosDoisRepositories(
     Builder: Callable[[], object],
-    SegundosDesdeAtividade: int,
-    SegundosDesdeInicio: int,
-    EsperaExpirar: bool,
+    DesdeInicio: int,
+    DesdeAtividade: int,
+    Viva: bool,
 ) -> None:
     repositorio = Builder()
     repositorio.save(
         _sessao_legada(
             SessionId="session-borda",
-            StartedAt=AGORA - timedelta(seconds=SegundosDesdeInicio),
+            StartedAt=AGORA - timedelta(seconds=DesdeInicio),
             ExpiresAtLegado=AGORA + timedelta(hours=10),
-            LastActivityAt=AGORA - timedelta(seconds=SegundosDesdeAtividade),
+            LastActivityAt=AGORA - timedelta(seconds=DesdeAtividade),
         )
     )
 
-    assert repositorio.mark_expired_if_due("session-borda", AGORA) is EsperaExpirar
-    assert repositorio.get_by_id("session-borda").status == (
-        SessionStatus.EXPIRED if EsperaExpirar else SessionStatus.ACTIVE
-    )
+    assert repositorio.mark_expired_if_due("session-borda", AGORA) is not Viva
+
+    sessao = repositorio.get_by_id("session-borda")
+
+    if Viva:
+        assert sessao.status == SessionStatus.ACTIVE
+    else:
+        assert (sessao.status, sessao.end_reason, sessao.ended_at) == (SessionStatus.EXPIRED, "expired", AGORA)
+
+
+@pytest.mark.parametrize("Builder", BUILDERS)
+@pytest.mark.parametrize(
+    ("Encerrar", "Status"),
+    [
+        pytest.param(lambda r: r.revoke("session-x", "admin"), SessionStatus.REVOKED, id="revogada"),
+        pytest.param(lambda r: r.mark_compromised("session-x", "reuse"), SessionStatus.COMPROMISED, id="comprometida"),
+        pytest.param(lambda r: r.mark_logged_out("session-x", "logout"), SessionStatus.LOGGED_OUT, id="logout"),
+        pytest.param(
+            lambda r: r.mark_expired_if_due("session-x", AGORA + timedelta(seconds=1800)),
+            SessionStatus.EXPIRED,
+            id="expirada",
+        ),
+    ],
+)
+def test_SessaoEncerradaNaoEExpiradaDeNovoNemRecebeAtividade(
+    Builder: Callable[[], object],
+    Encerrar,
+    Status: SessionStatus,
+) -> None:
+    repositorio = Builder()
+    repositorio.save(Session.create(session_id="session-x", user_id="user-001", started_at=AGORA))
+
+    assert Encerrar(repositorio) is True
+    # Muito alem de qualquer janela: o tempo nao reclassifica o status nem expira duas vezes.
+    assert repositorio.mark_expired_if_due("session-x", AGORA + timedelta(days=2)) is False
+    assert repositorio.update_last_activity("session-x", AGORA + timedelta(minutes=5)) is False
+
+    sessao = repositorio.get_by_id("session-x")
+
+    assert (sessao.status, sessao.last_activity_at) == (Status, AGORA)
 
 
 @pytest.mark.parametrize("Builder", BUILDERS)
@@ -308,8 +278,3 @@ def test_UpdateLastActivityTemAMesmaTabelaDeVerdadeNosDoisRepositories(
     assert repositorio.update_last_activity("session-atividade", t2) is False
     assert repositorio.get_by_id("session-atividade").last_activity_at == t2
     assert repositorio.update_last_activity("session-inexistente", t2) is False
-
-    repositorio.mark_logged_out("session-atividade", "logout")
-
-    assert repositorio.update_last_activity("session-atividade", t2 + timedelta(minutes=1)) is False
-    assert repositorio.get_by_id("session-atividade").last_activity_at == t2

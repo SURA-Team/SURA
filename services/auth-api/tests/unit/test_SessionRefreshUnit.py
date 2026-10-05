@@ -242,8 +242,9 @@ def estado(h: Harness, sufixo: str = "") -> dict[str, Any]:
     }
 
 
+
 # --------------------------------------------------------------------------------------
-# Ramo da sessao atual
+# Decisao entre manter S0 e criar S1
 # --------------------------------------------------------------------------------------
 
 
@@ -257,38 +258,40 @@ def test_SessaoAtivaValidaMantemASessaoRenovaAtividadeERotaciona(harness: Harnes
     r0 = harness.refresh.find_by_hash("h0")
     r1 = harness.refresh.find_by_hash("h1")
 
-    assert outcome.kind == "same_session"
+    assert (outcome.kind, outcome.session.session_id, outcome.session_expired_now) == ("same_session", "s0", False)
     assert outcome.decision_now == T0 + timedelta(seconds=600)
-    assert outcome.session.session_id == "s0"
-    assert outcome.replacement.refresh_token_id == "r1"
-    assert outcome.session_expired_now is False
-    # I4: a inatividade e renovada. I3: o teto nao se move.
+    # A inatividade e renovada; o teto nao se move.
     assert s0.status == SessionStatus.ACTIVE
     assert s0.last_activity_at == T0 + timedelta(seconds=600)
-    assert s0.started_at == T0
-    assert s0.expires_at == T0 + timedelta(seconds=43200)
+    assert (s0.started_at, s0.expires_at) == (T0, T0 + timedelta(seconds=43200))
+    # Replacement ligado por `replaced_by_token_id` (FK auto-referente ativa no SQLite).
     assert (r0.status, r0.replaced_by_token_id) == (RefreshTokenStatus.ROTATED, "r1")
     assert (r1.status, r1.session_id) == (RefreshTokenStatus.ACTIVE, "s0")
-    # O candidato perdedor nunca e persistido.
+    # O candidato do outro ramo nunca e persistido.
     assert harness.sessions.get_by_id("s1") is None
     assert harness.refresh.find_by_hash("h1b") is None
 
 
 @pytest.mark.parametrize(
-    ("Segundos", "EsperaNova"),
-    [(1799, False), (1800, True)],
+    ("AtividadeEm", "DecisaoEm", "Esperado"),
+    [
+        pytest.param(None, 1799, "same_session", id="1799-inatividade"),
+        pytest.param(None, 1800, "new_session", id="1800-inatividade"),
+        pytest.param(43189, 43199, "same_session", id="43199-teto"),
+        pytest.param(43190, 43200, "new_session", id="43200-teto"),
+    ],
 )
-def test_BordaDeInatividadeDecidePelaLeituraSobLock(
+def test_BordasDecidemPelaLeituraSobLock(
     harness: Harness,
-    Segundos: int,
-    EsperaNova: bool,
+    AtividadeEm: int | None,
+    DecisaoEm: int,
+    Esperado: str,
 ) -> None:
-    semear(harness)
-    harness.clock.current = T0 + timedelta(seconds=Segundos)
+    ultima_atividade = None if AtividadeEm is None else T0 + timedelta(seconds=AtividadeEm)
+    semear(harness, last_activity_at=ultima_atividade)
+    harness.clock.current = T0 + timedelta(seconds=DecisaoEm)
 
-    outcome = harness.unit.refresh(pedido())
-
-    assert outcome.kind == ("new_session" if EsperaNova else "same_session")
+    assert harness.unit.refresh(pedido()).kind == Esperado
 
 
 def test_SessaoVencidaCriaSessaoSucessoraNoInstanteDaDecisao(harness: Harness) -> None:
@@ -302,16 +305,11 @@ def test_SessaoVencidaCriaSessaoSucessoraNoInstanteDaDecisao(harness: Harness) -
     r0 = harness.refresh.find_by_hash("h0")
     r1b = harness.refresh.find_by_hash("h1b")
 
-    assert outcome.kind == "new_session"
-    assert outcome.session_expired_now is True
-    assert outcome.session.session_id == "s1"
-    assert outcome.replacement.refresh_token_id == "r1b"
-    assert s0.status == SessionStatus.EXPIRED
-    assert s0.end_reason == "expired"
+    assert (outcome.kind, outcome.session.session_id, outcome.session_expired_now) == ("new_session", "s1", True)
+    assert (s0.status, s0.end_reason) == (SessionStatus.EXPIRED, "expired")
     # S1 nasce no instante da DECISAO, com atividade e teto proprios.
     assert s1.status == SessionStatus.ACTIVE
-    assert s1.started_at == outcome.decision_now
-    assert s1.last_activity_at == outcome.decision_now
+    assert (s1.started_at, s1.last_activity_at) == (outcome.decision_now, outcome.decision_now)
     assert s1.expires_at == outcome.decision_now + timedelta(seconds=43200)
     assert (r0.status, r0.replaced_by_token_id) == (RefreshTokenStatus.ROTATED, "r1b")
     assert (r1b.status, r1b.session_id) == (RefreshTokenStatus.ACTIVE, "s1")
@@ -325,40 +323,19 @@ def test_SessaoJaExpiradaNaoReemiteTransicao(harness: Harness) -> None:
 
     outcome = harness.unit.refresh(pedido())
 
-    assert outcome.kind == "new_session"
-    # S0 ja estava EXPIRED antes: esta transacao nao efetivou a transicao.
-    assert outcome.session_expired_now is False
-
-
-@pytest.mark.parametrize(
-    ("SegundosDesdeInicio", "EsperaNova"),
-    [(43199, False), (43200, True)],
-)
-def test_TetoAbsolutoNaoEDeslocadoPorAtividadeRecente(
-    harness: Harness,
-    SegundosDesdeInicio: int,
-    EsperaNova: bool,
-) -> None:
-    semear(harness, last_activity_at=T0 + timedelta(seconds=SegundosDesdeInicio - 10))
-    harness.clock.current = T0 + timedelta(seconds=SegundosDesdeInicio)
-
-    outcome = harness.unit.refresh(pedido())
-
-    assert outcome.kind == ("new_session" if EsperaNova else "same_session")
+    # S0 ja estava EXPIRED: esta transacao cria S1, mas nao efetivou a transicao.
+    assert (outcome.kind, outcome.session_expired_now) == ("new_session", False)
 
 
 @pytest.mark.parametrize(
     "Encerrar",
     [
-        lambda sessions: sessions.revoke("s0", "admin"),
-        lambda sessions: sessions.mark_compromised("s0", "reuse"),
-        lambda sessions: sessions.mark_logged_out("s0", "logout"),
+        pytest.param(lambda sessions: sessions.revoke("s0", "admin"), id="revogada"),
+        pytest.param(lambda sessions: sessions.mark_compromised("s0", "reuse"), id="comprometida"),
+        pytest.param(lambda sessions: sessions.mark_logged_out("s0", "logout"), id="logout"),
     ],
 )
-def test_SessaoEncerradaPorDecisaoNuncaRessuscitaMesmoVencidaPorTempo(
-    harness: Harness,
-    Encerrar,
-) -> None:
+def test_SessaoEncerradaPorDecisaoNuncaRessuscitaMesmoVencidaPorTempo(harness: Harness, Encerrar) -> None:
     semear(harness)
     Encerrar(harness.sessions)
     antes = estado(harness)
@@ -370,18 +347,14 @@ def test_SessaoEncerradaPorDecisaoNuncaRessuscitaMesmoVencidaPorTempo(
 
     assert outcome.kind == "denied"
     assert outcome.session.status != SessionStatus.ACTIVE
-    # Nenhuma rotacao, nenhuma atividade, nenhuma sessao nova, nenhum material gerado.
     assert estado(harness) == antes
     assert chamadas == []
 
 
 def test_SessaoInexistenteEDenied(harness: Harness) -> None:
-    harness.clock.current = T0
-
     outcome = harness.unit.refresh(pedido())
 
-    assert outcome.kind == "denied"
-    assert outcome.session is None
+    assert (outcome.kind, outcome.session) == ("denied", None)
 
 
 # --------------------------------------------------------------------------------------
@@ -389,69 +362,83 @@ def test_SessaoInexistenteEDenied(harness: Harness) -> None:
 # --------------------------------------------------------------------------------------
 
 
-def test_FabricaRecebeDecisionNowELeituraPosteriorAoPreparoDoPedido(harness: Harness) -> None:
-    # O pedido e montado quando o relogio vale T0+600, mas a unidade so decide em
-    # T0+1500 (ficou bloqueada esperando lock). O material deve usar T0+1500.
+@pytest.mark.parametrize(
+    ("DecisaoEm", "SessaoAlvo", "HashDoReplacement"),
+    [pytest.param(1500, "s0", "h1", id="S0"), pytest.param(2400, "s1", "h1b", id="S1")],
+)
+def test_FabricaRecebeASessaoEscolhidaEODecisionNow(
+    harness: Harness,
+    DecisaoEm: int,
+    SessaoAlvo: str,
+    HashDoReplacement: str,
+) -> None:
+    # O pedido e montado em T0+600, mas a unidade so decide depois (esperou lock).
     semear(harness)
     harness.clock.current = T0 + timedelta(seconds=600)
-    request = pedido()
-    harness.clock.current = T0 + timedelta(seconds=1500)
     chamadas: list[tuple[RefreshTarget, datetime]] = []
     request = pedido(chamadas=chamadas)
+    decisao = T0 + timedelta(seconds=DecisaoEm)
+    harness.clock.current = decisao
 
     outcome = harness.unit.refresh(request)
 
-    assert outcome.kind == "same_session"
-    assert chamadas == [(RefreshTarget("s0", USER_ID, None), T0 + timedelta(seconds=1500))]
-    replacement = harness.refresh.find_by_hash("h1")
+    replacement = harness.refresh.find_by_hash(HashDoReplacement)
+
+    assert chamadas == [(RefreshTarget(SessaoAlvo, USER_ID, None), decisao)]
     # TTL completo a partir de decision_now, e nao do instante em que o pedido foi montado.
-    assert replacement.issued_at == T0 + timedelta(seconds=1500)
-    assert replacement.expires_at == T0 + timedelta(seconds=1500 + 604800)
-    assert outcome.artifacts.access_token == f"access-s0-{int((T0 + timedelta(seconds=1500)).timestamp())}"
+    assert (replacement.issued_at, replacement.expires_at) == (decisao, decisao + timedelta(seconds=604800))
+    assert outcome.artifacts.access_token == f"access-{SessaoAlvo}-{int(decisao.timestamp())}"
 
 
-def test_FabricaDoRamoSucessorRecebeASessaoNovaEODecisionNow(harness: Harness) -> None:
+def _instante_antigo(artifacts: RefreshArtifacts, target: RefreshTarget, decision_now: datetime) -> RefreshArtifacts:
+    del artifacts
+
+    return pedido().artifacts_factory(target, decision_now - timedelta(seconds=300))
+
+
+def _outra_sessao(artifacts: RefreshArtifacts, target: RefreshTarget, decision_now: datetime) -> RefreshArtifacts:
+    del target, decision_now
+    artifacts.replacement.session_id = "sessao-outra"
+
+    return artifacts
+
+
+@pytest.mark.parametrize("Segundos", [pytest.param(600, id="S0"), pytest.param(1800, id="S1")])
+@pytest.mark.parametrize(
+    ("Corromper", "Mensagem"),
+    [
+        pytest.param(_instante_antigo, "instante da decisao", id="issued_at-antigo"),
+        pytest.param(_outra_sessao, "nao corresponde", id="session_id-de-outra-sessao"),
+    ],
+)
+def test_MaterialIncoerenteComADecisaoEhRejeitadoComRollback(
+    harness: Harness,
+    Segundos: int,
+    Corromper,
+    Mensagem: str,
+) -> None:
     semear(harness)
-    harness.clock.current = T0 + timedelta(seconds=2400)
-    chamadas: list[tuple[RefreshTarget, datetime]] = []
-
-    outcome = harness.unit.refresh(pedido(chamadas=chamadas))
-
-    assert outcome.kind == "new_session"
-    assert chamadas == [(RefreshTarget("s1", USER_ID, None), T0 + timedelta(seconds=2400))]
-    replacement = harness.refresh.find_by_hash("h1b")
-    assert replacement.issued_at == T0 + timedelta(seconds=2400)
-    assert replacement.expires_at == T0 + timedelta(seconds=2400 + 604800)
-    assert harness.sessions.get_by_id("s1").started_at == T0 + timedelta(seconds=2400)
-
-
-def test_MaterialComInstanteDiferenteDoDaDecisaoEhRejeitadoComRollback(harness: Harness) -> None:
-    semear(harness)
-    harness.clock.current = T0 + timedelta(seconds=600)
+    harness.clock.current = T0 + timedelta(seconds=Segundos)
     antes = estado(harness)
+    original = pedido().artifacts_factory
     request = pedido()
-    original = request.artifacts_factory
-
-    def fabrica_com_instante_antigo(target: RefreshTarget, decision_now: datetime) -> RefreshArtifacts:
-        return original(target, decision_now - timedelta(seconds=300))
-
     request = SessionRefreshRequest(
         request.token_hash,
         request.session_id,
         request.user_id,
         request.device_id,
         request.successor_session_id,
-        fabrica_com_instante_antigo,
+        lambda target, decision_now: Corromper(original(target, decision_now), target, decision_now),
     )
 
-    with pytest.raises(ValueError, match="instante da decisao"):
+    with pytest.raises(ValueError, match=Mensagem):
         harness.unit.refresh(request)
 
     assert estado(harness) == antes
 
 
-@pytest.mark.parametrize("Segundos", [600, 1800])
-def test_FalhaNaFabricaDesfazTudoNosDoisRamos(harness: Harness, Segundos: int) -> None:
+@pytest.mark.parametrize("Segundos", [pytest.param(600, id="S0"), pytest.param(1800, id="S1")])
+def test_FalhaNaFabricaDesfazTudoEARepeticaoFunciona(harness: Harness, Segundos: int) -> None:
     semear(harness)
     harness.clock.current = T0 + timedelta(seconds=Segundos)
     antes = estado(harness)
@@ -461,76 +448,62 @@ def test_FalhaNaFabricaDesfazTudoNosDoisRamos(harness: Harness, Segundos: int) -
 
     # R0 continua ACTIVE, S0 NAO foi expirada por uma tentativa abortada, sem S1 e sem R1.
     assert estado(harness) == antes
-    assert antes["r0"][0] == RefreshTokenStatus.ACTIVE
-    assert antes["s0"][0] == SessionStatus.ACTIVE
-    # A unidade segue utilizavel e a repeticao funciona.
+    assert (antes["r0"][0], antes["s0"][0]) == (RefreshTokenStatus.ACTIVE, SessionStatus.ACTIVE)
     assert harness.unit.refresh(pedido("-repeticao")).kind in {"same_session", "new_session"}
 
 
 # --------------------------------------------------------------------------------------
-# Usuario e dispositivo revalidados sob lock
+# Dispositivo revalidado sob lock
 # --------------------------------------------------------------------------------------
 
 
-def test_DispositivoRevogadoNegaSemEfeitoENaoChamaAFabrica(harness: Harness) -> None:
-    semear(harness, device_id=DEVICE_ID)
-    device = harness.devices.get_by_id(DEVICE_ID)
+def _revogar_device(h: Harness) -> str:
+    device = h.devices.get_by_id(DEVICE_ID)
     device.revoke(at=T0 + timedelta(seconds=10), reason="manual")
-    harness.devices.save(device)
+    h.devices.save(device)
+
+    return DEVICE_ID
+
+
+def _device_de_outro_usuario(h: Harness) -> str:
+    if h.name == "postgres":
+        PostgresUserRepository(h.sessions.session_factory).save(
+            User(user_id="user-002", email="b@sura.local", password_hash="hash", status=UserStatus.ACTIVE, roles=())
+        )
+
+    h.devices.save(Device.create(device_id="device-de-outro", user_id="user-002", device_identifier="outro", seen_at=T0))
+
+    return "device-de-outro"
+
+
+@pytest.mark.parametrize(
+    ("PrepararDevice", "Motivo"),
+    [
+        pytest.param(_revogar_device, "device_revoked", id="revogado"),
+        pytest.param(lambda h: "device-inexistente", "device_not_found", id="inexistente"),
+        pytest.param(_device_de_outro_usuario, "device_user_mismatch", id="de-outro-usuario"),
+    ],
+)
+def test_DispositivoInvalidoNegaSemEfeitoENaoChamaAFabrica(harness: Harness, PrepararDevice, Motivo: str) -> None:
+    semear(harness, device_id=DEVICE_ID)
+    device_id = PrepararDevice(harness)
     antes = estado(harness)
     chamadas: list[tuple[RefreshTarget, datetime]] = []
+    # S0 vencida: sem a negacao, este refresh criaria S1.
     harness.clock.current = T0 + timedelta(seconds=1800)
 
-    outcome = harness.unit.refresh(pedido(device_id=DEVICE_ID, chamadas=chamadas))
+    outcome = harness.unit.refresh(pedido(device_id=device_id, chamadas=chamadas))
 
-    assert outcome.kind == "denied"
-    assert outcome.denial_reason == "device_revoked"
-    # Sem rotacao, sem atividade, sem expiracao de S0 e sem S1 (mesmo com S0 vencida).
+    assert (outcome.kind, outcome.denial_reason) == ("denied", Motivo)
     assert estado(harness) == antes
     assert chamadas == []
-
-
-def test_DispositivoInexistenteOuDeOutroUsuarioNega(harness: Harness) -> None:
-    semear(harness)
-    harness.clock.current = T0 + timedelta(seconds=600)
-
-    inexistente = harness.unit.refresh(pedido(device_id="device-inexistente"))
-
-    assert (inexistente.kind, inexistente.denial_reason) == ("denied", "device_not_found")
-
-    if harness.name == "postgres":
-        PostgresUserRepository(harness.sessions.session_factory).save(
-            User(
-                user_id="user-002",
-                email="b@sura.local",
-                password_hash="hash",
-                status=UserStatus.ACTIVE,
-                roles=(),
-            )
-        )
-
-    harness.devices.save(
-        Device.create(
-            device_id="device-de-outro",
-            user_id="user-002",
-            device_identifier="outro",
-            seen_at=T0,
-        )
-    )
-
-    outro = harness.unit.refresh(pedido(device_id="device-de-outro"))
-
-    assert (outro.kind, outro.denial_reason) == ("denied", "device_user_mismatch")
-    assert harness.refresh.find_by_hash("h0").status == RefreshTokenStatus.ACTIVE
 
 
 def test_DispositivoAtivoPermiteORefresh(harness: Harness) -> None:
     semear(harness, device_id=DEVICE_ID)
     harness.clock.current = T0 + timedelta(seconds=600)
 
-    outcome = harness.unit.refresh(pedido(device_id=DEVICE_ID))
-
-    assert outcome.kind == "same_session"
+    assert harness.unit.refresh(pedido(device_id=DEVICE_ID)).kind == "same_session"
     assert harness.refresh.find_by_hash("h1").device_id == DEVICE_ID
 
 
@@ -547,94 +520,70 @@ def test_RefreshQuePerdeARotacaoNaoRenovaAtividadeNemExpiraNemCriaSessao(
     semear(harness, refresh_ttl_seconds=100 if TokenPerdedor == "expirado" else 604800)
 
     if TokenPerdedor == "rotacionado":
-        # Outro refresh ja venceu R0.
         assert harness.unit.refresh(pedido("-vencedor")).kind == "same_session"
     elif TokenPerdedor == "revogado":
         harness.refresh.mark_revoked("r0", T0, "logout")
 
-    # Sessao vencida por tempo: um perdedor NAO pode persistir nem a expiracao.
+    # S0 vencida por tempo: um perdedor NAO pode persistir nem a expiracao, e S0 segue
+    # ACTIVE no banco.
     harness.clock.current = T0 + timedelta(seconds=1800 if TokenPerdedor != "expirado" else 100)
     antes = estado(harness, "-perdedor")
     chamadas: list[tuple[RefreshTarget, datetime]] = []
-    request = pedido(
-        "-perdedor",
-        token_hash="h-inexistente" if TokenPerdedor == "inexistente" else "h0",
-        chamadas=chamadas,
+
+    outcome = harness.unit.refresh(
+        pedido(
+            "-perdedor",
+            token_hash="h-inexistente" if TokenPerdedor == "inexistente" else "h0",
+            chamadas=chamadas,
+        )
     )
 
-    outcome = harness.unit.refresh(request)
-
-    assert outcome.kind == "conflict"
-    assert outcome.session_expired_now is False
+    assert (outcome.kind, outcome.session_expired_now) == ("conflict", False)
     assert estado(harness, "-perdedor") == antes
-    assert harness.sessions.get_by_id("s1-perdedor") is None
-    assert harness.refresh.find_by_hash("h1-perdedor") is None
-    assert harness.refresh.find_by_hash("h1b-perdedor") is None
-    # O perdedor nao gera nenhum token.
     assert chamadas == []
 
 
-def test_PerdedorSobreSessaoVencidaDeixaAsessaoAtivaSemEfeitoPersistido(harness: Harness) -> None:
-    # A expiracao so e efetivada junto com uma rotacao vencedora: um perdedor faz
-    # rollback, e a sessao segue ACTIVE no banco (vencida apenas pelo predicado).
-    semear(harness)
-    harness.refresh.mark_revoked("r0", T0, "logout")
-    harness.clock.current = T0 + timedelta(seconds=1800)
+@pytest.mark.parametrize("Backend", ["memoria", "postgres"])
+def test_VariasRenovacoesSobreOMesmoTokenTemExatamenteUmaVencedora(Backend: str) -> None:
+    # Cada leitura do relogio devolve um instante distinto: dá para saber quem escreveu.
+    h = build_harness(Backend, StepClock(T0 + timedelta(seconds=600)))
+    semear(h)
+    quantidade = 6
+    chamadas: list[tuple[RefreshTarget, datetime]] = []
+    requests = [pedido(f"-{indice}", chamadas=chamadas) for indice in range(quantidade)]
 
-    outcome = harness.unit.refresh(pedido())
-    s0 = harness.sessions.get_by_id("s0")
+    if Backend == "memoria":
+        partida = Barrier(quantidade)
 
-    assert outcome.kind == "conflict"
-    assert s0.status == SessionStatus.ACTIVE
-    assert s0.is_expired(harness.clock.current) is True
+        def executar(request: SessionRefreshRequest) -> SessionRefreshOutcome:
+            partida.wait()
+            return h.unit.refresh(request)
 
+        with ThreadPoolExecutor(max_workers=quantidade) as executor:
+            outcomes = list(executor.map(executar, requests))
+    else:
+        # SQLite nao tem lock de linha: a disputa real e provada no gate PostgreSQL 16.
+        outcomes = [h.unit.refresh(request) for request in requests]
 
-def test_VariasPerdedorasSobreOMesmoTokenTemExatamenteUmaVencedora() -> None:
-    for nome in ("memoria", "postgres"):
-        clock = StepClock(T0 + timedelta(seconds=600))
-        h = build_harness(nome, clock)
-        semear(h)
-        quantidade = 6
-        chamadas: list[tuple[RefreshTarget, datetime]] = []
-        requests = [pedido(f"-{indice}", chamadas=chamadas) for indice in range(quantidade)]
+    vencedoras = [outcome for outcome in outcomes if outcome.kind == "same_session"]
+    s0 = h.sessions.get_by_id("s0")
+    r0 = h.refresh.find_by_hash("h0")
 
-        if nome == "memoria":
-            partida = Barrier(quantidade)
-
-            def executar(request: SessionRefreshRequest, partida: Barrier = partida, h: Harness = h):
-                partida.wait()
-                return h.unit.refresh(request)
-
-            with ThreadPoolExecutor(max_workers=quantidade) as executor:
-                outcomes = list(executor.map(executar, requests))
-        else:
-            outcomes = [h.unit.refresh(request) for request in requests]
-
-        vencedoras = [outcome for outcome in outcomes if outcome.kind == "same_session"]
-        perdedoras = [outcome for outcome in outcomes if outcome.kind == "conflict"]
-        persistidos = [
-            indice for indice in range(quantidade) if h.refresh.find_by_hash(f"h1-{indice}") is not None
-        ]
-        s0 = h.sessions.get_by_id("s0")
-        r0 = h.refresh.find_by_hash("h0")
-
-        assert len(vencedoras) == 1, nome
-        assert len(perdedoras) == quantidade - 1, nome
-        # Exatamente um replacement persistido, e e o da vencedora, e so ela gerou material.
-        assert len(persistidos) == 1, nome
-        assert len(chamadas) == 1, nome
-        assert r0.replaced_by_token_id == vencedoras[0].replacement.refresh_token_id, nome
-        # A atividade e a da vencedora: nenhuma perdedora (cada uma leu um instante
-        # diferente do relogio) escreveu.
-        assert s0.last_activity_at == vencedoras[0].decision_now, nome
-        assert all(outcome.decision_now != s0.last_activity_at for outcome in perdedoras), nome
-        # Perder a corrida nao e reuse nem compromete a sessao.
-        assert r0.status == RefreshTokenStatus.ROTATED, nome
-        assert s0.status == SessionStatus.ACTIVE, nome
+    assert len(vencedoras) == 1
+    assert [outcome.kind for outcome in outcomes].count("conflict") == quantidade - 1
+    # Exatamente um replacement persistido, o da vencedora, e so ela gerou material.
+    assert len(chamadas) == 1
+    assert [i for i in range(quantidade) if h.refresh.find_by_hash(f"h1-{i}") is not None] == [
+        int(vencedoras[0].replacement.refresh_token_id.removeprefix("r1-"))
+    ]
+    assert r0.replaced_by_token_id == vencedoras[0].replacement.refresh_token_id
+    # A atividade e a da vencedora; perder a corrida nao e reuse nem compromete a sessao.
+    assert s0.last_activity_at == vencedoras[0].decision_now
+    assert (r0.status, s0.status) == (RefreshTokenStatus.ROTATED, SessionStatus.ACTIVE)
 
 
 # --------------------------------------------------------------------------------------
-# Ponto de linearizacao: decision_now e lido DEPOIS do lock
+# Ponto de linearizacao: decision_now e lido DEPOIS dos locks
 # --------------------------------------------------------------------------------------
 
 
@@ -680,57 +629,71 @@ class ObservableLock:
         self.release()
 
 
-def test_MemoriaDecisionNowELidoDepoisDeAdquirirOLock() -> None:
-    # A requisicao entra antes do teto (43199 s) e fica bloqueada ate depois dele.
-    clock = MutableClock(T0 + timedelta(seconds=43199))
+def _refresh_enquanto_device_esta_bloqueado(
+    *,
+    inicio: int,
+    avancar_para: int,
+    chamadas: list,
+    refresh_ttl_seconds: int = 604800,
+    last_activity_at: datetime | None = None,
+) -> tuple[Harness, dict[str, Any], SessionRefreshOutcome]:
+    """Memoria: a unidade, ja com o lock compartilhado, espera o lock do dispositivo.
+
+    O ultimo lock da unidade e o do dispositivo; o relogio so avanca enquanto ela espera.
+    """
+
+    clock = MutableClock(T0 + timedelta(seconds=inicio))
     h = build_harness("memoria", clock)
-    semear(h, last_activity_at=T0 + timedelta(seconds=43189))
+    semear(h, device_id=DEVICE_ID, refresh_ttl_seconds=refresh_ttl_seconds, last_activity_at=last_activity_at)
+    antes = estado(h)
     observable = ObservableLock()
-    h.sessions._lock = observable
-    h.refresh.adopt_lock(observable)
-    h.unit._lock = observable
+    h.devices._lock = observable
     resultado: list[SessionRefreshOutcome] = []
-    request = pedido()
+    request = pedido(device_id=DEVICE_ID, chamadas=chamadas)
 
     with observable:
         worker = Thread(target=lambda: resultado.append(h.unit.refresh(request)))
         worker.start()
-        assert observable.waiting.wait(timeout=10), "a thread nao chegou a esperar o lock"
-        # O lock e liberado quando o relogio ja passou do teto.
-        clock.current = T0 + timedelta(seconds=43200)
+        assert observable.waiting.wait(timeout=10), "a unidade nao chegou a esperar o device"
+        clock.current = T0 + timedelta(seconds=avancar_para)
 
     worker.join(timeout=10)
 
     assert not worker.is_alive()
-    assert resultado[0].decision_now == T0 + timedelta(seconds=43200)
-    # S0 nao pode ser tratada como valida com um snapshot antigo: o sucesso e em S1.
-    assert resultado[0].kind == "new_session"
+
+    return h, antes, resultado[0]
+
+
+def test_MemoriaEsperaPeloDeviceAtravessandoOTetoDecideS1() -> None:
+    chamadas: list = []
+
+    h, _, outcome = _refresh_enquanto_device_esta_bloqueado(
+        inicio=43199,
+        avancar_para=43200,
+        chamadas=chamadas,
+        last_activity_at=T0 + timedelta(seconds=43189),
+    )
+
+    # A decisao usa o instante POSTERIOR a espera: S0 nao e renovada com 43199.
+    assert (outcome.kind, outcome.decision_now) == ("new_session", T0 + timedelta(seconds=43200))
     assert h.sessions.get_by_id("s0").status == SessionStatus.EXPIRED
+    assert chamadas == [(RefreshTarget("s1", USER_ID, DEVICE_ID), T0 + timedelta(seconds=43200))]
 
 
-def test_PostgresDecisionNowELidoDepoisDoSelectQueAdquireOLock() -> None:
-    clock = MutableClock(T0 + timedelta(seconds=43199))
-    h = build_harness("postgres", clock)
-    semear(h, last_activity_at=T0 + timedelta(seconds=43189))
+def test_MemoriaEsperaPeloDeviceAtravessandoOExpiresAtDoR0FalhaSemConsumirNada() -> None:
+    chamadas: list = []
 
-    def depois_do_select_da_sessao(conn, cursor, statement, parameters, context, executemany):
-        del conn, cursor, parameters, context, executemany
+    h, antes, outcome = _refresh_enquanto_device_esta_bloqueado(
+        inicio=50,
+        avancar_para=100,
+        chamadas=chamadas,
+        refresh_ttl_seconds=100,
+    )
 
-        if statement.lstrip().upper().startswith("SELECT") and "FROM sessions" in statement:
-            # No PostgreSQL, neste ponto o lock da linha ja foi adquirido. O tempo
-            # avanca enquanto a transacao ja esta decidindo.
-            clock.current = T0 + timedelta(seconds=43200)
-
-    event.listen(h.engine, "after_cursor_execute", depois_do_select_da_sessao)
-
-    try:
-        outcome = h.unit.refresh(pedido())
-    finally:
-        event.remove(h.engine, "after_cursor_execute", depois_do_select_da_sessao)
-
-    assert outcome.decision_now == T0 + timedelta(seconds=43200)
-    assert outcome.kind == "new_session"
-    assert h.sessions.get_by_id("s0").status == SessionStatus.EXPIRED
+    # R0 nao consumido, sem atividade, sem S1, sem replacement, sem material.
+    assert (outcome.kind, outcome.decision_now) == ("conflict", T0 + timedelta(seconds=100))
+    assert estado(h) == antes
+    assert chamadas == []
 
 
 def test_PostgresTravaDispositivoESessaoNessaOrdemAntesDeLerOInstante() -> None:
@@ -777,27 +740,15 @@ def test_TransacaoEmS0AntesDoTetoVenceEUmaOperacaoPosteriorExpiraNormalmente(har
     semear(harness, last_activity_at=T0 + timedelta(seconds=43189))
     harness.clock.current = T0 + timedelta(seconds=43199)
 
-    outcome = harness.unit.refresh(pedido())
-
-    assert outcome.kind == "same_session"
-    assert harness.sessions.get_by_id("s0").status == SessionStatus.ACTIVE
+    assert harness.unit.refresh(pedido()).kind == "same_session"
     # Depois do commit, o teto chega e uma operacao posterior expira S0 por tempo.
     assert harness.sessions.mark_expired_if_due("s0", T0 + timedelta(seconds=43200)) is True
-    assert harness.sessions.get_by_id("s0").status == SessionStatus.EXPIRED
 
 
 # --------------------------------------------------------------------------------------
 # Rollback atomico
 # --------------------------------------------------------------------------------------
 
-PONTOS_SAME = ["rotation_update", "replacement_insert", "link_update", "activity_update"]
-PONTOS_ENDED = [
-    "expire_update",
-    "successor_session_insert",
-    "rotation_update",
-    "replacement_insert",
-    "link_update",
-]
 PADROES_SQL = {
     "successor_session_insert": r"^insert into sessions",
     "replacement_insert": r"^insert into refresh_tokens",
@@ -806,6 +757,12 @@ PADROES_SQL = {
     "activity_update": r"^update sessions set last_activity_at",
     "expire_update": r"^update sessions set status",
 }
+PONTOS_POR_RAMO = [
+    *[pytest.param(600, ponto, id=f"S0-{ponto}") for ponto in
+      ("rotation_update", "replacement_insert", "link_update", "activity_update")],
+    *[pytest.param(1800, ponto, id=f"S1-{ponto}") for ponto in
+      ("expire_update", "successor_session_insert", "rotation_update", "replacement_insert", "link_update")],
+]
 
 
 @contextmanager
@@ -829,139 +786,65 @@ def falha_injetada(h: Harness, ponto: str) -> Iterator[None]:
         return
 
     # Memoria: a falha acontece DEPOIS da mutacao real, para exercitar o rollback local.
-    originais: dict[str, Any] = {}
+    alvo, nome, depois_de_mutar = {
+        "successor_session_insert": (h.sessions, "save", False),
+        "rotation_update": (h.refresh, "rotate_active_by_hash", True),
+        "replacement_insert": (h.refresh, "rotate_active_by_hash", True),
+        "link_update": (h.refresh, "rotate_active_by_hash", True),
+        "activity_update": (h.sessions, "update_last_activity", True),
+        "expire_update": (h.sessions, "mark_expired_if_due", True),
+    }[ponto]
+    original = getattr(alvo, nome)
 
-    def depois_de_mutar(objeto: Any, nome: str) -> None:
-        original = getattr(objeto, nome)
-        originais[nome] = (objeto, original)
-
-        def envolvido(*args, **kwargs):
+    def falhar(*args, **kwargs):
+        if depois_de_mutar:
             original(*args, **kwargs)
 
-            raise RuntimeError(f"falha injetada em {ponto}")
+        raise RuntimeError(f"falha injetada em {ponto}")
 
-        setattr(objeto, nome, envolvido)
-
-    if ponto == "successor_session_insert":
-        original_save = h.sessions.save
-        originais["save"] = (h.sessions, original_save)
-
-        def save_que_falha(*args, **kwargs):
-            raise RuntimeError(f"falha injetada em {ponto}")
-
-        h.sessions.save = save_que_falha
-    elif ponto in {"rotation_update", "replacement_insert", "link_update"}:
-        depois_de_mutar(h.refresh, "rotate_active_by_hash")
-    elif ponto == "activity_update":
-        depois_de_mutar(h.sessions, "update_last_activity")
-    elif ponto == "expire_update":
-        depois_de_mutar(h.sessions, "mark_expired_if_due")
+    setattr(alvo, nome, falhar)
 
     try:
         yield
     finally:
-        for nome, (objeto, original) in originais.items():
-            setattr(objeto, nome, original)
+        setattr(alvo, nome, original)
 
 
-@pytest.mark.parametrize(
-    ("Segundos", "Pontos"),
-    [(600, PONTOS_SAME), (1800, PONTOS_ENDED)],
-)
-def test_FalhaAntesDoCommitDesfazTudoEOEstadoEquivaleAoAnterior(
-    harness: Harness,
-    Segundos: int,
-    Pontos: list[str],
-) -> None:
-    for ponto in Pontos:
-        semear(harness) if harness.sessions.get_by_id("s0") is None else None
-        harness.clock.current = T0 + timedelta(seconds=Segundos)
-        antes = estado(harness)
-
-        with falha_injetada(harness, ponto), pytest.raises(Exception, match="falha injetada"):
-            harness.unit.refresh(pedido())
-
-        # Rollback total: nenhuma rotacao, atividade, expiracao, sessao ou token novo.
-        assert estado(harness) == antes, (harness.name, ponto)
-        assert antes["r0"][0] == RefreshTokenStatus.ACTIVE
-        assert antes["r0"][1] is None
-
-    # A unidade segue utilizavel depois de falhas (lock/transacao liberados).
-    assert harness.unit.refresh(pedido("-final")).kind in {"same_session", "new_session"}
-
-
-def test_RefreshQueFalhaNaoRenovaAtividadeEmNenhumaTentativa(harness: Harness) -> None:
-    # Cenario reproduzido pela revisao: t=1200 e t=2400, a rotacao falha nas duas.
+@pytest.mark.parametrize(("Segundos", "Ponto"), PONTOS_POR_RAMO)
+def test_FalhaAntesDoCommitDesfazTudoEOEstadoEquivaleAoAnterior(harness: Harness, Segundos: int, Ponto: str) -> None:
     semear(harness)
-    atividade_inicial = harness.sessions.get_by_id("s0").last_activity_at
+    harness.clock.current = T0 + timedelta(seconds=Segundos)
+    antes = estado(harness)
 
-    for segundos in (1200, 2400):
-        harness.clock.current = T0 + timedelta(seconds=segundos)
-        # A sessao viva so existe ate 1800 s: a segunda tentativa cairia no ramo S1,
-        # entao reativa-se a atividade apenas para manter o cenario no ramo S0.
-        if segundos == 2400:
-            harness.sessions.update_last_activity("s0", T0 + timedelta(seconds=2300))
-            atividade_inicial = harness.sessions.get_by_id("s0").last_activity_at
+    with falha_injetada(harness, Ponto), pytest.raises(Exception, match="falha injetada"):
+        harness.unit.refresh(pedido())
 
-        with falha_injetada(harness, "rotation_update"), pytest.raises(Exception, match="falha injetada"):
-            harness.unit.refresh(pedido())
-
-        assert harness.sessions.get_by_id("s0").last_activity_at == atividade_inicial
-        assert harness.refresh.find_by_hash("h0").status == RefreshTokenStatus.ACTIVE
-        assert harness.refresh.find_by_hash("h1") is None
-        assert harness.sessions.get_by_id("s1") is None
-        assert harness.sessions.get_by_id("s0").status == SessionStatus.ACTIVE
+    # Rollback total: nenhuma rotacao, atividade, expiracao, sessao ou token novo.
+    assert estado(harness) == antes
+    assert antes["r0"][:2] == (RefreshTokenStatus.ACTIVE, None)
+    # A unidade segue utilizavel depois da falha (lock/transacao liberados).
+    assert harness.unit.refresh(pedido("-repeticao")).kind in {"same_session", "new_session"}
 
 
-# --------------------------------------------------------------------------------------
-# Foreign keys reais e cadeia de reuse
-# --------------------------------------------------------------------------------------
-
-
-def test_PostgresRespeitaAFkAutoReferenteENaoViolaEmNenhumDosRamos() -> None:
-    h = build_harness("postgres", MutableClock(T0 + timedelta(seconds=600)))
+@pytest.mark.parametrize("Segundos", [pytest.param(600, id="S0"), pytest.param(1800, id="S1")])
+def test_PostgresFalhaNoBeforeCommitDesfazTudo(Segundos: int) -> None:
+    h = build_harness("postgres", MutableClock(T0 + timedelta(seconds=Segundos)))
     semear(h)
+    antes = estado(h)
 
-    assert h.unit.refresh(pedido()).kind == "same_session"
-    # `replaced_by_token_id` aponta para uma linha que existe (FK ativa).
-    assert h.refresh.find_by_hash("h0").replaced_by_token_id == "r1"
+    def falhar(_session) -> None:
+        raise RuntimeError("falha injetada no before_commit")
 
+    event.listen(h.sessions.session_factory, "before_commit", falhar)
 
-def test_ContencaoDeReuseAcompanhaACadeiaCriadaPelaUnidade(harness: Harness) -> None:
-    semear(harness)
-    harness.clock.current = T0 + timedelta(seconds=1800)
-    primeiro = harness.unit.refresh(pedido("-a"))
+    try:
+        with pytest.raises(RuntimeError, match="falha injetada no before_commit"):
+            h.unit.refresh(pedido())
+    finally:
+        event.remove(h.sessions.session_factory, "before_commit", falhar)
 
-    assert primeiro.kind == "new_session"
-
-    # R1b (em s1-a) e o rabo. Uma segunda renovacao, tambem vencida, cria s2.
-    harness.clock.current = T0 + timedelta(seconds=1800 + 1800)
-    segundo = harness.unit.refresh(pedido("-b", token_hash="h1b-a", session_id="s1-a"))
-
-    assert segundo.kind == "new_session"
-
-    sessoes = harness.refresh.mark_reused_and_revoke_chain("r0", harness.clock.current)
-
-    assert sessoes == ("s0", "s1-a", "s1-b")
-    assert harness.refresh.find_by_hash("h1b-b").status == RefreshTokenStatus.REVOKED
-    assert harness.refresh.find_by_hash("h1b-a").status == RefreshTokenStatus.ROTATED
-
-
-def test_ContencaoPrimeiraFazARotacaoPosteriorDoRaboPerder(harness: Harness) -> None:
-    semear(harness)
-    harness.clock.current = T0 + timedelta(seconds=600)
-
-    assert harness.unit.refresh(pedido()).kind == "same_session"
-    harness.refresh.mark_reused_and_revoke_chain("r0", harness.clock.current)
-    chamadas: list[tuple[RefreshTarget, datetime]] = []
-
-    # R1 foi revogado pela contencao: uma rotacao que chegue depois perde.
-    outcome = harness.unit.refresh(pedido("-tardio", token_hash="h1", chamadas=chamadas))
-
-    assert outcome.kind == "conflict"
-    assert harness.refresh.find_by_hash("h1-tardio") is None
-    assert harness.sessions.get_by_id("s1-tardio") is None
-    assert chamadas == []
+    assert estado(h) == antes
+    assert h.unit.refresh(pedido("-repeticao")).kind in {"same_session", "new_session"}
 
 
 # --------------------------------------------------------------------------------------
@@ -982,181 +865,36 @@ def test_MemoriaCompartilhaUmUnicoLockEntreSessaoRefreshEUnidade() -> None:
     assert refresh.lock is sessions.lock
 
 
-def test_ParMistoDeRepositoriosEhRejeitado() -> None:
+def _fabrica_sqlite():
     engine = create_database_engine(
         "sqlite+pysqlite:///:memory:",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    factory = create_session_factory(engine)
 
-    with pytest.raises(ValueError, match="mesmo backend"):
-        build_session_refresh_unit(InMemorySessionRepository(), PostgresRefreshTokenRepository(factory))
-
-    with pytest.raises(ValueError, match="mesmo backend"):
-        build_session_refresh_unit(PostgresSessionRepository(factory), InMemoryRefreshTokenRepository())
+    return create_session_factory(engine)
 
 
-def test_PostgresExigeAMesmaFabricaDeSessoesNosDoisRepositorios() -> None:
-    def nova_fabrica():
-        engine = create_database_engine(
-            "sqlite+pysqlite:///:memory:",
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool,
-        )
-
-        return create_session_factory(engine)
-
-    with pytest.raises(ValueError, match="mesma fabrica"):
-        build_session_refresh_unit(
-            PostgresSessionRepository(nova_fabrica()),
-            PostgresRefreshTokenRepository(nova_fabrica()),
-        )
-
-
-# --------------------------------------------------------------------------------------
-# Memoria: decision_now e lido DEPOIS da espera pelo dispositivo
-# --------------------------------------------------------------------------------------
-
-
-def _memoria_com_device_bloqueado(
-    *,
-    inicio: int,
-    refresh_ttl_seconds: int = 604800,
-    last_activity_at: datetime | None = None,
-) -> tuple[Harness, ObservableLock, MutableClock]:
-    clock = MutableClock(T0 + timedelta(seconds=inicio))
-    h = build_harness("memoria", clock)
-    semear(
-        h,
-        device_id=DEVICE_ID,
-        refresh_ttl_seconds=refresh_ttl_seconds,
-        last_activity_at=last_activity_at,
-    )
-    observable = ObservableLock()
-    # O lock proprio do repositorio de dispositivos, que a unidade toma ao reler o device.
-    h.devices._lock = observable
-
-    return h, observable, clock
-
-
-def _refresh_enquanto_device_esta_bloqueado(
-    h: Harness,
-    observable: ObservableLock,
-    clock: MutableClock,
-    *,
-    avancar_para: int,
-    chamadas: list,
-) -> SessionRefreshOutcome:
-    resultado: list[SessionRefreshOutcome] = []
-    request = pedido(device_id=DEVICE_ID, chamadas=chamadas)
-
-    with observable:
-        worker = Thread(target=lambda: resultado.append(h.unit.refresh(request)))
-        worker.start()
-        assert observable.waiting.wait(timeout=10), "a unidade nao chegou a esperar o device"
-        # O tempo passa enquanto a unidade espera: o lock so e liberado depois dele.
-        clock.current = T0 + timedelta(seconds=avancar_para)
-
-    worker.join(timeout=10)
-
-    assert not worker.is_alive()
-
-    return resultado[0]
-
-
-def test_MemoriaEsperaPeloDeviceAtravessandoOTetoDecideS1() -> None:
-    h, observable, clock = _memoria_com_device_bloqueado(
-        inicio=43199,
-        last_activity_at=T0 + timedelta(seconds=43189),
-    )
-    chamadas: list = []
-
-    outcome = _refresh_enquanto_device_esta_bloqueado(
-        h, observable, clock, avancar_para=43200, chamadas=chamadas
-    )
-
-    assert outcome.decision_now == T0 + timedelta(seconds=43200)
-    # A decisao usa o instante POSTERIOR a espera: S0 nao e renovada com 43199.
-    assert outcome.kind == "new_session"
-    assert h.sessions.get_by_id("s0").status == SessionStatus.EXPIRED
-    assert chamadas == [(RefreshTarget("s1", USER_ID, DEVICE_ID), T0 + timedelta(seconds=43200))]
-
-
-def test_MemoriaEsperaPeloDeviceAtravessandoOExpiresAtDoR0FalhaSemConsumirNada() -> None:
-    h, observable, clock = _memoria_com_device_bloqueado(inicio=50, refresh_ttl_seconds=100)
-    antes = estado(h)
-    chamadas: list = []
-
-    outcome = _refresh_enquanto_device_esta_bloqueado(
-        h, observable, clock, avancar_para=100, chamadas=chamadas
-    )
-
-    assert outcome.kind == "conflict"
-    assert outcome.decision_now == T0 + timedelta(seconds=100)
-    # R0 nao consumido, sem atividade, sem S1, sem replacement, sem material.
-    assert estado(h) == antes
-    assert h.refresh.find_by_hash("h0").status == RefreshTokenStatus.ACTIVE
-    assert h.sessions.get_by_id("s1") is None
-    assert h.refresh.find_by_hash("h1") is None
-    assert chamadas == []
-
-
-# --------------------------------------------------------------------------------------
-# Material produzido pela fabrica incoerente com os vinculos esperados
-# --------------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("Segundos", [600, 1800])
-def test_ReplacementDeOutraSessaoEhRejeitadoComRollback(
-    harness: Harness,
-    Segundos: int,
-) -> None:
-    # O material precisa apontar para a sessao que a unidade escolheu (S0 ou S1).
-    semear(harness, device_id=DEVICE_ID)
-    harness.clock.current = T0 + timedelta(seconds=Segundos)
-    antes = estado(harness)
-    original = pedido(device_id=DEVICE_ID).artifacts_factory
-
-    def fabrica_incoerente(target: RefreshTarget, decision_now: datetime) -> RefreshArtifacts:
-        artifacts = original(target, decision_now)
-        artifacts.replacement.session_id = "sessao-outra"
-
-        return artifacts
-
-    request = pedido(device_id=DEVICE_ID)
-    request = SessionRefreshRequest(
-        request.token_hash,
-        request.session_id,
-        request.user_id,
-        request.device_id,
-        request.successor_session_id,
-        fabrica_incoerente,
-    )
-
-    with pytest.raises(ValueError, match="nao corresponde"):
-        harness.unit.refresh(request)
-
-    assert estado(harness) == antes
-    assert antes["r0"][0] == RefreshTokenStatus.ACTIVE
-
-
-def test_PostgresFalhaNoBeforeCommitDesfazTudoNosDoisRamos() -> None:
-    for segundos in (600, 1800):
-        h = build_harness("postgres", MutableClock(T0 + timedelta(seconds=segundos)))
-        semear(h)
-        antes = estado(h)
-
-        def falhar(_session) -> None:
-            raise RuntimeError("falha injetada no before_commit")
-
-        event.listen(h.sessions.session_factory, "before_commit", falhar)
-
-        try:
-            with pytest.raises(RuntimeError, match="falha injetada no before_commit"):
-                h.unit.refresh(pedido())
-        finally:
-            event.remove(h.sessions.session_factory, "before_commit", falhar)
-
-        assert estado(h) == antes, segundos
-        assert h.unit.refresh(pedido("-repeticao")).kind in {"same_session", "new_session"}
+@pytest.mark.parametrize(
+    ("Montar", "Mensagem"),
+    [
+        pytest.param(
+            lambda: (InMemorySessionRepository(), PostgresRefreshTokenRepository(_fabrica_sqlite())),
+            "mesmo backend",
+            id="sessao-memoria-refresh-postgres",
+        ),
+        pytest.param(
+            lambda: (PostgresSessionRepository(_fabrica_sqlite()), InMemoryRefreshTokenRepository()),
+            "mesmo backend",
+            id="sessao-postgres-refresh-memoria",
+        ),
+        pytest.param(
+            lambda: (PostgresSessionRepository(_fabrica_sqlite()), PostgresRefreshTokenRepository(_fabrica_sqlite())),
+            "mesma fabrica",
+            id="postgres-com-fabricas-diferentes",
+        ),
+    ],
+)
+def test_ParDeRepositoriosSemTransacaoUnicaEhRejeitado(Montar, Mensagem: str) -> None:
+    with pytest.raises(ValueError, match=Mensagem):
+        build_session_refresh_unit(*Montar())

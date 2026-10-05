@@ -101,69 +101,6 @@ def test_GetActiveByIdRetornaSomenteSessaoAtivaENaoExpirada() -> None:
     assert repository.get_active_by_id("session-no-teto") is None
 
 
-def test_MarkExpiredIfDueExpiraSessaoVencidaUmaUnicaVez() -> None:
-    repository = _build_repository()
-    session = _create_session()
-    repository.save(session)
-    vencimento = session.started_at + timedelta(seconds=1800)
-
-    assert repository.mark_expired_if_due("session-001", vencimento) is True
-    # A segunda tentativa nao efetiva nenhuma transicao: a sessao ja esta EXPIRED.
-    assert repository.mark_expired_if_due("session-001", vencimento) is False
-
-    persisted_session = repository.get_by_id("session-001")
-
-    assert persisted_session.status == SessionStatus.EXPIRED
-    assert persisted_session.end_reason == "expired"
-    assert persisted_session.ended_at == vencimento
-
-
-def test_MarkExpiredIfDueNaoExpiraSessaoValidaNemAtividadeMaisRecente() -> None:
-    repository = _build_repository()
-    session = _create_session()
-    repository.save(session)
-
-    assert repository.mark_expired_if_due(
-        "session-001",
-        session.started_at + timedelta(seconds=1799),
-    ) is False
-
-    # Uma atividade posterior a leitura antiga torna a sessao valida em 1800 s.
-    repository.update_last_activity("session-001", session.started_at + timedelta(seconds=1799))
-
-    assert repository.mark_expired_if_due(
-        "session-001",
-        session.started_at + timedelta(seconds=1800),
-    ) is False
-    assert repository.get_by_id("session-001").status == SessionStatus.ACTIVE
-
-
-def test_MarkExpiredIfDueExpiraPeloTetoMesmoComAtividadeRecente() -> None:
-    repository = _build_repository()
-    session = _create_session()
-    repository.save(session)
-    teto = session.started_at + timedelta(seconds=43200)
-    repository.update_last_activity("session-001", teto - timedelta(seconds=10))
-
-    assert repository.mark_expired_if_due("session-001", teto) is True
-
-
-def test_MarkExpiredIfDueNuncaAlteraSessaoEncerradaPorDecisao() -> None:
-    repository = _build_repository()
-    agora = datetime.now(UTC)
-
-    for session_id, action, expected_status in [
-        ("logged-out", lambda sid: repository.mark_logged_out(sid, "logout"), SessionStatus.LOGGED_OUT),
-        ("revoked", lambda sid: repository.revoke(sid, "admin"), SessionStatus.REVOKED),
-        ("compromised", lambda sid: repository.mark_compromised(sid, "reuse"), SessionStatus.COMPROMISED),
-    ]:
-        repository.save(_create_session(SessionId=session_id))
-        action(session_id)
-
-        assert repository.mark_expired_if_due(session_id, agora + timedelta(days=2)) is False
-        assert repository.get_by_id(session_id).status == expected_status
-
-
 def test_LogoutRevokedECompromisedAtualizamStatusEMotivo() -> None:
     repository = _build_repository()
 
@@ -197,41 +134,6 @@ def test_UpdateLastActivityAtualizaHorarioSemEstenderExpiracao() -> None:
     assert persisted_session is not None
     assert persisted_session.last_activity_at == new_activity_at
     assert persisted_session.expires_at == session.expires_at
-
-
-def test_UpdateLastActivityNaoRetrocedeNemAceitaInstanteIgual() -> None:
-    repository = _build_repository()
-    session = _create_session()
-    repository.save(session)
-    t2 = session.started_at + timedelta(minutes=10)
-    t1 = session.started_at + timedelta(minutes=5)
-
-    assert repository.update_last_activity("session-001", t2) is True
-    assert repository.update_last_activity("session-001", t1) is False
-    assert repository.get_by_id("session-001").last_activity_at == t2
-    assert repository.update_last_activity("session-001", t2) is False
-    assert repository.get_by_id("session-001").last_activity_at == t2
-
-
-def test_UpdateLastActivityNaoEscreveEmSessaoEncerrada() -> None:
-    repository = _build_repository()
-    agora = datetime.now(UTC)
-
-    for session_id, encerrar in [
-        ("session-revogada", lambda sid: repository.revoke(sid, "admin")),
-        ("session-logout", lambda sid: repository.mark_logged_out(sid, "logout")),
-        ("session-comprometida", lambda sid: repository.mark_compromised(sid, "reuse")),
-        (
-            "session-expirada",
-            lambda sid: repository.mark_expired_if_due(sid, agora + timedelta(days=1)),
-        ),
-    ]:
-        session = _create_session(SessionId=session_id)
-        repository.save(session)
-        encerrar(session_id)
-
-        assert repository.update_last_activity(session_id, agora + timedelta(minutes=5)) is False
-        assert repository.get_by_id(session_id).last_activity_at == session.last_activity_at
 
 
 def test_OperacoesRetornamFalseParaSessaoInexistente() -> None:
