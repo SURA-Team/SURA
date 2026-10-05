@@ -9,9 +9,11 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from org_api.application.errors import (
+    DependencyUnavailableError,
     InvalidStatusChangeError,
     PermissionDeniedError,
     PropertyAlreadyExistsError,
+    PropertyHasLinkedUsersError,
     PropertyNotFoundError,
 )
 from org_api.application.ports.audit_repository import AuditRepository
@@ -27,7 +29,12 @@ from org_api.domain.permissions import (
     PROPERTIES_UPDATE,
     Principal,
 )
-from org_api.domain.property import Property, PropertyData, PropertyStatus
+from org_api.domain.property import (
+    Property,
+    PropertyAlreadyInactiveError,
+    PropertyData,
+    PropertyStatus,
+)
 
 PROPERTY_RESOURCE_TYPE = "property"
 
@@ -143,6 +150,47 @@ class PropertyService:
         self._record_audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
 
         return self._view(updated)
+
+    def inactivate(
+        self,
+        principal: Principal,
+        property_id: str,
+        correlation_id: str | None = None,
+    ) -> PropertyView:
+        """Inativa a propriedade sem usuarios de vinculo ativo (`RN-ORG-13`).
+
+        Lanca PropertyAlreadyInactiveError quando ela ja esta inativa. Sem resposta do
+        Servico de Usuarios, a contagem nao pode ser conferida e a inativacao e
+        impedida, em modo fail closed.
+
+        O bloqueio por pre-cadastros em andamento (`RN-ORG-16`) ainda nao e aplicado:
+        o pre-cadastro tem recorte posterior e a decisao esta PENDENTE na Task.
+        """
+
+        _require(principal, PROPERTIES_UPDATE)
+
+        current = self._get_existing(property_id)
+        if current.is_inactive:
+            raise PropertyAlreadyInactiveError
+
+        try:
+            linked_users = self._collaborator_counter.count_active_collaborators(property_id)
+        except CollaboratorCountUnavailableError as exc:
+            raise DependencyUnavailableError from exc
+
+        if linked_users > 0:
+            raise PropertyHasLinkedUsersError(linked_users)
+
+        inactive = current.inactivate(updated_at=self._clock())
+        self._repository.save(inactive)
+        self._record_audit(
+            AuditAction.PROPERTY_INACTIVATED,
+            inactive,
+            principal,
+            correlation_id,
+        )
+
+        return PropertyView(property=inactive, collaborators_count=0)
 
     def get(self, principal: Principal, property_id: str) -> PropertyView:
         """Consulta uma propriedade, inclusive inativa."""

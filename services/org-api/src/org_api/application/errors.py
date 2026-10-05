@@ -30,3 +30,17 @@ class InvalidStatusChangeError(Exception):
     A inativacao usa `POST /properties/{id}/inactivate`, e a reativacao depende de
     decisao registrada na FEAT-ORG-001.
     """
+
+
+class PropertyHasLinkedUsersError(Exception):
+    """A propriedade possui usuarios com vinculo ativo (HTTP 409,
+    `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount`)."""
+
+    def __init__(self, linked_users_count: int) -> None:
+        super().__init__(linked_users_count)
+        self.linked_users_count = linked_users_count
+
+
+class DependencyUnavailableError(Exception):
+    """Uma dependencia necessaria a operacao nao respondeu (HTTP 503,
+    `SERVICE_UNAVAILABLE`, do ADR-025)."""
