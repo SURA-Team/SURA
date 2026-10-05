@@ -10,6 +10,8 @@ from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
+    SECTORS_CREATE,
+    SECTORS_READ,
     GrantedPermission,
     Principal,
 )
@@ -17,7 +19,13 @@ from org_api.infrastructure.clients import UnavailableCollaboratorCounter
 
 
 def test_CatalogoDeclaraAsPermissoesDasOperacoesDePropriedade() -> None:
-    assert PERMISSION_CATALOG == (PROPERTIES_READ, PROPERTIES_CREATE, PROPERTIES_UPDATE)
+    assert PERMISSION_CATALOG == (
+        PROPERTIES_READ,
+        PROPERTIES_CREATE,
+        PROPERTIES_UPDATE,
+        SECTORS_READ,
+        SECTORS_CREATE,
+    )
 
 
 def test_HasUnrestrictedAceitaPermissaoSemEscopo() -> None:
