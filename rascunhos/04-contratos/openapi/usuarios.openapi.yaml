@@ -253,6 +253,182 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /users/{id}/transfer:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Usuários]
+      summary: Transferir usuário de propriedade ou de setor
+      operationId: transferUser
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.users.transfer
+      x-sura-regras: [RN-ORG-118]
+      x-sura-pendencia: >-
+        A troca de cargo no mesmo setor e na mesma propriedade não é transferência de
+        propriedade nem de setor e não é coberta pelo ADR-016. Definir se usa esta
+        operação ou operação própria.
+      description: |
+        Substitui o vínculo oficial do usuário pelo destino informado — propriedade, setor
+        e cargo, todos obrigatórios —, conforme o ADR-016 e a FEAT-USER-005. Cobre a
+        transferência de propriedade e a transferência de setor.
+
+        A transferência é **imediata**: o vínculo anterior é encerrado e preservado no
+        histórico, e o novo vínculo passa a valer na resposta, conforme decisão de Eduardo
+        Kipper em 2026-10-06. A transferência com aceite pelo destino tem recorte
+        `posterior`. O gestor do usuário passa a ser derivado da estrutura do destino
+        (`RN-ORG-118`). A operação gera evento de auditoria, conforme o ADR-008.
+
+        O Serviço de Usuários valida em Estrutura Organizacional que o setor está ativo na
+        propriedade e que o cargo pertence ao setor. Destino incompleto, desconhecido ou
+        incompatível retorna `VALIDATION_ERROR` e não altera o vínculo. Com Estrutura
+        Organizacional indisponível, a transferência não é feita.
+
+        **Permissão.** A matriz de permissões de Estrutura Organizacional agrupa
+        "Transferir Usuário de Propriedade" e "Transferir Usuário de Setor" na área de
+        Estrutura Organizacional; conforme o ADR-016, essas permissões são verificadas pelo
+        Serviço de Usuários, que executa a mutação. Esta operação exige
+        `users.users.transfer`.
+
+        A rota não fica sob `/properties`: a mutação pertence ao dono do dado (ADR-016).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfficialLink'
+            example:
+              propertyId: property-2
+              sectorId: sector-reception
+              jobTitleId: job-title-receptionist
+      responses:
+        '200':
+          description: Transferência efetivada; o usuário é devolvido com o novo vínculo oficial.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-1
+                  name: Adriana Almeida
+                  email: adriana.almeida@exemplo.com
+                  status: active
+                  officialLink:
+                    propertyId: property-2
+                    sectorId: sector-reception
+                    jobTitleId: job-title-receptionist
+        '400':
+          description: |
+            `VALIDATION_ERROR` — destino incompleto, campo desconhecido, propriedade, setor
+            ou cargo inexistente, setor não ativo na propriedade ou cargo que não pertence
+            ao setor. `details.field` identifica o campo recusado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: O cargo informado não pertence ao setor.
+                  details:
+                    field: jobTitleId
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: '`USER_ALREADY_INACTIVE` — o usuário está inativo e não tem vínculo oficial a transferir.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: USER_ALREADY_INACTIVE
+                  message: O usuário está inativo.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/{id}/inactivate:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Usuários]
+      summary: Inativar usuário
+      operationId: inactivateUser
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.users.inactivate
+      x-sura-regras: [RN-USER-82, RN-USER-83, RN-USER-84, RN-ORG-111, RN-USER-85]
+      description: |
+        Encerra o vínculo do usuário e o torna inativo, conforme o ADR-016. Sem corpo.
+
+        Efeitos: o vínculo oficial é encerrado e preservado no histórico (`RN-USER-82` e
+        `RN-USER-83`); o usuário deixa de contar como colaborador da propriedade
+        (`RN-USER-84`); suas responsabilidades organizacionais são encerradas
+        (`RN-ORG-111`); e a operação gera evento de auditoria, conforme o ADR-008.
+
+        **Revogação imediata.** O Serviço de Usuários solicita de forma síncrona e
+        idempotente à Auth API a revogação de todas as sessões e refresh tokens do
+        usuário, conforme o ADR-025. O sucesso só é devolvido depois que a situação
+        inativa estiver persistida e a Auth API confirmar a revogação. Falha ou
+        indisponibilidade da Auth API retorna HTTP 503 com `SERVICE_UNAVAILABLE`, a
+        inativação não é dada como concluída e a operação pode ser repetida com segurança.
+
+        **Último responsável.** A inativação que deixaria uma propriedade sem responsável
+        ativo é bloqueada até que outro responsável seja definido (`RN-USER-85` e
+        FEAT-USER-006), sem alterar a situação e sem solicitar revogação à Auth API.
+
+        **Permissão.** A matriz de permissões de Estrutura Organizacional agrupa
+        "Encerrar Vínculo Organizacional" na área de Estrutura Organizacional; conforme o
+        ADR-016, essa permissão é verificada pelo Serviço de Usuários, que executa a
+        mutação. Esta operação exige `users.users.inactivate`.
+
+        A rota não fica sob `/properties`: a mutação pertence ao dono do dado (ADR-016).
+      responses:
+        '200':
+          description: Usuário inativado e sessões revogadas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-1
+                  name: Adriana Almeida
+                  email: adriana.almeida@exemplo.com
+                  status: inactive
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `USER_ALREADY_INACTIVE` | O usuário já está inativo |
+            | `USER_IS_LAST_PROPERTY_MANAGER` | A inativação deixaria uma propriedade sem responsável ativo; inclui `details.propertyIds` |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: USER_IS_LAST_PROPERTY_MANAGER
+                  message: O usuário é o último responsável de uma propriedade.
+                  details:
+                    propertyIds: [property-1]
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
 
   securitySchemes:
@@ -304,7 +480,82 @@ components:
         minLength: 1
       example: property-1
 
+    UserId:
+      name: id
+      in: path
+      required: true
+      description: Identificador do usuário.
+      schema:
+        type: string
+      example: user-1
+
   schemas:
+
+    UserStatus:
+      type: string
+      description: |
+        Situação do usuário. Os valores vêm do Mapa do Módulo, citado no Overview de
+        Usuários (em revisão).
+        PENDENTE: conciliar `blocked` com a inativação, conforme a FEAT-USER-006.
+      enum: [active, pending, inactive, blocked]
+
+    OfficialLink:
+      type: object
+      description: |
+        Vínculo oficial do usuário: uma propriedade, um setor e um cargo, sempre completos
+        e compatíveis. Os identificadores pertencem a Estrutura Organizacional, que
+        mantém os nomes.
+      required: [propertyId, sectorId, jobTitleId]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          minLength: 1
+          example: property-1
+        sectorId:
+          type: string
+          minLength: 1
+          example: sector-reception
+        jobTitleId:
+          type: string
+          minLength: 1
+          example: job-title-receptionist
+
+    User:
+      type: object
+      required: [id, name, email, status]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-1
+        name:
+          type: string
+          example: Adriana Almeida
+        email:
+          type: string
+          format: email
+          description: Usado pela Auth API para localizar o usuário no login (ADR-025).
+          example: adriana.almeida@exemplo.com
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        officialLink:
+          allOf:
+            - $ref: '#/components/schemas/OfficialLink'
+          description: |
+            Vínculo oficial vigente. Ausente quando o usuário está inativo, porque a
+            inativação encerra o vínculo (`RN-USER-82`).
+
+    UserEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/User'
 
     Pagination:
       type: object
@@ -458,6 +709,18 @@ components:
               message: Você não tem permissão para realizar esta ação.
               details:
                 requiredPermission: users.users.read
+
+    UserNotFound:
+      description: '`USER_NOT_FOUND` — usuário inexistente.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: USER_NOT_FOUND
+              message: Usuário não encontrado.
 
     ServiceUnavailable:
       description: |
