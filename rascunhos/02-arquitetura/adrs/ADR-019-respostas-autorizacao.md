@@ -6,8 +6,8 @@ decisao: proposto
 modulo: autenticacao-e-acessos
 area: arquitetura
 atualizado_em: 2026-10-06
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-06
 tags:
   - tipo/adr
   - status/rascunho
