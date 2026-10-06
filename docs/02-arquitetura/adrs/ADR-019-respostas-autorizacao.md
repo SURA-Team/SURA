@@ -5,9 +5,9 @@ identificador: ADR-019
 decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+aprovado_em: 2026-10-06
 tags:
   - tipo/adr
   - status/aprovado
@@ -21,9 +21,9 @@ tags:
 | Campo | Valor |
 |---|---|
 | Status | Aceito |
-| Data | 2026-10-05 |
+| Data | 2026-10-06 |
 | Decisores | Eduardo Kipper, João Emanuel |
-| Revisão | Acrescenta `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
+| Revisão | Em 2026-10-06, acrescenta a classe Arquivos ao catálogo, com `FILE_NOT_FOUND` (404) e `FILE_IN_QUARANTINE` (409), decorrente do [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml) elaborado pela TASK-DOC-033 e pela TASK-DOC-040; em 2026-10-05, acrescentou `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
 
 ## Contexto
 
@@ -75,6 +75,13 @@ Catálogo vigente, consolidado a partir dos contratos:
 | Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` |
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS`, `SECTOR_HAS_LINKED_USERS` (409) |
+| Arquivos | `FILE_NOT_FOUND` (404), `FILE_IN_QUARANTINE` (409) |
+
+Os códigos de Arquivos seguem a regra de crescimento acima:
+
+- `FILE_NOT_FOUND` identifica arquivo inexistente e, nas operações que entregam conteúdo, arquivo removido. Para o consumidor, os dois casos têm o mesmo tratamento — não há conteúdo a servir, de forma definitiva —, e a situação `removed` continua visível na consulta do arquivo;
+- `FILE_IN_QUARANTINE` identifica o arquivo ainda em verificação, para o qual nenhum acesso de leitura é emitido, conforme o [ADR-023](ADR-023-verificacao-de-conteudo-e-antimalware.md). A situação é temporária, e o consumidor precisa distingui-la da inexistência para informar que o arquivo está em verificação;
+- tipo não aceito e tamanho acima do máximo do [ADR-015](ADR-015-fotos-pelo-servico-de-arquivos.md) são falhas de validação e usam `VALIDATION_ERROR`. As dimensões e o conteúdo real são verificados na quarentena, depois do envio, e não produzem código de erro síncrono: o arquivo reprovado passa à situação removida.
 
 `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` identifica exclusivamente a indisponibilidade da resolução de permissões. A operação é impedida em modo *fail closed*, conforme o ADR-007. Esse código não substitui `AUTH_RATE_LIMIT_UNAVAILABLE`, que permanece restrito à indisponibilidade do limitador de requisições.
 
@@ -119,6 +126,8 @@ Reavaliar a exposição de `details.requiredPermission` se o SURA passar a ter u
 
 - [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `getCurrentUserPermissions`;
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
+- [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml), origem de `FILE_NOT_FOUND` e `FILE_IN_QUARANTINE`;
+- [ADR-015 — Fotos pelo Serviço de Arquivos](ADR-015-fotos-pelo-servico-de-arquivos.md) e [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](ADR-023-verificacao-de-conteudo-e-antimalware.md);
 - [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md);
 - [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
 - [Requisitos funcionais de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md), `RF-AUTH-09` e `RF-AUTH-21`;

@@ -2,14 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-033
+execucao: concluida
 modulo: arquivos
 area: documentacao
-atualizado_em: 2026-09-29
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+aprovado_em: 2026-10-06
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/arquivos
 ---
@@ -68,18 +70,28 @@ Contrato `arquivos.openapi.yaml` e as Convenções dos contratos OpenAPI atualiz
 
 ## Critérios de aceite
 
-- [ ] O contrato declara a criação do registro, com `fileId` e URL assinada de escrita na resposta.
-- [ ] O contrato declara a emissão de URL assinada de leitura, com validade de 15 minutos descrita.
-- [ ] Os tipos aceitos e o tamanho máximo de 10 MB estão declarados, e a recusa responde HTTP 400 com `VALIDATION_ERROR`.
-- [ ] O estado de quarentena está declarado, e a emissão de URL de leitura para arquivo em quarentena tem resposta de erro definida.
-- [ ] Os limites de dimensões das imagens estão declarados com os valores aprovados.
-- [ ] Todos os caminhos começam com `/api/v1`, e todas as chaves estão em `camelCase`.
-- [ ] Todo código de erro do contrato consta do catálogo do ADR-019.
-- [ ] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
-- [ ] As Convenções dos contratos OpenAPI listam o contrato de Arquivos na tabela de organização.
+- [x] O contrato declara a criação do registro, com `fileId` e URL assinada de escrita na resposta.
+- [x] O contrato declara a emissão de URL assinada de leitura, com validade de 15 minutos descrita.
+- [x] Os tipos aceitos e o tamanho máximo de 10 MB estão declarados, e a recusa responde HTTP 400 com `VALIDATION_ERROR`.
+- [x] O estado de quarentena está declarado, e a emissão de URL de leitura para arquivo em quarentena tem resposta de erro definida.
+- [x] Os limites de dimensões das imagens estão declarados com os valores aprovados.
+- [x] Todos os caminhos começam com `/api/v1`, e todas as chaves estão em `camelCase`.
+- [x] Todo código de erro do contrato consta do catálogo do ADR-019.
+- [x] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
+- [x] As Convenções dos contratos OpenAPI listam o contrato de Arquivos na tabela de organização.
+
+## Registro de conclusão
+
+Executada em 2026-10-06, na branch `docs/task-doc-033-040-contrato-de-arquivos`, com as decisões de Eduardo Kipper da mesma data:
+
+- [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml): `createFile` (`POST /files`) devolve `fileId` e `uploadUrl`, valida `contentType` (JPEG, PNG, WebP e HEIC) e `sizeBytes` (até 10 MB) com HTTP 400 e `VALIDATION_ERROR`, e declara as dimensões máximas de 8000 × 8000 px, sem mínimo, validadas na quarentena; `FileStatus` declara `quarantined`, `released` e `removed`; `issueFileReadUrl` (`GET /files/{fileId}/read-url`, tag `Interno`, `x-sura-consumidor: [estrutura-organizacional]`) emite URL de leitura válida por 15 minutos e responde HTTP 409 com `FILE_IN_QUARANTINE` para arquivo em quarentena;
+- `servers` declara `/api/v1`, e todas as chaves estão em `camelCase`;
+- códigos usados: `VALIDATION_ERROR`, `FORBIDDEN` e `AUTH_ACCESS_TOKEN_FAILED`, do catálogo vigente, e `FILE_NOT_FOUND` e `FILE_IN_QUARANTINE`, acrescentados na revisão de 2026-10-06 do [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
+- `npx @redocly/cli lint` (versão 2.58.2) valida o arquivo sem erros. Os três avisos `no-unused-components` desta etapa (`Page`, `PageSize` e `Pagination`) deixam de existir com a busca da TASK-DOC-040;
+- as [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) listam o contrato de Arquivos na tabela de organização, registram a extensão `x-sura-consumidor` e a tag `Interno` e substituem a nota sobre integrações internas pela decisão de 2026-10-06.
+
+O registro do contrato no `redocly.yaml` (`arquivos: root: docs/04-contratos/openapi/arquivos.openapi.yaml`) entra no passo de promoção, porque o caminho de destino só existe depois dela.
 
 ## Pendências
 
-> **PENDENTE:** decidir os limites de dimensões aceitos para imagens (largura e altura máximas, e mínimas se houver). O ADR-023 exige a validação, mas não fixa os valores. O contrato só pode declará-los depois dessa decisão humana.
-
-> **PENDENTE:** decidir onde ficam as operações consumidas apenas por outros serviços, como a emissão de URL de leitura usada por Estrutura Organizacional. As [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) dizem que integrações internas "não pertencem ao contrato público", enquanto a seção 5.3 do HLD geral exige contrato OpenAPI para as interfaces REST e o [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) gera os mocks a partir dele. A mesma decisão afeta a TASK-DOC-030 e a TASK-DOC-031.
+Não há pendências abertas nesta Task. As decisões de 2026-10-06 resolveram as duas anteriores: os limites de dimensões são de no máximo 8000 × 8000 px, sem mínimo, e as operações consumidas apenas por outros serviços ficam no contrato do serviço provedor, com a tag `Interno` e a extensão `x-sura-consumidor`. As lacunas que permanecem no contrato estão em `x-sura-pendencias` e `x-sura-pendencia`.

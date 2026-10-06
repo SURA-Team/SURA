@@ -1,15 +1,11 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Arquivos
-# Status: rascunho
+# Status: aprovado
 # atualizado_em: 2026-10-06
 # aprovado_por: Eduardo Kipper
 # aprovado_em: 2026-10-06
 # Tasks: TASK-DOC-033 e TASK-DOC-040
-# Destino: docs/04-contratos/openapi/arquivos.openapi.yaml
-#
-# Documento em elaboração: não vale como contrato, requisito ou decisão até a
-# aprovação humana e a promoção para o caminho de destino.
 
 openapi: 3.0.3
 
