@@ -76,6 +76,152 @@ x-sura-pendencias:
 paths:
 
   /files:
+    get:
+      tags: [Arquivos]
+      summary: Buscar arquivos
+      operationId: searchFiles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read
+      x-sura-pendencia: >-
+        Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
+        recorte posterior (FEAT-ARQ-005), não existem; e se arquivos em verificação
+        aparecem na busca, pendência registrada na TASK-ARQ-004.
+      description: |
+        Busca paginada de arquivos por texto e filtros (FEAT-ARQ-007). A busca usa
+        apenas os metadados do Serviço de Arquivos (ADR-001).
+
+        - `search` devolve os arquivos cujo `name` contém o texto, sem diferenciar
+          maiúsculas de minúsculas;
+        - cada filtro informado restringe o resultado ao valor escolhido, e os filtros se
+          combinam;
+        - arquivos `removed` nunca são devolvidos;
+        - um arquivo que o usuário não pode visualizar nunca é devolvido.
+
+        Sem resultados, a resposta é HTTP 200 com `items` vazio. Parâmetro desconhecido
+        ou inválido, ou `uploadedFrom` igual ou posterior a `uploadedTo`, retorna HTTP 400
+        com `VALIDATION_ERROR` (ADR-011).
+
+        Paginação e ordenação seguem o padrão do projeto, por decisão de Eduardo Kipper
+        em 2026-10-06: `pageSize` padrão 20 e máximo 100; ordenação por `name` ou
+        `uploadedAt`, crescente ou decrescente. O padrão é `uploadedAt` decrescente, para
+        que os envios mais recentes, inclusive o que o usuário acabou de fazer, apareçam
+        primeiro quando a busca não tiver texto.
+
+        Filtros por propriedade, setor e etiqueta, busca no conteúdo do arquivo e
+        exportação do resultado não fazem parte desta operação.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          required: false
+          description: Trecho do nome do arquivo, sem diferenciar maiúsculas de minúsculas.
+          schema:
+            type: string
+            minLength: 1
+        - name: contentType
+          in: query
+          required: false
+          description: Filtro por tipo do arquivo.
+          schema:
+            $ref: '#/components/schemas/FileContentType'
+        - name: uploadedById
+          in: query
+          required: false
+          description: Filtro pelo identificador do responsável pelo envio.
+          schema:
+            type: string
+        - name: uploadedFrom
+          in: query
+          required: false
+          description: |
+            Início do período de envio, inclusivo, em ISO 8601 UTC. O cliente converte o
+            dia local escolhido para o instante correspondente.
+          schema:
+            type: string
+            format: date-time
+        - name: uploadedTo
+          in: query
+          required: false
+          description: Fim do período de envio, exclusivo, em ISO 8601 UTC.
+          schema:
+            type: string
+            format: date-time
+        - name: sortBy
+          in: query
+          required: false
+          description: Campo de ordenação.
+          schema:
+            type: string
+            enum: [name, uploadedAt]
+            default: uploadedAt
+        - name: sortOrder
+          in: query
+          required: false
+          description: Sentido da ordenação.
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        '200':
+          description: Página de arquivos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/File'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: file-001
+                      name: Fachada da unidade Curitiba.jpg
+                      contentType: image/jpeg
+                      status: released
+                      uploadedById: user-10
+                      uploadedAt: '2026-10-06T12:55:00Z'
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 1
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — o usuário não possui `files.files.read`.
+            `details.requiredPermission` informa a permissão exigida (ADR-019).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.read
+
     post:
       tags: [Arquivos]
       summary: Criar o registro do arquivo e obter a URL assinada de escrita
@@ -219,7 +365,20 @@ paths:
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          description: |
+            `FORBIDDEN` — o usuário não possui `files.files.read`.
+            `details.requiredPermission` informa a permissão exigida (ADR-019).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.read
         '404':
           description: '`FILE_NOT_FOUND` — arquivo inexistente.'
           content:
