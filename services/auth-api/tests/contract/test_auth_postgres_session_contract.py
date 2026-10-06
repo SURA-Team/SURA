@@ -25,8 +25,7 @@ from auth_api.settings import AuthSettings
 
 
 def test_LoginAtividadeELogoutFuncionamComSessaoPersistida() -> None:
-    # Fluxo da sessao deslizante com persistencia: login, requisicao autenticada que
-    # registra atividade, e logout.
+    # Login, requisicao que registra atividade e logout, com persistencia.
     context = _build_context()
     login_response = context["auth_service"].login("admin@sura.local", "Admin@123456")
 

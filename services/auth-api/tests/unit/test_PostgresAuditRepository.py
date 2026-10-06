@@ -114,9 +114,7 @@ def test_RecordAceitaEventoSemUsuarioSessaoOuRefreshToken() -> None:
 
 
 def test_ListEventsLeEventoHistoricoDeTipoRemovidoSemReativarSuaEmissao() -> None:
-    # I1: a TASK-AUTH-015 removeu SessionActivityConfirmed do catalogo emitivel, mas
-    # linhas ja persistidas com esse tipo precisam continuar legiveis, com o valor
-    # original preservado literalmente.
+    # Linhas antigas com SessionActivityConfirmed seguem legiveis e intactas (TASK-AUTH-015).
     repository, session_factory = _build_repository_with_factory()
     atual = _create_event(EventId="audit-atual")
     historico_criado_em = datetime(2026, 5, 29, 11, 0, tzinfo=UTC)

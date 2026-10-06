@@ -70,11 +70,7 @@ class AuthUserResponse(BaseModel):
 
 
 class AuthTokenResponse(BaseModel):
-    """Resposta HTTP de login e refresh.
-
-    Os campos de token seguem o camelCase do contrato desde a TASK-AUTH-016, e os
-    campos da janela de sessao seguem o contrato da TASK-AUTH-015.
-    """
+    """Resposta HTTP de login e refresh, em camelCase (TASK-AUTH-015 e TASK-AUTH-016)."""
 
     accessToken: str
     refreshToken: str
@@ -94,10 +90,7 @@ class CurrentUserUserData(BaseModel):
 
 
 class CurrentUserSessionData(BaseModel):
-    """Dados publicos da sessao autenticada.
-
-    `SessionId` permanece em PascalCase ate a TASK-AUTH-023.
-    """
+    """Dados publicos da sessao; `SessionId` segue em PascalCase ate a TASK-AUTH-023."""
 
     SessionId: str
     sessionInactivityTimeout: int

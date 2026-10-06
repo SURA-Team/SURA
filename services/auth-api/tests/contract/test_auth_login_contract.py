@@ -2,8 +2,7 @@ from __future__ import annotations
 
 
 def test_auth_login_valido_retorna_tokens_em_camel_case(auth_http_context) -> None:
-    # TASK-AUTH-016 antecipou o camelCase dos campos de token; a janela de sessao
-    # segue o contrato da TASK-AUTH-015.
+    # Tokens em camelCase (TASK-AUTH-016); janela de sessao pelo contrato (TASK-AUTH-015).
     data = auth_http_context.login()
 
     assert data["accessToken"]

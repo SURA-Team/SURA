@@ -61,8 +61,7 @@ def test_auth_me_com_access_token_valido_retorna_contexto_pascal_case(auth_http_
     assert body["success"] is True
     assert data["User"]["Id"] == auth_http_context.User.user_id
     assert data["User"]["Roles"] == ["OPERADOR"]
-    # Somente a janela de sessao segue o contrato da TASK-AUTH-015; os demais nomes
-    # continuam em PascalCase ate a TASK-AUTH-023.
+    # Janela de sessao pelo contrato (TASK-AUTH-015); o resto em PascalCase ate a TASK-AUTH-023.
     assert data["Session"]["SessionId"] == session_id
     assert data["Session"]["sessionInactivityTimeout"] == 1800
     assert data["Session"]["sessionAbsoluteTimeout"] == 43200
@@ -215,11 +214,7 @@ def test_auth_me_rejeita_access_token_sem_session_id(auth_http_context) -> None:
 
 
 def _access_token_novo_para_a_mesma_sessao(auth_http_context, session_id: str) -> str:
-    """Emite um access token recem-assinado para a mesma sessao.
-
-    O access token dura 900 s e a janela de inatividade, 1800 s. Sem isto, um 401
-    poderia vir do JWT expirado em vez da sessao, e o teste nao provaria a politica.
-    """
+    """Novo access para a mesma sessao, para o 401 vir da sessao e nao do JWT expirado."""
 
     return auth_http_context.TokenService.generate_access_token(
         auth_http_context.User,
@@ -297,9 +292,7 @@ def test_auth_me_aceita_sessao_um_segundo_antes_da_inatividade(auth_http_context
 
 
 def test_auth_me_com_uso_a_cada_vinte_minutos_mantem_a_sessao_viva(auth_http_context) -> None:
-    # Criterio 3: 1200 s excede o TTL de 900 s do access token, entao cada etapa emite
-    # um token novo para a MESMA sessao. Isso isola a politica de sessao sem inventar
-    # renovacao automatica de JWT no produto.
+    # Criterio 3: 1200 s passa do TTL do access, entao cada etapa emite um novo para a mesma sessao.
     login_data = auth_http_context.login()
     session_id = _session_id_from_access_token(auth_http_context, login_data["accessToken"])
 
@@ -319,8 +312,7 @@ def test_auth_me_com_uso_a_cada_vinte_minutos_mantem_a_sessao_viva(auth_http_con
 
 
 def test_auth_me_encerra_a_sessao_no_teto_absoluto_mesmo_sob_uso_continuo(auth_http_context) -> None:
-    # Criterio 4: com atividade a 10 s de distancia, 43199 s ainda autentica e
-    # 43200 s nao autentica mais.
+    # Criterio 4: com atividade recente, 43199 s autentica e 43200 s nao.
     login_data = auth_http_context.login()
     session_id = _session_id_from_access_token(auth_http_context, login_data["accessToken"])
     started_at = auth_http_context.SessionRepository.get_by_id(session_id).started_at

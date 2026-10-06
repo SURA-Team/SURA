@@ -191,8 +191,7 @@ def test_RefreshBemSucedidoEmiteRefreshSucceededERotated() -> None:
 
 
 def test_RefreshSobreSessaoExpiradaEmiteSessionExpiredESessionCreated() -> None:
-    # TASK-AUTH-015: a renovacao sobre sessao encerrada por tempo deixa de ser negada
-    # e passa a criar sessao nova. A expiracao observada continua sendo auditada.
+    # TASK-AUTH-015: refresh sobre sessao vencida cria sessao nova e audita a expiracao.
     auth_service, token_service, _, refresh_repository, audit_repository, relogio, usuario = (
         CriarAuthService()
     )
@@ -217,8 +216,7 @@ def test_RefreshSobreSessaoExpiradaEmiteSessionExpiredESessionCreated() -> None:
     tipos = Tipos(eventos)
 
     assert sessao_nova_id != sessao_antiga_id
-    # O login inicial ja emitiu um SessionCreated: a asserÃ§Ã£o precisa identificar a
-    # sessao, e nao apenas o tipo.
+    # O login ja emitiu um SessionCreated, entao a verificacao identifica a sessao.
     assert [
         evento.session_id for evento in eventos if evento.event_type == AuditEventType.SESSION_CREATED
     ] == [sessao_antiga_id, sessao_nova_id]
@@ -275,8 +273,7 @@ def test_ReuseCrossSessionEmiteSessionCompromisedExatamenteParaAsSessoesDaCadeia
 
 
 def test_DuasObservacoesConcorrentesDaMesmaExpiracaoEmitemUmUnicoSessionExpired() -> None:
-    # I2: duas requisicoes leem a mesma sessao ACTIVE ja vencida. Uma unica transicao
-    # ACTIVE -> EXPIRED existe, entao deve haver um unico SessionExpired.
+    # Duas leituras da mesma sessao vencida: uma transicao, um unico SessionExpired.
     auth_service, token_service, session_repository, refresh_repository, audit_repository, relogio, usuario = (
         CriarAuthService()
     )
@@ -300,9 +297,7 @@ def test_DuasObservacoesConcorrentesDaMesmaExpiracaoEmitemUmUnicoSessionExpired(
     def get_by_id_apos_sincronizar(session_id: str):
         sessao = get_by_id_original(session_id)
 
-        # Sincroniza apenas a PRIMEIRA leitura de cada thread: e a que faz as duas
-        # observarem a sessao ACTIVE vencida. A releitura de quem perde a disputa
-        # nao pode esperar pela barreira, que ja foi liberada.
+        # So a primeira leitura de cada thread espera a barreira; a releitura de quem perde, nao.
         if not getattr(ja_sincronizou, "valor", False):
             ja_sincronizou.valor = True
             leitura_sincronizada.wait()
@@ -331,8 +326,7 @@ def test_DuasObservacoesConcorrentesDaMesmaExpiracaoEmitemUmUnicoSessionExpired(
 
 
 def test_AtividadeMaisRecenteImpedeATentativaAntigaDeExpirar() -> None:
-    # Disputa entre atividade valida e tentativa de expiracao baseada em leitura
-    # antiga: se a atividade vence, a sessao nao pode ser encerrada.
+    # A atividade vence a expiracao baseada em leitura antiga.
     auth_service, token_service, session_repository, refresh_repository, audit_repository, relogio, usuario = (
         CriarAuthService()
     )
@@ -353,8 +347,7 @@ def test_AtividadeMaisRecenteImpedeATentativaAntigaDeExpirar() -> None:
     ja_disparou = {"valor": False}
 
     def get_by_id_com_atividade_concorrente(session_id: str):
-        # A leitura abaixo ainda ve a sessao vencida em 1800 s. Logo depois dela, uma
-        # atividade valida de um instante anterior ao vencimento avanca a janela.
+        # A leitura ve a sessao vencida; logo depois, uma atividade anterior ao vencimento a renova.
         sessao = get_by_id_original(session_id)
 
         if not ja_disparou["valor"]:
@@ -382,8 +375,7 @@ def test_AtividadeMaisRecenteImpedeATentativaAntigaDeExpirar() -> None:
 
 
 def test_RefreshNegadoPorSessaoRevogadaEmiteDeniedSemSessionExpired() -> None:
-    # Encerramento por decisao nao e expiracao: nao emite SessionExpired e nao cria
-    # sessao nova, mesmo com o relogio alem da janela de inatividade.
+    # Encerramento por decisao nao e expiracao: sem SessionExpired e sem sessao nova.
     auth_service, token_service, session_repository, refresh_repository, audit_repository, relogio, usuario = (
         CriarAuthService()
     )
@@ -438,8 +430,7 @@ def test_ReuseDeRefreshTokenEmiteReuseDetectedESessionCompromised() -> None:
 
 
 def test_NenhumEventoDeConfirmacaoDeAtividadeExisteOuEEmitido() -> None:
-    # Criterio 7 da TASK-AUTH-015: os dois eventos da confirmacao descontinuada nao
-    # existem no catalogo e nao sao emitidos por nenhum fluxo.
+    # TASK-AUTH-015, criterio 7: os eventos da confirmacao nao existem nem sao emitidos.
     eventos_descontinuados = {"SessionActivityConfirmationRequested", "SessionActivityConfirmed"}
 
     assert {evento.value for evento in AuditEventType} & eventos_descontinuados == set()

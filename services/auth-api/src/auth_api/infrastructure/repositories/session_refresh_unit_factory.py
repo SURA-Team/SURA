@@ -34,11 +34,7 @@ def build_session_refresh_unit(
     *,
     clock: Callable[[], datetime] | None = None,
 ) -> SessionRefreshUnit:
-    """Monta a unidade atomica do refresh, ou falha rapido se o par nao a permite.
-
-    Sessao e refresh token precisam estar no mesmo backend e, no PostgreSQL, compartilhar
-    a mesma fabrica de sessoes SQLAlchemy, para que o refresh caiba em uma transacao.
-    """
+    """Monta a unidade de refresh; exige o mesmo backend e, no Postgres, o mesmo sessionmaker."""
 
     effective_clock = clock or (lambda: datetime.now(UTC))
 

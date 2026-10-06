@@ -208,13 +208,7 @@ def test_RevokeActiveByUserRetornaZeroParaUsuarioSemTokens() -> None:
 
 
 def _build_repository(*, EnforceForeignKeys: bool = False) -> PostgresRefreshTokenRepository:
-    """Monta o repositorio sobre SQLite em memoria com usuario e sessoes semeados.
-
-    `EnforceForeignKeys` liga o `PRAGMA foreign_keys=ON` **apenas nesta fixture**,
-    para os testes que precisam reproduzir o enforcement real do PostgreSQL. O
-    pragma nao e ligado globalmente: fazer isso poderia expor violacoes latentes em
-    tabelas sem relacao com esta task.
-    """
+    """Repositorio sobre SQLite com dados semeados; `EnforceForeignKeys` liga as FKs so aqui."""
 
     engine = create_database_engine(
         "sqlite+pysqlite:///:memory:",

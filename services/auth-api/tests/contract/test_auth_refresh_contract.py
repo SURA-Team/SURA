@@ -128,8 +128,7 @@ def test_auth_refresh_token_antigo_rotacionado_retorna_erro_seguro(auth_http_con
 
 
 def test_auth_refresh_sobre_sessao_encerrada_cria_nova_sessao(auth_http_context) -> None:
-    # Criterio 6 da TASK-AUTH-015 no nivel HTTP. A cobertura detalhada do fluxo esta
-    # nos testes unitarios; aqui prova-se o contrato da resposta.
+    # TASK-AUTH-015, criterio 6, no nivel HTTP.
     login_data = auth_http_context.login()
     sessao_antiga_id = _session_id_do_access_token(auth_http_context, login_data["accessToken"])
     auth_http_context.Clock.CurrentTime += timedelta(seconds=1800)

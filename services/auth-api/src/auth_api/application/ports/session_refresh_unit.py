@@ -1,4 +1,4 @@
-"""Port da unidade transacional do refresh de sessao."""
+"""Port da unidade transacional do refresh de sessao (TASK-AUTH-015)."""
 
 from __future__ import annotations
 
@@ -31,10 +31,7 @@ class RefreshArtifacts:
 
 
 class RefreshArtifactsFactory(Protocol):
-    """Produz o material da resposta dentro da transacao, usando `decision_now` como emissao.
-
-    Roda com os locks seguros, por isso nao deve acessar rede, banco ou auditoria.
-    """
+    """Gera o material da resposta sob os locks da unidade; nao acessa rede, banco nem auditoria."""
 
     def __call__(self, target: RefreshTarget, decision_now: datetime) -> RefreshArtifacts: ...
 

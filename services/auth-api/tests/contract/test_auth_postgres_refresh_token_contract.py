@@ -127,8 +127,7 @@ def test_RequisicaoAutenticadaNaoConsomeRefreshTokenPersistidoERefreshPosteriorR
         ).json()["data"]
         refresh_hash = context["token_service"].hash_refresh_token(login_data["refreshToken"])
 
-        # Uma requisicao autenticada renova a janela de inatividade sem tocar no
-        # refresh token persistido.
+        # A requisicao autenticada renova a inatividade sem tocar no refresh token.
         me_response = client.get(
             "/auth/me",
             headers={"Authorization": f"Bearer {login_data['accessToken']}"},

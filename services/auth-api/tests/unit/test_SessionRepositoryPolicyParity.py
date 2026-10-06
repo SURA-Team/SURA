@@ -1,9 +1,4 @@
-"""Regra temporal da sessao deslizante nos dois repositorios de sessao.
-
-Cobre o que os testes de cada repositorio nao alcancam: o `expires_at` gravado antes da
-TASK-AUTH-015 nao decide mais a validade, e as bordas em segundos da inatividade e do
-teto valem igual em memoria (via `Session.is_active`) e no Postgres (via SQL).
-"""
+"""`expires_at` legado e bordas da janela, iguais em memoria e no Postgres (TASK-AUTH-015)."""
 
 from __future__ import annotations
 

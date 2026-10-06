@@ -35,11 +35,7 @@ class InMemorySessionRepository:
         return self._lock
 
     def save(self, session: Session) -> None:
-        """Salva ou substitui uma sessao por id.
-
-        A politica temporal e sempre a do repositorio, e nao a do objeto recebido:
-        no Postgres ela tambem nao e persistida, vem da configuracao.
-        """
+        """Salva a sessao com a politica do repositorio, como o Postgres, que a le da configuracao."""
 
         with self._lock:
             stored_session = deepcopy(session)
@@ -67,11 +63,7 @@ class InMemorySessionRepository:
             return deepcopy(session)
 
     def mark_expired_if_due(self, session_id: str, now: datetime) -> bool:
-        """Expira a sessao somente se ela ainda estiver ACTIVE e vencida em `now`.
-
-        A verificacao e a escrita acontecem sob o mesmo lock, entao duas chamadas
-        concorrentes sobre a mesma sessao vencida nao podem ganhar as duas.
-        """
+        """Verifica e escreve sob o mesmo lock, para so uma chamada concorrente vencer."""
 
         with self._lock:
             session = self._sessions_by_id.get(session_id)
@@ -157,11 +149,7 @@ class InMemorySessionRepository:
             return True
 
     def update_last_activity(self, session_id: str, at: datetime) -> bool:
-        """Avanca o ultimo instante de atividade de uma sessao ativa.
-
-        Retorna True somente quando o valor avanca. Sessao inexistente, sessao que
-        nao esteja `ACTIVE` e instante igual ou anterior ao gravado retornam False.
-        """
+        """Avanca a atividade sob o lock."""
 
         with self._lock:
             session = self._sessions_by_id.get(session_id)

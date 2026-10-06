@@ -230,8 +230,7 @@ def test_RefreshValidoRotacionaRefreshTokenSemEstenderSessao() -> None:
     assert access_payload_novo is not None
     assert access_payload_novo["roles"] == ["OPERADOR"]
     assert session_apos_refresh is not None
-    # A mesma sessao e preservada: o teto nao se move e a janela de inatividade
-    # avanca para o instante da renovacao.
+    # Mesma sessao: o teto nao se move e a inatividade avanca.
     assert session_apos_refresh.session_id == session_original.session_id
     assert session_apos_refresh.started_at == session_original.started_at
     assert session_apos_refresh.expires_at == session_original.expires_at
@@ -269,8 +268,7 @@ def test_RefreshConcorrenteComMesmoTokenAntigoApenasUmaChamadaRotacionaERestamSe
     def find_by_hash_apos_sincronizar_leitura(token_hash: str):
         registro = find_by_hash_original(token_hash)
 
-        # Sincroniza apenas a primeira leitura de cada thread: a pre-leitura do servico.
-        # A unidade de refresh tambem le o token, sob o lock, e nao pode esperar a barreira.
+        # So a primeira leitura de cada thread (a pre-leitura) espera a barreira; a da unidade, nao.
         if not getattr(primeira_leitura_da_thread, "feita", False):
             primeira_leitura_da_thread.feita = True
             leitura_inicial_sincronizada.wait()
@@ -308,8 +306,7 @@ def test_RefreshConcorrenteComMesmoTokenAntigoApenasUmaChamadaRotacionaERestamSe
     )
 
     assert refresh_record_antigo.refresh_token_id == refresh_record_antigo_atualizado.refresh_token_id
-    # Perder a corrida nao e reuse: o token fica ROTATED, nunca REUSED, e a sessao
-    # nao pode ser comprometida apenas por duas requisicoes simultaneas.
+    # Perder a corrida nao e reuse: o token fica ROTATED e a sessao nao e comprometida.
     assert refresh_record_antigo_atualizado.status == RefreshTokenStatus.ROTATED
     assert refresh_record_antigo_atualizado.replaced_by_token_id == refresh_record_novo.refresh_token_id
     assert refresh_record_novo.status == RefreshTokenStatus.ACTIVE
@@ -348,8 +345,6 @@ def test_RefreshConcorrenteComTokenServiceCompartilhandoRepositorioNaoDeixaFilho
     def find_by_hash_apos_sincronizar_leitura(token_hash: str):
         registro = find_by_hash_original(token_hash)
 
-        # Sincroniza apenas a primeira leitura de cada thread: a pre-leitura do servico.
-        # A unidade de refresh tambem le o token, sob o lock, e nao pode esperar a barreira.
         if not getattr(primeira_leitura_da_thread, "feita", False):
             primeira_leitura_da_thread.feita = True
             leitura_inicial_sincronizada.wait()
@@ -516,8 +511,7 @@ def test_RefreshTokenRevogadoBloqueiaRefresh() -> None:
 
 
 def test_RefreshDeSessaoAtivaRotacionaMesmoQuandoAtividadeNaoAvanca() -> None:
-    # `update_last_activity` retorna False quando `now` e igual ao valor ja gravado.
-    # Isso nao pode impedir que a renovacao seja considerada bem-sucedida.
+    # update_last_activity retorna False com o mesmo instante; a renovacao ainda e sucesso.
     auth_service, token_service, session_repository, refresh_repository, relogio, usuario = (
         CriarAuthService()
     )

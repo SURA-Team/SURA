@@ -131,9 +131,7 @@ def test_EncerramentoPorDecisaoNaoEClassificadoComoExpiracao(
     StatusEsperado: SessionStatus,
     MotivoEsperado: str,
 ) -> None:
-    # REVOKED, COMPROMISED e LOGGED_OUT sao encerramentos por decisao. Dentro das
-    # duas janelas temporais eles nao podem ser confundidos com expiracao: o refresh
-    # da TASK-AUTH-015 cria sessao nova apenas para expiracao temporal.
+    # Encerramento por decisao nao e expiracao, mesmo dentro das janelas (TASK-AUTH-015).
     session = CriarSessao()
     encerrado_em = STARTED_AT + timedelta(minutes=10)
 

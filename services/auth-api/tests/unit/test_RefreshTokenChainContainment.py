@@ -1,9 +1,4 @@
-"""Contencao de reuse pela cadeia `replaced_by_token_id`, nos dois repositorios.
-
-A renovacao sobre sessao encerrada cria sessao nova (TASK-AUTH-015), entao a cadeia de
-substituicao pode atravessar sessoes. `mark_reused_and_revoke_chain` precisa alcancar
-todos os descendentes e devolver exatamente as sessoes da cadeia (TASK-AUTH-016).
-"""
+"""Contencao de reuse pela cadeia, que atravessa sessoes, nos dois repositorios (TASK-AUTH-016)."""
 
 from __future__ import annotations
 

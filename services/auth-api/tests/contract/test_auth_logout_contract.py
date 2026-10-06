@@ -113,9 +113,7 @@ def test_auth_logout_faz_auth_me_e_refresh_falharem(
 def test_auth_logout_bem_sucedido_nao_revive_a_sessao_pela_atividade(
     auth_http_context,
 ) -> None:
-    # O logout e uma requisicao autenticada bem-sucedida, entao o middleware agenda a
-    # gravacao de atividade. Como o repositorio so altera sessao ACTIVE, o background
-    # nao altera nada e nao ressuscita a sessao encerrada.
+    # A gravacao de atividade agendada pelo logout nao ressuscita a sessao encerrada.
     login_data = auth_http_context.login()
     session_id = _session_id_from_access_token(auth_http_context, login_data["accessToken"])
     atividade_antes = auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at

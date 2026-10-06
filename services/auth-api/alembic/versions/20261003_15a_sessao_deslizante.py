@@ -4,15 +4,8 @@ Revision ID: 20261003_15a
 Revises: 20260930_16a
 Create Date: 2026-10-03 00:00:00.000000
 
-TASK-AUTH-015 (ADR-005): a confirmacao de atividade da sessao foi descontinuada.
-O dominio deixa de preencher `activity_confirmation_required_at`, entao a coluna
-precisa aceitar NULL para que o INSERT de uma sessao nova continue valido.
-
-A coluna NAO e removida: nenhuma fonte exige o DROP, e manter as duas colunas
-legadas (`activity_confirmation_required_at` e `confirmed_at`, esta ultima ja
-nullable) mapeadas e inertes no ORM garante que um banco criado do zero e um
-banco migrado fiquem com o mesmo schema. Nenhum dado e reescrito aqui: nem o
-`expires_at` historico, nem `last_activity_at`, nem nada em `refresh_tokens`.
+TASK-AUTH-015: a confirmacao de atividade foi descontinuada e sessoes novas gravam NULL aqui.
+A coluna nao e removida, para banco novo e banco migrado terem o mesmo schema; nenhum dado e reescrito.
 """
 
 from __future__ import annotations

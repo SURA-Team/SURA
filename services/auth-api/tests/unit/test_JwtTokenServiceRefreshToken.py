@@ -605,9 +605,7 @@ def test_ValidateRefreshTokenRejeitaStatusNaoAtivoEmEntidadeDeDominio(
 
     assert registro is not None
 
-    # O estado e montado pela transicao do dominio e persistido com save(): as
-    # operacoes de rotacao e reuse do repositorio foram substituidas pelas operacoes
-    # atomicas (TASK-AUTH-015), que nao servem para montar um estado isolado.
+    # Estado montado com save(): as operacoes atomicas (TASK-AUTH-015) nao servem para isso.
     if Operacao == "revoked":
         registro.mark_revoked(revoked_at=now)
     elif Operacao == "rotated":

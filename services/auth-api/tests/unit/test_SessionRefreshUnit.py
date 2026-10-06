@@ -1,10 +1,4 @@
-"""Unidade transacional do refresh de sessao (TASK-AUTH-015).
-
-Os mesmos cenarios rodam contra a unidade em memoria e contra a unidade PostgreSQL. No
-SQLite das fixtures o `PRAGMA foreign_keys=ON` reproduz o enforcement de FK do
-PostgreSQL, mas NAO reproduz `SELECT ... FOR SHARE / FOR NO KEY UPDATE`: a semantica de
-lock real continua sendo um gate separado em PostgreSQL 16.
-"""
+"""Unidade transacional do refresh (TASK-AUTH-015); os locks reais sao verificados no gate PostgreSQL 16."""
 
 from __future__ import annotations
 
@@ -149,11 +143,7 @@ def pedido(
     chamadas: list[tuple[RefreshTarget, datetime]] | None = None,
     falhar: bool = False,
 ) -> SessionRefreshRequest:
-    """Monta um pedido cuja fabrica produz material com os instantes recebidos.
-
-    A fabrica registra cada chamada em `chamadas`, para provar que so o vencedor a
-    aciona e com `decision_now` (e nao com o instante em que o pedido foi montado).
-    """
+    """Monta um pedido cuja fabrica registra as chamadas, para provar que so o vencedor gera material."""
 
     def fabrica(target: RefreshTarget, decision_now: datetime) -> RefreshArtifacts:
         if chamadas is not None:
@@ -409,8 +399,7 @@ def test_RefreshQuePerdeARotacaoNaoRenovaAtividadeNemExpiraNemCriaSessao(
     elif TokenPerdedor == "revogado":
         harness.refresh.mark_revoked("r0", T0, "logout")
 
-    # S0 vencida por tempo: um perdedor NAO pode persistir nem a expiracao, e S0 segue
-    # ACTIVE no banco.
+    # S0 vencida: o perdedor nao persiste nem a expiracao.
     harness.clock.current = T0 + timedelta(seconds=1800 if TokenPerdedor != "expirado" else 100)
     antes = estado(harness, "-perdedor")
     chamadas: list[tuple[RefreshTarget, datetime]] = []

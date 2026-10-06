@@ -422,10 +422,7 @@ def get_current_auth_context(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     authorization: Annotated[str | None, Header(alias="Authorization")] = None,
 ) -> AuthenticatedContext:
-    """Valida Authorization Bearer e retorna contexto autenticado reutilizavel.
-
-    Apenas marca a requisicao em `request.state`; o middleware grava a atividade depois da resposta.
-    """
+    """Valida o Bearer e marca a requisicao; o middleware grava a atividade depois da resposta."""
 
     access_token = _extract_bearer_token(authorization)
 

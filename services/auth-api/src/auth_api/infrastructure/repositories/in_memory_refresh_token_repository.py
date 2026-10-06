@@ -66,12 +66,7 @@ class InMemoryRefreshTokenRepository:
         replacement: RefreshToken,
         rotated_at: datetime,
     ) -> RefreshToken | None:
-        """Rotaciona um refresh token ativo sob um unico lock.
-
-        Todos os leitores deste repositorio tomam o mesmo `RLock`, entao nenhum
-        observa o filho sem o pai rotacionado nem o contrario. Quando o token antigo
-        nao esta mais ativo, nada e alterado e `replacement` nao e inserido.
-        """
+        """Rotaciona sob o lock, para nenhum leitor ver o filho sem o pai rotacionado."""
 
         if not token_hash:
             return None
@@ -120,9 +115,7 @@ class InMemoryRefreshTokenRepository:
                 if descendant.session_id not in session_ids:
                     session_ids.append(descendant.session_id)
 
-                # So os descendentes que ainda concedem renovacao mudam de estado. Um
-                # descendente ja ROTATED ou REVOKED guarda o historico da cadeia, e
-                # quem ainda concede acesso e o proximo no, alcancado pela caminhada.
+                # So descendentes ainda ativos mudam; ROTATED e REVOKED guardam o historico.
                 if descendant.status == RefreshTokenStatus.ACTIVE:
                     descendant.mark_revoked(revoked_at=reused_at)
 

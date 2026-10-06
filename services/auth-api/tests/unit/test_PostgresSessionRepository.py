@@ -39,9 +39,7 @@ def test_SaveEGetByIdRetornaSessaoPersistida() -> None:
 
 
 def test_SchemaMantemColunasLegadasDaConfirmacaoNullableEInertes() -> None:
-    # TASK-AUTH-015: as colunas da confirmacao de atividade descontinuada continuam
-    # fisicamente no banco, mas nullable e sem comportamento. Isso mantem o schema
-    # criado do zero equivalente ao schema migrado.
+    # Colunas da confirmacao (TASK-AUTH-015): seguem no banco, nullable e sem uso.
     engine = _build_engine()
     colunas = {coluna["name"]: coluna["nullable"] for coluna in inspect(engine).get_columns("sessions")}
 
@@ -63,8 +61,7 @@ def test_SessaoNovaGravaNullNasColunasLegadasEExpiresAtNoTeto() -> None:
         assert persisted_model.activity_confirmation_required_at is None
         assert persisted_model.confirmed_at is None
 
-    # `expires_at` e comparado pelo objeto de dominio: o SQLite devolve datetime
-    # naive no atributo ORM, e a normalizacao para UTC aware acontece em to_domain.
+    # Comparado no dominio: o SQLite devolve datetime sem fuso, normalizado em to_domain.
     persisted_session = repository.get_by_id("session-001")
 
     assert persisted_session is not None

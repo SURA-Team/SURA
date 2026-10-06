@@ -403,12 +403,7 @@ def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, Any]:
-    """Converte contexto autenticado para o payload de /auth/me.
-
-    Somente os campos da janela de sessao seguem o contrato da TASK-AUTH-015. Os
-    demais nomes continuam em PascalCase ate a TASK-AUTH-023, que faz a migracao
-    geral para camelCase e o prefixo /api/v1.
-    """
+    """Converte o contexto no payload de /auth/me; o que nao e janela de sessao segue em PascalCase ate a TASK-AUTH-023."""
 
     return {
         "User": {

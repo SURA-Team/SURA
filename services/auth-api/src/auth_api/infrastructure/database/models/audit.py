@@ -56,8 +56,7 @@ class AuditEventModel(Base):
     def create(cls, event: AuditEvent) -> AuditEventModel:
         return cls(
             event_id=event.event_id,
-            # A escrita continua restrita ao catalogo atual: um tipo removido nao pode
-            # voltar a ser persistido por um evento novo.
+            # So tipos do catalogo atual podem ser gravados.
             event_type=AuditEventType(event.event_type).value,
             user_id=event.user_id,
             session_id=event.session_id,
@@ -74,8 +73,7 @@ class AuditEventModel(Base):
         try:
             event_type: AuditEventType | str = AuditEventType(self.event_type)
         except ValueError:
-            # Linha gravada por uma versao anterior, com um tipo que o catalogo atual
-            # nao emite mais. Nao e convertida em outro evento nem descartada.
+            # Linha antiga com tipo removido do catalogo: preservada como esta.
             event_type = self.event_type
 
         return AuditEvent(

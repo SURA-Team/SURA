@@ -1,4 +1,4 @@
-"""Unidade transacional PostgreSQL do refresh de sessao."""
+"""Unidade transacional PostgreSQL do refresh de sessao (TASK-AUTH-015)."""
 
 from __future__ import annotations
 
@@ -21,9 +21,7 @@ from auth_api.infrastructure.database.models import RefreshTokenModel, SessionMo
 
 
 class PostgresSessionRefreshUnit:
-    """Decide e aplica um refresh em uma unica transacao, para que renovacoes concorrentes
-    do mesmo token tenham um so vencedor e uma falha nao deixe estado parcial.
-    """
+    """Refresh em uma transacao: um vencedor por token e nenhum estado parcial."""
 
     def __init__(
         self,
@@ -45,7 +43,7 @@ class PostgresSessionRefreshUnit:
                 .where(SessionModel.session_id == request.session_id)
                 .with_for_update(key_share=True)
             )
-            # Lido depois do lock, para que uma requisicao bloqueada nao decida sobre um instante antigo.
+            # Lido depois do lock: quem esperou nao decide com um instante antigo.
             decision_now = self._clock()
 
             if session_model is None:
@@ -64,8 +62,7 @@ class PostgresSessionRefreshUnit:
                 or current_session.is_expired(decision_now)
             )
 
-            # Eleicao do vencedor. Se perder, nada mais e escrito e a fabrica de
-            # material nem e chamada: sem atividade, sem expiracao, sem sessao nova.
+            # Eleicao do vencedor: quem perde nao escreve nada nem chama a fabrica.
             if not self._rotate_refresh_token(db_session, request, decision_now):
                 return SessionRefreshOutcome("conflict", decision_now, current_session)
 
@@ -166,8 +163,7 @@ class PostgresSessionRefreshUnit:
                 revoked_at=decision_now,
                 updated_at=decision_now,
             )
-            # O SQLite devolve datetime naive no atributo ORM, e o sincronizador "evaluate"
-            # compara em Python. O UPDATE roda inteiro no banco.
+            # Sem sincronizar em Python: o SQLite devolve datetime sem fuso e a comparacao falharia.
             .execution_options(synchronize_session=False)
         )
 
@@ -214,11 +210,7 @@ class PostgresSessionRefreshUnit:
         artifacts: RefreshArtifacts,
         decision_now: datetime,
     ) -> None:
-        """Persiste o sucessor e so depois liga `replaced_by_token_id`.
-
-        A sessionmaker do projeto usa `autoflush=False`, entao o `flush()` e explicito:
-        o INSERT precisa ser emitido antes do UPDATE do ponteiro para a FK valer.
-        """
+        """Insere o sucessor antes de ligar `replaced_by_token_id`; o flush e explicito por causa da FK."""
 
         replacement = artifacts.replacement
         db_session.add(RefreshTokenModel.create(replacement))

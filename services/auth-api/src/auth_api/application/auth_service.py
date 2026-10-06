@@ -636,11 +636,7 @@ class AuthService:
         )
 
     def record_authenticated_activity(self, session_id: str) -> bool:
-        """Registra a atividade de uma requisicao autenticada bem-sucedida.
-
-        Best-effort: roda depois do envio da resposta, entao uma falha e registrada em log
-        e nao invalida a requisicao.
-        """
+        """Registra a atividade; roda depois da resposta, entao uma falha so vai para o log."""
 
         if self._session_repository is None or not session_id:
             return False
@@ -674,9 +670,7 @@ class AuthService:
                 session_id=auth_context.session_id,
             )
 
-        # Mesma classificacao do refresh: encerramento por decisao antes de
-        # encerramento por tempo, para que a auditoria nao chame de "expirada" uma
-        # sessao revogada, comprometida ou encerrada por logout.
+        # Encerramento por decisao vem antes do tempo, para nao auditar como expirada uma sessao revogada.
         outcome, session = self._classify_session(session, now)
 
         if outcome == "denied":
@@ -914,8 +908,7 @@ class AuthService:
 
             return RefreshArtifacts(access_token, new_refresh_token, replacement)
 
-        # Uma excecao aqui e falha de infraestrutura, e nao de autenticacao: ela segue
-        # como erro de servidor, e o rollback mantem o refresh token valido.
+        # Falha de infraestrutura sobe como 5xx; o rollback preserva o refresh token.
         outcome = self._session_refresh_unit.refresh(
             SessionRefreshRequest(
                 token_hash=token_hash,
@@ -1023,11 +1016,7 @@ class AuthService:
         session: Session,
         now: datetime,
     ) -> tuple[SessionOutcome, Session]:
-        """Classifica a sessao em `valid`, `ended` (expirada por tempo) ou `denied`.
-
-        O encerramento por decisao vem antes do tempo. Se a expiracao condicional perder
-        para outra operacao, a sessao e relida uma unica vez.
-        """
+        """Classifica em `valid`, `ended` (expirada por tempo) ou `denied`; rele uma vez se perder a disputa."""
 
         assert self._session_repository is not None
 
@@ -1256,10 +1245,7 @@ class AuthService:
         refresh_token_record: RefreshToken,
         reused_at: datetime,
     ) -> None:
-        """Marca reuse suspeito e contem a cadeia de substituicao atingida.
-
-        A cadeia pode atravessar sessoes, porque o refresh sobre sessao expirada cria outra.
-        """
+        """Marca o reuse e contem a cadeia, que atravessa sessoes porque o refresh cria sessao nova."""
 
         assert self._session_repository is not None
         assert self._refresh_token_repository is not None
@@ -1454,12 +1440,7 @@ class AuthService:
         refresh_token: str,
         user: User | None,
     ) -> SuccessResponse:
-        """Monta resposta interna com tokens e a janela da sessao deslizante.
-
-        A janela e politica, nao estado da sessao: o cliente recebe os dois limites
-        e nao recebe mais instante de expiracao nem aviso de confirmacao, conforme o
-        contrato aprovado. O mapeamento para o formato publico e feito na camada HTTP.
-        """
+        """Monta a resposta com os tokens e os dois limites da janela de sessao (politica, nao estado)."""
 
         data: dict[str, Any] = {
             "access_token": access_token,

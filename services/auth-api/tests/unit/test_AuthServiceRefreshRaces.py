@@ -1,10 +1,4 @@
-"""Fluxos de refresh do AuthService sobre a unidade transacional, nos dois backends.
-
-Cada cenario roda em memoria e no backend de teste PostgreSQL (SQLite). As ordens de
-linearizacao sao exercitadas de forma deterministica, sem sleep, pausando o refresh
-DEPOIS da pre-validacao e ANTES da unidade transacional. O bloqueio real de linhas e
-coberto pelo gate em PostgreSQL 16.
-"""
+"""Refresh do AuthService sobre a unidade transacional, nos dois backends e sem sleep."""
 
 from __future__ import annotations
 
@@ -272,8 +266,7 @@ def test_RefreshNasBordasMantemS0OuCriaS1ComNovoAccess(
 
 
 def test_ExpiracaoConcorrenteEntrePreValidacaoEUnidadeTerminaEmS1(ctx: Ctx) -> None:
-    # A pre-validacao ve S0 valida em 1799 s; antes da unidade, outra operacao expira S0
-    # em 1800 s. O sucesso nunca pode ficar ligado a S0 ja EXPIRED.
+    # A pre-validacao ve S0 valida; antes da unidade, outra operacao a expira.
     dados = login(ctx)
     s0 = ctx.sessao_do_access(dados["access_token"], T0)
     ctx.clock.current = em(1799)
@@ -335,8 +328,7 @@ def test_RefreshPrimeiroDepoisRevokeDeviceAlcancaSessaoEToken(ctx: Ctx, Ramo: st
 
 
 # --------------------------------------------------------------------------------------
-# revoke_user sequencial depois de um refresh. A concorrencia entre refresh e
-# revogacao global por usuario nao faz parte do escopo desta task.
+# revoke_user sequencial; a concorrencia com revogacao por usuario esta fora do escopo.
 # --------------------------------------------------------------------------------------
 
 
@@ -531,8 +523,7 @@ def test_ReuseContemACadeiaEntreSessoesSemAfetarSessaoIndependente(ctx: Ctx) -> 
     independente = login(ctx)
     r0 = cadeia["refresh_token"]
 
-    # Cadeia R0/S0 -> R1/S1 -> R2/S2, cada passo sobre sessao vencida por inatividade;
-    # a sessao independente (mesmo usuario e dispositivo) e mantida viva.
+    # Cadeia R0/S0 -> R1/S1 -> R2/S2 sobre sessoes vencidas; a independente segue viva.
     ctx.clock.current = em(1000)
     independente = ctx.service.refresh(independente["refresh_token"])["data"]
     ctx.clock.current = em(1800)

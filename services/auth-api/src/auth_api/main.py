@@ -44,10 +44,7 @@ def _append_background_task(existing, task: BackgroundTask) -> BackgroundTask:
 
 @app.middleware("http")
 async def record_session_activity(request: Request, call_next) -> Response:
-    """Grava a ultima atividade depois de uma resposta autenticada 2xx.
-
-    A gravacao roda em `response.background`, depois do envio do corpo, para nao atrasar a resposta.
-    """
+    """Grava a atividade apos resposta autenticada 2xx, em background para nao atrasar a resposta."""
 
     response = await call_next(request)
     session_id = getattr(request.state, AUTHENTICATED_SESSION_ID_STATE, None)

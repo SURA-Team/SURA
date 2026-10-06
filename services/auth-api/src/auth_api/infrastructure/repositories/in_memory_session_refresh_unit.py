@@ -1,4 +1,4 @@
-"""Unidade transacional em memoria do refresh de sessao."""
+"""Unidade transacional em memoria do refresh de sessao (TASK-AUTH-015)."""
 
 from __future__ import annotations
 
@@ -21,11 +21,7 @@ from auth_api.infrastructure.repositories.in_memory_session_repository import (
 
 
 class InMemorySessionRefreshUnit:
-    """Unidade de refresh para desenvolvimento e testes, sobre os repositorios em memoria.
-
-    Sessoes e refresh tokens compartilham um unico lock durante a decisao, e o material
-    e gerado antes de qualquer mutacao, para que uma falha nao deixe estado parcial.
-    """
+    """Refresh em memoria: um lock unico e o material gerado antes de mutar, sem estado parcial."""
 
     def __init__(
         self,
@@ -42,7 +38,7 @@ class InMemorySessionRefreshUnit:
 
     def refresh(self, request: SessionRefreshRequest) -> SessionRefreshOutcome:
         with self._lock:
-            # Lido depois do lock, para que uma requisicao bloqueada nao decida sobre um instante antigo.
+            # Lido depois do lock: quem esperou nao decide com um instante antigo.
             decision_now = self._clock()
 
             return self._decide_and_apply(request, decision_now)

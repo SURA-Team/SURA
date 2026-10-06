@@ -1,9 +1,4 @@
-"""Gravacao da ultima atividade depois da resposta (TASK-AUTH-015).
-
-Cobre o que os testes de `/auth/me` nao conseguem provar sozinhos: que a escrita
-acontece **depois** do handler e do envio do corpo, e que ela nao ocorre quando a
-requisicao autenticada termina em 4xx, em 5xx ou em excecao.
-"""
+"""Gravacao da atividade depois da resposta, somente em 2xx (TASK-AUTH-015)."""
 
 from __future__ import annotations
 
@@ -125,8 +120,7 @@ def test_AtividadeEGravadaSomenteDepoisDeOHandlerTerminar(
     atividade_final = auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at
 
     assert response.status_code == 200
-    # Durante o handler a atividade ainda era a do login: a escrita nao acontece na
-    # autenticacao nem antes de o handler terminar.
+    # Durante o handler a atividade ainda e a do login.
     assert rotas_de_apoio["atividade_durante_o_handler"] == [atividade_do_login]
     # Depois da resposta, o background ja rodou e gravou o instante atual.
     assert atividade_final == auth_http_context.Clock.CurrentTime
@@ -198,8 +192,7 @@ def test_RequisicaoAutenticadaQueNaoTerminaEm2xxNaoRenovaAtividade(
     atividade_antes = auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at
     auth_http_context.Clock.CurrentTime += timedelta(minutes=5)
 
-    # A autenticacao ocorreu (nao e 401); o desfecho veio depois, no handler. O cliente
-    # devolve o status real, sem seguir o redirecionamento nem propagar a excecao.
+    # O status vem do handler, ja autenticado; o cliente nao segue redirect nem propaga excecao.
     response = TestClient(app, raise_server_exceptions=False).get(
         Rota,
         headers=_bearer(login_data["accessToken"]),
@@ -220,8 +213,7 @@ def test_ExcecaoAntesDeProduzirRespostaNaoAgendaAtividade(
     atividade_antes = auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at
     auth_http_context.Clock.CurrentTime += timedelta(minutes=5)
 
-    # Sem `raise_server_exceptions=False`, a excecao sobe e nenhuma Response e
-    # produzida: o middleware nao chega a agendar nada.
+    # Sem `raise_server_exceptions=False` a excecao sobe e nenhuma resposta e produzida.
     with pytest.raises(RuntimeError):
         auth_http_context.Client.get(
             ROTA_CINCO_XX,

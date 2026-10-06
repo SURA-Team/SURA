@@ -43,8 +43,7 @@ class SessionModel(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    # Colunas legadas da confirmacao de atividade, descontinuada pela TASK-AUTH-015.
-    # Permanecem no banco, nullable e inertes: nada as le e sessoes novas gravam NULL.
+    # Colunas legadas da confirmacao de atividade (TASK-AUTH-015): nullable e nunca lidas.
     activity_confirmation_required_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
@@ -104,10 +103,7 @@ class SessionModel(Base):
         inactivity_timeout_seconds: int = DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
         absolute_timeout_seconds: int = DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
     ) -> Session:
-        """Reconstroi a sessao do dominio sob a politica informada pelo repositorio.
-
-        As colunas legadas da confirmacao de atividade sao ignoradas.
-        """
+        """Reconstroi a sessao com a politica do repositorio, ignorando as colunas legadas."""
 
         return Session(
             session_id=self.session_id,

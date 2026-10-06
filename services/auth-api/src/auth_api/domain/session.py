@@ -6,8 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import Enum
 
-# Politica temporal da sessao deslizante (TASK-AUTH-015, ADR-005). O dominio e a
-# fonte destes valores; `auth_api.settings` os importa como default configuravel.
+# Politica da sessao deslizante (TASK-AUTH-015, ADR-005); `settings` usa estes valores como default.
 DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS = 1800
 DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS = 43200
 
@@ -24,12 +23,7 @@ class SessionStatus(str, Enum):
 
 @dataclass(slots=True)
 class Session:
-    """Representa uma sessao de usuario controlada pelo backend.
-
-    A sessao e deslizante (TASK-AUTH-015, ADR-005): cada requisicao autenticada
-    bem-sucedida renova a janela de inatividade, e o teto absoluto, contado desde
-    `started_at`, nunca e deslocado por atividade.
-    """
+    """Sessao deslizante: o uso renova a inatividade, e o teto conta sempre de `started_at`."""
 
     session_id: str
     user_id: str
@@ -75,12 +69,7 @@ class Session:
 
     @property
     def absolute_expires_at(self) -> datetime:
-        """Instante do teto absoluto, sempre derivado de `started_at`.
-
-        A coluna `expires_at` nao e usada como fonte desta decisao: registros
-        anteriores a TASK-AUTH-015 a gravaram com a semantica da janela fixa, que
-        podia ser deslocada pela confirmacao de atividade descontinuada.
-        """
+        """Teto absoluto, derivado de `started_at`; o `expires_at` de registros antigos nao vale mais."""
 
         return self.started_at + timedelta(seconds=self.absolute_timeout_seconds)
 
@@ -96,13 +85,7 @@ class Session:
         return self.status == SessionStatus.ACTIVE and not self.is_expired(current_time)
 
     def is_expired(self, current_time: datetime | None = None) -> bool:
-        """Indica se a janela temporal da sessao terminou.
-
-        Responde apenas sobre tempo (mais o status `EXPIRED`, que registra uma
-        expiracao ja observada). Os encerramentos por decisao — `REVOKED`,
-        `COMPROMISED` e `LOGGED_OUT` — nao sao expiracao e precisam ser
-        distinguidos pelo `status`, nunca por este metodo.
-        """
+        """Indica se a janela de tempo terminou; revogacao, reuse e logout se veem pelo `status`."""
 
         now = current_time or datetime.now(UTC)
 
@@ -113,10 +96,7 @@ class Session:
         )
 
     def update_last_activity(self, at: datetime | None = None) -> bool:
-        """Avanca o instante de ultima atividade, que nunca retrocede.
-
-        Retorna True somente quando o valor foi efetivamente avancado.
-        """
+        """Avanca a ultima atividade, sem retroceder; retorna True so quando avanca."""
 
         current_time = at or datetime.now(UTC)
 

@@ -60,13 +60,7 @@ class PostgresRefreshTokenRepository:
         refresh_token_id: str,
         reused_at: datetime,
     ) -> tuple[str, ...]:
-        """Contem a cadeia de substituicao atingida por um reuse, em uma transacao.
-
-        Cada no e travado com `SELECT ... FOR UPDATE`: uma rotacao concorrente do
-        rabo da cadeia fica bloqueada ate o commit e depois perde a disputa, e uma
-        rotacao que tenha concluido antes deixa o `replaced_by_token_id` atualizado,
-        de modo que a caminhada alcanca o filho novo. Nenhum descendente escapa.
-        """
+        """Caminha a cadeia com FOR UPDATE, para uma rotacao concorrente nao deixar descendente de fora."""
 
         if not refresh_token_id:
             return ()
@@ -89,9 +83,7 @@ class PostgresRefreshTokenRepository:
             visited = {presented_model.refresh_token_id}
             next_token_id = presented_model.replaced_by_token_id
 
-            # A cadeia e linear: cada token tem no maximo um sucessor, porque
-            # `replaced_by_token_id` e escrito uma unica vez pela rotacao atomica.
-            # `visited` existe apenas como protecao contra ciclo acidental.
+            # A cadeia e linear; `visited` so protege contra ciclo acidental.
             while next_token_id is not None and next_token_id not in visited:
                 descendant_model = session.scalar(
                     select(RefreshTokenModel)
@@ -107,9 +99,7 @@ class PostgresRefreshTokenRepository:
                 if descendant_model.session_id not in session_ids:
                     session_ids.append(descendant_model.session_id)
 
-                # So os descendentes que ainda concedem renovacao mudam de estado. Um
-                # descendente ja ROTATED ou REVOKED guarda o historico da cadeia, e
-                # quem ainda concede acesso e o proximo no, alcancado pela caminhada.
+                # So descendentes ainda ativos mudam; ROTATED e REVOKED guardam o historico.
                 if descendant_model.status == RefreshTokenStatus.ACTIVE.value:
                     descendant_model.status = RefreshTokenStatus.REVOKED.value
                     descendant_model.revoked_at = reused_at
