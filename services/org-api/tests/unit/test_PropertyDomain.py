@@ -11,6 +11,7 @@ from org_api.domain.property import (
     PropertyData,
     PropertyStatus,
     PropertyType,
+    PropertyUpdate,
 )
 
 CREATED_AT = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
@@ -73,3 +74,31 @@ def test_WithDataSubstituiOsDadosEditaveisSemTrocarOIdentificador() -> None:
 
     assert updated.property_id == "property-1"
     assert updated.data.name == "Sede Nova"
+
+
+def test_PropertyUpdatePreservaOTipoAtualEAplicaOsDemaisCampos() -> None:
+    """O tipo e imutavel depois do cadastro (revisao de 2026-10-05 do ADR-017)."""
+
+    current = _property().data
+    changes = PropertyUpdate(
+        name="Sede Londrina",
+        document=current.document,
+        status=PropertyStatus.IMPLEMENTATION,
+        state_code="PR",
+        city="Londrina",
+        zip_code="86000000",
+        address_line="Rua Sergipe, 10",
+        phone="4333330000",
+    )
+
+    data = changes.apply_to(current)
+
+    assert data.type is PropertyType.HEADQUARTERS
+    assert data.name == "Sede Londrina"
+    assert data.status is PropertyStatus.IMPLEMENTATION
+    assert data.city == "Londrina"
+    assert data.phone == "4333330000"
+
+
+def test_PropertyUpdateNaoTemCampoDeTipo() -> None:
+    assert "type" not in PropertyUpdate.__dataclass_fields__

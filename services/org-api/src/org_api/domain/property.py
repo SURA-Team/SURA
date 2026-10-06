@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from enum import Enum
 
@@ -46,6 +46,34 @@ class PropertyData:
     notes: str | None = None
     photo_file_id: str | None = None
     photo_description: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyUpdate:
+    """Dados aceitos na edicao: os de PropertyData, exceto o tipo.
+
+    O tipo e definido no cadastro e imutavel depois dele, porque os setores da
+    propriedade sao os do seu tipo (revisao de 2026-10-05 do ADR-017).
+    """
+
+    name: str
+    document: str
+    status: PropertyStatus
+    state_code: str
+    city: str
+    zip_code: str
+    address_line: str
+    manager_id: str | None = None
+    phone: str | None = None
+    email: str | None = None
+    notes: str | None = None
+    photo_file_id: str | None = None
+    photo_description: str | None = None
+
+    def apply_to(self, current: PropertyData) -> PropertyData:
+        """Retorna os dados editados, preservando o tipo atual."""
+
+        return PropertyData(type=current.type, **asdict(self))
 
 
 @dataclass(frozen=True, slots=True)
