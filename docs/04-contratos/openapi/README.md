@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: em-revisao
 area: contratos
-atualizado_em: 2026-09-22
+atualizado_em: 2026-10-06
 aprovado_por:
 aprovado_em:
 tags:
@@ -161,11 +161,18 @@ e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por i
 
 ## Concorrência
 
-`PUT /properties/{id}/sectors` exige controle otimista por `ETag` e `If-Match`, conforme o
-[ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md). O
-`GET /properties/{id}` devolve o `ETag`; a divergência retorna HTTP 412
-(`PRECONDITION_FAILED`) e a ausência do header retorna HTTP 428
-(`PRECONDITION_REQUIRED`).
+As operações abaixo exigem controle otimista por `ETag` e `If-Match`, conforme o
+[ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md):
+
+| Escrita com `If-Match` | Leitura que devolve o `ETag` |
+| --- | --- |
+| `PUT /property-types/{type}/sectors` | `GET /property-types/{type}/sectors` |
+| `PUT /properties/{id}` e `POST /properties/{id}/inactivate` | `GET /properties/{id}` |
+| `PUT /sectors/{id}` e `POST /sectors/{id}/inactivate` | `GET /sectors/{id}` |
+| `PUT /sectors/{id}/job-titles` | `GET /sectors/{id}/job-titles` |
+
+A divergência retorna HTTP 412 (`PRECONDITION_FAILED`) e a ausência do header retorna
+HTTP 428 (`PRECONDITION_REQUIRED`).
 
 ## Pendências dos contratos
 
