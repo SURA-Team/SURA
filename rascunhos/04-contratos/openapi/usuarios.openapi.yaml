@@ -92,6 +92,166 @@ x-sura-pendencias:
 paths:
 
   /users:
+    get:
+      tags: [Usuários]
+      summary: Listar e buscar usuários
+      operationId: listUsers
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.users.read
+      x-sura-regras: [RN-ORG-167, RN-ORG-168]
+      x-sura-pendencia: >-
+        Definir o escopo de cada perfil na consulta de usuários (FEAT-USER-004 e
+        FEAT-USER-008); se o CPF vale como filtro; e se a busca também encontra
+        pré-cadastros.
+      description: |
+        Listagem paginada de usuários, com texto de busca e filtros, conforme a
+        FEAT-USER-004 e a FEAT-USER-008.
+
+        **Inativos.** Sem o filtro `status`, os usuários inativos **não são devolvidos**:
+        a listagem traz as demais situações. Os inativos só aparecem com
+        `status=inactive` (`RN-ORG-167` e `RN-ORG-168`).
+
+        **Busca e filtros.** `search` devolve os usuários cujo nome ou e-mail contém o
+        texto. Cada filtro informado restringe o resultado ao valor escolhido, e os
+        filtros se combinam. `propertyId`, `sectorId` e `jobTitleId` usam os
+        identificadores guardados no vínculo oficial, sem consulta ao banco de Estrutura
+        Organizacional (ADR-001). `createdFrom` e `createdTo` filtram pela data de
+        cadastro (`createdAt`), inclusive nas duas pontas. Parâmetro desconhecido retorna
+        `VALIDATION_ERROR` (ADR-011).
+
+        **Ordenação.** Por `name` ou `createdAt`, crescente ou decrescente; o padrão é
+        `name` crescente, conforme decisão de Eduardo Kipper em 2026-10-06.
+
+        **Escopo.** O resultado é limitado ao escopo da permissão do solicitante,
+        conforme o ADR-007: um usuário fora do escopo nunca aparece na listagem.
+
+        `manager` pode ser omitido nos itens da listagem.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          required: false
+          description: Texto procurado no nome e no e-mail do usuário.
+          schema:
+            type: string
+            minLength: 1
+          example: adriana
+        - name: status
+          in: query
+          required: false
+          description: |
+            Situação do usuário. Sem este filtro, os usuários inativos não são devolvidos.
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+        - name: propertyId
+          in: query
+          required: false
+          description: Propriedade do vínculo oficial.
+          schema:
+            type: string
+            minLength: 1
+          example: property-1
+        - name: sectorId
+          in: query
+          required: false
+          description: Setor do vínculo oficial.
+          schema:
+            type: string
+            minLength: 1
+          example: sector-reception
+        - name: jobTitleId
+          in: query
+          required: false
+          description: Cargo do vínculo oficial.
+          schema:
+            type: string
+            minLength: 1
+          example: job-title-receptionist
+        - name: createdFrom
+          in: query
+          required: false
+          description: |
+            Data de cadastro inicial, inclusive, no formato `AAAA-MM-DD`. Posterior a
+            `createdTo` retorna `VALIDATION_ERROR`.
+          schema:
+            type: string
+            format: date
+          example: '2026-10-01'
+        - name: createdTo
+          in: query
+          required: false
+          description: Data de cadastro final, inclusive, no formato `AAAA-MM-DD`.
+          schema:
+            type: string
+            format: date
+          example: '2026-10-31'
+        - name: sortBy
+          in: query
+          required: false
+          description: Campo de ordenação.
+          schema:
+            type: string
+            enum: [name, createdAt]
+            default: name
+        - name: sortOrder
+          in: query
+          required: false
+          description: Sentido da ordenação.
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+      responses:
+        '200':
+          description: Página de usuários.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/User'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: user-1
+                      name: Adriana Almeida
+                      email: adriana.almeida@exemplo.com
+                      status: active
+                      officialLink:
+                        propertyId: property-1
+                        sectorId: sector-reception
+                        jobTitleId: job-title-receptionist
+                      documentFileIds: [file-101, file-102]
+                      createdAt: '2026-10-06T13:00:00Z'
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 1
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
     post:
       tags: [Usuários]
       summary: Cadastrar usuário
@@ -347,6 +507,56 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Usuários]
+      summary: Consultar usuário
+      operationId: getUser
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.users.read
+      x-sura-regras: [RN-ORG-113]
+      x-sura-pendencia: >-
+        Definir a resposta do detalhe quando Estrutura Organizacional estiver
+        indisponível para derivar o gestor.
+      description: |
+        Detalhe do usuário, com dados cadastrais, situação, vínculo oficial, gestor
+        derivado da estrutura no momento da consulta (`RN-ORG-113`) e documentos,
+        conforme a FEAT-USER-004. Usuários inativos também podem ser consultados.
+
+        Um usuário fora do escopo da permissão do solicitante não pode ser aberto e
+        retorna `FORBIDDEN`, conforme o ADR-007 e o ADR-019.
+      responses:
+        '200':
+          description: Usuário encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-1
+                  name: Adriana Almeida
+                  email: adriana.almeida@exemplo.com
+                  status: active
+                  officialLink:
+                    propertyId: property-1
+                    sectorId: sector-reception
+                    jobTitleId: job-title-receptionist
+                  manager:
+                    id: user-10
+                    name: Ana Prado
+                  documentFileIds: [file-101, file-102]
+                  createdAt: '2026-10-06T13:00:00Z'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
 
   /users/{id}/transfer:
     parameters:
@@ -689,7 +899,7 @@ components:
             Gestor derivado da estrutura no momento da consulta, e não cadastrado
             (`RN-ORG-113`): o responsável principal do setor na propriedade ou, na falta,
             o responsável principal da propriedade. Ausente quando a estrutura não define
-            responsável ou quando o usuário está inativo.
+            responsável ou quando o usuário está inativo. Pode ser omitido na listagem.
         documentFileIds:
           type: array
           description: Identificadores (`fileId`) dos documentos no Serviço de Arquivos (ADR-015).
