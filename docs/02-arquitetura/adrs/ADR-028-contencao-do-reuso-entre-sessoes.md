@@ -1,16 +1,16 @@
 ---
 tipo: adr
-status: rascunho
+status: aprovado
 identificador: ADR-028
 decisao: proposto
 modulo: autenticacao-e-acessos
 area: arquitetura
 atualizado_em: 2026-10-06
-aprovado_por:
-aprovado_em:
+aprovado_por: João Emanuel
+aprovado_em: 2026-10-06
 tags:
   - tipo/adr
-  - status/rascunho
+  - status/aprovado
   - decisao/proposto
   - modulo/autenticacao-e-acessos
   - area/arquitetura
