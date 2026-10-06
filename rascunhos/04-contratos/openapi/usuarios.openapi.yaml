@@ -1,0 +1,258 @@
+# SURA — Controle do documento
+#
+# Nome: Contrato OpenAPI — Usuários
+# Status: rascunho
+# atualizado_em: 2026-10-06
+# aprovado_por:
+# aprovado_em:
+# Tasks: TASK-DOC-030 e TASK-DOC-039
+# Destino: docs/04-contratos/openapi/usuarios.openapi.yaml
+#
+# Documento em elaboração: não vale como contrato, requisito ou decisão até a
+# aprovação humana e a promoção para o caminho de destino.
+
+openapi: 3.0.3
+
+info:
+  title: SURA — Usuários
+  version: 1.0.0
+  description: |
+    Contrato das operações do Serviço de Usuários do SURA — Sistema Unificado Rede Andrade.
+
+    O Serviço de Usuários é o dono do cadastro, da situação e do vínculo oficial dos
+    usuários, e executa a movimentação e a inativação de colaboradores, conforme o
+    ADR-016. Este contrato reúne no mesmo arquivo as operações chamadas pelos clientes e
+    as operações de consumo interno, chamadas apenas por outros serviços do SURA.
+
+    Documentos relacionados:
+      - Overview do módulo: `docs/03-modulos/usuarios/README.md`
+      - Organização dos contratos: `docs/04-contratos/openapi/README.md`
+      - Matriz de permissões de Estrutura Organizacional: `docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md` (em revisão)
+      - Regras de negócio de Estrutura Organizacional: `docs/03-modulos/estrutura-organizacional/regras-de-negocio.md` (em revisão)
+      - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`
+      - Contrato de Estrutura Organizacional: `estrutura-organizacional.openapi.yaml`
+      - Contrato de Autenticação e Acessos: `autenticacao-e-acessos.openapi.yaml`
+
+    O campo `x-sura-status` de cada operação indica sua situação de implementação.
+    O campo `x-sura-permissao` indica a permissão exigida, validada no servidor.
+    O campo `x-sura-consumidor` marca as operações de consumo interno e nomeia o serviço
+    consumidor; operações sem ele são chamadas pelos clientes.
+    O campo `x-sura-pendencia` registra o que ainda depende de decisão.
+
+    **Permissões.** Os códigos seguem o padrão `<serviço>.<recurso>.<ação>`, já usado no
+    contrato de Estrutura Organizacional, conforme decisão de Eduardo Kipper em
+    2026-10-06. O módulo de Usuários ainda não tem matriz de permissões própria; os
+    códigos deste contrato são registrados apenas aqui e nas Convenções dos contratos
+    OpenAPI. Cada serviço declara e registra as próprias permissões, conforme o ADR-007.
+  contact:
+    name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
+
+servers:
+  - url: /api/v1
+    description: |
+      Base pública exposta pelo API Gateway e prefixo das APIs internas entre serviços,
+      conforme ADR-012.
+      PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
+
+tags:
+  - name: Usuários
+    description: Cadastro, consulta, transferência e inativação de usuários.
+  - name: Interno
+    description: |
+      Operações de consumo interno, chamadas apenas por outros serviços do SURA e nunca
+      pelos clientes. Cada operação informa o serviço consumidor em `x-sura-consumidor`.
+
+x-sura-adrs:
+  - ADR-001 — Persistência por microsserviço
+  - ADR-007 — Modelo de autorização
+  - ADR-010 — camelCase nos contratos públicos
+  - ADR-011 — Validação HTTP 400 segura e estrita
+  - ADR-012 — Versionamento público em /api/v1
+  - ADR-015 — Fotos pelo Serviço de Arquivos
+  - ADR-016 — Mutações de colaboradores no Serviço de Usuários
+  - ADR-019 — Respostas e erros de autorização
+  - ADR-021 — Mocks de dependências entre serviços
+  - ADR-025 — Dados de usuário na autenticação
+
+x-sura-pendencias:
+  - >-
+    Definir a autenticação entre serviços, que depende de ADR próprio ainda não criado,
+    e se as operações de consumo interno ficam acessíveis pelo API Gateway ou somente na
+    rede interna.
+  - >-
+    As consultas por e-mail e por identificador consumidas pela Auth API (ADR-025 e
+    TASK-USER-001) e as operações de perfis e permissões (TASK-DOC-031) ainda não constam
+    deste contrato.
+
+paths: {}
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token emitido pelo módulo de Autenticação e Acessos. O servidor obtém os
+        perfis a partir do token e resolve as permissões pela Auth API, conforme o
+        ADR-007; o cliente não envia perfis nem permissões no corpo ou na query.
+
+  parameters:
+
+    Page:
+      name: page
+      in: query
+      required: false
+      description: |
+        Página solicitada, a partir de 1. Quando exceder a última página e houver
+        resultados, o servidor devolve o conteúdo e o número da última página.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: |
+        Itens por página. Padrão 20 e máximo 100, conforme decisão de Eduardo Kipper em
+        2026-10-06. Valor acima do máximo retorna `VALIDATION_ERROR`.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+
+    Pagination:
+      type: object
+      required: [page, pageSize, totalItems, totalPages]
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+
+    Error:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+              description: Nunca ecoa o valor recebido nem segredos.
+
+  responses:
+
+    ValidationError:
+      description: |
+        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo, ou
+        parâmetro de consulta inválido ou desconhecido, conforme o ADR-011. O erro pode
+        identificar o campo recusado, mas nunca devolve o valor recebido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: VALIDATION_ERROR
+              message: Um ou mais campos são inválidos.
+              details:
+                field: pageSize
+
+    AccessTokenFailed:
+      description: '`AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou sessão encerrada.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    Forbidden:
+      description: |
+        `FORBIDDEN` — credencial válida, mas a permissão exigida está ausente.
+        `details.requiredPermission` é sempre informado, conforme o ADR-019.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [success, error]
+            additionalProperties: false
+            properties:
+              success:
+                type: boolean
+                enum: [false]
+              error:
+                type: object
+                required: [code, message, details]
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+                    enum: [FORBIDDEN]
+                  message:
+                    type: string
+                  details:
+                    type: object
+                    required: [requiredPermission]
+                    additionalProperties: false
+                    properties:
+                      requiredPermission:
+                        type: string
+                        description: Código da permissão que bloqueou a operação.
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para realizar esta ação.
+              details:
+                requiredPermission: users.users.read
+
+    ServiceUnavailable:
+      description: |
+        `SERVICE_UNAVAILABLE` — uma dependência necessária à operação está indisponível,
+        e a operação não foi concluída, conforme o ADR-025 e o ADR-007. O cliente informa
+        a indisponibilidade e permite tentar de novo depois.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: SERVICE_UNAVAILABLE
+              message: Serviço temporariamente indisponível. Tente novamente.
+
+security:
+  - bearerAuth: []
