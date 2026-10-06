@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: em-revisao
 area: governanca
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-05
 aprovado_por:
 aprovado_em:
 tags:
@@ -71,7 +71,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-019](documentacao/task-doc-019-corrigir-hlds-conforme-adr-005-e-adr-007.md) | Documentação | Corrigir os HLDs conforme o ADR-005 e o ADR-007 | `aprovado` · execução `concluida` |
 | [TASK-DOC-020](documentacao/task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md) | Documentação | Corrigir o acervo conforme o ADR-010 e o ADR-012 | `aprovado` |
 | [TASK-DOC-021](documentacao/task-doc-021-registrar-adr-013-014-e-019-no-acervo.md) | Documentação | Registrar no acervo o que o ADR-013, o ADR-014 e o ADR-019 alteram | `aprovado` |
-| [TASK-DOC-022](documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md) | Documentação | Atualizar o contrato OpenAPI de Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-022](documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md) | Documentação | Atualizar o contrato OpenAPI de Estrutura Organizacional | `obsoleto` |
 | [TASK-DOC-023](documentacao/task-doc-023-criar-glossario-do-vault.md) | Documentação | Criar o glossário do vault | `aprovado` |
 | [TASK-DOC-024](documentacao/task-doc-024-registrar-ambiente-local-e-mocks-no-hld.md) | Documentação | Registrar o ambiente local e os mocks no HLD geral | `aprovado` · execução `concluida` |
 | [TASK-DOC-025](documentacao/task-doc-025-corrigir-plataforma-de-execucao-no-hld-do-modulo.md) | Documentação | Corrigir a plataforma de execução no HLD do módulo | `aprovado` · execução `concluida` |
@@ -85,7 +85,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-035](documentacao/task-doc-035-elaborar-overview-de-usuarios.md) | Documentação | Elaborar o Overview de Usuários | `aprovado` |
 | [TASK-DOC-036](documentacao/task-doc-036-elaborar-overview-de-arquivos.md) | Documentação | Elaborar o Overview de Arquivos | `aprovado` |
 | [TASK-DOC-037](documentacao/task-doc-037-propagar-perfis-no-modulo-de-usuarios.md) | Documentação | Registrar no acervo o que as revisões do ADR-007 e do ADR-013 alteram | `aprovado` |
-| [TASK-DOC-038](documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) | Documentação | Completar o contrato de Estrutura Organizacional para as features do MVP | `aprovado` |
+| [TASK-DOC-038](documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) | Documentação | Atualizar e completar o contrato de Estrutura Organizacional para as features do MVP | `aprovado` |
 | [TASK-DOC-039](documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md) | Documentação | Completar o contrato de Usuários para as features do MVP | `aprovado` |
 | [TASK-DOC-040](documentacao/task-doc-040-completar-contrato-de-arquivos-para-as-features.md) | Documentação | Completar o contrato de Arquivos para as features do MVP | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |
@@ -159,7 +159,9 @@ As Tasks `TASK-AUTH-029`, `TASK-AUTH-030`, `TASK-DOC-029` e `TASK-USER-001` deco
 
 `TASK-INFRA-001` inaugurou o prefixo `INFRA`, `TASK-ORG-001` inaugurou `ORG`, para Estrutura Organizacional, `TASK-ARQ-001` inaugurou `ARQ`, para Arquivos, e `TASK-USER-001` inaugurou `USER`, para Usuários, todos seguindo o padrão `TASK-<MODULO-OU-AREA>-<NNN>`.
 
-A `TASK-AUTH-023` e a `TASK-AUTH-024` são duas metades da mesma entrega e precisam ser implantadas em sequência, backend primeiro. As Tasks de Estrutura Organizacional dependem da `TASK-DOC-022`, que atualiza o contrato do módulo.
+A `TASK-AUTH-023` e a `TASK-AUTH-024` são duas metades da mesma entrega e precisam ser implantadas em sequência, backend primeiro. As Tasks de Estrutura Organizacional dependem da `TASK-DOC-038`, que atualiza o contrato do módulo.
+
+Em 2026-10-05, a `TASK-DOC-022` foi incorporada à `TASK-DOC-038`, que passou a reunir as decisões de 2026-09-23 e as operações exigidas pelas features do MVP no mesmo contrato. A `TASK-DOC-022` está obsoleta e é mantida por histórico.
 
 A `TASK-INFRA-005` contrata a AWS e cria as contas; sem ela, nenhuma task que provisiona ou implanta recursos na AWS pode ser concluída. A `TASK-ARQ-002` depende da `TASK-INFRA-006`, que escolhe o serviço de varredura antimalware, e a `TASK-AUTH-027` depende da `TASK-INFRA-007`, que escolhe o serviço de envio de e-mail.
 

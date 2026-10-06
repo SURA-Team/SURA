@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-002
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-05
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-05
 tags:
   - tipo/feature
   - status/aprovado
@@ -14,28 +14,29 @@ tags:
   - area/produto
 ---
 
-# FEAT-ORG-002 — Vínculo de setores à propriedade
+# FEAT-ORG-002 — Vínculo de setores ao tipo de propriedade
 
 ## Objetivo
 
-Permitir definir quais setores existem em cada propriedade e consultar o detalhe de um setor dentro de uma propriedade.
+Permitir definir quais setores existem em cada tipo de propriedade — Hotel ou Sede —, de modo que todas as propriedades do tipo assumam os mesmos setores, com os cargos já vinculados a eles, e consultar o detalhe de um setor dentro de uma propriedade.
 
 ## Atores
 
-- Recursos Humanos e Administrador, que vinculam setores e definem responsáveis.
+- Recursos Humanos e Administrador, que vinculam setores aos tipos de propriedade e definem responsáveis.
 - Demais perfis, que consultam conforme a [Matriz de permissões de Estrutura Organizacional](../matriz-de-permissoes.md) (status: em revisão).
 
 ## Pré-condições
 
-- A propriedade está em situação que aceita vínculos, e os setores estão ativos.
+- Os setores a vincular estão ativos.
 
 ## Fluxo principal
 
-1. O colaborador abre a propriedade e escolhe editar os setores vinculados.
+1. O colaborador abre os setores de um tipo de propriedade e escolhe editá-los.
 2. O colaborador marca e desmarca setores e confirma.
-3. O sistema substitui de uma vez a lista de setores da propriedade, conforme o [ADR-017](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
-4. A presença de cada setor, em hotéis ou na sede, é recalculada a partir dos vínculos.
-5. O colaborador abre um setor vinculado e vê a situação do vínculo, os responsáveis específicos, os usuários ativos e os cargos do setor.
+3. O sistema substitui de uma vez a lista de setores do tipo, conforme o [ADR-017](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
+4. Todas as propriedades do tipo passam a ter exatamente esses setores, com os cargos vinculados a cada um. Uma propriedade cadastrada depois já começa com os setores do seu tipo.
+5. A presença de cada setor, em hotéis ou na sede, é recalculada a partir dos vínculos.
+6. O colaborador abre uma propriedade, vê os setores que ela tem pelo seu tipo, abre um deles e vê a situação do vínculo, os responsáveis específicos, os usuários ativos e os cargos do setor.
 
 ## Fluxos alternativos e exceções
 
@@ -44,8 +45,10 @@ Permitir definir quais setores existem em cada propriedade e consultar o detalhe
 | Algum setor da lista não existe | Nada é alterado, e o colaborador é informado |
 | Algum setor da lista não é permitido ao colaborador | Nada é alterado, e o colaborador é informado da falta de permissão |
 | Lista com o mesmo setor repetido | O setor é considerado uma vez, sem erro |
-| Propriedade alterada por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega e vê o que mudou |
-| Remoção de setor com usuários ativos ou pré-cadastros na propriedade | Ver pendência |
+| Setores do tipo alterados por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega e vê o que mudou |
+| Retirada de setor que tem usuários ativos ou pré-cadastros em qualquer propriedade do tipo | Nada é alterado, e o colaborador vê quais propriedades impediram a retirada |
+| Tentativa de mudar os setores de uma única propriedade | Não é possível; os setores da propriedade vêm do tipo |
+| Tentativa de mudar o tipo de uma propriedade já cadastrada | Não é possível; o tipo é definido no cadastro |
 
 ## Regras relacionadas
 
@@ -54,8 +57,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | Regra | Aplicação nesta feature |
 | --- | --- |
 | Seção 4.2 | O setor é global, e a disponibilidade na propriedade vem do vínculo |
-| ` | Responsáveis opcionais do setor na propriedade; na falta, vale o responsável da propriedade |
-| ` | Encerramento do vínculo preserva o histórico e é bloqueado por usuários ativos ou pré-cadastros |
+| `RN-ORG-41` a `RN-ORG-49` | Responsáveis opcionais do setor na propriedade; na falta, vale o responsável da propriedade |
+| `RN-ORG-55` a `RN-ORG-58` | Encerramento do vínculo preserva o histórico e é bloqueado por usuários ativos ou pré-cadastros |
 | `RN-ORG-77` | Cargo só fica disponível na propriedade se o setor estiver vinculado |
 | `RN-ORG-164` e `RN-ORG-171` | Conteúdo do detalhe do setor na propriedade; vínculos encerrados ficam fora das consultas principais |
 
@@ -63,29 +66,35 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 | Elemento | Comportamento |
 | --- | --- |
+| Setores do tipo | Editáveis como uma lista única por tipo de propriedade |
+| Setores da propriedade | Somente leitura; são os setores do tipo da propriedade |
 | Presença do setor | Calculada pelo sistema a partir dos vínculos; não é informada pelo colaborador. Pode estar vazia |
 | Alteração da lista | Tudo ou nada: ou a lista inteira é aplicada, ou nada muda |
+| Bloqueio da retirada | Uma única propriedade do tipo com usuários ativos ou pré-cadastros no setor impede a retirada |
 
 ## Critérios de aceite
 
-- [ ] Depois de confirmar a lista, a propriedade passa a ter exatamente os setores marcados.
+- [ ] Depois de confirmar a lista de um tipo, todas as propriedades desse tipo passam a ter exatamente os setores marcados.
+- [ ] Uma propriedade cadastrada depois da confirmação já tem os setores do seu tipo.
+- [ ] Os cargos vinculados a um setor aparecem em todas as propriedades do tipo que tem o setor.
 - [ ] Uma lista com um setor inexistente não altera nenhum vínculo.
 - [ ] Uma lista com um setor não permitido ao colaborador não altera nenhum vínculo.
 - [ ] Setores repetidos na lista não geram erro nem vínculo duplicado.
-- [ ] A presença do setor muda conforme os vínculos com hotéis e com a sede.
-- [ ] Uma edição feita sobre uma versão desatualizada da propriedade é recusada.
+- [ ] A retirada de um setor com usuários ativos ou pré-cadastros em alguma propriedade do tipo não altera nenhum vínculo e informa as propriedades que impediram a retirada.
+- [ ] A presença do setor muda conforme os tipos de propriedade aos quais ele está vinculado.
+- [ ] Uma edição feita sobre uma versão desatualizada dos setores do tipo é recusada.
+- [ ] Não há opção de alterar os setores de uma única propriedade nem o tipo de uma propriedade já cadastrada.
 - [ ] O detalhe do setor na propriedade mostra responsáveis específicos, usuários ativos e cargos.
 
 ## Referências
 
-- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `replacePropertySectors`
+- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), a ser atualizado pela [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md)
 - [Casos de uso de Estrutura Organizacional](../casos-de-uso.md), "Vincular Setor à Propriedade" e "Definir Responsável pelo Setor" (status: em revisão)
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)
+- [ADR-019 — Respostas e erros de autorização](../../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), código `SECTOR_HAS_LINKED_USERS`
 - [TASK-ORG-002 — Controle otimista e vínculo atômico de setores](../../../09-tasks/backend/task-org-002-controle-otimista-e-vinculo-de-setores.md)
 - [TASK-ORG-006 — Ajustar o aplicativo às decisões de Estrutura Organizacional](../../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md)
 
 ## Pendências
-
-> **PENDENTE:** definir como a substituição da lista bloqueia a remoção de um setor que ainda tem usuários ativos ou pré-cadastros na propriedade, como exigem `RN-ORG-56` e `RN-ORG-58`. O contrato não prevê esse bloqueio.
 
 > **PENDENTE:** o contrato não tem operação para o detalhe do setor na propriedade nem para os responsáveis específicos do setor.
