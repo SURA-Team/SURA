@@ -928,15 +928,10 @@ class AuthService:
         )
 
         if outcome.kind == "denied":
-            if outcome.denial_reason is not None:
-                denial_reason = outcome.denial_reason
-            elif outcome.session is not None:
-                denial_reason = self._session_denial_reason(outcome.session)
-            else:
-                denial_reason = "session_not_found"
-
             return self._deny_refresh(
-                denial_reason,
+                self._session_denial_reason(outcome.session)
+                if outcome.session is not None
+                else "session_not_found",
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,

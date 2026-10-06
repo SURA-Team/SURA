@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
-from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.session_refresh_unit import (
     RefreshArtifacts,
     RefreshTarget,
@@ -34,39 +33,19 @@ class InMemorySessionRefreshUnit:
         refresh_token_repository: InMemoryRefreshTokenRepository,
         *,
         clock: Callable[[], datetime],
-        device_repository: DeviceRepository | None = None,
     ) -> None:
         self._sessions = session_repository
         self._refresh_tokens = refresh_token_repository
-        self._devices = device_repository
         self._clock = clock
         self._refresh_tokens.adopt_lock(self._sessions.lock)
         self._lock = self._sessions.lock
 
     def refresh(self, request: SessionRefreshRequest) -> SessionRefreshOutcome:
         with self._lock:
-            denial_reason = self._device_denial_reason(request)
-            # Lido depois dos locks, para que uma requisicao bloqueada nao decida sobre um instante antigo.
+            # Lido depois do lock, para que uma requisicao bloqueada nao decida sobre um instante antigo.
             decision_now = self._clock()
 
-            return self._decide_and_apply(request, decision_now, denial_reason)
-
-    def _device_denial_reason(self, request: SessionRefreshRequest) -> str | None:
-        if self._devices is None or request.device_id is None:
-            return None
-
-        device = self._devices.get_by_id(request.device_id)
-
-        if device is None:
-            return "device_not_found"
-
-        if device.user_id != request.user_id:
-            return "device_user_mismatch"
-
-        if device.is_revoked():
-            return "device_revoked"
-
-        return None
+            return self._decide_and_apply(request, decision_now)
 
     @staticmethod
     def _build_artifacts(
@@ -91,11 +70,7 @@ class InMemorySessionRefreshUnit:
         self,
         request: SessionRefreshRequest,
         decision_now: datetime,
-        denial_reason: str | None,
     ) -> SessionRefreshOutcome:
-        if denial_reason is not None:
-            return SessionRefreshOutcome("denied", decision_now, None, denial_reason=denial_reason)
-
         current_session = self._sessions.get_by_id(request.session_id)
 
         if current_session is None:

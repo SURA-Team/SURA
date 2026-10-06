@@ -119,7 +119,6 @@ def get_auth_service() -> AuthService:
         session_refresh_unit=build_session_refresh_unit(
             session_repository,
             refresh_token_repository,
-            device_repository=device_repository,
         ),
         password_reset_token_repository=_get_or_create_password_reset_token_repository(settings),
         password_reset_email_sender=_build_password_reset_email_sender(settings),

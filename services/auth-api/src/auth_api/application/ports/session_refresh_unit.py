@@ -63,8 +63,6 @@ class SessionRefreshOutcome:
     artifacts: RefreshArtifacts | None = None
     # True somente quando esta renovacao expirou a sessao, para auditar uma unica vez.
     session_expired_now: bool = False
-    # Motivo de auditoria quando a negacao vem do dispositivo.
-    denial_reason: str | None = None
 
     @property
     def replacement(self) -> RefreshToken | None:

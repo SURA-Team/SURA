@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from itertools import count
-from threading import Barrier, Event, Lock, RLock, Thread
+from threading import Barrier, Lock
 from typing import Any
 
 import pytest
@@ -29,7 +29,6 @@ from auth_api.application.ports.session_refresh_unit import (
     SessionRefreshOutcome,
     SessionRefreshRequest,
 )
-from auth_api.domain.device import Device
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
@@ -39,10 +38,8 @@ from auth_api.infrastructure.database import (
     create_session_factory,
 )
 from auth_api.infrastructure.repositories import (
-    InMemoryDeviceRepository,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
-    PostgresDeviceRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresUserRepository,
@@ -51,7 +48,6 @@ from auth_api.infrastructure.repositories import (
 
 T0 = datetime(2026, 5, 22, 10, 0, tzinfo=UTC)
 USER_ID = "user-001"
-DEVICE_ID = "device-001"
 
 
 class MutableClock:
@@ -84,22 +80,19 @@ class Harness:
     refresh: Any
     clock: Any
     engine: Engine | None = None
-    devices: Any = None
 
 
 def build_harness(name: str, clock: Callable[[], datetime]) -> Harness:
     if name == "memoria":
         sessions = InMemorySessionRepository()
         refresh = InMemoryRefreshTokenRepository()
-        devices = InMemoryDeviceRepository()
 
         return Harness(
             name,
-            build_session_refresh_unit(sessions, refresh, clock=clock, device_repository=devices),
+            build_session_refresh_unit(sessions, refresh, clock=clock),
             sessions,
             refresh,
             clock,
-            devices=devices,
         )
 
     engine = create_database_engine(
@@ -135,7 +128,6 @@ def build_harness(name: str, clock: Callable[[], datetime]) -> Harness:
         refresh,
         clock,
         engine,
-        PostgresDeviceRepository(factory),
     )
 
 
@@ -149,21 +141,8 @@ def semear(
     *,
     last_activity_at: datetime | None = None,
     refresh_ttl_seconds: int = 604800,
-    device_id: str | None = None,
 ) -> None:
-    if device_id is not None:
-        h.devices.save(
-            Device.create(
-                device_id=device_id,
-                user_id=USER_ID,
-                device_identifier="identificador-opaco",
-                seen_at=T0,
-            )
-        )
-
-    h.sessions.save(
-        Session.create(session_id="s0", user_id=USER_ID, started_at=T0, device_id=device_id)
-    )
+    h.sessions.save(Session.create(session_id="s0", user_id=USER_ID, started_at=T0))
     h.refresh.save(
         RefreshToken.create(
             refresh_token_id="r0",
@@ -172,7 +151,6 @@ def semear(
             token_hash="h0",
             issued_at=T0,
             refresh_token_ttl_seconds=refresh_ttl_seconds,
-            device_id=device_id,
         )
     )
 
@@ -448,53 +426,6 @@ def test_FalhaNaFabricaDesfazTudoEARepeticaoFunciona(harness: Harness, Segundos:
 
 
 # --------------------------------------------------------------------------------------
-# Dispositivo revalidado sob lock
-# --------------------------------------------------------------------------------------
-
-
-def _revogar_device(h: Harness) -> str:
-    device = h.devices.get_by_id(DEVICE_ID)
-    device.revoke(at=T0 + timedelta(seconds=10), reason="manual")
-    h.devices.save(device)
-
-    return DEVICE_ID
-
-
-def _device_de_outro_usuario(h: Harness) -> str:
-    if h.name == "postgres":
-        PostgresUserRepository(h.sessions.session_factory).save(
-            User(user_id="user-002", email="b@sura.local", password_hash="hash", status=UserStatus.ACTIVE, roles=())
-        )
-
-    h.devices.save(Device.create(device_id="device-de-outro", user_id="user-002", device_identifier="outro", seen_at=T0))
-
-    return "device-de-outro"
-
-
-@pytest.mark.parametrize(
-    ("PrepararDevice", "Motivo"),
-    [
-        pytest.param(_revogar_device, "device_revoked", id="revogado"),
-        pytest.param(lambda h: "device-inexistente", "device_not_found", id="inexistente"),
-        pytest.param(_device_de_outro_usuario, "device_user_mismatch", id="de-outro-usuario"),
-    ],
-)
-def test_DispositivoInvalidoNegaSemEfeitoENaoChamaAFabrica(harness: Harness, PrepararDevice, Motivo: str) -> None:
-    semear(harness, device_id=DEVICE_ID)
-    device_id = PrepararDevice(harness)
-    antes = estado(harness)
-    chamadas: list[tuple[RefreshTarget, datetime]] = []
-    # S0 vencida: sem a negacao, este refresh criaria S1.
-    harness.clock.current = T0 + timedelta(seconds=1800)
-
-    outcome = harness.unit.refresh(pedido(device_id=device_id, chamadas=chamadas))
-
-    assert (outcome.kind, outcome.denial_reason) == ("denied", Motivo)
-    assert estado(harness) == antes
-    assert chamadas == []
-
-
-# --------------------------------------------------------------------------------------
 # Perdedor nao tem efeito
 # --------------------------------------------------------------------------------------
 
@@ -567,160 +498,6 @@ def test_VariasRenovacoesSobreOMesmoTokenTemExatamenteUmaVencedora(Backend: str)
     # A atividade e a da vencedora; perder a corrida nao e reuse nem compromete a sessao.
     assert s0.last_activity_at == vencedoras[0].decision_now
     assert (r0.status, s0.status) == (RefreshTokenStatus.ROTATED, SessionStatus.ACTIVE)
-
-
-# --------------------------------------------------------------------------------------
-# Ponto de linearizacao: decision_now e lido DEPOIS dos locks
-# --------------------------------------------------------------------------------------
-
-
-class ObservableLock:
-    """RLock que avisa quando OUTRA thread chega a ele e vai esperar.
-
-    Rastreia a profundidade da posse, porque o lock e reentrante: so a liberacao mais
-    externa o torna livre.
-    """
-
-    def __init__(self) -> None:
-        self._lock = RLock()
-        self._owner: int | None = None
-        self._depth = 0
-        self.waiting = Event()
-
-    def acquire(self, *args, **kwargs) -> bool:
-        import threading
-
-        if self._owner is not None and self._owner != threading.get_ident():
-            self.waiting.set()
-
-        acquired = self._lock.acquire(*args, **kwargs)
-
-        if acquired:
-            self._owner = threading.get_ident()
-            self._depth += 1
-
-        return acquired
-
-    def release(self) -> None:
-        self._depth -= 1
-
-        if self._depth == 0:
-            self._owner = None
-
-        self._lock.release()
-
-    def __enter__(self) -> bool:
-        return self.acquire()
-
-    def __exit__(self, *exc: object) -> None:
-        self.release()
-
-
-def _refresh_enquanto_device_esta_bloqueado(
-    *,
-    inicio: int,
-    avancar_para: int,
-    chamadas: list,
-    refresh_ttl_seconds: int = 604800,
-    last_activity_at: datetime | None = None,
-) -> tuple[Harness, dict[str, Any], SessionRefreshOutcome]:
-    """Memoria: a unidade, ja com o lock compartilhado, espera o lock do dispositivo.
-
-    O ultimo lock da unidade e o do dispositivo; o relogio so avanca enquanto ela espera.
-    """
-
-    clock = MutableClock(T0 + timedelta(seconds=inicio))
-    h = build_harness("memoria", clock)
-    semear(h, device_id=DEVICE_ID, refresh_ttl_seconds=refresh_ttl_seconds, last_activity_at=last_activity_at)
-    antes = estado(h)
-    observable = ObservableLock()
-    h.devices._lock = observable
-    resultado: list[SessionRefreshOutcome] = []
-    request = pedido(device_id=DEVICE_ID, chamadas=chamadas)
-
-    with observable:
-        worker = Thread(target=lambda: resultado.append(h.unit.refresh(request)))
-        worker.start()
-        assert observable.waiting.wait(timeout=10), "a unidade nao chegou a esperar o device"
-        clock.current = T0 + timedelta(seconds=avancar_para)
-
-    worker.join(timeout=10)
-
-    assert not worker.is_alive()
-
-    return h, antes, resultado[0]
-
-
-def test_MemoriaEsperaPeloDeviceAtravessandoOTetoDecideS1() -> None:
-    chamadas: list = []
-
-    h, _, outcome = _refresh_enquanto_device_esta_bloqueado(
-        inicio=43199,
-        avancar_para=43200,
-        chamadas=chamadas,
-        last_activity_at=T0 + timedelta(seconds=43189),
-    )
-
-    # A decisao usa o instante POSTERIOR a espera: S0 nao e renovada com 43199.
-    assert (outcome.kind, outcome.decision_now) == ("new_session", T0 + timedelta(seconds=43200))
-    assert h.sessions.get_by_id("s0").status == SessionStatus.EXPIRED
-    assert chamadas == [(RefreshTarget("s1", USER_ID, DEVICE_ID), T0 + timedelta(seconds=43200))]
-
-
-def test_MemoriaEsperaPeloDeviceAtravessandoOExpiresAtDoR0FalhaSemConsumirNada() -> None:
-    chamadas: list = []
-
-    h, antes, outcome = _refresh_enquanto_device_esta_bloqueado(
-        inicio=50,
-        avancar_para=100,
-        chamadas=chamadas,
-        refresh_ttl_seconds=100,
-    )
-
-    # R0 nao consumido, sem atividade, sem S1, sem replacement, sem material.
-    assert (outcome.kind, outcome.decision_now) == ("conflict", T0 + timedelta(seconds=100))
-    assert estado(h) == antes
-    assert chamadas == []
-
-
-def test_PostgresTravaDispositivoESessaoNessaOrdemAntesDeLerOInstante() -> None:
-    clock = MutableClock(T0 + timedelta(seconds=600))
-    h = build_harness("postgres", clock)
-    semear(h, device_id=DEVICE_ID)
-    ordem: list[str] = []
-    leituras_do_relogio: list[int] = []
-    relogio_original = clock.__class__.__call__
-
-    def observar(conn, cursor, statement, parameters, context, executemany):
-        del conn, cursor, parameters, context, executemany
-        texto = statement.lstrip().upper()
-
-        if texto.startswith("SELECT") and "FROM DEVICES" in texto:
-            ordem.append("devices")
-        elif texto.startswith("SELECT") and "FROM SESSIONS" in texto:
-            ordem.append("sessions")
-        elif texto.startswith("UPDATE REFRESH_TOKENS"):
-            ordem.append("refresh_tokens")
-
-    def clock_observavel(self: MutableClock) -> datetime:
-        leituras_do_relogio.append(len(ordem))
-
-        return self.current
-
-    clock.__class__.__call__ = clock_observavel
-    event.listen(h.engine, "before_cursor_execute", observar)
-
-    try:
-        outcome = h.unit.refresh(pedido(device_id=DEVICE_ID))
-    finally:
-        event.remove(h.engine, "before_cursor_execute", observar)
-        clock.__class__.__call__ = relogio_original
-
-    assert outcome.kind == "same_session"
-    # Ordem de locks: dispositivo -> sessao -> refresh token.
-    assert ordem[:3] == ["devices", "sessions", "refresh_tokens"]
-    # O relogio so e lido DEPOIS dos locks de dispositivo e de sessao.
-    assert leituras_do_relogio == [2]
 
 
 # --------------------------------------------------------------------------------------

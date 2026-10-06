@@ -177,7 +177,7 @@ def build_ctx(backend: str) -> Ctx:
         refresh = PostgresRefreshTokenRepository(factory)
 
     token_service = JwtTokenService(settings=settings, refresh_token_repository=refresh)
-    gate = Gate(build_session_refresh_unit(sessions, refresh, clock=clock, device_repository=devices))
+    gate = Gate(build_session_refresh_unit(sessions, refresh, clock=clock))
     audit = InMemoryAuditRepository()
     service = AuthService(
         users,

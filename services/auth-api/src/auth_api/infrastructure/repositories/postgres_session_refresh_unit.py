@@ -17,11 +17,7 @@ from auth_api.application.ports.session_refresh_unit import (
 )
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
-from auth_api.infrastructure.database.models import (
-    DeviceModel,
-    RefreshTokenModel,
-    SessionModel,
-)
+from auth_api.infrastructure.database.models import RefreshTokenModel, SessionModel
 
 
 class PostgresSessionRefreshUnit:
@@ -44,21 +40,13 @@ class PostgresSessionRefreshUnit:
 
     def refresh(self, request: SessionRefreshRequest) -> SessionRefreshOutcome:
         with self._session_factory.begin() as db_session:
-            denial_reason = self._lock_device(db_session, request)
-            session_model = (
-                None
-                if denial_reason is not None
-                else db_session.scalar(
-                    select(SessionModel)
-                    .where(SessionModel.session_id == request.session_id)
-                    .with_for_update(key_share=True)
-                )
+            session_model = db_session.scalar(
+                select(SessionModel)
+                .where(SessionModel.session_id == request.session_id)
+                .with_for_update(key_share=True)
             )
-            # Lido depois dos locks, para que uma requisicao bloqueada nao decida sobre um instante antigo.
+            # Lido depois do lock, para que uma requisicao bloqueada nao decida sobre um instante antigo.
             decision_now = self._clock()
-
-            if denial_reason is not None:
-                return SessionRefreshOutcome("denied", decision_now, None, denial_reason=denial_reason)
 
             if session_model is None:
                 return SessionRefreshOutcome("denied", decision_now, None)
@@ -137,31 +125,6 @@ class PostgresSessionRefreshUnit:
                 artifacts,
                 session_expired_now=session_expired_now,
             )
-
-    @staticmethod
-    def _lock_device(db_session: OrmSession, request: SessionRefreshRequest) -> str | None:
-        """Trava o dispositivo e devolve o motivo da negacao, se houver."""
-
-        # Token sem dispositivo: a politica de dispositivo pertence ao servico.
-        if request.device_id is None:
-            return None
-
-        device = db_session.scalar(
-            select(DeviceModel)
-            .where(DeviceModel.device_id == request.device_id)
-            .with_for_update(read=True)
-        )
-
-        if device is None:
-            return "device_not_found"
-
-        if device.user_id != request.user_id:
-            return "device_user_mismatch"
-
-        if device.revoked_at is not None:
-            return "device_revoked"
-
-        return None
 
     @staticmethod
     def _build_artifacts(
