@@ -1,0 +1,139 @@
+---
+tipo: adr
+status: rascunho
+identificador: ADR-019
+decisao: proposto
+modulo: autenticacao-e-acessos
+area: arquitetura
+atualizado_em: 2026-10-06
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/adr
+  - status/rascunho
+  - decisao/proposto
+  - modulo/autenticacao-e-acessos
+  - area/arquitetura
+---
+
+# ADR-019 — Respostas e erros de autorização
+
+| Campo | Valor |
+|---|---|
+| Status | Proposto |
+| Data | 2026-10-06 |
+| Decisores | Eduardo Kipper, João Emanuel |
+| Revisão | Acrescenta ao catálogo a classe Usuários, com `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409) e `USER_IS_LAST_PROPERTY_MANAGER` (409), decorrente do contrato do Serviço de Usuários elaborado pela [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md); a revisão de 2026-10-05 acrescentou `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
+
+## Contexto
+
+O contrato proposto pelo frontend trazia códigos de proibição específicos por operação e uma lista direta de permissões, o que ampliava o vocabulário de erros e divergia do envelope comum.
+
+O [ADR-007](ADR-007-modelo-de-autorizacao.md) fechou o modelo de autorização: permissões podem ser condicionais a escopo, com vocabulário fechado de cinco valores, e são resolvidas pela Auth API a cada requisição.
+
+## Decisão
+
+### Consulta de permissões
+
+`GET /auth/me/permissions` retorna o envelope padrão com `data.permissions`, na raiz definida pelo [ADR-013](ADR-013-identidade-e-papeis-na-autenticacao.md).
+
+Cada item é um objeto com `code` e `scope` opcional, e não um código simples: a [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) distingue permissão irrestrita de permissão condicional. `scope`, quando presente, pertence à enumeração fechada de `self`, `team`, `sector`, `property` e `managementChain`, definida no ADR-007.
+
+### Distinção entre 401, 403 e 503
+
+| Situação | Status | Código |
+|---|---|---|
+| Sem credencial, credencial inválida ou expirada, sessão encerrada | 401 | `AUTH_ACCESS_TOKEN_FAILED` |
+| Credencial válida, permissão ausente | 403 | `FORBIDDEN` |
+| Permissão não pôde ser resolvida por indisponibilidade de dependência, cache ou consulta | 503 | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` |
+
+É a leitura padrão do HTTP, e a distinção entre 401 e 403 dá à auditoria dois eventos naturalmente distintos, como `RN-AUTH-29` exige. É também o que permite ao aplicativo saber quando acionar a renovação do [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): 401 pede renovação, 403 não.
+
+### Detalhe do 403
+
+O HTTP 403 informa a permissão exigida em `details.requiredPermission`, **sempre**.
+
+O vocabulário de permissões passa a ser público e documentado. O público do SURA é interno e já autenticado, e o ganho de diagnóstico — para o suporte e para a mensagem que o aplicativo mostra ao usuário — supera o risco de revelar nomes de permissão a quem já está dentro do sistema.
+
+A autorização é sempre validada no servidor. A lista devolvida por `GET /auth/me/permissions` serve para o aplicativo antecipar restrições na interface, nunca como decisão de acesso.
+
+### Catálogo de códigos de erro
+
+O envelope usa um código por classe de erro. A regra de crescimento:
+
+- **classes transversais** têm um código único, compartilhado por todas as operações;
+- **falhas de domínio** mantêm código específico, quando o consumidor precisa distinguir o motivo para agir;
+- um código novo só existe quando o cliente precisa tratá-lo de forma diferente de um já existente.
+
+Catálogo vigente, consolidado a partir dos contratos:
+
+| Classe | Códigos |
+|---|---|
+| Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428) |
+| Autenticação | `AUTH_LOGIN_FAILED`, `AUTH_ACCESS_TOKEN_FAILED`, `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` |
+| Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) |
+| Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) |
+| Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` |
+| Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS`, `SECTOR_HAS_LINKED_USERS` (409) |
+| Usuários | `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409), `USER_IS_LAST_PROPERTY_MANAGER` (409) |
+
+Os códigos de Usuários seguem a regra de crescimento acima. Validações de entrada do Serviço de Usuários, inclusive vínculo oficial incompleto, inexistente ou incompatível, usam `VALIDATION_ERROR`, como a referência inválida a arquivo ou a setor em Estrutura Organizacional. Os três códigos próprios existem porque o cliente precisa agir de forma diferente em cada caso:
+
+- `USER_NOT_FOUND` distingue o usuário inexistente de uma falha de validação ou de permissão, como `PROPERTY_NOT_FOUND` em Estrutura Organizacional;
+- `USER_ALREADY_INACTIVE` informa que a transferência ou a inativação não se aplica a usuário inativo, como `PROPERTY_ALREADY_INACTIVE`;
+- `USER_IS_LAST_PROPERTY_MANAGER` informa que a inativação foi bloqueada até que outro responsável seja definido para a propriedade, conforme a [FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md) e `RN-USER-85`, das [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (em revisão). O cliente orienta a definição de outro responsável antes de repetir a inativação.
+
+`AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` identifica exclusivamente a indisponibilidade da resolução de permissões. A operação é impedida em modo *fail closed*, conforme o ADR-007. Esse código não substitui `AUTH_RATE_LIMIT_UNAVAILABLE`, que permanece restrito à indisponibilidade do limitador de requisições.
+
+`AUTH_CONFIRM_ACTIVITY_FAILED` fica **descontinuado** pelo ADR-005, junto da operação que o produzia, e não deve ser reutilizado.
+
+Toda falha de validação usa `VALIDATION_ERROR`, conforme o [ADR-011](ADR-011-validacao-http-400-segura-e-estrita.md), e as respostas de erro usam o envelope JSON mesmo quando a resposta de sucesso não é JSON.
+
+## Consequências
+
+- A indisponibilidade da resolução de permissões passa a ter código próprio e pode ser tratada de forma distinta da indisponibilidade do limitador de requisições;
+- O cliente ganha tratamento genérico para falta de permissão, sem precisar conhecer um código por operação;
+- a permissão exigida passa a fazer parte do contrato público: renomear uma permissão vira mudança de contrato;
+- o catálogo deixa de crescer por operação e passa a crescer por motivo, o que é verificável em revisão de contrato;
+- a distinção entre 401 e 403 é o que permite ao aplicativo decidir entre renovar o token e mostrar uma mensagem de acesso negado;
+- os códigos por operação de autenticação — `AUTH_LOGIN_FAILED`, `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` — são mantidos porque descrevem falhas de domínio com tratamentos distintos no cliente, e não proibições. A rejeição a códigos por operação vale para o 403;
+- o catálogo consolidado aqui precisa ser espelhado nas [convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md), que hoje não o reúnem em um só lugar.
+
+## Alternativas consideradas
+
+Sobre o 403:
+
+- **Código de proibição por operação:** rejeitada pelo crescimento desnecessário do catálogo;
+- **403 sem detalhe algum, com a permissão apenas em log:** rejeitada por obrigar o suporte a consultar log a cada dúvida;
+- **Expor apenas o prefixo do domínio da permissão:** rejeitada por ser insuficiente quando o usuário tem leitura e não tem escrita no mesmo domínio;
+- **Expor o detalhe somente fora de produção:** rejeitada por fazer o contrato público se comportar de formas diferentes conforme o ambiente.
+
+Sobre 401 e 403:
+
+- **401 apenas para ausência de credencial, com token inválido caindo em 403:** rejeitada por apagar a diferença entre renovar o token e não ter direito;
+- **403 para os dois casos:** rejeitada por impedir o aplicativo de saber quando acionar a renovação;
+- **404 no lugar de 403 em recurso sensível:** preterida por exigir classificar recurso a recurso e conviver com 404 que não significa inexistência.
+
+Sobre a lista de permissões:
+
+- **Devolver apenas códigos, sem `scope`:** rejeitada por fazer o aplicativo descobrir restrição somente ao receber HTTP 403.
+
+## Critérios de revisão
+
+Reavaliar a exposição de `details.requiredPermission` se o SURA passar a ter usuários externos à Rede Andrade. Reavaliar a regra do catálogo se o número de códigos crescer a ponto de o cliente precisar de agrupamento.
+
+## Referências
+
+- [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `getCurrentUserPermissions`;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operações `transferUser` e `inactivateUser`, origem dos códigos de Usuários;
+- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](ADR-016-mutacoes-colaboradores-servico-usuarios.md);
+- [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md);
+- [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
+- [Requisitos funcionais de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md), `RF-AUTH-09` e `RF-AUTH-21`;
+- [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-13` e `RN-AUTH-29`;
+- [ADR-005 — Ciclo de vida dos tokens e sessões](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
+- [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md);
+- [ADR-011 — Validação HTTP 400 segura e estrita](ADR-011-validacao-http-400-segura-e-estrita.md);
+- [ADR-013 — Identidade e papéis na autenticação](ADR-013-identidade-e-papeis-na-autenticacao.md);
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](ADR-017-presenca-e-vinculo-setores.md), origem de `PRECONDITION_FAILED`, `PRECONDITION_REQUIRED` e `SECTOR_HAS_LINKED_USERS`.
