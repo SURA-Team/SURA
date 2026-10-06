@@ -87,6 +87,10 @@ Evidência do critério sobre o catálogo: `VALIDATION_ERROR`, `FORBIDDEN` e `AU
 
 > **PENDENTE:** definir os dados cadastrais do usuário e quais são obrigatórios. A pendência está na FEAT-USER-002. O contrato declara o mínimo sustentado pelas fontes — nome, e-mail e vínculo oficial — e mantém o restante como `PENDENTE`.
 
+> **PENDENTE:** em 2026-10-06, Eduardo Kipper decidiu que o pré-cadastro ([FEAT-USER-001 — Pré-cadastro de usuário](../../03-modulos/usuarios/features/feat-user-001-pre-cadastro-de-usuario.md)) deve entrar no MVP, porque o RH não tem o e-mail pessoal do colaborador e esses dados chegam pelo pré-cadastro. A revisão do recorte e o contrato do pré-cadastro serão tratados em Task separada e podem mudar a origem do nome e do e-mail exigidos no cadastro. Há conflito entre a pré-condição da [FEAT-USER-002 — Cadastro de usuário com documentos](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md) ("existe um pré-cadastro") e o cadastro declarado no contrato, que não referencia o pré-cadastro. A pendência está registrada em `createUser` e `UserInput`.
+
+Os nomes de propriedade, setor e cargo do vínculo oficial no detalhe e na listagem são resolvidos pelo Serviço de Usuários em Estrutura Organizacional, conforme decisão de Eduardo Kipper em 2026-10-06. O comportamento na indisponibilidade de Estrutura Organizacional continua `PENDENTE` em `getUser`.
+
 O motivo da inativação foi decidido por Eduardo Kipper em 2026-10-06: texto livre e obrigatório, sem catálogo de motivos. A lista restritiva continua fora do escopo e pendente na FEAT-USER-006.
 
 > **PENDENTE:** definir a lista de documentos, os tipos aceitos e o tamanho. Item `INV-001` do [Inventário de anotações da TASK-DOC-027](inventario-task-doc-027.md).
