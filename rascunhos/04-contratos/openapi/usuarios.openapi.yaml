@@ -674,8 +674,19 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: users.users.inactivate
       x-sura-regras: [RN-USER-82, RN-USER-83, RN-USER-84, RN-ORG-111, RN-USER-85]
+      x-sura-pendencia: >-
+        A lista restritiva — quais motivos levam a ela, como a pessoa é identificada e o
+        efeito da lista — não foi definida e fica fora deste contrato (FEAT-USER-006).
+        Também falta definir a reativação do usuário.
       description: |
-        Encerra o vínculo do usuário e o torna inativo, conforme o ADR-016. Sem corpo.
+        Encerra o vínculo do usuário e o torna inativo, conforme o ADR-016 e a
+        FEAT-USER-006.
+
+        **Motivo.** `reason` é obrigatório, em texto livre, sem catálogo de motivos,
+        conforme decisão de Eduardo Kipper em 2026-10-06. Inativação sem motivo retorna
+        `VALIDATION_ERROR` e não altera o usuário. O motivo é registrado no histórico do
+        vínculo encerrado (`RN-USER-83`) e no evento de auditoria (ADR-008), e devolvido
+        em `inactivationReason` no detalhe do usuário inativo.
 
         Efeitos: o vínculo oficial é encerrado e preservado no histórico (`RN-USER-82` e
         `RN-USER-83`); o usuário deixa de contar como colaborador da propriedade
@@ -699,6 +710,14 @@ paths:
         mutação. Esta operação exige `users.users.inactivate`.
 
         A rota não fica sob `/properties`: a mutação pertence ao dono do dado (ADR-016).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InactivationInput'
+            example:
+              reason: Pedido de desligamento do colaborador.
       responses:
         '200':
           description: Usuário inativado e sessões revogadas.
@@ -715,6 +734,20 @@ paths:
                   status: inactive
                   documentFileIds: [file-101, file-102]
                   createdAt: '2026-10-06T13:00:00Z'
+                  inactivationReason: Pedido de desligamento do colaborador.
+        '400':
+          description: '`VALIDATION_ERROR` — `reason` ausente ou vazio, ou campo desconhecido no corpo.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: reason
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
@@ -911,6 +944,23 @@ components:
           format: date-time
           description: Data e hora do cadastro, em ISO 8601 UTC.
           example: '2026-10-06T13:00:00Z'
+        inactivationReason:
+          type: string
+          description: |
+            Motivo informado na inativação. Presente somente quando o usuário está
+            inativo.
+
+    InactivationInput:
+      type: object
+      required: [reason]
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          description: |
+            Motivo da inativação, em texto livre e obrigatório, sem catálogo de motivos,
+            conforme decisão de Eduardo Kipper em 2026-10-06.
 
     UserRef:
       type: object
