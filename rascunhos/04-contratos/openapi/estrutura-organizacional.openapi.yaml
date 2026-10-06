@@ -80,9 +80,9 @@ x-sura-adrs:
 
 x-sura-pendencias:
   - >-
-    A matriz de permissões prevê ações sem operação neste contrato: excluir propriedade,
-    setor e cargo; editar, ativar e inativar cargo; consultar ocupantes do cargo;
-    hierarquia; e vínculos organizacionais. Definir o que entra no contrato público.
+    A matriz de permissões prevê ações sem operação neste contrato: excluir propriedade
+    e setor; ativar setor; consultar ocupantes do cargo; hierarquia; e vínculos
+    organizacionais. Definir o que entra no contrato público.
   - >-
     Vincular as operações às regras `RN-ORG-<NN>` e `RN-USER-<NN>` e aos casos de uso de
     Estrutura Organizacional.
@@ -739,7 +739,10 @@ paths:
                   $ref: '#/components/schemas/SectorType'
                 jobTitleIds:
                   type: array
-                  description: Identificadores de cargos, conforme `GET /job-titles`.
+                  description: |
+                    Identificadores de cargos ativos do catálogo de `GET /job-titles`. Um
+                    identificador inexistente ou de cargo inativo é recusado com HTTP 400.
+                    Depois do cadastro, a lista é mantida por `PUT /sectors/{id}/job-titles`.
                   items:
                     type: string
             example:
@@ -1170,6 +1173,134 @@ paths:
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
+  /sectors/{id}/job-titles:
+    parameters:
+      - $ref: '#/components/parameters/SectorId'
+    get:
+      tags: [Setores]
+      summary: Consultar os cargos vinculados ao setor
+      operationId: getSectorJobTitles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.read
+      description: |
+        Devolve a lista vigente de cargos do setor, escolhidos no catálogo de
+        `GET /job-titles`.
+
+        O header `ETag` traz a versão da lista de cargos do setor, que deve ser reenviada
+        em `If-Match` em `PUT /sectors/{id}/job-titles`, conforme o padrão do ADR-017.
+      responses:
+        '200':
+          description: Cargos vinculados ao setor.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SectorJobTitlesEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/SectorNotFound'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+    put:
+      tags: [Setores]
+      summary: Substituir os cargos vinculados ao setor
+      operationId: replaceSectorJobTitles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.jobTitles.update
+      x-sura-regras: [RN-ORG-98]
+      description: |
+        Substitui atomicamente a lista completa de cargos de um setor já existente. Os
+        cargos vêm do catálogo de `GET /job-titles`, e um mesmo cargo pode constar da
+        lista de vários setores.
+
+        Modelo do vínculo decidido pelo responsável, Eduardo Kipper, em 2026-10-06:
+        catálogo de cargos e lista de cargos no setor. A decisão diverge de `RN-ORG-79` e
+        `RN-ORG-91` (status: em revisão), que vinculam cada cargo a um único setor e
+        impedem a mudança de setor.
+
+        Falha total, sem aplicação parcial:
+
+        | Situação | Resultado |
+        |---|---|
+        | Identificador inexistente ou de cargo inativo | HTTP 400, nada é aplicado (RN-ORG-98) |
+        | Identificadores repetidos | Tratados como conjunto, sem erro |
+        | Setor inativo | HTTP 409 com `SECTOR_ALREADY_INACTIVE`, nada é aplicado |
+        | Retirada de cargo com ocupantes ativos ou pré-cadastros em andamento no setor | HTTP 409 com `JOB_TITLE_HAS_LINKED_USERS`, nada é aplicado |
+
+        Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
+        obtido em `GET /sectors/{id}/job-titles`, conforme o padrão do ADR-017.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jobTitleIds]
+              additionalProperties: false
+              properties:
+                jobTitleIds:
+                  type: array
+                  description: Lista completa pretendida. Pode ser vazia.
+                  items:
+                    type: string
+            example:
+              jobTitleIds: [job-title-receptionist, job-title-concierge]
+      responses:
+        '200':
+          description: Cargos do setor substituídos.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SectorJobTitlesEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/SectorNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `SECTOR_ALREADY_INACTIVE` | O setor está inativo e não recebe cargos |
+            | `JOB_TITLE_HAS_LINKED_USERS` | A lista retira um cargo que tem ocupantes ativos ou pré-cadastros em andamento no setor; `details.jobTitles` identifica os cargos e as contagens que bloquearam |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: JOB_TITLE_HAS_LINKED_USERS
+                  message: O cargo possui ocupantes no setor.
+                  details:
+                    jobTitles:
+                      - id: job-title-concierge
+                        name: Concierge
+                        linkedUsersCount: 4
+                        preRegistrationsCount: 0
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
   /job-titles:
     get:
       tags: [Cargos]
@@ -1229,7 +1360,10 @@ paths:
                 data:
                   items:
                     - id: job-title-receptionist
+                      code: CAR-0001
                       name: Recepcionista
+                      description: Atende hóspedes na recepção.
+                      status: active
                   pagination:
                     page: 1
                     pageSize: 20
@@ -1245,6 +1379,245 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+    post:
+      tags: [Cargos]
+      summary: Cadastrar cargo
+      operationId: createJobTitle
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.jobTitles.create
+      x-sura-regras: [RN-ORG-78, RN-ORG-81, RN-ORG-106, RN-ORG-108, RN-ORG-109]
+      x-sura-pendencia: >-
+        Definir se o cargo registra o tipo de setor em que pode ser usado, base do filtro
+        `sectorType` de `listJobTitles`. O modelo decidido em 2026-10-06 tira o setor do
+        cadastro do cargo, que a FEAT-ORG-005 ainda prevê.
+      description: |
+        Cadastra um cargo no catálogo, com `status: active` e código gerado pelo sistema
+        (RN-ORG-106 e RN-ORG-109). O nome é único em todo o SURA (RN-ORG-78 e RN-ORG-81).
+
+        O cargo não pertence a um setor: os setores o escolhem no catálogo por
+        `PUT /sectors/{id}/job-titles`, conforme o modelo decidido pelo responsável,
+        Eduardo Kipper, em 2026-10-06.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobTitleInput'
+      responses:
+        '201':
+          description: Cargo cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTitleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/JobTitleAlreadyExists'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+  /job-titles/{id}:
+    parameters:
+      - $ref: '#/components/parameters/JobTitleId'
+    get:
+      tags: [Cargos]
+      summary: Consultar cargo
+      operationId: getJobTitle
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.jobTitles.read
+      description: Devolve o cargo, ativo ou inativo (RN-ORG-167).
+      responses:
+        '200':
+          description: Cargo encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTitleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/JobTitleNotFound'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+    put:
+      tags: [Cargos]
+      summary: Editar cargo
+      operationId: updateJobTitle
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.jobTitles.update
+      x-sura-regras: [RN-ORG-78, RN-ORG-89, RN-ORG-90, RN-ORG-103, RN-ORG-104]
+      description: |
+        Substitui o nome e a descrição do cargo. A troca de nome fica registrada no
+        histórico, é permitida com ocupantes ativos e não altera os vínculos existentes
+        (RN-ORG-89, RN-ORG-90, RN-ORG-103 e RN-ORG-104). A situação usa rotas próprias.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobTitleInput'
+      responses:
+        '200':
+          description: Cargo atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTitleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/JobTitleNotFound'
+        '409':
+          $ref: '#/components/responses/JobTitleAlreadyExists'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+    delete:
+      tags: [Cargos]
+      summary: Excluir cargo
+      operationId: deleteJobTitle
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.jobTitles.delete
+      description: |
+        Exclui definitivamente um cargo que nunca entrou em uso. A exclusão é recusada
+        quando o cargo consta da lista de cargos de algum setor ou tem ocupantes; para
+        tirar de uso um cargo nessa situação, inativa-se o cargo.
+
+        Regra decidida pelo responsável, Eduardo Kipper, em 2026-10-06. Diverge de
+        `RN-ORG-96` (status: em revisão), que proíbe a exclusão definitiva de cargos em
+        produção.
+      responses:
+        '204':
+          description: Cargo excluído. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/JobTitleNotFound'
+        '409':
+          description: |
+            `JOB_TITLE_IN_USE` — o cargo consta da lista de cargos de algum setor ou tem
+            ocupantes. Para tirá-lo de uso, inative o cargo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: JOB_TITLE_IN_USE
+                  message: O cargo está em uso e não pode ser excluído. Inative-o.
+                  details:
+                    sectorsCount: 2
+                    linkedUsersCount: 15
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+  /job-titles/{id}/activate:
+    parameters:
+      - $ref: '#/components/parameters/JobTitleId'
+    post:
+      tags: [Cargos]
+      summary: Ativar cargo
+      operationId: activateJobTitle
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.jobTitles.update
+      x-sura-regras: [RN-ORG-83, RN-ORG-87]
+      description: |
+        Sem corpo. Reativa um cargo inativo, sem restaurar vínculos anteriores com
+        usuários (RN-ORG-83 e RN-ORG-87).
+      responses:
+        '200':
+          description: Cargo ativado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTitleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/JobTitleNotFound'
+        '409':
+          description: '`JOB_TITLE_ALREADY_ACTIVE` — o cargo já está ativo.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+  /job-titles/{id}/inactivate:
+    parameters:
+      - $ref: '#/components/parameters/JobTitleId'
+    post:
+      tags: [Cargos]
+      summary: Inativar cargo
+      operationId: inactivateJobTitle
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.jobTitles.update
+      x-sura-regras: [RN-ORG-84, RN-ORG-98, RN-ORG-99, RN-ORG-100]
+      description: |
+        Sem corpo. A inativação é recusada enquanto o cargo tiver ocupantes ativos ou
+        pré-cadastros em andamento (RN-ORG-84 e RN-ORG-100). O cargo inativo deixa de
+        estar disponível para seleção e permanece nos históricos (RN-ORG-98 e RN-ORG-99);
+        ele continua nas listas de cargos dos setores, sem poder ser escolhido de novo.
+      responses:
+        '200':
+          description: Cargo inativado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTitleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/JobTitleNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `JOB_TITLE_ALREADY_INACTIVE` | Já inativo |
+            | `JOB_TITLE_HAS_LINKED_USERS` | Possui ocupantes ativos ou pré-cadastros em andamento; `details` informa as contagens |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: JOB_TITLE_HAS_LINKED_USERS
+                  message: O cargo possui ocupantes ativos.
+                  details:
+                    linkedUsersCount: 15
+                    preRegistrationsCount: 1
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
@@ -1312,6 +1685,13 @@ components:
         type: string
 
     SectorId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+
+    JobTitleId:
       name: id
       in: path
       required: true
@@ -1725,15 +2105,96 @@ components:
       description: |
         Cargo organizacional. Termo distinto de papel de autorização (`RoleCode` no
         contrato de Autenticação e Acessos), conforme o ADR-020.
-      required: [id, name]
+      required: [id, code, name, status]
       additionalProperties: false
       properties:
         id:
           type: string
           example: job-title-receptionist
+        code:
+          type: string
+          readOnly: true
+          description: |
+            Código interno único e permanente, gerado pelo sistema e nunca reutilizado
+            (RN-ORG-88, RN-ORG-109 e RN-ORG-110).
+            PENDENTE: definir o formato do código; o exemplo é ilustrativo.
+          example: CAR-0001
         name:
           type: string
           example: Recepcionista
+        description:
+          type: string
+          description: Descrição da função. Opcional (RN-ORG-108).
+          example: Atende hóspedes na recepção.
+        status:
+          $ref: '#/components/schemas/JobTitleStatus'
+
+    JobTitleStatus:
+      type: string
+      enum: [active, inactive]
+
+    JobTitleInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      description: |
+        Entrada do cadastro e da edição de cargo. O código e a situação não são aceitos:
+        o código é gerado pelo sistema e a situação usa rotas próprias.
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+      example:
+        name: Recepcionista
+        description: Atende hóspedes na recepção.
+
+    JobTitleEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/JobTitle'
+
+    SectorJobTitles:
+      type: object
+      required: [sectorId, jobTitles]
+      additionalProperties: false
+      properties:
+        sectorId:
+          type: string
+        jobTitles:
+          type: array
+          description: Lista completa de cargos do setor. Pode ser vazia.
+          items:
+            $ref: '#/components/schemas/JobTitle'
+      example:
+        sectorId: sector-reception
+        jobTitles:
+          - id: job-title-receptionist
+            code: CAR-0001
+            name: Recepcionista
+            status: active
+          - id: job-title-concierge
+            code: CAR-0002
+            name: Concierge
+            status: active
+
+    SectorJobTitlesEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/SectorJobTitles'
 
     Manager:
       type: object
@@ -1864,6 +2325,32 @@ components:
             error:
               code: SECTOR_NOT_FOUND
               message: Setor não encontrado.
+
+    JobTitleNotFound:
+      description: '`JOB_TITLE_NOT_FOUND` — cargo inexistente.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: JOB_TITLE_NOT_FOUND
+              message: Cargo não encontrado.
+
+    JobTitleAlreadyExists:
+      description: |
+        `JOB_TITLE_ALREADY_EXISTS` — nome já usado por outro cargo, em qualquer setor
+        (RN-ORG-78 e RN-ORG-81).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: JOB_TITLE_ALREADY_EXISTS
+              message: Já existe um cargo com este nome.
 
     PreconditionFailed:
       description: |
