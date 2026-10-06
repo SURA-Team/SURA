@@ -175,6 +175,55 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /files/{fileId}/read-url:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+    get:
+      tags: [Interno]
+      summary: Emitir URL assinada de leitura para outro serviço
+      operationId: issueFileReadUrl
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: [estrutura-organizacional]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
+        próprio recurso antes de chamar, como `structures.properties.read` para a foto da
+        propriedade. PENDENTE: a autenticação do serviço chamador depende do ADR de
+        autenticação entre serviços, ainda não criado.
+      description: |
+        Operação de consumo interno. Emite uma URL assinada de leitura do conteúdo do
+        arquivo, com validade de **15 minutos** (ADR-015). Estrutura Organizacional a usa
+        para resolver `photoUrl` a partir de `photoFileId`.
+
+        A URL só é emitida para arquivo `released`. Arquivo em quarentena recebe HTTP 409
+        com `FILE_IN_QUARANTINE`, e nenhuma URL de leitura é emitida para ele (ADR-023).
+        Arquivo inexistente ou removido recebe HTTP 404 com `FILE_NOT_FOUND`, porque não há
+        conteúdo a servir.
+
+        O consumidor não guarda a URL além de `expiresAt` (ADR-015). A operação é de
+        leitura e idempotente: o consumidor aplica timeout, retentativa e circuit breaker,
+        conforme a seção 5.4 do HLD geral, e trata a indisponibilidade do Serviço de
+        Arquivos devolvendo o próprio recurso sem a URL (ADR-015).
+      responses:
+        '200':
+          description: URL de leitura emitida, válida por 15 minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadUrlEnvelope'
+              example:
+                success: true
+                data:
+                  url: https://armazenamento.exemplo.com/arquivos/file-001?assinatura=exemplo
+                  expiresAt: '2026-10-06T13:15:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/FileInQuarantine'
+
 components:
 
   securitySchemes:
@@ -187,6 +236,14 @@ components:
         papéis a partir do token; o cliente não envia papéis no corpo ou na query.
 
   parameters:
+
+    FileId:
+      name: fileId
+      in: path
+      required: true
+      description: Identificador opaco do arquivo, devolvido por `createFile`.
+      schema:
+        type: string
 
     Page:
       name: page
@@ -275,6 +332,33 @@ components:
             Fim da validade da URL de escrita, em ISO 8601 UTC.
             PENDENTE: definir a validade; o ADR-003 exige apenas validade curta.
 
+    ReadUrl:
+      type: object
+      required: [url, expiresAt]
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          format: uri
+          description: |
+            URL assinada de leitura do conteúdo servido, válida por 15 minutos (ADR-015).
+            Não deve ser guardada além de `expiresAt`.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Fim da validade da URL, 15 minutos após a emissão, em ISO 8601 UTC.
+
+    ReadUrlEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/ReadUrl'
+
     Pagination:
       type: object
       required: [page, pageSize, totalItems, totalPages]
@@ -362,6 +446,35 @@ components:
               message: Você não tem permissão para esta ação.
               details:
                 requiredPermission: files.files.create
+
+    FileNotFound:
+      description: |
+        `FILE_NOT_FOUND` — arquivo inexistente ou, nas operações que entregam conteúdo,
+        removido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FILE_NOT_FOUND
+              message: Arquivo não encontrado.
+
+    FileInQuarantine:
+      description: |
+        `FILE_IN_QUARANTINE` — o arquivo ainda está em verificação, e nenhum acesso de
+        leitura é emitido para ele (ADR-023). A situação é temporária: o arquivo passa a
+        `released` ou a `removed` em até 15 minutos após o envio do conteúdo.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FILE_IN_QUARANTINE
+              message: O arquivo ainda está em verificação.
 
 security:
   - bearerAuth: []
