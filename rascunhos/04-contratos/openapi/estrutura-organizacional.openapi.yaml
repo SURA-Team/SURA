@@ -90,7 +90,7 @@ x-sura-pendencias:
     Definir quais campos são obrigatórios no cadastro e na edição de propriedade. O
     contrato de origem não os distingue.
   - >-
-    Definir o limite máximo de `pageSize` e de `limit` na busca de responsáveis.
+    Definir o limite máximo de `limit` na busca de responsáveis.
   - >-
     Definir o vocabulário completo de `region`, derivado de `stateCode` pelo servidor.
 
@@ -103,12 +103,30 @@ paths:
       operationId: listProperties
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.properties.read
+      x-sura-regras: [RN-ORG-167, RN-ORG-168, RN-ORG-169]
       description: |
         `search` procura nome ou CNPJ, ignorando caixa, acento e máscara.
         A listagem pode omitir `history` e `sectors`.
+
+        Sem o filtro `status`, as propriedades inativas não são devolvidas: a listagem traz
+        apenas as situações `active` e `implementation`. Com `status: inactive`, as
+        inativas são devolvidas (RN-ORG-167, RN-ORG-168 e RN-ORG-169).
+
+        Ordenação aceita: `sortBy` com `name` ou `createdAt` e `sortOrder` com `asc` ou
+        `desc`. O padrão é `name` em ordem `asc`.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+        - name: status
+          in: query
+          required: false
+          description: |
+            Situação das propriedades devolvidas. Quando omitido, as inativas não são
+            devolvidas.
+          schema:
+            $ref: '#/components/schemas/PropertyStatus'
         - name: search
           in: query
           required: false
@@ -662,10 +680,27 @@ paths:
       operationId: listSectors
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
-      description: '`presence` seleciona os setores cuja lista contenha o valor informado.'
+      x-sura-regras: [RN-ORG-167, RN-ORG-168, RN-ORG-170]
+      description: |
+        `presence` seleciona os setores cuja lista contenha o valor informado.
+
+        Sem o filtro `status`, os setores inativos não são devolvidos. Com
+        `status: inactive`, os inativos são devolvidos (RN-ORG-167, RN-ORG-168 e
+        RN-ORG-170).
+
+        Ordenação aceita: `sortBy` com `name` ou `createdAt` e `sortOrder` com `asc` ou
+        `desc`. O padrão é `name` em ordem `asc`.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+        - name: status
+          in: query
+          required: false
+          description: Situação dos setores devolvidos. Quando omitido, os inativos não são devolvidos.
+          schema:
+            $ref: '#/components/schemas/SectorStatus'
         - name: search
           in: query
           required: false
@@ -938,8 +973,9 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
       description: |
-        Aceita `search`, `presence` e `type` com a mesma semântica da listagem e exporta
-        todos os resultados correspondentes, sem paginação.
+        Aceita `status`, `search`, `presence` e `type` com a mesma semântica da listagem,
+        inclusive a omissão dos inativos quando `status` não é informado, e exporta todos
+        os resultados correspondentes, sem paginação.
 
         A resposta de sucesso é o próprio arquivo, em `text/csv; charset=utf-8`, sem o
         envelope JSON. As respostas de erro continuam usando o envelope JSON (ADR-018 e
@@ -963,6 +999,12 @@ paths:
         exportação gera evento de auditoria com usuário, instante, filtros aplicados e
         quantidade de linhas (ADR-018).
       parameters:
+        - name: status
+          in: query
+          required: false
+          description: Situação dos setores exportados. Quando omitido, os inativos não são exportados.
+          schema:
+            $ref: '#/components/schemas/SectorStatus'
         - name: search
           in: query
           required: false
@@ -1314,12 +1356,27 @@ paths:
 
         `search` procura por trecho do nome, sem diferenciar maiúsculas de minúsculas.
 
+        Sem o filtro `status`, os cargos inativos não são devolvidos. Com
+        `status: inactive`, os inativos são devolvidos (RN-ORG-167, RN-ORG-168 e
+        RN-ORG-170).
+
+        Ordenação aceita: `sortBy` com `name` ou `createdAt` e `sortOrder` com `asc` ou
+        `desc`. O padrão é `name` em ordem `asc`, conforme o ADR-020.
+
         O caminho `/job-titles` substitui a rota de cargos do contrato de origem, para que
         `role` designe exclusivamente papel de autorização (ADR-020). A correspondência
         com os nomes antigos está nas convenções dos contratos OpenAPI.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/SortOrder'
+        - name: status
+          in: query
+          required: false
+          description: Situação dos cargos devolvidos. Quando omitido, os inativos não são devolvidos.
+          schema:
+            $ref: '#/components/schemas/JobTitleStatus'
         - name: search
           in: query
           required: false
@@ -1666,16 +1723,43 @@ components:
         type: integer
         format: int32
         minimum: 1
+        default: 1
 
     PageSize:
       name: pageSize
       in: query
       required: false
-      description: 'PENDENTE: definir o limite máximo por serviço.'
+      description: |
+        Itens por página. Padrão 20 e máximo 100; um valor acima do máximo é recusado com
+        HTTP 400 e `VALIDATION_ERROR`.
       schema:
         type: integer
         format: int32
         minimum: 1
+        maximum: 100
+        default: 20
+
+    SortBy:
+      name: sortBy
+      in: query
+      required: false
+      description: |
+        Campo de ordenação. Aceita `name` ou `createdAt`; o padrão é `name`. Outro valor é
+        recusado com HTTP 400 e `VALIDATION_ERROR`.
+      schema:
+        type: string
+        enum: [name, createdAt]
+        default: name
+
+    SortOrder:
+      name: sortOrder
+      in: query
+      required: false
+      description: Sentido da ordenação. O padrão é `asc`.
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: asc
 
     PropertyId:
       name: id
@@ -1719,6 +1803,10 @@ components:
     SectorType:
       type: string
       enum: [operational, administrative, support]
+
+    SectorStatus:
+      type: string
+      enum: [active, inactive]
 
     SectorPresence:
       type: string
@@ -2061,8 +2149,7 @@ components:
           type: integer
           format: int32
         status:
-          type: string
-          enum: [active, inactive]
+          $ref: '#/components/schemas/SectorStatus'
         jobTitles:
           type: array
           description: |
