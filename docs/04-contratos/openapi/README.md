@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: em-revisao
 area: contratos
-atualizado_em: 2026-09-22
+atualizado_em: 2026-10-06
 aprovado_por:
 aprovado_em:
 tags:
@@ -30,11 +30,17 @@ contrato OpenAPI por serviço.
 | --- | --- | --- |
 | [contrato OpenAPI de Autenticação e Acessos](autenticacao-e-acessos.openapi.yaml) | Autenticação e Acessos | [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) |
 | [contrato OpenAPI de Estrutura Organizacional](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (sem Overview) |
+| [Contrato OpenAPI de Arquivos](arquivos.openapi.yaml) | Arquivos | [Overview de Arquivos](../../03-modulos/arquivos/README.md) |
 
-Ambos derivam do contrato de API do SURA, versão 1.0.0 de 22/09/2026, consolidado a
-partir do backend `auth-api`, do contrato do aplicativo e dos alinhamentos da mesma data.
+Os contratos de Autenticação e Acessos e de Estrutura Organizacional derivam do contrato
+de API do SURA, versão 1.0.0 de 22/09/2026, consolidado a partir do backend `auth-api`,
+do contrato do aplicativo e dos alinhamentos da mesma data. O contrato de Arquivos foi
+elaborado pela TASK-DOC-033 e pela TASK-DOC-040, a partir do
+[ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), do
+[ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) e
+das Feature Specs de Arquivos.
 
-Os contratos dos serviços de Usuários, Arquivos, Chat e Gerenciamento de Tarefas ainda não
+Os contratos dos serviços de Usuários, Chat e Gerenciamento de Tarefas ainda não
 existem.
 
 Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
@@ -104,6 +110,7 @@ repositório sem duplicar conteúdo:
 | `x-sura-requisitos` | Operação | Requisitos funcionais relacionados, por identificador |
 | `x-sura-regras` | Operação | Regras de negócio relacionadas, por identificador |
 | `x-sura-adrs` | Documento | Decisões arquiteturais que sustentam o contrato |
+| `x-sura-consumidor` | Operação | Lista dos módulos que consomem uma operação de consumo interno, conforme a seção [Responsabilidades entre serviços](#responsabilidades-entre-serviços) |
 | `x-sura-pendencia` / `x-sura-pendencias` | Operação e documento | Itens que ainda dependem de decisão e não devem ser inferidos |
 
 ### Vocabulário de `x-sura-status`
@@ -126,8 +133,22 @@ Lacunas que impedem a implementação são registradas como `PENDENTE`, nas exte
 | Usuários, movimentação e inativação de colaboradores | Usuários |
 | Upload, armazenamento e entrega de fotos | Arquivos |
 
-Integrações internas e mecanismos de consistência não pertencem ao contrato público e
-devem ser detalhados nos HLDs e ADRs correspondentes.
+Operações consumidas apenas por outros serviços, como a emissão de URL de leitura que
+Estrutura Organizacional usa para resolver `photoUrl`, ficam no contrato do serviço
+provedor, no mesmo arquivo das operações públicas. Assim se cumpre a seção 5.3 do
+[HLD geral](../../02-arquitetura/hld/hld-geral-sura.md#53-microsserviços), que exige
+contrato OpenAPI para as interfaces REST, e o
+[ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), que
+gera os mocks de dependência a partir do contrato. Essas operações recebem a tag `Interno`
+e a extensão `x-sura-consumidor`, com a lista dos módulos consumidores. Decisão de Eduardo
+Kipper em 2026-10-06.
+
+Mecanismos de consistência entre serviços continuam detalhados nos HLDs e ADRs
+correspondentes.
+
+> **PENDENTE:** definir a autenticação entre serviços, que depende de ADR próprio ainda
+> não criado. Até lá, as operações com a tag `Interno` não declaram a credencial do
+> serviço chamador.
 
 ## Cargo e papel de autorização
 
@@ -183,9 +204,8 @@ e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por i
 > **PENDENTE:** definir a política completa de composição de senha, conforme o
 > [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md).
 
-> **PENDENTE:** publicar os contratos das rotas do Serviço de Arquivos
-> ([ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)) e das
-> rotas de movimentação e inativação do Serviço de Usuários
+> **PENDENTE:** publicar os contratos das rotas de movimentação e inativação do Serviço
+> de Usuários
 > ([ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)).
 
 > **PENDENTE:** definir a estratégia de compatibilidade e o prazo de migração das rotas
