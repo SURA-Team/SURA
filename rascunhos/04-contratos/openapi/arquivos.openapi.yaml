@@ -5,11 +5,12 @@ info:
   version: 0.1.0
   description: |
     Contrato das operações do Serviço de Arquivos do SURA — Sistema Unificado Rede
-    Andrade: criação do registro do arquivo com envio em duas etapas, estados do arquivo
-    e emissão de URLs assinadas de leitura.
+    Andrade: criação do registro do arquivo com envio em duas etapas, estados do arquivo,
+    emissão de URLs assinadas de leitura, consulta do detalhe e busca de arquivos.
 
-    Elaborado pela TASK-DOC-033 a partir das decisões do ADR-003, do ADR-015 e do
-    ADR-023. O módulo possui Overview em `docs/03-modulos/arquivos/README.md`, mas ainda
+    Elaborado pela TASK-DOC-033, a partir das decisões do ADR-003, do ADR-015 e do
+    ADR-023, e completado pela TASK-DOC-040 para a FEAT-ARQ-001, a FEAT-ARQ-002 e a
+    FEAT-ARQ-007. O módulo possui Overview em `docs/03-modulos/arquivos/README.md`, mas ainda
     não possui HLD, requisitos funcionais nem regras de negócio próprias; as operações
     referenciam as Feature Specs `FEAT-ARQ-<NNN>` e os ADRs por identificador.
 
