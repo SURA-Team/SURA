@@ -1,7 +1,13 @@
 from __future__ import annotations
 
 import pytest
-from property_fixtures import ADMIN, ServiceContext, principal_with, property_data
+from property_fixtures import (
+    ADMIN,
+    ServiceContext,
+    principal_with,
+    property_data,
+    property_update,
+)
 
 from org_api.application.errors import (
     InvalidStatusChangeError,
@@ -15,13 +21,13 @@ from org_api.domain.permissions import (
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
 )
-from org_api.domain.property import Property, PropertyStatus
+from org_api.domain.property import Property, PropertyStatus, PropertyType
 
 
 def test_UpdateAlteraOsDadosEOProximoDetalheMostraAAlteracao(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
 
-    ctx.service.update(ADMIN, created.property.property_id, property_data(city="Londrina"))
+    ctx.service.update(ADMIN, created.property.property_id, property_update(city="Londrina"))
     detail = ctx.service.get(ADMIN, created.property.property_id)
 
     assert detail.property.data.city == "Londrina"
@@ -31,7 +37,7 @@ def test_UpdateAlteraOsDadosEOProximoDetalheMostraAAlteracao(ctx: ServiceContext
 def test_UpdateMantemOProprioCnpj(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
 
-    view = ctx.service.update(ADMIN, created.property.property_id, property_data(name="Novo"))
+    view = ctx.service.update(ADMIN, created.property.property_id, property_update(name="Novo"))
 
     assert view.property.data.name == "Novo"
 
@@ -44,13 +50,13 @@ def test_UpdateRecusaCnpjDeOutraPropriedade(ctx: ServiceContext) -> None:
         ctx.service.update(
             ADMIN,
             second.property.property_id,
-            property_data(document="11111111000111"),
+            property_update(document="11111111000111"),
         )
 
 
 def test_UpdateRecusaPropriedadeInexistente(ctx: ServiceContext) -> None:
     with pytest.raises(PropertyNotFoundError):
-        ctx.service.update(ADMIN, "property-x", property_data())
+        ctx.service.update(ADMIN, "property-x", property_update())
 
 
 def test_UpdateExigePermissaoDeEdicao(ctx: ServiceContext) -> None:
@@ -60,7 +66,7 @@ def test_UpdateExigePermissaoDeEdicao(ctx: ServiceContext) -> None:
         ctx.service.update(
             principal_with(PROPERTIES_READ, PROPERTIES_CREATE),
             created.property.property_id,
-            property_data(),
+            property_update(),
         )
 
     assert error.value.required_permission == PROPERTIES_UPDATE
@@ -72,7 +78,7 @@ def test_UpdateAlternaEntreAtivaEEmImplantacao(ctx: ServiceContext) -> None:
     view = ctx.service.update(
         ADMIN,
         created.property.property_id,
-        property_data(status=PropertyStatus.IMPLEMENTATION),
+        property_update(status=PropertyStatus.IMPLEMENTATION),
     )
 
     assert view.property.status is PropertyStatus.IMPLEMENTATION
@@ -85,7 +91,7 @@ def test_UpdateNaoInativaPelaEdicao(ctx: ServiceContext) -> None:
         ctx.service.update(
             ADMIN,
             created.property.property_id,
-            property_data(status=PropertyStatus.INACTIVE),
+            property_update(status=PropertyStatus.INACTIVE),
         )
 
 
@@ -95,7 +101,7 @@ def test_UpdateNaoReativaPelaEdicao(ctx: ServiceContext) -> None:
     ctx.repository.save(inactive)
 
     with pytest.raises(InvalidStatusChangeError):
-        ctx.service.update(ADMIN, inactive.property_id, property_data())
+        ctx.service.update(ADMIN, inactive.property_id, property_update())
 
 
 def test_UpdateRegistraEventoDeAuditoria(ctx: ServiceContext) -> None:
@@ -104,7 +110,7 @@ def test_UpdateRegistraEventoDeAuditoria(ctx: ServiceContext) -> None:
     ctx.service.update(
         ADMIN,
         created.property.property_id,
-        property_data(city="Londrina"),
+        property_update(city="Londrina"),
         correlation_id="corr-2",
     )
 
@@ -114,3 +120,14 @@ def test_UpdateRegistraEventoDeAuditoria(ctx: ServiceContext) -> None:
         AuditAction.PROPERTY_UPDATED,
     ]
     assert events[1].correlation_id == "corr-2"
+
+
+def test_UpdatePreservaOTipoDefinidoNoCadastro(ctx: ServiceContext) -> None:
+    """O tipo e imutavel depois do cadastro (revisao de 2026-10-05 do ADR-017)."""
+
+    created = ctx.service.create(ADMIN, property_data(type=PropertyType.HEADQUARTERS))
+
+    view = ctx.service.update(ADMIN, created.property.property_id, property_update(name="Sede"))
+
+    assert view.property.data.type is PropertyType.HEADQUARTERS
+    assert view.property.data.name == "Sede"

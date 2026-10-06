@@ -7,9 +7,18 @@ import pytest
 from pydantic import ValidationError
 
 from org_api.api.presenters import present_property
-from org_api.api.schemas.property import PropertyInput, PropertyListQuery
+from org_api.api.schemas.property import (
+    PropertyInput,
+    PropertyListQuery,
+    PropertyUpdateInput,
+)
 from org_api.application.property_service import PropertyView
-from org_api.domain.property import Property, PropertyStatus, PropertyType
+from org_api.domain.property import (
+    Property,
+    PropertyStatus,
+    PropertyType,
+    PropertyUpdate,
+)
 from org_api.infrastructure.database import PropertyModel
 
 NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
@@ -117,6 +126,30 @@ def test_LimitesDoSchemaAcompanhamAsColunasDaTabela() -> None:
 def test_PropertyInputRecusaCampoDesconhecido() -> None:
     with pytest.raises(ValidationError):
         PropertyInput.model_validate(_body(code="INT-01"))
+
+
+def test_PropertyUpdateInputRecusaType() -> None:
+    """O tipo e imutavel depois do cadastro (revisao de 2026-10-05 do ADR-017)."""
+
+    with pytest.raises(ValidationError) as error:
+        PropertyUpdateInput.model_validate(_body())
+
+    assert [item["loc"] for item in error.value.errors()] == [("type",)]
+
+
+def test_PropertyUpdateInputConverteParaOsDadosDeEdicaoSemTipo() -> None:
+    body = _body(status="implementation")
+    del body["type"]
+
+    changes = PropertyUpdateInput.model_validate(body).to_domain()
+
+    assert isinstance(changes, PropertyUpdate)
+    assert changes.status is PropertyStatus.IMPLEMENTATION
+    assert changes.state_code == "PR"
+
+
+def test_PropertyInputTemOsCamposDaEdicaoMaisOTipo() -> None:
+    assert set(PropertyInput.model_fields) - set(PropertyUpdateInput.model_fields) == {"type"}
 
 
 def test_PropertyListQueryUsaPadroesERecusaParametroDesconhecido() -> None:

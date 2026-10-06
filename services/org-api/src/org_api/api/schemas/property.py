@@ -7,23 +7,33 @@ Os campos obrigatorios do `PropertyInput` estao PENDENTES no contrato. Ate a dec
 sao obrigatorios os campos de entrada que o schema `Property` de resposta exige:
 name, document, type, stateCode, city, zipCode e addressLine. `status` e opcional e
 vale `active` quando omitido.
+
+A edicao usa o mesmo corpo sem `type`: o tipo e imutavel depois do cadastro, conforme
+a revisao de 2026-10-05 do ADR-017, e `type` na edicao e recusado com HTTP 400 como
+campo desconhecido (ADR-011).
 """
 
 from __future__ import annotations
 
 import re
+from dataclasses import asdict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from org_api.domain.brazilian_states import find_state
-from org_api.domain.property import PropertyData, PropertyStatus, PropertyType
+from org_api.domain.property import (
+    PropertyData,
+    PropertyStatus,
+    PropertyType,
+    PropertyUpdate,
+)
 
 _EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _CNPJ_PATTERN = r"^\d{14}$"
 
 
-class PropertyInput(BaseModel):
-    """Corpo do cadastro e da edicao de propriedade (`PropertyInput`)."""
+class PropertyUpdateInput(BaseModel):
+    """Corpo da edicao de propriedade: os campos do `PropertyInput`, exceto `type`."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -31,7 +41,6 @@ class PropertyInput(BaseModel):
     # valor longo demais seja recusado com HTTP 400, e nao no banco.
     name: str = Field(min_length=1, max_length=255)
     document: str = Field(pattern=_CNPJ_PATTERN, description="CNPJ, somente digitos.")
-    type: PropertyType
     status: PropertyStatus = PropertyStatus.ACTIVE
     zipCode: str = Field(min_length=1, max_length=16)
     stateCode: str = Field(min_length=2, max_length=2)
@@ -70,11 +79,10 @@ class PropertyInput(BaseModel):
             raise ValueError("email deve ter um formato valido.")
         return normalized
 
-    def to_domain(self) -> PropertyData:
-        return PropertyData(
+    def to_domain(self) -> PropertyUpdate:
+        return PropertyUpdate(
             name=self.name,
             document=self.document,
-            type=self.type,
             status=self.status,
             state_code=self.stateCode,
             city=self.city,
@@ -87,6 +95,16 @@ class PropertyInput(BaseModel):
             photo_file_id=self.photoFileId,
             photo_description=self.photoDescription,
         )
+
+
+class PropertyInput(PropertyUpdateInput):
+    """Corpo do cadastro de propriedade (`PropertyInput`), unico momento em que o tipo
+    e informado."""
+
+    type: PropertyType
+
+    def to_domain(self) -> PropertyData:  # type: ignore[override]
+        return PropertyData(type=self.type, **asdict(super().to_domain()))
 
 
 class PropertyListQuery(BaseModel):

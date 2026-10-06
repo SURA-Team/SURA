@@ -33,6 +33,7 @@ from org_api.domain.property import (
     PropertyAlreadyInactiveError,
     PropertyData,
     PropertyStatus,
+    PropertyUpdate,
 )
 
 PROPERTY_RESOURCE_TYPE = "property"
@@ -130,14 +131,19 @@ class PropertyService:
         self,
         principal: Principal,
         property_id: str,
-        data: PropertyData,
+        changes: PropertyUpdate,
         correlation_id: str | None = None,
     ) -> PropertyView:
-        """Substitui os dados editaveis de uma propriedade."""
+        """Substitui os dados editaveis de uma propriedade.
+
+        O tipo nao faz parte da edicao e e preservado: ele e imutavel depois do
+        cadastro, conforme a revisao de 2026-10-05 do ADR-017.
+        """
 
         _require(principal, PROPERTIES_UPDATE)
 
         current = self._get_existing(property_id)
+        data = changes.apply_to(current.data)
         _ensure_status_change_allowed(current.status, data.status)
 
         owner = self._repository.get_by_document(data.document)

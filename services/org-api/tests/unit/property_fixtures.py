@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 
 from org_api.application.ports.collaborator_counter import (
@@ -14,7 +14,12 @@ from org_api.domain.permissions import (
     GrantedPermission,
     Principal,
 )
-from org_api.domain.property import PropertyData, PropertyStatus, PropertyType
+from org_api.domain.property import (
+    PropertyData,
+    PropertyStatus,
+    PropertyType,
+    PropertyUpdate,
+)
 from org_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryPropertyRepository,
@@ -69,6 +74,15 @@ def property_data(**overrides: object) -> PropertyData:
     }
     values.update(overrides)
     return PropertyData(**values)  # type: ignore[arg-type]
+
+
+def property_update(**overrides: object) -> PropertyUpdate:
+    """Dados de edicao equivalentes a property_data(), sem o tipo (ADR-017)."""
+
+    values = asdict(property_data())
+    del values["type"]
+    values.update(overrides)
+    return PropertyUpdate(**values)  # type: ignore[arg-type]
 
 
 def build_context() -> ServiceContext:

@@ -118,6 +118,14 @@ def property_body(**overrides: Any) -> dict[str, Any]:
     return body
 
 
+def property_update_body(**overrides: Any) -> dict[str, Any]:
+    """Corpo da edicao: o do cadastro sem `type`, imutavel depois dele (ADR-017)."""
+
+    body = property_body(**overrides)
+    body.pop("type", None)
+    return body
+
+
 def _principal(user_id: str, *codes: str) -> Principal:
     return Principal(
         user_id=user_id,

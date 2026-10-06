@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from property_contract_support import (
     INVALID_TOKEN,
     READER_TOKEN,
@@ -9,6 +10,7 @@ from property_contract_support import (
     UNAVAILABLE_TOKEN,
     ContractContext,
     property_body,
+    property_update_body,
 )
 
 from org_api.domain.audit import AuditAction
@@ -114,7 +116,7 @@ def test_EdicaoAlteraOsDadosEOProximoDetalheReflete(api: ContractContext) -> Non
 
     response = api.client.put(
         f"/api/v1/properties/{created['id']}",
-        json=property_body(city="Londrina", name="Rede Andrade Londrina"),
+        json=property_update_body(city="Londrina", name="Rede Andrade Londrina"),
         headers=api.headers(),
     )
     detail = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
@@ -130,7 +132,7 @@ def test_EdicaoComCnpjDeOutraPropriedadeRetorna409(api: ContractContext) -> None
 
     response = api.client.put(
         f"/api/v1/properties/{second['id']}",
-        json=property_body(document="11111111000111"),
+        json=property_update_body(document="11111111000111"),
         headers=api.headers(),
     )
 
@@ -138,12 +140,53 @@ def test_EdicaoComCnpjDeOutraPropriedadeRetorna409(api: ContractContext) -> None
     assert response.json()["error"]["code"] == "PROPERTY_ALREADY_EXISTS"
 
 
+@pytest.mark.parametrize("new_type", ["headquarters", "hotel"])
+def test_EdicaoComTypeRetorna400ENaoAlteraOTipo(api: ContractContext, new_type: str) -> None:
+    """O tipo e imutavel depois do cadastro (revisao de 2026-10-05 do ADR-017).
+
+    `type` na edicao e recusado mesmo com o valor atual, como campo desconhecido.
+    """
+
+    created = api.create(type="hotel")
+    body = {**property_update_body(city="Londrina"), "type": new_type}
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}",
+        json=body,
+        headers=api.headers(),
+    )
+    detail = api.client.get(f"/api/v1/properties/{created['id']}", headers=api.headers())
+
+    assert response.status_code == 400
+    assert response.json()["error"] == {
+        "code": "VALIDATION_ERROR",
+        "message": "Um ou mais campos são inválidos.",
+        "details": {"field": "type"},
+    }
+    assert detail.json()["data"]["type"] == "hotel"
+    assert detail.json()["data"]["city"] == "Curitiba"
+
+
+def test_EdicaoSemTypePreservaOTipoDoCadastro(api: ContractContext) -> None:
+    created = api.create(type="headquarters")
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}",
+        json=property_update_body(name="Sede Curitiba"),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["type"] == "headquarters"
+    assert response.json()["data"]["name"] == "Sede Curitiba"
+
+
 def test_EdicaoNaoInativaPelaSituacao(api: ContractContext) -> None:
     created = api.create()
 
     response = api.client.put(
         f"/api/v1/properties/{created['id']}",
-        json=property_body(status="inactive"),
+        json=property_update_body(status="inactive"),
         headers=api.headers(),
     )
 
@@ -220,7 +263,7 @@ def test_CadastroEdicaoEInativacaoGeramEventoDeAuditoria(api: ContractContext) -
     created = api.create()
     api.client.put(
         f"/api/v1/properties/{created['id']}",
-        json=property_body(city="Londrina"),
+        json=property_update_body(city="Londrina"),
         headers={**api.headers(), "X-Correlation-ID": "corr-edicao"},
     )
     api.client.post(f"/api/v1/properties/{created['id']}/inactivate", headers=api.headers())
@@ -248,7 +291,7 @@ def test_OperacaoSemPermissaoRetorna403ComAPermissaoExigida(api: ContractContext
         ),
         api.client.put(
             f"/api/v1/properties/{created['id']}",
-            json=property_body(),
+            json=property_update_body(),
             headers=reader,
         ),
         api.client.post(f"/api/v1/properties/{created['id']}/inactivate", headers=reader),

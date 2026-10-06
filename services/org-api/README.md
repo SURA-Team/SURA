@@ -13,6 +13,8 @@ Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa o ca
 | `inactivateProperty` | `POST /api/v1/properties/{id}/inactivate` |
 | Health check | `GET /health` |
 
+O tipo da propriedade (`type`) é informado só no cadastro. A edição recebe os mesmos campos sem `type` e responde HTTP 400 com `VALIDATION_ERROR` no campo `type` quando ele é enviado, porque a revisão de 2026-10-05 do [ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) torna o tipo imutável. O contrato ainda aceita `type` na edição; a atualização dele é a [TASK-DOC-038](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
+
 ## Como rodar
 
 Da raiz do monorepo:

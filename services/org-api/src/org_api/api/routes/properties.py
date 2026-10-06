@@ -13,7 +13,11 @@ from org_api.api.dependencies import (
     get_property_service,
 )
 from org_api.api.presenters import present_property, present_property_list
-from org_api.api.schemas.property import PropertyInput, PropertyListQuery
+from org_api.api.schemas.property import (
+    PropertyInput,
+    PropertyListQuery,
+    PropertyUpdateInput,
+)
 from org_api.application.property_service import PropertyService
 from org_api.domain.permissions import Principal
 
@@ -60,7 +64,7 @@ def get_property(
 @router.put("/{property_id}", operation_id="updateProperty")
 def update_property(
     property_id: str,
-    body: PropertyInput,
+    body: PropertyUpdateInput,
     service: ServiceDep,
     principal: PrincipalDep,
     correlation_id: CorrelationDep,
