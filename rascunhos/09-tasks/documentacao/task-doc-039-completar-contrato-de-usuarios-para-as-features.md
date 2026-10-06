@@ -6,8 +6,8 @@ execucao: concluida
 modulo: usuarios
 area: documentacao
 atualizado_em: 2026-10-06
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-06
 tags:
   - tipo/task
   - status/rascunho
