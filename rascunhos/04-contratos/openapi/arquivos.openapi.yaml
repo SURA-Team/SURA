@@ -260,6 +260,10 @@ paths:
         leitura e idempotente: o consumidor aplica timeout, retentativa e circuit breaker,
         conforme a seção 5.4 do HLD geral, e trata a indisponibilidade do Serviço de
         Arquivos devolvendo o próprio recurso sem a URL (ADR-015).
+
+        O acesso de leitura pedido pelo próprio usuário, com verificação da permissão
+        dele, é `getFilePreviewUrl`. As duas operações devolvem o mesmo `ReadUrl`, com a
+        mesma validade e as mesmas recusas; diferem apenas em quem é autorizado.
       responses:
         '200':
           description: URL de leitura emitida, válida por 15 minutos.
@@ -276,6 +280,71 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/FileInQuarantine'
+
+  /files/{fileId}/preview-url:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+    get:
+      tags: [Arquivos]
+      summary: Obter o acesso temporário de leitura para pré-visualização
+      operationId: getFilePreviewUrl
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read
+      x-sura-pendencia: >-
+        Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
+        recorte posterior (FEAT-ARQ-005), não existem.
+      description: |
+        Emite, para o usuário autenticado, uma URL assinada de leitura do conteúdo do
+        arquivo, usada na pré-visualização da FEAT-ARQ-002. A URL vale **15 minutos**
+        (ADR-015); depois disso, o cliente pede um novo acesso e não guarda a URL além de
+        `expiresAt`.
+
+        A permissão do usuário é verificada pelo Serviço de Arquivos, por meio da Auth
+        API (ADR-003 e ADR-007). Sem permissão, a resposta é HTTP 403 com `FORBIDDEN`
+        (ADR-019).
+
+        A URL só é emitida para arquivo `released`. Arquivo em verificação recebe HTTP
+        409 com `FILE_IN_QUARANTINE`, e nenhuma URL de leitura é emitida para ele
+        (ADR-023). Arquivo inexistente ou removido recebe HTTP 404 com `FILE_NOT_FOUND`.
+
+        Esta é a operação pública de leitura. Serviços que resolvem a URL de um arquivo
+        que referenciam, como Estrutura Organizacional para `photoUrl`, usam
+        `issueFileReadUrl`, de consumo interno, que devolve o mesmo `ReadUrl`.
+      responses:
+        '200':
+          description: Acesso de leitura emitido, válido por 15 minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadUrlEnvelope'
+              example:
+                success: true
+                data:
+                  url: https://armazenamento.exemplo.com/arquivos/file-001?assinatura=exemplo
+                  expiresAt: '2026-10-06T13:15:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — o usuário não possui `files.files.read`.
+            `details.requiredPermission` informa a permissão exigida (ADR-019).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.read
         '404':
           $ref: '#/components/responses/FileNotFound'
         '409':
