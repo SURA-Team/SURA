@@ -5,7 +5,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-06
 aprovado_por:
 aprovado_em:
 tags:
@@ -85,6 +85,8 @@ As tabelas abaixo agrupam as permissões por área funcional da Estrutura Organi
 | Setores | Vincular Setor à Propriedade | P | P | - | - | - | - | - | - | Ação sensível: confirmação e histórico/auditoria. |
 | Setores | Definir Responsável pelo Setor | P | P | - | - | - | - | - | - |  |
 
+> **Nota de 2026-10-06:** pela revisão de 2026-10-05 do [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), "Vincular Setor à Propriedade" passa a ser feito pelo **tipo de propriedade**: os setores são vinculados a `hotel` ou `headquarters`, e todas as propriedades do tipo assumem os mesmos setores. A ação exige a permissão própria `structures.propertyTypes.sectors.update`, separada da edição de propriedade e da edição de setor, porque atinge todas as propriedades do tipo de uma só vez. Os perfis marcados acima continuam sendo os do material de origem.
+
 ### Cargos
 
 | Área | Ação | RH | Admin. | Usuário | Suporte | Gestor | Sistema | Coord. | Direção | Observação |
@@ -128,6 +130,8 @@ As tabelas abaixo agrupam as permissões por área funcional da Estrutura Organi
 | Vínculos Organizacionais | Gerenciar Múltiplos Vínculos | P | P | - | - | - | - | - | - | Regra de múltiplos vínculos pendente. |
 | Vínculos Organizacionais | Validar Compatibilidade dos Vínculos | - | - | - | - | - | S | - | - | Validação automática do Sistema. |
 
+> **Nota de 2026-10-06 — onde as operações de usuário acontecem:** "Transferir Usuário de Propriedade", "Transferir Usuário de Setor" e "Encerrar Vínculo Organizacional" estão agrupadas nesta matriz pela função de negócio, na área de Estrutura Organizacional, mas são **executadas pelo Serviço de Usuários**, dono do dado, conforme o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md): as transferências por `POST /users/{id}/transfer` e o encerramento por `POST /users/{id}/inactivate`. As permissões continuam sendo as desta matriz; o serviço que as verifica é o de Usuários. Estrutura Organizacional apenas consulta vínculos e contagens e não expõe rotas de mutação sobre usuários.
+
 ### Histórico e Auditoria
 
 | Área | Ação | RH | Admin. | Usuário | Suporte | Gestor | Sistema | Coord. | Direção | Observação |
@@ -148,6 +152,25 @@ As tabelas abaixo agrupam as permissões por área funcional da Estrutura Organi
 | Relatório e Consultas | Gerar Relatório de Gestores | P | P | - | C | C | - | C | C | Definir escopo da consulta. |
 | Relatório e Consultas | Consultar Vínculos Inconsistentes | C | C | - | C | - | S | C | C | Consulta depende da regra de inconsistência e do escopo. |
 | Relatório e Consultas | Exportar Dados Organizacionais | P | P | - | - | - | - | - | - | Exportação: controlar separadamente da visualização. |
+
+## 5. Códigos de permissão de setores e cargos
+
+A tabela registra os códigos de permissão das ações de setores e cargos que passam a ter operação no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), na revisão da [TASK-DOC-038 — Atualizar e completar o contrato de Estrutura Organizacional para as features do MVP](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). Os perfis de cada ação continuam os das tabelas da seção 4.
+
+| Área | Ação | Código da permissão | Fonte |
+| --- | --- | --- | --- |
+| Setores | Consultar Setor | `structures.sectors.read` | Contrato vigente |
+| Setores | Editar Setor | `structures.sectors.update` | Decisão de Eduardo Kipper, 2026-10-06 |
+| Setores | Ativar/Inativar Setor (inativação) | `structures.sectors.update` | Decisão de Eduardo Kipper, 2026-10-06 |
+| Setores | Vincular Setor à Propriedade, pelo tipo de propriedade | `structures.propertyTypes.sectors.update` | Revisão de 2026-10-05 do ADR-017 |
+| Cargos | Listar Cargos e Consultar Cargo | `structures.jobTitles.read` | [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) |
+| Cargos | Cadastrar Cargo | `structures.jobTitles.create` | Decisão de Eduardo Kipper, 2026-10-06 |
+| Cargos | Editar Cargo | `structures.jobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06 |
+| Cargos | Ativar/Inativar Cargo | `structures.jobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06 |
+| Cargos | Excluir Cargo | `structures.jobTitles.delete` | Decisão de Eduardo Kipper, 2026-10-06 |
+| Cargos | Vincular Cargo ao Setor | `structures.sectors.jobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06 |
+
+Observação: na seção 4, "Ativar/Inativar Setor" e "Ativar/Inativar Cargo" marcam apenas o Administrador, enquanto "Editar Setor" e "Editar Cargo" marcam também Recursos Humanos. Com a mesma permissão para editar e inativar, essa distinção entre perfis não pode ser expressa pelo código da permissão.
 
 ## Referências
 
