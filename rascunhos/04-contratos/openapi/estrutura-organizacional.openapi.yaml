@@ -1,3 +1,13 @@
+# SURA — Controle do documento
+#
+# Nome: Contrato OpenAPI — Estrutura Organizacional
+# Data: 2026-10-06
+# aprovado_por:
+# aprovado_em:
+# Status: rascunho
+# Task: TASK-DOC-038
+# Branch: docs/task-doc-038-contrato-de-estrutura-para-as-features
+
 openapi: 3.0.3
 
 info:
@@ -26,6 +36,17 @@ info:
     O campo `x-sura-status` de cada operação indica sua situação de implementação.
     O campo `x-sura-permissao` indica a permissão exigida, validada no servidor.
     O campo `x-sura-pendencia` registra o que ainda depende de decisão.
+
+    Convenções aplicadas a todas as operações:
+      - caminhos relativos à base `/api/v1`, declarada em `servers` (ADR-012);
+      - nomes de parâmetros, corpos e respostas em `camelCase` (ADR-010);
+      - falha de validação, campo desconhecido no corpo ou parâmetro desconhecido na
+        consulta retornam HTTP 400 com `VALIDATION_ERROR`, sem ecoar o valor recebido
+        (ADR-011);
+      - falta de permissão retorna HTTP 403 com `FORBIDDEN` e
+        `details.requiredPermission`; a indisponibilidade da resolução de permissões
+        retorna HTTP 503 com `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (ADR-019);
+      - todos os códigos de erro pertencem ao catálogo do ADR-019.
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
 
@@ -133,6 +154,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
     post:
       tags: [Propriedades]
@@ -157,7 +180,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/PropertyEnvelope'
         '400':
-          description: '`VALIDATION_ERROR` — campo inválido ou referência de arquivo inválida.'
+          description: |
+            `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido, parâmetro de
+            consulta desconhecido ou referência de arquivo inválida.
           content:
             application/json:
               schema:
@@ -178,6 +203,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
   /properties/form-options:
     get:
@@ -228,10 +255,14 @@ paths:
                   states:
                     - label: PR — Paraná
                       value: PR
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
   /properties/managers:
     get:
@@ -286,10 +317,14 @@ paths:
                       name: Ana Prado
                       phone: '41999990001'
                       email: ana.prado@exemplo.com
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
   /properties/{id}:
     parameters:
@@ -310,10 +345,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PropertyEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
         '404':
           $ref: '#/components/responses/PropertyNotFound'
     put:
@@ -344,6 +383,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
         '404':
           $ref: '#/components/responses/PropertyNotFound'
         '409':
@@ -370,10 +411,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PropertyEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
         '404':
           $ref: '#/components/responses/PropertyNotFound'
         '409':
@@ -437,10 +482,14 @@ paths:
                           $ref: '#/components/schemas/LinkedUser'
                       pagination:
                         $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
         '404':
           $ref: '#/components/responses/PropertyNotFound'
 
@@ -494,6 +543,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
         '404':
           $ref: '#/components/responses/PropertyNotFound'
         '412':
@@ -556,6 +607,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
     post:
       tags: [Setores]
@@ -617,6 +670,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
         '409':
           description: '`SECTOR_ALREADY_EXISTS` — nome já usado, ignorando caixa e acento.'
           content:
@@ -718,6 +773,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
   /sectors/form-options:
     get:
@@ -758,10 +815,14 @@ paths:
                       value: administrative
                     - label: Suporte
                       value: support
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
   /sectors/report:
     get:
@@ -823,6 +884,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
   /job-titles:
     get:
@@ -881,6 +944,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
 components:
 
@@ -897,8 +962,8 @@ components:
 
     ETag:
       description: |
-        Versão atual da propriedade. Deve ser reenviada em `If-Match` nas operações que
-        exigem controle otimista de concorrência.
+        Versão atual do recurso lido. Deve ser reenviada em `If-Match` nas operações que
+        exigem controle otimista de concorrência (ADR-017).
       schema:
         type: string
       example: '"v7"'
@@ -909,7 +974,9 @@ components:
       name: If-Match
       in: header
       required: true
-      description: '`ETag` obtido no `GET /properties/{id}`.'
+      description: |
+        `ETag` obtido na leitura do mesmo recurso. A ausência retorna HTTP 428, e a
+        divergência com a versão atual retorna HTTP 412 (ADR-017).
       schema:
         type: string
       example: '"v7"'
@@ -1288,8 +1355,9 @@ components:
 
     ValidationError:
       description: |
-        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo.
-        O erro pode identificar o campo recusado, mas nunca devolve o valor recebido.
+        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo, ou
+        parâmetro de consulta inválido ou desconhecido (ADR-011). O erro pode identificar
+        o campo recusado, mas nunca devolve o valor recebido.
       content:
         application/json:
           schema:
@@ -1303,11 +1371,18 @@ components:
                 field: document
 
     AccessTokenFailed:
-      description: Access token ausente, inválido ou expirado.
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou sessão
+        encerrada (ADR-019).
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
 
     Forbidden:
       description: |
@@ -1335,8 +1410,8 @@ components:
     PreconditionFailed:
       description: |
         `PRECONDITION_FAILED` — o `If-Match` informado não corresponde à versão atual do
-        recurso. A propriedade foi alterada por outra pessoa desde a leitura; o cliente
-        deve recarregar o recurso antes de tentar novamente.
+        recurso. O recurso foi alterado por outra pessoa desde a leitura; o cliente deve
+        recarregá-lo antes de tentar novamente (ADR-017).
       content:
         application/json:
           schema:
@@ -1345,14 +1420,33 @@ components:
             success: false
             error:
               code: PRECONDITION_FAILED
-              message: A propriedade foi alterada por outra pessoa. Recarregue e tente novamente.
+              message: O registro foi alterado por outra pessoa. Recarregue e tente novamente.
 
     PreconditionRequired:
-      description: '`PRECONDITION_REQUIRED` — o header `If-Match` é obrigatório nesta operação.'
+      description: '`PRECONDITION_REQUIRED` — o header `If-Match` é obrigatório nesta operação (ADR-017).'
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: PRECONDITION_REQUIRED
+              message: Informe a versão do registro no header If-Match.
+
+    PermissionResolutionUnavailable:
+      description: |
+        `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` — a permissão não pôde ser resolvida e a
+        operação foi impedida em modo *fail closed*, conforme o ADR-007 e o ADR-019.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_PERMISSION_RESOLUTION_UNAVAILABLE
+              message: Serviço temporariamente indisponível.
 
 security:
   - bearerAuth: []
