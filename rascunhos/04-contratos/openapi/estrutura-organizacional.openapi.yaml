@@ -1,0 +1,1358 @@
+openapi: 3.0.3
+
+info:
+  title: SURA — Estrutura Organizacional
+  version: 1.0.0
+  description: |
+    Contrato público das operações de propriedades, setores, vínculos propriedade–setor
+    e catálogo de cargos do SURA — Sistema Unificado Rede Andrade.
+
+    Fonte: contrato de API do SURA, versão 1.0.0 de 22/09/2026.
+
+    O módulo possui regras de negócio, casos de uso e matriz de permissões, mas ainda
+    não possui Overview nem HLD em `docs/03-modulos/estrutura-organizacional/`. As
+    regras usam o padrão `RN-<MODULO>-<NN>` do guia de governança, com `RN-ORG-<NN>` e
+    `RN-USER-<NN>`, mas as operações deste contrato ainda não as referenciam por
+    identificador.
+
+    Documentos relacionados:
+      - Organização dos contratos: `docs/04-contratos/openapi/README.md`
+      - Regras de negócio: `docs/03-modulos/estrutura-organizacional/regras-de-negocio.md`
+      - Casos de uso: `docs/03-modulos/estrutura-organizacional/casos-de-uso.md`
+      - Matriz de permissões: `docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md`
+      - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`
+      - Contrato de Autenticação e Acessos: `autenticacao-e-acessos.openapi.yaml`
+
+    O campo `x-sura-status` de cada operação indica sua situação de implementação.
+    O campo `x-sura-permissao` indica a permissão exigida, validada no servidor.
+    O campo `x-sura-pendencia` registra o que ainda depende de decisão.
+  contact:
+    name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
+
+servers:
+  - url: /api/v1
+    description: |
+      Base pública exposta pelo API Gateway, conforme ADR-012.
+      PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
+
+tags:
+  - name: Propriedades
+    description: Cadastro, consulta, inativação e vínculos das propriedades.
+  - name: Setores
+    description: Cadastro, consulta, ranking e relatório de setores.
+  - name: Cargos
+    description: Catálogo de cargos organizacionais.
+
+x-sura-adrs:
+  - ADR-001 — Persistência por microsserviço
+  - ADR-010 — camelCase nos contratos públicos
+  - ADR-011 — Validação HTTP 400 segura e estrita
+  - ADR-012 — Versionamento público em /api/v1
+  - ADR-015 — Fotos pelo Serviço de Arquivos
+  - ADR-016 — Mutações de colaboradores no Serviço de Usuários
+  - ADR-017 — Presença multivalorada e vínculo atômico de setores
+  - ADR-018 — Exportação CSV direta e localizada
+  - ADR-019 — Respostas e erros de autorização
+  - ADR-020 — Catálogo de cargos em rota própria
+
+x-sura-pendencias:
+  - >-
+    Edição, inativação e detalhe de setores ainda não foram definidos pelo frontend nem
+    pelo backend.
+  - >-
+    A matriz de permissões prevê ações sem operação neste contrato: excluir propriedade,
+    setor e cargo; editar, ativar e inativar cargo; consultar ocupantes do cargo;
+    hierarquia; e vínculos organizacionais. Definir o que entra no contrato público.
+  - >-
+    Vincular as operações às regras `RN-ORG-<NN>` e `RN-USER-<NN>` e aos casos de uso de
+    Estrutura Organizacional.
+  - >-
+    Definir quais campos são obrigatórios no cadastro e na edição de propriedade. O
+    contrato de origem não os distingue.
+  - >-
+    Definir o limite máximo de `pageSize` e de `limit` na busca de responsáveis.
+  - >-
+    Definir o vocabulário completo de `region`, derivado de `stateCode` pelo servidor.
+
+paths:
+
+  /properties:
+    get:
+      tags: [Propriedades]
+      summary: Listar propriedades
+      operationId: listProperties
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.properties.read
+      description: |
+        `search` procura nome ou CNPJ, ignorando caixa, acento e máscara.
+        A listagem pode omitir `history` e `sectors`.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PropertyType'
+        - name: region
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Página de propriedades.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Property'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Propriedades]
+      summary: Cadastrar propriedade
+      operationId: createProperty
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.properties.create
+      description: |
+        `photoFileId` deve referenciar arquivo previamente criado no Serviço de Arquivos,
+        conforme o ADR-015. As rotas desse serviço permanecem PENDENTE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PropertyInput'
+      responses:
+        '201':
+          description: Propriedade cadastrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyEnvelope'
+        '400':
+          description: '`VALIDATION_ERROR` — campo inválido ou referência de arquivo inválida.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — sem `structures.properties.create` ou tentativa não autorizada
+            de cadastrar propriedade inativa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: '`PROPERTY_ALREADY_EXISTS` — CNPJ já cadastrado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /properties/form-options:
+    get:
+      tags: [Propriedades]
+      summary: Obter valores de preenchimento do formulário de propriedade
+      operationId: getPropertyFormOptions
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.properties.read
+      description: Responsáveis não fazem parte desta rota; use `/properties/managers`.
+      responses:
+        '200':
+          description: Valores de tipo, situação e unidade federativa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [types, statuses, states]
+                    properties:
+                      types:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SelectOption'
+                      statuses:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SelectOption'
+                      states:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SelectOption'
+              example:
+                success: true
+                data:
+                  types:
+                    - label: Hotel
+                      value: hotel
+                  statuses:
+                    - label: Ativa
+                      value: active
+                  states:
+                    - label: PR — Paraná
+                      value: PR
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /properties/managers:
+    get:
+      tags: [Propriedades]
+      summary: Buscar responsáveis por propriedade
+      operationId: listPropertyManagers
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.properties.read
+      description: |
+        A busca ocorre no servidor. Query vazia devolve o início da lista.
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: 'PENDENTE: definir o limite máximo aceito.'
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 8
+      responses:
+        '200':
+          description: Responsáveis encontrados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Manager'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: user-10
+                      name: Ana Prado
+                      phone: '41999990001'
+                      email: ana.prado@exemplo.com
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /properties/{id}:
+    parameters:
+      - $ref: '#/components/parameters/PropertyId'
+    get:
+      tags: [Propriedades]
+      summary: Consultar propriedade
+      operationId: getProperty
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.properties.read
+      responses:
+        '200':
+          description: Propriedade encontrada.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertyNotFound'
+    put:
+      tags: [Propriedades]
+      summary: Editar propriedade
+      operationId: updateProperty
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.properties.update
+      description: |
+        Substitui os dados editáveis. Não altera colaboradores nem setores.
+        A inativação usa rota própria.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PropertyInput'
+      responses:
+        '200':
+          description: Propriedade atualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertyNotFound'
+        '409':
+          description: '`PROPERTY_ALREADY_EXISTS` — CNPJ pertence a outra propriedade.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /properties/{id}/inactivate:
+    parameters:
+      - $ref: '#/components/parameters/PropertyId'
+    post:
+      tags: [Propriedades]
+      summary: Inativar propriedade
+      operationId: inactivateProperty
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.properties.update
+      description: Sem corpo.
+      responses:
+        '200':
+          description: Propriedade inativada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertyNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `PROPERTY_ALREADY_INACTIVE` | Já inativa |
+            | `PROPERTY_HAS_LINKED_USERS` | Possui colaboradores; inclui `details.linkedUsersCount` |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: PROPERTY_HAS_LINKED_USERS
+                  message: A propriedade possui colaboradores vinculados.
+                  details:
+                    linkedUsersCount: 120
+
+  /properties/{id}/linked-users:
+    parameters:
+      - $ref: '#/components/parameters/PropertyId'
+    get:
+      tags: [Propriedades]
+      summary: Listar colaboradores vinculados à propriedade
+      operationId: listPropertyLinkedUsers
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.properties.read
+      description: |
+        Sem `people.collaborators.personal-data.read`, os campos `cpf` e `email` **não
+        existem no objeto**. Não devem ser retornados como `null`, mascarados ou ocultados
+        apenas pela interface.
+
+        Movimentação e inativação de colaboradores pertencem ao Serviço de Usuários,
+        conforme o ADR-016. Não existem rotas de mutação sob este caminho, e os caminhos
+        daquelas operações permanecem PENDENTE.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de colaboradores vinculados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/LinkedUser'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertyNotFound'
+
+  /properties/{id}/sectors:
+    parameters:
+      - $ref: '#/components/parameters/PropertyId'
+    put:
+      tags: [Propriedades]
+      summary: Substituir os setores vinculados à propriedade
+      operationId: replacePropertySectors
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.properties.update
+      description: |
+        Substitui atomicamente a lista completa de setores da propriedade. Um
+        identificador inexistente ou inválido recusa toda a operação.
+
+        A operação exige controle otimista de concorrência: o cliente envia em `If-Match`
+        o `ETag` obtido no `GET /properties/{id}`. Se a propriedade tiver sido alterada
+        por outra pessoa, a requisição é recusada com HTTP 412, evitando a perda
+        silenciosa de atualizações simultâneas (ADR-017).
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sectorIds]
+              additionalProperties: false
+              properties:
+                sectorIds:
+                  type: array
+                  items:
+                    type: string
+            example:
+              sectorIds: [sector-finance, sector-reception]
+      responses:
+        '200':
+          description: Vínculos substituídos.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertyNotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+
+  /sectors:
+    get:
+      tags: [Setores]
+      summary: Listar setores
+      operationId: listSectors
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.read
+      description: '`presence` seleciona os setores cuja lista contenha o valor informado.'
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: presence
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SectorPresence'
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SectorType'
+      responses:
+        '200':
+          description: Página de setores.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Sector'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Setores]
+      summary: Cadastrar setor
+      operationId: createSector
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.create
+      x-sura-pendencia: >-
+        A resposta de criação inclui `jobTitles` resolvidos, campo que não consta do objeto
+        `sector` das demais rotas. Confirmar se pertence ao objeto `sector` em todas as
+        respostas ou somente nesta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type, jobTitleIds]
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                type:
+                  $ref: '#/components/schemas/SectorType'
+                jobTitleIds:
+                  type: array
+                  description: Identificadores de cargos, conforme `GET /job-titles`.
+                  items:
+                    type: string
+            example:
+              name: Recepção
+              type: operational
+              jobTitleIds: [job-title-receptionist, job-title-concierge]
+      responses:
+        '201':
+          description: |
+            Setor criado, com `status: active`, `presence: []`, contagens em zero e
+            `jobTitles` resolvidos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/Sector'
+        '400':
+          description: '`VALIDATION_ERROR` — nome, tipo ou cargos inválidos.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: '`SECTOR_ALREADY_EXISTS` — nome já usado, ignorando caixa e acento.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /sectors/presence-ranking:
+    get:
+      tags: [Setores]
+      summary: Consultar o ranking de presença dos setores
+      operationId: getSectorPresenceRanking
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.read
+      description: |
+        Somente setores ativos participam. A ordenação é decrescente por `value`, com
+        desempate estável. O ranking representa toda a rede e ignora os filtros da
+        listagem.
+      parameters:
+        - name: metric
+          in: query
+          required: false
+          description: Quando omitida, usa `properties`.
+          schema:
+            type: string
+            enum: [properties, collaborators]
+            default: properties
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+      responses:
+        '200':
+          description: Ranking de presença.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [metric, items, max]
+                    properties:
+                      metric:
+                        type: string
+                        enum: [properties, collaborators]
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, name, presence, value]
+                          properties:
+                            id:
+                              type: string
+                            name:
+                              type: string
+                            presence:
+                              type: array
+                              items:
+                                $ref: '#/components/schemas/SectorPresence'
+                            value:
+                              type: integer
+                              format: int32
+                      max:
+                        type: integer
+                        format: int32
+              example:
+                success: true
+                data:
+                  metric: properties
+                  items:
+                    - id: sector-reception
+                      name: Recepção
+                      presence: [hotels]
+                      value: 24
+                  max: 24
+        '400':
+          description: '`VALIDATION_ERROR` com `details.field: "metric"` quando o valor for inválido.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: metric
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /sectors/form-options:
+    get:
+      tags: [Setores]
+      summary: Obter valores de preenchimento do formulário de setor
+      operationId: getSectorFormOptions
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.read
+      description: Cargos não fazem parte desta resposta; use `GET /job-titles` (ADR-020).
+      responses:
+        '200':
+          description: Valores próprios do setor.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [types]
+                    properties:
+                      types:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SelectOption'
+              example:
+                success: true
+                data:
+                  types:
+                    - label: Operacional
+                      value: operational
+                    - label: Administrativo
+                      value: administrative
+                    - label: Suporte
+                      value: support
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /sectors/report:
+    get:
+      tags: [Setores]
+      summary: Exportar o relatório de setores em CSV
+      operationId: exportSectorsReport
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.read
+      x-sura-pendencia: >-
+        Definir a autenticação do download acionado diretamente pelo navegador, sem
+        cabeçalho Authorization; a codificação necessária para abertura direta no Excel em
+        português do Brasil, já que charset=utf-8 sem marca de ordem de byte não garante a
+        leitura de acentos; as regras de escape e aspas; o separador decimal; o formato de
+        data; e se a exportação deve gerar evento de auditoria (ADR-018).
+      description: |
+        Aceita `search`, `presence` e `type` com a mesma semântica da listagem e exporta
+        todos os resultados correspondentes, sem paginação.
+
+        O CSV usa ponto e vírgula como delimitador, com cabeçalhos e valores traduzidos
+        para português do Brasil. Colunas: Setor, Tipo, Presença, Propriedades,
+        Colaboradores e Status.
+
+        A resposta de sucesso não usa o envelope JSON. As respostas de erro continuam
+        usando o envelope.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: presence
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SectorPresence'
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SectorType'
+      responses:
+        '200':
+          description: Relatório gerado.
+          headers:
+            Content-Disposition:
+              description: 'Exemplo: `attachment; filename="relatorio-setores-2026-09-22.csv"`.'
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+              example: |
+                Setor;Tipo;Presença;Propriedades;Colaboradores;Status
+                Recepção;Operacional;Hotéis, Sedes;24;700;Ativo
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /job-titles:
+    get:
+      tags: [Cargos]
+      summary: Listar o catálogo de cargos
+      operationId: listJobTitles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-pendencia: >-
+        Definir a permissão exigida, a paginação, a ordenação e a busca.
+      description: |
+        Catálogo de cargos organizacionais.
+
+        O caminho `/job-titles` substitui `/roles` do contrato de origem, para que `role`
+        designe exclusivamente papel de autorização (ADR-020).
+      parameters:
+        - name: sectorType
+          in: query
+          required: false
+          description: Aceita os mesmos valores de `sector.type`.
+          schema:
+            $ref: '#/components/schemas/SectorType'
+      responses:
+        '200':
+          description: Cargos do catálogo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/JobTitle'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: job-title-receptionist
+                      name: Recepcionista
+        '400':
+          description: '`VALIDATION_ERROR` — `sectorType` inválido.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token emitido pelo módulo de Autenticação e Acessos. O servidor obtém os
+        papéis a partir do token; o cliente não envia papéis no corpo ou na query.
+
+  headers:
+
+    ETag:
+      description: |
+        Versão atual da propriedade. Deve ser reenviada em `If-Match` nas operações que
+        exigem controle otimista de concorrência.
+      schema:
+        type: string
+      example: '"v7"'
+
+  parameters:
+
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: '`ETag` obtido no `GET /properties/{id}`.'
+      schema:
+        type: string
+      example: '"v7"'
+
+    Page:
+      name: page
+      in: query
+      required: false
+      description: |
+        Quando exceder a última página e houver resultados, o servidor devolve o conteúdo
+        e o número da última página.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: 'PENDENTE: definir o limite máximo por serviço.'
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+
+    PropertyId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+
+  schemas:
+
+    PropertyType:
+      type: string
+      enum: [hotel, headquarters]
+
+    PropertyStatus:
+      type: string
+      enum: [active, implementation, inactive]
+
+    SectorType:
+      type: string
+      enum: [operational, administrative, support]
+
+    SectorPresence:
+      type: string
+      enum: [hotels, headquarters]
+
+    SelectOption:
+      type: object
+      required: [label, value]
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+          description: Rótulo em português do Brasil, destinado à interface.
+        value:
+          type: string
+          description: Valor canônico, em minúsculas, não traduzido.
+
+    Pagination:
+      type: object
+      required: [page, pageSize, totalItems, totalPages]
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+
+    Property:
+      type: object
+      required:
+        - id
+        - name
+        - document
+        - status
+        - type
+        - region
+        - city
+        - state
+        - stateCode
+        - zipCode
+        - addressLine
+        - collaboratorsCount
+        - jobTitlesCount
+      properties:
+        id:
+          type: string
+          example: property-1
+        name:
+          type: string
+          example: Sede Curitiba
+        document:
+          type: string
+          description: CNPJ, somente dígitos.
+          example: '46905193000120'
+        status:
+          $ref: '#/components/schemas/PropertyStatus'
+        type:
+          $ref: '#/components/schemas/PropertyType'
+        region:
+          type: string
+          description: |
+            Derivada de `stateCode` pelo servidor.
+            PENDENTE: definir o vocabulário completo.
+          example: south
+        city:
+          type: string
+          example: Curitiba
+        state:
+          type: string
+          example: Paraná
+        stateCode:
+          type: string
+          minLength: 2
+          maxLength: 2
+          example: PR
+        zipCode:
+          type: string
+          example: '80000100'
+        addressLine:
+          type: string
+          example: Avenida Central, 120 — Centro
+        managerId:
+          type: string
+          example: user-10
+        managerName:
+          type: string
+          example: Ana Prado
+        phone:
+          type: string
+          example: '41999990001'
+        email:
+          type: string
+          format: email
+        notes:
+          type: string
+        collaboratorsCount:
+          type: integer
+          format: int32
+        jobTitlesCount:
+          type: integer
+          format: int32
+          description: Quantidade de cargos.
+        photoFileId:
+          type: string
+          description: Referência ao Serviço de Arquivos (ADR-015).
+          example: file-001
+        photoUrl:
+          type: string
+          format: uri
+          description: URL de leitura gerada pelo backend. Pode ser temporária.
+        photoDescription:
+          type: string
+        sectors:
+          type: array
+          description: Pode ser omitido na listagem.
+          items:
+            $ref: '#/components/schemas/SectorRef'
+        history:
+          type: array
+          description: Pode ser omitido na listagem.
+          items:
+            type: object
+            required: [occurredAt, description]
+            properties:
+              occurredAt:
+                type: string
+                format: date-time
+                description: ISO 8601 em UTC. A formatação pertence ao cliente.
+              description:
+                type: string
+
+    PropertyInput:
+      type: object
+      additionalProperties: false
+      description: |
+        PENDENTE: o contrato de origem não distingue os campos obrigatórios dos opcionais
+        no cadastro e na edição. Definir antes de implementar.
+      properties:
+        name:
+          type: string
+        document:
+          type: string
+          description: CNPJ, somente dígitos.
+        type:
+          $ref: '#/components/schemas/PropertyType'
+        status:
+          $ref: '#/components/schemas/PropertyStatus'
+        zipCode:
+          type: string
+        stateCode:
+          type: string
+          minLength: 2
+          maxLength: 2
+        city:
+          type: string
+        addressLine:
+          type: string
+        managerId:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+        notes:
+          type: string
+        photoFileId:
+          type: string
+        photoDescription:
+          type: string
+      example:
+        name: Rede Andrade Curitiba
+        document: '46905193000120'
+        type: hotel
+        status: active
+        zipCode: '80000100'
+        stateCode: PR
+        city: Curitiba
+        addressLine: Avenida Central, 120 — Centro
+        managerId: user-10
+        phone: '41999990001'
+        email: ana.prado@exemplo.com
+        notes: ''
+        photoFileId: file-001
+        photoDescription: Fachada da unidade
+
+    PropertyEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Property'
+
+    SectorRef:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+
+    Sector:
+      type: object
+      required: [id, name, type, presence, propertiesCount, collaboratorsCount, status]
+      properties:
+        id:
+          type: string
+          example: sector-reception
+        name:
+          type: string
+          example: Recepção
+        type:
+          $ref: '#/components/schemas/SectorType'
+        presence:
+          type: array
+          description: |
+            Lista derivada dos tipos de propriedades vinculadas. Pode ser vazia.
+            Campo somente leitura, mantido por `PUT /properties/{id}/sectors` (ADR-017).
+          items:
+            $ref: '#/components/schemas/SectorPresence'
+        propertiesCount:
+          type: integer
+          format: int32
+        collaboratorsCount:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum: [active, inactive]
+        jobTitles:
+          type: array
+          description: |
+            Cargos do setor. Presente na resposta de cadastro.
+            PENDENTE: confirmar se integra o objeto `sector` nas demais rotas.
+          items:
+            $ref: '#/components/schemas/JobTitle'
+
+    JobTitle:
+      type: object
+      description: |
+        Cargo organizacional. Termo distinto de papel de autorização (`RoleCode` no
+        contrato de Autenticação e Acessos), conforme o ADR-020.
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: job-title-receptionist
+        name:
+          type: string
+          example: Recepcionista
+
+    Manager:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+
+    LinkedUser:
+      type: object
+      required: [id, name, sector]
+      additionalProperties: false
+      description: |
+        `cpf` e `email` somente existem no objeto quando o solicitante possuir
+        `people.collaborators.personal-data.read`. Sem a permissão, os campos são
+        ausentes, e não nulos ou mascarados.
+      properties:
+        id:
+          type: string
+          example: user-1
+        name:
+          type: string
+          example: Adriana Almeida
+        cpf:
+          type: string
+          description: Somente dígitos. Exige `people.collaborators.personal-data.read`.
+          example: '12345678909'
+        email:
+          type: string
+          format: email
+          description: Exige `people.collaborators.personal-data.read`.
+        sector:
+          $ref: '#/components/schemas/SectorRef'
+
+    Error:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+              description: Nunca ecoa segredos.
+
+  responses:
+
+    ValidationError:
+      description: |
+        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo.
+        O erro pode identificar o campo recusado, mas nunca devolve o valor recebido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: VALIDATION_ERROR
+              message: Um ou mais campos são inválidos.
+              details:
+                field: document
+
+    AccessTokenFailed:
+      description: Access token ausente, inválido ou expirado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Forbidden:
+      description: |
+        `FORBIDDEN` — o usuário autenticado não possui a permissão exigida.
+        `details.requiredPermission` informa qual permissão bloqueou a operação (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
+              details:
+                requiredPermission: structures.properties.update
+
+    PropertyNotFound:
+      description: '`PROPERTY_NOT_FOUND` — propriedade inexistente.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    PreconditionFailed:
+      description: |
+        `PRECONDITION_FAILED` — o `If-Match` informado não corresponde à versão atual do
+        recurso. A propriedade foi alterada por outra pessoa desde a leitura; o cliente
+        deve recarregar o recurso antes de tentar novamente.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: PRECONDITION_FAILED
+              message: A propriedade foi alterada por outra pessoa. Recarregue e tente novamente.
+
+    PreconditionRequired:
+      description: '`PRECONDITION_REQUIRED` — o header `If-Match` é obrigatório nesta operação.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+security:
+  - bearerAuth: []
