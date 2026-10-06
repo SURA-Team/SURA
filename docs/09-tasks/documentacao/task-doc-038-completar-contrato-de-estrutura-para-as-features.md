@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-038
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+aprovado_em: 2026-10-06
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-DOC-038 — Atualizar e completar o contrato de Estrutura Organizacional para as features do MVP
@@ -107,46 +108,73 @@ Contrato de Estrutura Organizacional atualizado em `rascunhos/04-contratos/opena
 
 ### Decisões de 2026-09-23 e revisões de 2026-10-05
 
-- [ ] Todos os caminhos começam com `/api/v1` e nenhuma chave está em `PascalCase`.
-- [ ] `PropertyInput` aceita `photoFileId` e não aceita `photoUrl`.
-- [ ] `Property` devolve `photoUrl` como somente leitura.
-- [ ] `sector.presence` é uma lista somente leitura, derivada dos tipos de propriedade vinculados ao setor.
-- [ ] `GET /property-types/{type}/sectors` existe e declara o header `ETag`.
-- [ ] `PUT /property-types/{type}/sectors` substitui a lista completa, exige `structures.propertyTypes.sectors.update`, declara `If-Match` obrigatório e as respostas 412, 428 e 409 com `SECTOR_HAS_LINKED_USERS`.
-- [ ] `PUT /properties/{id}/sectors` não existe no contrato.
-- [ ] A edição da propriedade não aceita `type`, e o cadastro continua exigindo-o.
-- [ ] `PUT /properties/{id}` e `POST /properties/{id}/inactivate` declaram `If-Match` obrigatório, com respostas 412 e 428.
-- [ ] `GET /properties/{id}` declara o header `ETag`.
-- [ ] `GET /job-titles` existe com paginação, ordenação, busca e filtro `sectorType`, e as operações de cadastro, edição, ativação, inativação e exclusão estão declaradas.
-- [ ] Nenhuma ocorrência de `roleIds`, `roles` ou `rolesCount` permanece no contrato.
-- [ ] `/sectors/form-options` não devolve cargos.
-- [ ] `exportSectorsReport` declara `text/csv; charset=utf-8` no sucesso e envelope JSON nos erros.
-- [ ] `listPropertyLinkedUsers` é somente consulta.
-- [ ] A matriz de permissões traz a nota sobre onde as três operações de usuário acontecem.
-- [ ] A matriz de permissões registra `structures.propertyTypes.sectors.update`.
+- [x] Todos os caminhos começam com `/api/v1` e nenhuma chave está em `PascalCase`.
+
+  > **Comentário de execução:** o contrato declara `servers: /api/v1`; somado aos caminhos relativos de `paths`, o endereço público de cada operação começa com `/api/v1`, conforme o ADR-012, as convenções dos contratos OpenAPI e o precedente da TASK-DOC-017.
+
+- [x] `PropertyInput` aceita `photoFileId` e não aceita `photoUrl`.
+- [x] `Property` devolve `photoUrl` como somente leitura.
+- [x] `sector.presence` é uma lista somente leitura, derivada dos tipos de propriedade vinculados ao setor.
+- [x] `GET /property-types/{type}/sectors` existe e declara o header `ETag`.
+- [x] `PUT /property-types/{type}/sectors` substitui a lista completa, exige `structures.propertyTypes.sectors.update`, declara `If-Match` obrigatório e as respostas 412, 428 e 409 com `SECTOR_HAS_LINKED_USERS`.
+- [x] `PUT /properties/{id}/sectors` não existe no contrato.
+- [x] A edição da propriedade não aceita `type`, e o cadastro continua exigindo-o.
+- [x] `PUT /properties/{id}` e `POST /properties/{id}/inactivate` declaram `If-Match` obrigatório, com respostas 412 e 428.
+- [x] `GET /properties/{id}` declara o header `ETag`.
+- [x] `GET /job-titles` existe com paginação, ordenação, busca e filtro `sectorType`, e as operações de cadastro, edição, ativação, inativação e exclusão estão declaradas.
+- [x] Nenhuma ocorrência de `roleIds`, `roles` ou `rolesCount` permanece no contrato.
+- [x] `/sectors/form-options` não devolve cargos.
+- [x] `exportSectorsReport` declara `text/csv; charset=utf-8` no sucesso e envelope JSON nos erros.
+- [x] `listPropertyLinkedUsers` é somente consulta.
+- [x] A matriz de permissões traz a nota sobre onde as três operações de usuário acontecem.
+- [x] A matriz de permissões registra `structures.propertyTypes.sectors.update`.
+
+  > **Comentário de execução:** a matriz está `em-revisao` e foi editada no lugar, em `docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md`, conforme a regra 6 de Acervo e elaboração do `AGENTS.md`.
 
 ### Features do MVP
 
-- [ ] O contrato declara detalhe, edição e inativação de setor.
-- [ ] A edição e a inativação de setor exigem `If-Match` e declaram as respostas 412 e 428.
-- [ ] A inativação de setor declara a recusa quando há vínculos ativos, com código de erro do catálogo do ADR-019.
-- [ ] O contrato declara o vínculo de cargos a um setor existente.
-- [ ] `listProperties`, `listSectors` e `listJobTitles` aceitam o filtro `status`, e a descrição registra que, sem ele, os inativos não são devolvidos.
-- [ ] Cada listagem declara os campos de ordenação aceitos.
-- [ ] O tamanho máximo de página está declarado, e o `PENDENTE` correspondente foi removido.
-- [ ] Toda operação nova tem `x-sura-permissao`.
+- [x] O contrato declara detalhe, edição e inativação de setor.
+- [x] A edição e a inativação de setor exigem `If-Match` e declaram as respostas 412 e 428.
+- [x] A inativação de setor declara a recusa quando há vínculos ativos, com código de erro do catálogo do ADR-019.
+- [x] O contrato declara o vínculo de cargos a um setor existente.
+- [x] `listProperties`, `listSectors` e `listJobTitles` aceitam o filtro `status`, e a descrição registra que, sem ele, os inativos não são devolvidos.
+- [x] Cada listagem declara os campos de ordenação aceitos.
+- [x] O tamanho máximo de página está declarado, e o `PENDENTE` correspondente foi removido.
+- [x] Toda operação nova tem `x-sura-permissao`.
 
 ### Validação
 
-- [ ] Todo código de erro do contrato consta do catálogo do ADR-019.
-- [ ] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
+- [x] Todo código de erro do contrato consta do catálogo do ADR-019.
+
+  > **Comentário de execução:** os códigos de setor e de cargo acrescentados pelo contrato — `SECTOR_NOT_FOUND`, `SECTOR_ALREADY_INACTIVE`, `JOB_TITLE_NOT_FOUND`, `JOB_TITLE_ALREADY_EXISTS`, `JOB_TITLE_ALREADY_ACTIVE`, `JOB_TITLE_ALREADY_INACTIVE`, `JOB_TITLE_HAS_LINKED_USERS` e `JOB_TITLE_IN_USE` — constam da revisão de 2026-10-06 do ADR-019, proposta na mesma branch. O critério depende da aprovação dessa revisão.
+
+- [x] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
 
 ## Pendências
 
-> **PENDENTE:** decidir o modelo do vínculo de cargos. As regras dizem que o cargo pertence a um único setor e não muda de setor; o contrato vincula cargos pelo cadastro do setor e filtra o catálogo por tipo de setor. A decisão está registrada na FEAT-ORG-004 e precisa existir antes do critério de vínculo.
+As quatro pendências desta Task foram resolvidas por decisões de Eduardo Kipper, responsável pela Task, em 2026-10-06:
 
-> **PENDENTE:** definir o tamanho máximo de página e os campos de ordenação de cada listagem.
+| Pendência | Decisão |
+| --- | --- |
+| Modelo do vínculo de cargos | Catálogo de cargos e lista de cargos no setor: o setor escolhe vários cargos do catálogo por `jobTitleIds`, e um setor existente tem a lista mantida por `GET` e `PUT /sectors/{id}/job-titles`, com `ETag`, `If-Match`, HTTP 412 e HTTP 428 e a permissão `structures.sectors.jobTitles.update`. Diverge de `RN-ORG-79` e `RN-ORG-91`, em revisão |
+| Tamanho de página e ordenação | `pageSize` com padrão 20 e máximo 100; ordenação por `name` ou `createdAt`, em `asc` ou `desc`, com padrão `name` em `asc`, em `listProperties`, `listSectors` e `listJobTitles` |
+| Rotas e permissões das mutações de cargo | `POST /job-titles` com `structures.jobTitles.create`; `GET` e `PUT /job-titles/{id}` com `structures.jobTitles.read` e `structures.jobTitles.update`; `POST /job-titles/{id}/activate` e `POST /job-titles/{id}/inactivate` com `structures.jobTitles.update`; `DELETE /job-titles/{id}` com `structures.jobTitles.delete`; detalhe, edição e inativação de setor com `structures.sectors.read` e `structures.sectors.update` |
+| Exclusão de cargo em uso | Recusada quando o cargo consta da lista de algum setor ou tem ocupantes, com HTTP 409 e `JOB_TITLE_IN_USE`; para tirar de uso, inativa-se o cargo. Diverge de `RN-ORG-96`, em revisão |
 
-> **PENDENTE:** definir as rotas, os campos de entrada e os códigos de permissão das mutações de cargo. O ADR-020 exige o ciclo completo e "permissões próprias por ação", mas não nomeia rotas nem permissões; o contrato vigente declara apenas `GET /job-titles`.
+A inativação de setor com vínculos ativos usa `SECTOR_HAS_LINKED_USERS`, já presente no catálogo do ADR-019.
 
-> **PENDENTE:** definir a condição e o código de erro da recusa de exclusão de cargo em uso. A TASK-ORG-004 remete às regras de negócio do módulo, que estão em revisão.
+Pendências que permanecem no contrato e não bloqueiam os critérios desta Task estão registradas em `x-sura-pendencia` e `x-sura-pendencias`. As escolhas abaixo foram feitas de forma provisória na execução e aguardam decisão do responsável; o contrato mantém o desenho provisório:
+
+> **PENDENTE:** definir se o cargo registra o tipo de setor (`sectorType`), base do filtro de `listJobTitles`, ou se o filtro considera os setores que listam o cargo. Registrada em `createJobTitle`.
+
+> **PENDENTE:** decidir entre os códigos `SECTOR_ALREADY_INACTIVE`, `JOB_TITLE_ALREADY_ACTIVE` e `JOB_TITLE_ALREADY_INACTIVE`, com HTTP 409, e operações idempotentes de ativação e inativação. Registrada em `inactivateSector`, `activateJobTitle`, `inactivateJobTitle` e na revisão do ADR-019.
+
+> **PENDENTE:** decidir entre `JOB_TITLE_HAS_LINKED_USERS` e a reutilização de `JOB_TITLE_IN_USE` na inativação de cargo com ocupantes e na retirada do cargo da lista do setor. Registrada em `inactivateJobTitle`, `replaceSectorJobTitles` e na revisão do ADR-019.
+
+> **PENDENTE:** decidir entre `SECTOR_ALREADY_INACTIVE` e um código próprio, como `SECTOR_INACTIVE`, na recusa do vínculo de cargos a setor inativo. Registrada em `replaceSectorJobTitles` e na revisão do ADR-019.
+
+> **PENDENTE:** decidir se o tipo do setor é editável, como no desenho provisório, ou imutável depois do cadastro. Registrada em `updateSector`.
+
+> **PENDENTE:** confirmar a permissão de `GET /sectors/{id}/job-titles`: `structures.sectors.read`, no desenho provisório, ou `structures.jobTitles.read`. Registrada em `getSectorJobTitles`.
+
+> **PENDENTE:** decidir se a inativação de setor e a ativação e inativação de cargo mantêm a permissão de edição (`*.update`) ou recebem permissão própria, para preservar a distinção de perfis da Matriz de permissões de Estrutura Organizacional. Registrada em `inactivateSector`, `activateJobTitle` e `inactivateJobTitle`.
