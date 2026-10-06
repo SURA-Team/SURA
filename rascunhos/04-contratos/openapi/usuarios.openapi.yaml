@@ -91,6 +91,101 @@ x-sura-pendencias:
 
 paths:
 
+  /users:
+    post:
+      tags: [Usuários]
+      summary: Cadastrar usuário
+      operationId: createUser
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.users.create
+      x-sura-regras: [RN-ORG-113]
+      x-sura-pendencia: >-
+        Definir os dados cadastrais completos e quais são obrigatórios, além do nome, do
+        e-mail e do vínculo oficial; o CPF e quem pode vê-lo; a unicidade do e-mail e o
+        erro correspondente; o critério para o usuário nascer `active` ou `pending`; a
+        lista de documentos, os tipos aceitos e o tamanho máximo (INV-001); e se o
+        cadastro pode ser concluído com documentos ainda em verificação (FEAT-USER-002).
+      description: |
+        Cadastra o usuário com dados cadastrais, vínculo oficial e documentos, conforme a
+        FEAT-USER-002.
+
+        **Vínculo oficial.** Propriedade, setor e cargo são obrigatórios. O Serviço de
+        Usuários valida em Estrutura Organizacional que o setor está ativo na propriedade
+        e que o cargo pertence ao setor. Vínculo incompleto, desconhecido ou incompatível
+        retorna `VALIDATION_ERROR` e não cadastra o usuário. Com Estrutura Organizacional
+        indisponível, o cadastro não é concluído.
+
+        **Sem gestor e sem senha.** O gestor é derivado da estrutura (`RN-ORG-113`) e não
+        é informado. A senha pertence à Auth API e nunca é enviada ao Serviço de Usuários,
+        conforme o ADR-025. Como campos desconhecidos são rejeitados (ADR-011), um corpo
+        com gestor ou senha retorna `VALIDATION_ERROR`.
+
+        **Documentos.** `documentFileIds` referencia arquivos previamente enviados ao
+        Serviço de Arquivos, conforme o ADR-015. O binário não passa por este serviço. As
+        rotas do Serviço de Arquivos permanecem PENDENTE (TASK-DOC-033).
+
+        O cadastro gera evento de auditoria, conforme o ADR-008.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserInput'
+            example:
+              name: Adriana Almeida
+              email: adriana.almeida@exemplo.com
+              officialLink:
+                propertyId: property-1
+                sectorId: sector-reception
+                jobTitleId: job-title-receptionist
+              documentFileIds: [file-101, file-102]
+      responses:
+        '201':
+          description: Usuário cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-1
+                  name: Adriana Almeida
+                  email: adriana.almeida@exemplo.com
+                  status: active
+                  officialLink:
+                    propertyId: property-1
+                    sectorId: sector-reception
+                    jobTitleId: job-title-receptionist
+                  manager:
+                    id: user-10
+                    name: Ana Prado
+                  documentFileIds: [file-101, file-102]
+                  createdAt: '2026-10-06T13:00:00Z'
+        '400':
+          description: |
+            `VALIDATION_ERROR` — campo obrigatório ausente ou vazio, campo desconhecido
+            (inclusive gestor ou senha), propriedade, setor ou cargo inexistente, setor não
+            ativo na propriedade, cargo que não pertence ao setor ou referência de arquivo
+            inválida. `details.field` identifica o campo recusado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: officialLink.sectorId
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
   /users/links:
     get:
       tags: [Interno]
@@ -318,6 +413,11 @@ paths:
                     propertyId: property-2
                     sectorId: sector-reception
                     jobTitleId: job-title-receptionist
+                  manager:
+                    id: user-20
+                    name: Bruno Costa
+                  documentFileIds: [file-101, file-102]
+                  createdAt: '2026-10-06T13:00:00Z'
         '400':
           description: |
             `VALIDATION_ERROR` — destino incompleto, campo desconhecido, propriedade, setor
@@ -403,6 +503,8 @@ paths:
                   name: Adriana Almeida
                   email: adriana.almeida@exemplo.com
                   status: inactive
+                  documentFileIds: [file-101, file-102]
+                  createdAt: '2026-10-06T13:00:00Z'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
@@ -521,9 +623,44 @@ components:
           minLength: 1
           example: job-title-receptionist
 
+    UserInput:
+      type: object
+      description: |
+        Dados do cadastro. Não há campo de gestor, derivado da estrutura (`RN-ORG-113`),
+        nem de senha, que pertence à Auth API (ADR-025). Campos desconhecidos são
+        rejeitados com `VALIDATION_ERROR` (ADR-011).
+
+        Nome e e-mail são o mínimo sustentado pelas fontes: o nome identifica o usuário
+        em todas as representações dos contratos, e o e-mail é o dado pelo qual a Auth API
+        localiza o usuário no login (ADR-025).
+        PENDENTE: definir os demais dados cadastrais e quais são obrigatórios
+        (FEAT-USER-002).
+      required: [name, email, officialLink]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        officialLink:
+          $ref: '#/components/schemas/OfficialLink'
+        documentFileIds:
+          type: array
+          uniqueItems: true
+          description: |
+            Identificadores (`fileId`) de arquivos previamente enviados ao Serviço de
+            Arquivos (ADR-015).
+            PENDENTE: definir a lista de documentos, os tipos aceitos e o tamanho máximo
+            (INV-001).
+          items:
+            type: string
+            minLength: 1
+
     User:
       type: object
-      required: [id, name, email, status]
+      required: [id, name, email, status, documentFileIds, createdAt]
       additionalProperties: false
       properties:
         id:
@@ -545,6 +682,37 @@ components:
           description: |
             Vínculo oficial vigente. Ausente quando o usuário está inativo, porque a
             inativação encerra o vínculo (`RN-USER-82`).
+        manager:
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+          description: |
+            Gestor derivado da estrutura no momento da consulta, e não cadastrado
+            (`RN-ORG-113`): o responsável principal do setor na propriedade ou, na falta,
+            o responsável principal da propriedade. Ausente quando a estrutura não define
+            responsável ou quando o usuário está inativo.
+        documentFileIds:
+          type: array
+          description: Identificadores (`fileId`) dos documentos no Serviço de Arquivos (ADR-015).
+          items:
+            type: string
+          example: [file-101, file-102]
+        createdAt:
+          type: string
+          format: date-time
+          description: Data e hora do cadastro, em ISO 8601 UTC.
+          example: '2026-10-06T13:00:00Z'
+
+    UserRef:
+      type: object
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-10
+        name:
+          type: string
+          example: Ana Prado
 
     UserEnvelope:
       type: object
