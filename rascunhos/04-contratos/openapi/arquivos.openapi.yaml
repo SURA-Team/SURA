@@ -95,6 +95,11 @@ paths:
         O registro nasce na situação `quarantined` e só passa a `released` depois da
         verificação do ADR-023. Nenhuma URL de leitura é emitida antes disso.
 
+        O registro guarda os detalhes informados (`name` e `contentType`), o responsável
+        pelo envio e a data de envio (FEAT-ARQ-001). O responsável é sempre o usuário
+        autenticado, obtido do access token, e a data é a da criação do registro; nenhum
+        dos dois é aceito no corpo.
+
         Validações na criação, com HTTP 400 e `VALIDATION_ERROR` (ADR-011):
 
         | Item | Regra | Fonte |
@@ -131,6 +136,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateFileInput'
             example:
+              name: Fachada da unidade Curitiba.jpg
               contentType: image/jpeg
               sizeBytes: 2457600
       responses:
@@ -174,6 +180,57 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+
+  /files/{fileId}:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+    get:
+      tags: [Arquivos]
+      summary: Consultar o detalhe do arquivo
+      operationId: getFile
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read
+      x-sura-pendencia: >-
+        Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
+        recorte posterior (FEAT-ARQ-005), não existem.
+      description: |
+        Devolve os detalhes do arquivo, o responsável pelo envio, a data de envio e a
+        situação (FEAT-ARQ-001). A consulta é atendida em qualquer situação, inclusive
+        `quarantined` e `removed`, para que o cliente mostre que o arquivo está em
+        verificação ou foi removido. Não devolve o conteúdo nem URL de leitura.
+      responses:
+        '200':
+          description: Arquivo encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileEnvelope'
+              example:
+                success: true
+                data:
+                  id: file-001
+                  name: Fachada da unidade Curitiba.jpg
+                  contentType: image/jpeg
+                  status: quarantined
+                  uploadedById: user-10
+                  uploadedAt: '2026-10-06T12:55:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: '`FILE_NOT_FOUND` — arquivo inexistente.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FILE_NOT_FOUND
+                  message: Arquivo não encontrado.
 
   /files/{fileId}/read-url:
     parameters:
@@ -298,7 +355,21 @@ components:
       type: object
       required: [contentType, sizeBytes]
       additionalProperties: false
+      description: |
+        Detalhes informados no envio (FEAT-ARQ-001). O responsável pelo envio e a data
+        de envio são registrados pelo servidor e não fazem parte do corpo.
+
+        PENDENTE: definir quais detalhes são obrigatórios no envio e os tipos aceitos
+        além de fotos (item `INV-001` do inventário da TASK-DOC-027). Categoria, vínculo
+        e permissão de visualização, previstos no Mapa do Módulo (em revisão), dependem
+        de decisões abertas no Overview de Arquivos e não fazem parte deste corpo.
       properties:
+        name:
+          type: string
+          minLength: 1
+          description: |
+            Nome do arquivo, usado na exibição e na busca por texto.
+            PENDENTE: obrigatoriedade (`INV-001`).
         contentType:
           $ref: '#/components/schemas/FileContentType'
         sizeBytes:
@@ -331,6 +402,47 @@ components:
           description: |
             Fim da validade da URL de escrita, em ISO 8601 UTC.
             PENDENTE: definir a validade; o ADR-003 exige apenas validade curta.
+
+    File:
+      type: object
+      required: [id, contentType, status, uploadedById, uploadedAt]
+      additionalProperties: false
+      description: |
+        Registro do arquivo, com os detalhes da FEAT-ARQ-001. O nome do responsável pelo
+        envio pertence ao Serviço de Usuários e não é guardado aqui (ADR-001).
+      properties:
+        id:
+          type: string
+          description: Identificador opaco do arquivo; mesmo valor de `fileId`.
+          example: file-001
+        name:
+          type: string
+          description: Nome informado no envio. Ausente quando não informado.
+          example: Fachada da unidade Curitiba.jpg
+        contentType:
+          $ref: '#/components/schemas/FileContentType'
+        status:
+          $ref: '#/components/schemas/FileStatus'
+        uploadedById:
+          type: string
+          description: Identificador do usuário autenticado que criou o registro.
+          example: user-10
+        uploadedAt:
+          type: string
+          format: date-time
+          description: Data e hora de criação do registro, em ISO 8601 UTC.
+          example: '2026-10-06T12:55:00Z'
+
+    FileEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/File'
 
     ReadUrl:
       type: object
