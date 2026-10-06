@@ -265,6 +265,13 @@ paths:
         erro correspondente; o critério para o usuário nascer `active` ou `pending`; a
         lista de documentos, os tipos aceitos e o tamanho máximo (INV-001); e se o
         cadastro pode ser concluído com documentos ainda em verificação (FEAT-USER-002).
+        Em 2026-10-06, Eduardo Kipper decidiu que o pré-cadastro (FEAT-USER-001) deve
+        entrar no MVP, porque o RH não tem o e-mail pessoal do colaborador e esses dados
+        chegam pelo pré-cadastro; a revisão do recorte e o contrato do pré-cadastro serão
+        tratados em Task separada e podem mudar a origem do nome e do e-mail exigidos
+        aqui. Conflito registrado: a FEAT-USER-002 tem como pré-condição "existe um
+        pré-cadastro", mas o pré-cadastro está fora do recorte do MVP no Overview de
+        Usuários, e este contrato declara o cadastro sem referência a ele.
       description: |
         Cadastra o usuário com dados cadastrais, vínculo oficial e documentos, conforme a
         FEAT-USER-002.
@@ -878,6 +885,11 @@ components:
         localiza o usuário no login (ADR-025).
         PENDENTE: definir os demais dados cadastrais e quais são obrigatórios
         (FEAT-USER-002).
+        PENDENTE: o pré-cadastro (FEAT-USER-001) deve entrar no MVP, por decisão de
+        Eduardo Kipper em 2026-10-06, porque o RH não tem o e-mail pessoal do
+        colaborador; a Task que revisará o recorte e o contrato do pré-cadastro pode
+        mudar a origem do nome e do e-mail. Há conflito com a pré-condição da
+        FEAT-USER-002 ("existe um pré-cadastro"), que este cadastro ainda não reflete.
       required: [name, email, officialLink]
       additionalProperties: false
       properties:
