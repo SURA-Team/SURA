@@ -125,7 +125,11 @@ paths:
         **Escopo.** O resultado é limitado ao escopo da permissão do solicitante,
         conforme o ADR-007: um usuário fora do escopo nunca aparece na listagem.
 
-        `manager` pode ser omitido nos itens da listagem.
+        `manager` pode ser omitido nos itens da listagem. O vínculo oficial dos itens
+        traz identificador e nome de propriedade, setor e cargo, resolvidos pelo Serviço
+        de Usuários em Estrutura Organizacional, como no detalhe (`getUser`); a
+        indisponibilidade de Estrutura Organizacional segue a pendência registrada em
+        `getUser`.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -235,9 +239,15 @@ paths:
                       email: adriana.almeida@exemplo.com
                       status: active
                       officialLink:
-                        propertyId: property-1
-                        sectorId: sector-reception
-                        jobTitleId: job-title-receptionist
+                        property:
+                          id: property-1
+                          name: Sede Curitiba
+                        sector:
+                          id: sector-reception
+                          name: Recepção
+                        jobTitle:
+                          id: job-title-receptionist
+                          name: Recepcionista
                       documentFileIds: [file-101, file-102]
                       createdAt: '2026-10-06T13:00:00Z'
                   pagination:
@@ -321,9 +331,15 @@ paths:
                   email: adriana.almeida@exemplo.com
                   status: active
                   officialLink:
-                    propertyId: property-1
-                    sectorId: sector-reception
-                    jobTitleId: job-title-receptionist
+                    property:
+                      id: property-1
+                      name: Sede Curitiba
+                    sector:
+                      id: sector-reception
+                      name: Recepção
+                    jobTitle:
+                      id: job-title-receptionist
+                      name: Recepcionista
                   manager:
                     id: user-10
                     name: Ana Prado
@@ -526,12 +542,19 @@ paths:
       x-sura-permissao: users.users.read
       x-sura-regras: [RN-ORG-113]
       x-sura-pendencia: >-
-        Definir a resposta do detalhe quando Estrutura Organizacional estiver
-        indisponível para derivar o gestor.
+        Definir a resposta do detalhe e da listagem quando Estrutura Organizacional
+        estiver indisponível para derivar o gestor e resolver os nomes de propriedade,
+        setor e cargo do vínculo oficial.
       description: |
-        Detalhe do usuário, com dados cadastrais, situação, vínculo oficial, gestor
-        derivado da estrutura no momento da consulta (`RN-ORG-113`) e documentos,
-        conforme a FEAT-USER-004. Usuários inativos também podem ser consultados.
+        Detalhe do usuário, com dados cadastrais, situação, vínculo oficial com
+        identificador e nome de propriedade, setor e cargo, gestor derivado da estrutura
+        no momento da consulta (`RN-ORG-113`) e documentos, conforme a FEAT-USER-004.
+        Usuários inativos também podem ser consultados.
+
+        Os nomes do vínculo oficial e o gestor são resolvidos pelo Serviço de Usuários
+        em Estrutura Organizacional, por consulta síncrona, conforme decisão de Eduardo
+        Kipper em 2026-10-06; o cliente não consulta Estrutura Organizacional para
+        montar o detalhe.
 
         Um usuário fora do escopo da permissão do solicitante não pode ser aberto e
         retorna `FORBIDDEN`, conforme o ADR-007 e o ADR-019.
@@ -550,9 +573,15 @@ paths:
                   email: adriana.almeida@exemplo.com
                   status: active
                   officialLink:
-                    propertyId: property-1
-                    sectorId: sector-reception
-                    jobTitleId: job-title-receptionist
+                    property:
+                      id: property-1
+                      name: Sede Curitiba
+                    sector:
+                      id: sector-reception
+                      name: Recepção
+                    jobTitle:
+                      id: job-title-receptionist
+                      name: Recepcionista
                   manager:
                     id: user-10
                     name: Ana Prado
@@ -627,9 +656,15 @@ paths:
                   email: adriana.almeida@exemplo.com
                   status: active
                   officialLink:
-                    propertyId: property-2
-                    sectorId: sector-reception
-                    jobTitleId: job-title-receptionist
+                    property:
+                      id: property-2
+                      name: Hotel Rede Andrade Centro
+                    sector:
+                      id: sector-reception
+                      name: Recepção
+                    jobTitle:
+                      id: job-title-receptionist
+                      name: Recepcionista
                   manager:
                     id: user-20
                     name: Bruno Costa
@@ -933,7 +968,7 @@ components:
           $ref: '#/components/schemas/UserStatus'
         officialLink:
           allOf:
-            - $ref: '#/components/schemas/OfficialLink'
+            - $ref: '#/components/schemas/OfficialLinkDetail'
           description: |
             Vínculo oficial vigente. Ausente quando o usuário está inativo, porque a
             inativação encerra o vínculo (`RN-USER-82`).
@@ -973,6 +1008,38 @@ components:
           description: |
             Motivo da inativação, em texto livre e obrigatório, sem catálogo de motivos,
             conforme decisão de Eduardo Kipper em 2026-10-06.
+
+    OfficialLinkDetail:
+      type: object
+      description: |
+        Vínculo oficial devolvido pelo Serviço de Usuários, com identificador e nome da
+        propriedade, do setor e do cargo. Os identificadores vêm do vínculo guardado neste
+        serviço; os nomes são resolvidos pelo Serviço de Usuários em Estrutura
+        Organizacional no momento da consulta, por chamada síncrona, como o ADR-016 faz
+        com as contagens, conforme decisão de Eduardo Kipper em 2026-10-06. Nada é
+        replicado.
+      required: [property, sector, jobTitle]
+      additionalProperties: false
+      properties:
+        property:
+          $ref: '#/components/schemas/NamedRef'
+        sector:
+          $ref: '#/components/schemas/NamedRef'
+        jobTitle:
+          $ref: '#/components/schemas/NamedRef'
+
+    NamedRef:
+      type: object
+      description: Referência a um registro de Estrutura Organizacional, com identificador e nome.
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: sector-reception
+        name:
+          type: string
+          example: Recepção
 
     UserRef:
       type: object
