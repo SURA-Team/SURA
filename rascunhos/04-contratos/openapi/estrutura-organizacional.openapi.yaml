@@ -1101,6 +1101,9 @@ paths:
       operationId: updateSector
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
+      x-sura-pendencias:
+        - >-
+          Desenho provisório: o tipo do setor (`type`) é editável e obrigatório em `SectorUpdateInput`. Alternativa: tipo imutável depois do cadastro, como o da propriedade (ADR-017), recusado com HTTP 400 na edição. Aguarda decisão do responsável.
       x-sura-regras: [RN-ORG-67, RN-ORG-68, RN-ORG-69]
       description: |
         Substitui os dados editáveis do setor. Não altera a situação, que tem rota
@@ -1160,6 +1163,11 @@ paths:
       operationId: inactivateSector
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.sectors.update
+      x-sura-pendencias:
+        - >-
+          Desenho provisório: inativar um setor já inativo retorna HTTP 409 com `SECTOR_ALREADY_INACTIVE`, seguindo o padrão de `PROPERTY_ALREADY_INACTIVE`. Alternativa: tornar a operação idempotente, com HTTP 200 e sem o código. Aguarda decisão do responsável.
+        - >-
+          Desenho provisório: a inativação de setor exige `structures.sectors.update`, a mesma permissão da edição. A Matriz de permissões de Estrutura Organizacional marca "Ativar/Inativar Setor" só para o Administrador e "Editar Setor" também para Recursos Humanos, distinção que a mesma permissão não expressa. Alternativa: permissão própria de ativação e inativação. Aguarda decisão do responsável.
       x-sura-regras: [RN-ORG-61, RN-ORG-62, RN-ORG-63, RN-ORG-64, RN-ORG-65]
       description: |
         Sem corpo. A inativação é recusada enquanto o setor tiver vínculos ativos: estar
@@ -1225,6 +1233,9 @@ paths:
       operationId: getSectorJobTitles
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
+      x-sura-pendencias:
+        - >-
+          Desenho provisório: a consulta dos cargos do setor exige `structures.sectors.read`, por analogia a `getPropertyTypeSectors` (ADR-017); a decisão de 2026-10-06 nomeou apenas a permissão do PUT. Alternativa: exigir `structures.jobTitles.read`, ou as duas. Aguarda decisão do responsável.
       description: |
         Devolve a lista vigente de cargos do setor, escolhidos no catálogo de
         `GET /job-titles`.
@@ -1258,6 +1269,11 @@ paths:
       operationId: replaceSectorJobTitles
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.sectors.jobTitles.update
+      x-sura-pendencias:
+        - >-
+          Desenho provisório: a recusa por ocupantes ativos ou pré-cadastros em andamento usa `JOB_TITLE_HAS_LINKED_USERS`, tanto na inativação do cargo quanto na retirada do cargo da lista do setor. Alternativa: reutilizar `JOB_TITLE_IN_USE`, criado para a exclusão. Aguarda decisão do responsável.
+        - >-
+          Desenho provisório: vincular cargos a setor inativo retorna HTTP 409 com `SECTOR_ALREADY_INACTIVE`. Alternativa: código próprio, como `SECTOR_INACTIVE`, para a recusa de operação sobre setor inativo. Aguarda decisão do responsável.
       x-sura-regras: [RN-ORG-98]
       description: |
         Substitui atomicamente a lista completa de cargos de um setor já existente. Os
@@ -1387,7 +1403,9 @@ paths:
         - name: sectorType
           in: query
           required: false
-          description: Aceita os mesmos valores de `sector.type`.
+          description: |
+            Aceita os mesmos valores de `sector.type`.
+            PENDENTE: definir a base do filtro, conforme a pendência de `createJobTitle`.
           schema:
             $ref: '#/components/schemas/SectorType'
       responses:
@@ -1448,9 +1466,12 @@ paths:
       x-sura-permissao: structures.jobTitles.create
       x-sura-regras: [RN-ORG-78, RN-ORG-81, RN-ORG-106, RN-ORG-108, RN-ORG-109]
       x-sura-pendencia: >-
-        Definir se o cargo registra o tipo de setor em que pode ser usado, base do filtro
-        `sectorType` de `listJobTitles`. O modelo decidido em 2026-10-06 tira o setor do
-        cadastro do cargo, que a FEAT-ORG-005 ainda prevê.
+        Desenho provisório: o cargo tem `name`, `description`, `code` e `status`, sem tipo
+        de setor, e o filtro `sectorType` de `listJobTitles` fica sem base definida no
+        cargo. Alternativas: acrescentar `sectorType` obrigatório ao cadastro do cargo,
+        como base do filtro; ou fazer o filtro considerar os setores que listam o cargo. O
+        modelo decidido em 2026-10-06 tira o setor do cadastro do cargo, que a FEAT-ORG-005
+        ainda prevê. Aguarda decisão do responsável.
       description: |
         Cadastra um cargo no catálogo, com `status: active` e código gerado pelo sistema
         (RN-ORG-106 e RN-ORG-109). O nome é único em todo o SURA (RN-ORG-78 e RN-ORG-81).
@@ -1600,6 +1621,11 @@ paths:
       operationId: activateJobTitle
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
+      x-sura-pendencias:
+        - >-
+          Desenho provisório: ativar um cargo já ativo ou inativar um cargo já inativo retorna HTTP 409 com `JOB_TITLE_ALREADY_ACTIVE` ou `JOB_TITLE_ALREADY_INACTIVE`, seguindo o padrão de `PROPERTY_ALREADY_INACTIVE`. Alternativa: tornar as operações idempotentes, com HTTP 200 e sem esses códigos. Aguarda decisão do responsável.
+        - >-
+          Desenho provisório: a ativação e a inativação de cargo exigem `structures.jobTitles.update`, a mesma permissão da edição. A Matriz de permissões de Estrutura Organizacional marca "Ativar/Inativar Cargo" só para o Administrador e "Editar Cargo" também para Recursos Humanos, distinção que a mesma permissão não expressa. Alternativa: permissão própria de ativação e inativação. Aguarda decisão do responsável.
       x-sura-regras: [RN-ORG-83, RN-ORG-87]
       description: |
         Sem corpo. Reativa um cargo inativo, sem restaurar vínculos anteriores com
@@ -1637,6 +1663,13 @@ paths:
       operationId: inactivateJobTitle
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.jobTitles.update
+      x-sura-pendencias:
+        - >-
+          Desenho provisório: ativar um cargo já ativo ou inativar um cargo já inativo retorna HTTP 409 com `JOB_TITLE_ALREADY_ACTIVE` ou `JOB_TITLE_ALREADY_INACTIVE`, seguindo o padrão de `PROPERTY_ALREADY_INACTIVE`. Alternativa: tornar as operações idempotentes, com HTTP 200 e sem esses códigos. Aguarda decisão do responsável.
+        - >-
+          Desenho provisório: a recusa por ocupantes ativos ou pré-cadastros em andamento usa `JOB_TITLE_HAS_LINKED_USERS`, tanto na inativação do cargo quanto na retirada do cargo da lista do setor. Alternativa: reutilizar `JOB_TITLE_IN_USE`, criado para a exclusão. Aguarda decisão do responsável.
+        - >-
+          Desenho provisório: a ativação e a inativação de cargo exigem `structures.jobTitles.update`, a mesma permissão da edição. A Matriz de permissões de Estrutura Organizacional marca "Ativar/Inativar Cargo" só para o Administrador e "Editar Cargo" também para Recursos Humanos, distinção que a mesma permissão não expressa. Alternativa: permissão própria de ativação e inativação. Aguarda decisão do responsável.
       x-sura-regras: [RN-ORG-84, RN-ORG-98, RN-ORG-99, RN-ORG-100]
       description: |
         Sem corpo. A inativação é recusada enquanto o cargo tiver ocupantes ativos ou

@@ -78,6 +78,12 @@ Catálogo vigente, consolidado a partir dos contratos:
 
 Na classe Estrutura Organizacional, os códigos de cargo e de setor acrescentados em 2026-10-06 seguem os padrões já existentes para a propriedade — `*_NOT_FOUND`, `*_ALREADY_EXISTS`, `*_ALREADY_INACTIVE` e `*_HAS_LINKED_USERS` —, e `JOB_TITLE_IN_USE` distingue a exclusão recusada de um cargo que consta da lista de algum setor ou tem ocupantes, caso em que o cliente orienta a inativação em vez da exclusão.
 
+> **PENDENTE:** decidir entre o desenho provisório dos códigos `*_ALREADY_*` de setor e de cargo — `SECTOR_ALREADY_INACTIVE`, `JOB_TITLE_ALREADY_ACTIVE` e `JOB_TITLE_ALREADY_INACTIVE`, com HTTP 409, seguindo `PROPERTY_ALREADY_INACTIVE` — e a alternativa de tornar a ativação e a inativação idempotentes, com HTTP 200 e sem esses códigos.
+
+> **PENDENTE:** decidir entre o desenho provisório de `JOB_TITLE_HAS_LINKED_USERS`, usado na inativação de cargo com ocupantes ativos ou pré-cadastros e na retirada do cargo da lista de um setor, e a alternativa de reutilizar `JOB_TITLE_IN_USE` nesses casos.
+
+> **PENDENTE:** decidir entre o desenho provisório de `SECTOR_ALREADY_INACTIVE` também para recusar o vínculo de cargos a setor inativo e a alternativa de um código próprio, como `SECTOR_INACTIVE`.
+
 `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` identifica exclusivamente a indisponibilidade da resolução de permissões. A operação é impedida em modo *fail closed*, conforme o ADR-007. Esse código não substitui `AUTH_RATE_LIMIT_UNAVAILABLE`, que permanece restrito à indisponibilidade do limitador de requisições.
 
 `AUTH_CONFIRM_ACTIVITY_FAILED` fica **descontinuado** pelo ADR-005, junto da operação que o produzia, e não deve ser reutilizado.
