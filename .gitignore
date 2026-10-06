@@ -69,6 +69,11 @@ $RECYCLE.BIN/
 /export/
 /build/
 
+# Visualização HTML dos contratos OpenAPI, gerada localmente por
+# scripts/gerar-visualizacao.ps1 ou scripts/gerar-visualizacao.sh. O YAML é a
+# fonte; consulte docs/04-contratos/openapi/README.md.
+/docs/04-contratos/visualizacao/
+
 # ---------------------------------------------------------------------------
 # Segredos
 # ---------------------------------------------------------------------------

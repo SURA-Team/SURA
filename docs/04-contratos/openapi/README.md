@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: em-revisao
 area: contratos
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-06
 aprovado_por:
 aprovado_em:
 tags:
@@ -54,13 +54,20 @@ npx @redocly/cli lint autenticacao-e-acessos   # valida um contrato pelo apelido
 npx @redocly/cli stats estrutura-organizacional
 ```
 
-Para visualizar um contrato como documentação navegável:
+Para visualizar os contratos como documentação navegável, gere o HTML de todos eles a
+partir da raiz do repositório:
 
 ```bash
-npx @redocly/cli build-docs autenticacao-e-acessos -o auth.html
+powershell -ExecutionPolicy Bypass -File scripts/gerar-visualizacao.ps1   # Windows
+sh scripts/gerar-visualizacao.sh                                          # Git Bash, macOS e Linux
 ```
 
-O HTML gerado é artefato temporário e não deve ser versionado.
+O script gera um HTML por contrato registrado no `redocly.yaml` e, na branch de trabalho,
+um HTML com o prefixo `rascunho-` para cada contrato em `rascunhos/04-contratos/openapi/`.
+Todos ficam em `docs/04-contratos/visualizacao/`.
+
+Essa pasta é ignorada pelo Git: o YAML é a fonte, e o HTML não é versionado. Gere-o de
+novo sempre que um contrato mudar, inclusive depois de atualizar a branch.
 
 A regra `info-license` está desativada porque o SURA é um sistema interno e não distribui
 suas APIs sob licença pública.
