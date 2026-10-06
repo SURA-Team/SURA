@@ -1,20 +1,22 @@
 ---
 tipo: task
-status: aprovado
+status: obsoleto
 identificador: TASK-DOC-022
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-09-23
+atualizado_em: 2026-10-05
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+aprovado_em: 2026-10-05
 tags:
   - tipo/task
-  - status/aprovado
+  - status/obsoleto
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
 
 # TASK-DOC-022 — Atualizar o contrato OpenAPI de Estrutura Organizacional
+
+> **Obsoleta.** Em 2026-10-05, o escopo e os critérios de aceite desta Task foram incorporados à [TASK-DOC-038 — Atualizar e completar o contrato de Estrutura Organizacional para as features do MVP](task-doc-038-completar-contrato-de-estrutura-para-as-features.md), porque as duas alteravam o mesmo arquivo. As referências a esta Task em outros documentos passam a ser atendidas pela TASK-DOC-038. Este documento é mantido apenas por histórico e não deve ser executado.
 
 ## Objetivo
 

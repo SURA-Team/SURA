@@ -5,9 +5,9 @@ identificador: ADR-019
 decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-09-28
-aprovado_por: João Emanuel
-aprovado_em: 2026-09-30
+atualizado_em: 2026-10-05
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-05
 tags:
   - tipo/adr
   - status/aprovado
@@ -21,8 +21,9 @@ tags:
 | Campo | Valor |
 |---|---|
 | Status | Aceito |
-| Data | 2026-09-28 |
+| Data | 2026-10-05 |
 | Decisores | Eduardo Kipper, João Emanuel |
+| Revisão | Acrescenta `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
 
 ## Contexto
 
@@ -73,7 +74,7 @@ Catálogo vigente, consolidado a partir dos contratos:
 | Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) |
 | Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` |
-| Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` |
+| Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS`, `SECTOR_HAS_LINKED_USERS` (409) |
 
 `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` identifica exclusivamente a indisponibilidade da resolução de permissões. A operação é impedida em modo *fail closed*, conforme o ADR-007. Esse código não substitui `AUTH_RATE_LIMIT_UNAVAILABLE`, que permanece restrito à indisponibilidade do limitador de requisições.
 
@@ -126,8 +127,4 @@ Reavaliar a exposição de `details.requiredPermission` se o SURA passar a ter u
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md);
 - [ADR-011 — Validação HTTP 400 segura e estrita](ADR-011-validacao-http-400-segura-e-estrita.md);
 - [ADR-013 — Identidade e papéis na autenticação](ADR-013-identidade-e-papeis-na-autenticacao.md);
-- [ADR-017 — Presença multivalorada e vínculo atômico de setores](ADR-017-presenca-e-vinculo-setores.md), origem de `PRECONDITION_FAILED` e `PRECONDITION_REQUIRED`.
-
----
-
-**Área:** [Arquitetura](../../00-governanca/areas/area-arquitetura.md) · **Módulo:** [Autenticação e Acessos](../../00-governanca/areas/modulo-autenticacao-e-acessos.md)
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](ADR-017-presenca-e-vinculo-setores.md), origem de `PRECONDITION_FAILED`, `PRECONDITION_REQUIRED` e `SECTOR_HAS_LINKED_USERS`.
