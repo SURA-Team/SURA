@@ -2,7 +2,7 @@
 tipo: adr
 status: rascunho
 identificador: ADR-019
-decisao: aceito
+decisao: proposto
 modulo: autenticacao-e-acessos
 area: arquitetura
 atualizado_em: 2026-10-06
@@ -11,7 +11,7 @@ aprovado_em:
 tags:
   - tipo/adr
   - status/rascunho
-  - decisao/aceito
+  - decisao/proposto
   - modulo/autenticacao-e-acessos
   - area/arquitetura
 ---
@@ -20,7 +20,7 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Aceito |
+| Status | Proposto |
 | Data | 2026-10-06 |
 | Decisores | Eduardo Kipper, João Emanuel |
 | Revisão | Em 2026-10-06, acrescenta a classe Arquivos ao catálogo, com `FILE_NOT_FOUND` (404) e `FILE_IN_QUARANTINE` (409), decorrente do [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml) elaborado pela TASK-DOC-033 e pela TASK-DOC-040; em 2026-10-05, acrescentou `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |

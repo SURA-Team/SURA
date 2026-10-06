@@ -73,6 +73,13 @@ x-sura-pendencias:
   - >-
     Definir a autenticação entre serviços, que depende de ADR próprio ainda não criado.
     Afeta as operações com a tag `Interno`.
+  - >-
+    Confirmar se o intervalo entre a criação do registro e o recebimento do conteúdo é
+    representado pela situação `quarantined` ou por uma situação própria de envio
+    pendente.
+  - >-
+    Definir como o motivo da remoção de um arquivo reprovado na verificação é informado
+    ao consumidor, já que a reprovação é assíncrona (ADR-023).
 
 paths:
 
@@ -423,7 +430,8 @@ paths:
 
         O acesso de leitura pedido pelo próprio usuário, com verificação da permissão
         dele, é `getFilePreviewUrl`. As duas operações devolvem o mesmo `ReadUrl`, com a
-        mesma validade e as mesmas recusas; diferem apenas em quem é autorizado.
+        mesma validade e as mesmas recusas; diferem apenas em quem é autorizado. A
+        separação em duas operações é decisão de Eduardo Kipper em 2026-10-06.
       responses:
         '200':
           description: URL de leitura emitida, válida por 15 minutos.
@@ -473,7 +481,8 @@ paths:
 
         Esta é a operação pública de leitura. Serviços que resolvem a URL de um arquivo
         que referenciam, como Estrutura Organizacional para `photoUrl`, usam
-        `issueFileReadUrl`, de consumo interno, que devolve o mesmo `ReadUrl`.
+        `issueFileReadUrl`, de consumo interno, que devolve o mesmo `ReadUrl`. A
+        separação em duas operações é decisão de Eduardo Kipper em 2026-10-06.
       responses:
         '200':
           description: Acesso de leitura emitido, válido por 15 minutos.
@@ -572,6 +581,14 @@ components:
 
         `removed` é definitivo: o conteúdo deixa de existir no armazenamento.
 
+        PENDENTE: confirmar se o intervalo entre a criação do registro e o recebimento do
+        conteúdo é representado por `quarantined`, como acima, ou por uma situação
+        própria de envio pendente.
+
+        PENDENTE: definir como o motivo da remoção é informado ao consumidor. O ADR-023
+        prevê erro devolvido ao consumidor quando o arquivo é reprovado, mas a reprovação
+        acontece depois do envio, e o contrato não traz campo de motivo.
+
     FileContentType:
       type: string
       enum: [image/jpeg, image/png, image/webp, image/heic]
@@ -606,7 +623,9 @@ components:
           format: int64
           minimum: 1
           maximum: 10485760
-          description: Tamanho do arquivo em bytes. Máximo de 10 MB (ADR-015).
+          description: |
+            Tamanho do arquivo em bytes. Máximo de 10 MB (ADR-015), equivalentes a
+            10.485.760 bytes por decisão de Eduardo Kipper em 2026-10-06.
 
     FileUpload:
       type: object
