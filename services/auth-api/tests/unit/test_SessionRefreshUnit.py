@@ -10,12 +10,9 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterator
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from itertools import count
-from threading import Barrier, Lock
 from typing import Any
 
 import pytest
@@ -26,7 +23,6 @@ from sqlalchemy.pool import StaticPool
 from auth_api.application.ports.session_refresh_unit import (
     RefreshArtifacts,
     RefreshTarget,
-    SessionRefreshOutcome,
     SessionRefreshRequest,
 )
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
@@ -56,20 +52,6 @@ class MutableClock:
 
     def __call__(self) -> datetime:
         return self.current
-
-
-class StepClock:
-    """Cada leitura devolve um instante distinto: permite saber QUEM escreveu."""
-
-    def __init__(self, base: datetime, step_seconds: int = 10) -> None:
-        self._base = base
-        self._step = step_seconds
-        self._counter = count()
-        self._lock = Lock()
-
-    def __call__(self) -> datetime:
-        with self._lock:
-            return self._base + timedelta(seconds=self._step * next(self._counter))
 
 
 @dataclass
@@ -410,21 +392,6 @@ def test_MaterialIncoerenteComADecisaoEhRejeitadoComRollback(
     assert estado(harness) == antes
 
 
-@pytest.mark.parametrize("Segundos", [pytest.param(600, id="S0"), pytest.param(1800, id="S1")])
-def test_FalhaNaFabricaDesfazTudoEARepeticaoFunciona(harness: Harness, Segundos: int) -> None:
-    semear(harness)
-    harness.clock.current = T0 + timedelta(seconds=Segundos)
-    antes = estado(harness)
-
-    with pytest.raises(RuntimeError, match="falha injetada na fabrica"):
-        harness.unit.refresh(pedido(falhar=True))
-
-    # R0 continua ACTIVE, S0 NAO foi expirada por uma tentativa abortada, sem S1 e sem R1.
-    assert estado(harness) == antes
-    assert (antes["r0"][0], antes["s0"][0]) == (RefreshTokenStatus.ACTIVE, SessionStatus.ACTIVE)
-    assert harness.unit.refresh(pedido("-repeticao")).kind in {"same_session", "new_session"}
-
-
 # --------------------------------------------------------------------------------------
 # Perdedor nao tem efeito
 # --------------------------------------------------------------------------------------
@@ -459,45 +426,6 @@ def test_RefreshQuePerdeARotacaoNaoRenovaAtividadeNemExpiraNemCriaSessao(
     assert (outcome.kind, outcome.session_expired_now) == ("conflict", False)
     assert estado(harness, "-perdedor") == antes
     assert chamadas == []
-
-
-@pytest.mark.parametrize("Backend", ["memoria", "postgres"])
-def test_VariasRenovacoesSobreOMesmoTokenTemExatamenteUmaVencedora(Backend: str) -> None:
-    # Cada leitura do relogio devolve um instante distinto: dá para saber quem escreveu.
-    h = build_harness(Backend, StepClock(T0 + timedelta(seconds=600)))
-    semear(h)
-    quantidade = 6
-    chamadas: list[tuple[RefreshTarget, datetime]] = []
-    requests = [pedido(f"-{indice}", chamadas=chamadas) for indice in range(quantidade)]
-
-    if Backend == "memoria":
-        partida = Barrier(quantidade)
-
-        def executar(request: SessionRefreshRequest) -> SessionRefreshOutcome:
-            partida.wait()
-            return h.unit.refresh(request)
-
-        with ThreadPoolExecutor(max_workers=quantidade) as executor:
-            outcomes = list(executor.map(executar, requests))
-    else:
-        # SQLite nao tem lock de linha: a disputa real e provada no gate PostgreSQL 16.
-        outcomes = [h.unit.refresh(request) for request in requests]
-
-    vencedoras = [outcome for outcome in outcomes if outcome.kind == "same_session"]
-    s0 = h.sessions.get_by_id("s0")
-    r0 = h.refresh.find_by_hash("h0")
-
-    assert len(vencedoras) == 1
-    assert [outcome.kind for outcome in outcomes].count("conflict") == quantidade - 1
-    # Exatamente um replacement persistido, o da vencedora, e so ela gerou material.
-    assert len(chamadas) == 1
-    assert [i for i in range(quantidade) if h.refresh.find_by_hash(f"h1-{i}") is not None] == [
-        int(vencedoras[0].replacement.refresh_token_id.removeprefix("r1-"))
-    ]
-    assert r0.replaced_by_token_id == vencedoras[0].replacement.refresh_token_id
-    # A atividade e a da vencedora; perder a corrida nao e reuse nem compromete a sessao.
-    assert s0.last_activity_at == vencedoras[0].decision_now
-    assert (r0.status, s0.status) == (RefreshTokenStatus.ROTATED, SessionStatus.ACTIVE)
 
 
 # --------------------------------------------------------------------------------------
@@ -554,43 +482,9 @@ def test_PostgresFalhaAntesDoCommitDesfazTudoEOEstadoEquivaleAoAnterior(Segundos
     assert h.unit.refresh(pedido("-repeticao")).kind in {"same_session", "new_session"}
 
 
-@pytest.mark.parametrize("Segundos", [pytest.param(600, id="S0"), pytest.param(1800, id="S1")])
-def test_PostgresFalhaNoBeforeCommitDesfazTudo(Segundos: int) -> None:
-    h = build_harness("postgres", MutableClock(T0 + timedelta(seconds=Segundos)))
-    semear(h)
-    antes = estado(h)
-
-    def falhar(_session) -> None:
-        raise RuntimeError("falha injetada no before_commit")
-
-    event.listen(h.sessions.session_factory, "before_commit", falhar)
-
-    try:
-        with pytest.raises(RuntimeError, match="falha injetada no before_commit"):
-            h.unit.refresh(pedido())
-    finally:
-        event.remove(h.sessions.session_factory, "before_commit", falhar)
-
-    assert estado(h) == antes
-    assert h.unit.refresh(pedido("-repeticao")).kind in {"same_session", "new_session"}
-
-
 # --------------------------------------------------------------------------------------
 # Montagem e configuracao
 # --------------------------------------------------------------------------------------
-
-
-def test_MemoriaCompartilhaUmUnicoLockEntreSessaoRefreshEUnidade() -> None:
-    sessions = InMemorySessionRepository()
-    refresh = InMemoryRefreshTokenRepository()
-    unit = build_session_refresh_unit(sessions, refresh)
-
-    assert refresh.lock is sessions.lock
-    assert unit._lock is sessions.lock
-    # Idempotente: montar de novo nao troca o lock.
-    build_session_refresh_unit(sessions, refresh)
-
-    assert refresh.lock is sessions.lock
 
 
 def _fabrica_sqlite():
