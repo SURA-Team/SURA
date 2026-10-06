@@ -58,7 +58,9 @@ servers:
 
 tags:
   - name: Propriedades
-    description: Cadastro, consulta, inativação e vínculos das propriedades.
+    description: |
+      Cadastro, consulta e inativação das propriedades, e vínculo de setores por tipo de
+      propriedade.
   - name: Setores
     description: Cadastro, consulta, ranking e relatório de setores.
   - name: Cargos
@@ -362,23 +364,48 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.properties.update
       description: |
-        Substitui os dados editáveis. Não altera colaboradores nem setores.
+        Substitui os dados editáveis. Não altera colaboradores nem setores: os setores da
+        propriedade são os do seu tipo, mantidos por `PUT /property-types/{type}/sectors`.
         A inativação usa rota própria.
+
+        O tipo (`type`) é definido no cadastro e é imutável: não é aceito nesta operação e,
+        se enviado, é recusado com HTTP 400 (ADR-017 e ADR-011).
+
+        Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
+        obtido em `GET /properties/{id}` (ADR-017).
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PropertyInput'
+              $ref: '#/components/schemas/PropertyUpdateInput'
       responses:
         '200':
           description: Propriedade atualizada.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PropertyEnvelope'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          description: |
+            `VALIDATION_ERROR` — campo ausente, inválido ou desconhecido, inclusive `type`,
+            ou parâmetro de consulta desconhecido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: type
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
@@ -393,6 +420,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
 
   /properties/{id}/inactivate:
     parameters:
@@ -403,10 +434,17 @@ paths:
       operationId: inactivateProperty
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.properties.update
-      description: Sem corpo.
+      description: |
+        Sem corpo. Exige controle otimista de concorrência: o cliente envia em `If-Match`
+        o `ETag` obtido em `GET /properties/{id}` (ADR-017).
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
           description: Propriedade inativada.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -438,6 +476,10 @@ paths:
                   message: A propriedade possui colaboradores vinculados.
                   details:
                     linkedUsersCount: 120
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
 
   /properties/{id}/linked-users:
     parameters:
@@ -453,9 +495,10 @@ paths:
         existem no objeto**. Não devem ser retornados como `null`, mascarados ou ocultados
         apenas pela interface.
 
-        Movimentação e inativação de colaboradores pertencem ao Serviço de Usuários,
-        conforme o ADR-016. Não existem rotas de mutação sob este caminho, e os caminhos
-        daquelas operações permanecem PENDENTE.
+        Operação somente de consulta. Movimentação e inativação de colaboradores pertencem
+        ao Serviço de Usuários, conforme o ADR-016, pelas rotas `POST /users/{id}/transfer`
+        e `POST /users/{id}/inactivate`, que serão publicadas no contrato daquele serviço.
+        Não existem rotas de mutação sob este caminho nem em outra parte deste contrato.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -493,23 +536,63 @@ paths:
         '404':
           $ref: '#/components/responses/PropertyNotFound'
 
-  /properties/{id}/sectors:
+  /property-types/{type}/sectors:
     parameters:
-      - $ref: '#/components/parameters/PropertyId'
+      - $ref: '#/components/parameters/PropertyTypePath'
+    get:
+      tags: [Propriedades]
+      summary: Consultar os setores vinculados a um tipo de propriedade
+      operationId: getPropertyTypeSectors
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.read
+      description: |
+        Devolve a lista vigente de setores do tipo de propriedade. Toda propriedade do
+        tipo tem exatamente esses setores (ADR-017).
+
+        O header `ETag` traz a versão dos setores do tipo, que deve ser reenviada em
+        `If-Match` em `PUT /property-types/{type}/sectors`.
+      responses:
+        '200':
+          description: Setores vinculados ao tipo.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyTypeSectorsEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
     put:
       tags: [Propriedades]
-      summary: Substituir os setores vinculados à propriedade
-      operationId: replacePropertySectors
+      summary: Substituir os setores vinculados a um tipo de propriedade
+      operationId: replacePropertyTypeSectors
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: structures.properties.update
+      x-sura-permissao: structures.propertyTypes.sectors.update
       description: |
-        Substitui atomicamente a lista completa de setores da propriedade. Um
-        identificador inexistente ou inválido recusa toda a operação.
+        Substitui atomicamente a lista completa de setores do tipo de propriedade. A
+        alteração vale para todas as propriedades do tipo, inclusive as cadastradas
+        depois dela, e recalcula `presence` dos setores afetados (ADR-017).
 
-        A operação exige controle otimista de concorrência: o cliente envia em `If-Match`
-        o `ETag` obtido no `GET /properties/{id}`. Se a propriedade tiver sido alterada
-        por outra pessoa, a requisição é recusada com HTTP 412, evitando a perda
-        silenciosa de atualizações simultâneas (ADR-017).
+        Falha total, sem aplicação parcial:
+
+        | Situação | Resultado |
+        |---|---|
+        | Identificador inexistente | HTTP 400, nada é aplicado |
+        | Identificador não autorizado | HTTP 403, nada é aplicado |
+        | Identificadores repetidos | Tratados como conjunto, sem erro |
+        | Retirada de setor com usuários ativos ou pré-cadastros em qualquer propriedade do tipo | HTTP 409 com `SECTOR_HAS_LINKED_USERS`, nada é aplicado |
+
+        Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
+        obtido em `GET /property-types/{type}/sectors`. A substituição incrementa a versão
+        dos setores do tipo e não altera a versão das propriedades.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -523,34 +606,57 @@ paths:
               properties:
                 sectorIds:
                   type: array
+                  description: Lista completa pretendida. Pode ser vazia.
                   items:
                     type: string
             example:
               sectorIds: [sector-finance, sector-reception]
       responses:
         '200':
-          description: Vínculos substituídos.
+          description: Setores do tipo substituídos.
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PropertyEnvelope'
+                $ref: '#/components/schemas/PropertyTypeSectorsEnvelope'
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
-        '404':
-          $ref: '#/components/responses/PropertyNotFound'
+        '409':
+          description: |
+            `SECTOR_HAS_LINKED_USERS` — a lista retira um setor que tem usuários ativos ou
+            pré-cadastros em andamento em ao menos uma propriedade do tipo. `details.sectors`
+            identifica cada setor bloqueado e, em `properties`, as propriedades e as
+            contagens que bloquearam a retirada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SECTOR_HAS_LINKED_USERS
+                  message: O setor possui colaboradores vinculados em propriedades do tipo.
+                  details:
+                    sectors:
+                      - id: sector-reception
+                        name: Recepção
+                        properties:
+                          - id: property-1
+                            name: Sede Curitiba
+                            linkedUsersCount: 12
+                            preRegistrationsCount: 1
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
           $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
 
   /sectors:
     get:
@@ -831,22 +937,31 @@ paths:
       operationId: exportSectorsReport
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.sectors.read
-      x-sura-pendencia: >-
-        Definir a autenticação do download acionado diretamente pelo navegador, sem
-        cabeçalho Authorization; a codificação necessária para abertura direta no Excel em
-        português do Brasil, já que charset=utf-8 sem marca de ordem de byte não garante a
-        leitura de acentos; as regras de escape e aspas; o separador decimal; o formato de
-        data; e se a exportação deve gerar evento de auditoria (ADR-018).
       description: |
         Aceita `search`, `presence` e `type` com a mesma semântica da listagem e exporta
         todos os resultados correspondentes, sem paginação.
 
-        O CSV usa ponto e vírgula como delimitador, com cabeçalhos e valores traduzidos
-        para português do Brasil. Colunas: Setor, Tipo, Presença, Propriedades,
-        Colaboradores e Status.
+        A resposta de sucesso é o próprio arquivo, em `text/csv; charset=utf-8`, sem o
+        envelope JSON. As respostas de erro continuam usando o envelope JSON (ADR-018 e
+        ADR-011).
 
-        A resposta de sucesso não usa o envelope JSON. As respostas de erro continuam
-        usando o envelope.
+        Formato do arquivo, conforme o ADR-018:
+
+        | Item | Valor |
+        |---|---|
+        | Separador de coluna | Ponto e vírgula |
+        | Codificação | UTF-8 com marca de ordem de byte |
+        | Aspas | Duplas, com duplicação interna |
+        | Data | `dd/MM/aaaa` |
+        | Separador decimal | Vírgula |
+        | Cabeçalhos e valores | Traduzidos para português do Brasil |
+
+        Colunas: Setor, Tipo, Presença, Propriedades, Colaboradores e Status.
+
+        O aplicativo faz a requisição com o header `Authorization` e entrega o arquivo a
+        partir da resposta; não há navegação direta do navegador para a rota. Cada
+        exportação gera evento de auditoria com usuário, instante, filtros aplicados e
+        quantidade de linhas (ADR-018).
       parameters:
         - name: search
           in: query
@@ -872,7 +987,7 @@ paths:
               schema:
                 type: string
           content:
-            text/csv:
+            text/csv; charset=utf-8:
               schema:
                 type: string
               example: |
@@ -893,14 +1008,25 @@ paths:
       summary: Listar o catálogo de cargos
       operationId: listJobTitles
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-pendencia: >-
-        Definir a permissão exigida, a paginação, a ordenação e a busca.
+      x-sura-permissao: structures.jobTitles.read
       description: |
-        Catálogo de cargos organizacionais.
+        Catálogo de cargos organizacionais, paginado por número de página e tamanho
+        (ADR-020).
 
-        O caminho `/job-titles` substitui `/roles` do contrato de origem, para que `role`
-        designe exclusivamente papel de autorização (ADR-020).
+        `search` procura por trecho do nome, sem diferenciar maiúsculas de minúsculas.
+
+        O caminho `/job-titles` substitui a rota de cargos do contrato de origem, para que
+        `role` designe exclusivamente papel de autorização (ADR-020). A correspondência
+        com os nomes antigos está nas convenções dos contratos OpenAPI.
       parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          required: false
+          description: Trecho do nome do cargo.
+          schema:
+            type: string
         - name: sectorType
           in: query
           required: false
@@ -909,7 +1035,7 @@ paths:
             $ref: '#/components/schemas/SectorType'
       responses:
         '200':
-          description: Cargos do catálogo.
+          description: Página do catálogo de cargos.
           content:
             application/json:
               schema:
@@ -922,20 +1048,27 @@ paths:
                     enum: [true]
                   data:
                     type: object
-                    required: [items]
+                    required: [items, pagination]
                     properties:
                       items:
                         type: array
                         items:
                           $ref: '#/components/schemas/JobTitle'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
               example:
                 success: true
                 data:
                   items:
                     - id: job-title-receptionist
                       name: Recepcionista
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 1
+                    totalPages: 1
         '400':
-          description: '`VALIDATION_ERROR` — `sectorType` inválido.'
+          description: '`VALIDATION_ERROR` — parâmetro de consulta inválido ou desconhecido.'
           content:
             application/json:
               schema:
@@ -1009,6 +1142,14 @@ components:
       required: true
       schema:
         type: string
+
+    PropertyTypePath:
+      name: type
+      in: path
+      required: true
+      description: Tipo de propriedade cujos setores são lidos ou substituídos (ADR-017).
+      schema:
+        $ref: '#/components/schemas/PropertyType'
 
   schemas:
 
@@ -1088,7 +1229,9 @@ components:
         status:
           $ref: '#/components/schemas/PropertyStatus'
         type:
-          $ref: '#/components/schemas/PropertyType'
+          allOf:
+            - $ref: '#/components/schemas/PropertyType'
+          description: Definido no cadastro e imutável depois dele (ADR-017).
         region:
           type: string
           description: |
@@ -1140,12 +1283,18 @@ components:
         photoUrl:
           type: string
           format: uri
-          description: URL de leitura gerada pelo backend. Pode ser temporária.
+          readOnly: true
+          description: |
+            URL de leitura resolvida pelo backend a partir de `photoFileId`. Somente
+            leitura: não é aceita na entrada. Pode ser temporária (ADR-015).
         photoDescription:
           type: string
         sectors:
           type: array
-          description: Pode ser omitido na listagem.
+          readOnly: true
+          description: |
+            Setores do tipo da propriedade, mantidos por
+            `PUT /property-types/{type}/sectors` (ADR-017). Pode ser omitido na listagem.
           items:
             $ref: '#/components/schemas/SectorRef'
         history:
@@ -1165,9 +1314,14 @@ components:
     PropertyInput:
       type: object
       additionalProperties: false
+      required: [type]
       description: |
-        PENDENTE: o contrato de origem não distingue os campos obrigatórios dos opcionais
-        no cadastro e na edição. Definir antes de implementar.
+        Entrada do cadastro de propriedade. `type` é obrigatório e não poderá ser alterado
+        depois (ADR-017). A foto é informada por `photoFileId`; `photoUrl` não é aceita
+        (ADR-015).
+
+        PENDENTE: o contrato de origem não distingue os demais campos obrigatórios dos
+        opcionais no cadastro e na edição. Definir antes de implementar.
       properties:
         name:
           type: string
@@ -1217,6 +1371,92 @@ components:
         photoFileId: file-001
         photoDescription: Fachada da unidade
 
+    PropertyUpdateInput:
+      type: object
+      additionalProperties: false
+      description: |
+        Entrada da edição de propriedade. Igual a `PropertyInput`, exceto por `type`, que
+        é imutável e é recusado com HTTP 400 se enviado (ADR-017). A foto é informada por
+        `photoFileId`; `photoUrl` não é aceita (ADR-015).
+
+        PENDENTE: definir os campos obrigatórios da edição, como em `PropertyInput`.
+      properties:
+        name:
+          type: string
+        document:
+          type: string
+          description: CNPJ, somente dígitos.
+        status:
+          $ref: '#/components/schemas/PropertyStatus'
+        zipCode:
+          type: string
+        stateCode:
+          type: string
+          minLength: 2
+          maxLength: 2
+        city:
+          type: string
+        addressLine:
+          type: string
+        managerId:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+          format: email
+        notes:
+          type: string
+        photoFileId:
+          type: string
+        photoDescription:
+          type: string
+      example:
+        name: Rede Andrade Curitiba
+        document: '46905193000120'
+        status: active
+        zipCode: '80000100'
+        stateCode: PR
+        city: Curitiba
+        addressLine: Avenida Central, 120 — Centro
+        managerId: user-10
+        phone: '41999990001'
+        email: ana.prado@exemplo.com
+        notes: ''
+        photoFileId: file-001
+        photoDescription: Fachada da unidade
+
+    PropertyTypeSectors:
+      type: object
+      required: [type, sectors]
+      additionalProperties: false
+      properties:
+        type:
+          $ref: '#/components/schemas/PropertyType'
+        sectors:
+          type: array
+          description: Lista completa de setores vinculados ao tipo. Pode ser vazia.
+          items:
+            $ref: '#/components/schemas/SectorRef'
+      example:
+        type: hotel
+        sectors:
+          - id: sector-finance
+            name: Financeiro
+          - id: sector-reception
+            name: Recepção
+
+    PropertyTypeSectorsEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/PropertyTypeSectors'
+
     PropertyEnvelope:
       type: object
       required: [success, data]
@@ -1252,9 +1492,11 @@ components:
           $ref: '#/components/schemas/SectorType'
         presence:
           type: array
+          readOnly: true
           description: |
-            Lista derivada dos tipos de propriedades vinculadas. Pode ser vazia.
-            Campo somente leitura, mantido por `PUT /properties/{id}/sectors` (ADR-017).
+            Lista somente leitura, derivada dos tipos de propriedade aos quais o setor está
+            vinculado por `PUT /property-types/{type}/sectors`. Não é armazenada nem aceita
+            na entrada. Um setor sem vínculo tem lista vazia (ADR-017).
           items:
             $ref: '#/components/schemas/SectorPresence'
         propertiesCount:
