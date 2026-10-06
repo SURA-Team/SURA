@@ -51,7 +51,7 @@ contrato e serviço.
 
 ## Ferramenta e validação
 
-O arquivo [`redocly.yaml`](../../../redocly.yaml), na raiz do repositório, registra os dois
+O arquivo [`redocly.yaml`](../../../redocly.yaml), na raiz do repositório, registra os
 contratos com apelidos. Um único comando alcança todos:
 
 ```bash
