@@ -35,8 +35,9 @@ contrato OpenAPI por serviço.
 Os contratos de Autenticação e Acessos e de Estrutura Organizacional derivam do contrato de
 API do SURA, versão 1.0.0 de 22/09/2026, consolidado a partir do backend `auth-api`, do
 contrato do aplicativo e dos alinhamentos da mesma data. O contrato de Usuários foi
-elaborado pela [TASK-DOC-030 — Elaborar o contrato OpenAPI do Serviço de Usuários](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md),
-a partir dos ADRs do módulo.
+elaborado pela [TASK-DOC-030 — Elaborar o contrato OpenAPI do Serviço de Usuários](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md)
+e completado pela [TASK-DOC-039 — Completar o contrato de Usuários para as features do MVP](../../09-tasks/documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md),
+a partir dos ADRs e das Feature Specs do módulo.
 
 Os contratos dos serviços de Arquivos, Chat e Gerenciamento de Tarefas ainda não existem.
 
