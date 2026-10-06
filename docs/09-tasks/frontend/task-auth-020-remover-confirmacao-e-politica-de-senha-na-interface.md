@@ -76,7 +76,3 @@ Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-005](../../
 > **PENDENTE:** o ADR-006 não define quais caracteres contam como maiúscula, minúscula, número e símbolo. O cliente adota as categorias Unicode de letra maiúscula, letra minúscula e número, e trata como símbolo qualquer caractere que não seja letra, número ou espaço. A definição precisa ser confirmada e alinhada com a validação do servidor na [TASK-AUTH-017](../backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md). Pendência registrada também na [TASK-AUTH-033](task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md#pendências).
 
 > **PENDENTE — conflito documental:** o critério retirado desta Task pedia apresentar a mensagem retornada pelo servidor quando a senha é recusada, enquanto a seção 7 do [Conteúdo e Mensagens — Recuperação e Política de Senha](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-recuperacao-e-politica-de-senha.md) proíbe interpolar o conteúdo recebido do backend. A decisão passou para a [TASK-AUTH-033](task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md#pendências), onde a recusa da nova senha acontece.
-
----
-
-**Área:** Frontend · **Módulo:** Autenticação e Acessos · **Task vigente:** [TASK-AUTH-020](task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md)
