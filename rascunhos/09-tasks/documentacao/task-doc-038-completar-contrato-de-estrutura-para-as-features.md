@@ -163,4 +163,18 @@ As quatro pendências desta Task foram resolvidas por decisões de Eduardo Kippe
 
 A inativação de setor com vínculos ativos usa `SECTOR_HAS_LINKED_USERS`, já presente no catálogo do ADR-019.
 
-Pendências que permanecem no contrato e não bloqueiam os critérios desta Task estão registradas em `x-sura-pendencia` e `x-sura-pendencias`.
+Pendências que permanecem no contrato e não bloqueiam os critérios desta Task estão registradas em `x-sura-pendencia` e `x-sura-pendencias`. As escolhas abaixo foram feitas de forma provisória na execução e aguardam decisão do responsável; o contrato mantém o desenho provisório:
+
+> **PENDENTE:** definir se o cargo registra o tipo de setor (`sectorType`), base do filtro de `listJobTitles`, ou se o filtro considera os setores que listam o cargo. Registrada em `createJobTitle`.
+
+> **PENDENTE:** decidir entre os códigos `SECTOR_ALREADY_INACTIVE`, `JOB_TITLE_ALREADY_ACTIVE` e `JOB_TITLE_ALREADY_INACTIVE`, com HTTP 409, e operações idempotentes de ativação e inativação. Registrada em `inactivateSector`, `activateJobTitle`, `inactivateJobTitle` e na revisão do ADR-019.
+
+> **PENDENTE:** decidir entre `JOB_TITLE_HAS_LINKED_USERS` e a reutilização de `JOB_TITLE_IN_USE` na inativação de cargo com ocupantes e na retirada do cargo da lista do setor. Registrada em `inactivateJobTitle`, `replaceSectorJobTitles` e na revisão do ADR-019.
+
+> **PENDENTE:** decidir entre `SECTOR_ALREADY_INACTIVE` e um código próprio, como `SECTOR_INACTIVE`, na recusa do vínculo de cargos a setor inativo. Registrada em `replaceSectorJobTitles` e na revisão do ADR-019.
+
+> **PENDENTE:** decidir se o tipo do setor é editável, como no desenho provisório, ou imutável depois do cadastro. Registrada em `updateSector`.
+
+> **PENDENTE:** confirmar a permissão de `GET /sectors/{id}/job-titles`: `structures.sectors.read`, no desenho provisório, ou `structures.jobTitles.read`. Registrada em `getSectorJobTitles`.
+
+> **PENDENTE:** decidir se a inativação de setor e a ativação e inativação de cargo mantêm a permissão de edição (`*.update`) ou recebem permissão própria, para preservar a distinção de perfis da Matriz de permissões de Estrutura Organizacional. Registrada em `inactivateSector`, `activateJobTitle` e `inactivateJobTitle`.
