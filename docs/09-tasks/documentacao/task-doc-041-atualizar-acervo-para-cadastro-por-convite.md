@@ -46,7 +46,7 @@ O RH informou que não quer participar do cadastro dos novos usuários. Além di
 | --- | --- |
 | Papel do RH | O RH deixa de participar do cadastro. Ele passa a ser apenas um perfil configurável, que recebe permissões como transferir ou inativar usuários. Não existem perfis padrão, exceto o `admin` |
 | Quem convida | Quem tem a permissão de convite. As travas de propriedade, setor e cargo seguem o **escopo** da permissão. Exemplos: o gerente de hotel tem a propriedade fixa; o gerente de um setor da sede só convida para o próprio setor |
-| Dados do convite | Somente e-mail, propriedade, setor e cargo. Não há aprovação prévia |
+| Dados do convite | Somente e-mail, propriedade, setor, cargo e data de admissão (contratação). Não há aprovação prévia |
 | E-mails | Dois e-mails: um com o link de download do aplicativo e outro de primeiro acesso, com uma **senha temporária**. O token (código do ADR-014) continua exclusivo da redefinição de senha |
 | Validade e gestão do convite | A senha temporária vale até 1 dia. Quem convidou pode reenviar ou cancelar o convite |
 | Primeiro acesso | O aplicativo exige a troca de senha, reutilizando a tela de troca de senha com o painel da política de senha (TASK-AUTH-020/033) |
@@ -56,7 +56,11 @@ O RH informou que não quer participar do cadastro dos novos usuários. Além di
 | Documentos | O usuário pode anexar documentos, mas eles não são obrigatórios para o cadastro |
 | CEP | Consulta ao ViaCEP (gratuito e sem chave de acesso), registrada em ADR próprio |
 | Foto de perfil | Passa pelo Serviço de Arquivos, com verificação e armazenamento, mas não aparece em pastas nem em listagens de arquivos |
-| Situações do usuário | Ciclo convidado → cadastro pendente → ativo, além de convite expirado e convite cancelado (ver Pendências) |
+| Situações do usuário | Ciclo convidado → cadastro pendente → ativo, além de convite expirado e convite cancelado. "Convidado" significa que a senha temporária foi enviada e ainda não foi usada (P-01) |
+| Edição dos próprios dados | Nome, Sobrenome, CPF e e-mail ficam travados para o próprio usuário depois do autocadastro e só são corrigidos por quem tem a permissão de editar usuários (FEAT-USER-004), com registro no histórico. Telefone, endereço, foto e dados opcionais são editáveis pelo próprio usuário, com registro no histórico. Propriedade, setor e cargo mudam só pela transferência (FEAT-USER-005). Novos dados podem surgir com o tempo (P-02) |
+| Data de admissão | Obrigatória no convite. Aceita datas de 01/01/2000, ano em que a empresa passou a existir, até hoje; datas futuras ou anteriores a 2000 são recusadas. Quando o ano informado é diferente do ano atual, o sistema pede uma confirmação antes de aceitar a data. O usuário a vê no próprio perfil, somente para leitura, e não a altera. Só quem tem a permissão de editar usuários (FEAT-USER-004) a corrige, inclusive a do próprio perfil, com registro no histórico. Por enquanto a data é só registrada e não define o início do vínculo (P-10) |
+| Permissão de convite | Permissão própria de convite, com escopo de propriedade ou setor, no modelo de autorização do ADR-007 (P-08) |
+| Ajustes nos PRs abertos | Feitos nas próprias branches dos PRs #34, #37, #38 e #39, antes do merge (P-07) |
 | Entrega de 23/10 | O envio dos e-mails é feito por mock, igual ao link de redefinição já mockado |
 | Documentação | Novas features são criadas, e a FEAT-USER-001, a FEAT-USER-002 e a FEAT-USER-003 ficam com `status: obsoleto` |
 
@@ -66,6 +70,20 @@ O RH informou que não quer participar do cadastro dos novos usuários. Além di
 - **Branch base:** `main`
 - **Branches de trabalho:** uma por subtask, indicadas abaixo. Cada subtask tem o próprio pull request, para não sobrecarregar o revisor.
 - **PRs abertos afetados:** [#39](https://github.com/SURA-Team/docs-sura/pull/39) (contrato de Usuários), [#38](https://github.com/SURA-Team/docs-sura/pull/38) (contrato de Arquivos), [#37](https://github.com/SURA-Team/docs-sura/pull/37) (contrato de Estrutura e Matriz de permissões) e [#34](https://github.com/SURA-Team/docs-sura/pull/34) (TASK-AUTH-020/033).
+
+### Responsáveis e revisores (P-09)
+
+Decisão de Eduardo Kipper em 2026-10-06. Nas subtasks 041.1 a 041.5, os revisores se alternam entre João, Henrique e Guilherme.
+
+| Subtask | Responsável | Revisor |
+| --- | --- | --- |
+| 041.1 — ADRs | Eduardo Kipper | João |
+| 041.2 — Features | Eduardo Kipper | Henrique |
+| 041.3 — Autenticação | Eduardo Kipper | Guilherme |
+| 041.4 — Contratos | Eduardo Kipper | João |
+| 041.5 — Estrutura Organizacional | Eduardo Kipper | Henrique |
+| 041.6 — Referências | Eduardo Kipper | Bianca |
+| 041.7 — UX/UI e Tasks | Bianca | Eduardo Kipper |
 
 ## O que deve ser feito (escopo)
 
@@ -93,7 +111,7 @@ Branch: `docs/task-doc-041-1-adrs-convite-e-cep`
 Branch: `docs/task-doc-041-2-features-de-convite`
 
 - Criar as Feature Specs, usando o [template de Feature Spec](../../../templates/feature-spec.md):
-  - **FEAT-USER-012 — Convite de funcionário**: envio com e-mail, propriedade, setor e cargo, travas pelo escopo da permissão, lista de convites pendentes, reenvio, cancelamento e expiração;
+  - **FEAT-USER-012 — Convite de funcionário**: envio com e-mail, propriedade, setor, cargo e data de admissão, travas pelo escopo da permissão, lista de convites pendentes, reenvio, cancelamento e expiração;
   - **FEAT-USER-013 — Autocadastro no primeiro acesso**: campos obrigatórios, bloqueio do aplicativo até a conclusão, CEP automático e foto de perfil;
   - **FEAT-USER-014 — Dados do próprio perfil**: edição dos dados pelo próprio usuário, dados opcionais e anexo opcional de documentos.
 - Criar a **FEAT-AUTH-009 — Primeiro acesso com senha temporária** no módulo de Autenticação e Acessos: login com a senha temporária, troca obrigatória com o painel da política de senha e senha temporária expirada.
@@ -114,7 +132,7 @@ Branch: `docs/task-doc-041-3-autenticacao-primeiro-acesso` (os ajustes de TASK-A
 
 Branches: as dos próprios PRs, `docs/task-doc-030-039-contrato-de-usuarios` e `docs/task-doc-033-040-contrato-de-arquivos`
 
-- `usuarios.openapi.yaml`: incluir as operações de convite (criar, listar pendentes, reenviar e cancelar), o autocadastro e a edição do próprio perfil (`/users/me`), as novas situações e os erros de e-mail e CPF duplicados.
+- `usuarios.openapi.yaml`: incluir as operações de convite (criar, listar pendentes, reenviar e cancelar), com a data de admissão no corpo do convite, o autocadastro e a edição do próprio perfil (`/users/me`), as novas situações e os erros de e-mail e CPF duplicados.
 - `usuarios.openapi.yaml`: rever `createUser` e `UserInput`, além das descrições das linhas 275 e 920, que citam o RH.
 - TASK-DOC-039: resolver a pendência da linha 90, sobre o pré-cadastro no MVP, com a nova decisão.
 - `arquivos.openapi.yaml` e TASK-DOC-040: incluir a foto de perfil como arquivo verificado e armazenado, mas oculto das pastas e listagens. Incluir também os documentos opcionais do usuário.
@@ -199,7 +217,7 @@ Branch: `docs/task-doc-041-7-ux-e-tasks`
 
 - [ ] O ADR-026 define qual serviço gera a senha temporária e qual envia cada e-mail, sem que o Serviço de Usuários receba a senha.
 - [ ] O ADR-027 define a origem da consulta ao ViaCEP e o comportamento quando o serviço está indisponível.
-- [ ] A FEAT-USER-012 registra que o convite tem só e-mail, propriedade, setor e cargo, e que as travas seguem o escopo da permissão.
+- [ ] A FEAT-USER-012 registra que o convite tem só e-mail, propriedade, setor, cargo e data de admissão, e que as travas seguem o escopo da permissão.
 - [ ] A FEAT-USER-012 cobre o reenvio, o cancelamento e a expiração do convite em 1 dia.
 - [ ] A FEAT-AUTH-009 exige a troca de senha no primeiro acesso, com o painel da política de senha, e trata a senha temporária expirada.
 - [ ] A FEAT-USER-013 lista Nome, Sobrenome, CPF, Telefone e CEP como obrigatórios e a foto como opcional, e registra o bloqueio do aplicativo até a conclusão.
@@ -216,33 +234,28 @@ Branch: `docs/task-doc-041-7-ux-e-tasks`
 ### Tratamento das pendências desta Task
 
 - [ ] A P-07 e a P-09 foram resolvidas antes do início da 041.1, com a decisão registrada nesta Task.
-- [ ] As pendências de P-01 a P-06 e a P-08 foram tratadas na subtask indicada: resolvidas, com a decisão e o decisor registrados no documento de destino, ou transferidas a esse documento como `PENDENTE`, com o mesmo conteúdo.
-- [ ] Nenhuma pendência de P-01 a P-09 permanece só nesta Task: cada uma aponta, na versão concluída, para a decisão tomada ou para o documento que a herdou.
-- [ ] A P-01, a P-02 e a P-08 foram **resolvidas**, e não transferidas, porque bloqueiam o conteúdo da FEAT-USER-012, da FEAT-USER-013, da FEAT-USER-014 e do contrato de Usuários.
+- [ ] As decisões da P-01, da P-02, da P-08 e da P-10 estão aplicadas nos documentos de destino, com o decisor e a data.
+- [ ] As pendências de P-03 a P-06 foram tratadas na subtask indicada: resolvidas, com a decisão e o decisor registrados no documento de destino, ou transferidas a esse documento como `PENDENTE`, com o mesmo conteúdo.
+- [ ] Nenhuma pendência de P-01 a P-10 permanece só nesta Task: cada uma aponta, na versão concluída, para a decisão tomada ou para o documento que a herdou.
 
 ## Pendências
 
 Cada pendência indica a subtask em que é tratada e o documento que recebe a decisão. As marcadas como **bloqueante** precisam de decisão para que a subtask seja concluída. As demais podem ser transferidas ao documento de destino como `PENDENTE`, conforme os critérios de aceite.
 
-| Id | Pendência | Subtask | Documento de destino | Bloqueante |
-| --- | --- | --- | --- | --- |
-| P-01 | Situações do usuário | 041.2 | FEAT-USER-012 e Overview de Usuários | Sim |
-| P-02 | Edição dos dados pelo próprio usuário | 041.2 | FEAT-USER-014 | Sim |
-| P-03 | Outros dados obrigatórios, número e complemento | 041.2 | FEAT-USER-013 e ADR-027 | Não |
-| P-04 | Validação do CPF e e-mail duplicado | 041.2 e 041.3 | FEAT-USER-012, FEAT-USER-013 e `RN-AUTH-02` | Não |
-| P-05 | Dados pessoais e LGPD | 041.2 | FEAT-USER-013 e FEAT-USER-014 | Não |
-| P-06 | Visibilidade e categoria dos documentos opcionais | 041.4 | FEAT-USER-014 e contrato de Arquivos | Não |
-| P-07 | Ajustes nos PRs abertos | Antes da 041.1 | Esta Task | Sim |
-| P-08 | Nome e escopo da permissão de convite | 041.4 | Contrato de Usuários e FEAT-USER-012 | Sim |
-| P-09 | Responsável e revisores | Antes da 041.1 | Esta Task | Sim |
+| Id | Pendência | Subtask | Documento de destino | Bloqueante | Situação |
+| --- | --- | --- | --- | --- | --- |
+| P-01 | Situações do usuário | 041.2 | FEAT-USER-012 e Overview de Usuários | Sim | Resolvida em 2026-10-06, ver Contexto |
+| P-02 | Edição dos dados pelo próprio usuário | 041.2 | FEAT-USER-014 | Sim | Resolvida em 2026-10-06, ver Contexto |
+| P-03 | Outros dados obrigatórios, número e complemento | 041.2 | FEAT-USER-013 e ADR-027 | Não | Aberta |
+| P-04 | Validação do CPF e e-mail duplicado | 041.2 e 041.3 | FEAT-USER-012, FEAT-USER-013 e `RN-AUTH-02` | Não | Aberta |
+| P-05 | Dados pessoais e LGPD | 041.2 | FEAT-USER-013 e FEAT-USER-014 | Não | Aberta |
+| P-06 | Visibilidade e categoria dos documentos opcionais | 041.4 | FEAT-USER-014 e contrato de Arquivos | Não | Aberta |
+| P-07 | Ajustes nos PRs abertos | Antes da 041.1 | Esta Task | Sim | Resolvida em 2026-10-06, ver Contexto |
+| P-08 | Nome e escopo da permissão de convite | 041.4 | Contrato de Usuários e FEAT-USER-012 | Sim | Resolvida em 2026-10-06, ver Contexto |
+| P-09 | Responsável e revisores | Antes da 041.1 | Esta Task | Sim | Resolvida em 2026-10-06, ver Repositório e branch |
+| P-10 | Regras da data de admissão | 041.2 e 041.4 | FEAT-USER-012, FEAT-USER-014 e contrato de Usuários | Não | Resolvida em 2026-10-06, ver Contexto |
 
-> **PENDENTE (P-01):** definir com precisão as situações do usuário. Esta Task propõe juntar "convidado" e "aguardando primeiro acesso" em uma só situação, **convidado**, porque ambas significam que a senha temporária foi enviada e ainda não foi usada. O ciclo proposto fica: convidado → cadastro pendente → ativo, além de convite expirado e convite cancelado.
-
-> **PENDENTE (P-02):** confirmar a proposta de edição dos dados pelo próprio usuário:
-> - Nome, Sobrenome e CPF ficam travados para o usuário depois do autocadastro e só são corrigidos por quem tem a permissão de editar usuários (FEAT-USER-004), com registro no histórico. São dados de identidade, e travá-los evita troca de identidade e erros sem rastro.
-> - Telefone, endereço, foto e dados opcionais são editáveis pelo próprio usuário, também com registro no histórico.
-> - Propriedade, setor e cargo nunca são editados pelo usuário; mudam pela transferência (FEAT-USER-005).
-> - O e-mail é o identificador do login; propõe-se que só mude por quem tem permissão.
+As decisões da P-01, da P-02, da P-07, da P-08, da P-09 e da P-10 foram tomadas por Eduardo Kipper em 2026-10-06 e estão registradas nas seções Contexto e Repositório e branch.
 
 > **PENDENTE (P-03):** definir se há outro dado obrigatório no autocadastro, além dos listados, e se número e complemento do endereço são obrigatórios. O ViaCEP não devolve esses campos.
 
@@ -251,11 +264,5 @@ Cada pendência indica a subtask em que é tratada e o documento que recebe a de
 > **PENDENTE (P-05):** CPF, endereço e documentos são dados pessoais. Definir quem pode vê-los e se o primeiro acesso exige ciência ou aceite de termo, conforme a LGPD.
 
 > **PENDENTE (P-06):** definir quem vê os documentos opcionais anexados pelo usuário e em qual categoria eles ficam no Serviço de Arquivos.
-
-> **PENDENTE (P-07):** confirmar se os ajustes nos PRs abertos (#34, #37, #38 e #39) são feitos nas próprias branches, antes do merge, como esta Task propõe.
-
-> **PENDENTE (P-08):** confirmar se a permissão de convite tem nome e escopo próprios no contrato de Usuários e como esse escopo se relaciona com o modelo de autorização do ADR-007.
-
-> **PENDENTE (P-09):** definir o responsável e os revisores da Task, conforme a seção 4 do [Guia de tarefas no ClickUp](../../00-governanca/guia-de-tarefas-no-clickup.md).
 
 > **Observação sobre o prazo:** o prazo de 2026-10-08 é curto para sete PRs. Se não couber, a prioridade sugerida é 041.1 → 041.2 → 041.4 → 041.5 → 041.3 → 041.6 → 041.7, já que os contratos dos PRs abertos bloqueiam o merge deles.
