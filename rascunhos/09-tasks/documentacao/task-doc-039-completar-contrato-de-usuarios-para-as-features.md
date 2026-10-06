@@ -81,6 +81,8 @@ Contrato do Serviço de Usuários atualizado em `rascunhos/04-contratos/openapi/
 - [x] Toda operação tem `x-sura-permissao`, e todo código de erro consta do catálogo do ADR-019.
 - [x] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
 
+Evidência do critério sobre o catálogo: `VALIDATION_ERROR`, `FORBIDDEN` e `AUTH_ACCESS_TOKEN_FAILED` constam do catálogo vigente do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md); `USER_NOT_FOUND`, `USER_ALREADY_INACTIVE` e `USER_IS_LAST_PROPERTY_MANAGER` constam da revisão proposta do ADR-019, feita pela [TASK-DOC-030](task-doc-030-elaborar-contrato-openapi-de-usuarios.md); e `SERVICE_UNAVAILABLE` foi acrescentado ao catálogo do ADR-019 pela seção "Código de erro" do [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), aceito, cujo registro no texto do ADR-019 é feito pela [TASK-DOC-029](task-doc-029-registrar-service-unavailable-no-catalogo-e-no-contrato.md). A evidência pelo ADR-025 foi aceita por Eduardo Kipper em 2026-10-06.
+
 ## Pendências
 
 > **PENDENTE:** definir os dados cadastrais do usuário e quais são obrigatórios. A pendência está na FEAT-USER-002. O contrato declara o mínimo sustentado pelas fontes — nome, e-mail e vínculo oficial — e mantém o restante como `PENDENTE`.

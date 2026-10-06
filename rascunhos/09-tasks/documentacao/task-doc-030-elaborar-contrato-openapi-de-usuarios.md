@@ -81,6 +81,8 @@ Contrato `usuarios.openapi.yaml` e as Convenções dos contratos OpenAPI atualiz
 - [x] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
 - [x] As Convenções dos contratos OpenAPI listam o contrato de Usuários na tabela de organização.
 
+Evidência do critério sobre o catálogo: `VALIDATION_ERROR`, `FORBIDDEN` e `AUTH_ACCESS_TOKEN_FAILED` constam do catálogo vigente do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md); `USER_NOT_FOUND`, `USER_ALREADY_INACTIVE` e `USER_IS_LAST_PROPERTY_MANAGER` constam da revisão proposta do ADR-019; e `SERVICE_UNAVAILABLE` foi acrescentado ao catálogo do ADR-019 pela seção "Código de erro" do [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), aceito, cujo registro no texto do ADR-019 é feito pela [TASK-DOC-029](task-doc-029-registrar-service-unavailable-no-catalogo-e-no-contrato.md). A evidência pelo ADR-025 foi aceita por Eduardo Kipper em 2026-10-06.
+
 ## Pendências
 
 A localização da consulta de vínculos e contagens foi decidida por Eduardo Kipper em 2026-10-06: as operações consumidas apenas por outros serviços ficam no contrato OpenAPI do serviço que as fornece, com a tag `Interno` e a extensão `x-sura-consumidor`, conforme as [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md). A mesma pendência continua registrada na [TASK-DOC-031](task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) e na [TASK-DOC-033](task-doc-033-elaborar-contrato-openapi-de-arquivos.md), que podem aplicar a decisão.
