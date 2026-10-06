@@ -80,9 +80,6 @@ x-sura-adrs:
 
 x-sura-pendencias:
   - >-
-    Edição, inativação e detalhe de setores ainda não foram definidos pelo frontend nem
-    pelo backend.
-  - >-
     A matriz de permissões prevê ações sem operação neste contrato: excluir propriedade,
     setor e cargo; editar, ativar e inativar cargo; consultar ocupantes do cargo;
     hierarquia; e vínculos organizacionais. Definir o que entra no contrato público.
@@ -1002,6 +999,177 @@ paths:
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
+  /sectors/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SectorId'
+    get:
+      tags: [Setores]
+      summary: Consultar setor
+      operationId: getSector
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.read
+      x-sura-regras: [RN-ORG-166]
+      description: |
+        Devolve o setor, ativo ou inativo (RN-ORG-167).
+
+        As propriedades em que o setor existe são todas as propriedades dos tipos listados
+        em `presence`, porque os setores são vinculados ao tipo de propriedade (ADR-017);
+        o cliente as obtém por `listProperties` com o filtro `type`.
+
+        O header `ETag` traz a versão do setor, que deve ser reenviada em `If-Match` na
+        edição e na inativação (ADR-017).
+      responses:
+        '200':
+          description: Setor encontrado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SectorEnvelope'
+              example:
+                success: true
+                data:
+                  id: sector-reception
+                  name: Recepção
+                  type: operational
+                  presence: [hotels, headquarters]
+                  propertiesCount: 24
+                  collaboratorsCount: 700
+                  status: active
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/SectorNotFound'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+    put:
+      tags: [Setores]
+      summary: Editar setor
+      operationId: updateSector
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.update
+      x-sura-regras: [RN-ORG-67, RN-ORG-68, RN-ORG-69]
+      description: |
+        Substitui os dados editáveis do setor. Não altera a situação, que tem rota
+        própria, nem os cargos, mantidos por `PUT /sectors/{id}/job-titles`, nem a
+        presença, derivada dos tipos de propriedade (ADR-017).
+
+        A troca de nome fica registrada no histórico, com o nome anterior e o novo
+        (RN-ORG-68 e RN-ORG-69).
+
+        Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
+        obtido em `GET /sectors/{id}` (ADR-017).
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SectorUpdateInput'
+      responses:
+        '200':
+          description: Setor atualizado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SectorEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/SectorNotFound'
+        '409':
+          description: '`SECTOR_ALREADY_EXISTS` — nome já usado por outro setor, ignorando caixa e acento.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+  /sectors/{id}/inactivate:
+    parameters:
+      - $ref: '#/components/parameters/SectorId'
+    post:
+      tags: [Setores]
+      summary: Inativar setor
+      operationId: inactivateSector
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.sectors.update
+      x-sura-regras: [RN-ORG-61, RN-ORG-62, RN-ORG-63, RN-ORG-64, RN-ORG-65]
+      description: |
+        Sem corpo. A inativação é recusada enquanto o setor tiver vínculos ativos: estar
+        vinculado a algum tipo de propriedade, ou ter usuários ativos, pré-cadastros em
+        andamento ou responsabilidades ativas (RN-ORG-61 a RN-ORG-64). O histórico é
+        preservado (RN-ORG-65).
+
+        Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
+        obtido em `GET /sectors/{id}` (ADR-017).
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Setor inativado.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SectorEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/SectorNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `SECTOR_ALREADY_INACTIVE` | Já inativo |
+            | `SECTOR_HAS_LINKED_USERS` | Possui vínculos ativos: tipos de propriedade vinculados, usuários ativos, pré-cadastros em andamento ou responsabilidades ativas; `details` informa o que bloqueou |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SECTOR_HAS_LINKED_USERS
+                  message: O setor possui vínculos ativos.
+                  details:
+                    propertyTypes: [hotel]
+                    linkedUsersCount: 700
+                    preRegistrationsCount: 3
+                    activeResponsibilitiesCount: 2
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
   /job-titles:
     get:
       tags: [Cargos]
@@ -1137,6 +1305,13 @@ components:
         minimum: 1
 
     PropertyId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+
+    SectorId:
       name: id
       in: path
       required: true
@@ -1516,6 +1691,35 @@ components:
           items:
             $ref: '#/components/schemas/JobTitle'
 
+    SectorEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Sector'
+
+    SectorUpdateInput:
+      type: object
+      required: [name, type]
+      additionalProperties: false
+      description: |
+        Entrada da edição de setor. `presence` e `status` não são aceitos: a presença é
+        derivada dos tipos de propriedade (ADR-017) e a inativação usa rota própria. Os
+        cargos do setor são mantidos por `PUT /sectors/{id}/job-titles`.
+      properties:
+        name:
+          type: string
+          minLength: 1
+        type:
+          $ref: '#/components/schemas/SectorType'
+      example:
+        name: Recepção e Concierge
+        type: operational
+
     JobTitle:
       type: object
       description: |
@@ -1648,6 +1852,18 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Error'
+
+    SectorNotFound:
+      description: '`SECTOR_NOT_FOUND` — setor inexistente.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: SECTOR_NOT_FOUND
+              message: Setor não encontrado.
 
     PreconditionFailed:
       description: |
