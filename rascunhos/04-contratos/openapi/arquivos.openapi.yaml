@@ -1,0 +1,207 @@
+openapi: 3.0.3
+
+info:
+  title: SURA — Arquivos
+  version: 0.1.0
+  description: |
+    Contrato das operações do Serviço de Arquivos do SURA — Sistema Unificado Rede
+    Andrade: criação do registro do arquivo com envio em duas etapas, estados do arquivo
+    e emissão de URLs assinadas de leitura.
+
+    Elaborado pela TASK-DOC-033 a partir das decisões do ADR-003, do ADR-015 e do
+    ADR-023. O módulo possui Overview em `docs/03-modulos/arquivos/README.md`, mas ainda
+    não possui HLD, requisitos funcionais nem regras de negócio próprias; as operações
+    referenciam as Feature Specs `FEAT-ARQ-<NNN>` e os ADRs por identificador.
+
+    Documentos relacionados:
+      - Organização dos contratos: `docs/04-contratos/openapi/README.md`
+      - Overview de Arquivos: `docs/03-modulos/arquivos/README.md`
+      - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seções 5.3, 5.4 e 6.2
+      - Contrato de Estrutura Organizacional: `estrutura-organizacional.openapi.yaml`
+
+    O campo `x-sura-status` de cada operação indica sua situação de implementação.
+    O campo `x-sura-permissao` indica a permissão exigida, validada no servidor.
+    O campo `x-sura-consumidor` lista os módulos que consomem uma operação de consumo
+    interno, marcada também com a tag `Interno`.
+    O campo `x-sura-pendencia` registra o que ainda depende de decisão.
+
+    Permissões: os códigos seguem o padrão `<serviço>.<recurso>.<ação>` já usado no
+    contrato de Estrutura Organizacional, e cada serviço declara e registra as próprias
+    permissões, conforme o ADR-007. Arquivos ainda não possui matriz de permissões
+    própria: os códigos abaixo estão registrados somente neste contrato, por decisão de
+    Eduardo Kipper em 2026-10-06.
+
+      - `files.files.create` — criar o registro de um arquivo e obter a URL de escrita;
+      - `files.files.read` — consultar e buscar arquivos e obter o acesso de leitura.
+  contact:
+    name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
+
+servers:
+  - url: /api/v1
+    description: |
+      Prefixo único do SURA, público e interno, conforme ADR-012.
+      PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
+
+tags:
+  - name: Arquivos
+    description: Envio, consulta e acesso de leitura dos arquivos.
+  - name: Interno
+    description: |
+      Operações consumidas apenas por outros serviços do SURA, e não pelos clientes.
+      Ficam neste contrato para atender à seção 5.3 do HLD geral, que exige contrato
+      OpenAPI para as interfaces REST, e ao ADR-021, que gera os mocks de dependência a
+      partir dele. A extensão `x-sura-consumidor` lista os módulos consumidores.
+      Decisão de Eduardo Kipper em 2026-10-06.
+
+x-sura-adrs:
+  - ADR-001 — Persistência por microsserviço
+  - ADR-003 — Armazenamento de arquivos no Amazon S3
+  - ADR-007 — Modelo de autorização
+  - ADR-010 — camelCase nos contratos públicos
+  - ADR-011 — Validação HTTP 400 segura e estrita
+  - ADR-012 — Versionamento público em /api/v1
+  - ADR-015 — Fotos pelo Serviço de Arquivos
+  - ADR-019 — Respostas e erros de autorização
+  - ADR-021 — Mocks de dependências entre serviços
+  - ADR-023 — Verificação de conteúdo e antimalware dos arquivos
+
+x-sura-pendencias:
+  - >-
+    Definir a validade da URL assinada de escrita e a forma do envio do binário (método
+    HTTP e cabeçalhos exigidos). O ADR-003 exige apenas validade curta.
+  - >-
+    Definir a autenticação entre serviços, que depende de ADR próprio ainda não criado.
+    Afeta as operações com a tag `Interno`.
+
+paths: {}
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token emitido pelo módulo de Autenticação e Acessos. O servidor obtém os
+        papéis a partir do token; o cliente não envia papéis no corpo ou na query.
+
+  parameters:
+
+    Page:
+      name: page
+      in: query
+      required: false
+      description: |
+        Página solicitada, a partir de 1. Quando exceder a última página e houver
+        resultados, o servidor devolve o conteúdo e o número da última página.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: Itens por página. Padrão 20, máximo 100.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+
+    Pagination:
+      type: object
+      required: [page, pageSize, totalItems, totalPages]
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+
+    Error:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+              description: Nunca ecoa o valor recebido nem segredos.
+
+  responses:
+
+    ValidationError:
+      description: |
+        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo, ou
+        parâmetro de consulta inválido ou desconhecido (ADR-011). O erro pode identificar
+        o campo recusado, mas nunca devolve o valor recebido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: VALIDATION_ERROR
+              message: Um ou mais campos são inválidos.
+              details:
+                field: contentType
+
+    AccessTokenFailed:
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou
+        sessão encerrada (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    Forbidden:
+      description: |
+        `FORBIDDEN` — o usuário autenticado não possui a permissão exigida.
+        `details.requiredPermission` informa qual permissão bloqueou a operação (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
+              details:
+                requiredPermission: files.files.create
+
+security:
+  - bearerAuth: []
