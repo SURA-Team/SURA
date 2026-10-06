@@ -73,7 +73,107 @@ x-sura-pendencias:
     Definir a autenticação entre serviços, que depende de ADR próprio ainda não criado.
     Afeta as operações com a tag `Interno`.
 
-paths: {}
+paths:
+
+  /files:
+    post:
+      tags: [Arquivos]
+      summary: Criar o registro do arquivo e obter a URL assinada de escrita
+      operationId: createFile
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.create
+      description: |
+        Primeira etapa do envio em duas etapas do ADR-015:
+
+        1. esta operação cria o registro do arquivo e devolve o `fileId` e a URL
+           assinada de escrita;
+        2. o cliente envia o binário diretamente ao armazenamento, pela `uploadUrl`, sem
+           passar pelos serviços;
+        3. o `fileId` é informado à entidade que usa o arquivo, como `photoFileId` no
+           cadastro de propriedade do contrato de Estrutura Organizacional.
+
+        O registro nasce na situação `quarantined` e só passa a `released` depois da
+        verificação do ADR-023. Nenhuma URL de leitura é emitida antes disso.
+
+        Validações na criação, com HTTP 400 e `VALIDATION_ERROR` (ADR-011):
+
+        | Item | Regra | Fonte |
+        |---|---|---|
+        | `contentType` | JPEG, PNG, WebP ou HEIC | ADR-015 |
+        | `sizeBytes` | Até 10 MB | ADR-015 |
+
+        Validações na quarentena, sobre os bytes efetivamente enviados (ADR-023):
+
+        | Item | Regra | Fonte |
+        |---|---|---|
+        | Conteúdo real | Corresponde ao tipo declarado, sem confiar na extensão nem no `Content-Type` | ADR-023 |
+        | Tamanho | Até 10 MB | ADR-015 |
+        | Dimensões da imagem | Largura e altura de no máximo 8000 px cada; sem mínimo | Decisão de Eduardo Kipper, 2026-10-06 |
+        | Antimalware | Aprovado na varredura em até 15 minutos | ADR-023 |
+
+        As dimensões não são validadas na criação porque o binário não passa pelo
+        serviço. O arquivo reprovado na quarentena passa a `removed`, conforme o ADR-023.
+
+        HEIC é convertido para JPEG na entrada, e toda imagem é reprocessada para o
+        formato padronizado, descartando metadados: o conteúdo servido não é idêntico ao
+        enviado (ADR-015 e ADR-023).
+
+        Um arquivo que permanecer sem vínculo por mais de 24 horas é removido pela rotina
+        de órfãos do ADR-015.
+      x-sura-pendencia: >-
+        Definir como o serviço consumidor informa o vínculo do arquivo ao Serviço de
+        Arquivos, necessário para a rotina de órfãos do ADR-015 distinguir arquivo
+        vinculado de não vinculado. Nenhuma operação de vínculo está decidida.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFileInput'
+            example:
+              contentType: image/jpeg
+              sizeBytes: 2457600
+      responses:
+        '201':
+          description: Registro criado, em quarentena, com a URL assinada de escrita.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/FileUpload'
+              example:
+                success: true
+                data:
+                  fileId: file-001
+                  status: quarantined
+                  uploadUrl: https://armazenamento.exemplo.com/arquivos/file-001?assinatura=exemplo
+                  uploadUrlExpiresAt: '2026-10-06T13:05:00Z'
+        '400':
+          description: |
+            `VALIDATION_ERROR` — tipo não aceito, tamanho acima de 10 MB, campo ausente,
+            inválido ou desconhecido (ADR-011 e ADR-015).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: sizeBytes
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
 components:
 
@@ -114,6 +214,66 @@ components:
         default: 20
 
   schemas:
+
+    FileStatus:
+      type: string
+      enum: [quarantined, released, removed]
+      description: |
+        Situação do arquivo, conforme o ADR-023:
+
+        | Valor | Situação | Leitura |
+        |---|---|---|
+        | `quarantined` | Em verificação: registro criado, conteúdo aguardando envio ou verificação | Recusada |
+        | `released` | Liberado: aprovado na verificação | Permitida |
+        | `removed` | Removido: reprovado na verificação, sem resultado em 15 minutos ou órfão há mais de 24 horas | Recusada |
+
+        `removed` é definitivo: o conteúdo deixa de existir no armazenamento.
+
+    FileContentType:
+      type: string
+      enum: [image/jpeg, image/png, image/webp, image/heic]
+      description: |
+        Tipo declarado no envio: JPEG, PNG, WebP ou HEIC (ADR-015). Imagens com largura
+        ou altura acima de 8000 px são reprovadas na quarentena; não há dimensão mínima
+        (decisão de Eduardo Kipper, 2026-10-06).
+
+    CreateFileInput:
+      type: object
+      required: [contentType, sizeBytes]
+      additionalProperties: false
+      properties:
+        contentType:
+          $ref: '#/components/schemas/FileContentType'
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10485760
+          description: Tamanho do arquivo em bytes. Máximo de 10 MB (ADR-015).
+
+    FileUpload:
+      type: object
+      required: [fileId, status, uploadUrl, uploadUrlExpiresAt]
+      additionalProperties: false
+      properties:
+        fileId:
+          type: string
+          description: Identificador opaco do arquivo, guardado pela entidade que o usa.
+          example: file-001
+        status:
+          $ref: '#/components/schemas/FileStatus'
+        uploadUrl:
+          type: string
+          format: uri
+          description: |
+            URL assinada de escrita, para o envio do binário diretamente ao
+            armazenamento (ADR-003 e ADR-015).
+        uploadUrlExpiresAt:
+          type: string
+          format: date-time
+          description: |
+            Fim da validade da URL de escrita, em ISO 8601 UTC.
+            PENDENTE: definir a validade; o ADR-003 exige apenas validade curta.
 
     Pagination:
       type: object
