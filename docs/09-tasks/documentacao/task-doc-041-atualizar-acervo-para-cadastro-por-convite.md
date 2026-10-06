@@ -217,12 +217,12 @@ Branch: `docs/task-doc-041-7-ux-e-tasks`
 
 - [ ] O ADR-026 define qual serviço gera a senha temporária e qual envia cada e-mail, sem que o Serviço de Usuários receba a senha.
 - [ ] O ADR-027 define a origem da consulta ao ViaCEP e o comportamento quando o serviço está indisponível.
-- [ ] A FEAT-USER-012 registra que o convite tem só e-mail, propriedade, setor, cargo e data de admissão, e que as travas seguem o escopo da permissão.
-- [ ] A FEAT-USER-012 cobre o reenvio, o cancelamento e a expiração do convite em 1 dia.
-- [ ] A FEAT-AUTH-009 exige a troca de senha no primeiro acesso, com o painel da política de senha, e trata a senha temporária expirada.
-- [ ] A FEAT-USER-013 lista Nome, Sobrenome, CPF, Telefone e CEP como obrigatórios e a foto como opcional, e registra o bloqueio do aplicativo até a conclusão.
-- [ ] A FEAT-USER-014 registra quais dados o próprio usuário edita e o anexo opcional de documentos.
-- [ ] A FEAT-USER-001, a FEAT-USER-002 e a FEAT-USER-003 estão com `status: obsoleto`, a tag `status/obsoleto` e um link para as features que as substituem.
+- [x] A FEAT-USER-012 registra que o convite tem só e-mail, propriedade, setor, cargo e data de admissão, e que as travas seguem o escopo da permissão.
+- [x] A FEAT-USER-012 cobre o reenvio, o cancelamento e a expiração do convite em 1 dia.
+- [x] A FEAT-AUTH-009 exige a troca de senha no primeiro acesso, com o painel da política de senha, e trata a senha temporária expirada.
+- [x] A FEAT-USER-013 lista Nome, Sobrenome, CPF, Telefone e CEP como obrigatórios e a foto como opcional, e registra o bloqueio do aplicativo até a conclusão.
+- [x] A FEAT-USER-014 registra quais dados o próprio usuário edita e o anexo opcional de documentos.
+- [x] A FEAT-USER-001, a FEAT-USER-002 e a FEAT-USER-003 estão com `status: obsoleto`, a tag `status/obsoleto` e um link para as features que as substituem.
 - [ ] Nenhum documento de `docs/` fora das features obsoletas descreve o RH como responsável pelo cadastro ou pelo envio de acesso.
 - [ ] Cada regra `RN-ORG` citada nesta Task está alterada ou obsoleta, conforme a decisão do responsável.
 - [ ] O contrato de Usuários (PR #39) contém as operações de convite, autocadastro e perfil próprio, e não cita o RH.

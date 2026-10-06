@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+aprovado_em: 2026-10-06
 tags:
   - tipo/overview
   - status/aprovado
@@ -31,6 +31,7 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 - emitir, renovar e invalidar tokens de acesso e de renovação;
 - encerrar sessões e renová-las pelo uso, com janela de inatividade e teto absoluto;
 - iniciar e concluir a redefinição de senha e permitir a alteração de senha pelo usuário autenticado;
+- emitir, enviar e revogar a senha temporária do convite e exigir a troca no primeiro acesso, conforme o [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto);
 - aplicar o controle de acesso definido para perfis e permissões;
 - bloquear temporariamente tentativas de autenticação conforme a regra vigente;
 - produzir eventos de auditoria relacionados a autenticação, sessão, senha e acesso negado.
@@ -83,6 +84,7 @@ A divisão abaixo reproduz as operações já desenvolvidas no serviço `auth-ap
 | Redefinição de senha | Implementada em duas etapas; o contrato prevê três | [FEAT-AUTH-006](features/feat-auth-006-redefinicao-de-senha.md) |
 | Limite de requisições nas rotas de autenticação | Implementada com ajustes pendentes | [FEAT-AUTH-007](features/feat-auth-007-limite-de-requisicoes-nas-rotas-de-autenticacao.md) |
 | Auditoria dos eventos de autenticação | Implementada parcialmente | [FEAT-AUTH-008](features/feat-auth-008-auditoria-dos-eventos-de-autenticacao.md) |
+| Primeiro acesso com senha temporária | Não implementada; definida pelo [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto) | [FEAT-AUTH-009](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md) |
 
 Capacidades previstas e ainda não desenvolvidas: bloqueio por tentativas inválidas (`RF-AUTH-06`), alteração de senha autenticada (`RF-AUTH-24`), notificações ao suporte (`RF-AUTH-13` e `RF-AUTH-22`) e permissões efetivas do usuário autenticado (`RF-AUTH-09`).
 
@@ -92,7 +94,7 @@ As tasks decorrentes estão em [tasks do SURA](../../09-tasks/README.md), nas ca
 
 | Dependência | Finalidade | Situação |
 | --- | --- | --- |
-| Módulo de Usuários | Consultar identidade e situação do usuário | Contrato ainda não documentado; movimentação e inativação atribuídas ao Serviço de Usuários no [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) |
+| Módulo de Usuários | Consultar identidade e situação do usuário e receber os comandos de emissão e revogação da credencial temporária do convite, conforme o ADR-026 | Contrato ainda não documentado; movimentação e inativação atribuídas ao Serviço de Usuários no [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) |
 | Perfis e permissões | Obter dados usados na autorização | Responsabilidade definida no [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); contrato de integração ainda não documentado |
 | Canal de redefinição de senha | Entregar o código de redefinição | O [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) define somente e-mail; a integração ainda precisa ser detalhada |
 | Plataforma de logs e auditoria | Receber eventos técnicos e funcionais | Política definida no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md); integração operacional ainda precisa ser detalhada |
