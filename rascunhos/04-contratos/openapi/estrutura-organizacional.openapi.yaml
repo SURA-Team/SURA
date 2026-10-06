@@ -22,8 +22,9 @@ info:
     O módulo possui regras de negócio, casos de uso e matriz de permissões, mas ainda
     não possui Overview nem HLD em `docs/03-modulos/estrutura-organizacional/`. As
     regras usam o padrão `RN-<MODULO>-<NN>` do guia de governança, com `RN-ORG-<NN>` e
-    `RN-USER-<NN>`, mas as operações deste contrato ainda não as referenciam por
-    identificador.
+    `RN-USER-<NN>`. As operações de setor, de cargo e as listagens as referenciam em
+    `x-sura-regras`; as demais operações ainda não as referenciam por identificador.
+    As regras de negócio estão em revisão e não constituem decisão aprovada.
 
     Documentos relacionados:
       - Organização dos contratos: `docs/04-contratos/openapi/README.md`
