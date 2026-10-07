@@ -58,13 +58,20 @@ npx @redocly/cli lint autenticacao-e-acessos   # valida um contrato pelo apelido
 npx @redocly/cli stats estrutura-organizacional
 ```
 
-Para visualizar um contrato como documentação navegável:
+Para visualizar os contratos como documentação navegável, gere o HTML de todos eles a
+partir da raiz do repositório:
 
 ```bash
-npx @redocly/cli build-docs autenticacao-e-acessos -o auth.html
+powershell -ExecutionPolicy Bypass -File scripts/gerar-visualizacao.ps1   # Windows
+sh scripts/gerar-visualizacao.sh                                          # Git Bash, macOS e Linux
 ```
 
-O HTML gerado é artefato temporário e não deve ser versionado.
+O script gera um HTML por contrato registrado no `redocly.yaml` e, na branch de trabalho,
+um HTML com o prefixo `rascunho-` para cada contrato em `rascunhos/04-contratos/openapi/`.
+Todos ficam em `docs/04-contratos/visualizacao/`.
+
+Essa pasta é ignorada pelo Git: o YAML é a fonte, e o HTML não é versionado. Gere-o de
+novo sempre que um contrato mudar, inclusive depois de atualizar a branch.
 
 A regra `info-license` está desativada porque o SURA é um sistema interno e não distribui
 suas APIs sob licença pública.
@@ -95,6 +102,60 @@ essa base.
 
 Respostas de erro continuam usando o envelope JSON mesmo quando a resposta de sucesso não
 é JSON.
+
+## Catálogo de códigos de erro
+
+O campo `error.code` do envelope usa um código por classe de erro, conforme o
+[ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md).
+Os contratos de cada serviço declaram os códigos que suas operações produzem; este catálogo
+reúne em um só lugar os códigos vigentes.
+
+### Regra de crescimento
+
+- **classes transversais** têm um código único, compartilhado por todas as operações;
+- **falhas de domínio** mantêm código específico quando o consumidor precisa distinguir o
+  motivo para agir;
+- um código novo só existe quando o cliente precisa tratá-lo de forma diferente de um já
+  existente.
+
+O catálogo cresce por motivo, e não por operação. A rejeição a códigos por operação vale
+para o HTTP 403, que usa sempre `FORBIDDEN`; os códigos por operação de autenticação são
+mantidos porque descrevem falhas de domínio com tratamentos distintos no cliente.
+
+### Códigos vigentes
+
+| Classe | Códigos | Decisão |
+| --- | --- | --- |
+| Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428), `SERVICE_UNAVAILABLE` (503) | ADR-019; `VALIDATION_ERROR` conforme o ADR-011; `PRECONDITION_FAILED` e `PRECONDITION_REQUIRED` conforme o ADR-017; `SERVICE_UNAVAILABLE` acrescentado pelo [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) |
+| Autenticação | `AUTH_LOGIN_FAILED`, `AUTH_ACCESS_TOKEN_FAILED` (401), `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` | ADR-019 |
+| Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) | ADR-019 e ADR-009 |
+| Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) | ADR-019 |
+| Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` | ADR-019 e [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
+| Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` | ADR-019 |
+
+Toda falha de validação usa `VALIDATION_ERROR`, conforme o ADR-011. As falhas específicas
+da recuperação de senha retornam HTTP 400 sem revelar se a conta existe, e o esgotamento
+das tentativas do código (`PASSWORD_CODE_ATTEMPTS_EXCEEDED`) é distinto do excesso de
+requisições à rota (`AUTH_RATE_LIMIT_EXCEEDED`), conforme o ADR-014.
+`AUTH_RATE_LIMIT_UNAVAILABLE` permanece restrito à indisponibilidade do limitador de
+requisições.
+
+> **PENDENTE:** Conflito de fontes sobre o código da indisponibilidade na resolução de
+> permissões. O [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)
+> atribui a ela `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE`, enquanto o
+> [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) estende
+> `SERVICE_UNAVAILABLE` a qualquer dependência indisponível, "inclusive a resolução de
+> permissões do ADR-007", e a revisão de 2026-10-02 do
+> [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) adota
+> `SERVICE_UNAVAILABLE`. Os três ADRs estão aceitos e aprovados. Definir, por revisão de
+> ADR, se `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` permanece vigente ou é descontinuado; até
+> lá, os dois códigos constam do catálogo.
+
+### Códigos descontinuados
+
+| Código | Situação | Decisão |
+| --- | --- | --- |
+| `AUTH_CONFIRM_ACTIVITY_FAILED` | Descontinuado junto da operação de confirmação de atividade da sessão, que o produzia. **Não deve ser reutilizado** | [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e ADR-019 |
 
 ## Extensões utilizadas
 

@@ -7,8 +7,11 @@
 # Comandos:
 #   npx @redocly/cli lint                          valida todos os contratos
 #   npx @redocly/cli lint autenticacao-e-acessos   valida um contrato pelo apelido
-#   npx @redocly/cli build-docs estrutura-organizacional -o estrutura.html
 #   npx @redocly/cli stats autenticacao-e-acessos
+#
+# Visualização HTML: scripts/gerar-visualizacao.ps1 ou scripts/gerar-visualizacao.sh
+# geram um HTML por contrato em docs/04-contratos/visualizacao/, pasta ignorada
+# pelo Git.
 
 apis:
   autenticacao-e-acessos:
