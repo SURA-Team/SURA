@@ -1,14 +1,14 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-10-02
-# Responsável: João Emanuel Danielski
+# Data: 2026-10-07
+# Responsável: Eduardo Kipper
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-02
-# Revisor: Eduardo Kipper
+# aprovado_em: 2026-10-07
+# Revisor: Guilherme Fischer
 # Status: Autorizado
-# Task: TASK-DOC-037
-# Branch: docs/task-doc-037-propagar-perfis-no-acervo
+# Task: TASK-DOC-041 (subtask 041.3)
+# Branch: docs/task-doc-041-3-autenticacao-primeiro-acesso
 
 openapi: 3.0.3
 
@@ -111,13 +111,26 @@ paths:
       operationId: login
       security: []
       x-sura-status: AJUSTE_APROVADO
-      x-sura-requisitos: [RF-AUTH-01, RF-AUTH-02, RF-AUTH-03, RF-AUTH-06, RF-AUTH-10, RF-AUTH-18]
-      x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-AUTH-04, RN-AUTH-14, RN-AUTH-15, RN-AUTH-16]
+      x-sura-requisitos: [RF-AUTH-01, RF-AUTH-02, RF-AUTH-03, RF-AUTH-06, RF-AUTH-10, RF-AUTH-18, RF-AUTH-26]
+      x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-AUTH-04, RN-AUTH-14, RN-AUTH-15, RN-AUTH-16, RN-AUTH-38, RN-AUTH-39]
       description: |
         `email` é normalizado com remoção de espaços nas extremidades e conversão para
         minúsculas. `deviceIdentifier` é obrigatório e identifica de forma opaca o
         dispositivo que receberá o refresh token. A resposta de falha é neutra e não
         revela se o usuário existe (`RNF-SEG-07`).
+
+        **Primeiro acesso (ADR-026, status: Proposto; `RF-AUTH-26`).** O usuário na
+        situação convidado entra com a senha temporária do convite. A sessão é criada
+        com `passwordChangeRequired: true` e fica restrita até a troca por
+        `changePassword` (`RN-AUTH-38`). A senha temporária vale por 24 horas e pode ser
+        usada em mais de um login até a troca (`RN-AUTH-39`).
+
+        Exceção à resposta neutra: quando a senha temporária está correta, mas vencida,
+        a resposta é `AUTH_TEMPORARY_PASSWORD_EXPIRED`, para orientar o pedido de reenvio
+        do convite. Como só ocorre com a senha correta, ela não revela a existência do
+        e-mail a quem não recebeu o convite. Decisão de Eduardo Kipper de 2026-10-07.
+        Senha temporária incorreta ou de convite cancelado usa a resposta neutra
+        `AUTH_LOGIN_FAILED`.
       requestBody:
         required: true
         content:
@@ -149,17 +162,29 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           description: |
-            `AUTH_LOGIN_FAILED` — usuário inexistente, inativo, bloqueado ou senha
-            incorreta. Resposta neutra; o motivo detalhado existe somente na auditoria.
+            `AUTH_LOGIN_FAILED` — usuário inexistente, inativo, bloqueado, convite
+            cancelado ou senha incorreta. Resposta neutra; o motivo detalhado existe
+            somente na auditoria.
+
+            `AUTH_TEMPORARY_PASSWORD_EXPIRED` — senha temporária correta, mas vencida
+            (`RN-AUTH-39`). Status de implementação: APROVADO_NAO_IMPLEMENTADO.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                success: false
-                error:
-                  code: AUTH_LOGIN_FAILED
-                  message: E-mail ou senha inválidos.
+              examples:
+                falhaNeutra:
+                  value:
+                    success: false
+                    error:
+                      code: AUTH_LOGIN_FAILED
+                      message: E-mail ou senha inválidos.
+                senhaTemporariaVencida:
+                  value:
+                    success: false
+                    error:
+                      code: AUTH_TEMPORARY_PASSWORD_EXPIRED
+                      message: Sua senha temporária venceu. Peça um novo convite ao seu gestor ou a quem cuidou da sua contratação.
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
         '503':
@@ -339,8 +364,8 @@ paths:
       summary: Alterar a senha do usuário autenticado
       operationId: changePassword
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-requisitos: [RF-AUTH-24, RF-AUTH-16]
-      x-sura-regras: [RN-AUTH-22]
+      x-sura-requisitos: [RF-AUTH-24, RF-AUTH-16, RF-AUTH-26]
+      x-sura-regras: [RN-AUTH-22, RN-AUTH-38, RN-AUTH-39, RN-AUTH-40]
       x-sura-pendencia: >-
         Definir o efeito da alteração sobre as demais sessões e refresh tokens do usuário.
         `RN-AUTH-10` exige a invalidação após a redefinição, e o HLD legado do módulo
@@ -349,6 +374,14 @@ paths:
         Exige access token válido e confirmação da senha atual. Esta operação não consta
         do contrato de API de origem e foi acrescentada para atender `RF-AUTH-24`,
         conforme o caminho sugerido pelo HLD do módulo.
+
+        **Primeiro acesso (ADR-026, status: Proposto; `RF-AUTH-26`).** É a única operação
+        de alteração aceita numa sessão com `passwordChangeRequired: true`. A senha
+        temporária é informada em `currentPassword`. A nova senha não pode ser igual à
+        senha temporária (`RN-AUTH-40`); nesse caso, a resposta é HTTP 400 com
+        `VALIDATION_ERROR` no campo `newPassword`. Concluída a troca, a senha temporária
+        deixa de valer, a sessão atual deixa de ser restrita e as demais sessões abertas
+        com a senha temporária são revogadas.
       requestBody:
         required: true
         content:
@@ -400,6 +433,8 @@ paths:
           refresh token ainda válido cria uma nova sessão e emite novo access token.
         - O cliente usa a renovação após a expiração do access token ou HTTP 401, nunca
           por temporizador preventivo.
+        - A renovação de uma sessão aberta com a senha temporária mantém a restrição e
+          devolve `passwordChangeRequired: true` até a troca de senha (`RN-AUTH-38`).
       requestBody:
         required: true
         content:
@@ -581,6 +616,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/PasswordChangeRequired'
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
@@ -711,6 +748,18 @@ components:
               description: Validade do refresh token, em segundos.
               enum: [604800]
               example: 604800
+        - type: object
+          required: [passwordChangeRequired]
+          properties:
+            passwordChangeRequired:
+              type: boolean
+              description: |
+                `true` quando a sessão foi aberta com a senha temporária do convite e a
+                troca de senha ainda não foi concluída (`RN-AUTH-38`). Enquanto for `true`,
+                só `changePassword`, `getCurrentUser` e `logout` são aceitas; as demais
+                operações protegidas respondem HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`.
+                Conforme o ADR-026 (status: Proposto). `false` em todos os demais casos.
+              example: false
         - $ref: '#/components/schemas/SessionWindow'
 
     LoginRequest:
@@ -932,6 +981,25 @@ components:
               message: Você não tem permissão para realizar esta ação.
               details:
                 requiredPermission: structures.properties.update
+
+    PasswordChangeRequired:
+      description: |
+        `AUTH_PASSWORD_CHANGE_REQUIRED` — a sessão foi aberta com a senha temporária do
+        convite e a troca de senha ainda não foi concluída (`RN-AUTH-38`). Só
+        `changePassword`, `getCurrentUser` e `logout` são aceitas até a troca.
+
+        Esta resposta vale para toda operação protegida do SURA, em qualquer serviço que
+        verifique a sessão, conforme o ADR-026 (status: Proposto). Status de
+        implementação: APROVADO_NAO_IMPLEMENTADO.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_PASSWORD_CHANGE_REQUIRED
+              message: Troque sua senha para continuar.
 
     PermissionResolutionUnavailable:
       description: |

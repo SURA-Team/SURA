@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-09-28
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-09-28
+atualizado_em: 2026-10-07
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-07
 tags:
   - tipo/ux
   - status/aprovado
@@ -27,7 +27,8 @@ Este documento define mensagens simples e diretas para proteger a existência da
 - mensagens para cada requisito ausente na composição da senha;
 - mensagem para entradas superiores a 72 bytes em UTF-8;
 - aplicação do limite no login, cadastro, alteração e redefinição de senha;
-- mensagens para ausência ou perda de conexão durante a retomada de acesso.
+- mensagens para ausência ou perda de conexão durante a retomada de acesso;
+- mensagens do primeiro acesso com a senha temporária do convite.
 
 ### Fora do escopo
 
@@ -162,6 +163,23 @@ O [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arq
 
 As mensagens seguem o limite vigente do `ADR-006`. A referência desatualizada do `ADR-014` ainda precisa ser corrigida no acervo por meio do fluxo de alteração de documentos aprovados.
 
+## 9. Mensagens do primeiro acesso
+
+Aplicam-se ao primeiro acesso com a senha temporária do convite, conforme a [FEAT-AUTH-009 — Primeiro acesso com senha temporária](../../03-modulos/autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md) e o [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto).
+
+| Situação | Elemento | Mensagem |
+| --- | --- | --- |
+| Senha temporária correta, mas vencida (`AUTH_TEMPORARY_PASSWORD_EXPIRED`) | Mensagem | **Sua senha temporária venceu. Peça um novo convite ao seu gestor ou a quem cuidou da sua contratação.** |
+| Troca obrigatória depois do login | Tela | A mesma tela de nova senha da redefinição de senha, com os mesmos textos: **Crie uma nova senha**, **Escolha uma senha que você ainda não usou.** e a ação **Criar nova senha** |
+| Nova senha igual à senha temporária (`RN-AUTH-40`) | Mensagem | **Escolha uma senha diferente da senha temporária.** |
+| Tentativa de usar outra função antes da troca (`AUTH_PASSWORD_CHANGE_REQUIRED`) | Mensagem | **Troque sua senha para continuar.** |
+
+Senha temporária incorreta e senha de convite cancelado usam a mensagem neutra da seção 3.1.
+
+A mensagem de senha temporária vencida é uma exceção à seção 3.4, por decisão de Eduardo Kipper de 2026-10-07. Ela só aparece quando a senha digitada está correta e, por isso, só revela o convite a quem já recebeu a senha temporária.
+
+Na tela de nova senha, valem as mensagens de composição da seção 4 e o limite de 72 bytes da seção 5, como na redefinição de senha. A tela pede só a nova senha e a confirmação: a senha temporária digitada no login é enviada pelo aplicativo como senha atual, conforme a FEAT-AUTH-009.
+
 ## Referências
 
 - [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md), política aprovada de composição e limite de 72 bytes em UTF-8;
@@ -172,4 +190,6 @@ As mensagens seguem o limite vigente do `ADR-006`. A referência desatualizada d
 
 ## Pendências
 
-Nenhuma
+> **PENDENTE:** definir o que a ação **Voltar** da tela de nova senha faz no primeiro acesso. Como a sessão está restrita, não há tela anterior para onde voltar além do login.
+
+> **PENDENTE:** validar os textos da seção 9 com UX/UI. Eles foram propostos na subtask 041.3 da [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md) e serão revistos junto do fluxo de convite e primeiro acesso, na subtask 041.7.

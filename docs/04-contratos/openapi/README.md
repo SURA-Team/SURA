@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: em-revisao
 area: contratos
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-07
 aprovado_por:
 aprovado_em:
 tags:
@@ -124,6 +124,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | --- | --- | --- |
 | Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428), `SERVICE_UNAVAILABLE` (503) | ADR-019; `VALIDATION_ERROR` conforme o ADR-011; `PRECONDITION_FAILED` e `PRECONDITION_REQUIRED` conforme o ADR-017; `SERVICE_UNAVAILABLE` acrescentado pelo [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) |
 | Autenticação | `AUTH_LOGIN_FAILED`, `AUTH_ACCESS_TOKEN_FAILED` (401), `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` | ADR-019 |
+| Primeiro acesso | `AUTH_TEMPORARY_PASSWORD_EXPIRED` (401), `AUTH_PASSWORD_CHANGE_REQUIRED` (403) | [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto) |
 | Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) | ADR-019 e ADR-009 |
 | Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) | ADR-019 |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` | ADR-019 e [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
@@ -135,6 +136,13 @@ das tentativas do código (`PASSWORD_CODE_ATTEMPTS_EXCEEDED`) é distinto do exc
 requisições à rota (`AUTH_RATE_LIMIT_EXCEEDED`), conforme o ADR-014.
 `AUTH_RATE_LIMIT_UNAVAILABLE` permanece restrito à indisponibilidade do limitador de
 requisições.
+
+`AUTH_PASSWORD_CHANGE_REQUIRED` é a única exceção à regra de que o HTTP 403 usa sempre
+`FORBIDDEN`. Ele não indica permissão ausente: indica que a sessão foi aberta com a senha
+temporária do convite e que a troca de senha ainda não foi concluída. O cliente precisa
+tratá-lo de forma diferente de `FORBIDDEN`, abrindo a troca de senha, o que atende à regra
+de crescimento acima. A exceção foi decidida por Eduardo Kipper em 2026-10-07 e está
+registrada no ADR-026.
 
 > **PENDENTE:** Conflito de fontes sobre o código da indisponibilidade na resolução de
 > permissões. O [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)
