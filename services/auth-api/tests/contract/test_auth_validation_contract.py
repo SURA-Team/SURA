@@ -13,7 +13,6 @@ _BODY_ROUTES = (
     "/auth/password/forgot",
     "/auth/password/reset",
     "/auth/refresh",
-    "/auth/session/confirm-activity",
 )
 _SECRET = "SegredoQueNaoPodeVazar@123"
 
@@ -28,7 +27,6 @@ def validation_context(auth_http_context, monkeypatch):
         "request_password_reset",
         "confirm_password_reset",
         "refresh",
-        "confirm_activity_with_refresh_token",
     ):
         monkeypatch.setattr(AuthService, method, nao_deve_processar)
 
@@ -62,7 +60,6 @@ def test_toda_rota_com_corpo_rejeita_campos_ausentes(
         "refreshToken",
         "Email",
         "ResetToken",
-        "RefreshToken",
     }
 
 
@@ -82,11 +79,6 @@ def test_toda_rota_com_corpo_rejeita_estrutura_e_json_invalidos(
     ("path", "payload", "field"),
     [
         ("/auth/refresh", {"refreshToken": {"segredo": _SECRET}}, "refreshToken"),
-        (
-            "/auth/session/confirm-activity",
-            {"RefreshToken": {"segredo": _SECRET}},
-            "RefreshToken",
-        ),
         ("/auth/password/forgot", {"Email": _SECRET}, "Email"),
     ],
 )
@@ -112,7 +104,6 @@ def test_campos_invalidos_identificados_sem_ecoar_entrada(
         ),
         ("/auth/password/reset", {"ResetToken": "token", "NewPassword": "Senha@123"}),
         ("/auth/refresh", {"refreshToken": "token", "password": _SECRET}),
-        ("/auth/session/confirm-activity", {"RefreshToken": "token", "Password": _SECRET}),
         ("/auth/password/forgot", {"Email": "alice@example.com", "ResetToken": _SECRET}),
     ],
 )

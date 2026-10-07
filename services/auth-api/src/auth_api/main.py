@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
-from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -45,7 +44,7 @@ async def auth_validation_error_handler(
     error = exc.errors()[0]
     location = error.get("loc", ())
     field = location[-1] if location else None
-    # login e refresh ja usam camelCase (TASK-AUTH-016); as demais rotas seguem em PascalCase.
+    # login e refresh ja usam camelCase (TASK-AUTH-016); as rotas de senha seguem em PascalCase.
     known_fields = {
         "email",
         "password",
@@ -54,7 +53,6 @@ async def auth_validation_error_handler(
         "Email",
         "ResetToken",
         "NewPassword",
-        "RefreshToken",
     }
     details = {"field": field} if field in known_fields else None
     error_type = error["type"]
@@ -89,6 +87,7 @@ async def auth_validation_error_handler(
             code="VALIDATION_ERROR", message=message, details=details
         ),
     )
+
 
 def _append_background_task(existing, task: BackgroundTask) -> BackgroundTask:
     """Acrescenta uma tarefa sem descartar a que a resposta ja tiver."""
