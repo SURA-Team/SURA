@@ -177,6 +177,70 @@ Portas locais:
 | Auth API | `8000` | `http://localhost:8000/health` |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
+| Armazenamento S3 (SeaweedFS) | `9000` | `http://localhost:9000/healthz` |
+| Mailpit | `1025` (SMTP) e `8025` (interface) | `http://localhost:8025` |
+
+O ambiente segue o
+[ADR-022](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md):
+não usa credencial da AWS e, depois que as imagens foram baixadas uma vez, sobe
+sem conexão com a internet.
+
+#### Bancos por servico
+
+O PostgreSQL tem um banco lógico e um usuário por serviço, conforme o
+[ADR-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md).
+O script `infra/compose/postgres/init/01-bancos-por-servico.sh` cria os bancos
+`sura_auth`, `sura_usuarios`, `sura_org`, `sura_arquivos`, `sura_chat` e
+`sura_tarefas`, cada um acessível somente pelo usuário de mesmo nome. As senhas
+vêm das variáveis `<SERVICO>_DB_PASSWORD` do `infra/compose/.env`.
+
+O script roda apenas quando o volume do banco está vazio. Depois de mudar as
+senhas ou a lista de serviços, recrie o volume (isso apaga os dados locais):
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml down -v
+```
+
+Para conferir o isolamento, tente abrir o banco de outro serviço com o usuário
+do `auth-api`. O comando deve falhar com `permission denied for database`:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec postgres psql -U sura_auth -d sura_usuarios -c "select 1"
+```
+
+#### Armazenamento de arquivos
+
+O contêiner `s3` roda o [SeaweedFS](https://github.com/seaweedfs/seaweedfs),
+compatível com a API do S3, na porta `9000`. Ele não reproduz Object Lock nem
+políticas de ciclo de vida. A imagem comunitária do MinIO deixou de ser
+publicada, por isso ele não é usado; para trocar a imagem, defina `S3_IMAGE`.
+
+As credenciais são geradas na inicialização por `infra/compose/s3/iniciar-s3.sh`,
+a partir do `infra/compose/.env`:
+
+- `S3_ROOT_USER`/`S3_ROOT_PASSWORD`: administrador, só para preparar o ambiente;
+- `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`: Serviço de Arquivos, com leitura,
+  escrita e listagem apenas no bucket `S3_BUCKET_ARQUIVOS`.
+
+O contêiner `s3-init` cria esse bucket e encerra.
+
+Os serviços acessam o armazenamento por `S3_ENDPOINT_URL` (`http://s3:9000`). As
+URLs assinadas entregues ao navegador ou ao aplicativo devem ser geradas com
+`S3_PUBLIC_ENDPOINT_URL` (`http://localhost:9000`), porque a assinatura inclui o
+endereço.
+
+Para verificar as URLs assinadas de leitura e de escrita sem depender de um
+serviço (a primeira execução baixa o `boto3`):
+
+```powershell
+docker run --rm --network sura-local_default --env-file infra/compose/.env -e S3_PUBLIC_ENDPOINT_URL=http://s3:9000 -v ./infra/compose/s3:/s3:ro python:3.12-slim sh -c "pip install -q boto3 && python /s3/verificar_url_assinada.py"
+```
+
+#### WSL
+
+Quando o Docker roda dentro do WSL, o Ubuntu é desligado alguns segundos depois
+que o último terminal dele é fechado, e os contêineres param junto. Mantenha um
+terminal do Ubuntu aberto enquanto usa o ambiente.
 
 ### CI/CD
 
@@ -227,6 +291,8 @@ SURA/
 |-- docs/
 |-- infra/
 |   |-- compose/
+|   |   |-- postgres/init/
+|   |   |-- s3/
 |   |   |-- .env.example
 |   |   `-- docker-compose.yml
 |   `-- docker/

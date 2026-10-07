@@ -5,6 +5,8 @@ services:
     image: postgres:16-alpine
     env_file:
       - .env
+    # POSTGRES_* é o usuário administrador da instância. Os serviços usam os
+    # usuários sura_<servico>, criados por postgres/init (ADR-001, ADR-022).
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB em infra/compose/.env}
       POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER em infra/compose/.env}
@@ -13,6 +15,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
@@ -33,6 +36,43 @@ services:
       timeout: 5s
       retries: 5
       start_period: 5s
+
+  # Armazenamento compatível com a API do S3 (ADR-022). Sem Object Lock nem
+  # políticas de ciclo de vida: o que depende disso é verificado na AWS.
+  # SeaweedFS: a imagem comunitária do MinIO deixou de ser publicada.
+  s3:
+    image: ${S3_IMAGE:-chrislusf/seaweedfs:4.48}
+    entrypoint: ["/bin/sh", "/init/iniciar-s3.sh"]
+    environment:
+      S3_ROOT_USER: ${S3_ROOT_USER:?Defina S3_ROOT_USER em infra/compose/.env}
+      S3_ROOT_PASSWORD: ${S3_ROOT_PASSWORD:?Defina S3_ROOT_PASSWORD em infra/compose/.env}
+      S3_BUCKET_ARQUIVOS: ${S3_BUCKET_ARQUIVOS:?Defina S3_BUCKET_ARQUIVOS em infra/compose/.env}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Defina S3_ACCESS_KEY_ID em infra/compose/.env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Defina S3_SECRET_ACCESS_KEY em infra/compose/.env}
+    ports:
+      - "9000:9000"
+    volumes:
+      - s3-data:/data
+      - ./s3/iniciar-s3.sh:/init/iniciar-s3.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9000/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Cria o bucket do Serviço de Arquivos e encerra.
+  s3-init:
+    image: ${S3_IMAGE:-chrislusf/seaweedfs:4.48}
+    entrypoint: ["/bin/sh", "/init/criar-bucket.sh"]
+    environment:
+      S3_BUCKET_ARQUIVOS: ${S3_BUCKET_ARQUIVOS}
+    volumes:
+      - ./s3/criar-bucket.sh:/init/criar-bucket.sh:ro
+    depends_on:
+      s3:
+        condition: service_healthy
+    restart: "no"
 
   mailpit:
     image: axllent/mailpit:latest
@@ -56,7 +96,7 @@ services:
       SURA_ENV: ${SURA_ENV:-development}
       SURA_LOG_LEVEL: ${SURA_LOG_LEVEL:-INFO}
       SURA_CORRELATION_ID_HEADER: ${SURA_CORRELATION_ID_HEADER:-X-Correlation-ID}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg://sura_auth:${AUTH_DB_PASSWORD:?Defina AUTH_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_auth
       RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       PASSWORD_RESET_EMAIL_SENDER_BACKEND: ${PASSWORD_RESET_EMAIL_SENDER_BACKEND:-smtp}
@@ -118,3 +158,4 @@ services:
 volumes:
   postgres-data:
   redis-data:
+  s3-data:
