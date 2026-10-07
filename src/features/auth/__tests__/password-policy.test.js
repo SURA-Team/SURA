@@ -83,6 +83,14 @@ describe("composição da nova senha", () => {
     expect(ids("Abcdefgh1")).toEqual(["symbol"]);
   });
 
+  it("não conta frações nem algarismos romanos como número", () => {
+    const ids = (value) => getMissingPasswordRequirements(value).map((item) => item.id);
+
+    expect(ids("Abcdefg!½")).toEqual(["number"]);
+    expect(ids("Abcdefg!Ⅳ")).toEqual(["number"]);
+    expect(ids("Abcdefg!٣")).toEqual([]);
+  });
+
   it("recusa menos de 8 caracteres", () => {
     const result = validateNewPassword("Ab1!xyz");
 

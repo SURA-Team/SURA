@@ -33,7 +33,9 @@ export const PASSWORD_REQUIREMENTS = Object.freeze([
   Object.freeze({
     id: "number",
     message: "Inclua um número.",
-    isMet: (value) => /\p{N}/u.test(value),
+    // Dígito decimal, como o `isdigit()` do servidor (TASK-AUTH-017): frações
+    // e algarismos romanos, como ½ e Ⅳ, não contam como número.
+    isMet: (value) => /\p{Nd}/u.test(value),
   }),
   Object.freeze({
     id: "symbol",
