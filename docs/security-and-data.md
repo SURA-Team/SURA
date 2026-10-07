@@ -47,7 +47,11 @@ assinatura.
   as chaves do Android Keystore não sobrevivem à restauração. Se o app ganhar
   regras de backup próprias, essa exclusão precisa ser feita à mão.
 - O logout remove access token, refresh token e metadados locais, mas não o
-  identificador de dispositivo.
+  identificador de dispositivo, e depois encerra a sessão no servidor
+  (`POST /auth/logout`, FEAT-AUTH-004) em segundo plano
+  (`services/auth/session-logout.js`). Com o access token vencido, renova uma
+  vez só para obter um token aceito pelo logout, sem gravar nada no aparelho.
+  Sem conexão, a sessão do servidor continua válida até expirar.
 - Se a gravação da sessão falhar, o app tenta limpar todas as chaves de sessão.
 
 ## Identificador de dispositivo
@@ -119,7 +123,6 @@ com o servidor. Ainda não são aplicadas diretamente as durações `expiresIn`,
 Pendências de implementação no app (as regras de refresh, revogação e validade
 estão no [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)):
 
-- revogação no logout;
 - bloqueio central de rotas;
 - validação da integridade e do formato dos metadados restaurados.
 
@@ -155,7 +158,7 @@ Antes de ativar o envio real:
 - [ ] Identificadores e URLs de produção foram aprovados.
 - [ ] Logs foram revisados para dados sensíveis.
 - [ ] Rotas autenticadas possuem proteção central.
-- [ ] Revogação de tokens no logout foi implementada.
+- [x] Revogação de tokens no logout foi implementada.
 - [ ] Deep links de reset são restritos e validados.
 - [ ] Dependências foram verificadas quanto a vulnerabilidades conhecidas.
 - [ ] Política de privacidade foi aprovada e publicada.

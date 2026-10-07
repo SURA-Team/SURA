@@ -62,6 +62,11 @@ async function parseResponse(response) {
 export async function apiRequest(path, options = {}) {
   if (!options.authenticated) return sendRequest(path, options, null);
 
+  // Token informado por quem chama (logout): sem recuperação no HTTP 401.
+  if (options.accessToken) {
+    return sendRequest(path, options, options.accessToken);
+  }
+
   const accessToken = await getAccessToken();
 
   try {

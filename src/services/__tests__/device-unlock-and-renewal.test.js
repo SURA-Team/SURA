@@ -506,6 +506,27 @@ describe("HTTP 401 nas chamadas autenticadas", () => {
     expect(sessionEnded).toHaveBeenCalledTimes(1);
   });
 
+  it("chamada com access token informado (logout) não passa pela recuperação", async () => {
+    const handler = jest.fn(async () => true);
+    setAuthenticationRecoveryHandler(handler);
+    fetchSpy.mockImplementation(async () =>
+      jsonResponse(401, {
+        success: false,
+        error: { code: "AUTH_ACCESS_TOKEN_FAILED", message: "falha" },
+      }),
+    );
+
+    await expect(
+      apiRequest("/auth/logout", {
+        method: "POST",
+        authenticated: true,
+        accessToken: "access-vencido",
+      }),
+    ).rejects.toMatchObject({ status: 401, code: "AUTH_ACCESS_TOKEN_FAILED" });
+    expect(handler).not.toHaveBeenCalled();
+    expect(fetchSpy.mock.calls[0][1].headers.Authorization).toBe("Bearer access-vencido");
+  });
+
   it("chamadas não autenticadas não passam pela recuperação", async () => {
     const handler = jest.fn(async () => true);
     setAuthenticationRecoveryHandler(handler);

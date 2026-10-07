@@ -106,6 +106,20 @@ export async function refreshSession({ refreshToken } = {}) {
   );
 }
 
+export async function logout({ accessToken } = {}) {
+  await mockLatency();
+
+  const accountId = String(accessToken ?? "").split(".")[1];
+  if (!String(accessToken ?? "").startsWith("mock-access-token.") || !accountId) {
+    throw new ApiRequestError("Não foi possível validar o token de acesso.", {
+      status: 401,
+      code: "AUTH_ACCESS_TOKEN_FAILED",
+    });
+  }
+
+  return { loggedOut: true, sessionId: `mock-session.${accountId}` };
+}
+
 export async function forgotPassword({ email } = {}) {
   const normalizedEmail = String(email ?? "").trim();
 

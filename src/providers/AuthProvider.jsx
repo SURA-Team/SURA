@@ -8,6 +8,7 @@ import {
 } from "react";
 import { router } from "expo-router";
 import { login as requestLogin } from "../services/auth/auth-service";
+import { revokeServerSession } from "../services/auth/session-logout";
 import {
   isLocalSessionActive,
   markSessionStarted,
@@ -219,11 +220,17 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     handleResumeAction();
   }, [handleResumeAction]);
 
-  // Logout mantém o identificador de dispositivo.
+  // Logout mantém o identificador de dispositivo. Apaga a sessão do aparelho
+  // primeiro e encerra a do servidor em segundo plano, sem prender a tela.
   const signOut = useCallback(async () => {
     cancelResume();
+    const currentSession = sessionRef.current;
     await clearSession();
     endSession(null);
+    revokeServerSession({
+      accessToken: currentSession?.accessToken,
+      refreshToken: currentSession?.refreshToken,
+    });
   }, [cancelResume, endSession]);
 
   // HTTP 401 também na chamada repetida após a renovação: os tokens não
