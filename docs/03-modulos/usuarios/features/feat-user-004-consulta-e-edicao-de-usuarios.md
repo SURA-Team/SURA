@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-USER-004
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/feature
   - status/aprovado
@@ -22,7 +22,7 @@ Permitir listar os usuários, consultar o detalhe de um usuário e editar seus d
 
 ## Atores
 
-- Recursos Humanos e Administrador, que consultam e editam.
+- Colaborador com a permissão correspondente, conforme o perfil configurado (ADR-007). Não existem perfis padrão além do `admin`, e o RH é um perfil como os demais, por decisão de Eduardo Kipper de 2026-10-06, que consulta e edita.
 - Demais perfis, que consultam conforme o escopo da [Matriz de permissões de Estrutura Organizacional](../../estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão).
 
 ## Pré-condições
