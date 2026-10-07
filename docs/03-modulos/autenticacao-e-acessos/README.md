@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-10-03
-aprovado_por: Henrique Gravi
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-05
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-05
 tags:
   - tipo/overview
   - status/aprovado
@@ -48,10 +48,11 @@ Este Overview reorganiza o conteúdo do documento legado `REQUISITOS - Módulo d
 | Conceito | Uso no módulo | Fonte ou pendência |
 | --- | --- | --- |
 | Usuário | Identidade cuja credencial e situação são verificadas | Dados cadastrais pertencem ao módulo de Usuários |
+| Usuário autenticado | Objeto `User`, com `id`, `email` e `roles`, devolvido pelo login e pela raiz `/auth/me`: `GET /auth/me` para a identidade e `GET /auth/me/permissions` para as permissões efetivas | Objeto e raiz definidos no [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) |
 | Sessão | Vínculo usado para controlar renovação, inatividade e encerramento do acesso | Janela deslizante de 30 minutos e teto absoluto de 12 horas definidos no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
 | Access token | Credencial de curta duração usada nas requisições autenticadas | JWT RS256 com validade de 15 minutos e claims definidas no ADR-005 |
 | Refresh token | Credencial usada para renovar o acesso sem novo login | Valor opaco com validade de 7 dias, rotação e detecção de reutilização definidas no ADR-005 |
-| Perfil e permissão | Informações usadas para autorizar operações | O Serviço de Usuários é a fonte de verdade conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); o vocabulário de papéis está no [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e a resposta de permissões no [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) |
+| Perfil e permissão | Informações usadas para autorizar operações. `roles` é uma lista aberta de códigos de perfil, em minúsculas, nunca vazia; `admin` é o único código garantido, e o contrato não enumera os demais | O Serviço de Usuários é a fonte de verdade conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md); o vocabulário de papéis está no ADR-013 e a resposta de permissões no [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) |
 | Cargo (`jobTitle`) | Posição organizacional do colaborador | Fora deste módulo; catálogo definido no [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). Não participa da autorização e não deve ser chamado de `role` |
 | Evento de auditoria | Registro de ações relevantes e seus resultados | Retenção e integridade definidas no [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) |
 

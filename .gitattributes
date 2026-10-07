@@ -1,0 +1,3 @@
+# Scripts de shell precisam de fim de linha LF para rodar no Git Bash, no macOS
+# e no Linux, mesmo quando o checkout é feito no Windows com core.autocrlf.
+*.sh text eol=lf
