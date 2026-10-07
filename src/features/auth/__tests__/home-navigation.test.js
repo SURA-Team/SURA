@@ -12,6 +12,11 @@ jest.mock("@/services/auth/session-resume", () => {
   const actual = jest.requireActual("@/services/auth/session-resume");
   return { ...actual, attemptSessionResume: jest.fn() };
 });
+jest.mock("@/services/http/client", () => ({
+  ...jest.requireActual("@/services/http/client"),
+  setAuthenticationRecoveryHandler: jest.fn(() => () => {}),
+  setSessionEndedHandler: jest.fn(() => () => {}),
+}));
 jest.mock("@/features/auth/components/AuthFlow", () => "AuthFlow");
 jest.mock("@/features/landing/components/BrandHeader", () => "BrandHeader");
 jest.mock("@/features/landing/components/HeroContent", () => "HeroContent");
@@ -33,6 +38,10 @@ const {
   RESUME_OUTCOMES,
 } = require("@/services/auth/session-resume");
 const { ensureFreshInstallState } = require("@/services/storage/install-marker");
+const {
+  setAuthenticationRecoveryHandler,
+  setSessionEndedHandler,
+} = require("@/services/http/client");
 const {
   clearSession,
   restoreSession,
@@ -237,6 +246,55 @@ describe("login e home integrada", () => {
       await renderer.root.findByType("SessionState").props.signOut();
     });
     expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+  });
+
+  it("logout durante a renovação silenciosa não autentica o usuário de novo", async () => {
+    await render(SessionState);
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signIn(CREDENTIALS);
+    });
+    const renewal = deferred();
+    attemptSessionResume.mockReturnValue(renewal.promise);
+    const recoverAuthentication = setAuthenticationRecoveryHandler.mock.calls.at(-1)[0];
+
+    let recovery;
+    await act(async () => {
+      recovery = recoverAuthentication();
+    });
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signOut();
+    });
+    const clearsAfterSignOut = clearSession.mock.calls.length;
+    await act(async () => {
+      renewal.resolve({
+        outcome: RESUME_OUTCOMES.RESUMED,
+        session: { ...SESSION, accessToken: "renovado" },
+      });
+    });
+
+    await expect(recovery).resolves.toBe(false);
+    const state = renderer.root.findByType("SessionState").props;
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.loginNotice).toBeNull();
+    // A renovação pode ter gravado tokens depois do logout: limpa de novo.
+    expect(clearSession.mock.calls.length).toBe(clearsAfterSignOut + 1);
+  });
+
+  it("401 na chamada repetida encerra a sessão e abre o login com a orientação neutra", async () => {
+    await render(SessionState);
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signIn(CREDENTIALS);
+    });
+    const endSession = setSessionEndedHandler.mock.calls.at(-1)[0];
+
+    await act(async () => {
+      await endSession();
+    });
+
+    const state = renderer.root.findByType("SessionState").props;
+    expect(clearSession).toHaveBeenCalled();
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
   });
 
   it("abre a home somente depois de autenticar e persistir a sessão", async () => {

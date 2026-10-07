@@ -257,6 +257,14 @@ Uma chamada com `authenticated: true` que recebe HTTP 401
 Se o acesso não for recuperado, a chamada falha com `code: "SESSION_ENDED"`, e a
 interface já está no login; quem chamou não deve mostrar mensagem própria.
 
+Se a chamada repetida também receber HTTP 401, o cliente não tenta recuperar de
+novo: chama o handler registrado em `setSessionEndedHandler`, que apaga os tokens
+e abre o login com a orientação neutra, e falha com `code: "SESSION_ENDED"`.
+
+Um logout durante a retomada descarta o resultado dela: o usuário não volta a
+ficar autenticado, e tokens gravados pela renovação depois do logout são
+apagados.
+
 A sessão local é estimada pela janela `sessionInactivityTimeout` e
 `sessionAbsoluteTimeout` (`services/auth/session-activity.js`). Enquanto a Auth
 API não devolver esses campos (TASK-AUTH-015), toda sessão é tratada como
