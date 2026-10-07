@@ -1,16 +1,16 @@
 ---
 tipo: adr
-status: rascunho
+status: aprovado
 identificador: ADR-029
-decisao: proposto
+decisao: aceito
 area: arquitetura
 atualizado_em: 2026-10-07
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-07
 tags:
   - tipo/adr
-  - status/rascunho
-  - decisao/proposto
+  - status/aprovado
+  - decisao/aceito
   - area/arquitetura
 ---
 
@@ -18,7 +18,7 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-10-07 |
 | Decisores | Eduardo Kipper |
 
