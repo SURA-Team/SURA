@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-DOC-021
 modulo: autenticacao-e-acessos
 area: documentacao
-atualizado_em: 2026-10-02
+execucao: concluida
+atualizado_em: 2026-10-05
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+aprovado_em: 2026-10-05
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-DOC-021 — Registrar no acervo o que o ADR-013, o ADR-014 e o ADR-019 alteram
@@ -68,15 +70,15 @@ Versões atualizadas do HLD do módulo, das convenções de contrato e do Overvi
 
 ## Critérios de aceite
 
-- [ ] A seção 4 do HLD do módulo registra `Role` como mantida pelo Serviço de Usuários.
-- [ ] A seção 4 descreve `PasswordResetRequest` com duas credenciais distintas, cada uma com hash, validade e situação de uso.
-- [ ] A seção 7 lista `GET /auth/me` e `GET /auth/me/permissions`.
-- [ ] A seção 7 lista `password/forgot`, `password/verify-code` e `password/reset`, e não lista as rotas substituídas.
-- [ ] As convenções de contrato reúnem o catálogo de códigos de erro agrupado por classe.
-- [ ] As convenções registram a regra de crescimento do catálogo.
-- [ ] `AUTH_CONFIRM_ACTIVITY_FAILED` consta como descontinuado e sem reuso.
-- [ ] O Overview do módulo apresenta `roles` como lista aberta de códigos de perfil, com `admin` como único código garantido, e a raiz `/auth/me`.
-- [ ] Nenhum documento do módulo cita SMS como canal de recuperação vigente.
+- [x] A seção 4 do HLD do módulo registra `Role` como mantida pelo Serviço de Usuários.
+- [x] A seção 4 descreve `PasswordResetRequest` com duas credenciais distintas, cada uma com hash, validade e situação de uso.
+- [x] A seção 7 lista `GET /auth/me` e `GET /auth/me/permissions`.
+- [x] A seção 7 lista `password/forgot`, `password/verify-code` e `password/reset`, e não lista as rotas substituídas.
+- [x] As convenções de contrato reúnem o catálogo de códigos de erro agrupado por classe.
+- [x] As convenções registram a regra de crescimento do catálogo.
+- [x] `AUTH_CONFIRM_ACTIVITY_FAILED` consta como descontinuado e sem reuso.
+- [x] O Overview do módulo apresenta `roles` como lista aberta de códigos de perfil, com `admin` como único código garantido, e a raiz `/auth/me`.
+- [x] Nenhum documento do módulo cita SMS como canal de recuperação vigente.
 
 ## Pendências
 

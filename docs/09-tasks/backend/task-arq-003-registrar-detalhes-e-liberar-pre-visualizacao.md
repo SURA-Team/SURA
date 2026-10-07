@@ -5,9 +5,9 @@ identificador: TASK-ARQ-003
 execucao:
 modulo: arquivos
 area: backend
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/task
   - status/aprovado
@@ -27,7 +27,7 @@ Categoria: backend. Módulo: Arquivos.
 
 A [FEAT-ARQ-001 — Envio de arquivo com detalhes](../../03-modulos/arquivos/features/feat-arq-001-envio-de-arquivo.md) e a [FEAT-ARQ-002 — Pré-visualização de arquivo](../../03-modulos/arquivos/features/feat-arq-002-pre-visualizacao-de-arquivo.md) fazem parte do recorte do MVP. A [TASK-ARQ-001](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) implementa o envio em duas etapas e as URLs de leitura, e a [TASK-ARQ-002](task-arq-002-quarentena-e-verificacao-de-conteudo.md), a quarentena. Esta Task acrescenta os detalhes e a verificação de permissão na leitura. As operações entram no contrato pela [TASK-DOC-040](../documentacao/task-doc-040-completar-contrato-de-arquivos-para-as-features.md).
 
-No ambiente local, o armazenamento e a varredura antimalware podem usar mock, conforme o [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
+No ambiente local, o armazenamento pode usar mock, conforme o [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), e a varredura antimalware usa a implementação simulada definida na TASK-ARQ-002, conforme a seção "Dependência externa sem integração definida" do mesmo ADR.
 
 ## Repositório e branch
 
