@@ -2,10 +2,10 @@
 #
 # Nome: Contrato OpenAPI — Arquivos
 # Status: aprovado
-# atualizado_em: 2026-10-06
+# atualizado_em: 2026-10-07
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-06
-# Tasks: TASK-DOC-033 e TASK-DOC-040
+# aprovado_em: 2026-10-07
+# Tasks: TASK-DOC-033, TASK-DOC-040 e TASK-DOC-041 (subtask 041.4)
 
 openapi: 3.0.3
 
@@ -43,6 +43,14 @@ info:
 
       - `files.files.create` — criar o registro de um arquivo e obter a URL de escrita;
       - `files.files.read` — consultar e buscar arquivos e obter o acesso de leitura.
+
+    **Foto de perfil e documentos do usuário (TASK-DOC-041, subtask 041.4).** A foto de
+    perfil do autocadastro (FEAT-USER-013 e FEAT-USER-014) é enviada por esta mesma
+    criação de registro, com `purpose: profilePhoto`. Ela passa pela verificação do
+    ADR-023 como qualquer imagem, mas não aparece na busca nem em pastas, por decisão de
+    Eduardo Kipper de 2026-10-06. Os documentos opcionais que o usuário anexa ao perfil
+    ainda não são aceitos: o contrato aceita só imagens, e os tipos e o tamanho dos
+    documentos dependem do item `INV-001`, por decisão de Eduardo Kipper de 2026-10-07.
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
 
@@ -112,6 +120,8 @@ paths:
         - cada filtro informado restringe o resultado ao valor escolhido, e os filtros se
           combinam;
         - arquivos `removed` nunca são devolvidos;
+        - fotos de perfil (`purpose: profilePhoto`) nunca são devolvidas, por decisão de
+          Eduardo Kipper de 2026-10-06;
         - um arquivo que o usuário não pode visualizar nunca é devolvido.
 
         Sem resultados, a resposta é HTTP 200 com `items` vazio. Parâmetro desconhecido
@@ -606,6 +616,21 @@ components:
         ou altura acima de 8000 px são reprovadas na quarentena; não há dimensão mínima
         (decisão de Eduardo Kipper, 2026-10-06).
 
+    FilePurpose:
+      type: string
+      enum: [general, profilePhoto]
+      default: general
+      description: |
+        Finalidade do arquivo, informada na criação e imutável depois.
+
+        - `general` — arquivo comum, como a foto da propriedade; segue as regras de busca
+          e visualização deste contrato;
+        - `profilePhoto` — foto de perfil do usuário (FEAT-USER-013 e FEAT-USER-014),
+          referenciada por `photoFileId` no contrato de Usuários. Passa pela mesma
+          verificação do ADR-023, mas nunca aparece em `searchFiles` nem em pastas.
+
+        Decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041, subtask 041.4).
+
     CreateFileInput:
       type: object
       required: [contentType, sizeBytes]
@@ -627,6 +652,8 @@ components:
             PENDENTE: obrigatoriedade (`INV-001`).
         contentType:
           $ref: '#/components/schemas/FileContentType'
+        purpose:
+          $ref: '#/components/schemas/FilePurpose'
         sizeBytes:
           type: integer
           format: int64
@@ -678,6 +705,8 @@ components:
           example: Fachada da unidade Curitiba.jpg
         contentType:
           $ref: '#/components/schemas/FileContentType'
+        purpose:
+          $ref: '#/components/schemas/FilePurpose'
         status:
           $ref: '#/components/schemas/FileStatus'
         uploadedById:
