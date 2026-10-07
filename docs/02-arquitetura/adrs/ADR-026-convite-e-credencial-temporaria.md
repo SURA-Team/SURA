@@ -7,9 +7,9 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: arquitetura
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+aprovado_em: 2026-10-07
 tags:
   - tipo/adr
   - status/aprovado
@@ -91,11 +91,23 @@ Reenvio e cancelamento só são aceitos enquanto o usuário estiver na situaçã
 O login com a senha temporária abre uma **sessão restrita**:
 
 - a resposta de login informa que a troca de senha é obrigatória;
-- enquanto a sessão estiver restrita, toda rota protegida é negada com HTTP 403, exceto a troca de senha (`changePassword`), a identidade do usuário autenticado (`getCurrentUser`) e o encerramento de sessão (`logout`). O código de erro é acrescentado ao catálogo do [ADR-019 — Respostas e erros de autorização](ADR-019-respostas-autorizacao.md);
+- a resposta de login e a de renovação trazem o campo `passwordChangeRequired`, verdadeiro enquanto a troca não for concluída;
+- enquanto a sessão estiver restrita, toda rota protegida é negada com HTTP 403 e o código `AUTH_PASSWORD_CHANGE_REQUIRED`, exceto a troca de senha (`changePassword`), a identidade do usuário autenticado (`getCurrentUser`) e o encerramento de sessão (`logout`);
+- o login com a senha temporária correta, mas vencida, é recusado com HTTP 401 e o código `AUTH_TEMPORARY_PASSWORD_EXPIRED`, para orientar o pedido de reenvio. Como só ocorre com a senha correta, não revela a existência do e-mail a quem não recebeu o convite;
 - a troca reutiliza a operação `changePassword`, com a senha temporária como senha atual e a política de senha do ADR-006 aplicada à nova senha. No aplicativo, ela reutiliza a tela de troca de senha com o painel da política (TASK-AUTH-020 e TASK-AUTH-033);
 - concluída a troca, a senha temporária deixa de valer, a sessão deixa de ser restrita e as demais sessões abertas com a senha temporária são revogadas.
 
 A restrição é verificada no mesmo ponto em que toda requisição protegida já verifica se a sessão está ativa, conforme o ADR-025. Por isso, ela não exige nova consulta a outro serviço.
+
+### Exceção ao ADR-019
+
+O [ADR-019 — Respostas e erros de autorização](ADR-019-respostas-autorizacao.md) define que o HTTP 403 usa sempre o código `FORBIDDEN`, com a permissão exigida em `details.requiredPermission`. `AUTH_PASSWORD_CHANGE_REQUIRED` é a única exceção a essa regra, por decisão de Eduardo Kipper de 2026-10-07:
+
+- a sessão restrita não indica permissão ausente, e não há permissão a informar em `details.requiredPermission`;
+- o cliente precisa tratá-la de forma diferente de `FORBIDDEN`, abrindo a troca de senha em vez de mostrar acesso negado, o que atende à regra de crescimento do catálogo do próprio ADR-019;
+- o 401 não serve, porque o ADR-019 reserva o 401 para pedir renovação, e a renovação não resolve a restrição.
+
+Os dois códigos novos entram no catálogo das [convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md).
 
 ### Situações e transição para o cadastro pendente
 
@@ -125,7 +137,8 @@ Este ADR complementa o ADR-025 sem revogar nenhuma de suas decisões:
 
 - O convite passa a depender da disponibilidade da Auth API e do envio de e-mail, além do Serviço de Usuários.
 - O contrato interno da Auth API ganha os comandos de emissão e de revogação da credencial temporária.
-- O contrato público da Auth API passa a informar, no login, a troca obrigatória e ganha um código de erro para a sessão restrita.
+- O contrato público da Auth API passa a informar a troca obrigatória no login e na renovação (`passwordChangeRequired`) e ganha os códigos `AUTH_PASSWORD_CHANGE_REQUIRED` (403) e `AUTH_TEMPORARY_PASSWORD_EXPIRED` (401).
+- O catálogo de erros passa a ter uma exceção à regra do 403 do ADR-019.
 - `changePassword` passa a ser o caminho do primeiro acesso. Isso antecipa a necessidade da [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../../09-tasks/backend/task-auth-032-alterar-senha-autenticada.md).
 - O Serviço de Usuários passa a enviar e-mail e precisa de um emissor próprio, com o mesmo mecanismo local da Auth API.
 - Todo serviço que verifica a sessão passa a respeitar a restrição da troca obrigatória.
@@ -154,7 +167,6 @@ Sobre a transição para o cadastro pendente:
 
 > **PENDENTE:** definir a origem do link de download do aplicativo usado no e-mail, que depende das contas das lojas da [TASK-INFRA-012](../../09-tasks/infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md).
 
-> **PENDENTE:** definir o nome do código de erro da sessão restrita no catálogo do ADR-019 e o campo da resposta de login que informa a troca obrigatória. Os dois ficam no contrato de Autenticação e Acessos, na subtask 041.3 da TASK-DOC-041.
 
 ## Referências
 
