@@ -12,6 +12,9 @@ jest.mock("@/services/auth/session-resume", () => {
   const actual = jest.requireActual("@/services/auth/session-resume");
   return { ...actual, attemptSessionResume: jest.fn() };
 });
+jest.mock("@/services/auth/session-logout", () => ({
+  revokeServerSession: jest.fn(async () => {}),
+}));
 jest.mock("@/services/http/client", () => ({
   ...jest.requireActual("@/services/http/client"),
   setAuthenticationRecoveryHandler: jest.fn(() => () => {}),
@@ -42,6 +45,7 @@ const {
   setAuthenticationRecoveryHandler,
   setSessionEndedHandler,
 } = require("@/services/http/client");
+const { revokeServerSession } = require("@/services/auth/session-logout");
 const {
   clearSession,
   restoreSession,
@@ -246,6 +250,32 @@ describe("login e home integrada", () => {
       await renderer.root.findByType("SessionState").props.signOut();
     });
     expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+  });
+
+  it("Sair apaga a sessão do aparelho e encerra a do servidor com os tokens guardados", async () => {
+    await render(SessionState);
+    login.mockResolvedValueOnce({
+      ...SESSION,
+      accessToken: "access-guardado",
+      refreshToken: "refresh-guardado",
+    });
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signIn(CREDENTIALS);
+    });
+
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signOut();
+    });
+
+    expect(clearSession).toHaveBeenCalled();
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+    expect(revokeServerSession).toHaveBeenCalledWith({
+      accessToken: "access-guardado",
+      refreshToken: "refresh-guardado",
+    });
+    expect(clearSession.mock.invocationCallOrder[0]).toBeLessThan(
+      revokeServerSession.mock.invocationCallOrder[0],
+    );
   });
 
   it("logout durante a renovação silenciosa não autentica o usuário de novo", async () => {

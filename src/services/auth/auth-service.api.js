@@ -27,6 +27,15 @@ export async function refreshSession({ refreshToken }) {
   return normalizeLoginResponse(data);
 }
 
+// Encerra no servidor a sessão do access token informado (operação `logout`).
+export async function logout({ accessToken }) {
+  return apiRequest("/auth/logout", {
+    method: "POST",
+    authenticated: true,
+    accessToken,
+  });
+}
+
 export async function forgotPassword({ email }) {
   return apiRequest("/auth/password/forgot", {
     method: "POST",

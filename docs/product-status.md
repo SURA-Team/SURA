@@ -20,7 +20,7 @@ sempre que um fluxo mudar de estado.
 | Login | Implementado | Chama `/auth/login`, persiste a sessão e navega para `/home` |
 | Modo mock de desenvolvimento | Implementado | `EXPO_PUBLIC_USE_MOCKS=true` faz o app rodar offline; ver [mocks.md](mocks.md) |
 | Restauração da sessão | Implementado | Restaura os dados armazenados, mas exige novo login ao iniciar para liberar a área autenticada |
-| Logout | Parcial | Limpa a sessão local; não há revogação remota |
+| Logout | Implementado | Limpa a sessão local e encerra a sessão no servidor (`/auth/logout`) em segundo plano |
 | Recuperação de senha | Parcial | Solicita o link, mas o app não conclui o reset |
 | Ajuda/FAQ | Implementado | Conteúdo local e estático |
 | Contato com suporte | Simulado | Mostra confirmação sem enviar os dados |
