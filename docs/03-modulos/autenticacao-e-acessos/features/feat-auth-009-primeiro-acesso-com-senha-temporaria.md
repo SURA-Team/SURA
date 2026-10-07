@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-AUTH-009
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+aprovado_em: 2026-10-07
 tags:
   - tipo/feature
   - status/aprovado
@@ -47,12 +47,13 @@ Permitir que o funcionário convidado entre no aplicativo pela primeira vez com 
 | Situação | Resultado esperado |
 | --- | --- |
 | Senha temporária incorreta | O login é recusado com a mesma resposta de credencial inválida da [FEAT-AUTH-001](feat-auth-001-login-por-email-e-senha.md) |
-| Senha temporária vencida | O login é recusado; o convidado precisa pedir o reenvio a quem convidou (ver pendência sobre a mensagem) |
+| Senha temporária correta, mas vencida | O login é recusado com uma mensagem própria, que orienta a pedir um novo convite ao gestor ou a quem cuidou da contratação. Como só aparece com a senha correta, não revela o convite a quem não o recebeu. Decisão de Eduardo Kipper de 2026-10-07 |
 | Convite cancelado | O login é recusado com a resposta de credencial inválida |
 | O aplicativo fecha antes da troca | O convidado faz login de novo com a mesma senha temporária, enquanto ela estiver válida |
-| Tentativa de usar outra função antes da troca | A ação é negada; só trocar a senha, consultar o próprio usuário e sair são permitidos |
+| Tentativa de usar outra função antes da troca | A ação é negada, e o aplicativo volta à troca de senha; só trocar a senha, consultar o próprio usuário e sair são permitidos |
 | Nova senha fora da política | A troca não é concluída, e o painel indica os requisitos não atendidos |
 | Nova senha diferente da confirmação | A troca não é concluída, e o campo de confirmação é indicado |
+| Nova senha igual à senha temporária | A troca não é concluída, e o campo da nova senha é indicado (`RN-AUTH-40`). Decisão de Eduardo Kipper de 2026-10-07 |
 | Limite de requisições excedido | Bloqueio temporário, conforme a [FEAT-AUTH-007](feat-auth-007-limite-de-requisicoes-nas-rotas-de-autenticacao.md) |
 | Serviço de Usuários indisponível | O login é negado, conforme o ADR-025 |
 
@@ -80,7 +81,8 @@ Permitir que o funcionário convidado entre no aplicativo pela primeira vez com 
 - [ ] Antes da troca, qualquer função além de trocar a senha, consultar o próprio usuário e sair é negada.
 - [ ] A troca com uma nova senha que atende à política conclui o primeiro acesso, e a senha temporária deixa de funcionar.
 - [ ] Uma nova senha fora da política é recusada, e o painel indica os requisitos não atendidos.
-- [ ] O login com a senha temporária vencida é recusado.
+- [ ] O login com a senha temporária correta, mas vencida, é recusado com a mensagem que orienta a pedir o reenvio do convite.
+- [ ] Uma nova senha igual à senha temporária é recusada.
 - [ ] O login com a senha temporária de um convite cancelado é recusado.
 - [ ] Dentro das 24 horas e antes da troca, a mesma senha temporária permite um novo login.
 - [ ] A senha temporária nunca aparece em resposta, log ou evento de auditoria.
@@ -97,8 +99,4 @@ Permitir que o funcionário convidado entre no aplicativo pela primeira vez com 
 
 ## Pendências
 
-> **PENDENTE:** definir se o login com senha temporária vencida mostra uma mensagem própria, que orienta a pedir o reenvio, ou a mesma resposta genérica de credencial inválida. A mensagem própria ajuda o convidado, mas revela que o e-mail tem um convite.
-
-> **PENDENTE:** definir o campo da resposta de login que informa a troca obrigatória e o código de erro da sessão restrita, no contrato de Autenticação e Acessos, na subtask 041.3 da TASK-DOC-041.
-
-> **PENDENTE:** definir se a nova senha pode ser igual à senha temporária.
+Nenhuma pendência registrada. O campo `passwordChangeRequired` e os códigos `AUTH_PASSWORD_CHANGE_REQUIRED` e `AUTH_TEMPORARY_PASSWORD_EXPIRED` ficam no contrato de Autenticação e Acessos, conforme o ADR-026.
