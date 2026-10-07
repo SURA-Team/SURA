@@ -5,7 +5,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-07
 aprovado_por:
 aprovado_em:
 tags:
@@ -131,6 +131,18 @@ As tabelas abaixo agrupam as permissões por área funcional da Estrutura Organi
 | Vínculos Organizacionais | Validar Compatibilidade dos Vínculos | - | - | - | - | - | S | - | - | Validação automática do Sistema. |
 
 > **Nota de 2026-10-06 — onde as operações de usuário acontecem:** "Transferir Usuário de Propriedade", "Transferir Usuário de Setor" e "Encerrar Vínculo Organizacional" estão agrupadas nesta matriz pela função de negócio, na área de Estrutura Organizacional, mas são **executadas pelo Serviço de Usuários**, dono do dado, conforme o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md): as transferências por `POST /users/{id}/transfer` e o encerramento por `POST /users/{id}/inactivate`. As permissões continuam sendo as desta matriz; o serviço que as verifica é o de Usuários. Estrutura Organizacional apenas consulta vínculos e contagens e não expõe rotas de mutação sobre usuários.
+
+### Convites de funcionários
+
+| Área | Ação | RH | Admin. | Usuário | Suporte | Gestor | Sistema | Coord. | Direção | Observação |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Convites | Convidar Funcionário | - | P | - | - | C | - | - | C | `users.invitations.create`, com escopo de propriedade ou de setor. O escopo trava os campos do vínculo no convite. |
+| Convites | Reenviar ou Cancelar Convite | - | C | - | - | C | - | - | C | Somente quem enviou o convite. |
+| Convites | Consultar Convites Pendentes | - | C | - | - | C | - | - | C | Somente os convites enviados pelo próprio colaborador. |
+
+> **Nota de 2026-10-07 — convites:** por decisão de Eduardo Kipper de 2026-10-06, o RH deixou de participar do cadastro de funcionários, que passou a ser feito por convite, conforme a [FEAT-USER-012 — Convite de funcionário](../usuarios/features/feat-user-012-convite-de-funcionario.md). As colunas mostram a indicação inicial para os exemplos de perfil citados na decisão (gestor de hotel ou de setor, direção e administrador). Os perfis são configuráveis, e só o `admin` existe por padrão (ADR-007 e ADR-013): quem pode convidar é quem recebe `users.invitations.create`. As ações são executadas pelo Serviço de Usuários, como as da nota anterior. Convites pendentes vinculados a uma propriedade, um setor ou um cargo impedem a inativação deles (`RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100`).
+
+> **PENDENTE:** confirmar se Coordenação e Suporte também recebem `users.invitations.create`.
 
 ### Histórico e Auditoria
 

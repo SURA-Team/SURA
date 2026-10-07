@@ -1,11 +1,11 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-06
+# Data: 2026-10-07
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-06
+# aprovado_em: 2026-10-07
 # Status: aprovado
-# Task: TASK-DOC-038
+# Task: TASK-DOC-038 e TASK-DOC-041 (subtask 041.5)
 # Branch: docs/task-doc-038-contrato-de-estrutura-para-as-features
 
 openapi: 3.0.3
@@ -507,7 +507,7 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       description: |
-        Sem `people.collaborators.personal-data.read`, os campos `cpf` e `email` **não
+        Sem `users.personalData.read`, os campos `cpf` e `email` **não
         existem no objeto**. Não devem ser retornados como `null`, mascarados ou ocultados
         apenas pela interface.
 
@@ -604,7 +604,7 @@ paths:
         | Identificador inexistente | HTTP 400, nada é aplicado |
         | Identificador não autorizado | HTTP 403, nada é aplicado |
         | Identificadores repetidos | Tratados como conjunto, sem erro |
-        | Retirada de setor com usuários ativos ou pré-cadastros em qualquer propriedade do tipo | HTTP 409 com `SECTOR_HAS_LINKED_USERS`, nada é aplicado |
+        | Retirada de setor com usuários ativos ou convites pendentes em qualquer propriedade do tipo | HTTP 409 com `SECTOR_HAS_LINKED_USERS`, nada é aplicado |
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /property-types/{type}/sectors`. A substituição incrementa a versão
@@ -646,7 +646,7 @@ paths:
         '409':
           description: |
             `SECTOR_HAS_LINKED_USERS` — a lista retira um setor que tem usuários ativos ou
-            pré-cadastros em andamento em ao menos uma propriedade do tipo. `details.sectors`
+            convites pendentes em ao menos uma propriedade do tipo. `details.sectors`
             identifica cada setor bloqueado e, em `properties`, as propriedades e as
             contagens que bloquearam a retirada.
           content:
@@ -666,7 +666,7 @@ paths:
                           - id: property-1
                             name: Sede Curitiba
                             linkedUsersCount: 12
-                            preRegistrationsCount: 1
+                            pendingInvitationsCount: 1
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
@@ -1171,8 +1171,8 @@ paths:
       x-sura-regras: [RN-ORG-61, RN-ORG-62, RN-ORG-63, RN-ORG-64, RN-ORG-65]
       description: |
         Sem corpo. A inativação é recusada enquanto o setor tiver vínculos ativos: estar
-        vinculado a algum tipo de propriedade, ou ter usuários ativos, pré-cadastros em
-        andamento ou responsabilidades ativas (RN-ORG-61 a RN-ORG-64). O histórico é
+        vinculado a algum tipo de propriedade, ou ter usuários ativos, convites pendentes
+        ou responsabilidades ativas (RN-ORG-61 a RN-ORG-64). O histórico é
         preservado (RN-ORG-65).
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
@@ -1202,7 +1202,7 @@ paths:
             | Código | Condição |
             |---|---|
             | `SECTOR_ALREADY_INACTIVE` | Já inativo |
-            | `SECTOR_HAS_LINKED_USERS` | Possui vínculos ativos: tipos de propriedade vinculados, usuários ativos, pré-cadastros em andamento ou responsabilidades ativas; `details` informa o que bloqueou |
+            | `SECTOR_HAS_LINKED_USERS` | Possui vínculos ativos: tipos de propriedade vinculados, usuários ativos, convites pendentes ou responsabilidades ativas; `details` informa o que bloqueou |
           content:
             application/json:
               schema:
@@ -1215,7 +1215,7 @@ paths:
                   details:
                     propertyTypes: [hotel]
                     linkedUsersCount: 700
-                    preRegistrationsCount: 3
+                    pendingInvitationsCount: 3
                     activeResponsibilitiesCount: 2
         '412':
           $ref: '#/components/responses/PreconditionFailed'
@@ -1271,7 +1271,7 @@ paths:
       x-sura-permissao: structures.sectors.jobTitles.update
       x-sura-pendencias:
         - >-
-          Desenho provisório: a recusa por ocupantes ativos ou pré-cadastros em andamento usa `JOB_TITLE_HAS_LINKED_USERS`, tanto na inativação do cargo quanto na retirada do cargo da lista do setor. Alternativa: reutilizar `JOB_TITLE_IN_USE`, criado para a exclusão. Aguarda decisão do responsável.
+          Desenho provisório: a recusa por ocupantes ativos ou convites pendentes usa `JOB_TITLE_HAS_LINKED_USERS`, tanto na inativação do cargo quanto na retirada do cargo da lista do setor. Alternativa: reutilizar `JOB_TITLE_IN_USE`, criado para a exclusão. Aguarda decisão do responsável.
         - >-
           Desenho provisório: vincular cargos a setor inativo retorna HTTP 409 com `SECTOR_ALREADY_INACTIVE`. Alternativa: código próprio, como `SECTOR_INACTIVE`, para a recusa de operação sobre setor inativo. Aguarda decisão do responsável.
       x-sura-regras: [RN-ORG-98]
@@ -1292,7 +1292,7 @@ paths:
         | Identificador inexistente ou de cargo inativo | HTTP 400, nada é aplicado (RN-ORG-98) |
         | Identificadores repetidos | Tratados como conjunto, sem erro |
         | Setor inativo | HTTP 409 com `SECTOR_ALREADY_INACTIVE`, nada é aplicado |
-        | Retirada de cargo com ocupantes ativos ou pré-cadastros em andamento no setor | HTTP 409 com `JOB_TITLE_HAS_LINKED_USERS`, nada é aplicado |
+        | Retirada de cargo com ocupantes ativos ou convites pendentes no setor | HTTP 409 com `JOB_TITLE_HAS_LINKED_USERS`, nada é aplicado |
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /sectors/{id}/job-titles`, conforme o padrão do ADR-017.
@@ -1337,7 +1337,7 @@ paths:
             | Código | Condição |
             |---|---|
             | `SECTOR_ALREADY_INACTIVE` | O setor está inativo e não recebe cargos |
-            | `JOB_TITLE_HAS_LINKED_USERS` | A lista retira um cargo que tem ocupantes ativos ou pré-cadastros em andamento no setor; `details.jobTitles` identifica os cargos e as contagens que bloquearam |
+            | `JOB_TITLE_HAS_LINKED_USERS` | A lista retira um cargo que tem ocupantes ativos ou convites pendentes no setor; `details.jobTitles` identifica os cargos e as contagens que bloquearam |
           content:
             application/json:
               schema:
@@ -1352,7 +1352,7 @@ paths:
                       - id: job-title-concierge
                         name: Concierge
                         linkedUsersCount: 4
-                        preRegistrationsCount: 0
+                        pendingInvitationsCount: 0
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
@@ -1667,13 +1667,13 @@ paths:
         - >-
           Desenho provisório: ativar um cargo já ativo ou inativar um cargo já inativo retorna HTTP 409 com `JOB_TITLE_ALREADY_ACTIVE` ou `JOB_TITLE_ALREADY_INACTIVE`, seguindo o padrão de `PROPERTY_ALREADY_INACTIVE`. Alternativa: tornar as operações idempotentes, com HTTP 200 e sem esses códigos. Aguarda decisão do responsável.
         - >-
-          Desenho provisório: a recusa por ocupantes ativos ou pré-cadastros em andamento usa `JOB_TITLE_HAS_LINKED_USERS`, tanto na inativação do cargo quanto na retirada do cargo da lista do setor. Alternativa: reutilizar `JOB_TITLE_IN_USE`, criado para a exclusão. Aguarda decisão do responsável.
+          Desenho provisório: a recusa por ocupantes ativos ou convites pendentes usa `JOB_TITLE_HAS_LINKED_USERS`, tanto na inativação do cargo quanto na retirada do cargo da lista do setor. Alternativa: reutilizar `JOB_TITLE_IN_USE`, criado para a exclusão. Aguarda decisão do responsável.
         - >-
           Desenho provisório: a ativação e a inativação de cargo exigem `structures.jobTitles.update`, a mesma permissão da edição. A Matriz de permissões de Estrutura Organizacional marca "Ativar/Inativar Cargo" só para o Administrador e "Editar Cargo" também para Recursos Humanos, distinção que a mesma permissão não expressa. Alternativa: permissão própria de ativação e inativação. Aguarda decisão do responsável.
       x-sura-regras: [RN-ORG-84, RN-ORG-98, RN-ORG-99, RN-ORG-100]
       description: |
         Sem corpo. A inativação é recusada enquanto o cargo tiver ocupantes ativos ou
-        pré-cadastros em andamento (RN-ORG-84 e RN-ORG-100). O cargo inativo deixa de
+        convites pendentes (RN-ORG-84 e RN-ORG-100). O cargo inativo deixa de
         estar disponível para seleção e permanece nos históricos (RN-ORG-98 e RN-ORG-99);
         ele continua nas listas de cargos dos setores, sem poder ser escolhido de novo.
       responses:
@@ -1696,7 +1696,7 @@ paths:
             | Código | Condição |
             |---|---|
             | `JOB_TITLE_ALREADY_INACTIVE` | Já inativo |
-            | `JOB_TITLE_HAS_LINKED_USERS` | Possui ocupantes ativos ou pré-cadastros em andamento; `details` informa as contagens |
+            | `JOB_TITLE_HAS_LINKED_USERS` | Possui ocupantes ativos ou convites pendentes; `details` informa as contagens |
           content:
             application/json:
               schema:
@@ -1708,7 +1708,7 @@ paths:
                   message: O cargo possui ocupantes ativos.
                   details:
                     linkedUsersCount: 15
-                    preRegistrationsCount: 1
+                    pendingInvitationsCount: 1
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
@@ -2338,7 +2338,7 @@ components:
       additionalProperties: false
       description: |
         `cpf` e `email` somente existem no objeto quando o solicitante possuir
-        `people.collaborators.personal-data.read`. Sem a permissão, os campos são
+        `users.personalData.read`. Sem a permissão, os campos são
         ausentes, e não nulos ou mascarados.
       properties:
         id:
@@ -2349,12 +2349,12 @@ components:
           example: Adriana Almeida
         cpf:
           type: string
-          description: Somente dígitos. Exige `people.collaborators.personal-data.read`.
+          description: Somente dígitos. Exige `users.personalData.read`.
           example: '12345678909'
         email:
           type: string
           format: email
-          description: Exige `people.collaborators.personal-data.read`.
+          description: Exige `users.personalData.read`.
         sector:
           $ref: '#/components/schemas/SectorRef'
 

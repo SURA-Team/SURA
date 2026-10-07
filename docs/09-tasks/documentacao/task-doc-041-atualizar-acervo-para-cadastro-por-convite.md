@@ -226,7 +226,7 @@ Branch: `docs/task-doc-041-7-ux-e-tasks`
 - [ ] Nenhum documento de `docs/` fora das features obsoletas descreve o RH como responsável pelo cadastro ou pelo envio de acesso.
 - [ ] Cada regra `RN-ORG` citada nesta Task está alterada ou obsoleta, conforme a decisão do responsável.
 - [ ] O contrato de Usuários (PR #39) contém as operações de convite, autocadastro e perfil próprio, e não cita o RH.
-- [ ] O contrato de Estrutura (PR #37) não usa mais `preRegistrationsCount`.
+- [x] O contrato de Estrutura (PR #37) não usa mais `preRegistrationsCount`.
 - [ ] A TASK-AUTH-020 e a TASK-AUTH-033 (PR #34) apontam para a FEAT-AUTH-009, e não para a FEAT-USER-003.
 - [ ] Uma busca por "pré-cadastro" em `docs/` só encontra as features obsoletas e as referências históricas.
 - [ ] Cada subtask foi entregue em pull request próprio, com os links relativos verificados.
