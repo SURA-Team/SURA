@@ -17,23 +17,20 @@ class RefreshTokenRepository(Protocol):
 
     def find_active_by_hash(self, token_hash: str) -> RefreshToken | None: ...
 
-    def consume_active_by_hash(
-        self,
-        token_hash: str,
-        replaced_by_token_id: str,
-        consumed_at: datetime,
-    ) -> RefreshToken | None: ...
+    # A rotacao fica so na unidade de refresh (`SessionRefreshUnit`), junto da decisao sobre a sessao.
 
-    def mark_rotated(
+    def mark_reused_and_revoke_chain(
         self,
         refresh_token_id: str,
-        replaced_by_token_id: str,
-        rotated_at: datetime,
-    ) -> bool: ...
+        reused_at: datetime,
+    ) -> tuple[str, ...]:
+        """Marca o token como REUSED e revoga os descendentes ainda ativos da cadeia (TASK-AUTH-016).
+
+        Retorna as sessoes atingidas, na ordem da cadeia; tupla vazia se o token nao existe.
+        """
+        ...
 
     def mark_revoked(self, refresh_token_id: str, revoked_at: datetime, reason: str) -> bool: ...
-
-    def mark_reused(self, refresh_token_id: str, reused_at: datetime) -> bool: ...
 
     def find_active_by_session(self, session_id: str) -> list[RefreshToken]: ...
 

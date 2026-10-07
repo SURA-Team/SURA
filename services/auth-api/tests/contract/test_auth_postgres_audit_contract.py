@@ -24,12 +24,13 @@ from auth_api.infrastructure.repositories import (
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresUserRepository,
+    build_session_refresh_unit,
 )
 from auth_api.main import app
 from auth_api.settings import AuthSettings
 
 
-def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres() -> None:
+def test_LoginRefreshELogoutPersistemEventosDeAuditoriaPostgres() -> None:
     context = _build_context()
 
     try:
@@ -48,15 +49,12 @@ def test_LoginRefreshConfirmActivityELogoutPersistemEventosDeAuditoriaPostgres()
         assert AuditEventType.LOGIN_SUCCEEDED in _event_types(context["audit_repository"])
         assert AuditEventType.SESSION_CREATED in _event_types(context["audit_repository"])
 
-        confirm_response = client.post(
-            "/auth/session/confirm-activity",
-            json={"RefreshToken": login_data["refreshToken"]},
+        me_response = client.get(
+            "/auth/me",
+            headers={"Authorization": f"Bearer {login_data['accessToken']}"},
         )
 
-        assert confirm_response.status_code == 200
-        assert AuditEventType.SESSION_ACTIVITY_CONFIRMED in _event_types(
-            context["audit_repository"]
-        )
+        assert me_response.status_code == 200
 
         refresh_response = client.post(
             "/auth/refresh",
@@ -165,7 +163,8 @@ def _build_context() -> dict[str, object]:
     user_repository = PostgresUserRepository(session_factory)
     session_repository = PostgresSessionRepository(
         session_factory,
-        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
     )
     refresh_token_repository = PostgresRefreshTokenRepository(session_factory)
     audit_repository = PostgresAuditRepository(session_factory)
@@ -196,6 +195,7 @@ def _build_context() -> dict[str, object]:
             settings=settings,
             session_repository=session_repository,
             refresh_token_repository=refresh_token_repository,
+            session_refresh_unit=build_session_refresh_unit(session_repository, refresh_token_repository),
             audit_repository=audit_repository,
         )
 

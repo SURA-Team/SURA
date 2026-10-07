@@ -25,6 +25,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    build_session_refresh_unit,
 )
 from auth_api.main import app
 from auth_api.settings import AuthSettings
@@ -182,7 +183,8 @@ def _build_auth_http_context(
     clock = ContractClock(datetime.now(UTC))
     password_service = ContractPasswordService()
     session_repository = InMemorySessionRepository(
-        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
     device_repository = InMemoryDeviceRepository()
@@ -208,6 +210,7 @@ def _build_auth_http_context(
             settings=settings,
             session_repository=session_repository,
             refresh_token_repository=refresh_token_repository,
+            session_refresh_unit=build_session_refresh_unit(session_repository, refresh_token_repository, clock=clock),
             device_repository=device_repository,
             password_reset_token_repository=password_reset_token_repository,
             password_reset_email_sender=password_reset_email_sender,

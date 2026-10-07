@@ -12,6 +12,7 @@ from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings
 
@@ -64,7 +65,8 @@ def CriarAuthService() -> tuple[
     usuario = CriarUsuario()
     relogio = MutableClock(datetime(2026, 5, 9, 15, 0, tzinfo=UTC))
     session_repository = InMemorySessionRepository(
-        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
     token_service = JwtTokenService(settings=settings)
@@ -75,6 +77,7 @@ def CriarAuthService() -> tuple[
         settings=settings,
         session_repository=session_repository,
         refresh_token_repository=refresh_token_repository,
+        session_refresh_unit=build_session_refresh_unit(session_repository, refresh_token_repository, clock=relogio),
         clock=relogio,
     )
 
@@ -136,22 +139,26 @@ def test_LogoutRevogaSessaoAtualERefreshTokensAtivos() -> None:
     assert refresh_record_after.status == RefreshTokenStatus.REVOKED
 
 
-def test_LogoutFazContextoRefreshEConfirmActivityFalharemNaSessaoEncerrada() -> None:
-    auth_service, _, _, _, _, usuario = CriarAuthService()
+def test_LogoutFazContextoERefreshFalharemNaSessaoEncerrada() -> None:
+    auth_service, _, session_repository, _, _, usuario = CriarAuthService()
     login_data = LoginValido(auth_service, usuario)
     contexto = auth_service.get_authenticated_context(login_data["access_token"])
 
     assert contexto is not None
+
+    atividade_antes = session_repository.get_by_id(contexto.session_id).last_activity_at
+
     assert auth_service.logout(contexto)["success"] is True
 
     response_refresh = auth_service.refresh(login_data["refresh_token"])
-    response_confirm_activity = auth_service.confirm_activity_with_refresh_token(
-        login_data["refresh_token"]
-    )
+    sessao = session_repository.get_by_id(contexto.session_id)
 
     assert auth_service.get_authenticated_context(login_data["access_token"]) is None
     assert response_refresh["success"] is False
-    assert response_confirm_activity["success"] is False
+    # Uma gravacao de atividade que chegue depois do logout nao revive a sessao.
+    assert auth_service.record_authenticated_activity(contexto.session_id) is False
+    assert sessao.status == SessionStatus.LOGGED_OUT
+    assert session_repository.get_by_id(contexto.session_id).last_activity_at == atividade_antes
 
 
 def test_LogoutNaoEncerraOutrasSessoesDoMesmoUsuario() -> None:
