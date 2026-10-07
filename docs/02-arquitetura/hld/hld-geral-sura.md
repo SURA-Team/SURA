@@ -2,9 +2,9 @@
 tipo: hld
 status: aprovado
 area: arquitetura
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+aprovado_em: 2026-10-07
 tags:
   - tipo/hld
   - status/aprovado
@@ -214,7 +214,7 @@ O [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) adota o
 
 Regras de uso:
 
-* o Redis **não é fonte de verdade**: sessões, tokens, bloqueios persistentes e auditoria permanecem no PostgreSQL, conforme o [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md);
+* o Redis **não é fonte de verdade**: sessões, tokens e bloqueios persistentes permanecem no PostgreSQL, conforme o [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md); a auditoria segue a [seção 9](#9-observabilidade-e-auditoria), conforme o [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
 * instâncias de ambientes distintos não compartilham dado nem credencial, conforme o [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-aws.md);
 * a indisponibilidade do Redis segue o modo *fail closed*: a operação protegida por limite ou dependente de autorização é impedida com HTTP 503, e nunca resulta em acesso concedido por omissão;
 * mudança de papel, permissão ou vínculo invalida imediatamente a entrada de cache de todos os usuários afetados.
