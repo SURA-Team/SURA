@@ -583,9 +583,9 @@ def test_ValidateRefreshTokenRejeitaStatusNaoAtivoNoRegistro(Status: str) -> Non
 @pytest.mark.parametrize(
     ("Status", "Operacao"),
     [
-        (RefreshTokenStatus.REVOKED, "mark_revoked"),
-        (RefreshTokenStatus.ROTATED, "mark_rotated"),
-        (RefreshTokenStatus.REUSED, "mark_reused"),
+        (RefreshTokenStatus.REVOKED, "revoked"),
+        (RefreshTokenStatus.ROTATED, "rotated"),
+        (RefreshTokenStatus.REUSED, "reused"),
     ],
 )
 def test_ValidateRefreshTokenRejeitaStatusNaoAtivoEmEntidadeDeDominio(
@@ -605,12 +605,15 @@ def test_ValidateRefreshTokenRejeitaStatusNaoAtivoEmEntidadeDeDominio(
 
     assert registro is not None
 
-    if Operacao == "mark_revoked":
-        repositorio.mark_revoked(registro.refresh_token_id, now, "teste")
-    elif Operacao == "mark_rotated":
-        repositorio.mark_rotated(registro.refresh_token_id, "rt-novo", now)
+    # Estado montado com save(): as operacoes atomicas (TASK-AUTH-015) nao servem para isso.
+    if Operacao == "revoked":
+        registro.mark_revoked(revoked_at=now)
+    elif Operacao == "rotated":
+        registro.mark_rotated(replaced_by_token_id="rt-novo", rotated_at=now)
     else:
-        repositorio.mark_reused(registro.refresh_token_id, now)
+        registro.mark_reused(reused_at=now)
+
+    repositorio.save(registro)
 
     usuario_validado = token_service.validate_refresh_token(
         refresh_token=refresh_token,

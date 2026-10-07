@@ -17,14 +17,12 @@ class SessionRepository(Protocol):
 
     def get_active_by_id(self, session_id: str) -> Session | None: ...
 
-    def mark_expired(self, session_id: str) -> bool: ...
+    def mark_expired_if_due(self, session_id: str, now: datetime) -> bool:
+        """Expira a sessao se, na escrita, ela ainda estiver ACTIVE e vencida.
 
-    def extend_session(
-        self,
-        session_id: str,
-        new_expires_at: datetime,
-        confirmed_at: datetime,
-    ) -> bool: ...
+        Retorna True so para a chamada que efetivou a transicao.
+        """
+        ...
 
     def revoke(self, session_id: str, reason: str) -> bool: ...
 
@@ -36,4 +34,9 @@ class SessionRepository(Protocol):
 
     def mark_compromised(self, session_id: str, reason: str) -> bool: ...
 
-    def update_last_activity(self, session_id: str, at: datetime) -> bool: ...
+    def update_last_activity(self, session_id: str, at: datetime) -> bool:
+        """Avanca `last_activity_at` de sessao ACTIVE, sem retroceder (TASK-AUTH-015).
+
+        Retorna True so quando o valor avanca.
+        """
+        ...

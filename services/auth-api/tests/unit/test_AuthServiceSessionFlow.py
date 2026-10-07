@@ -3,17 +3,18 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from threading import Barrier
+from threading import Barrier, local
 from typing import Any
 
 from auth_api.application.auth_service import AUTH_REFRESH_FAILED_CODE, AuthService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.refresh_token import RefreshTokenStatus
-from auth_api.domain.session import SessionStatus
+from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings
 
@@ -78,7 +79,8 @@ def CriarAuthService(
     settings = Settings or AuthSettings()
     relogio = Relogio or MutableClock(datetime(2026, 5, 9, 15, 0, tzinfo=UTC))
     session_repository = InMemorySessionRepository(
-        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
     token_service = JwtTokenService(
@@ -92,6 +94,7 @@ def CriarAuthService(
         settings=settings,
         session_repository=session_repository,
         refresh_token_repository=refresh_token_repository,
+        session_refresh_unit=build_session_refresh_unit(session_repository, refresh_token_repository, clock=relogio),
         clock=relogio,
     )
 
@@ -114,6 +117,12 @@ def LoginValido(
     assert response["success"] is True
 
     return response["data"]
+
+
+def ListarSessoes(SessionRepositoryInstance: InMemorySessionRepository) -> list[Session]:
+    """Lista todas as sessoes persistidas, para provar que nenhuma extra foi criada."""
+
+    return list(SessionRepositoryInstance._sessions_by_id.values())
 
 
 def BuscarRegistroRefresh(
@@ -152,8 +161,10 @@ def test_LoginValidoCriaSessaoTokensVinculadosESalvaHashDoRefreshToken() -> None
     assert session is not None
     assert session.status == SessionStatus.ACTIVE
     assert session.user_id == usuario.user_id
-    assert session.expires_at == relogio.CurrentTime + timedelta(seconds=3600)
-    assert session.activity_confirmation_required_at == relogio.CurrentTime + timedelta(seconds=2700)
+    assert session.started_at == relogio.CurrentTime
+    assert session.last_activity_at == relogio.CurrentTime
+    assert session.expires_at == relogio.CurrentTime + timedelta(seconds=43200)
+    assert session.inactivity_expires_at == relogio.CurrentTime + timedelta(seconds=1800)
     assert access_payload is not None
     assert access_payload["session_id"] == session.session_id
     assert refresh_record.user_id == usuario.user_id
@@ -162,9 +173,12 @@ def test_LoginValidoCriaSessaoTokensVinculadosESalvaHashDoRefreshToken() -> None
     assert data["refresh_token"] not in repr(refresh_record)
     assert data["expires_in"] == 900
     assert data["refresh_expires_in"] == 604800
-    assert data["session_expires_in"] == 3600
-    assert data["activity_prompt_after"] == 2700
-    assert data["requires_activity_confirmation"] is False
+    assert data["session_inactivity_timeout"] == 1800
+    assert data["session_absolute_timeout"] == 43200
+    assert "session_expires_at" not in data
+    assert "session_expires_in" not in data
+    assert "activity_prompt_after" not in data
+    assert "requires_activity_confirmation" not in data
 
 
 def test_RefreshValidoRotacionaRefreshTokenSemEstenderSessao() -> None:
@@ -216,14 +230,22 @@ def test_RefreshValidoRotacionaRefreshTokenSemEstenderSessao() -> None:
     assert access_payload_novo is not None
     assert access_payload_novo["roles"] == ["OPERADOR"]
     assert session_apos_refresh is not None
+    # Mesma sessao: o teto nao se move e a inatividade avanca.
+    assert session_apos_refresh.session_id == session_original.session_id
+    assert session_apos_refresh.started_at == session_original.started_at
     assert session_apos_refresh.expires_at == session_original.expires_at
-    assert data["session_expires_at"] == session_original.expires_at.isoformat()
-    assert data["session_expires_in"] == 3000
-    assert data["requires_activity_confirmation"] is False
+    assert session_apos_refresh.last_activity_at == relogio.CurrentTime
+    assert session_apos_refresh.status == SessionStatus.ACTIVE
+    assert refresh_record_novo.session_id == session_original.session_id
+    assert refresh_record_novo.device_id == refresh_record_antigo.device_id
+    assert data["session_inactivity_timeout"] == 1800
+    assert data["session_absolute_timeout"] == 43200
 
 
 def test_RefreshConcorrenteComMesmoTokenAntigoApenasUmaChamadaRotacionaERestamSemFilhosDuplicados() -> None:
-    auth_service, token_service, _, refresh_repository, relogio, usuario = CriarAuthService()
+    auth_service, token_service, session_repository, refresh_repository, relogio, usuario = (
+        CriarAuthService()
+    )
     login_data = LoginValido(auth_service, usuario)
     refresh_token_antigo = login_data["refresh_token"]
     refresh_record_antigo = BuscarRegistroRefresh(
@@ -241,9 +263,16 @@ def test_RefreshConcorrenteComMesmoTokenAntigoApenasUmaChamadaRotacionaERestamSe
     leitura_inicial_sincronizada = Barrier(2)
     find_by_hash_original = refresh_repository.find_by_hash
 
+    primeira_leitura_da_thread = local()
+
     def find_by_hash_apos_sincronizar_leitura(token_hash: str):
         registro = find_by_hash_original(token_hash)
-        leitura_inicial_sincronizada.wait()
+
+        # So a primeira leitura de cada thread (a pre-leitura) espera a barreira; a da unidade, nao.
+        if not getattr(primeira_leitura_da_thread, "feita", False):
+            primeira_leitura_da_thread.feita = True
+            leitura_inicial_sincronizada.wait()
+
         return registro
 
     refresh_repository.find_by_hash = find_by_hash_apos_sincronizar_leitura
@@ -277,10 +306,15 @@ def test_RefreshConcorrenteComMesmoTokenAntigoApenasUmaChamadaRotacionaERestamSe
     )
 
     assert refresh_record_antigo.refresh_token_id == refresh_record_antigo_atualizado.refresh_token_id
+    # Perder a corrida nao e reuse: o token fica ROTATED e a sessao nao e comprometida.
     assert refresh_record_antigo_atualizado.status == RefreshTokenStatus.ROTATED
     assert refresh_record_antigo_atualizado.replaced_by_token_id == refresh_record_novo.refresh_token_id
     assert refresh_record_novo.status == RefreshTokenStatus.ACTIVE
     assert refresh_record_novo.refresh_token_id != refresh_record_antigo_atualizado.refresh_token_id
+    assert all(
+        sessao.status != SessionStatus.COMPROMISED
+        for sessao in ListarSessoes(session_repository)
+    )
 
 
 def test_RefreshConcorrenteComTokenServiceCompartilhandoRepositorioNaoDeixaFilhoOrfaoAtivo() -> None:
@@ -306,9 +340,15 @@ def test_RefreshConcorrenteComTokenServiceCompartilhandoRepositorioNaoDeixaFilho
     leitura_inicial_sincronizada = Barrier(2)
     find_by_hash_original = refresh_repository.find_by_hash
 
+    primeira_leitura_da_thread = local()
+
     def find_by_hash_apos_sincronizar_leitura(token_hash: str):
         registro = find_by_hash_original(token_hash)
-        leitura_inicial_sincronizada.wait()
+
+        if not getattr(primeira_leitura_da_thread, "feita", False):
+            primeira_leitura_da_thread.feita = True
+            leitura_inicial_sincronizada.wait()
+
         return registro
 
     refresh_repository.find_by_hash = find_by_hash_apos_sincronizar_leitura
@@ -397,6 +437,7 @@ def test_RefreshPreservaRolesQuandoAuthServiceETokenServiceSaoRecriadosEntreRequ
         settings=settings,
         session_repository=session_repository,
         refresh_token_repository=refresh_repository,
+        session_refresh_unit=build_session_refresh_unit(session_repository, refresh_repository, clock=relogio),
         clock=relogio,
     )
 
@@ -443,35 +484,6 @@ def test_RefreshNaoInventaRolesQuandoUsuarioNaoTemRoles() -> None:
     assert payload["roles"] == []
 
 
-def test_RefreshRetornaConfirmacaoDeAtividadeQuandoSessaoEstaNaJanelaFinal() -> None:
-    auth_service, _, _, _, relogio, usuario = CriarAuthService()
-    login_data = LoginValido(auth_service, usuario)
-    relogio.CurrentTime += timedelta(minutes=50)
-
-    response = auth_service.refresh(login_data["refresh_token"])
-
-    assert response["success"] is True
-    assert response["data"]["session_expires_in"] == 600
-    assert response["data"]["requires_activity_confirmation"] is True
-
-
-def test_SessaoExpiradaBloqueiaRefreshMesmoComRefreshTokenValido() -> None:
-    auth_service, token_service, session_repository, refresh_repository, relogio, usuario = (
-        CriarAuthService()
-    )
-    login_data = LoginValido(auth_service, usuario)
-    refresh_record = BuscarRegistroRefresh(refresh_repository, token_service, login_data["refresh_token"])
-    relogio.CurrentTime += timedelta(seconds=3601)
-
-    response = auth_service.refresh(login_data["refresh_token"])
-    session = session_repository.get_by_id(refresh_record.session_id)
-
-    assert response["success"] is False
-    assert response["error"]["code"] == AUTH_REFRESH_FAILED_CODE
-    assert session is not None
-    assert session.status == SessionStatus.EXPIRED
-
-
 def test_RefreshTokenExpiradoBloqueiaRefresh() -> None:
     auth_service, _, _, _, relogio, usuario = CriarAuthService(
         Settings=AuthSettings(refresh_token_ttl_seconds=1),
@@ -496,6 +508,35 @@ def test_RefreshTokenRevogadoBloqueiaRefresh() -> None:
 
     assert response["success"] is False
     assert response["error"]["code"] == AUTH_REFRESH_FAILED_CODE
+
+
+def test_RefreshDeSessaoAtivaRotacionaMesmoQuandoAtividadeNaoAvanca() -> None:
+    # update_last_activity retorna False com o mesmo instante; a renovacao ainda e sucesso.
+    auth_service, token_service, session_repository, refresh_repository, relogio, usuario = (
+        CriarAuthService()
+    )
+    login_data = LoginValido(auth_service, usuario)
+    refresh_record = BuscarRegistroRefresh(
+        refresh_repository,
+        token_service,
+        login_data["refresh_token"],
+    )
+
+    # Sem avancar o relogio: `now` e exatamente o `last_activity_at` do login.
+    assert session_repository.update_last_activity(refresh_record.session_id, relogio.CurrentTime) is False
+
+    response = auth_service.refresh(login_data["refresh_token"])
+
+    assert response["success"] is True
+
+    refresh_record_novo = BuscarRegistroRefresh(
+        refresh_repository,
+        token_service,
+        response["data"]["refresh_token"],
+    )
+
+    assert refresh_record_novo.session_id == refresh_record.session_id
+    assert refresh_record_novo.status == RefreshTokenStatus.ACTIVE
 
 
 def test_ReuseDeRefreshTokenRotacionadoComprometeSessaoERevogaTokensAtivos() -> None:
@@ -530,6 +571,8 @@ def test_ReuseDeRefreshTokenRotacionadoComprometeSessaoERevogaTokensAtivos() -> 
     assert refresh_record_novo.status == RefreshTokenStatus.REVOKED
     assert session is not None
     assert session.status == SessionStatus.COMPROMISED
+    # A cadeia inteira cabia em S0: nenhuma sessao extra foi atingida.
+    assert len(ListarSessoes(session_repository)) == 1
 
 
 def test_DivergenciaDeUserIdOuSessionIdBloqueiaRefresh() -> None:

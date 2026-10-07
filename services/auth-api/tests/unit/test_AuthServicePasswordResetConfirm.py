@@ -24,6 +24,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
+    build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings
 
@@ -89,8 +90,6 @@ def test_TokenValidoRevogaSessoesAtivasDoUsuario() -> None:
         session_id="sessao-001",
         user_id=user.user_id,
         started_at=clock.CurrentTime - timedelta(seconds=60),
-        session_ttl_seconds=3600,
-        activity_prompt_after_seconds=2700,
     )
     session_repo.save(sessao)
 
@@ -273,7 +272,8 @@ def _build_service(
     user_repo = InMemoryUserRepository(users)
     reset_repo = InMemoryPasswordResetTokenRepository()
     session_repo = InMemorySessionRepository(
-        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
     )
     refresh_repo = InMemoryRefreshTokenRepository()
     audit_repo = AuditRepositoryInstance or InMemoryAuditRepository()
@@ -286,6 +286,7 @@ def _build_service(
         password_reset_token_repository=reset_repo,
         session_repository=session_repo,
         refresh_token_repository=refresh_repo,
+        session_refresh_unit=build_session_refresh_unit(session_repo, refresh_repo, clock=clock),
         audit_repository=audit_repo,
         clock=clock,
     )

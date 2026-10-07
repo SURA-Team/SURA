@@ -2,15 +2,22 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import inspect
 from sqlalchemy.pool import StaticPool
 
-from auth_api.domain.session import Session, SessionStatus
+from auth_api.domain.session import (
+    DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
+    DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
+    Session,
+    SessionStatus,
+)
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.database import (
     Base,
     create_database_engine,
     create_session_factory,
 )
+from auth_api.infrastructure.database.models import SessionModel
 from auth_api.infrastructure.repositories import (
     PostgresSessionRepository,
     PostgresUserRepository,
@@ -31,55 +38,77 @@ def test_SaveEGetByIdRetornaSessaoPersistida() -> None:
     assert persisted_session.expires_at == session.expires_at
 
 
-def test_GetActiveByIdRetornaSomenteSessaoAtivaENaoExpirada() -> None:
-    repository = _build_repository()
-    active_session = _create_session(SessionId="session-active")
-    expired_session = _create_session(SessionId="session-expired")
-    expired_session.expires_at = datetime.now(UTC) - timedelta(seconds=1)
+def test_SchemaMantemColunasLegadasDaConfirmacaoNullableEInertes() -> None:
+    # Colunas da confirmacao (TASK-AUTH-015): seguem no banco, nullable e sem uso.
+    engine = _build_engine()
+    colunas = {coluna["name"]: coluna["nullable"] for coluna in inspect(engine).get_columns("sessions")}
 
-    repository.save(active_session)
-    repository.save(expired_session)
-
-    assert repository.get_active_by_id("session-active") is not None
-    assert repository.get_active_by_id("session-expired") is None
+    assert colunas["activity_confirmation_required_at"] is True
+    assert colunas["confirmed_at"] is True
 
 
-def test_ExtendSessionAtualizaExpiracaoConfirmacaoEAtividade() -> None:
-    repository = _build_repository(activity_prompt_after_seconds=1200)
+def test_SessaoNovaGravaNullNasColunasLegadasEExpiresAtNoTeto() -> None:
+    engine = _build_engine()
+    session_factory = create_session_factory(engine)
+    repository = PostgresSessionRepository(session_factory)
     session = _create_session()
-    repository.save(session)
-    confirmed_at = session.started_at + timedelta(minutes=10)
-    new_expires_at = confirmed_at + timedelta(hours=1)
 
-    was_extended = repository.extend_session("session-001", new_expires_at, confirmed_at)
+    repository.save(session)
+
+    with session_factory() as db_session:
+        persisted_model = db_session.get(SessionModel, "session-001")
+
+        assert persisted_model.activity_confirmation_required_at is None
+        assert persisted_model.confirmed_at is None
+
+    # Comparado no dominio: o SQLite devolve datetime sem fuso, normalizado em to_domain.
     persisted_session = repository.get_by_id("session-001")
 
-    assert was_extended is True
     assert persisted_session is not None
-    assert persisted_session.expires_at == new_expires_at
-    assert persisted_session.confirmed_at == confirmed_at
-    assert persisted_session.last_activity_at == confirmed_at
-    assert persisted_session.activity_confirmation_required_at == confirmed_at + timedelta(
-        seconds=1200
+    assert persisted_session.started_at == session.started_at
+    assert persisted_session.last_activity_at == session.last_activity_at
+    assert persisted_session.expires_at == session.started_at + timedelta(
+        seconds=DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS
     )
+    assert persisted_session.absolute_expires_at == persisted_session.expires_at
 
 
-def test_MarkExpiredLoggedOutRevokedECompromisedAtualizamStatusEMotivo() -> None:
+def test_GetActiveByIdRetornaSomenteSessaoAtivaENaoExpirada() -> None:
+    repository = _build_repository()
+    agora = datetime.now(UTC)
+    active_session = _create_session(SessionId="session-active")
+    inactive_session = Session.create(
+        session_id="session-inativa",
+        user_id="user-001",
+        started_at=agora - timedelta(seconds=1801),
+    )
+    capped_session = Session.create(
+        session_id="session-no-teto",
+        user_id="user-001",
+        started_at=agora - timedelta(seconds=43200),
+    )
+    capped_session.update_last_activity(agora - timedelta(seconds=10))
+
+    repository.save(active_session)
+    repository.save(inactive_session)
+    repository.save(capped_session)
+
+    assert repository.get_active_by_id("session-active") is not None
+    assert repository.get_active_by_id("session-inativa") is None
+    assert repository.get_active_by_id("session-no-teto") is None
+
+
+def test_LogoutRevokedECompromisedAtualizamStatusEMotivo() -> None:
     repository = _build_repository()
 
     for session_id, action, expected_status, reason in [
-        ("expired", repository.mark_expired, SessionStatus.EXPIRED, "expired"),
         ("logged-out", repository.mark_logged_out, SessionStatus.LOGGED_OUT, "logout"),
         ("revoked", repository.revoke, SessionStatus.REVOKED, "admin"),
         ("compromised", repository.mark_compromised, SessionStatus.COMPROMISED, "reuse"),
     ]:
         repository.save(_create_session(SessionId=session_id))
 
-        if expected_status == SessionStatus.EXPIRED:
-            result = action(session_id)
-        else:
-            result = action(session_id, reason)
-
+        result = action(session_id, reason)
         persisted_session = repository.get_by_id(session_id)
 
         assert result is True
@@ -108,8 +137,7 @@ def test_OperacoesRetornamFalseParaSessaoInexistente() -> None:
     repository = _build_repository()
     now = datetime.now(UTC)
 
-    assert repository.mark_expired("missing") is False
-    assert repository.extend_session("missing", now + timedelta(hours=1), now) is False
+    assert repository.mark_expired_if_due("missing", now) is False
     assert repository.revoke("missing", "admin") is False
     assert repository.mark_logged_out("missing", "logout") is False
     assert repository.mark_compromised("missing", "reuse") is False
@@ -147,13 +175,7 @@ def test_RevokeActiveByUserNaoRevogaSessoesDeOutroUsuario() -> None:
     repository = _build_repository()
     now = datetime.now(UTC)
     sessao_alvo = _create_session("session-alvo")
-    sessao_outro = Session.create(
-        session_id="session-outro",
-        user_id="user-outro",
-        started_at=now - timedelta(seconds=10),
-        session_ttl_seconds=3600,
-        activity_prompt_after_seconds=2700,
-    )
+    sessao_outro = _create_session("session-outro", UserId="user-outro")
 
     repository.save(sessao_alvo)
     repository.save(sessao_outro)
@@ -172,8 +194,6 @@ def test_RevokeActiveByUserNaoRevogaSessaoExpirada() -> None:
         session_id="session-expirada",
         user_id="user-001",
         started_at=now - timedelta(days=2),
-        session_ttl_seconds=3600,
-        activity_prompt_after_seconds=2700,
     )
 
     repository.save(sessao_expirada)
@@ -191,13 +211,12 @@ def test_RevokeActiveByUserRetornaZeroParaUsuarioSemSessoes() -> None:
     assert repository.revoke_active_by_user("user-inexistente", now, "password_reset") == 0
 
 
-def _build_repository(*, activity_prompt_after_seconds: int = 2700) -> PostgresSessionRepository:
-    engine = create_database_engine(
-        "sqlite+pysqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(engine)
+def _build_repository(
+    *,
+    inactivity_timeout_seconds: int = DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
+    absolute_timeout_seconds: int = DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
+) -> PostgresSessionRepository:
+    engine = _build_engine()
     session_factory = create_session_factory(engine)
     PostgresUserRepository(session_factory).save(
         User(
@@ -210,15 +229,25 @@ def _build_repository(*, activity_prompt_after_seconds: int = 2700) -> PostgresS
     )
     return PostgresSessionRepository(
         session_factory,
-        activity_prompt_after_seconds=activity_prompt_after_seconds,
+        inactivity_timeout_seconds=inactivity_timeout_seconds,
+        absolute_timeout_seconds=absolute_timeout_seconds,
     )
 
 
-def _create_session(SessionId: str = "session-001") -> Session:
+def _build_engine():
+    engine = create_database_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+
+    return engine
+
+
+def _create_session(SessionId: str = "session-001", UserId: str = "user-001") -> Session:
     return Session.create(
         session_id=SessionId,
-        user_id="user-001",
+        user_id=UserId,
         started_at=datetime.now(UTC) - timedelta(seconds=10),
-        session_ttl_seconds=3600,
-        activity_prompt_after_seconds=2700,
     )

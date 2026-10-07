@@ -8,11 +8,12 @@ abaixo replica o comportamento esperado sem depender do pacote legado em
 from __future__ import annotations
 
 import hashlib
+import logging
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta
-from typing import Any, Protocol
+from datetime import UTC, datetime
+from typing import Any, Literal, Protocol
 from uuid import uuid4
 
 from sura_common.responses import (
@@ -32,6 +33,12 @@ from auth_api.application.ports.password_reset_token_repository import (
     PasswordResetTokenRepository,
 )
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
+from auth_api.application.ports.session_refresh_unit import (
+    RefreshArtifacts,
+    RefreshTarget,
+    SessionRefreshRequest,
+    SessionRefreshUnit,
+)
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.domain.audit import AuditEvent, AuditEventType
 from auth_api.domain.device import Device
@@ -41,12 +48,13 @@ from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
 from auth_api.settings import AuthSettings, load_auth_settings
 
+logger = logging.getLogger(__name__)
+
+SessionOutcome = Literal["valid", "ended", "denied"]
 AUTH_LOGIN_FAILED_CODE = "AUTH_LOGIN_FAILED"
 AUTH_LOGIN_FAILED_MESSAGE = "Nao foi possivel autenticar com as credenciais informadas."
 AUTH_REFRESH_FAILED_CODE = "AUTH_REFRESH_FAILED"
 AUTH_REFRESH_FAILED_MESSAGE = "Nao foi possivel renovar a sessao com o token informado."
-AUTH_CONFIRM_ACTIVITY_FAILED_CODE = "AUTH_CONFIRM_ACTIVITY_FAILED"
-AUTH_CONFIRM_ACTIVITY_FAILED_MESSAGE = "Nao foi possivel confirmar a atividade da sessao informada."
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Nao foi possivel autenticar com o token informado."
 AUTH_LOGOUT_FAILED_CODE = "AUTH_LOGOUT_FAILED"
@@ -147,7 +155,8 @@ class AuthenticatedContext:
     session: Session
     claims: dict[str, Any]
     authenticated_at: datetime
-    activity_prompt_after_seconds: int
+    session_inactivity_timeout_seconds: int
+    session_absolute_timeout_seconds: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,16 +185,27 @@ class AuthService:
         password_reset_email_sender: PasswordResetEmailSender | None = None,
         audit_repository: AuditRepository | None = None,
         clock: Callable[[], datetime] | None = None,
+        session_refresh_unit: SessionRefreshUnit | None = None,
     ) -> None:
         auth_settings = settings or load_auth_settings()
+
+        if (
+            session_repository is not None
+            and refresh_token_repository is not None
+            and session_refresh_unit is None
+        ):
+            raise ValueError(
+                "session_refresh_unit e obrigatorio quando ha repositorios de sessao e de "
+                "refresh token: o refresh exige uma unica unidade transacional."
+            )
 
         self._user_repository = user_repository
         self._password_service = password_service
         self._token_service = token_service
         self._access_token_expires_in = access_token_expires_in or auth_settings.access_token_ttl_seconds
         self._refresh_token_expires_in = auth_settings.refresh_token_ttl_seconds
-        self._session_ttl_seconds = auth_settings.session_ttl_seconds
-        self._activity_prompt_after_seconds = auth_settings.session_activity_prompt_after_seconds
+        self._session_inactivity_timeout_seconds = auth_settings.session_inactivity_timeout_seconds
+        self._session_absolute_timeout_seconds = auth_settings.session_absolute_timeout_seconds
         self._password_reset_token_ttl_seconds = auth_settings.password_reset_token_ttl_seconds
         self._session_repository = session_repository
         self._refresh_token_repository = refresh_token_repository
@@ -193,6 +213,7 @@ class AuthService:
         self._password_reset_token_repository = password_reset_token_repository
         self._password_reset_email_sender = password_reset_email_sender
         self._audit_repository = audit_repository
+        self._session_refresh_unit = session_refresh_unit
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def request_password_reset(self, email: str) -> SuccessResponse:
@@ -560,104 +581,6 @@ class AuthService:
 
         return response
 
-    def confirm_activity(
-        self,
-        session_id: str,
-        user_id: str | None = None,
-    ) -> SuccessResponse | ErrorResponse:
-        """Estende uma sessao ativa sem interagir com tokens."""
-
-        if self._session_repository is None:
-            return self._build_confirm_activity_failed_response()
-
-        normalized_session_id = session_id.strip()
-
-        if not normalized_session_id:
-            return self._build_confirm_activity_failed_response()
-
-        now = self._clock()
-        session = self._session_repository.get_by_id(normalized_session_id)
-
-        if session is None:
-            return self._build_confirm_activity_failed_response()
-
-        if user_id is not None and session.user_id != user_id:
-            return self._build_confirm_activity_failed_response()
-
-        if session.is_expired(now):
-            if session.status == SessionStatus.ACTIVE:
-                self._session_repository.mark_expired(session.session_id)
-                self._record_session_expired(session, now)
-
-            return self._build_confirm_activity_failed_response()
-
-        if session.status != SessionStatus.ACTIVE:
-            return self._build_confirm_activity_failed_response()
-
-        new_expires_at = now + timedelta(seconds=self._session_ttl_seconds)
-        was_extended = self._session_repository.extend_session(
-            session.session_id,
-            new_expires_at,
-            now,
-        )
-
-        if not was_extended:
-            return self._build_confirm_activity_failed_response()
-
-        updated_session = self._session_repository.get_by_id(session.session_id)
-
-        if updated_session is None:
-            return self._build_confirm_activity_failed_response()
-
-        self._record_audit_event(
-            AuditEventType.SESSION_ACTIVITY_CONFIRMED,
-            user_id=updated_session.user_id,
-            session_id=updated_session.session_id,
-            success=True,
-        )
-
-        return self._build_session_activity_response(updated_session, now)
-
-    def confirm_activity_with_refresh_token(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
-        """Confirma atividade usando refresh token apenas para identificar a sessao."""
-
-        if self._refresh_token_repository is None:
-            return self._build_confirm_activity_failed_response()
-
-        normalized_refresh_token = refresh_token.strip()
-
-        if not normalized_refresh_token:
-            return self._build_confirm_activity_failed_response()
-
-        now = self._clock()
-        payload = self._token_service.decode_refresh_token_payload(
-            normalized_refresh_token,
-            current_time=now,
-        )
-
-        if payload is None:
-            return self._build_confirm_activity_failed_response()
-
-        token_hash = self._token_service.hash_refresh_token(normalized_refresh_token)
-        refresh_token_record = self._refresh_token_repository.find_by_hash(token_hash)
-
-        if refresh_token_record is None:
-            return self._build_confirm_activity_failed_response()
-
-        if refresh_token_record.status != RefreshTokenStatus.ACTIVE:
-            return self._build_confirm_activity_failed_response()
-
-        if refresh_token_record.is_expired(now):
-            return self._build_confirm_activity_failed_response()
-
-        if not self._payload_matches_refresh_record(payload, refresh_token_record):
-            return self._build_confirm_activity_failed_response()
-
-        return self.confirm_activity(
-            refresh_token_record.session_id,
-            user_id=refresh_token_record.user_id,
-        )
-
     def get_authenticated_context(self, access_token: str) -> AuthenticatedContext | None:
         """Valida access token e sessao vinculada sem renovar tokens ou sessao."""
 
@@ -701,16 +624,12 @@ class AuthService:
         if session.user_id != normalized_user_id:
             return None
 
-        if session.is_expired(now):
-            if session.status == SessionStatus.ACTIVE:
-                self._session_repository.mark_expired(session.session_id)
-                self._record_session_expired(session, now)
+        outcome, session = self._classify_session(session, now)
 
+        if outcome != "valid":
             return None
 
-        if session.status != SessionStatus.ACTIVE:
-            return None
-
+        # A atividade e gravada depois da resposta, porque depende do status final.
         return AuthenticatedContext(
             user_id=normalized_user_id,
             session_id=normalized_session_id,
@@ -718,8 +637,21 @@ class AuthService:
             session=session,
             claims=dict(payload),
             authenticated_at=now,
-            activity_prompt_after_seconds=self._activity_prompt_after_seconds,
+            session_inactivity_timeout_seconds=self._session_inactivity_timeout_seconds,
+            session_absolute_timeout_seconds=self._session_absolute_timeout_seconds,
         )
+
+    def record_authenticated_activity(self, session_id: str) -> bool:
+        """Registra a atividade; roda depois da resposta, entao uma falha so vai para o log."""
+
+        if self._session_repository is None or not session_id:
+            return False
+
+        try:
+            return self._session_repository.update_last_activity(session_id, self._clock())
+        except Exception:
+            logger.warning("Falha ao registrar a atividade da sessao.", exc_info=True)
+            return False
 
     def logout(self, auth_context: AuthenticatedContext) -> SuccessResponse | ErrorResponse:
         """Revoga a sessao atual e seus refresh tokens ativos."""
@@ -744,20 +676,19 @@ class AuthService:
                 session_id=auth_context.session_id,
             )
 
-        if session.is_expired(now):
-            if session.status == SessionStatus.ACTIVE:
-                self._session_repository.mark_expired(session.session_id)
-                self._record_session_expired(session, now)
+        # Encerramento por decisao vem antes do tempo, para nao auditar como expirada uma sessao revogada.
+        outcome, session = self._classify_session(session, now)
 
+        if outcome == "denied":
             return self._deny_logout(
-                "session_expired",
+                self._session_denial_reason(session),
                 user_id=session.user_id,
                 session_id=session.session_id,
             )
 
-        if session.status != SessionStatus.ACTIVE:
+        if outcome == "ended":
             return self._deny_logout(
-                f"session_{session.status.value.lower()}",
+                "session_expired",
                 user_id=session.user_id,
                 session_id=session.session_id,
             )
@@ -810,14 +741,7 @@ class AuthService:
         now = self._clock()
         device = self._register_device_login(user, device_identifier, now)
         device_id = device.device_id if device is not None else None
-        session = Session.create(
-            session_id=str(uuid4()),
-            user_id=user.user_id,
-            started_at=now,
-            session_ttl_seconds=self._session_ttl_seconds,
-            activity_prompt_after_seconds=self._activity_prompt_after_seconds,
-            device_id=device_id,
-        )
+        session = self._build_session(user_id=user.user_id, started_at=now, device_id=device_id)
         self._session_repository.save(session)
 
         access_token = self._token_service.generate_access_token(
@@ -855,9 +779,25 @@ class AuthService:
         return self._build_session_token_response(
             access_token=access_token,
             refresh_token=refresh_token,
-            session=session,
-            current_time=now,
             user=user,
+        )
+
+    def _build_session(
+        self,
+        *,
+        user_id: str,
+        started_at: datetime,
+        device_id: str | None,
+    ) -> Session:
+        """Monta em memoria uma sessao com a politica da sessao deslizante (ADR-005)."""
+
+        return Session.create(
+            session_id=str(uuid4()),
+            user_id=user_id,
+            started_at=started_at,
+            inactivity_timeout_seconds=self._session_inactivity_timeout_seconds,
+            absolute_timeout_seconds=self._session_absolute_timeout_seconds,
+            device_id=device_id,
         )
 
     def _refresh_with_rotation(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
@@ -865,6 +805,7 @@ class AuthService:
 
         assert self._session_repository is not None
         assert self._refresh_token_repository is not None
+        assert self._session_refresh_unit is not None
 
         now = self._clock()
         payload = self._token_service.decode_refresh_token_payload(
@@ -924,21 +865,10 @@ class AuthService:
                 refresh_token_id=refresh_token_record.refresh_token_id,
             )
 
-        if session.is_expired(now):
-            if session.status == SessionStatus.ACTIVE:
-                self._session_repository.mark_expired(session.session_id)
-                self._record_session_expired(session, now)
-
+        # Nega cedo; a decisao final e a da unidade de refresh, sob lock.
+        if session.status not in {SessionStatus.ACTIVE, SessionStatus.EXPIRED}:
             return self._deny_refresh(
-                "session_expired",
-                user_id=refresh_token_record.user_id,
-                session_id=refresh_token_record.session_id,
-                refresh_token_id=refresh_token_record.refresh_token_id,
-            )
-
-        if session.status != SessionStatus.ACTIVE:
-            return self._deny_refresh(
-                f"session_{session.status.value.lower()}",
+                self._session_denial_reason(session),
                 user_id=refresh_token_record.user_id,
                 session_id=refresh_token_record.session_id,
                 refresh_token_id=refresh_token_record.refresh_token_id,
@@ -964,31 +894,49 @@ class AuthService:
                 refresh_token_id=refresh_token_record.refresh_token_id,
             )
 
-        new_access_token = self._token_service.generate_access_token(
-            user,
-            session_id=session.session_id,
-            issued_at=now,
-        )
-        new_refresh_token = self._token_service.generate_refresh_token(
-            user,
-            session_id=session.session_id,
-            issued_at=now,
-            persist=False,
-        )
-        new_refresh_token_record = self._build_refresh_token_record(
-            new_refresh_token,
-            user,
-            session.session_id,
-            now,
-            device_id=refresh_token_record.device_id,
-        )
-        consumed_refresh_token_record = self._refresh_token_repository.consume_active_by_hash(
-            token_hash,
-            new_refresh_token_record.refresh_token_id,
-            now,
+        refresh_user = user
+        refresh_device_id = refresh_token_record.device_id
+
+        def build_artifacts(target: RefreshTarget, decision_now: datetime) -> RefreshArtifacts:
+            """Gera o material sob os locks da unidade; por isso nao acessa rede, banco ou auditoria."""
+
+            new_refresh_token, replacement = self._issue_replacement_refresh_token(
+                refresh_user,
+                target.session_id,
+                decision_now,
+                device_id=target.device_id,
+            )
+            access_token = self._token_service.generate_access_token(
+                refresh_user,
+                session_id=target.session_id,
+                issued_at=decision_now,
+            )
+
+            return RefreshArtifacts(access_token, new_refresh_token, replacement)
+
+        # Falha de infraestrutura sobe como 5xx; o rollback preserva o refresh token.
+        outcome = self._session_refresh_unit.refresh(
+            SessionRefreshRequest(
+                token_hash=token_hash,
+                session_id=session.session_id,
+                user_id=user.user_id,
+                device_id=refresh_device_id,
+                successor_session_id=str(uuid4()),
+                artifacts_factory=build_artifacts,
+            )
         )
 
-        if consumed_refresh_token_record is None:
+        if outcome.kind == "denied":
+            return self._deny_refresh(
+                self._session_denial_reason(outcome.session)
+                if outcome.session is not None
+                else "session_not_found",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
+
+        if outcome.kind == "conflict" or outcome.session is None or outcome.artifacts is None:
             return self._deny_refresh(
                 "refresh_token_rotation_conflict",
                 user_id=refresh_token_record.user_id,
@@ -996,8 +944,29 @@ class AuthService:
                 refresh_token_id=refresh_token_record.refresh_token_id,
             )
 
-        self._refresh_token_repository.save(new_refresh_token_record)
-        self._session_repository.update_last_activity(session.session_id, now)
+        target_session = outcome.session
+        new_refresh_token_record = outcome.artifacts.replacement
+        new_refresh_token = outcome.artifacts.refresh_token
+        new_access_token = outcome.artifacts.access_token
+
+        # Auditoria e resposta, somente apos o commit.
+        if outcome.kind == "new_session":
+            if outcome.session_expired_now:
+                self._record_session_expired(session, outcome.decision_now)
+
+            self._record_audit_event(
+                AuditEventType.SESSION_CREATED,
+                user_id=target_session.user_id,
+                session_id=target_session.session_id,
+                success=True,
+                metadata={
+                    "device_id": target_session.device_id,
+                    "replaced_session_id": session.session_id,
+                }
+                if target_session.device_id is not None
+                else {"replaced_session_id": session.session_id},
+            )
+
         self._record_audit_event(
             AuditEventType.REFRESH_TOKEN_ROTATED,
             user_id=refresh_token_record.user_id,
@@ -1011,7 +980,7 @@ class AuthService:
         self._record_audit_event(
             AuditEventType.TOKEN_REFRESH_SUCCEEDED,
             user_id=refresh_token_record.user_id,
-            session_id=refresh_token_record.session_id,
+            session_id=target_session.session_id,
             refresh_token_id=new_refresh_token_record.refresh_token_id,
             success=True,
         )
@@ -1019,10 +988,89 @@ class AuthService:
         return self._build_session_token_response(
             access_token=new_access_token,
             refresh_token=new_refresh_token,
-            session=session,
-            current_time=now,
             user=None,
         )
+
+    def _issue_replacement_refresh_token(
+        self,
+        user: User,
+        session_id: str,
+        issued_at: datetime,
+        *,
+        device_id: str | None,
+    ) -> tuple[str, RefreshToken]:
+        """Gera, sem persistir, um refresh token sucessor e o seu registro."""
+
+        raw_refresh_token = self._token_service.generate_refresh_token(
+            user,
+            session_id=session_id,
+            issued_at=issued_at,
+            persist=False,
+        )
+        record = self._build_refresh_token_record(
+            raw_refresh_token,
+            user,
+            session_id,
+            issued_at,
+            device_id=device_id,
+        )
+
+        return raw_refresh_token, record
+
+    def _classify_session(
+        self,
+        session: Session,
+        now: datetime,
+    ) -> tuple[SessionOutcome, Session]:
+        """Classifica em `valid`, `ended` (expirada por tempo) ou `denied`; rele uma vez se perder a disputa."""
+
+        assert self._session_repository is not None
+
+        if session.status == SessionStatus.EXPIRED:
+            return "ended", session
+
+        if session.status != SessionStatus.ACTIVE:
+            return "denied", session
+
+        if not session.is_expired(now):
+            return "valid", session
+
+        if self._expire_session_if_due(session, now):
+            return "ended", session
+
+        reloaded_session = self._session_repository.get_by_id(session.session_id)
+
+        if reloaded_session is None:
+            return "denied", session
+
+        if reloaded_session.status == SessionStatus.EXPIRED:
+            return "ended", reloaded_session
+
+        if reloaded_session.status == SessionStatus.ACTIVE and not reloaded_session.is_expired(now):
+            return "valid", reloaded_session
+
+        return "denied", reloaded_session
+
+    def _expire_session_if_due(self, session: Session, now: datetime) -> bool:
+        """Expira a sessao de forma condicional e audita somente a transicao efetivada."""
+
+        assert self._session_repository is not None
+
+        if not self._session_repository.mark_expired_if_due(session.session_id, now):
+            return False
+
+        self._record_session_expired(session, now)
+
+        return True
+
+    @staticmethod
+    def _session_denial_reason(session: Session) -> str:
+        """Motivo interno de negacao para uma sessao classificada como `denied`."""
+
+        if session.status == SessionStatus.ACTIVE:
+            return "session_state_changed"
+
+        return f"session_{session.status.value.lower()}"
 
     def _check_refresh_device(self, refresh_token_record: RefreshToken) -> str | None:
         """Retorna o motivo da negacao quando o dispositivo do token nao pode renovar.
@@ -1203,23 +1251,14 @@ class AuthService:
         refresh_token_record: RefreshToken,
         reused_at: datetime,
     ) -> None:
-        """Marca reuse suspeito e compromete a sessao vinculada."""
+        """Marca o reuse e contem a cadeia, que atravessa sessoes porque o refresh cria sessao nova."""
 
         assert self._session_repository is not None
         assert self._refresh_token_repository is not None
 
-        self._refresh_token_repository.mark_reused(
+        affected_session_ids = self._refresh_token_repository.mark_reused_and_revoke_chain(
             refresh_token_record.refresh_token_id,
             reused_at,
-        )
-        self._session_repository.mark_compromised(
-            refresh_token_record.session_id,
-            "refresh_token_reuse_detected",
-        )
-        self._refresh_token_repository.revoke_all_by_session(
-            refresh_token_record.session_id,
-            reused_at,
-            "refresh_token_reuse_detected",
         )
         self._record_audit_event(
             AuditEventType.REFRESH_TOKEN_REUSE_DETECTED,
@@ -1228,15 +1267,28 @@ class AuthService:
             refresh_token_id=refresh_token_record.refresh_token_id,
             reason="refresh_token_reuse_detected",
             success=False,
+            metadata={"compromised_sessions": len(affected_session_ids)},
         )
-        self._record_audit_event(
-            AuditEventType.SESSION_COMPROMISED,
-            user_id=refresh_token_record.user_id,
-            session_id=refresh_token_record.session_id,
-            refresh_token_id=refresh_token_record.refresh_token_id,
-            reason="refresh_token_reuse_detected",
-            success=False,
-        )
+
+        for affected_session_id in affected_session_ids:
+            self._session_repository.mark_compromised(
+                affected_session_id,
+                "refresh_token_reuse_detected",
+            )
+            # Tambem revoga tokens ativos da sessao que estejam fora da cadeia.
+            self._refresh_token_repository.revoke_all_by_session(
+                affected_session_id,
+                reused_at,
+                "refresh_token_reuse_detected",
+            )
+            self._record_audit_event(
+                AuditEventType.SESSION_COMPROMISED,
+                user_id=refresh_token_record.user_id,
+                session_id=affected_session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+                reason="refresh_token_reuse_detected",
+                success=False,
+            )
 
     def _deny_login(self) -> ErrorResponse:
         """Audita falha de login sem revelar se o usuario existe."""
@@ -1392,11 +1444,9 @@ class AuthService:
         *,
         access_token: str,
         refresh_token: str,
-        session: Session,
-        current_time: datetime,
         user: User | None,
     ) -> SuccessResponse:
-        """Monta resposta interna com tokens e dados nao sensiveis de sessao."""
+        """Monta a resposta com os tokens e os dois limites da janela de sessao (politica, nao estado)."""
 
         data: dict[str, Any] = {
             "access_token": access_token,
@@ -1404,10 +1454,8 @@ class AuthService:
             "token_type": "Bearer",
             "expires_in": self._access_token_expires_in,
             "refresh_expires_in": self._refresh_token_expires_in,
-            "session_expires_at": session.expires_at.isoformat(),
-            "session_expires_in": session.seconds_remaining(current_time),
-            "activity_prompt_after": self._activity_prompt_after_seconds,
-            "requires_activity_confirmation": session.requires_activity_confirmation(current_time),
+            "session_inactivity_timeout": self._session_inactivity_timeout_seconds,
+            "session_absolute_timeout": self._session_absolute_timeout_seconds,
         }
 
         if user is not None:
@@ -1417,22 +1465,6 @@ class AuthService:
             }
 
         return build_success_response(data)
-
-    def _build_session_activity_response(
-        self,
-        session: Session,
-        current_time: datetime,
-    ) -> SuccessResponse:
-        """Monta resposta de confirmacao de atividade sem tokens."""
-
-        return build_success_response(
-            {
-                "session_expires_at": session.expires_at.isoformat(),
-                "session_expires_in": session.seconds_remaining(current_time),
-                "activity_prompt_after": self._activity_prompt_after_seconds,
-                "requires_activity_confirmation": session.requires_activity_confirmation(current_time),
-            }
-        )
 
     def _build_success_token_response(self, user: User) -> SuccessResponse:
         """Centraliza o payload padrao de sucesso para emissao de tokens."""
@@ -1469,14 +1501,6 @@ class AuthService:
         return build_error_response(
             code=AUTH_REFRESH_FAILED_CODE,
             message=AUTH_REFRESH_FAILED_MESSAGE,
-        )
-
-    def _build_confirm_activity_failed_response(self) -> ErrorResponse:
-        """Cria resposta neutra de falha para confirmacao de atividade."""
-
-        return build_error_response(
-            code=AUTH_CONFIRM_ACTIVITY_FAILED_CODE,
-            message=AUTH_CONFIRM_ACTIVITY_FAILED_MESSAGE,
         )
 
     def _build_logout_failed_response(self) -> ErrorResponse:

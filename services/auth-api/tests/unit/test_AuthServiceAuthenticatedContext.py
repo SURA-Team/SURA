@@ -15,6 +15,7 @@ from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings
 
@@ -73,7 +74,8 @@ def CriarAuthService() -> tuple[
     usuario = CriarUsuario()
     relogio = MutableClock(datetime(2026, 5, 9, 15, 0, tzinfo=UTC))
     session_repository = InMemorySessionRepository(
-        activity_prompt_after_seconds=settings.session_activity_prompt_after_seconds,
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
     token_service = JwtTokenService(settings=settings)
@@ -84,6 +86,7 @@ def CriarAuthService() -> tuple[
         settings=settings,
         session_repository=session_repository,
         refresh_token_repository=refresh_token_repository,
+        session_refresh_unit=build_session_refresh_unit(session_repository, refresh_token_repository, clock=relogio),
         clock=relogio,
     )
 
@@ -165,7 +168,10 @@ def test_AccessTokenValidoRetornaContextoAutenticado() -> None:
     assert contexto.session.session_id == session_id
     assert contexto.session.user_id == usuario.user_id
     assert contexto.authenticated_at == relogio.CurrentTime
-    assert contexto.activity_prompt_after_seconds == 2700
+    assert contexto.session_inactivity_timeout_seconds == 1800
+    assert contexto.session_absolute_timeout_seconds == 43200
+    # A gravacao de atividade e feita depois da resposta, nao aqui.
+    assert contexto.session.last_activity_at == contexto.session.started_at
 
 
 def test_AccessTokenInvalidoExpiradoOuRefreshTokenNaoRetornaContexto() -> None:
