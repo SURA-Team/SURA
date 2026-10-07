@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-AUTH-015
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-23
+atualizado_em: 2026-10-06
+aprovado_por: João Emanuel
+aprovado_em: 2026-10-06
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-AUTH-015 — Implementar a sessão deslizante e remover a confirmação de atividade
@@ -61,13 +63,13 @@ O backend opera hoje com 900, 86400 e 3600 segundos para access token, refresh t
 
 ## Critérios de aceite
 
-- [ ] Uma requisição autenticada bem-sucedida atualiza o instante de última atividade da sessão.
-- [ ] Após 30 minutos sem requisição, uma requisição com access token válido retorna HTTP 401.
-- [ ] Com requisições a cada 20 minutos, a sessão permanece ativa até completar 12 horas desde sua criação.
-- [ ] Ao completar 12 horas, a sessão é encerrada mesmo sob uso contínuo.
-- [ ] `POST /auth/session/confirm-activity` retorna HTTP 404.
-- [ ] Uma renovação com refresh token válido sobre sessão encerrada cria uma nova sessão e devolve novo access token.
-- [ ] Nenhum evento `SessionActivityConfirmationRequested` ou `SessionActivityConfirmed` é emitido.
+- [x] Uma requisição autenticada bem-sucedida atualiza o instante de última atividade da sessão.
+- [x] Após 30 minutos sem requisição, uma requisição com access token válido retorna HTTP 401.
+- [x] Com requisições a cada 20 minutos, a sessão permanece ativa até completar 12 horas desde sua criação.
+- [x] Ao completar 12 horas, a sessão é encerrada mesmo sob uso contínuo.
+- [x] `POST /auth/session/confirm-activity` retorna HTTP 404.
+- [x] Uma renovação com refresh token válido sobre sessão encerrada cria uma nova sessão e devolve novo access token.
+- [x] Nenhum evento `SessionActivityConfirmationRequested` ou `SessionActivityConfirmed` é emitido.
 
 ## Pendências
 
