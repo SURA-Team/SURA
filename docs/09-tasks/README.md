@@ -47,12 +47,12 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ARQ-004](backend/task-arq-004-implementar-busca-de-arquivos.md) | Backend | Implementar a busca de arquivos | `aprovado` |
 | [TASK-ARQ-005](frontend/task-arq-005-telas-de-arquivos.md) | Frontend | Implementar as telas de arquivos | `aprovado` |
 | [TASK-AUTH-014](backend/task-auth-014-migrar-assinatura-para-rs256.md) | Backend | Migrar a assinatura do access token para RS256 | `aprovado` |
-| [TASK-AUTH-015](backend/task-auth-015-sessao-deslizante.md) | Backend | Implementar a sessão deslizante e remover a confirmação de atividade | `aprovado` |
+| [TASK-AUTH-015](backend/task-auth-015-sessao-deslizante.md) | Backend | Implementar a sessão deslizante e remover a confirmação de atividade | `aprovado` · execução `concluida` |
 | [TASK-AUTH-016](backend/task-auth-016-refresh-token-por-dispositivo.md) | Backend | Vincular o refresh token ao dispositivo | `aprovado` · execução `concluida` |
 | [TASK-AUTH-017](backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md) | Backend | Aplicar bcrypt com custo 12 e a política de composição de senha | `aprovado` |
 | [TASK-AUTH-018](backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) | Backend | Resolver permissões no Serviço de Usuários com cache e fail closed | `aprovado` |
 | [TASK-AUTH-019](frontend/task-auth-019-dispositivo-e-desbloqueio-local.md) | Frontend | Identificador de dispositivo e desbloqueio local no aplicativo | `aprovado` · execução `concluida` |
-| [TASK-AUTH-020](frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) | Frontend | Remover a confirmação de atividade e aplicar a política de senha na interface | `aprovado` |
+| [TASK-AUTH-020](frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) | Frontend | Remover a confirmação de atividade e aplicar a política de senha na interface | `aprovado` · execução `concluida` |
 | [TASK-AUTH-021](backend/task-auth-021-eventos-de-auditoria-e-consulta-protegida.md) | Backend | Emitir os eventos de auditoria e proteger a consulta | `aprovado` |
 | [TASK-AUTH-022](backend/task-auth-022-dividir-limite-de-requisicoes.md) | Backend | Dividir o limite de requisições entre gateway e Auth API | `aprovado` |
 | [TASK-AUTH-023](backend/task-auth-023-migrar-para-camelcase-e-api-v1.md) | Backend | Migrar o auth-api para camelCase e /api/v1 | `aprovado` |
@@ -64,6 +64,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-029](backend/task-auth-029-consumir-servico-de-usuarios-por-mock.md) | Backend | Consumir o Serviço de Usuários por mock de dependência | `aprovado` |
 | [TASK-AUTH-030](backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md) | Backend | Separar a credencial e consultar o Serviço de Usuários | `aprovado` |
 | [TASK-AUTH-032](backend/task-auth-032-alterar-senha-autenticada.md) | Backend | Implementar a alteração de senha autenticada | `aprovado` |
+| [TASK-AUTH-033](frontend/task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md) | Frontend | Implementar no aplicativo a redefinição de senha em três etapas | `aprovado` |
 | [TASK-DOC-015](documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md) | Documentação | Decidir e formalizar os ADRs propostos | `aprovado` · execução `concluida` |
 | [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
 | [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos | `aprovado` |
@@ -71,7 +72,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-019](documentacao/task-doc-019-corrigir-hlds-conforme-adr-005-e-adr-007.md) | Documentação | Corrigir os HLDs conforme o ADR-005 e o ADR-007 | `aprovado` · execução `concluida` |
 | [TASK-DOC-020](documentacao/task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md) | Documentação | Corrigir o acervo conforme o ADR-010 e o ADR-012 | `aprovado` |
 | [TASK-DOC-021](documentacao/task-doc-021-registrar-adr-013-014-e-019-no-acervo.md) | Documentação | Registrar no acervo o que o ADR-013, o ADR-014 e o ADR-019 alteram | `aprovado` |
-| [TASK-DOC-022](documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md) | Documentação | Atualizar o contrato OpenAPI de Estrutura Organizacional | `aprovado` |
+| [TASK-DOC-022](documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md) | Documentação | Atualizar o contrato OpenAPI de Estrutura Organizacional | `obsoleto` |
 | [TASK-DOC-023](documentacao/task-doc-023-criar-glossario-do-vault.md) | Documentação | Criar o glossário do vault | `aprovado` |
 | [TASK-DOC-024](documentacao/task-doc-024-registrar-ambiente-local-e-mocks-no-hld.md) | Documentação | Registrar o ambiente local e os mocks no HLD geral | `aprovado` · execução `concluida` |
 | [TASK-DOC-025](documentacao/task-doc-025-corrigir-plataforma-de-execucao-no-hld-do-modulo.md) | Documentação | Corrigir a plataforma de execução no HLD do módulo | `aprovado` · execução `concluida` |
@@ -85,9 +86,10 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-035](documentacao/task-doc-035-elaborar-overview-de-usuarios.md) | Documentação | Elaborar o Overview de Usuários | `aprovado` |
 | [TASK-DOC-036](documentacao/task-doc-036-elaborar-overview-de-arquivos.md) | Documentação | Elaborar o Overview de Arquivos | `aprovado` |
 | [TASK-DOC-037](documentacao/task-doc-037-propagar-perfis-no-modulo-de-usuarios.md) | Documentação | Registrar no acervo o que as revisões do ADR-007 e do ADR-013 alteram | `aprovado` |
-| [TASK-DOC-038](documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) | Documentação | Completar o contrato de Estrutura Organizacional para as features do MVP | `aprovado` |
+| [TASK-DOC-038](documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) | Documentação | Atualizar e completar o contrato de Estrutura Organizacional para as features do MVP | `aprovado` |
 | [TASK-DOC-039](documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md) | Documentação | Completar o contrato de Usuários para as features do MVP | `aprovado` |
 | [TASK-DOC-040](documentacao/task-doc-040-completar-contrato-de-arquivos-para-as-features.md) | Documentação | Completar o contrato de Arquivos para as features do MVP | `aprovado` |
+| [TASK-DOC-041](documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md) | Documentação | Atualizar o acervo para o cadastro de funcionários por convite | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `aprovado` |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local | `aprovado` |
@@ -159,7 +161,9 @@ As Tasks `TASK-AUTH-029`, `TASK-AUTH-030`, `TASK-DOC-029` e `TASK-USER-001` deco
 
 `TASK-INFRA-001` inaugurou o prefixo `INFRA`, `TASK-ORG-001` inaugurou `ORG`, para Estrutura Organizacional, `TASK-ARQ-001` inaugurou `ARQ`, para Arquivos, e `TASK-USER-001` inaugurou `USER`, para Usuários, todos seguindo o padrão `TASK-<MODULO-OU-AREA>-<NNN>`.
 
-A `TASK-AUTH-023` e a `TASK-AUTH-024` são duas metades da mesma entrega e precisam ser implantadas em sequência, backend primeiro. As Tasks de Estrutura Organizacional dependem da `TASK-DOC-022`, que atualiza o contrato do módulo.
+A `TASK-AUTH-023` e a `TASK-AUTH-024` são duas metades da mesma entrega e precisam ser implantadas em sequência, backend primeiro. As Tasks de Estrutura Organizacional dependem da `TASK-DOC-038`, que atualiza o contrato do módulo.
+
+Em 2026-10-05, a `TASK-DOC-022` foi incorporada à `TASK-DOC-038`, que passou a reunir as decisões de 2026-09-23 e as operações exigidas pelas features do MVP no mesmo contrato. A `TASK-DOC-022` está obsoleta e é mantida por histórico.
 
 A `TASK-INFRA-005` contrata a AWS e cria as contas; sem ela, nenhuma task que provisiona ou implanta recursos na AWS pode ser concluída. A `TASK-ARQ-002` usa uma varredura antimalware simulada no ambiente local, e a integração com o serviço real depende da `TASK-INFRA-006`, que o escolhe. A `TASK-AUTH-027` depende da `TASK-INFRA-007`, que escolhe o serviço de envio de e-mail.
 

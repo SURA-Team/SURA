@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-10-03
-aprovado_por: Henrique Gravi
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-05
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-05
 tags:
   - tipo/hld
   - status/aprovado
@@ -25,7 +25,7 @@ tags:
 | Documento | High-Level Design (HLD) do módulo de Autenticação e Acessos |
 | Versão | 0.1 |
 | Status | Aprovado |
-| Data da revisão | 2026-10-03 |
+| Data da revisão | 2026-10-05 |
 | Fonte inicial | Documento legado `Protótipo de Alto Nível` (HLD), versão 1.0 de 05/03/2026, incluindo a atualização complementar de refresh token e sessão |
 | Público-alvo | Desenvolvimento, arquitetura, qualidade e responsáveis técnicos |
 
@@ -130,19 +130,17 @@ Os clientes do SURA são o aplicativo React Native e o futuro aplicativo desktop
 | Dispositivo            | Identificador opaco gerado pelo aplicativo no primeiro uso, vínculo com o usuário e situação de revogação, conforme o [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) | Auth                                             |
 | `LoginAttempt`         | Tentativas de login                                                                                                                                                                                      | Auth                                             |
 | `UserLock`             | Bloqueio temporário por tentativas inválidas                                                                                                                                                             | Auth                                             |
-| `PasswordResetRequest` | Hash da comprovação de redefinição, validade e uso                                                                                                                                                       | Auth                                             |
+| `PasswordResetRequest` | Solicitação de recuperação de senha com duas credenciais distintas, conforme o [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md): o código de seis dígitos enviado por e-mail e o `resetToken` emitido somente depois da validação bem-sucedida do código. Cada credencial tem hash, validade e situação de uso próprios; o valor bruto nunca é gravado | Auth                                             |
 | `AuditLog`             | Eventos de auditoria                                                                                                                                                                                     | Auth                                             |
+| `Role`                 | Perfil de autorização, identificado por código estável em minúsculas levado em `roles`, conforme o [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md). A Auth API apenas o consulta e o mantém em cache no Redis | Serviço de Usuários, conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) |
 
-Papéis, permissões e vínculos de acesso não fazem parte do modelo de dados da Auth API. Conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), o Serviço de Usuários é proprietário desses dados, e a Auth API os consulta e mantém somente cache no Redis, sem espelhamento em seu banco.
+Papéis, permissões e vínculos de acesso não fazem parte do modelo de dados da Auth API. A entidade `Role` mantém o significado de perfil de autorização, mas deixa de ser propriedade da Auth API, conforme o ADR-013, e consta da tabela para registrar esse significado e sua propriedade. Conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), o Serviço de Usuários é proprietário desses dados, e a Auth API os consulta e mantém somente cache no Redis, sem espelhamento em seu banco.
 
 A sessão e o refresh token são entidades distintas: o refresh token pode estar dentro da validade e, ainda assim, ser recusado porque a sessão expirou, foi encerrada ou foi comprometida (`RN-AUTH-31` e `RN-AUTH-32`).
 
 > **PENDENTE:** substituir o repositório estruturado em memória pela persistência alvo em banco PostgreSQL lógico e credenciais exclusivos da Auth API, com migrations controladas pelo serviço, conforme o [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md).
 
 O e-mail e a situação do usuário pertencem ao Serviço de Usuários e não são replicados nem mantidos em cache pela Auth API. O [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) define a consulta síncrona a esse serviço no login, na renovação e na solicitação de redefinição de senha, para localizar o usuário e aplicar `RN-AUTH-01` e `RN-AUTH-03`, e a resposta HTTP 503 com `SERVICE_UNAVAILABLE` quando ele estiver indisponível.
-
-> **PENDENTE:** revisar `PasswordResetRequest` conforme o [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md), que define duas credenciais distintas: o código de seis dígitos e o `resetToken` intermediário, ambos persistidos somente por hash e com validade e situação de uso próprias. A atualização documental está encaminhada na [TASK-DOC-021](../../09-tasks/documentacao/task-doc-021-registrar-adr-013-014-e-019-no-acervo.md).
-
 ## 5. Tokens e sessão
 
 Os valores abaixo foram definidos pelo [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) (status: Aceito).
@@ -241,30 +239,30 @@ Como o refresh token é rotacionado a cada renovação, o cliente não deve envi
 
 ## 7. Interfaces
 
-As interfaces do módulo estão no [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml). Caminhos, parâmetros, payloads, respostas e códigos de erro não são reproduzidos aqui.
+As interfaces do módulo estão no [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml). Parâmetros, payloads, respostas e códigos de erro não são reproduzidos aqui. Os caminhos abaixo são relativos ao prefixo público `/api/v1`, declarado em `servers` no contrato.
 
-| Operação | Operação OpenAPI |
-| --- | --- |
-| Verificação de disponibilidade | `getHealth` |
-| Login | `login` |
-| Identidade do usuário autenticado e sessão | `getCurrentUser` |
-| Permissões efetivas do usuário autenticado | `getCurrentUserPermissions` |
-| Renovação do acesso | `refreshSession` |
-| Logout | `logout` |
-| Solicitação de código de redefinição de senha | `forgotPassword` |
-| Validação do código de redefinição | `verifyPasswordCode` |
-| Conclusão da redefinição de senha | `resetPassword` |
-| Alteração de senha autenticada | `changePassword` |
+| Operação | Caminho | Operação OpenAPI |
+| --- | --- | --- |
+| Verificação de disponibilidade | `GET /health` | `getHealth` |
+| Login | `POST /auth/login` | `login` |
+| Identidade do usuário autenticado e sessão | `GET /auth/me` | `getCurrentUser` |
+| Permissões efetivas do usuário autenticado | `GET /auth/me/permissions` | `getCurrentUserPermissions` |
+| Renovação do acesso | `POST /auth/refresh` | `refreshSession` |
+| Logout | `POST /auth/logout` | `logout` |
+| Solicitação de código de redefinição de senha | `POST /auth/password/forgot` | `forgotPassword` |
+| Validação do código de redefinição | `POST /auth/password/verify-code` | `verifyPasswordCode` |
+| Conclusão da redefinição de senha | `POST /auth/password/reset` | `resetPassword` |
+| Alteração de senha autenticada | `POST /auth/password/change` | `changePassword` |
 
 O contrato aplica o prefixo público `/api/v1` ([ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)), `camelCase` ([ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md)), envelope `success`/`data`/`error` com validação em HTTP 400 ([ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md)) e HTTP 403 com `FORBIDDEN` e `details.requiredPermission` ([ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)). As convenções compartilhadas estão em [convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md).
 
-As operações `password/forgot`, `password/verify-code` e `password/reset` do [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) substituem `POST /auth/password/reset/request` e `POST /auth/password/reset/confirm` da fonte legada.
+As operações `password/forgot`, `password/verify-code` e `password/reset` do [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) substituem as duas rotas de redefinição da fonte legada, identificadas no próprio ADR-014, que deixam de fazer parte das interfaces do módulo.
 
 A alteração de senha autenticada (`RF-AUTH-24`) não constava do contrato de origem e foi acrescentada como `POST /auth/password/change`, no caminho sugerido por este HLD.
 
 > **PENDENTE:** definir o efeito dessa alteração sobre as demais sessões e refresh tokens do usuário (`RN-AUTH-10`).
 
-Os ADRs [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) definem uma raiz única para o usuário autenticado: `GET /auth/me` e `GET /auth/me/permissions`.
+Os ADRs [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) definem uma raiz única para o usuário autenticado, `/auth/me`: `GET /auth/me` devolve o mesmo objeto `User` do login, e `GET /auth/me/permissions` devolve as permissões efetivas.
 
 > **PENDENTE:** alinhar o contrato às claims `sub`, `sessionId`, `roles`, `iat`, `exp`, `iss` e `aud` definidas no [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), removendo `user_id` e `token_type` e substituindo `session_id` por `sessionId`.
 
