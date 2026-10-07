@@ -2,16 +2,16 @@
 tipo: adr
 status: aprovado
 identificador: ADR-028
-decisao: proposto
+decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-07
 aprovado_por: João Emanuel
-aprovado_em: 2026-10-06
+aprovado_em: 2026-10-07
 tags:
   - tipo/adr
   - status/aprovado
-  - decisao/proposto
+  - decisao/aceito
   - modulo/autenticacao-e-acessos
   - area/arquitetura
 ---
@@ -20,9 +20,9 @@ tags:
 
 | Campo | Valor |
 | --- | --- |
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-10-06 |
-| Decisores | PENDENTE |
+| Decisores | Eduardo Kipper, João Emanuel |
 
 ## Contexto
 
@@ -35,7 +35,7 @@ Pela segunda regra, o token sucessor pertence à sessão nova. A cadeia de subst
 
 Se a contenção parar no limite da sessão do token reutilizado, quem roubou R0 e o reutiliza deixa R1 ativo em S1, e a proteção contra reuso deixa de funcionar justamente depois de uma renovação.
 
-A [TASK-AUTH-015 — Implementar a sessão deslizante e remover a confirmação de atividade](../../09-tasks/backend/task-auth-015-sessao-deslizante.md) introduziu a criação da sessão nova e, com ela, esse caso. A implementação, na PR #45 do repositório SURA, segue a cadeia inteira. O revisor da PR apontou que a regra não tem registro, e este ADR a propõe.
+A [TASK-AUTH-015 — Implementar a sessão deslizante e remover a confirmação de atividade](../../09-tasks/backend/task-auth-015-sessao-deslizante.md) introduziu a criação da sessão nova e, com ela, esse caso. A implementação, na PR #45 do repositório SURA, segue a cadeia inteira. O revisor da PR apontou que a regra não tem registro, e este ADR a registra.
 
 ## Decisão
 
@@ -48,8 +48,6 @@ A contenção do reuso segue a **cadeia de substituição inteira**, a partir do
 A contenção **não** alcança sessões fora da cadeia, mesmo que sejam do mesmo usuário ou do mesmo dispositivo.
 
 Este ADR especifica a regra de reuso do ADR-005 para o caso em que a cadeia atravessa sessões; as demais regras do ADR-005 não mudam.
-
-> **PENDENTE:** aprovar a decisão proposta acima.
 
 ## Consequências
 
