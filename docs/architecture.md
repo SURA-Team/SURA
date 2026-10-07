@@ -230,14 +230,17 @@ Ao iniciar, o provider apaga o que sobrou de uma instalação anterior
 (`install-marker.js`) e, com refresh token guardado, inicia a retomada com
 desbloqueio quando a animação de abertura termina. Ao autenticar, salva tokens e
 metadados antes de atualizar o estado em memória. Ao sair, remove os tokens e os
-metadados, mas não o identificador de dispositivo. O provider também registra no
-cliente HTTP o handler que recupera o acesso depois de um HTTP 401.
+metadados, mas não o identificador de dispositivo, e descarta a retomada em
+andamento. O provider também registra no cliente HTTP o handler que recupera o
+acesso depois de um HTTP 401 e o que encerra a sessão quando a chamada repetida
+também recebe HTTP 401.
 
 ### Serviços
 
 - `services/http/client.js`: monta URLs, serializa JSON, aplica timeout,
   normaliza falhas como `ApiRequestError` e, em chamadas autenticadas, leva o
-  HTTP 401 ao handler de recuperação e repete a chamada uma vez.
+  HTTP 401 ao handler de recuperação e repete a chamada uma vez; um novo 401 na
+  repetição encerra a sessão.
 - `services/http/errors.js`: representa erros da API e converte falhas de login
   em mensagens voltadas ao usuário.
 - `services/auth/auth-service.js`: fachada pública do fluxo de autenticação.

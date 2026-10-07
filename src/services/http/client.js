@@ -6,6 +6,7 @@ import { ApiRequestError } from "./errors";
 const DEFAULT_TIMEOUT_MS = 15000;
 
 let authenticationRecoveryHandler = null;
+let sessionEndedHandler = null;
 
 // Registra quem recupera o acesso após um HTTP 401. O handler devolve `true`
 // quando há token novo para repetir a chamada.
@@ -17,6 +18,26 @@ export function setAuthenticationRecoveryHandler(handler) {
       authenticationRecoveryHandler = null;
     }
   };
+}
+
+// Registra quem encerra a sessão quando a chamada repetida após a recuperação
+// também recebe HTTP 401.
+export function setSessionEndedHandler(handler) {
+  sessionEndedHandler = handler;
+
+  return () => {
+    if (sessionEndedHandler === handler) {
+      sessionEndedHandler = null;
+    }
+  };
+}
+
+function sessionEndedError(cause) {
+  return new ApiRequestError("A sessão foi encerrada.", {
+    status: 401,
+    code: "SESSION_ENDED",
+    cause,
+  });
 }
 
 function buildUrl(path) {
@@ -51,18 +72,20 @@ export async function apiRequest(path, options = {}) {
     if (error?.status !== 401) throw error;
 
     const recovered = await recoverAuthentication(accessToken);
-    if (!recovered) {
-      // O app já foi para o login; a tela não deve mostrar outro erro.
-      throw new ApiRequestError("A sessão foi encerrada.", {
-        status: 401,
-        code: "SESSION_ENDED",
-        cause: error,
-      });
-    }
+    // O app já foi para o login; a tela não deve mostrar outro erro.
+    if (!recovered) throw sessionEndedError(error);
 
-    const data = await sendRequest(path, options, await getAccessToken());
-    markAuthenticatedActivity();
-    return data;
+    try {
+      const data = await sendRequest(path, options, await getAccessToken());
+      markAuthenticatedActivity();
+      return data;
+    } catch (retryError) {
+      if (retryError?.status !== 401) throw retryError;
+
+      // Sem nova recuperação, para não repetir a renovação em ciclo.
+      await sessionEndedHandler?.();
+      throw sessionEndedError(retryError);
+    }
   }
 }
 

@@ -68,7 +68,11 @@ const {
   markSessionStarted,
   resetSessionActivity,
 } = require("../auth/session-activity");
-const { apiRequest, setAuthenticationRecoveryHandler } = require("../http/client");
+const {
+  apiRequest,
+  setAuthenticationRecoveryHandler,
+  setSessionEndedHandler,
+} = require("../http/client");
 const { getOrCreateDeviceIdentifier } = require("../storage/device-identifier");
 const { ensureFreshInstallState } = require("../storage/install-marker");
 const { clearSession, saveSession } = require("../storage/token-storage");
@@ -177,6 +181,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setAuthenticationRecoveryHandler(null);
+  setSessionEndedHandler(null);
   delete globalThis.fetch;
 });
 
@@ -472,6 +477,33 @@ describe("HTTP 401 nas chamadas autenticadas", () => {
       apiRequest("/recurso", { authenticated: true }),
     ).rejects.toMatchObject({ status: 401, code: "SESSION_ENDED" });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("401 também na repetição encerra a sessão, sem renovar de novo", async () => {
+    await storeLoggedInSession();
+    let protectedCalls = 0;
+    fetchSpy.mockImplementation(async (url, init) => {
+      if (url.endsWith("/recurso")) {
+        protectedCalls += 1;
+        return jsonResponse(401, {
+          success: false,
+          error: { code: "AUTH_ACCESS_TOKEN_FAILED", message: "falha" },
+        });
+      }
+      return defaultFetch(url, init);
+    });
+    const recoveryHandler = jest.fn(() => renewSession().then(() => true));
+    const sessionEnded = jest.fn(async () => {});
+    setAuthenticationRecoveryHandler(recoveryHandler);
+    setSessionEndedHandler(sessionEnded);
+
+    await expect(
+      apiRequest("/recurso", { authenticated: true }),
+    ).rejects.toMatchObject({ status: 401, code: "SESSION_ENDED" });
+    expect(protectedCalls).toBe(2);
+    expect(recoveryHandler).toHaveBeenCalledTimes(1);
+    expect(refreshCalls()).toHaveLength(1);
+    expect(sessionEnded).toHaveBeenCalledTimes(1);
   });
 
   it("chamadas não autenticadas não passam pela recuperação", async () => {

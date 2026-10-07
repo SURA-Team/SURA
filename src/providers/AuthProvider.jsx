@@ -19,7 +19,10 @@ import {
   RESUME_OUTCOMES,
   RESUME_STATUS,
 } from "../services/auth/session-resume";
-import { setAuthenticationRecoveryHandler } from "../services/http/client";
+import {
+  setAuthenticationRecoveryHandler,
+  setSessionEndedHandler,
+} from "../services/http/client";
 import { ensureFreshInstallState } from "../services/storage/install-marker";
 import {
   clearSession,
@@ -44,6 +47,8 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
   const resumeInProgressRef = useRef(null);
   const pendingResumeActionRef = useRef(null);
   const hasStartedOpeningResumeRef = useRef(false);
+  // Muda a cada logout: a retomada iniciada antes dele é descartada.
+  const sessionGenerationRef = useRef(0);
 
   const applySession = useCallback((nextSession) => {
     sessionRef.current = nextSession;
@@ -75,6 +80,19 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
           pendingResumeActionRef.current = resolve;
         });
 
+      const generation = sessionGenerationRef.current;
+      const isStale = () => sessionGenerationRef.current !== generation;
+
+      // Houve logout durante a retomada: o armazenamento volta a refletir o
+      // estado atual, porque a renovação pode ter gravado tokens depois dele.
+      async function discardStaleResume() {
+        const currentSession = sessionRef.current;
+        await (currentSession ? saveSession(currentSession) : clearSession()).catch(
+          () => {},
+        );
+        return false;
+      }
+
       async function run() {
         for (;;) {
           setResumeStatus(requireUnlock ? RESUME_STATUS.UNLOCKING : null);
@@ -86,6 +104,8 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
               ? () => setResumeStatus(RESUME_STATUS.RENEWING)
               : undefined,
           });
+
+          if (isStale()) return discardStaleResume();
 
           if (result.outcome === RESUME_OUTCOMES.RESUMED) {
             applySession(result.session);
@@ -99,6 +119,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
             // "Tentar novamente" recomeça pelo desbloqueio.
             setResumeStatus(RESUME_STATUS.OFFLINE);
             await waitForUserAction();
+            if (isStale()) return discardStaleResume();
             requireUnlock = true;
             continue;
           }
@@ -106,6 +127,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
           if (result.outcome === RESUME_OUTCOMES.CONNECTION_LOST) {
             setResumeStatus(RESUME_STATUS.CONNECTION_LOST);
             await waitForUserAction();
+            if (isStale()) return discardStaleResume();
           }
 
           endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
@@ -114,10 +136,14 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
         }
       }
 
-      resumeInProgressRef.current = run().finally(() => {
-        resumeInProgressRef.current = null;
+      const resumePromise = run().finally(() => {
+        // Depois de um logout, outra retomada pode já ter começado.
+        if (resumeInProgressRef.current === resumePromise) {
+          resumeInProgressRef.current = null;
+        }
       });
-      return resumeInProgressRef.current;
+      resumeInProgressRef.current = resumePromise;
+      return resumePromise;
     },
     [applySession, endSession],
   );
@@ -184,11 +210,33 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     [applySession],
   );
 
+  // Descarta a retomada em andamento, para que ela não autentique o usuário de
+  // novo, e libera a que estiver esperando uma ação na tela.
+  const cancelResume = useCallback(() => {
+    sessionGenerationRef.current += 1;
+    resumeInProgressRef.current = null;
+    setResumeStatus(null);
+    handleResumeAction();
+  }, [handleResumeAction]);
+
   // Logout mantém o identificador de dispositivo.
   const signOut = useCallback(async () => {
+    cancelResume();
     await clearSession();
     endSession(null);
-  }, [endSession]);
+  }, [cancelResume, endSession]);
+
+  // HTTP 401 também na chamada repetida após a renovação: os tokens não
+  // servem mais, e o app volta ao login sem mensagem técnica.
+  useEffect(
+    () =>
+      setSessionEndedHandler(async () => {
+        cancelResume();
+        await clearSession().catch(() => {});
+        endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
+      }),
+    [cancelResume, endSession],
+  );
 
   const contextValue = useMemo(
     () => ({
