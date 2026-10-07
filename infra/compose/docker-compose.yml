@@ -74,6 +74,49 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Mocks de dependência (ADR-021): o Prism responde pelo contrato OpenAPI do
+  # docs-sura, e o consumidor chega ao mock sempre pelo Toxiproxy. Os contratos
+  # não são copiados para este repositório: vêm do clone do docs-sura.
+  # Uso exclusivo do ambiente local; nada daqui entra nas imagens dos serviços.
+  mock-org:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/estrutura-organizacional.openapi.yaml"
+      ]
+    volumes:
+      - ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi:/contratos:ro
+    healthcheck:
+      # Qualquer resposta HTTP indica que o mock está de pé.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/job-titles', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
+    ports:
+      # API de controle, usada para aplicar latência e quedas.
+      - "8474:8474"
+      # Mock de Estrutura Organizacional, para serviços rodando fora do Docker.
+      - "8666:8666"
+    volumes:
+      - ./mocks/toxiproxy.json:/config/toxiproxy.json:ro
+    depends_on:
+      mock-org:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/toxiproxy-cli", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
   mailpit:
     image: axllent/mailpit:latest
     ports:

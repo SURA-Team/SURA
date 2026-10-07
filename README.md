@@ -178,6 +178,8 @@ Portas locais:
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 | Armazenamento S3 (SeaweedFS) | `9000` | `http://localhost:9000/healthz` |
+| Toxiproxy (API de controle) | `8474` | `toxiproxy-cli list` interno |
+| Mock de Estrutura Organizacional (via Toxiproxy) | `8666` | Prism na porta interna `4010` |
 | Mailpit | `1025` (SMTP) e `8025` (interface) | `http://localhost:8025` |
 
 O ambiente segue o
@@ -236,6 +238,55 @@ serviço (a primeira execução baixa o `boto3`):
 docker run --rm --network sura-local_default --env-file infra/compose/.env -e S3_PUBLIC_ENDPOINT_URL=http://s3:9000 -v ./infra/compose/s3:/s3:ro python:3.12-slim sh -c "pip install -q boto3 && python /s3/verificar_url_assinada.py"
 ```
 
+#### Mocks de dependencia
+
+Quando um serviço depende de outro que ainda não existe, ele consome um mock
+gerado do contrato OpenAPI, conforme o
+[ADR-021](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md):
+
+```text
+serviço consumidor  ->  Toxiproxy  ->  Prism (mock gerado do contrato)
+```
+
+- O **Prism** responde com os exemplos declarados no contrato. O mock não é
+  escrito à mão: para mudar uma resposta, mude o contrato no `docs-sura`.
+- O **Toxiproxy** fica entre o consumidor e o mock e simula latência, queda e
+  reset de conexão, para exercitar timeout e circuit breaker.
+
+Os contratos são lidos do clone do `docs-sura` ao lado deste repositório
+(`../docs-sura`, na branch `main`). Se o clone estiver em outro lugar, ajuste
+`DOCS_SURA_DIR` no `infra/compose/.env`.
+
+| Dependência | Contrato | Consumidor dentro do Compose | Consumidor fora do Docker |
+| --- | --- | --- | --- |
+| Estrutura Organizacional | `estrutura-organizacional.openapi.yaml` | `http://toxiproxy:8666` | `http://localhost:8666` |
+
+O mock serve as rotas sem o prefixo `/api/v1` (por exemplo,
+`http://localhost:8666/job-titles`), porque o contrato declara o servidor como
+caminho relativo.
+
+Para escolher outra resposta declarada no contrato, envie o cabeçalho
+`Prefer`, por exemplo `Prefer: code=404` ou `Prefer: example=<nome>`.
+
+Para simular falhas de rede, use o `toxiproxy-cli` do contêiner:
+
+```powershell
+# Latência de 3 segundos em cada resposta
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toxic add -t latency -a latency=3000 -n lentidao mock-org
+# Remove a latência
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toxic remove -n lentidao mock-org
+# Derruba e restabelece a conexão (execute duas vezes)
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toggle mock-org
+```
+
+Para incluir um mock, adicione um serviço `mock-<nome>` no `docker-compose.yml`
+apontando para o contrato e uma entrada em `infra/compose/mocks/toxiproxy.json`
+com uma porta nova.
+
+Os mocks existem só no ambiente local. A pasta `infra/compose/` está no
+`.dockerignore`, então nenhuma configuração de mock entra nas imagens dos
+serviços que vão para homologação ou produção.
+
 #### WSL
 
 Quando o Docker roda dentro do WSL, o Ubuntu é desligado alguns segundos depois
@@ -292,6 +343,7 @@ SURA/
 |-- infra/
 |   |-- compose/
 |   |   |-- postgres/init/
+|   |   |-- mocks/
 |   |   |-- s3/
 |   |   |-- .env.example
 |   |   `-- docker-compose.yml

@@ -18,3 +18,7 @@
 **/.env
 **/.env.*
 !**/.env.example
+
+# Ambiente local (ADR-022): composição, mocks de dependência e credenciais de
+# desenvolvimento nunca entram no contexto de build das imagens (ADR-021).
+infra/compose/
