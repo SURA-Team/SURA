@@ -165,7 +165,7 @@ A `TASK-AUTH-023` e a `TASK-AUTH-024` são duas metades da mesma entrega e preci
 
 Em 2026-10-05, a `TASK-DOC-022` foi incorporada à `TASK-DOC-038`, que passou a reunir as decisões de 2026-09-23 e as operações exigidas pelas features do MVP no mesmo contrato. A `TASK-DOC-022` está obsoleta e é mantida por histórico.
 
-A `TASK-INFRA-005` contrata a AWS e cria as contas; sem ela, nenhuma task que provisiona ou implanta recursos na AWS pode ser concluída. A `TASK-ARQ-002` depende da `TASK-INFRA-006`, que escolhe o serviço de varredura antimalware, e a `TASK-AUTH-027` depende da `TASK-INFRA-007`, que escolhe o serviço de envio de e-mail.
+A `TASK-INFRA-005` contrata a AWS e cria as contas; sem ela, nenhuma task que provisiona ou implanta recursos na AWS pode ser concluída. A `TASK-ARQ-002` usa uma varredura antimalware simulada no ambiente local, e a integração com o serviço real depende da `TASK-INFRA-006`, que o escolhe. A `TASK-AUTH-027` depende da `TASK-INFRA-007`, que escolhe o serviço de envio de e-mail.
 
 As Tasks `TASK-DOC-030`, `TASK-DOC-031`, `TASK-DOC-033`, `TASK-ORG-007`, `TASK-USER-003` e `TASK-INFRA-008` a `TASK-INFRA-014` foram criadas para resolver dependências de outras tasks. Cada task registra, na seção `Dependências`, o que a bloqueia e o que ela desbloqueia. As principais cadeias são:
 
