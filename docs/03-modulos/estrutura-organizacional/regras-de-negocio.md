@@ -6,7 +6,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-09-21
+atualizado_em: 2026-10-07
 aprovado_por:
 aprovado_em:
 tags:
@@ -149,7 +149,7 @@ Uma propriedade com status Em implantação pode receber normalmente:
 - setores;
 - responsáveis;
 - funcionários;
-- pré-cadastros;
+- convites;
 - cargos por meio dos setores vinculados;
 - demais vínculos organizacionais permitidos.
 
@@ -161,7 +161,7 @@ Uma propriedade com status Ativa pode operar normalmente e receber todos os vín
 
 Uma propriedade com status Temporariamente suspensa pode permanecer com funcionários ativos e continuar recebendo:
 
-- novos pré-cadastros;
+- novos convites;
 - novos funcionários;
 - transferências;
 - novos vínculos com setores;
@@ -226,14 +226,13 @@ A existência de usuários ativos não deve impedir a alteração da propriedade
 
 A inativação de uma propriedade não deve apagar vínculos históricos de usuários anteriormente associados a ela.
 
-### RN-ORG-16 — Pré-cadastros em andamento
+### RN-ORG-16 — Convites pendentes
 
-Uma propriedade não deve ser inativada enquanto possuir pré-cadastros em andamento vinculados a ela. Antes da inativação, esses pré-cadastros devem ser:
+Uma propriedade não deve ser inativada enquanto possuir convites pendentes vinculados a ela. Antes da inativação, esses convites devem ser cancelados, com preservação do histórico. Para manter o funcionário em outra propriedade, envia-se um novo convite.
 
-- transferidos para outra propriedade; ou
-- cancelados/encerrados com preservação do histórico.
+Convites cancelados e usuários que já concluíram o primeiro acesso não são tratados por esta regra.
 
-Pré-cadastros já encerrados ou reprovados não impedem a inativação.
+Fonte: decisão de Eduardo Kipper de 2026-10-07, na subtask 041.5 da [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). Convite pendente é o convite nas situações convidado ou convite expirado ([FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md)); o usuário em cadastro pendente já tem vínculo oficial e segue as regras dos usuários com vínculo ativo, e não as dos convites.
 
 ### RN-ORG-17 — Setores globais não são alterados
 
@@ -279,7 +278,7 @@ O encerramento automático da responsabilidade deve preservar, no mínimo:
 
 Uma propriedade Inativa não deve aceitar:
 
-- novos pré-cadastros;
+- novos convites;
 - novas admissões;
 - transferências de usuários para ela;
 - novos vínculos com setores;
@@ -302,9 +301,9 @@ A reativação de uma propriedade não deve restaurar automaticamente vínculos 
 
 Após a reativação, setores, responsáveis, usuários e demais vínculos devem ser associados novamente de forma explícita.
 
-### RN-ORG-29 — Pré-cadastros não são reabertos
+### RN-ORG-29 — Convites não são reenviados
 
-Pré-cadastros anteriormente encerrados ou cancelados por causa da inativação da propriedade não devem ser reabertos automaticamente.
+Convites cancelados por causa da inativação da propriedade não devem ser reenviados automaticamente na reativação dela.
 
 ### RN-ORG-30 — Histórico preservado após reativação
 
@@ -427,9 +426,9 @@ Antes de encerrar um vínculo Setor × Propriedade, os usuários ativos devem se
 - transferidos para outro setor em outra propriedade; ou
 - inativados.
 
-### RN-ORG-58 — Pré-cadastros impedem encerramento
+### RN-ORG-58 — Convites pendentes impedem encerramento
 
-Um vínculo Setor × Propriedade não deve ser encerrado enquanto existirem pré-cadastros em andamento associados àquela combinação. Esses pré-cadastros devem ser ajustados, transferidos ou encerrados antes da conclusão.
+Um vínculo Setor × Propriedade não deve ser encerrado enquanto existirem convites pendentes associados àquela combinação. Esses convites devem ser cancelados antes da conclusão; para outro vínculo, envia-se um novo convite. Fonte: decisão de Eduardo Kipper de 2026-10-07, na subtask 041.5 da [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). Convite pendente é o convite nas situações convidado ou convite expirado ([FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md)); o usuário em cadastro pendente já tem vínculo oficial e segue as regras dos usuários com vínculo ativo, e não as dos convites.
 
 ### RN-ORG-59 — Responsabilidades encerradas automaticamente
 
@@ -447,9 +446,9 @@ Um setor global somente pode ser alterado para Inativo quando não possuir nenhu
 
 Antes da inativação global do setor, todos os usuários ativos associados por meio de vínculos Setor × Propriedade devem ser transferidos ou inativados.
 
-### RN-ORG-63 — Pré-cadastros devem ser tratados
+### RN-ORG-63 — Convites pendentes devem ser cancelados
 
-Antes da inativação global do setor, todos os pré-cadastros em andamento associados a ele devem ser ajustados, transferidos ou encerrados.
+Antes da inativação global do setor, todos os convites pendentes associados a ele devem ser cancelados. Fonte: decisão de Eduardo Kipper de 2026-10-07, na subtask 041.5 da [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). Convite pendente é o convite nas situações convidado ou convite expirado ([FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md)); o usuário em cadastro pendente já tem vínculo oficial e segue as regras dos usuários com vínculo ativo, e não as dos convites.
 
 ### RN-ORG-64 — Responsabilidades devem estar encerradas
 
@@ -457,7 +456,7 @@ Antes da inativação global do setor, todas as responsabilidades ativas relacio
 
 ### RN-ORG-65 — Histórico do setor
 
-A inativação global do setor deve preservar todo o histórico de vínculos anteriores com propriedades, usuários, responsáveis e pré-cadastros.
+A inativação global do setor deve preservar todo o histórico de vínculos anteriores com propriedades, usuários, responsáveis e convites.
 
 ### RN-ORG-66 — Código interno do setor
 
@@ -603,7 +602,7 @@ A exclusão definitiva de cargos pode existir exclusivamente em ambientes de des
 
 Cargos Inativos não devem estar disponíveis para:
 
-- novos pré-cadastros;
+- novos convites;
 - novos vínculos;
 - transferências;
 - alterações de cargo.
@@ -612,20 +611,17 @@ Cargos Inativos não devem estar disponíveis para:
 
 Cargos inativos devem permanecer disponíveis em históricos e consultas autorizadas quando necessários para representar vínculos anteriores.
 
-### RN-ORG-100 — Pré-cadastros impedem inativação
+### RN-ORG-100 — Convites pendentes impedem inativação
 
-O sistema não deve permitir a inativação de um cargo enquanto existirem pré-cadastros em andamento vinculados a ele, devendo apresentar alerta.
+O sistema não deve permitir a inativação de um cargo enquanto existirem convites pendentes vinculados a ele, devendo apresentar alerta. Fonte: decisão de Eduardo Kipper de 2026-10-07, na subtask 041.5 da [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). Convite pendente é o convite nas situações convidado ou convite expirado ([FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md)); o usuário em cadastro pendente já tem vínculo oficial e segue as regras dos usuários com vínculo ativo, e não as dos convites.
 
-### RN-ORG-101 — Tratamento dos pré-cadastros
+### RN-ORG-101 — Tratamento dos convites
 
-Antes da inativação do cargo, os pré-cadastros vinculados devem ser:
+Antes da inativação do cargo, os convites pendentes vinculados a ele devem ser cancelados. O convite não tem o vínculo alterado: para outro cargo, envia-se um novo convite. Fonte: decisão de Eduardo Kipper de 2026-10-07, na subtask 041.5 da [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). Convite pendente é o convite nas situações convidado ou convite expirado ([FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md)); o usuário em cadastro pendente já tem vínculo oficial e segue as regras dos usuários com vínculo ativo, e não as dos convites.
 
-- associados a outro cargo ativo e compatível; ou
-- cancelados/encerrados.
+### RN-ORG-102 — Histórico do convite
 
-### RN-ORG-102 — Histórico do pré-cadastro
-
-O cancelamento ou encerramento do pré-cadastro não deve apagar seu registro ou suas movimentações.
+O cancelamento ou a expiração do convite não deve apagar seu registro ou suas movimentações.
 
 ### RN-ORG-103 — Renomeação com ocupantes ativos
 
@@ -1231,7 +1227,7 @@ O sistema não deve concluir inativação, desvinculação ou alteração estrut
 
 Também devem impedir a alteração, quando dependentes da estrutura afetada, processos em andamento como:
 
-- pré-cadastros pendentes;
+- convites pendentes;
 - transferências aguardando análise ou aceite;
 - transferências já aceitas e ainda não efetivadas;
 - transferências agendadas.
@@ -1242,7 +1238,7 @@ Antes da alteração estrutural, os registros ou processos impactados devem ser 
 
 ### RN-ORG-139 — Proibição de inconsistência automática
 
-O sistema não deve concluir uma alteração estrutural deixando usuários, pré-cadastros, transferências, responsabilidades ou outros vínculos apontando para combinação que deixou de ser válida.
+O sistema não deve concluir uma alteração estrutural deixando usuários, convites, transferências, responsabilidades ou outros vínculos apontando para combinação que deixou de ser válida.
 
 ### RN-ORG-140 — Informação do impedimento
 
@@ -1556,7 +1552,7 @@ As regras detalhadas de Perfis e Permissões serão tratadas em documento própr
 6. Perfis não herdam automaticamente permissões entre si.
 7. Estar vinculado à Sede não concede automaticamente acesso amplo.
 8. O perfil Usuário Sede foi descartado.
-9. Perfis identificados até o momento: Administrador, Suporte, Recursos Humanos, Direção, Gestor, Coordenação e Usuário.
+9. Perfis identificados até o momento, como exemplos de perfis configuráveis: Administrador, Suporte, Recursos Humanos, Direção, Gestor, Coordenação e Usuário. Somente o perfil `admin` existe por padrão, conforme o ADR-007 e o ADR-013; os demais são criados conforme a necessidade, por decisão de Eduardo Kipper de 2026-10-06.
 
 ## 22. Pontos Fora do Escopo desta Especificação
 
@@ -1659,7 +1655,7 @@ As regras deste documento usavam o padrão `RB-GCA-<NN>`, com sufixos alfabétic
 | `RB-GCA-085` | `RN-ORG-13` | Estrutura Organizacional | Restrição por usuários ativos |
 | `RB-GCA-085-A` | `RN-ORG-14` | Estrutura Organizacional | Suspensão não exige remoção de usuários |
 | `RB-GCA-085-B` | `RN-ORG-15` | Estrutura Organizacional | Preservação do histórico dos usuários |
-| `RB-GCA-085-C` | `RN-ORG-16` | Estrutura Organizacional | Pré-cadastros em andamento |
+| `RB-GCA-085-C` | `RN-ORG-16` | Estrutura Organizacional | Convites pendentes |
 | `RB-GCA-085-D` | `RN-ORG-17` | Estrutura Organizacional | Setores globais não são alterados |
 | `RB-GCA-085-E` | `RN-ORG-18` | Estrutura Organizacional | Demais propriedades não são afetadas |
 | `RB-GCA-085-F` | `RN-ORG-19` | Estrutura Organizacional | Encerramento automático Setor × Propriedade |
@@ -1672,7 +1668,7 @@ As regras deste documento usavam o padrão `RB-GCA-<NN>`, com sufixos alfabétic
 | `RB-GCA-085-M` | `RN-ORG-26` | Estrutura Organizacional | Consulta histórica |
 | `RB-GCA-085-N` | `RN-ORG-27` | Estrutura Organizacional | Reativação não restaura vínculos |
 | `RB-GCA-085-O` | `RN-ORG-28` | Estrutura Organizacional | Novos vínculos após reativação |
-| `RB-GCA-085-P` | `RN-ORG-29` | Estrutura Organizacional | Pré-cadastros não são reabertos |
+| `RB-GCA-085-P` | `RN-ORG-29` | Estrutura Organizacional | Convites não são reenviados |
 | `RB-GCA-085-Q` | `RN-ORG-30` | Estrutura Organizacional | Histórico preservado após reativação |
 | `RB-GCA-086` | `RN-ORG-31` | Estrutura Organizacional | Responsável obrigatório da propriedade |
 | `RB-GCA-086-A` | `RN-ORG-32` | Estrutura Organizacional | Responsável na criação |
@@ -1701,12 +1697,12 @@ As regras deste documento usavam o padrão `RB-GCA-<NN>`, com sufixos alfabétic
 | `RB-GCA-089` | `RN-ORG-55` | Estrutura Organizacional | Histórico Setor × Propriedade |
 | `RB-GCA-089-A` | `RN-ORG-56` | Estrutura Organizacional | Usuários ativos impedem encerramento |
 | `RB-GCA-089-B` | `RN-ORG-57` | Estrutura Organizacional | Tratamento dos usuários antes do encerramento |
-| `RB-GCA-089-C` | `RN-ORG-58` | Estrutura Organizacional | Pré-cadastros impedem encerramento |
+| `RB-GCA-089-C` | `RN-ORG-58` | Estrutura Organizacional | Convites pendentes impedem encerramento |
 | `RB-GCA-089-D` | `RN-ORG-59` | Estrutura Organizacional | Responsabilidades encerradas automaticamente |
 | `RB-GCA-089-E` | `RN-ORG-60` | Estrutura Organizacional | Cadastro global do setor permanece |
 | `RB-GCA-090` | `RN-ORG-61` | Estrutura Organizacional | Inativação global do setor |
 | `RB-GCA-090-A` | `RN-ORG-62` | Estrutura Organizacional | Usuários devem ser tratados antes da inativação |
-| `RB-GCA-090-B` | `RN-ORG-63` | Estrutura Organizacional | Pré-cadastros devem ser tratados |
+| `RB-GCA-090-B` | `RN-ORG-63` | Estrutura Organizacional | Convites pendentes devem ser cancelados |
 | `RB-GCA-090-C` | `RN-ORG-64` | Estrutura Organizacional | Responsabilidades devem estar encerradas |
 | `RB-GCA-090-D` | `RN-ORG-65` | Estrutura Organizacional | Histórico do setor |
 | `RB-GCA-091` | `RN-ORG-66` | Estrutura Organizacional | Código interno do setor |
@@ -1743,9 +1739,9 @@ As regras deste documento usavam o padrão `RB-GCA-<NN>`, com sufixos alfabétic
 | `RB-GCA-095-A` | `RN-ORG-97` | Estrutura Organizacional | Exclusão de cargo em teste |
 | `RB-GCA-095-B` | `RN-ORG-98` | Estrutura Organizacional | Cargo inativo não pode ser usado |
 | `RB-GCA-095-C` | `RN-ORG-99` | Estrutura Organizacional | Cargo inativo permanece no histórico |
-| `RB-GCA-095-D` | `RN-ORG-100` | Estrutura Organizacional | Pré-cadastros impedem inativação |
-| `RB-GCA-095-D-A` | `RN-ORG-101` | Estrutura Organizacional | Tratamento dos pré-cadastros |
-| `RB-GCA-095-D-B` | `RN-ORG-102` | Estrutura Organizacional | Histórico do pré-cadastro |
+| `RB-GCA-095-D` | `RN-ORG-100` | Estrutura Organizacional | Convites pendentes impedem inativação |
+| `RB-GCA-095-D-A` | `RN-ORG-101` | Estrutura Organizacional | Tratamento dos convites |
+| `RB-GCA-095-D-B` | `RN-ORG-102` | Estrutura Organizacional | Histórico do convite |
 | `RB-GCA-095-E` | `RN-ORG-103` | Estrutura Organizacional | Renomeação com ocupantes ativos |
 | `RB-GCA-095-F` | `RN-ORG-104` | Estrutura Organizacional | Renomeação não altera vínculo |
 | `RB-GCA-096` | `RN-ORG-105` | Estrutura Organizacional | Cargo somente em setor ativo |
