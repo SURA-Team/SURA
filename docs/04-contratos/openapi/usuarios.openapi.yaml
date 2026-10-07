@@ -2,10 +2,10 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-06
+# atualizado_em: 2026-10-07
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-06
-# Tasks: TASK-DOC-030 e TASK-DOC-039
+# aprovado_em: 2026-10-07
+# Tasks: TASK-DOC-030, TASK-DOC-039 e TASK-DOC-041 (subtask 041.4)
 
 openapi: 3.0.3
 
@@ -40,6 +40,27 @@ info:
     2026-10-06. O módulo de Usuários ainda não tem matriz de permissões própria; os
     códigos deste contrato são registrados apenas aqui e nas Convenções dos contratos
     OpenAPI. Cada serviço declara e registra as próprias permissões, conforme o ADR-007.
+
+    **Cadastro por convite.** Por decisão de Eduardo Kipper de 2026-10-06, o RH não
+    participa do cadastro. Quem tem `users.invitations.create` convida o funcionário com
+    e-mail, vínculo oficial e data de admissão (FEAT-USER-012); o próprio funcionário
+    troca a senha temporária no primeiro acesso (FEAT-AUTH-009, contrato de Autenticação
+    e Acessos) e completa os dados pelo autocadastro (FEAT-USER-013); depois, mantém o
+    próprio perfil (FEAT-USER-014). A senha temporária é gerada e enviada pela Auth API,
+    e nunca passa por este serviço (ADR-025 e ADR-026). A operação `createUser`, do
+    cadastro completo pelo RH (FEAT-USER-002, obsoleta), foi removida.
+
+    Permissões introduzidas pelo cadastro por convite (decisões de Eduardo Kipper de
+    2026-10-06 e 2026-10-07):
+
+      - `users.invitations.create` — convidar funcionários, com escopo de propriedade ou
+        de setor (ADR-007); o escopo trava os campos do vínculo no convite;
+      - `users.personalData.read` — ver CPF, endereço e documentos de outros usuários.
+        Sem ela, esses campos não aparecem nas respostas de `listUsers` e `getUser`.
+
+    Situações do usuário: `invited` (convidado), `registration_pending` (cadastro
+    pendente), `active` (ativo), `invitation_expired` (convite expirado),
+    `invitation_cancelled` (convite cancelado), `inactive` e `blocked`.
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
 
@@ -52,7 +73,13 @@ servers:
 
 tags:
   - name: Usuários
-    description: Cadastro, consulta, transferência e inativação de usuários.
+    description: Consulta, transferência e inativação de usuários.
+  - name: Convites
+    description: Convite de funcionário, reenvio e cancelamento (FEAT-USER-012).
+  - name: Perfil próprio
+    description: |
+      Autocadastro no primeiro acesso (FEAT-USER-013), dados do próprio perfil
+      (FEAT-USER-014) e consulta de endereço por CEP (ADR-027).
   - name: Interno
     description: |
       Operações de consumo interno, chamadas apenas por outros serviços do SURA e nunca
@@ -69,6 +96,8 @@ x-sura-adrs:
   - ADR-019 — Respostas e erros de autorização
   - ADR-021 — Mocks de dependências entre serviços
   - ADR-025 — Dados de usuário na autenticação
+  - ADR-026 — Convite e credencial temporária (Proposto)
+  - ADR-027 — Consulta de endereço por CEP com ViaCEP (Proposto)
 
 x-sura-pendencias:
   - >-
@@ -98,7 +127,8 @@ paths:
       x-sura-pendencia: >-
         Definir o escopo de cada perfil na consulta de usuários (FEAT-USER-004 e
         FEAT-USER-008); se o CPF vale como filtro; e se a busca também encontra
-        pré-cadastros.
+        convidados, que ainda não têm nome. Os convites pendentes têm lista própria em
+        `listInvitations`.
       description: |
         Listagem paginada de usuários, com texto de busca e filtros, conforme a
         FEAT-USER-004 e a FEAT-USER-008.
@@ -258,63 +288,74 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /users/invitations:
     post:
-      tags: [Usuários]
-      summary: Cadastrar usuário
-      operationId: createUser
+      tags: [Convites]
+      summary: Convidar funcionário
+      operationId: inviteUser
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: users.users.create
-      x-sura-regras: [RN-ORG-113]
+      x-sura-permissao: users.invitations.create
+      x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-ORG-113]
       x-sura-pendencia: >-
-        Definir os dados cadastrais completos e quais são obrigatórios, além do nome, do
-        e-mail e do vínculo oficial; o CPF e quem pode vê-lo; a unicidade do e-mail e o
-        erro correspondente; o critério para o usuário nascer `active` ou `pending`; a
-        lista de documentos, os tipos aceitos e o tamanho máximo (INV-001); e se o
-        cadastro pode ser concluído com documentos ainda em verificação (FEAT-USER-002).
-        Em 2026-10-06, Eduardo Kipper decidiu que o pré-cadastro (FEAT-USER-001) deve
-        entrar no MVP, porque o RH não tem o e-mail pessoal do colaborador e esses dados
-        chegam pelo pré-cadastro; a revisão do recorte e o contrato do pré-cadastro serão
-        tratados em Task separada e podem mudar a origem do nome e do e-mail exigidos
-        aqui. Conflito registrado: a FEAT-USER-002 tem como pré-condição "existe um
-        pré-cadastro", mas o pré-cadastro está fora do recorte do MVP no Overview de
-        Usuários, e este contrato declara o cadastro sem referência a ele.
+        Definir o nome da permissão de reativação de usuário inativo, que depende de uma
+        feature ainda não especificada (FEAT-USER-012). Definir a origem do link de
+        download do aplicativo enviado no e-mail (TASK-INFRA-012).
       description: |
-        Cadastra o usuário com dados cadastrais, vínculo oficial e documentos, conforme a
-        FEAT-USER-002.
+        Convida um funcionário, conforme a FEAT-USER-012 e o ADR-026 (status: Proposto).
+        Substitui o `createUser`, do cadastro completo pelo RH, removido em 2026-10-07.
 
-        **Vínculo oficial.** Propriedade, setor e cargo são obrigatórios. O Serviço de
-        Usuários valida em Estrutura Organizacional que o setor está ativo na propriedade
-        e que o cargo pertence ao setor. Vínculo incompleto, desconhecido ou incompatível
-        retorna `VALIDATION_ERROR` e não cadastra o usuário. Com Estrutura Organizacional
-        indisponível, o cadastro não é concluído.
+        **Dados do convite.** Somente e-mail, vínculo oficial e data de admissão. O nome e
+        os demais dados pessoais são informados depois pelo próprio funcionário, em
+        `completeMyRegistration`. Não há aprovação prévia.
 
-        **Sem gestor e sem senha.** O gestor é derivado da estrutura (`RN-ORG-113`) e não
-        é informado. A senha pertence à Auth API e nunca é enviada ao Serviço de Usuários,
-        conforme o ADR-025. Como campos desconhecidos são rejeitados (ADR-011), um corpo
-        com gestor ou senha retorna `VALIDATION_ERROR`.
+        **Escopo.** `users.invitations.create` tem escopo de propriedade ou de setor
+        (ADR-007). Propriedade ou setor fora do escopo do solicitante retorna `FORBIDDEN`.
+        O cliente usa o escopo para travar os campos do vínculo no formulário.
 
-        **Documentos.** `documentFileIds` referencia arquivos previamente enviados ao
-        Serviço de Arquivos, conforme o ADR-015. O binário não passa por este serviço. As
-        rotas do Serviço de Arquivos permanecem PENDENTE (TASK-DOC-033).
+        **Vínculo oficial.** Propriedade, setor e cargo são obrigatórios e validados em
+        Estrutura Organizacional, como no vínculo já existente: setor ativo na propriedade
+        e cargo que pertence ao setor. Vínculo incompleto, desconhecido ou incompatível
+        retorna `VALIDATION_ERROR`.
 
-        O cadastro gera evento de auditoria, conforme o ADR-008.
+        **Data de admissão.** Obrigatória, de 2000-01-01 até a data atual; data futura ou
+        anterior retorna `VALIDATION_ERROR`. A confirmação quando o ano é diferente do
+        atual é feita pelo cliente, antes do envio. A data é só registrada e não define o
+        início do vínculo. Decisões de Eduardo Kipper de 2026-10-06.
+
+        **E-mail em uso.** O convite é recusado com HTTP 409 quando o e-mail já pertence a
+        um usuário ou a um convite pendente, com um código para cada caso, porque o
+        cliente mostra uma orientação diferente em cada um (`RN-AUTH-02`):
+
+        | Caso | Código |
+        |---|---|
+        | Usuário ativo, em cadastro pendente ou bloqueado | `USER_EMAIL_ALREADY_IN_USE` |
+        | Convite pendente (`invited` ou `invitation_expired`) | `USER_INVITATION_ALREADY_PENDING` |
+        | Usuário inativo, que é reativado pelo fluxo próprio, e não por convite | `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
+
+        **Efeito.** O usuário é registrado na situação `invited`. O Serviço de Usuários
+        solicita à Auth API a emissão da senha temporária, que a Auth API gera e envia no
+        e-mail de primeiro acesso, e envia o e-mail com o link de download do aplicativo
+        (ADR-026). Se a Auth API ou o envio falharem, o convite não é apresentado como
+        criado, a resposta é `SERVICE_UNAVAILABLE` e a repetição é segura, sem convite
+        duplicado.
+
+        O convite gera evento de auditoria, conforme o ADR-008.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserInput'
+              $ref: '#/components/schemas/InvitationInput'
             example:
-              name: Adriana Almeida
               email: adriana.almeida@exemplo.com
               officialLink:
                 propertyId: property-1
                 sectorId: sector-reception
                 jobTitleId: job-title-receptionist
-              documentFileIds: [file-101, file-102]
+              admissionDate: '2026-10-05'
       responses:
         '201':
-          description: Usuário cadastrado.
+          description: Convite enviado. Usuário registrado na situação `invited`.
           content:
             application/json:
               schema:
@@ -322,10 +363,9 @@ paths:
               example:
                 success: true
                 data:
-                  id: user-1
-                  name: Adriana Almeida
+                  id: user-2
                   email: adriana.almeida@exemplo.com
-                  status: active
+                  status: invited
                   officialLink:
                     property:
                       id: property-1
@@ -336,17 +376,20 @@ paths:
                     jobTitle:
                       id: job-title-receptionist
                       name: Recepcionista
-                  manager:
-                    id: user-10
-                    name: Ana Prado
-                  documentFileIds: [file-101, file-102]
-                  createdAt: '2026-10-06T13:00:00Z'
+                  admissionDate: '2026-10-05'
+                  invitation:
+                    invitedBy:
+                      id: user-10
+                      name: Ana Prado
+                    sentAt: '2026-10-07T13:00:00Z'
+                    expiresAt: '2026-10-08T13:00:00Z'
+                  documentFileIds: []
+                  createdAt: '2026-10-07T13:00:00Z'
         '400':
           description: |
-            `VALIDATION_ERROR` — campo obrigatório ausente ou vazio, campo desconhecido
-            (inclusive gestor ou senha), propriedade, setor ou cargo inexistente, setor não
-            ativo na propriedade, cargo que não pertence ao setor ou referência de arquivo
-            inválida. `details.field` identifica o campo recusado.
+            `VALIDATION_ERROR` — campo obrigatório ausente, campo desconhecido, e-mail em
+            formato inválido, data de admissão fora do intervalo, propriedade, setor ou cargo
+            inexistente ou vínculo incompatível. `details.field` identifica o campo recusado.
           content:
             application/json:
               schema:
@@ -357,13 +400,359 @@ paths:
                   code: VALIDATION_ERROR
                   message: Um ou mais campos são inválidos.
                   details:
-                    field: officialLink.sectorId
+                    field: admissionDate
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/EmailConflict'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+
+    get:
+      tags: [Convites]
+      summary: Listar os convites pendentes enviados pelo solicitante
+      operationId: listInvitations
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.invitations.create
+      x-sura-pendencia: >-
+        Definir se outros colaboradores com `users.invitations.create` no mesmo escopo
+        também veem, reenviam e cancelam os convites (FEAT-USER-012).
+      description: |
+        Lista os convites enviados pelo solicitante que ainda estão nas situações
+        `invited` ou `invitation_expired`, do mais recente para o mais antigo, conforme a
+        FEAT-USER-012. Com `status`, restringe a uma das duas situações.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: status
+          in: query
+          required: false
+          description: Restringe a `invited` ou a `invitation_expired`.
+          schema:
+            type: string
+            enum: [invited, invitation_expired]
+      responses:
+        '200':
+          description: Página de convites pendentes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/User'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /users/{id}/invitation/resend:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Convites]
+      summary: Reenviar o convite
+      operationId: resendInvitation
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.invitations.create
+      description: |
+        Reenvia o convite de um usuário nas situações `invited` ou `invitation_expired`,
+        conforme a FEAT-USER-012. Só quem convidou pode reenviar. Sem corpo.
+
+        A Auth API invalida a senha temporária anterior, gera uma nova, válida por 24
+        horas, e reenvia o e-mail de primeiro acesso; o Serviço de Usuários reenvia o
+        e-mail com o link de download (ADR-026). O usuário volta à situação `invited`.
+        Em outra situação, a resposta é `USER_INVALID_STATE`. O reenvio gera evento de
+        auditoria.
+      responses:
+        '200':
+          description: Convite reenviado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/{id}/invitation/cancel:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    post:
+      tags: [Convites]
+      summary: Cancelar o convite
+      operationId: cancelInvitation
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.invitations.create
+      description: |
+        Cancela o convite de um usuário na situação `invited`, conforme a FEAT-USER-012.
+        Só quem convidou pode cancelar. Sem corpo.
+
+        O Serviço de Usuários solicita à Auth API a revogação da senha temporária e das
+        sessões abertas com ela, e só informa sucesso depois da confirmação, como na
+        inativação do ADR-025. O usuário passa à situação `invitation_cancelled`. Em outra
+        situação, a resposta é `USER_INVALID_STATE`. O cancelamento gera evento de
+        auditoria.
+      responses:
+        '200':
+          description: Convite cancelado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/me:
+    get:
+      tags: [Perfil próprio]
+      summary: Consultar o próprio perfil
+      operationId: getMyProfile
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      description: |
+        Devolve todos os dados do próprio usuário, inclusive CPF, endereço, documentos,
+        vínculo oficial e data de admissão, conforme a FEAT-USER-014. Disponível em
+        qualquer situação que permita sessão, inclusive `registration_pending`.
+
+        A primeira requisição autenticada que o Serviço de Usuários recebe de um usuário
+        na situação `invited` o passa a `registration_pending`, conforme o ADR-026: ela só
+        é possível depois da troca da senha temporária.
+      responses:
+        '200':
+          description: Perfil do usuário autenticado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+
+    patch:
+      tags: [Perfil próprio]
+      summary: Editar o próprio perfil
+      operationId: updateMyProfile
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-pendencia: >-
+        Definir a lista de dados opcionais além da data de nascimento, e a lista, os tipos e
+        o tamanho dos documentos aceitos (INV-001), que dependem do contrato de Arquivos.
+      description: |
+        Edita os dados que o próprio usuário pode alterar, conforme a FEAT-USER-014 e a
+        decisão de Eduardo Kipper de 2026-10-06: telefone, endereço, foto, data de
+        nascimento e documentos. Só os campos enviados são alterados. Exige a situação
+        `active`; em `registration_pending`, a resposta é `USER_INVALID_STATE`, porque os
+        dados obrigatórios são informados em `completeMyRegistration`.
+
+        Nome, sobrenome, CPF, e-mail, vínculo oficial e data de admissão não fazem parte do
+        corpo e são recusados como campos desconhecidos (`VALIDATION_ERROR`, ADR-011). A
+        correção deles é feita por quem tem a permissão de editar usuários (FEAT-USER-004).
+
+        Cada alteração gera evento de auditoria, com valor anterior e novo, sem registrar
+        CPF ou endereço em texto claro no evento.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdateInput'
+            example:
+              phone: '+5541999998888'
+              address:
+                postalCode: '80010000'
+                street: Rua XV de Novembro
+                number: '100'
+                district: Centro
+                city: Curitiba
+                state: PR
+      responses:
+        '200':
+          description: Perfil atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+
+  /users/me/registration:
+    post:
+      tags: [Perfil próprio]
+      summary: Concluir o autocadastro
+      operationId: completeMyRegistration
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      x-sura-pendencia: >-
+        Definir a validação do telefone e se há outro dado obrigatório além dos listados
+        (P-03 da TASK-DOC-041, transferida à FEAT-USER-013).
+      description: |
+        Conclui o autocadastro do primeiro acesso, conforme a FEAT-USER-013. Exige a
+        situação `registration_pending`; em outra situação, a resposta é
+        `USER_INVALID_STATE`. Os dados valem direto, sem aprovação.
+
+        **Campos obrigatórios:** `firstName`, `lastName`, `cpf`, `phone` e `address`, com
+        `postalCode`, `street`, `district`, `city` e `state`. **Opcionais:** `number`,
+        `complement` e `photoFileId`. O endereço pode vir de `lookupAddressByPostalCode`
+        ou ser preenchido manualmente (ADR-027).
+
+        **CPF.** 11 dígitos, sem máscara, com dígitos verificadores válidos e sem todos os
+        números iguais; caso contrário, `VALIDATION_ERROR`. CPF já cadastrado em outro
+        usuário retorna `USER_CPF_ALREADY_IN_USE` (HTTP 409).
+
+        **Foto.** `photoFileId` referencia um arquivo previamente enviado ao Serviço de
+        Arquivos (ADR-015). A foto passa pela verificação do ADR-023; reprovada, ela não é
+        gravada, e o autocadastro pode ser concluído sem foto.
+
+        Concluído o autocadastro, o usuário passa à situação `active`. Gera evento de
+        auditoria.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationInput'
+            example:
+              firstName: Adriana
+              lastName: Almeida
+              cpf: '52998224725'
+              phone: '+5541999998888'
+              address:
+                postalCode: '80010000'
+                street: Rua XV de Novembro
+                number: '100'
+                district: Centro
+                city: Curitiba
+                state: PR
+      responses:
+        '200':
+          description: Autocadastro concluído. Usuário na situação `active`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '409':
+          description: |
+            `USER_CPF_ALREADY_IN_USE` — CPF já cadastrado em outro usuário.
+            `USER_INVALID_STATE` — o usuário não está na situação `registration_pending`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: USER_CPF_ALREADY_IN_USE
+                  message: Este CPF já está cadastrado.
+
+  /users/address-lookup:
+    get:
+      tags: [Perfil próprio]
+      summary: Consultar endereço pelo CEP
+      operationId: lookupAddressByPostalCode
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma; exige apenas autenticação
+      parameters:
+        - name: postalCode
+          in: query
+          required: true
+          description: CEP com 8 dígitos, com ou sem hífen.
+          schema:
+            type: string
+            pattern: '^[0-9]{5}-?[0-9]{3}$'
+          example: 80010-000
+      x-sura-pendencia: >-
+        Definir a validade do cache das respostas e se há limite de consultas por usuário
+        (ADR-027 e ADR-009).
+      description: |
+        Consulta o endereço de um CEP no ViaCEP, pelo Serviço de Usuários, conforme o
+        ADR-027 (status: Proposto). Somente o CEP é enviado ao ViaCEP. O cliente nunca
+        chama o ViaCEP diretamente.
+
+        CEP em formato inválido retorna `VALIDATION_ERROR`, sem consulta ao ViaCEP. CEP
+        não encontrado, ViaCEP sem resposta no tempo limite ou com o circuito aberto
+        retornam `ADDRESS_NOT_FOUND` (HTTP 404): em todos os casos, o cliente oferece o
+        preenchimento manual, sem bloquear o autocadastro.
+      responses:
+        '200':
+          description: Endereço encontrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/AddressLookup'
+              example:
+                success: true
+                data:
+                  postalCode: '80010000'
+                  street: Rua XV de Novembro
+                  district: Centro
+                  city: Curitiba
+                  state: PR
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '404':
+          description: |
+            `ADDRESS_NOT_FOUND` — o endereço não foi encontrado automaticamente; o cliente
+            oferece o preenchimento manual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: ADDRESS_NOT_FOUND
+                  message: Não encontramos o endereço deste CEP. Preencha os dados manualmente.
 
   /users/links:
     get:
@@ -376,8 +765,10 @@ paths:
       x-sura-regras: [RN-USER-82, RN-USER-84]
       x-sura-pendencia: >-
         A operação `listPropertyLinkedUsers` de Estrutura Organizacional devolve `cpf`
-        quando o solicitante tem `people.collaborators.personal-data.read`, mas os dados
-        cadastrais do usuário, inclusive o CPF, ainda não foram definidos (FEAT-USER-002).
+        quando o solicitante tem a permissão de dados pessoais. Por decisão de Eduardo
+        Kipper de 2026-10-07, essa permissão é `users.personalData.read`, declarada neste
+        contrato; o contrato de Estrutura Organizacional passa a citá-la no lugar de
+        `people.collaborators.personal-data.read` (subtask 041.5 da TASK-DOC-041).
       description: |
         **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
         montar `GET /properties/{id}/linked-users` (`listPropertyLinkedUsers`), conforme o
@@ -554,6 +945,10 @@ paths:
 
         Um usuário fora do escopo da permissão do solicitante não pode ser aberto e
         retorna `FORBIDDEN`, conforme o ADR-007 e o ADR-019.
+
+        CPF, endereço e documentos só são devolvidos a quem tem `users.personalData.read`;
+        para os demais, `cpf` e `address` são omitidos e `documentFileIds` vem vazio. O
+        próprio usuário consulta os próprios dados em `getMyProfile`.
       responses:
         '200':
           description: Usuário encontrado.
@@ -877,10 +1272,23 @@ components:
     UserStatus:
       type: string
       description: |
-        Situação do usuário. Os valores vêm do Mapa do Módulo, citado no Overview de
-        Usuários (em revisão).
+        Situação do usuário. `invited`, `registration_pending`, `active`,
+        `invitation_expired` e `invitation_cancelled` vêm da decisão de Eduardo Kipper de
+        2026-10-06 (FEAT-USER-012 e ADR-026); `inactive` e `blocked` vêm do Mapa do Módulo,
+        citado no Overview de Usuários (em revisão).
+
+        | Valor | Significado | Inicia sessão (`RN-AUTH-01`) |
+        |---|---|---|
+        | `invited` | Convite enviado; senha temporária ainda não trocada | Sim, com a senha temporária |
+        | `registration_pending` | Senha trocada; autocadastro não concluído | Sim |
+        | `active` | Autocadastro concluído | Sim |
+        | `invitation_expired` | Senha temporária vencida sem uso | Não |
+        | `invitation_cancelled` | Convite cancelado por quem convidou | Não |
+        | `inactive` | Usuário inativado (FEAT-USER-006) | Não |
+        | `blocked` | Bloqueado | Não |
+
         PENDENTE: conciliar `blocked` com a inativação, conforme a FEAT-USER-006.
-      enum: [active, pending, inactive, blocked]
+      enum: [invited, registration_pending, active, invitation_expired, invitation_cancelled, inactive, blocked]
 
     OfficialLink:
       type: object
@@ -904,49 +1312,191 @@ components:
           minLength: 1
           example: job-title-receptionist
 
-    UserInput:
+    InvitationInput:
       type: object
       description: |
-        Dados do cadastro. Não há campo de gestor, derivado da estrutura (`RN-ORG-113`),
-        nem de senha, que pertence à Auth API (ADR-025). Campos desconhecidos são
-        rejeitados com `VALIDATION_ERROR` (ADR-011).
-
-        Nome e e-mail são o mínimo sustentado pelas fontes: o nome identifica o usuário
-        em todas as representações dos contratos, e o e-mail é o dado pelo qual a Auth API
-        localiza o usuário no login (ADR-025).
-        PENDENTE: definir os demais dados cadastrais e quais são obrigatórios
-        (FEAT-USER-002).
-        PENDENTE: o pré-cadastro (FEAT-USER-001) deve entrar no MVP, por decisão de
-        Eduardo Kipper em 2026-10-06, porque o RH não tem o e-mail pessoal do
-        colaborador; a Task que revisará o recorte e o contrato do pré-cadastro pode
-        mudar a origem do nome e do e-mail. Há conflito com a pré-condição da
-        FEAT-USER-002 ("existe um pré-cadastro"), que este cadastro ainda não reflete.
-      required: [name, email, officialLink]
+        Dados do convite, conforme a FEAT-USER-012: somente e-mail, vínculo oficial e data
+        de admissão. Não há nome, gestor nem senha; campos desconhecidos são rejeitados com
+        `VALIDATION_ERROR` (ADR-011).
+      required: [email, officialLink, admissionDate]
       additionalProperties: false
       properties:
-        name:
-          type: string
-          minLength: 1
         email:
           type: string
           format: email
+          description: |
+            Normalizado com remoção de espaços nas extremidades e conversão para
+            minúsculas, como no login do contrato de Autenticação e Acessos.
         officialLink:
           $ref: '#/components/schemas/OfficialLink'
+        admissionDate:
+          type: string
+          format: date
+          description: Data de admissão, de 2000-01-01 até a data atual.
+          example: '2026-10-05'
+
+    Address:
+      type: object
+      description: |
+        Endereço do usuário. Logradouro, bairro, cidade e UF vêm da consulta por CEP
+        (ADR-027) ou do preenchimento manual. Número e complemento são opcionais, conforme
+        decisão de Eduardo Kipper de 2026-10-06.
+      required: [postalCode, street, district, city, state]
+      additionalProperties: false
+      properties:
+        postalCode:
+          type: string
+          pattern: '^[0-9]{8}$'
+          description: CEP com 8 dígitos, sem hífen.
+          example: '80010000'
+        street:
+          type: string
+          minLength: 1
+          example: Rua XV de Novembro
+        number:
+          type: string
+          minLength: 1
+          example: '100'
+        complement:
+          type: string
+          minLength: 1
+          example: Sala 3
+        district:
+          type: string
+          minLength: 1
+          example: Centro
+        city:
+          type: string
+          minLength: 1
+          example: Curitiba
+        state:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: Sigla da UF.
+          example: PR
+
+    AddressLookup:
+      type: object
+      description: Endereço devolvido pela consulta por CEP (ADR-027), sem número nem complemento.
+      required: [postalCode, street, district, city, state]
+      additionalProperties: false
+      properties:
+        postalCode:
+          type: string
+          example: '80010000'
+        street:
+          type: string
+          example: Rua XV de Novembro
+        district:
+          type: string
+          example: Centro
+        city:
+          type: string
+          example: Curitiba
+        state:
+          type: string
+          example: PR
+
+    RegistrationInput:
+      type: object
+      description: |
+        Dados do autocadastro do primeiro acesso, conforme a FEAT-USER-013. Campos
+        desconhecidos são rejeitados com `VALIDATION_ERROR` (ADR-011).
+      required: [firstName, lastName, cpf, phone, address]
+      additionalProperties: false
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          example: Adriana
+        lastName:
+          type: string
+          minLength: 1
+          example: Almeida
+        cpf:
+          type: string
+          pattern: '^[0-9]{11}$'
+          description: |
+            CPF com 11 dígitos, sem máscara. Os dígitos verificadores são validados, e CPF
+            com todos os números iguais é recusado. Único entre os usuários.
+          example: '52998224725'
+        phone:
+          type: string
+          minLength: 1
+          description: |
+            Telefone de contato.
+            PENDENTE: definir a validação, como DDD obrigatório, celular ou fixo e
+            quantidade de dígitos (FEAT-USER-013).
+          example: '+5541999998888'
+        address:
+          $ref: '#/components/schemas/Address'
+        photoFileId:
+          type: string
+          minLength: 1
+          description: |
+            Foto de perfil opcional, enviada antes ao Serviço de Arquivos (ADR-015). Não
+            aparece em pastas nem listagens de arquivos.
+
+    ProfileUpdateInput:
+      type: object
+      description: |
+        Dados que o próprio usuário pode alterar, conforme a FEAT-USER-014. Só os campos
+        enviados são alterados. Nome, sobrenome, CPF, e-mail, vínculo oficial e data de
+        admissão não fazem parte deste corpo.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        phone:
+          type: string
+          minLength: 1
+        address:
+          $ref: '#/components/schemas/Address'
+        photoFileId:
+          type: string
+          minLength: 1
+          nullable: true
+          description: Nova foto de perfil, ou `null` para remover a foto.
+        birthDate:
+          type: string
+          format: date
+          nullable: true
+          description: Data de nascimento, opcional.
         documentFileIds:
           type: array
           uniqueItems: true
           description: |
-            Identificadores (`fileId`) de arquivos previamente enviados ao Serviço de
-            Arquivos (ADR-015).
-            PENDENTE: definir a lista de documentos, os tipos aceitos e o tamanho máximo
-            (INV-001).
+            Lista completa dos documentos do usuário, previamente enviados ao Serviço de
+            Arquivos. Os documentos são opcionais.
+            PENDENTE: o contrato de Arquivos ainda aceita somente imagens; os tipos e o
+            tamanho dos documentos dependem do item `INV-001`.
           items:
             type: string
             minLength: 1
 
+    Invitation:
+      type: object
+      description: Dados do convite, presentes enquanto o usuário está nas situações de convite.
+      required: [invitedBy, sentAt, expiresAt]
+      additionalProperties: false
+      properties:
+        invitedBy:
+          $ref: '#/components/schemas/UserRef'
+        sentAt:
+          type: string
+          format: date-time
+          description: Data e hora do último envio ou reenvio, em ISO 8601 UTC.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Fim da validade da senha temporária, 24 horas depois do envio.
+
     User:
       type: object
-      required: [id, name, email, status, documentFileIds, createdAt]
+      description: |
+        Usuário. CPF, endereço e documentos de outro usuário só aparecem para quem tem
+        `users.personalData.read`; para os demais, esses campos são omitidos. O próprio
+        usuário sempre os vê em `getMyProfile`. Decisão de Eduardo Kipper de 2026-10-07.
+      required: [id, email, status, documentFileIds, createdAt]
       additionalProperties: false
       properties:
         id:
@@ -954,7 +1504,16 @@ components:
           example: user-1
         name:
           type: string
+          description: |
+            Nome completo, formado por `firstName` e `lastName`. Ausente enquanto o
+            usuário não concluiu o autocadastro.
           example: Adriana Almeida
+        firstName:
+          type: string
+          example: Adriana
+        lastName:
+          type: string
+          example: Almeida
         email:
           type: string
           format: email
@@ -968,6 +1527,13 @@ components:
           description: |
             Vínculo oficial vigente. Ausente quando o usuário está inativo, porque a
             inativação encerra o vínculo (`RN-USER-82`).
+        admissionDate:
+          type: string
+          format: date
+          description: |
+            Data de admissão informada no convite. Somente leitura para o próprio usuário;
+            corrigida só por quem tem a permissão de editar usuários (FEAT-USER-004).
+          example: '2026-10-05'
         manager:
           allOf:
             - $ref: '#/components/schemas/UserRef'
@@ -976,16 +1542,39 @@ components:
             (`RN-ORG-113`): o responsável principal do setor na propriedade ou, na falta,
             o responsável principal da propriedade. Ausente quando a estrutura não define
             responsável ou quando o usuário está inativo. Pode ser omitido na listagem.
+        cpf:
+          type: string
+          description: CPF sem máscara. Restrito, conforme a descrição do schema.
+          example: '52998224725'
+        phone:
+          type: string
+          example: '+5541999998888'
+        address:
+          allOf:
+            - $ref: '#/components/schemas/Address'
+          description: Endereço. Restrito, conforme a descrição do schema.
+        birthDate:
+          type: string
+          format: date
+        photoFileId:
+          type: string
+          description: Identificador da foto de perfil no Serviço de Arquivos (ADR-015).
+        invitation:
+          allOf:
+            - $ref: '#/components/schemas/Invitation'
+          description: Presente nas situações `invited`, `invitation_expired` e `invitation_cancelled`.
         documentFileIds:
           type: array
-          description: Identificadores (`fileId`) dos documentos no Serviço de Arquivos (ADR-015).
+          description: |
+            Identificadores (`fileId`) dos documentos no Serviço de Arquivos (ADR-015).
+            Restrito, conforme a descrição do schema; para quem não pode vê-los, vem vazio.
           items:
             type: string
           example: [file-101, file-102]
         createdAt:
           type: string
           format: date-time
-          description: Data e hora do cadastro, em ISO 8601 UTC.
+          description: Data e hora do convite, em ISO 8601 UTC.
           example: '2026-10-06T13:00:00Z'
         inactivationReason:
           type: string
@@ -1224,6 +1813,56 @@ components:
             error:
               code: USER_NOT_FOUND
               message: Usuário não encontrado.
+
+    EmailConflict:
+      description: |
+        O e-mail do convite já está em uso (`RN-AUTH-02`), com um código para cada caso,
+        conforme decisão de Eduardo Kipper de 2026-10-07:
+
+        - `USER_EMAIL_ALREADY_IN_USE` — usuário ativo, em cadastro pendente ou bloqueado;
+        - `USER_INVITATION_ALREADY_PENDING` — convite pendente para o e-mail; o cliente
+          orienta a reenviar o convite;
+        - `USER_EMAIL_BELONGS_TO_INACTIVE_USER` — usuário inativo; quem tem a permissão de
+          reativação verifica o motivo da inativação e reativa o usuário pelo fluxo
+          próprio.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            usuarioExistente:
+              value:
+                success: false
+                error:
+                  code: USER_EMAIL_ALREADY_IN_USE
+                  message: Já existe um usuário com este e-mail.
+            convitePendente:
+              value:
+                success: false
+                error:
+                  code: USER_INVITATION_ALREADY_PENDING
+                  message: Já existe um convite pendente para este e-mail. Reenvie o convite.
+            usuarioInativo:
+              value:
+                success: false
+                error:
+                  code: USER_EMAIL_BELONGS_TO_INACTIVE_USER
+                  message: Este e-mail pertence a um usuário inativo.
+
+    InvalidState:
+      description: |
+        `USER_INVALID_STATE` — a situação do usuário não permite a operação, como reenviar
+        um convite já aceito, cancelar um convite expirado ou concluir um autocadastro já
+        concluído.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: USER_INVALID_STATE
+              message: Esta ação não está disponível para a situação atual do usuário.
 
     ServiceUnavailable:
       description: |

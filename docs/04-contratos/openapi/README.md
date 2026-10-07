@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: em-revisao
 area: contratos
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-07
 aprovado_por:
 aprovado_em:
 tags:
@@ -132,6 +132,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) | ADR-019 |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` | ADR-019 e [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` | ADR-019 |
+| Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE` (409), `ADDRESS_NOT_FOUND` (404) | Contrato de Usuários; códigos de convite e autocadastro decididos por Eduardo Kipper em 2026-10-07 (TASK-DOC-041) |
 
 Toda falha de validação usa `VALIDATION_ERROR`, conforme o ADR-011. As falhas específicas
 da recuperação de senha retornam HTTP 400 sem revelar se a conta existe, e o esgotamento
@@ -212,7 +213,7 @@ as próprias permissões, conforme o
 
 | Contrato | Códigos |
 | --- | --- |
-| Usuários | `users.users.read`, `users.users.create`, `users.users.transfer`, `users.users.inactivate` e `users.links.read` |
+| Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041) |
 
 O módulo de Usuários ainda não tem matriz de permissões própria: os códigos acima constam
 apenas do contrato e desta tabela.

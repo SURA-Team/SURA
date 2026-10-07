@@ -5,9 +5,9 @@ identificador: TASK-DOC-039
 execucao: concluida
 modulo: usuarios
 area: documentacao
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+aprovado_em: 2026-10-07
 tags:
   - tipo/task
   - status/aprovado
@@ -85,9 +85,9 @@ Evidência do critério sobre o catálogo: `VALIDATION_ERROR`, `FORBIDDEN` e `AU
 
 ## Pendências
 
-> **PENDENTE:** definir os dados cadastrais do usuário e quais são obrigatórios. A pendência está na FEAT-USER-002. O contrato declara o mínimo sustentado pelas fontes — nome, e-mail e vínculo oficial — e mantém o restante como `PENDENTE`.
+Resolvido em 2026-10-07 pela [TASK-DOC-041](task-doc-041-atualizar-acervo-para-cadastro-por-convite.md), subtask 041.4: os dados do convite (e-mail, vínculo oficial e data de admissão) estão na [FEAT-USER-012](../../03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md), e os dados pessoais (nome, sobrenome, CPF, telefone, endereço e foto) na [FEAT-USER-013](../../03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md). O contrato substituiu o `createUser` e o `UserInput` pelas operações de convite e de autocadastro.
 
-> **PENDENTE:** em 2026-10-06, Eduardo Kipper decidiu que o pré-cadastro ([FEAT-USER-001 — Pré-cadastro de usuário](../../03-modulos/usuarios/features/feat-user-001-pre-cadastro-de-usuario.md)) deve entrar no MVP, porque o RH não tem o e-mail pessoal do colaborador e esses dados chegam pelo pré-cadastro. A revisão do recorte e o contrato do pré-cadastro serão tratados em Task separada e podem mudar a origem do nome e do e-mail exigidos no cadastro. Há conflito entre a pré-condição da [FEAT-USER-002 — Cadastro de usuário com documentos](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md) ("existe um pré-cadastro") e o cadastro declarado no contrato, que não referencia o pré-cadastro. A pendência está registrada em `createUser` e `UserInput`.
+Resolvido em 2026-10-07: o pré-cadastro foi substituído pelo cadastro por convite, sem participação do RH, conforme a decisão de Eduardo Kipper de 2026-10-06 registrada na [TASK-DOC-041](task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). A FEAT-USER-001 e a FEAT-USER-002 estão obsoletas, e o conflito entre elas e o contrato deixou de existir.
 
 Os nomes de propriedade, setor e cargo do vínculo oficial no detalhe e na listagem são resolvidos pelo Serviço de Usuários em Estrutura Organizacional, conforme decisão de Eduardo Kipper em 2026-10-06. O comportamento na indisponibilidade de Estrutura Organizacional continua `PENDENTE` em `getUser`.
 
