@@ -2,16 +2,16 @@
 tipo: adr
 status: aprovado
 identificador: ADR-027
-decisao: proposto
+decisao: aceito
 modulo: usuarios
 area: arquitetura
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-08
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+aprovado_em: 2026-10-08
 tags:
   - tipo/adr
   - status/aprovado
-  - decisao/proposto
+  - decisao/aceito
   - modulo/usuarios
   - area/arquitetura
 ---
@@ -20,7 +20,7 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-10-06 |
 | Decisores | Eduardo Kipper |
 
@@ -76,8 +76,6 @@ No ambiente local, o ViaCEP é substituído por um mock com respostas fixas, con
 - **Sem preenchimento automático:** rejeitada pela decisão de 2026-10-06.
 
 ## Pendências
-
-> **PENDENTE:** aprovar a decisão proposta acima.
 
 > **PENDENTE:** definir a validade do cache das respostas de CEP e se a consulta tem limite de requisições por usuário, conforme o ADR-009.
 
