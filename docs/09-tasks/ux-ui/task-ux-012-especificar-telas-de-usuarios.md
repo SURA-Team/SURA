@@ -67,7 +67,7 @@ Fazem parte do recorte do MVP: a FEAT-USER-012 — Convite de funcionário e a F
 
 - Merge das Feature Specs do MVP, inclusive a FEAT-USER-012 e a FEAT-USER-013 (PR #43);
 - merge do ADR-027 — Consulta de endereço por CEP com ViaCEP (PR #42), para o comportamento do CEP em falha;
-- frames das telas de Usuários desenhados no Figma, que ainda não existem.
+- frames das telas de Usuários desenhados no Figma, disponíveis na seção USUÁRIOS / Mobile do Inventário de wireframes (USR 01 a USR 06 e EMAIL 01), atualizado na branch `docs/frames-de-usuarios-e-arquivos`.
 
 ## Entregáveis
 
@@ -93,7 +93,7 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 
 ## Pendências
 
-> **PENDENTE:** o [Inventário de wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md) não tem frames de Usuários. As telas do escopo precisam ser desenhadas no Figma antes da especificação, e falta definir quem desenha e quando.
+> **PENDENTE:** o [Inventário de wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md) tem frames de Usuários para a lista e os estados dela, o convite, o autocadastro com CEP não encontrado, o detalhe, a edição, a inativação e o e-mail de primeiro acesso (USR 01 a USR 06 e EMAIL 01). Identificar as telas e os estados do escopo que não têm frame próprio, como a lista de convites pendentes, a confirmação da data de admissão, a foto de perfil em verificação ou recusada, sem permissão e a falha no envio do convite, e registrá-los para desenho antes da aprovação desta especificação.
 
 > **PENDENTE:** definir se há outro dado obrigatório no autocadastro (P-03 da TASK-DOC-041) e a validação do telefone.
 
