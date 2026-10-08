@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-030
+execucao: concluida
 modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+aprovado_em: 2026-10-06
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/usuarios
   - modulo/estrutura-organizacional
@@ -71,14 +73,18 @@ Contrato `usuarios.openapi.yaml` e as Convenções dos contratos OpenAPI atualiz
 
 ## Critérios de aceite
 
-- [ ] O contrato declara a consulta de vínculos e de contagens de colaboradores por propriedade, sem efeito colateral.
-- [ ] O contrato declara `POST /users/{id}/transfer` e `POST /users/{id}/inactivate`, cada um com sua permissão em `x-sura-permissao`.
-- [ ] Nenhuma operação de mutação sobre usuários usa caminho sob `/properties`.
-- [ ] Todos os caminhos começam com `/api/v1`, e todas as chaves estão em `camelCase`.
-- [ ] Todo código de erro do contrato consta do catálogo do ADR-019.
-- [ ] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
-- [ ] As Convenções dos contratos OpenAPI listam o contrato de Usuários na tabela de organização.
+- [x] O contrato declara a consulta de vínculos e de contagens de colaboradores por propriedade, sem efeito colateral.
+- [x] O contrato declara `POST /users/{id}/transfer` e `POST /users/{id}/inactivate`, cada um com sua permissão em `x-sura-permissao`.
+- [x] Nenhuma operação de mutação sobre usuários usa caminho sob `/properties`.
+- [x] Todos os caminhos começam com `/api/v1`, e todas as chaves estão em `camelCase`.
+- [x] Todo código de erro do contrato consta do catálogo do ADR-019.
+- [x] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
+- [x] As Convenções dos contratos OpenAPI listam o contrato de Usuários na tabela de organização.
+
+Evidência do critério sobre o catálogo: `VALIDATION_ERROR`, `FORBIDDEN` e `AUTH_ACCESS_TOKEN_FAILED` constam do catálogo vigente do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md); `USER_NOT_FOUND`, `USER_ALREADY_INACTIVE` e `USER_IS_LAST_PROPERTY_MANAGER` constam da revisão proposta do ADR-019; e `SERVICE_UNAVAILABLE` foi acrescentado ao catálogo do ADR-019 pela seção "Código de erro" do [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), aceito, cujo registro no texto do ADR-019 é feito pela [TASK-DOC-029](task-doc-029-registrar-service-unavailable-no-catalogo-e-no-contrato.md). A evidência pelo ADR-025 foi aceita por Eduardo Kipper em 2026-10-06.
 
 ## Pendências
 
-> **PENDENTE:** decidir onde fica a consulta de vínculos e contagens, que é consumida apenas por Estrutura Organizacional: no contrato OpenAPI do serviço ou em contrato interno separado. A mesma decisão está registrada na [TASK-DOC-033](task-doc-033-elaborar-contrato-openapi-de-arquivos.md).
+A localização da consulta de vínculos e contagens foi decidida por Eduardo Kipper em 2026-10-06: as operações consumidas apenas por outros serviços ficam no contrato OpenAPI do serviço que as fornece, com a tag `Interno` e a extensão `x-sura-consumidor`, conforme as [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md). A mesma pendência continua registrada na [TASK-DOC-031](task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) e na [TASK-DOC-033](task-doc-033-elaborar-contrato-openapi-de-arquivos.md), que podem aplicar a decisão.
+
+O registro do contrato no `redocly.yaml`, previsto no escopo, acontece na promoção do contrato para `docs/04-contratos/openapi/`, quando o caminho de destino passa a existir.

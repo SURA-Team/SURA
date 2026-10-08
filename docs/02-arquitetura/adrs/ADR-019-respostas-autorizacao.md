@@ -5,9 +5,9 @@ identificador: ADR-019
 decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+aprovado_em: 2026-10-06
 tags:
   - tipo/adr
   - status/aprovado
@@ -21,9 +21,9 @@ tags:
 | Campo | Valor |
 |---|---|
 | Status | Aceito |
-| Data | 2026-10-05 |
+| Data | 2026-10-06 |
 | Decisores | Eduardo Kipper, João Emanuel |
-| Revisão | Acrescenta `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
+| Revisão | Acrescenta ao catálogo a classe Usuários, com `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409) e `USER_IS_LAST_PROPERTY_MANAGER` (409), decorrente do contrato do Serviço de Usuários elaborado pela [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md); a revisão de 2026-10-05 acrescentou `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
 
 ## Contexto
 
@@ -75,6 +75,13 @@ Catálogo vigente, consolidado a partir dos contratos:
 | Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` |
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS`, `SECTOR_HAS_LINKED_USERS` (409) |
+| Usuários | `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409), `USER_IS_LAST_PROPERTY_MANAGER` (409) |
+
+Os códigos de Usuários seguem a regra de crescimento acima. Validações de entrada do Serviço de Usuários, inclusive vínculo oficial incompleto, inexistente ou incompatível, usam `VALIDATION_ERROR`, como a referência inválida a arquivo ou a setor em Estrutura Organizacional. Os três códigos próprios existem porque o cliente precisa agir de forma diferente em cada caso:
+
+- `USER_NOT_FOUND` distingue o usuário inexistente de uma falha de validação ou de permissão, como `PROPERTY_NOT_FOUND` em Estrutura Organizacional;
+- `USER_ALREADY_INACTIVE` informa que a transferência ou a inativação não se aplica a usuário inativo, como `PROPERTY_ALREADY_INACTIVE`;
+- `USER_IS_LAST_PROPERTY_MANAGER` informa que a inativação foi bloqueada até que outro responsável seja definido para a propriedade, conforme a [FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md) e `RN-USER-85`, das [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (em revisão). O cliente orienta a definição de outro responsável antes de repetir a inativação.
 
 `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` identifica exclusivamente a indisponibilidade da resolução de permissões. A operação é impedida em modo *fail closed*, conforme o ADR-007. Esse código não substitui `AUTH_RATE_LIMIT_UNAVAILABLE`, que permanece restrito à indisponibilidade do limitador de requisições.
 
@@ -119,6 +126,8 @@ Reavaliar a exposição de `details.requiredPermission` se o SURA passar a ter u
 
 - [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `getCurrentUserPermissions`;
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operações `transferUser` e `inactivateUser`, origem dos códigos de Usuários;
+- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](ADR-016-mutacoes-colaboradores-servico-usuarios.md);
 - [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md);
 - [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
 - [Requisitos funcionais de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md), `RF-AUTH-09` e `RF-AUTH-21`;

@@ -30,12 +30,16 @@ contrato OpenAPI por serviço.
 | --- | --- | --- |
 | [contrato OpenAPI de Autenticação e Acessos](autenticacao-e-acessos.openapi.yaml) | Autenticação e Acessos | [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) |
 | [contrato OpenAPI de Estrutura Organizacional](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (sem Overview) |
+| [contrato OpenAPI de Usuários](usuarios.openapi.yaml) | Usuários | [Overview de Usuários](../../03-modulos/usuarios/README.md) |
 
-Ambos derivam do contrato de API do SURA, versão 1.0.0 de 22/09/2026, consolidado a
-partir do backend `auth-api`, do contrato do aplicativo e dos alinhamentos da mesma data.
+Os contratos de Autenticação e Acessos e de Estrutura Organizacional derivam do contrato de
+API do SURA, versão 1.0.0 de 22/09/2026, consolidado a partir do backend `auth-api`, do
+contrato do aplicativo e dos alinhamentos da mesma data. O contrato de Usuários foi
+elaborado pela [TASK-DOC-030 — Elaborar o contrato OpenAPI do Serviço de Usuários](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md)
+e completado pela [TASK-DOC-039 — Completar o contrato de Usuários para as features do MVP](../../09-tasks/documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md),
+a partir dos ADRs e das Feature Specs do módulo.
 
-Os contratos dos serviços de Usuários, Arquivos, Chat e Gerenciamento de Tarefas ainda não
-existem.
+Os contratos dos serviços de Arquivos, Chat e Gerenciamento de Tarefas ainda não existem.
 
 Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
 seu próprio contrato. Eles compartilham nomes de componentes, como `bearerAuth`, `Error`,
@@ -129,6 +133,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) | ADR-019 |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` | ADR-019 e [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` | ADR-019 |
+| Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE` (409), `ADDRESS_NOT_FOUND` (404) | Contrato de Usuários; códigos de convite e autocadastro decididos por Eduardo Kipper em 2026-10-07 (TASK-DOC-041) |
 
 Toda falha de validação usa `VALIDATION_ERROR`, conforme o ADR-011. As falhas específicas
 da recuperação de senha retornam HTTP 400 sem revelar se a conta existe, e o esgotamento
@@ -170,6 +175,7 @@ repositório sem duplicar conteúdo:
 | --- | --- | --- |
 | `x-sura-status` | Operação | Situação de implementação, conforme a tabela abaixo |
 | `x-sura-permissao` | Operação | Permissão exigida, validada no servidor |
+| `x-sura-consumidor` | Operação | Serviço consumidor de uma operação de consumo interno, como `estrutura-organizacional`; operação sem a extensão é chamada pelos clientes |
 | `x-sura-requisitos` | Operação | Requisitos funcionais relacionados, por identificador |
 | `x-sura-regras` | Operação | Regras de negócio relacionadas, por identificador |
 | `x-sura-adrs` | Documento | Decisões arquiteturais que sustentam o contrato |
@@ -195,8 +201,30 @@ Lacunas que impedem a implementação são registradas como `PENDENTE`, nas exte
 | Usuários, movimentação e inativação de colaboradores | Usuários |
 | Upload, armazenamento e entrega de fotos | Arquivos |
 
-Integrações internas e mecanismos de consistência não pertencem ao contrato público e
-devem ser detalhados nos HLDs e ADRs correspondentes.
+Operações de consumo interno, chamadas apenas por outros serviços do SURA, ficam no
+contrato OpenAPI do serviço que as fornece, e não em contrato separado, conforme decisão de
+Eduardo Kipper em 2026-10-06. Cada uma recebe a tag `Interno` e a extensão
+`x-sura-consumidor`, com o serviço consumidor. Assim, cada serviço publica um único
+contrato para as suas interfaces REST, como determina a seção 5.3 do
+[HLD geral](../../02-arquitetura/hld/hld-geral-sura.md), e o mock de dependência do
+[ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) é
+gerado desse mesmo contrato. Os mecanismos de consistência entre serviços continuam
+detalhados nos HLDs e ADRs correspondentes.
+
+## Códigos de permissão
+
+Os códigos de permissão seguem o padrão `<serviço>.<recurso>.<ação>`, como
+`structures.properties.read` no contrato de Estrutura Organizacional, conforme decisão de
+Eduardo Kipper em 2026-10-06 para o contrato de Usuários. Cada serviço declara e registra
+as próprias permissões, conforme o
+[ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+
+| Contrato | Códigos |
+| --- | --- |
+| Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041) |
+
+O módulo de Usuários ainda não tem matriz de permissões própria: os códigos acima constam
+apenas do contrato e desta tabela.
 
 ## Cargo e papel de autorização
 
@@ -252,10 +280,11 @@ e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por i
 > **PENDENTE:** definir a política completa de composição de senha, conforme o
 > [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md).
 
-> **PENDENTE:** publicar os contratos das rotas do Serviço de Arquivos
-> ([ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)) e das
+> **PENDENTE:** publicar o contrato das rotas do Serviço de Arquivos
+> ([ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)). As
 > rotas de movimentação e inativação do Serviço de Usuários
-> ([ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)).
+> ([ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md))
+> estão no contrato de Usuários.
 
 > **PENDENTE:** definir a estratégia de compatibilidade e o prazo de migração das rotas
 > atuais do `auth-api`, hoje em `PascalCase` e sem `/api/v1`.
