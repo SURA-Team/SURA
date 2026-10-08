@@ -96,8 +96,8 @@ x-sura-adrs:
   - ADR-019 — Respostas e erros de autorização
   - ADR-021 — Mocks de dependências entre serviços
   - ADR-025 — Dados de usuário na autenticação
-  - ADR-026 — Convite e credencial temporária (Proposto)
-  - ADR-027 — Consulta de endereço por CEP com ViaCEP (Proposto)
+  - ADR-026 — Convite e credencial temporária (Aceito)
+  - ADR-027 — Consulta de endereço por CEP com ViaCEP (Aceito)
 
 x-sura-pendencias:
   - >-
@@ -301,7 +301,7 @@ paths:
         feature ainda não especificada (FEAT-USER-012). Definir a origem do link de
         download do aplicativo enviado no e-mail (TASK-INFRA-012).
       description: |
-        Convida um funcionário, conforme a FEAT-USER-012 e o ADR-026 (status: Proposto).
+        Convida um funcionário, conforme a FEAT-USER-012 e o ADR-026 (status: Aceito).
         Substitui o `createUser`, do cadastro completo pelo RH, removido em 2026-10-07.
 
         **Dados do convite.** Somente e-mail, vínculo oficial e data de admissão. O nome e
@@ -708,7 +708,7 @@ paths:
         (ADR-027 e ADR-009).
       description: |
         Consulta o endereço de um CEP no ViaCEP, pelo Serviço de Usuários, conforme o
-        ADR-027 (status: Proposto). Somente o CEP é enviado ao ViaCEP. O cliente nunca
+        ADR-027 (status: Aceito). Somente o CEP é enviado ao ViaCEP. O cliente nunca
         chama o ViaCEP diretamente.
 
         CEP em formato inválido retorna `VALIDATION_ERROR`, sem consulta ao ViaCEP. CEP
