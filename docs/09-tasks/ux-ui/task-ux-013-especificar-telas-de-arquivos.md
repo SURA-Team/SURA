@@ -5,9 +5,9 @@ identificador: TASK-UX-013
 execucao:
 modulo: arquivos
 area: ux-ui
-atualizado_em: 2026-10-03
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-08
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-08
 tags:
   - tipo/task
   - status/aprovado
@@ -58,7 +58,7 @@ Fazem parte do recorte do MVP a [FEAT-ARQ-001 — Envio de arquivo com detalhes]
 ## Dependências
 
 - Feature Specs do MVP aprovadas;
-- frames das telas de Arquivos desenhados no Figma, que ainda não existem;
+- frames das telas de Arquivos desenhados no Figma, disponíveis na seção ARQUIVOS / Mobile do Inventário de wireframes (ARQ 01 a ARQ 03.1);
 
 ## Entregáveis
 
@@ -76,6 +76,6 @@ Desbloqueia: [TASK-ARQ-005](../frontend/task-arq-005-telas-de-arquivos.md).
 
 ## Pendências
 
-> **PENDENTE:** o [Inventário de wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md) não tem frames de Arquivos. As telas do escopo precisam ser desenhadas no Figma antes da especificação, e falta definir quem desenha e quando.
+> **PENDENTE:** o [Inventário de wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md) tem frames de Arquivos para a lista e os estados dela, o envio em três etapas e a pré-visualização (ARQ 01 a ARQ 03.1). Identificar as telas e os estados do escopo que não têm frame próprio, como em verificação, recusado, sem permissão e acesso expirado, e registrá-los para desenho antes da aprovação desta especificação.
 
 > **PENDENTE:** os detalhes obrigatórios do envio e os tipos aceitos além de fotos ainda não foram definidos e afetam as telas.

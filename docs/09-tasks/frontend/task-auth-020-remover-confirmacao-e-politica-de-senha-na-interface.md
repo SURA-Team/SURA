@@ -5,9 +5,9 @@ identificador: TASK-AUTH-020
 modulo: autenticacao-e-acessos
 area: frontend
 execucao: concluida
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+aprovado_em: 2026-10-07
 tags:
   - tipo/task
   - status/aprovado
@@ -71,7 +71,7 @@ Módulo de Autenticação e Acessos, aplicativo React Native. O [ADR-005](../../
 
 ## Pendências
 
-> **PENDENTE:** a política de senha ainda precisa ser aplicada à senha criada no cadastro e à alteração de senha pelo usuário autenticado, que não têm tela no aplicativo. O cadastro depende do primeiro acesso, ainda indefinido na [FEAT-USER-003 — Link de acesso para o novo usuário](../../03-modulos/usuarios/features/feat-user-003-link-de-acesso.md); a alteração (`RF-AUTH-24`) tem o backend previsto na [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../backend/task-auth-032-alterar-senha-autenticada.md), ainda não executada, mas não tem wireframe nem Task de frontend. Pendência registrada também na [TASK-AUTH-033](task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md#pendências).
+> **PENDENTE:** a política de senha ainda precisa ser aplicada à senha criada no cadastro e à alteração de senha pelo usuário autenticado, que não têm tela no aplicativo. A senha do cadastro passou a ser criada no primeiro acesso, definido em 2026-10-06 na [FEAT-AUTH-009 — Primeiro acesso com senha temporária](../../03-modulos/autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md), que reutiliza a tela de troca de senha com o painel da política e ainda não tem Task de frontend; a alteração (`RF-AUTH-24`) tem o backend previsto na [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../backend/task-auth-032-alterar-senha-autenticada.md), ainda não executada, mas não tem wireframe nem Task de frontend. Pendência registrada também na [TASK-AUTH-033](task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md#pendências).
 
 > **PENDENTE:** o ADR-006 não define quais caracteres contam como maiúscula, minúscula, número e símbolo. O cliente adota as categorias Unicode de letra maiúscula, letra minúscula e número, e trata como símbolo qualquer caractere que não seja letra, número ou espaço. A definição precisa ser confirmada e alinhada com a validação do servidor na [TASK-AUTH-017](../backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md). Pendência registrada também na [TASK-AUTH-033](task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md#pendências).
 
