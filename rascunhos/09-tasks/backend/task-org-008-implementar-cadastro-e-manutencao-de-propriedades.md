@@ -80,7 +80,7 @@ Decisões do responsável pela Task para esta entrega. Nenhuma altera ADR, contr
 | D4 | Sem o filtro `status`, a listagem não devolve propriedades inativas. O parâmetro `status` fica para a TASK-ORG-011 e responde HTTP 400 até lá |
 | D5 | A verificação local usa a composição da TASK-INFRA-003 e um override fora do repositório com os mocks de Autenticação e de Usuários; nada disso é versionado |
 | D6 | Dockerfile e serviço do `org-api` no Compose ficam fora desta entrega; localmente, o serviço roda com uvicorn, apontando para as portas do Toxiproxy |
-| D7 | Campos obrigatórios do cadastro: `name`, `document`, `type`, `zipCode`, `stateCode`, `city` e `addressLine`; `status` é opcional, com padrão `active`. `region` usa as cinco regiões do IBGE. `pageSize` tem padrão 20 e máximo 100, como o parâmetro `PageSize` do contrato. A edição só alterna entre `active` e `implementation`. Cadastrar já inativa exige também `structures.properties.update`. Permissão condicional a `scope` não autoriza. O usuário da auditoria vem da claim `sub` do token |
+| D7 | Campos obrigatórios do cadastro: `name`, `document`, `type`, `zipCode`, `stateCode`, `city` e `addressLine`; `status` é opcional, com padrão `active`. `region` usa as cinco regiões do IBGE. `pageSize` tem padrão 20 e máximo 100, como o parâmetro `PageSize` do contrato. A edição só alterna entre `active` e `implementation`; sem `status`, mantém a situação atual, porque o `status` de `PropertyUpdateInput` não tem padrão no contrato. Cadastrar já inativa exige também `structures.properties.update`. Permissão condicional a `scope` não autoriza. O usuário da auditoria vem da claim `sub` do token |
 
 ## Dependências
 
@@ -126,6 +126,10 @@ As evidências de cada critério estão na descrição do [SURA#46](https://gith
 > **PENDENTE:** código da indisponibilidade do Serviço de Usuários na inativação. O contrato só declara o HTTP 503 da resolução de permissões, e o catálogo do ADR-019 não tem código para dependência indisponível. A entrega responde `SERVICE_UNAVAILABLE`.
 > - **O que destrava:** decisão no contrato e no ADR-019.
 > - **O que muda quando destravar:** troca da constante do código de erro e do teste correspondente.
+
+> **PENDENTE:** `AUTH_PASSWORD_CHANGE_REQUIRED` não está declarado no contrato de Estrutura Organizacional nem no catálogo do ADR-019. O contrato de Autenticação e Acessos o prevê em `getCurrentUserPermissions` e diz que as operações protegidas respondem com ele enquanto a senha temporária não é trocada; a entrega repassa esse HTTP 403 nas operações de propriedade, que hoje só declaram `FORBIDDEN`.
+> - **O que destrava:** decisão no contrato de Estrutura Organizacional e no ADR-019, declarando o código nas respostas 403.
+> - **O que muda quando destravar:** nada, se o código for declarado como está; se a decisão for outra, troca do código no tratamento do 403 da Auth API.
 
 > **PENDENTE:** `If-Match`/`ETag` em `getProperty`, `updateProperty` e `inactivateProperty` (HTTP 412 e 428), exigidos pelo contrato e pelo ADR-017, ficam com a TASK-ORG-002, bloqueada pela TASK-AUTH-018.
 > - **O que destrava:** a TASK-ORG-002.
