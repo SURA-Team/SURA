@@ -13,7 +13,9 @@ Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa o ca
 | `inactivateProperty` | `POST /api/v1/properties/{id}/inactivate` |
 | Health check | `GET /health` |
 
-O tipo da propriedade (`type`) é informado só no cadastro. A edição recebe os mesmos campos sem `type` e responde HTTP 400 com `VALIDATION_ERROR` no campo `type` quando ele é enviado, porque a revisão de 2026-10-05 do [ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) torna o tipo imutável. O contrato ainda aceita `type` na edição; a atualização dele é a [TASK-DOC-038](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
+O tipo da propriedade (`type`) é informado só no cadastro. A edição usa o `PropertyUpdateInput` do contrato, sem `type`, e responde HTTP 400 com `VALIDATION_ERROR` no campo `type` quando ele é enviado, porque o [ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) torna o tipo imutável.
+
+A listagem não devolve as propriedades inativas e aceita `pageSize` até 100, como o contrato. O filtro `status`, a busca e a ordenação (`search`, `type`, `region`, `sortBy` e `sortOrder`) são a TASK-ORG-011 e, até lá, respondem HTTP 400.
 
 ## Como rodar
 
@@ -48,12 +50,15 @@ Exemplo de evento:
 
 | Dependência | Uso | Situação |
 | --- | --- | --- |
-| Auth API | `GET /api/v1/auth/me/permissions`, com o access token recebido, para resolver as permissões (ADR-007). Timeout, uma retentativa e circuit breaker (HLD geral, seção 5.4) | A operação está no contrato de Autenticação e Acessos, mas ainda não está implementada no `auth-api`. No ambiente local, use o mock de dependência do ADR-021 |
-| Serviço de Usuários | Quantidade de colaboradores com vínculo ativo (ADR-016) | O cliente HTTP é a TASK-ORG-005. Até lá, o serviço responde como se Usuários estivesse indisponível: a listagem e o detalhe saem sem `collaboratorsCount`, e a inativação responde HTTP 503 |
+| Auth API | `GET /auth/me/permissions` (`getCurrentUserPermissions`), com o access token recebido, para resolver as permissões (ADR-007). Variáveis `AUTH_API_*` | A operação está no contrato de Autenticação e Acessos, mas ainda não está implementada no `auth-api`. Indisponível, a operação responde HTTP 503 com `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (fail closed) |
+| Serviço de Usuários | `GET /users/link-counts` (`countPropertyUserLinks`), com o access token recebido, para contar os colaboradores de até 100 propriedades por chamada (ADR-016). Variáveis `USERS_API_*` | A operação está no contrato de Usuários, mas o serviço ainda não existe. Indisponível, a listagem e o detalhe saem sem `collaboratorsCount`, e a inativação responde HTTP 503 com `SERVICE_UNAVAILABLE` |
+
+As duas chamadas têm timeout, uma retentativa por serem leituras idempotentes, circuit breaker e propagação do `X-Correlation-ID` (HLD geral, seção 5.4). As URLs base incluem o prefixo `/api/v1`; o mock de dependência do ADR-021 serve as rotas sem o prefixo, então, com ele, a URL base é só o endereço do Toxiproxy.
 
 ## Limites desta versão
 
 - Uma permissão condicional a escopo (`scope`) ainda não autoriza a operação: só a permissão irrestrita autoriza.
-- Foto, `ETag`/`If-Match`, setores, contagem real de colaboradores, cargos, busca e filtros ficam nas TASK-ORG-001, TASK-ORG-002, TASK-ORG-005, TASK-ORG-010 e TASK-ORG-011. `photoFileId` e `photoDescription` são guardados como recebidos, sem validação no Serviço de Arquivos.
+- Foto, `ETag`/`If-Match`, setores, cache da contagem e lista de colaboradores, cargos, busca e filtros ficam nas TASK-ORG-001, TASK-ORG-002, TASK-ORG-005, TASK-ORG-010 e TASK-ORG-011. `photoFileId` e `photoDescription` são guardados como recebidos, sem validação no Serviço de Arquivos.
+- A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
 - Docker e Docker Compose do serviço ficam fora desta entrega.

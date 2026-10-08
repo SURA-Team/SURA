@@ -7,13 +7,15 @@ from org_api.infrastructure.clients.circuit_breaker import (
     CircuitBreaker,
     CircuitOpenError,
 )
-from org_api.infrastructure.clients.unavailable_collaborator_counter import (
-    UnavailableCollaboratorCounter,
+from org_api.infrastructure.clients.users_api_collaborator_counter import (
+    UsersApiCollaboratorCounter,
+    UsersApiLinkCountClient,
 )
 
 __all__ = [
     "AuthApiPermissionResolver",
     "CircuitBreaker",
     "CircuitOpenError",
-    "UnavailableCollaboratorCounter",
+    "UsersApiCollaboratorCounter",
+    "UsersApiLinkCountClient",
 ]

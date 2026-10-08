@@ -28,7 +28,7 @@ from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
     AuthApiPermissionResolver,
     CircuitBreaker,
-    UnavailableCollaboratorCounter,
+    UsersApiLinkCountClient,
 )
 from org_api.infrastructure.database import (
     create_database_engine,
@@ -71,8 +71,20 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
 
 
 @lru_cache
-def get_collaborator_counter() -> CollaboratorCounter:
-    return UnavailableCollaboratorCounter()
+def get_users_api_client() -> UsersApiLinkCountClient:
+    settings = get_org_settings()
+
+    return UsersApiLinkCountClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=settings.users_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.users_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.users_api_max_retries,
+    )
 
 
 @lru_cache
@@ -90,6 +102,28 @@ def get_permission_resolver() -> PermissionResolver:
         ),
         max_retries=settings.auth_api_max_retries,
     )
+
+
+def get_access_token(
+    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+) -> str:
+    """Bearer token da requisicao; sem ele, responde 401 sem consultar dependencias."""
+
+    access_token = _extract_bearer_token(authorization)
+    if access_token is None:
+        raise AccessTokenRejectedError
+
+    return access_token
+
+
+def get_collaborator_counter(
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> CollaboratorCounter:
+    """Contador do Servico de Usuarios ligado ao token e a correlacao da requisicao."""
+
+    return client.for_request(access_token, correlation_id)
 
 
 def get_property_service(
@@ -127,13 +161,9 @@ def get_correlation_id(
 def get_principal(
     resolver: Annotated[PermissionResolver, Depends(get_permission_resolver)],
     correlation_id: Annotated[str, Depends(get_correlation_id)],
-    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+    access_token: Annotated[str, Depends(get_access_token)],
 ) -> Principal:
-    """Resolve o usuario autenticado; sem Bearer token, responde 401 sem consultar."""
-
-    access_token = _extract_bearer_token(authorization)
-    if access_token is None:
-        raise AccessTokenRejectedError
+    """Resolve o usuario autenticado pela Auth API (ADR-007)."""
 
     return resolver.resolve(access_token, correlation_id)
 

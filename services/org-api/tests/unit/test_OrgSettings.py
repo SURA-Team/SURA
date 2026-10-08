@@ -27,6 +27,38 @@ def test_LoadOrgSettingsLeAsVariaveisDaAuthApi() -> None:
     assert settings.auth_api_circuit_reset_seconds == 10
 
 
+def test_LoadOrgSettingsLeAsVariaveisDoServicoDeUsuarios() -> None:
+    settings = load_org_settings(
+        {
+            "USERS_API_BASE_URL": "http://toxiproxy:8668",
+            "USERS_API_TIMEOUT_SECONDS": "0.5",
+            "USERS_API_MAX_RETRIES": "0",
+            "USERS_API_CIRCUIT_FAILURE_THRESHOLD": "2",
+            "USERS_API_CIRCUIT_RESET_SECONDS": "5",
+        }
+    )
+
+    assert settings.users_api_base_url == "http://toxiproxy:8668"
+    assert settings.users_api_timeout_seconds == 0.5
+    assert settings.users_api_max_retries == 0
+    assert settings.users_api_circuit_failure_threshold == 2
+    assert settings.users_api_circuit_reset_seconds == 5
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"USERS_API_TIMEOUT_SECONDS": "0"},
+        {"USERS_API_MAX_RETRIES": "-1"},
+        {"USERS_API_CIRCUIT_FAILURE_THRESHOLD": "1.5"},
+        {"USERS_API_CIRCUIT_RESET_SECONDS": "abc"},
+    ],
+)
+def test_LoadOrgSettingsRecusaValoresInvalidosDoServicoDeUsuarios(env: dict[str, str]) -> None:
+    with pytest.raises(ValueError):
+        load_org_settings(env)
+
+
 def test_LoadOrgSettingsLeOAmbienteDosLogs() -> None:
     assert load_org_settings({}).sura_env == "local"
     assert load_org_settings({"SURA_ENV": " Development "}).sura_env == "development"

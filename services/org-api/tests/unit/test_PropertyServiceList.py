@@ -54,6 +54,15 @@ def test_ListTrazContagemQuandoOServicoDeUsuariosResponde(ctx: ServiceContext) -
     assert view.collaborators_count == 7
 
 
+def test_ListContaAPaginaInteiraEmUmaUnicaConsulta(ctx: ServiceContext) -> None:
+    _create_many(ctx, 3)
+    ctx.counter.calls.clear()
+
+    result = ctx.service.list(ADMIN, page=1, page_size=10)
+
+    assert ctx.counter.calls == [[view.property.property_id for view in result.items]]
+
+
 def test_ListSemServicoDeUsuariosSegueSemContagem(ctx: ServiceContext) -> None:
     _create_many(ctx, 2)
     ctx.counter.available = False

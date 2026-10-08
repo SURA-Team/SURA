@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -169,8 +169,9 @@ class PropertyService:
         Servico de Usuarios, a contagem nao pode ser conferida e a inativacao e
         impedida, em modo fail closed.
 
-        O bloqueio por pre-cadastros em andamento (`RN-ORG-16`) ainda nao e aplicado:
-        o pre-cadastro tem recorte posterior e a decisao esta PENDENTE na Task.
+        O bloqueio por convites pendentes (`RN-ORG-16`, em revisao) ainda nao e
+        aplicado: os contratos de Estrutura Organizacional e de Usuarios ainda nao tem o
+        codigo de erro nem a contagem de convites por propriedade.
         """
 
         _require(principal, PROPERTIES_UPDATE)
@@ -180,9 +181,11 @@ class PropertyService:
             raise PropertyAlreadyInactiveError
 
         try:
-            linked_users = self._collaborator_counter.count_active_collaborators(property_id)
+            counts = self._collaborator_counter.count_active_collaborators([property_id])
         except CollaboratorCountUnavailableError as exc:
             raise DependencyUnavailableError from exc
+
+        linked_users = counts[property_id]
 
         if linked_users > 0:
             raise PropertyHasLinkedUsersError(linked_users)
@@ -222,8 +225,13 @@ class PropertyService:
                 limit=page_size,
             )
 
+        counts = self._count_collaborators_or_none([prop.property_id for prop in result.items])
+
         return PropertyListResult(
-            items=tuple(self._view(prop) for prop in result.items),
+            items=tuple(
+                PropertyView(property=prop, collaborators_count=counts.get(prop.property_id))
+                for prop in result.items
+            ),
             page=effective_page,
             page_size=page_size,
             total_items=result.total_items,
@@ -251,16 +259,27 @@ class PropertyService:
         return prop
 
     def _view(self, prop: Property) -> PropertyView:
+        counts = self._count_collaborators_or_none([prop.property_id])
+
         return PropertyView(
             property=prop,
-            collaborators_count=self._count_collaborators_or_none(prop.property_id),
+            collaborators_count=counts.get(prop.property_id),
         )
 
-    def _count_collaborators_or_none(self, property_id: str) -> int | None:
+    def _count_collaborators_or_none(self, property_ids: list[str]) -> Mapping[str, int]:
+        """Conta os colaboradores em uma unica consulta; sem resposta, nao ha contagem.
+
+        A propriedade continua sendo exibida sem `collaboratorsCount` quando o Servico
+        de Usuarios nao responde (FEAT-ORG-001 e ADR-016).
+        """
+
+        if not property_ids:
+            return {}
+
         try:
-            return self._collaborator_counter.count_active_collaborators(property_id)
+            return self._collaborator_counter.count_active_collaborators(property_ids)
         except CollaboratorCountUnavailableError:
-            return None
+            return {}
 
     def _audit(
         self,

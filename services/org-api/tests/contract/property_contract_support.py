@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -70,11 +70,14 @@ class ContractPermissionResolver:
 class ContractCollaboratorCounter:
     counts: dict[str, int] = field(default_factory=dict)
     available: bool = True
+    calls: list[list[str]] = field(default_factory=list)
 
-    def count_active_collaborators(self, property_id: str) -> int:
+    def count_active_collaborators(self, property_ids: Sequence[str]) -> dict[str, int]:
+        self.calls.append(list(property_ids))
         if not self.available:
             raise CollaboratorCountUnavailableError
-        return self.counts.get(property_id, 0)
+
+        return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
 
 
 @dataclass
