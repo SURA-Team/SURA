@@ -1,12 +1,6 @@
-"""Trilha de auditoria emitida como log estruturado na saida do processo.
+"""Trilha de auditoria como uma linha JSON por evento na saida padrao (ADR-008 e ADR-029).
 
-Conforme o ADR-008 e o ADR-029, a trilha nao fica no PostgreSQL: o servico escreve
-cada evento em JSON na saida padrao, e o CloudWatch Logs, com o arquivamento no S3,
-recebe essa saida na AWS. No ambiente local existe apenas a saida, conforme o ADR-022.
-
-O registro segue `sura_common.logging` e traz usuario, acao, recurso, resultado, data
-e hora e identificador de correlacao (secao 7 do HLD geral). Nunca recebe token, senha
-ou outro segredo.
+Nunca recebe token, senha ou outro segredo.
 """
 
 from __future__ import annotations

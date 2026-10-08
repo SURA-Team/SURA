@@ -11,6 +11,10 @@ class AccessTokenRejectedError(Exception):
     """A Auth API recusou o access token: ausente, invalido, expirado ou revogado."""
 
 
+class PasswordChangeRequiredError(Exception):
+    """A sessao usa a senha temporaria do convite e a troca ainda nao foi feita (ADR-026)."""
+
+
 class PermissionResolutionUnavailableError(Exception):
     """A permissao nao pode ser resolvida por indisponibilidade de dependencia."""
 

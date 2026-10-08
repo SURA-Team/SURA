@@ -1,16 +1,6 @@
-"""Schemas HTTP de propriedade, conforme o contrato de Estrutura Organizacional.
+"""Schemas HTTP de propriedade, em camelCase (ADR-010) e sem campos extras (ADR-011).
 
-Os campos seguem o camelCase do ADR-010, e campos desconhecidos sao recusados com
-HTTP 400 (ADR-011).
-
-Os campos obrigatorios do `PropertyInput` estao PENDENTES no contrato. Ate a decisao,
-sao obrigatorios os campos de entrada que o schema `Property` de resposta exige:
-name, document, type, stateCode, city, zipCode e addressLine. `status` e opcional e
-vale `active` quando omitido.
-
-A edicao usa o mesmo corpo sem `type`: o tipo e imutavel depois do cadastro, conforme
-a revisao de 2026-10-05 do ADR-017, e `type` na edicao e recusado com HTTP 400 como
-campo desconhecido (ADR-011).
+A edicao nao aceita `type`, que e imutavel depois do cadastro (ADR-017).
 """
 
 from __future__ import annotations
@@ -41,7 +31,7 @@ class PropertyUpdateInput(BaseModel):
     # valor longo demais seja recusado com HTTP 400, e nao no banco.
     name: str = Field(min_length=1, max_length=255)
     document: str = Field(pattern=_CNPJ_PATTERN, description="CNPJ, somente digitos.")
-    status: PropertyStatus = PropertyStatus.ACTIVE
+    status: PropertyStatus | None = None
     zipCode: str = Field(min_length=1, max_length=16)
     stateCode: str = Field(min_length=2, max_length=2)
     city: str = Field(min_length=1, max_length=255)
@@ -102,6 +92,7 @@ class PropertyInput(PropertyUpdateInput):
     e informado."""
 
     type: PropertyType
+    status: PropertyStatus = PropertyStatus.ACTIVE
 
     def to_domain(self) -> PropertyData:  # type: ignore[override]
         return PropertyData(type=self.type, **asdict(super().to_domain()))
@@ -111,13 +102,7 @@ PAGE_SIZE_MAX = 100
 
 
 class PropertyListQuery(BaseModel):
-    """Parametros de consulta aceitos pela listagem nesta entrega.
-
-    `search`, `type` e `region` sao a busca e os filtros da TASK-ORG-011. Ate la, sao
-    recusados como qualquer parametro desconhecido, assim como `status`, `sortBy` e
-    `sortOrder`. `pageSize` tem padrao 20 e maximo 100, como o parametro `PageSize` do
-    contrato.
-    """
+    """Parametros aceitos pela listagem; os demais do contrato chegam na TASK-ORG-011."""
 
     model_config = ConfigDict(extra="forbid")
 

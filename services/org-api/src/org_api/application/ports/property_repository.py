@@ -17,12 +17,7 @@ class PropertyPage:
 
 
 class PropertyRepository(Protocol):
-    """Contrato de persistencia das propriedades.
-
-    A listagem traz so as propriedades ativas e em implantacao, em ordem de nome: sem o
-    filtro `status`, o contrato nao devolve as inativas (`RN-ORG-169`, em revisao). O
-    filtro `status` e a TASK-ORG-011.
-    """
+    """Persistencia das propriedades; a listagem omite as inativas e ordena por nome (`RN-ORG-169`)."""
 
     def save(self, prop: Property) -> None: ...
 

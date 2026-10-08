@@ -1,14 +1,7 @@
-"""Contagem de colaboradores pelo Servico de Usuarios (ADR-016).
+"""Contagem de colaboradores pelo `countPropertyUserLinks` do Servico de Usuarios (ADR-016).
 
-Chama `GET /users/link-counts` (operacao `countPropertyUserLinks` do contrato de
-Usuarios), que conta ate 100 propriedades por chamada. Segue a secao 5.4 do HLD geral:
-timeout, uma retentativa por ser leitura idempotente, circuit breaker e propagacao do
-identificador de correlacao. O caminho e relativo a `USERS_API_BASE_URL`, que inclui o
-prefixo publico `/api/v1` (ADR-012); no mock do ADR-021, a base nao tem o prefixo.
-
-A chamada repassa o access token do usuario, como a consulta de permissoes a Auth API.
-A autenticacao entre servicos ainda nao tem ADR e esta PENDENTE no contrato de
-Usuarios. O cache de vida curta e a listagem de vinculos ficam na TASK-ORG-005.
+Ate 100 propriedades por chamada, com timeout, retentativa e circuit breaker (HLD 5.4).
+Repassa o token do usuario enquanto a autenticacao entre servicos esta PENDENTE.
 """
 
 from __future__ import annotations

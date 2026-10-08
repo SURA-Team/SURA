@@ -1,8 +1,6 @@
-"""Unidades federativas do Brasil e regioes derivadas da sigla.
+"""Unidades federativas do Brasil e a regiao derivada da sigla.
 
-O contrato de Estrutura Organizacional deriva `region` de `stateCode` no servidor.
-O vocabulario ainda esta PENDENTE no contrato; ate a decisao, o servico usa as cinco
-grandes regioes do IBGE, no mesmo formato do exemplo do contrato (`south`).
+Usa as cinco grandes regioes do IBGE enquanto o vocabulario de `region` esta PENDENTE no contrato.
 """
 
 from __future__ import annotations

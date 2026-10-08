@@ -148,6 +148,15 @@ def test_PropertyUpdateInputConverteParaOsDadosDeEdicaoSemTipo() -> None:
     assert changes.state_code == "PR"
 
 
+def test_PropertyUpdateInputSemSituacaoDeixaAOmissaoParaOServico() -> None:
+    body = _body()
+    del body["type"]
+
+    changes = PropertyUpdateInput.model_validate(body).to_domain()
+
+    assert changes.status is None
+
+
 def test_PropertyInputTemOsCamposDaEdicaoMaisOTipo() -> None:
     assert set(PropertyInput.model_fields) - set(PropertyUpdateInput.model_fields) == {"type"}
 

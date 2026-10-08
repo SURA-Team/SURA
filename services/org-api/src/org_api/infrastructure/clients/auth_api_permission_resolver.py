@@ -1,16 +1,7 @@
-"""Resolucao de permissoes pela Auth API (ADR-007).
+"""Resolucao de permissoes pela Auth API (`getCurrentUserPermissions`, ADR-007).
 
-Os servicos de dominio consultam a Auth API, nunca o Servico de Usuarios, para saber
-as permissoes do usuario. A chamada repassa o access token recebido para
-`GET /auth/me/permissions` (operacao `getCurrentUserPermissions`) e segue a
-secao 5.4 do HLD geral: timeout, retentativa por ser leitura idempotente, circuit
-breaker e propagacao do identificador de correlacao.
-
-O caminho e relativo a `AUTH_API_BASE_URL`, que inclui o prefixo publico `/api/v1`
-(ADR-012). Assim o mesmo cliente chama a Auth API e o mock gerado do contrato (ADR-021),
-que serve as rotas sem o prefixo.
-
-Qualquer falha que nao seja a recusa do token impede a operacao, em modo fail closed.
+Timeout, retentativa e circuit breaker da secao 5.4 do HLD geral. A base
+`AUTH_API_BASE_URL` ja inclui `/api/v1`. Falha que nao seja recusa do token e fail closed.
 """
 
 from __future__ import annotations
@@ -25,6 +16,7 @@ from sura_common.tracing import CORRELATION_ID_HEADER
 
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
+    PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
 from org_api.domain.permissions import GrantedPermission, Principal
@@ -61,8 +53,16 @@ class AuthApiPermissionResolver:
             self._circuit_breaker.record_success()
             raise AccessTokenRejectedError
 
+        if response.status_code == httpx.codes.FORBIDDEN:
+            # Senha temporaria (ADR-026): a Auth respondeu, nao e indisponibilidade.
+            self._circuit_breaker.record_success()
+            raise PasswordChangeRequiredError
+
         if response.status_code != httpx.codes.OK:
-            self._circuit_breaker.record_failure()
+            if response.status_code >= 500:
+                self._circuit_breaker.record_failure()
+            else:
+                self._circuit_breaker.record_success()
             raise PermissionResolutionUnavailableError
 
         try:

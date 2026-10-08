@@ -8,12 +8,7 @@ from org_api.application.property_service import PropertyListResult, PropertyVie
 
 
 def present_property(view: PropertyView) -> dict[str, Any]:
-    """Monta o objeto `Property`, omitindo campos opcionais sem valor.
-
-    `collaboratorsCount` fica de fora quando o Servico de Usuarios nao respondeu.
-    `managerName`, `photoUrl`, `sectors` e `history` dependem das TASK-ORG-001,
-    TASK-ORG-002 e TASK-ORG-005 e do historico, que tem recorte posterior.
-    """
+    """Monta o objeto `Property` do contrato, omitindo campos opcionais sem valor."""
 
     prop = view.property
     data = prop.data

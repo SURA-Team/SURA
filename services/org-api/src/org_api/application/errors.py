@@ -24,12 +24,7 @@ class PropertyAlreadyExistsError(Exception):
 
 
 class InvalidStatusChangeError(Exception):
-    """A edicao tentou uma mudanca de situacao que tem rota propria ou esta fora do
-    escopo (HTTP 400, `VALIDATION_ERROR` no campo `status`).
-
-    A inativacao usa `POST /properties/{id}/inactivate`, e a reativacao depende de
-    decisao registrada na FEAT-ORG-001.
-    """
+    """A edicao tentou entrar ou sair de `inactive`, que tem rota propria (HTTP 400 em `status`)."""
 
 
 class PropertyHasLinkedUsersError(Exception):
@@ -42,9 +37,4 @@ class PropertyHasLinkedUsersError(Exception):
 
 
 class DependencyUnavailableError(Exception):
-    """Uma dependencia necessaria a operacao nao respondeu (HTTP 503,
-    `SERVICE_UNAVAILABLE`).
-
-    O contrato de Estrutura Organizacional so declara o 503 da resolucao de permissoes;
-    o codigo da indisponibilidade do Servico de Usuarios na inativacao esta PENDENTE.
-    """
+    """Uma dependencia necessaria a operacao nao respondeu (HTTP 503, `SERVICE_UNAVAILABLE`)."""

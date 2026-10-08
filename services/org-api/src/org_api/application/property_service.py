@@ -42,12 +42,9 @@ PROPERTY_RESOURCE_TYPE = "property"
 
 @dataclass(frozen=True, slots=True)
 class PropertyView:
-    """Propriedade com os dados que vem de fora do proprio cadastro.
+    """Propriedade com as contagens que vem de fora do cadastro.
 
-    `collaborators_count` e None quando o Servico de Usuarios nao responde: a
-    propriedade continua sendo exibida, sem a contagem (FEAT-ORG-001).
-    `job_titles_count` e 0 enquanto o vinculo de cargos ao setor (TASK-ORG-010) nao
-    existe.
+    `collaborators_count` e None quando o Servico de Usuarios nao responde.
     """
 
     property: Property
@@ -135,11 +132,7 @@ class PropertyService:
         changes: PropertyUpdate,
         correlation_id: str | None = None,
     ) -> PropertyView:
-        """Substitui os dados editaveis de uma propriedade.
-
-        O tipo nao faz parte da edicao e e preservado: ele e imutavel depois do
-        cadastro, conforme a revisao de 2026-10-05 do ADR-017.
-        """
+        """Substitui os dados editaveis de uma propriedade, preservando o tipo."""
 
         _require(principal, PROPERTIES_UPDATE)
 
@@ -165,13 +158,8 @@ class PropertyService:
     ) -> PropertyView:
         """Inativa a propriedade sem usuarios de vinculo ativo (`RN-ORG-13`).
 
-        Lanca PropertyAlreadyInactiveError quando ela ja esta inativa. Sem resposta do
-        Servico de Usuarios, a contagem nao pode ser conferida e a inativacao e
-        impedida, em modo fail closed.
-
-        O bloqueio por convites pendentes (`RN-ORG-16`, em revisao) ainda nao e
-        aplicado: os contratos de Estrutura Organizacional e de Usuarios ainda nao tem o
-        codigo de erro nem a contagem de convites por propriedade.
+        Sem resposta do Servico de Usuarios, a inativacao e impedida (fail closed).
+        Convites pendentes (`RN-ORG-16`) ainda nao bloqueiam: falta a contagem nos contratos.
         """
 
         _require(principal, PROPERTIES_UPDATE)
@@ -204,12 +192,9 @@ class PropertyService:
         return self._view(self._get_existing(property_id))
 
     def list(self, principal: Principal, page: int, page_size: int) -> PropertyListResult:
-        """Lista as propriedades ativas e em implantacao, paginadas (`RN-ORG-169`).
+        """Lista as propriedades nao inativas, paginadas (`RN-ORG-169`).
 
-        Sem o filtro `status`, que e a TASK-ORG-011, o contrato nao devolve as inativas.
-
-        Quando a pagina pedida passa da ultima e ha resultados, devolve a ultima pagina
-        e o numero dela, como descreve o parametro `page` do contrato.
+        Pagina alem da ultima devolve a ultima, como o parametro `page` do contrato.
         """
 
         _require(principal, PROPERTIES_READ)
@@ -239,12 +224,7 @@ class PropertyService:
         )
 
     def list_selectable(self, principal: Principal) -> tuple[Property, ...]:
-        """Lista as propriedades que podem ser escolhidas em novos vinculos.
-
-        A propriedade inativa fica de fora, mas continua acessivel por `get`. O
-        contrato ainda nao tem rota de opcoes de selecao de propriedade; este caso de
-        uso e o ponto que essa rota, ou o servico que montar o vinculo, deve usar.
-        """
+        """Propriedades disponiveis para novos vinculos; a inativa fica de fora."""
 
         _require(principal, PROPERTIES_READ)
 
@@ -288,12 +268,7 @@ class PropertyService:
         principal: Principal,
         correlation_id: str | None,
     ) -> None:
-        """Emite o evento de "Alteracoes de cadastro" do ADR-008 depois da gravacao.
-
-        A trilha vai para a saida do processo, e nao para o banco (ADR-008 e ADR-029):
-        so a alteracao gravada gera evento. O historico funcional do ADR-029 esta fora
-        desta entrega.
-        """
+        """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
 
         self._audit_trail.record(self._audit_event(action, prop, principal, correlation_id))
 

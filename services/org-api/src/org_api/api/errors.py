@@ -1,11 +1,6 @@
 """Conversao dos erros do org-api em respostas HTTP no envelope padrao.
 
-Os codigos seguem o catalogo do ADR-019. A indisponibilidade da resolucao de
-permissoes usa `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE`, como o contrato e o ADR-019;
-o ADR-007 ainda cita `SERVICE_UNAVAILABLE`, conflito registrado no PR da TASK-ORG-008.
-A indisponibilidade do Servico de Usuarios na inativacao continua com
-`SERVICE_UNAVAILABLE`, porque o contrato nao declara codigo para esse caso. As
-mensagens sao seguras: nunca ecoam o valor recebido nem detalhes tecnicos (ADR-011).
+Codigos do catalogo do ADR-019; as mensagens nunca ecoam o valor recebido (ADR-011).
 """
 
 from __future__ import annotations
@@ -29,6 +24,7 @@ from org_api.application.errors import (
 )
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
+    PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
 from org_api.domain.property import PropertyAlreadyInactiveError
@@ -37,6 +33,8 @@ VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Não foi possível autenticar com o token informado."
+AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
+AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE = "Troque sua senha para continuar."
 FORBIDDEN_CODE = "FORBIDDEN"
 FORBIDDEN_MESSAGE = "Você não tem permissão para esta ação."
 PROPERTY_NOT_FOUND_CODE = "PROPERTY_NOT_FOUND"
@@ -100,6 +98,16 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_401_UNAUTHORIZED,
             AUTH_ACCESS_TOKEN_FAILED_CODE,
             AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+        )
+
+    async def on_password_change_required(
+        request: Request, exc: PasswordChangeRequiredError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            AUTH_PASSWORD_CHANGE_REQUIRED_CODE,
+            AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE,
         )
 
     async def on_forbidden(request: Request, exc: PermissionDeniedError) -> JSONResponse:
@@ -167,6 +175,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ValidationError, on_validation)
     app.add_exception_handler(InvalidStatusChangeError, on_invalid_status)
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
+    app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
     app.add_exception_handler(PropertyNotFoundError, on_not_found)
     app.add_exception_handler(PropertyAlreadyExistsError, on_already_exists)

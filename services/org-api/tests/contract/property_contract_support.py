@@ -17,6 +17,7 @@ from org_api.application.ports.collaborator_counter import (
 )
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
+    PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
 from org_api.domain.permissions import (
@@ -35,6 +36,7 @@ READER_TOKEN = "token-leitura"
 SCOPED_TOKEN = "token-escopo-propriedade"
 INVALID_TOKEN = "token-invalido"
 UNAVAILABLE_TOKEN = "token-indisponivel"
+PASSWORD_CHANGE_TOKEN = "token-senha-temporaria"
 
 
 @dataclass
@@ -50,6 +52,8 @@ class ContractPermissionResolver:
             raise AccessTokenRejectedError
         if access_token == UNAVAILABLE_TOKEN:
             raise PermissionResolutionUnavailableError
+        if access_token == PASSWORD_CHANGE_TOKEN:
+            raise PasswordChangeRequiredError
         if access_token == ADMIN_TOKEN:
             return _principal("admin-1", PROPERTIES_READ, PROPERTIES_CREATE, PROPERTIES_UPDATE)
         if access_token == READER_TOKEN:

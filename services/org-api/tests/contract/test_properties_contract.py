@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from property_contract_support import (
     INVALID_TOKEN,
+    PASSWORD_CHANGE_TOKEN,
     READER_TOKEN,
     SCOPED_TOKEN,
     UNAVAILABLE_TOKEN,
@@ -354,6 +355,43 @@ def test_TokenRecusadoPelaAuthApiRetorna401(api: ContractContext) -> None:
 
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
+
+
+def test_SenhaTemporariaRetorna403ComOCodigoDaAuthApi(api: ContractContext) -> None:
+    response = api.client.get("/api/v1/properties", headers=api.headers(PASSWORD_CHANGE_TOKEN))
+
+    assert response.status_code == 403
+    assert response.json()["success"] is False
+    assert response.json()["error"]["code"] == "AUTH_PASSWORD_CHANGE_REQUIRED"
+    assert response.json()["error"]["message"] == "Troque sua senha para continuar."
+
+
+def test_EdicaoSemSituacaoMantemAEmImplantacao(api: ContractContext) -> None:
+    created = api.create(status="implementation")
+    body = property_update_body(name="Hotel Centro")
+    body.pop("status")
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}", json=body, headers=api.headers()
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["status"] == "implementation"
+    assert response.json()["data"]["name"] == "Hotel Centro"
+
+
+def test_EdicaoSemSituacaoDePropriedadeInativaMantemAInativa(api: ContractContext) -> None:
+    created = api.create()
+    api.client.post(f"/api/v1/properties/{created['id']}/inactivate", headers=api.headers())
+    body = property_update_body(name="Hotel Centro")
+    body.pop("status")
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}", json=body, headers=api.headers()
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["status"] == "inactive"
 
 
 def test_AuthApiIndisponivelRetorna503(api: ContractContext) -> None:

@@ -50,15 +50,12 @@ class PropertyData:
 
 @dataclass(frozen=True, slots=True)
 class PropertyUpdate:
-    """Dados aceitos na edicao: os de PropertyData, exceto o tipo.
-
-    O tipo e definido no cadastro e imutavel depois dele, porque os setores da
-    propriedade sao os do seu tipo (revisao de 2026-10-05 do ADR-017).
-    """
+    """Dados aceitos na edicao: os de PropertyData, exceto o tipo, que e imutavel
+    porque os setores da propriedade sao os do seu tipo (ADR-017)."""
 
     name: str
     document: str
-    status: PropertyStatus
+    status: PropertyStatus | None
     state_code: str
     city: str
     zip_code: str
@@ -71,9 +68,13 @@ class PropertyUpdate:
     photo_description: str | None = None
 
     def apply_to(self, current: PropertyData) -> PropertyData:
-        """Retorna os dados editados, preservando o tipo atual."""
+        """Retorna os dados editados, preservando o tipo e, se omitida, a situacao atuais."""
 
-        return PropertyData(type=current.type, **asdict(self))
+        values = asdict(self)
+        if self.status is None:
+            values["status"] = current.status
+
+        return PropertyData(type=current.type, **values)
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,11 +114,7 @@ class Property:
 
     @property
     def accepts_new_links(self) -> bool:
-        """Indica se a propriedade pode ser escolhida em novos vinculos.
-
-        A propriedade inativa deixa de aparecer para selecao em novos vinculos, mas
-        continua consultavel (FEAT-ORG-001).
-        """
+        """Indica se a propriedade pode ser escolhida em novos vinculos."""
 
         return not self.is_inactive
 

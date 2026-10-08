@@ -9,6 +9,7 @@ import pytest
 
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
+    PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
 from org_api.domain.permissions import GrantedPermission
@@ -86,12 +87,60 @@ def test_ResolveConverte401EmTokenRecusado() -> None:
         resolver.resolve(_token(), correlation_id=None)
 
 
-@pytest.mark.parametrize("status_code", [400, 403, 503])
+def test_ResolveConverte403EmTrocaDeSenhaObrigatoria() -> None:
+    resolver = _resolver(lambda request: httpx.Response(403, json={"success": False}))
+
+    with pytest.raises(PasswordChangeRequiredError):
+        resolver.resolve(_token(), correlation_id=None)
+
+
+@pytest.mark.parametrize("status_code", [400, 404, 503])
 def test_ResolveTrataOutrasRespostasComoIndisponibilidade(status_code: int) -> None:
     resolver = _resolver(lambda request: httpx.Response(status_code, json={}))
 
     with pytest.raises(PermissionResolutionUnavailableError):
         resolver.resolve(_token(), correlation_id=None)
+
+
+@pytest.mark.parametrize("status_code", [400, 403, 404])
+def test_RespostaDaAuthApiAte4xxNaoContaComoFalhaDoCircuitBreaker(status_code: int) -> None:
+    breaker = CircuitBreaker(failure_threshold=2, reset_timeout_seconds=30)
+    resolver = _resolver(lambda request: httpx.Response(status_code, json={}), breaker)
+
+    for _ in range(5):
+        with pytest.raises((PasswordChangeRequiredError, PermissionResolutionUnavailableError)):
+            resolver.resolve(_token(), correlation_id=None)
+
+    # Se o circuito tivesse aberto, a chamada seguinte nem chegaria a Auth API.
+    calls = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        return _ok([])
+
+    _resolver(handler, breaker).resolve(_token(), correlation_id=None)
+
+    assert calls["count"] == 1
+
+
+def test_RespostaDaAuthApiAcimaDe500ContaComoFalhaDoCircuitBreaker() -> None:
+    breaker = CircuitBreaker(failure_threshold=2, reset_timeout_seconds=30)
+    resolver = _resolver(lambda request: httpx.Response(503, json={}), breaker)
+
+    for _ in range(2):
+        with pytest.raises(PermissionResolutionUnavailableError):
+            resolver.resolve(_token(), correlation_id=None)
+
+    calls = {"count": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        return _ok([])
+
+    with pytest.raises(PermissionResolutionUnavailableError):
+        _resolver(handler, breaker).resolve(_token(), correlation_id=None)
+
+    assert calls["count"] == 0
 
 
 def test_ResolveRecusaCorpoForaDoContrato() -> None:

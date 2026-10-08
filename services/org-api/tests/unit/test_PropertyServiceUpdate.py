@@ -84,6 +84,30 @@ def test_UpdateAlternaEntreAtivaEEmImplantacao(ctx: ServiceContext) -> None:
     assert view.property.status is PropertyStatus.IMPLEMENTATION
 
 
+def test_UpdateSemSituacaoMantemAEmImplantacao(ctx: ServiceContext) -> None:
+    created = ctx.service.create(ADMIN, property_data(status=PropertyStatus.IMPLEMENTATION))
+
+    view = ctx.service.update(
+        ADMIN, created.property.property_id, property_update(status=None, name="Hotel Centro")
+    )
+
+    assert view.property.status is PropertyStatus.IMPLEMENTATION
+    assert view.property.data.name == "Hotel Centro"
+
+
+def test_UpdateSemSituacaoEditaPropriedadeInativaSemReativar(ctx: ServiceContext) -> None:
+    created = ctx.service.create(ADMIN, property_data())
+    inactive: Property = created.property.inactivate()
+    ctx.repository.save(inactive)
+
+    view = ctx.service.update(
+        ADMIN, inactive.property_id, property_update(status=None, name="Hotel Centro")
+    )
+
+    assert view.property.status is PropertyStatus.INACTIVE
+    assert view.property.data.name == "Hotel Centro"
+
+
 def test_UpdateNaoInativaPelaEdicao(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
 
