@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-USER-012
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-08
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+aprovado_em: 2026-10-08
 tags:
   - tipo/feature
   - status/aprovado
@@ -55,9 +55,20 @@ Depois disso, o convidado faz o primeiro acesso pela [FEAT-AUTH-009](../../auten
 
 ### Cancelamento
 
-1. Quem convidou abre um convite com a situação convidado e pede o cancelamento.
+1. Quem convidou abre um convite com a situação convidado ou convite expirado e pede o cancelamento.
 2. O sistema invalida a senha temporária, encerra as sessões abertas com ela e registra a situação **convite cancelado**.
 3. O cancelamento fica registrado no histórico.
+
+O cancelamento do convite expirado permite encerrá-lo e convidar de novo com outros dados, sem reenviar um convite com dados errados. Decisão de Eduardo Kipper de 2026-10-08.
+
+### Novo convite para um e-mail cancelado
+
+1. Quem tem a permissão de convite envia um novo convite para o e-mail de um convite cancelado, pelo fluxo principal.
+2. O sistema reaproveita o mesmo usuário: ele volta à situação **convidado**, com o novo vínculo oficial e a nova data de admissão, e o e-mail continua único (`RN-AUTH-02`).
+3. Os dois e-mails são enviados, com uma nova senha temporária válida por 24 horas.
+4. O novo convite fica registrado no histórico do usuário, que preserva o convite cancelado.
+
+Um convite pode ter sido cancelado por engano ou por uma situação passageira, e o acesso pode ser liberado depois. Decisão de Eduardo Kipper de 2026-10-08.
 
 ## Fluxos alternativos e exceções
 
@@ -65,6 +76,7 @@ Depois disso, o convidado faz o primeiro acesso pela [FEAT-AUTH-009](../../auten
 | --- | --- |
 | E-mail de um usuário ativo ou em cadastro pendente | O convite não é enviado, e a mensagem informa que já existe um usuário com este e-mail |
 | E-mail com convite pendente | O convite não é enviado, e a mensagem informa que já existe um convite pendente e orienta a reenviá-lo |
+| E-mail de um convite cancelado | O convite é aceito, e o mesmo usuário volta à situação convidado, conforme "Novo convite para um e-mail cancelado" |
 | E-mail de um usuário inativo | O convite não é enviado, e a mensagem informa que o e-mail pertence a um usuário inativo. Quem tem a permissão de reativação verifica o motivo da inativação e reativa o usuário pelo fluxo próprio, e não pelo convite |
 | E-mail em formato inválido | O convite não é enviado, e o campo é indicado |
 | Campo obrigatório ausente | O convite não é enviado, e o campo ausente é indicado |
@@ -81,7 +93,7 @@ Depois disso, o convidado faz o primeiro acesso pela [FEAT-AUTH-009](../../auten
 | Regra | Aplicação nesta feature |
 | --- | --- |
 | `RN-AUTH-01` | A situação convidado permite o login com a senha temporária, conforme o ADR-026 |
-| `RN-AUTH-02` | O e-mail de login é único; o convite é recusado para e-mail já usado |
+| `RN-AUTH-02` | O e-mail de login é único; o convite é recusado para e-mail já usado, exceto o de um convite cancelado, que reaproveita o mesmo usuário |
 | ADR-007 | A permissão de convite é própria e tem escopo de propriedade ou de setor; as travas do formulário seguem esse escopo |
 | ADR-026 | Responsabilidades, senha temporária, reenvio, cancelamento e expiração |
 
@@ -89,7 +101,7 @@ Depois disso, o convidado faz o primeiro acesso pela [FEAT-AUTH-009](../../auten
 
 | Campo | Obrigatoriedade | Validação |
 | --- | --- | --- |
-| E-mail | Obrigatório | Formato válido; não pode pertencer a um usuário nem a um convite pendente |
+| E-mail | Obrigatório | Formato válido; não pode pertencer a um usuário nem a um convite pendente, exceto o de um convite cancelado |
 | Propriedade | Obrigatória | Ativa e dentro do escopo da permissão |
 | Setor | Obrigatório | Ativo na propriedade e dentro do escopo da permissão |
 | Cargo | Obrigatório | Pertence ao setor |
@@ -98,8 +110,8 @@ Depois disso, o convidado faz o primeiro acesso pela [FEAT-AUTH-009](../../auten
 | Situação | Significado | Ações de quem convidou |
 | --- | --- | --- |
 | Convidado | Senha temporária enviada e ainda não usada | Reenviar ou cancelar |
-| Convite expirado | Senha temporária vencida sem uso | Reenviar |
-| Convite cancelado | Convite encerrado por quem convidou | Nenhuma |
+| Convite expirado | Senha temporária vencida sem uso | Reenviar ou cancelar |
+| Convite cancelado | Convite encerrado por quem convidou | Nenhuma; o e-mail pode receber um novo convite |
 | Cadastro pendente | Senha trocada; autocadastro ainda não concluído | Nenhuma nesta feature |
 | Ativo | Autocadastro concluído | Nenhuma nesta feature |
 
@@ -115,12 +127,14 @@ A data de admissão aparece no perfil do usuário somente para leitura. Só quem
 - [ ] Uma data de admissão com ano diferente do atual exige a confirmação do aviso antes do envio.
 - [ ] O reenvio invalida a senha temporária anterior e envia uma nova, válida por 24 horas.
 - [ ] O cancelamento leva o convite à situação convite cancelado, e a senha temporária deixa de funcionar.
+- [ ] Um convite na situação convite expirado pode ser cancelado.
+- [ ] Um novo convite para o e-mail de um convite cancelado é aceito e leva o mesmo usuário à situação convidado, com o novo vínculo e a nova data de admissão.
 - [ ] Um convite não usado em 24 horas passa à situação convite expirado e pode ser reenviado.
 - [ ] Envio, reenvio, cancelamento e expiração ficam registrados no histórico, com responsável e data.
 
 ## Referências
 
-- [ADR-026 — Convite e credencial temporária](../../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto)
+- [ADR-026 — Convite e credencial temporária](../../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito)
 - [ADR-007 — Modelo de autorização](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)
 - [ADR-025 — Dados de usuário na autenticação](../../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)
 - [Regras de negócio de Autenticação e Acessos](../../autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-01` e `RN-AUTH-02`
