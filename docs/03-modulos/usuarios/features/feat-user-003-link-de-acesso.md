@@ -1,20 +1,22 @@
 ---
 tipo: feature
-status: aprovado
+status: obsoleto
 identificador: FEAT-USER-003
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-06
 tags:
   - tipo/feature
-  - status/aprovado
+  - status/obsoleto
   - modulo/usuarios
   - area/produto
 ---
 
 # FEAT-USER-003 — Link de acesso para o novo usuário
+
+> **Obsoleta desde 2026-10-06.** A liberação de acesso pelo RH foi substituída pelo cadastro por convite, conforme a [TASK-DOC-041](../../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). O envio do acesso está na [FEAT-USER-012 — Convite de funcionário](feat-user-012-convite-de-funcionario.md), e o primeiro acesso na [FEAT-AUTH-009 — Primeiro acesso com senha temporária](../../autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md). Este documento é mantido apenas por histórico.
 
 ## Objetivo
 

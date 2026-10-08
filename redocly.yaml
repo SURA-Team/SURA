@@ -18,6 +18,10 @@ apis:
     root: docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml
   estrutura-organizacional:
     root: docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml
+  arquivos:
+    root: docs/04-contratos/openapi/arquivos.openapi.yaml
+  usuarios:
+    root: docs/04-contratos/openapi/usuarios.openapi.yaml
 
 extends:
   - recommended

@@ -2,15 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-040
-execucao:
+execucao: concluida
 modulo: arquivos
 area: documentacao
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-06
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/arquivos
 ---
@@ -70,18 +71,29 @@ Contrato do Serviço de Arquivos atualizado em `rascunhos/04-contratos/openapi/`
 
 ## Critérios de aceite
 
-- [ ] O registro do arquivo declara os detalhes, o responsável pelo envio, a data de envio e a situação.
-- [ ] A situação do arquivo distingue em verificação, liberado e removido.
-- [ ] O contrato declara a consulta do detalhe do arquivo.
-- [ ] O acesso temporário de leitura declara validade de 15 minutos e recusa para arquivo em verificação.
-- [ ] A busca é paginada e aceita texto e os filtros de tipo, responsável pelo envio e data de envio.
-- [ ] Toda operação tem `x-sura-permissao`, e todo código de erro consta do catálogo do ADR-019.
-- [ ] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
+- [x] O registro do arquivo declara os detalhes, o responsável pelo envio, a data de envio e a situação.
+- [x] A situação do arquivo distingue em verificação, liberado e removido.
+- [x] O contrato declara a consulta do detalhe do arquivo.
+- [x] O acesso temporário de leitura declara validade de 15 minutos e recusa para arquivo em verificação.
+- [x] A busca é paginada e aceita texto e os filtros de tipo, responsável pelo envio e data de envio.
+- [x] Toda operação tem `x-sura-permissao`, e todo código de erro consta do catálogo do ADR-019.
+- [x] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
+
+## Registro de conclusão
+
+Executada em 2026-10-06, na branch `docs/task-doc-033-040-contrato-de-arquivos`, junto com a TASK-DOC-033, com as decisões de Eduardo Kipper da mesma data, no [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml):
+
+- o schema `File` declara `name` e `contentType` (detalhes informados), `uploadedById` (responsável pelo envio, obtido do access token), `uploadedAt` (data de envio) e `status`; `createFile` recebe `name` em `CreateFileInput`;
+- `FileStatus` distingue `quarantined` (em verificação), `released` (liberado) e `removed` (removido);
+- `getFile` (`GET /files/{fileId}`) declara a consulta do detalhe, atendida em qualquer situação;
+- `getFilePreviewUrl` (`GET /files/{fileId}/preview-url`) emite o acesso de leitura válido por 15 minutos, verifica `files.files.read` e responde HTTP 409 com `FILE_IN_QUARANTINE` para arquivo em verificação. Ela devolve o mesmo `ReadUrl` da operação interna `issueFileReadUrl`, da TASK-DOC-033, e difere dela apenas em quem é autorizado: o usuário, e não o serviço consumidor;
+- `searchFiles` (`GET /files`) é paginada (`page`, `pageSize` padrão 20 e máximo 100) e aceita `search` e os filtros `contentType`, `uploadedById`, `uploadedFrom` e `uploadedTo`, com ordenação por `name` ou `uploadedAt`, padrão `uploadedAt` decrescente;
+- todas as operações declaram `x-sura-permissao`: `files.files.create` em `createFile`, `files.files.read` em `searchFiles`, `getFile` e `getFilePreviewUrl`, e, em `issueFileReadUrl`, de consumo interno, a ausência de permissão de usuário e a pendência da autenticação entre serviços;
+- códigos usados: `VALIDATION_ERROR`, `FORBIDDEN` e `AUTH_ACCESS_TOKEN_FAILED`, do catálogo vigente, e `FILE_NOT_FOUND` e `FILE_IN_QUARANTINE`, da revisão de 2026-10-06 do [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
+- `npx @redocly/cli lint` (versão 2.58.2) valida o arquivo sem erros nem avisos.
 
 ## Pendências
 
 > **PENDENTE:** definir quais detalhes são obrigatórios no envio e os tipos aceitos além de fotos. Item `INV-001` do [Inventário de anotações da TASK-DOC-027](inventario-task-doc-027.md).
 
 > **PENDENTE:** definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com recorte `posterior`, não existem.
-
-> **PENDENTE:** definir campos de busca, ordenação e tamanho máximo de página.

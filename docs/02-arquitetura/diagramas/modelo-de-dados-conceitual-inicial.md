@@ -2,7 +2,7 @@
 tipo: referencia
 status: em-revisao
 area: arquitetura
-atualizado_em: 2026-09-22
+atualizado_em: 2026-10-07
 aprovado_por:
 aprovado_em:
 tags:
@@ -20,6 +20,8 @@ tags:
 > Este arquivo é uma conversão da fonte original para Markdown. O conteúdo conceitual, as tabelas e os relacionamentos foram preservados; os diagramas textuais foram mantidos em blocos editáveis.
 >
 > As regras, cardinalidades e pendências registradas refletem a fonte original. Em caso de divergência, prevalecem as regras de negócio e demais documentos vigentes do repositório.
+>
+> **Atualização de 2026-10-07 (subtask 041.6 da TASK-DOC-041):** o pré-cadastro enviado ao RH e a aprovação do RH, previstos na fonte original, foram substituídos pelo cadastro por convite, por decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). Este modelo passou a representar o Convite e as situações do usuário desse fluxo. O comportamento está na [FEAT-USER-012](../../03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md), na [FEAT-USER-013](../../03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md) e na [FEAT-AUTH-009](../../03-modulos/autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
 
 ## 1. Nome da documentação
 
@@ -35,15 +37,15 @@ O objetivo desta documentação é representar, em nível conceitual, as princip
 
 Este modelo não tem como finalidade detalhar banco de dados, tabelas técnicas, tipos de campos, APIs ou regras de implementação. O foco é organizar a lógica principal das informações que sustentam o módulo, servindo como base para o design das telas, fluxos, permissões, validações e alinhamento com desenvolvimento.
 
-O modelo parte da estrutura definida no Mapa do Módulo, que organiza o módulo em Gestão de Usuários, Estrutura Organizacional, Perfis e Permissões, Controle de Arquivos e Consultas. O mesmo documento também define que o cadastro de usuário passa por três etapas principais: pré-cadastro preenchido pelo gerente, aprovação de pré-cadastro pelo RH e cadastro efetivo do usuário.
+O modelo parte da estrutura definida no Mapa do Módulo, que organiza o módulo em Gestão de Usuários, Estrutura Organizacional, Perfis e Permissões, Controle de Arquivos e Consultas. O Mapa do Módulo previa três etapas no cadastro de usuário: pré-cadastro preenchido pelo gerente, aprovação pelo RH e cadastro efetivo. Por decisão de Eduardo Kipper de 2026-10-06, essas etapas foram substituídas pelo cadastro por convite: quem tem a permissão de convite envia o convite, e o próprio funcionário troca a senha temporária e faz o autocadastro.
 
 ## 4. Escopo do modelo conceitual
 
 Este modelo contempla as entidades principais necessárias para representar:
 
-- pré-cadastro de usuário;
-- aprovação do pré-cadastro pelo RH;
-- cadastro efetivo do usuário;
+- convite de funcionário;
+- primeiro acesso e autocadastro pelo próprio funcionário;
+- cadastro do usuário e seus dados pessoais;
 - estrutura organizacional;
 - propriedades;
 - setores;
@@ -63,8 +65,7 @@ O documento de casos de uso da Estrutura Organizacional reforça a presença de 
 ```text
 Gestão de Cadastros, Acessos e Arquivos
 │
-├── Pré-cadastro
-├── Aprovação de Pré-cadastro
+├── Convite
 ├── Usuário
 ├── Propriedade
 ├── Setor
@@ -81,80 +82,46 @@ Gestão de Cadastros, Acessos e Arquivos
 
 ## 6. Entidades conceituais
 
-### 6.1 Pré-cadastro
+### 6.1 Convite
 
-O Pré-cadastro representa a etapa inicial do cadastro de um usuário. Ele é preenchido pelo gerente responsável e enviado para análise do RH.
-
-No Mapa do Módulo, o pré-cadastro possui ações como criar pré-cadastro, salvar rascunho, editar rascunho, enviar para análise, corrigir pré-cadastro devolvido, reenviar para análise, visualizar status e visualizar histórico.
+O Convite representa a etapa inicial do cadastro de um funcionário. Ele é enviado por quem tem a permissão de convite, como um gerente de hotel, um gerente de setor da sede, a direção ou o administrador, conforme o escopo da permissão (ADR-007). Não há aprovação do RH. Fonte: decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md).
 
 #### Representa
 
-Uma solicitação inicial de cadastro de usuário ainda não aprovada pelo RH.
+O registro de um novo funcionário que ainda não concluiu o primeiro acesso.
 
 #### Informações conceituais principais
 
 | Informação | Descrição |
 | --- | --- |
-| Dados iniciais do usuário | Informações básicas preenchidas pelo gerente. |
-| Propriedade indicada | Unidade/hotel relacionada ao futuro usuário. |
-| Setor indicado | Setor sugerido para vínculo do futuro usuário. |
-| Cargo indicado | Cargo sugerido para o futuro usuário. |
-| Gerente responsável | Pessoa que iniciou e enviou o pré-cadastro. |
-| Status do pré-cadastro | Situação atual do pré-cadastro. |
-| Arquivos anexados | Documentos enviados durante o pré-cadastro, se aplicável. |
-| Histórico de movimentações | Registro das ações realizadas no pré-cadastro. |
+| E-mail | E-mail do funcionário, usado no login. |
+| Propriedade | Unidade/hotel do vínculo oficial. |
+| Setor | Setor do vínculo oficial. |
+| Cargo | Cargo do vínculo oficial. |
+| Data de admissão | Data de contratação, de 01/01/2000 até hoje. |
+| Quem convidou | Colaborador que enviou o convite. |
+| Data de envio e validade | Momento do envio e fim da validade da senha temporária, 24 horas depois. |
+| Histórico de movimentações | Envio, reenvio, cancelamento e expiração. |
 
-#### Status previstos
+#### Situações previstas
 
-| Status | Significado |
+| Situação | Significado |
 | --- | --- |
-| Rascunho | O gerente iniciou o preenchimento, mas ainda não enviou ao RH. |
-| Enviado | O gerente enviou o pré-cadastro para análise. |
-| Em análise | O RH está conferindo as informações. |
-| Devolvido para ajuste | O RH encontrou inconsistência e devolveu ao gerente. |
-| Aprovado | O RH validou as informações e liberou o cadastro efetivo. |
-| Reprovado | O RH recusou o pré-cadastro. |
+| Convidado | Convite enviado; senha temporária ainda não trocada. |
+| Convite expirado | Senha temporária vencida sem uso; o convite pode ser reenviado. |
+| Convite cancelado | Convite encerrado por quem convidou. |
 
-### 6.2 Aprovação de Pré-cadastro
+Depois da troca da senha temporária, o convite deixa de estar pendente e o usuário passa à situação cadastro pendente, conforme a seção 6.3.
 
-A Aprovação de Pré-cadastro representa a análise feita pelo RH sobre os dados enviados pelo gerente.
+### 6.2 Aprovação de Pré-cadastro (descontinuada)
 
-Segundo o Mapa do Módulo, a aprovação envolve lista de pré-cadastros pendentes, detalhe do pré-cadastro, conferência dos dados, aprovação, devolução para ajuste, reprovação e registro da decisão do RH.
-
-#### Representa
-
-A decisão do RH sobre um pré-cadastro enviado.
-
-#### Informações conceituais principais
-
-| Informação | Descrição |
-| --- | --- |
-| Pré-cadastro analisado | Pré-cadastro vinculado à decisão. |
-| Responsável pela análise | Usuário do RH que analisou o pré-cadastro. |
-| Decisão | Aprovar, devolver para ajuste ou reprovar. |
-| Motivo | Justificativa obrigatória em caso de devolução ou reprovação. |
-| Data da análise | Momento em que a decisão foi registrada. |
-| Histórico da decisão | Registro da ação realizada pelo RH. |
-
-#### Relação importante
-
-```text
-Pré-cadastro
-│
-└── passa por
-    │
-    └── Aprovação de Pré-cadastro
-        │
-        ├── pode ser aprovado
-        ├── pode ser devolvido para ajuste
-        └── pode ser reprovado
-```
+A fonte original previa a análise do pré-cadastro pelo RH, com aprovação, devolução e reprovação. Essa entidade foi descontinuada em 2026-10-06 pelo cadastro por convite, que não tem aprovação. A seção é mantida apenas para preservar a numeração do documento.
 
 ### 6.3 Usuário
 
-O Usuário representa a pessoa oficialmente cadastrada no S.U.R.A. após a aprovação do pré-cadastro pelo RH.
+O Usuário representa a pessoa cadastrada no S.U.R.A. Ele é registrado no envio do convite e completa os próprios dados no autocadastro do primeiro acesso.
 
-O Mapa do Módulo define que o cadastro efetivo do usuário ocorre após aprovação, podendo envolver complemento de dados pelo RH, vínculo com propriedade, setor, cargo, gestor responsável, definição de perfil de acesso e ativação do usuário no sistema.
+O vínculo oficial e a data de admissão vêm do convite; nome, sobrenome, CPF, telefone, endereço e foto vêm do autocadastro (FEAT-USER-013); o gestor é derivado da estrutura (`RN-ORG-113`); e o perfil de acesso é atribuído conforme a FEAT-USER-011.
 
 #### Representa
 
@@ -164,8 +131,8 @@ Uma pessoa cadastrada oficialmente no sistema.
 
 | Informação | Descrição |
 | --- | --- |
-| Dados cadastrais completos | Informações oficiais do usuário. |
-| Pré-cadastro de origem | Pré-cadastro que originou o usuário, quando aplicável. |
+| Dados pessoais | Nome, sobrenome, CPF, telefone, endereço e foto, informados pelo próprio usuário no autocadastro. |
+| Convite de origem | Convite que originou o usuário, com quem convidou e a data de admissão. |
 | Propriedade vinculada | Unidade/hotel à qual o usuário pertence. |
 | Setor vinculado | Setor onde o usuário atua. |
 | Cargo vinculado | Cargo ocupado pelo usuário. |
@@ -173,16 +140,21 @@ Uma pessoa cadastrada oficialmente no sistema.
 | Perfil de acesso | Perfil que define suas permissões. |
 | Status do usuário | Situação do usuário no sistema. |
 | Arquivos vinculados | Documentos associados ao usuário. |
-| Histórico do usuário | Registro de alterações, aprovações e movimentações. |
+| Histórico do usuário | Registro do convite, do autocadastro, das alterações e das movimentações. |
 
 #### Status previstos
 
 | Status | Significado |
 | --- | --- |
-| Ativo | Usuário cadastrado e liberado para acessar o sistema. |
-| Pendente | Usuário cadastrado, mas aguardando configuração ou liberação. |
+| Convidado | Convite enviado; o usuário ainda não trocou a senha temporária. |
+| Cadastro pendente | Senha trocada; autocadastro ainda não concluído. |
+| Ativo | Autocadastro concluído; usuário liberado para usar o sistema conforme as permissões. |
+| Convite expirado | Senha temporária vencida sem uso. |
+| Convite cancelado | Convite encerrado por quem convidou. |
 | Inativo | Usuário sem acesso ao sistema, mas com registro mantido. |
 | Bloqueado | Usuário com acesso temporariamente bloqueado. |
+
+As cinco primeiras situações vêm da decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md); inativo e bloqueado vêm da fonte original.
 
 ### 6.4 Propriedade
 
@@ -451,9 +423,9 @@ Uma autorização de uso dentro do S.U.R.A.
 
 ### 6.12 Arquivo
 
-O Arquivo representa um documento ou anexo relacionado a um pré-cadastro, usuário, propriedade, setor ou processo interno.
+O Arquivo representa um documento ou anexo relacionado a um usuário, propriedade, setor ou processo interno. A foto de perfil do usuário também é um arquivo, mas não aparece em pastas nem em listagens.
 
-O Mapa do Módulo define que o Controle de Arquivos centraliza documentos vinculados a usuários, propriedades, setores ou processos internos, podendo contemplar arquivos por pré-cadastro, por usuário e por propriedade, além de categorias, controle de acesso e histórico do arquivo.
+O Mapa do Módulo define que o Controle de Arquivos centraliza documentos vinculados a usuários, propriedades, setores ou processos internos, podendo contemplar arquivos por usuário e por propriedade, além de categorias, controle de acesso e histórico do arquivo.
 
 #### Representa
 
@@ -488,7 +460,6 @@ Um documento armazenado ou controlado pelo módulo.
 ```text
 Arquivo
 │
-├── pode estar vinculado a Pré-cadastro
 ├── pode estar vinculado a Usuário
 ├── pode estar vinculado a Propriedade
 ├── pode estar vinculado a Setor
@@ -500,7 +471,7 @@ Arquivo
 
 O Histórico/Auditoria representa o registro das ações realizadas no módulo.
 
-O Mapa do Módulo determina que o histórico deve registrar movimentações do pré-cadastro e do cadastro efetivo, além de alterações, aprovações e movimentações. O documento de casos de uso também prevê consultar histórico do cargo, histórico organizacional do usuário, histórico do setor, histórico da propriedade e auditar alterações de vínculo.
+O histórico deve registrar as movimentações do convite e do cadastro do usuário, além de alterações e movimentações. O documento de casos de uso também prevê consultar histórico do cargo, histórico organizacional do usuário, histórico do setor, histórico da propriedade e auditar alterações de vínculo.
 
 #### Representa
 
@@ -510,21 +481,20 @@ A rastreabilidade das ações realizadas no sistema.
 
 | Informação | Descrição |
 | --- | --- |
-| Entidade afetada | Pré-cadastro, usuário, propriedade, setor, cargo, vínculo, perfil ou arquivo. |
+| Entidade afetada | Convite, usuário, propriedade, setor, cargo, vínculo, perfil ou arquivo. |
 | Ação realizada | Tipo de ação executada. |
 | Responsável pela ação | Usuário que executou a ação. |
 | Data e hora | Momento da ação. |
 | Situação anterior | Informação antes da alteração, quando aplicável. |
 | Situação posterior | Informação depois da alteração, quando aplicável. |
-| Motivo | Justificativa em ações como devolução, reprovação, inativação ou alteração sensível. |
+| Motivo | Justificativa em ações como inativação ou alteração sensível. |
 
 #### Relações principais
 
 ```text
 Histórico/Auditoria
 │
-├── registra ações de Pré-cadastro
-├── registra ações de Aprovação RH
+├── registra ações de Convite
 ├── registra ações de Usuário
 ├── registra ações de Vínculo Organizacional
 ├── registra ações de Propriedade
@@ -538,7 +508,7 @@ Histórico/Auditoria
 
 A entidade conceitual Consulta/Relatório representa as formas de busca, filtragem, visualização e exportação de informações do módulo.
 
-O Mapa do Módulo prevê consultas de pré-cadastros, usuários, propriedades, cargos, setores, perfis e arquivos, com filtros como nome, CPF, e-mail, status, propriedade, setor, cargo, perfil de acesso, tipo de arquivo, responsável pelo envio e data de cadastro/upload.
+O Mapa do Módulo prevê consultas de usuários, propriedades, cargos, setores, perfis e arquivos, com filtros como nome, CPF, e-mail, status, propriedade, setor, cargo, perfil de acesso, tipo de arquivo, responsável pelo envio e data de cadastro/upload.
 
 O documento de casos de uso também prevê relatórios por propriedade, setor, cargo, gestores, consulta de vínculos inconsistentes e exportação de dados organizacionais.
 
@@ -550,7 +520,7 @@ A recuperação, análise e exportação de dados do módulo.
 
 | Informação | Descrição |
 | --- | --- |
-| Tipo de consulta | Pré-cadastro, usuário, propriedade, setor, cargo, perfil, arquivo ou vínculo. |
+| Tipo de consulta | Convite, usuário, propriedade, setor, cargo, perfil, arquivo ou vínculo. |
 | Filtros aplicados | Critérios utilizados na busca. |
 | Resultado | Registros encontrados. |
 | Exportação | Geração de arquivo ou relatório, quando permitido. |
@@ -558,46 +528,42 @@ A recuperação, análise e exportação de dados do módulo.
 
 ## 7. Relacionamentos conceituais principais
 
-### 7.1 Fluxo de pré-cadastro até usuário efetivo
+### 7.1 Fluxo do convite até o usuário ativo
 
 ```text
-Gerente
+Colaborador com a permissão de convite
 │
-└── cria
+└── envia
     │
-    └── Pré-cadastro
+    └── Convite
         │
-        ├── indica Propriedade
-        ├── indica Setor
-        ├── indica Cargo
-        ├── pode anexar Arquivos
-        ├── possui Status
+        ├── informa E-mail
+        ├── informa Propriedade
+        ├── informa Setor
+        ├── informa Cargo
+        ├── informa Data de admissão
+        ├── possui Situação
         └── possui Histórico
               │
-              └── é enviado para
+              └── gera
                     │
-                    └── RH
+                    └── Usuário convidado
                         │
-                        └── realiza Aprovação de Pré-cadastro
-                            │
-                            ├── aprova
-                            ├── devolve para ajuste
-                            └── reprova
+                        ├── recebe a senha temporária por e-mail
+                        └── faz o primeiro acesso e troca a senha
 ```
 
-Quando aprovado:
+Depois do primeiro acesso:
 
 ```text
-Pré-cadastro aprovado
+Usuário em cadastro pendente
 │
-└── gera
+└── faz o autocadastro
     │
-    └── Usuário
+    └── Usuário ativo
         │
-        ├── recebe Propriedade
-        ├── recebe Setor
-        ├── recebe Cargo
-        ├── recebe Gestor Responsável
+        ├── mantém Propriedade, Setor e Cargo do convite
+        ├── recebe Gestor Responsável, derivado da estrutura
         ├── recebe Perfil de Acesso
         ├── pode receber Arquivos
         └── passa a possuir Histórico do Usuário
@@ -648,45 +614,39 @@ Usuário
         └── por ação
 ```
 
-Essa relação é importante porque o Mapa do Módulo define que o gerente deve acessar o pré-cadastro, enquanto o RH deve acessar a aprovação e a finalização do cadastro efetivo.
+Essa relação é importante porque o convite depende da permissão de convite, com escopo de propriedade ou de setor, e não de um perfil fixo como gerente ou RH (ADR-007).
 
 ### 7.5 Relação entre arquivos e entidades
 
 ```text
 Arquivo
 │
-├── pode pertencer a Pré-cadastro
 ├── pode pertencer a Usuário
 ├── pode pertencer a Propriedade
 ├── pode pertencer a Setor
 └── possui Histórico de ações
 ```
 
-Essa estrutura acompanha o Controle de Arquivos descrito no Mapa do Módulo, onde arquivos podem estar vinculados a pré-cadastro, usuário, propriedade, setor ou processos internos.
+Essa estrutura acompanha o Controle de Arquivos descrito no Mapa do Módulo, onde arquivos podem estar vinculados a usuário, propriedade, setor ou processos internos.
 
 ## 8. Diagrama conceitual simplificado
 
 ```text
-[Gerente]
+[Colaborador com a permissão de convite]
     │
-    └── cria
+    └── envia
         │
         ▼
-[Pré-cadastro] ─────── possui ───────► [Status do Pré-cadastro]
+[Convite] ─────── possui ───────► [Situação do Convite]
     │
-    ├── indica ───────► [Propriedade]
-    ├── indica ───────► [Setor]
-    ├── indica ───────► [Cargo]
-    ├── pode ter ─────► [Arquivo]
+    ├── informa ──────► [Propriedade]
+    ├── informa ──────► [Setor]
+    ├── informa ──────► [Cargo]
+    ├── informa ──────► [Data de admissão]
     └── gera ─────────► [Histórico/Auditoria]
         │
         ▼
-[Aprovação de Pré-cadastro]
-    │
-    ├── realizada por ─► [RH]
-    ├── pode aprovar
-    ├── pode devolver
-    └── pode reprovar
+[Primeiro acesso e autocadastro pelo próprio usuário]
         │
         ▼
 [Usuário]
@@ -710,8 +670,7 @@ Essa estrutura acompanha o Controle de Arquivos descrito no Mapa do Módulo, ond
 
 | Entidade | Descrição |
 | --- | --- |
-| Pré-cadastro | Solicitação inicial de cadastro preenchida pelo gerente. |
-| Aprovação de Pré-cadastro | Análise feita pelo RH sobre o pré-cadastro enviado. |
+| Convite | Registro do novo funcionário feito por quem tem a permissão de convite, com e-mail, vínculo oficial e data de admissão. |
 | Usuário | Pessoa cadastrada oficialmente no sistema. |
 | Propriedade | Unidade/hotel vinculada a usuários e setores. |
 | Setor | Área/departamento da estrutura organizacional. |
@@ -721,32 +680,33 @@ Essa estrutura acompanha o Controle de Arquivos descrito no Mapa do Módulo, ond
 | Hierarquia Organizacional | Organização das relações entre usuários, gestores, setores, cargos e propriedades. |
 | Perfil de Acesso | Conjunto de permissões associado ao usuário. |
 | Permissão | Ação autorizada ou restringida no sistema. |
-| Arquivo | Documento vinculado a pré-cadastro, usuário, propriedade, setor ou processo. |
+| Arquivo | Documento vinculado a usuário, propriedade, setor ou processo. |
 | Histórico/Auditoria | Registro das ações e alterações realizadas. |
 | Consulta/Relatório | Estrutura de busca, filtros, relatórios e exportações. |
 
 ## 10. Regras conceituais iniciais
 
-### 10.1 Pré-cadastro
+### 10.1 Convite
 
 | Regra | Descrição |
 | --- | --- |
-| O pré-cadastro antecede o usuário efetivo | Um usuário não deve ser considerado oficialmente cadastrado antes da aprovação do RH. |
-| O gerente inicia o processo | O gerente preenche e envia o pré-cadastro. |
-| O RH analisa o pré-cadastro | O RH pode aprovar, devolver ou reprovar. |
-| Devolução exige motivo | Quando o RH devolve para ajuste, deve informar o motivo. |
-| Reprovação exige motivo | Quando o RH reprova, deve registrar a justificativa. |
-| Pré-cadastro aprovado gera cadastro efetivo | O cadastro oficial só nasce após aprovação. |
-| Pré-cadastro possui histórico | Cada movimentação deve ser registrada. |
+| O convite inicia o cadastro | O usuário é registrado no envio do convite, na situação convidado. |
+| Quem tem a permissão de convite inicia o processo | O escopo da permissão define as propriedades e os setores permitidos. |
+| Não há aprovação | O convite não passa por análise do RH. |
+| O próprio funcionário completa os dados | Os dados pessoais vêm do autocadastro, depois da troca da senha temporária. |
+| O convite expira | A senha temporária vale 24 horas; quem convidou pode reenviar ou cancelar. |
+| Convite possui histórico | Envio, reenvio, cancelamento e expiração devem ser registrados. |
+
+Fonte: decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md).
 
 ### 10.2 Usuário
 
 | Regra | Descrição |
 | --- | --- |
-| Usuário nasce de pré-cadastro aprovado | Quando o fluxo passar pelo gerente e RH, o cadastro efetivo depende da aprovação. |
+| Usuário nasce do convite | O usuário é registrado no envio do convite e passa a ativo ao concluir o autocadastro. |
 | Usuário precisa de vínculo organizacional | O usuário deve estar relacionado a propriedade, setor, cargo e gestor. |
 | Usuário precisa de perfil de acesso | O perfil define suas permissões dentro do sistema. |
-| Usuário pode estar ativo, pendente, inativo ou bloqueado | O status define sua situação operacional. |
+| Usuário tem situação | Convidado, cadastro pendente, ativo, convite expirado, convite cancelado, inativo ou bloqueado, conforme a seção 6.3. |
 | Usuário possui histórico | Alterações, ativações, inativações e vínculos devem ser rastreados. |
 
 ### 10.3 Estrutura Organizacional
@@ -772,7 +732,7 @@ Essa estrutura acompanha o Controle de Arquivos descrito no Mapa do Módulo, ond
 
 | Regra | Descrição |
 | --- | --- |
-| Arquivo pode estar vinculado a diferentes entidades | Pode se relacionar a pré-cadastro, usuário, propriedade ou setor. |
+| Arquivo pode estar vinculado a diferentes entidades | Pode se relacionar a usuário, propriedade ou setor. |
 | Arquivo precisa ter categoria | A categoria ajuda na organização e consulta. |
 | Arquivo possui controle de acesso | Nem todos os perfis devem visualizar todos os arquivos. |
 | Arquivo deve possuir histórico | Upload, substituição, exclusão e download podem exigir registro. |
@@ -783,9 +743,8 @@ Esta seção não detalha banco de dados, apenas indica relações conceituais p
 
 | Relação | Cardinalidade conceitual |
 | --- | --- |
-| Gerente cria Pré-cadastro | Um gerente pode criar vários pré-cadastros. |
-| Pré-cadastro gera Usuário | Um pré-cadastro aprovado pode gerar um usuário. |
-| RH analisa Pré-cadastro | Um RH pode analisar vários pré-cadastros. |
+| Colaborador envia Convite | Um colaborador com a permissão de convite pode enviar vários convites. |
+| Convite gera Usuário | Cada convite registra um usuário. |
 | Usuário pertence a Propriedade | Um usuário pode estar vinculado a uma ou mais propriedades, conforme regra de múltiplos vínculos. |
 | Propriedade possui Usuários | Uma propriedade pode ter vários usuários. |
 | Propriedade possui Setores | Uma propriedade pode ter vários setores. |
@@ -796,8 +755,8 @@ Esta seção não detalha banco de dados, apenas indica relações conceituais p
 | Gestor possui Subordinados | Um gestor pode ter vários subordinados. |
 | Usuário possui Perfil de Acesso | Um usuário pode ter um perfil principal ou mais de um, conforme regra futura. |
 | Perfil possui Permissões | Um perfil pode conter várias permissões. |
-| Arquivo pertence a uma entidade | Um arquivo pode estar vinculado a pré-cadastro, usuário, propriedade, setor ou processo interno. |
-| Entidade possui Histórico | Pré-cadastro, usuário, vínculo, propriedade, setor, cargo, perfil e arquivo podem gerar histórico. |
+| Arquivo pertence a uma entidade | Um arquivo pode estar vinculado a usuário, propriedade, setor ou processo interno. |
+| Entidade possui Histórico | Convite, usuário, vínculo, propriedade, setor, cargo, perfil e arquivo podem gerar histórico. |
 
 ## 12. Pontos ainda dependentes de definição
 
@@ -805,13 +764,12 @@ Algumas decisões ainda precisam ser confirmadas em documentações futuras, por
 
 | Ponto | Necessidade de definição |
 | --- | --- |
-| Campos obrigatórios do pré-cadastro | O Mapa do Módulo informa que o envio depende de campos obrigatórios preenchidos, mas não detalha quais são. |
-| Dados complementares do RH | O documento informa que o RH complementa o cadastro efetivo, mas não define quais dados são complementares. |
+| Dados do autocadastro | Definidos em 2026-10-06 na FEAT-USER-013; continuam pendentes a validação do telefone e a existência de outro dado obrigatório. |
 | Múltiplos vínculos | Os casos de uso preveem gerenciar múltiplos vínculos, mas ainda é preciso definir em quais situações isso ocorre. |
 | Regras de compatibilidade de vínculo | Existe a validação de compatibilidade dos vínculos, mas as regras específicas ainda precisam ser detalhadas. |
 | Regras de arquivos sensíveis | O Mapa do Módulo prevê controle de acesso a arquivos, mas não define níveis de sensibilidade. |
 | Quantidade de perfis por usuário | O modelo assume perfil de acesso, mas ainda precisa confirmar se será um perfil principal ou múltiplos perfis. |
-| Critérios de ativação do usuário | O usuário pode ficar ativo ou pendente, mas a regra exata de ativação ainda precisa ser definida. |
+| Critérios de ativação do usuário | Definidos em 2026-10-06: o usuário passa a ativo ao concluir o autocadastro (FEAT-USER-013). |
 | Regras de exclusão | Os casos de uso mencionam exclusão de propriedade, setor e cargo; é necessário definir se haverá exclusão real ou apenas inativação. |
 
 ## 13. Como este modelo apoia o design
@@ -820,37 +778,29 @@ Este modelo ajuda o design a entender quais informações precisam estar dispon�
 
 Por exemplo:
 
-Na tela de pré-cadastro, o design precisa considerar:
+Na tela de convite, o design precisa considerar:
 
-- dados iniciais do usuário;
-- propriedade indicada;
-- setor indicado;
-- cargo indicado;
-- gerente responsável;
-- status;
-- anexos;
-- histórico;
-- possibilidade de rascunho, envio, devolução e reenvio.
-
-Na tela de aprovação RH, o design precisa considerar:
-
-- dados enviados pelo gerente;
-- conferência das informações;
-- ações de aprovar, devolver ou reprovar;
-- campo de motivo;
-- registro da decisão;
+- e-mail do funcionário;
+- propriedade, setor e cargo, travados conforme o escopo da permissão;
+- data de admissão, com aviso quando o ano é diferente do atual;
+- lista de convites pendentes, com reenvio e cancelamento;
 - histórico.
 
-Na tela de cadastro efetivo, o design precisa considerar:
+Na tela de primeiro acesso, o design precisa considerar:
 
-- dados herdados do pré-cadastro aprovado;
-- complementação pelo RH;
-- vínculo com propriedade, setor, cargo e gestor;
-- definição de perfil de acesso;
-- status do usuário;
+- login com a senha temporária;
+- troca obrigatória da senha, na mesma tela de nova senha da redefinição;
+- senha temporária vencida.
+
+Na tela de autocadastro e de perfil, o design precisa considerar:
+
+- nome, sobrenome, CPF e telefone;
+- endereço preenchido pelo CEP, com preenchimento manual;
+- foto de perfil opcional;
+- dados que o próprio usuário edita e dados somente para leitura;
+- vínculo com propriedade, setor, cargo e gestor, somente para leitura;
 - arquivos;
 - histórico.
-
 Na tela de estrutura organizacional, o design precisa considerar:
 
 - propriedades;
@@ -868,7 +818,7 @@ Na tela de estrutura organizacional, o design precisa considerar:
 
 O Modelo de Dados Conceitual Inicial do módulo Gestão de Cadastros, Acessos e Arquivos organiza as principais entidades que sustentam o funcionamento do módulo dentro do S.U.R.A.
 
-A partir dos documentos-base, o modelo considera que o cadastro de usuário começa com um pré-cadastro criado pelo gerente, passa por aprovação do RH e, somente depois, se transforma em cadastro efetivo do usuário. Esse usuário passa a se relacionar com a estrutura organizacional, por meio de propriedade, setor, cargo, gestor e vínculos organizacionais.
+Desde 2026-10-06, o modelo considera que o cadastro de usuário começa com um convite enviado por quem tem a permissão de convite e é completado pelo próprio funcionário, no primeiro acesso e no autocadastro, sem aprovação do RH. Esse usuário passa a se relacionar com a estrutura organizacional, por meio de propriedade, setor, cargo, gestor e vínculos organizacionais.
 
 O modelo também contempla perfis de acesso, permissões, arquivos, histórico, auditoria, consultas e relatórios, garantindo uma visão inicial clara das informações que precisam existir no sistema e de como elas se conectam.
 
