@@ -324,7 +324,9 @@ paths:
 
         **E-mail em uso.** O convite é recusado com HTTP 409 quando o e-mail já pertence a
         um usuário ou a um convite pendente, com um código para cada caso, porque o
-        cliente mostra uma orientação diferente em cada um (`RN-AUTH-02`):
+        cliente mostra uma orientação diferente em cada um (`RN-AUTH-02`). O e-mail de um
+        convite cancelado (`invitation_cancelled`) aceita um novo convite: o mesmo registro
+        volta a `invited`, com o novo vínculo e a nova data de admissão.
 
         | Caso | Código |
         |---|---|
@@ -510,8 +512,8 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: users.invitations.create
       description: |
-        Cancela o convite de um usuário na situação `invited`, conforme a FEAT-USER-012.
-        Só quem convidou pode cancelar. Sem corpo.
+        Cancela o convite de um usuário nas situações `invited` ou `invitation_expired`,
+        conforme a FEAT-USER-012 e o ADR-026. Só quem convidou pode cancelar. Sem corpo.
 
         O Serviço de Usuários solicita à Auth API a revogação da senha temporária e das
         sessões abertas com ela, e só informa sucesso depois da confirmação, como na
@@ -1852,8 +1854,8 @@ components:
     InvalidState:
       description: |
         `USER_INVALID_STATE` — a situação do usuário não permite a operação, como reenviar
-        um convite já aceito, cancelar um convite expirado ou concluir um autocadastro já
-        concluído.
+        um convite já aceito, cancelar um convite já cancelado ou concluir um autocadastro
+        já concluído.
       content:
         application/json:
           schema:
