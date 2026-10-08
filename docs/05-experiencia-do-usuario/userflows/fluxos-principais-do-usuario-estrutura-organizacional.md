@@ -3,7 +3,7 @@ tipo: ux
 status: em-revisao
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-09-21
+atualizado_em: 2026-10-07
 aprovado_por:
 aprovado_em:
 tags:
@@ -20,6 +20,8 @@ tags:
 > **Fontes originais:** [Google Docs](https://docs.google.com/document/d/1MUz-zf9qquEKR5baFZ5tsqUNJto_enUQc7M7Z315BK0/edit) e [PDF](https://drive.google.com/file/d/19wVgsVYQFgAzlgEHlCjmbN2CzEWCAren/view)
 >
 > Este arquivo é uma conversão das fontes originais para Markdown. O conteúdo funcional foi preservado; cabeçalhos, rodapés e quebras de página foram removidos.
+>
+> **Atualização de 2026-10-07:** o pré-cadastro e o cadastro efetivo pelo RH foram substituídos pelo cadastro por convite, conforme a [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). As fontes originais não refletem essa mudança.
 
 ## 1. Objetivo e escopo
 
@@ -37,8 +39,7 @@ Este documento descreve os principais fluxos da área de Estrutura Organizaciona
 
 ### Fora do escopo
 
-- Pré-cadastro e aprovação de usuários;
-- Cadastro efetivo de usuários;
+- Convite de funcionário, primeiro acesso e autocadastro, descritos no [Fluxo do Usuário — Convite e Primeiro Acesso](fluxo-de-convite-e-primeiro-acesso.md);
 - Perfis e permissões gerais;
 - Controle de arquivos;
 - Fluxos de acesso ao sistema.
@@ -47,13 +48,15 @@ Este documento descreve os principais fluxos da área de Estrutura Organizaciona
 
 | Perfil | Participação |
 | --- | --- |
-| Recursos Humanos | Gerencia propriedades, setores, cargos e vínculos. |
+| Recursos Humanos | Gerencia propriedades, setores e cargos. Transfere ou inativa usuários quando o perfil recebe essas permissões. |
 | Administrador | Realiza cadastros, alterações, ativações, inativações e validações. |
 | Gestor | Consulta estrutura, e subordinados conforme permissão. |
 | Usuário | Consulta informações organizacionais permitidas. |
 | Suporte | Apoia consultas e verificações operacionais. |
 | Coordenação e Direção | Consultam, vínculos e relatórios. |
 | Sistema | Valida vínculos, identifica inconsistências e registra históricos. |
+
+Recursos Humanos não participa do cadastro de novos usuários. Ele é um perfil configurável, que recebe permissões como transferir ou inativar usuários. Não existem perfis padrão, exceto o `admin`, conforme a decisão de Eduardo Kipper de 2026-10-06 registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md).
 
 ## 3. Visão geral
 
@@ -62,7 +65,7 @@ Este documento descreve os principais fluxos da área de Estrutura Organizaciona
 | Propriedades | Consultar, cadastrar, editar, ativar/inativar e visualizar usuários vinculados. |
 | Setores | Consultar, cadastrar, editar, vincular à propriedade, definir responsável e visualizar usuários. |
 | Cargos | Consultar, cadastrar, editar, vincular ao setor e visualizar ocupantes. |
-| Vínculos organizacionais | Criar, atualizar, transferir, alterar, encerrar e validar vínculos. |
+| Vínculos organizacionais | Transferir, encerrar e validar vínculos. O vínculo inicial vem do convite. |
 | Histórico e auditoria | Consultar alterações e auditar vínculos organizacionais. |
 | Relatórios e consultas | Gerar relatórios, localizar inconsistências e exportar dados. |
 
@@ -139,46 +142,39 @@ Recursos Humanos ou Administrador pode:
 
 O vínculo organizacional relaciona o usuário à propriedade, ao setor, ao cargo e ao gestor responsável.
 
-### Criar ou atualizar vínculo
+### Criar vínculo
 
-1. Localizar o usuário.
-2. Abrir seus vínculos organizacionais.
-3. Informar ou atualizar propriedade, setor, cargo e gestor.
-4. O sistema valida a compatibilidade.
-5. Confirmar a alteração.
-6. O sistema salva o vínculo e registra o histórico.
+O vínculo não é criado manualmente nesta área. Ele nasce do convite, que indica propriedade, setor e cargo do novo usuário (FEAT-USER-012).
 
 ### Transferir usuário
 
-1. Abrir o vínculo atual.
+A transferência é o único caminho para alterar propriedade, setor ou cargo, inclusive para trocar o cargo no mesmo setor ([FEAT-USER-005](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md)).
+
+1. Localizar o usuário e abrir o vínculo atual.
 2. Selecionar a transferência.
-3. Informar a nova propriedade ou setor.
-4. O sistema valida a compatibilidade.
+3. Informar o destino: propriedade, setor e cargo.
+4. O sistema valida a compatibilidade do destino.
 5. Confirmar a transferência.
-6. O sistema atualiza o vínculo e registra o histórico.
+6. Quando a regra exigir, o destino revisa e aceita a transferência; enquanto ela estiver pendente, o vínculo atual continua ativo (`RN-USER-50` a `RN-USER-57`).
+7. Na efetivação, o sistema encerra o vínculo anterior com histórico, ativa o novo vínculo como único vínculo oficial e passa a derivar o gestor da estrutura do destino (`RN-USER-55` e `RN-ORG-118`).
 
-### Alterar cargo ou gestor
+### Gestor do usuário
 
-1. Abrir o vínculo atual.
-2. Selecionar a alteração desejada.
-3. Informar o novo cargo ou gestor.
-4. O sistema valida a compatibilidade.
-5. Confirmar a alteração.
-6. O sistema atualiza o vínculo e registra o histórico.
+O gestor não é informado manualmente. Ele é derivado da estrutura: é o responsável principal do Setor × Propriedade ou, quando não houver, o responsável principal da propriedade (`RN-ORG-113` a `RN-ORG-115`). Para mudar o gestor de um grupo de usuários, altera-se o responsável principal correspondente (`RN-ORG-117`).
 
 ### Encerrar vínculo
 
-1. Abrir o vínculo organizacional.
-2. Selecionar a opção de encerramento.
-3. Informar o motivo, quando obrigatório.
-4. Confirmar a ação.
-5. O sistema encerra o vínculo e registra o histórico.
+O vínculo não é encerrado isoladamente. Ele é encerrado pela transferência, que ativa o novo vínculo, ou pela inativação do usuário ([FEAT-USER-006](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md); `RN-USER-82`). Em ambos os casos, o vínculo encerrado é preservado no histórico.
 
-### Gerenciar múltiplos vínculos
+### Vínculo único
 
-Quando permitido pelas regras vigentes, Recursos Humanos ou Administrador pode visualizar, adicionar, editar ou encerrar os vínculos de um usuário.
+O usuário tem um único vínculo oficial ativo, formado por propriedade, setor e cargo (`RN-USER-11`). Os vínculos anteriores ficam disponíveis no histórico, e responsabilidades e abrangências são conceitos separados do vínculo.
 
 Todas as alterações devem passar pela validação de compatibilidade e gerar histórico.
+
+As regras `RN-USER-*` e `RN-ORG-*` citadas nesta seção estão nas [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), que ainda estão com `status: em-revisao`.
+
+> **PENDENTE:** o [Modelo de Dados Conceitual Inicial](../../02-arquitetura/diagramas/modelo-de-dados-conceitual-inicial.md), também na versão do PR #49, ainda prevê que o usuário pode ter vínculo com uma ou mais propriedades e mantém os múltiplos vínculos como ponto a definir. Isso conflita com a `RN-USER-11` e com a [FEAT-USER-005](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md), que preveem um único vínculo oficial ativo. Este fluxo segue a regra e a feature, e o conflito precisa ser resolvido no modelo de dados.
 
 ## 8. Histórico e auditoria
 

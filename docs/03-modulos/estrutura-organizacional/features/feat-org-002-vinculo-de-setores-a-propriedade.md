@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-002
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+aprovado_em: 2026-10-07
 tags:
   - tipo/feature
   - status/aprovado
@@ -46,7 +46,7 @@ Permitir definir quais setores existem em cada tipo de propriedade — Hotel ou 
 | Algum setor da lista não é permitido ao colaborador | Nada é alterado, e o colaborador é informado da falta de permissão |
 | Lista com o mesmo setor repetido | O setor é considerado uma vez, sem erro |
 | Setores do tipo alterados por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega e vê o que mudou |
-| Retirada de setor que tem usuários ativos ou pré-cadastros em qualquer propriedade do tipo | Nada é alterado, e o colaborador vê quais propriedades impediram a retirada |
+| Retirada de setor que tem usuários ativos ou convites pendentes em qualquer propriedade do tipo | Nada é alterado, e o colaborador vê quais propriedades impediram a retirada |
 | Tentativa de mudar os setores de uma única propriedade | Não é possível; os setores da propriedade vêm do tipo |
 | Tentativa de mudar o tipo de uma propriedade já cadastrada | Não é possível; o tipo é definido no cadastro |
 
@@ -58,7 +58,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | --- | --- |
 | Seção 4.2 | O setor é global, e a disponibilidade na propriedade vem do vínculo |
 | `RN-ORG-41` a `RN-ORG-49` | Responsáveis opcionais do setor na propriedade; na falta, vale o responsável da propriedade |
-| `RN-ORG-55` a `RN-ORG-58` | Encerramento do vínculo preserva o histórico e é bloqueado por usuários ativos ou pré-cadastros |
+| `RN-ORG-55` a `RN-ORG-58` | Encerramento do vínculo preserva o histórico e é bloqueado por usuários ativos ou convites pendentes |
 | `RN-ORG-77` | Cargo só fica disponível na propriedade se o setor estiver vinculado |
 | `RN-ORG-164` e `RN-ORG-171` | Conteúdo do detalhe do setor na propriedade; vínculos encerrados ficam fora das consultas principais |
 
@@ -70,7 +70,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | Setores da propriedade | Somente leitura; são os setores do tipo da propriedade |
 | Presença do setor | Calculada pelo sistema a partir dos vínculos; não é informada pelo colaborador. Pode estar vazia |
 | Alteração da lista | Tudo ou nada: ou a lista inteira é aplicada, ou nada muda |
-| Bloqueio da retirada | Uma única propriedade do tipo com usuários ativos ou pré-cadastros no setor impede a retirada |
+| Bloqueio da retirada | Uma única propriedade do tipo com usuários ativos ou convites pendentes no setor impede a retirada |
 
 ## Critérios de aceite
 
@@ -80,7 +80,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] Uma lista com um setor inexistente não altera nenhum vínculo.
 - [ ] Uma lista com um setor não permitido ao colaborador não altera nenhum vínculo.
 - [ ] Setores repetidos na lista não geram erro nem vínculo duplicado.
-- [ ] A retirada de um setor com usuários ativos ou pré-cadastros em alguma propriedade do tipo não altera nenhum vínculo e informa as propriedades que impediram a retirada.
+- [ ] A retirada de um setor com usuários ativos ou convites pendentes em alguma propriedade do tipo não altera nenhum vínculo e informa as propriedades que impediram a retirada.
 - [ ] A presença do setor muda conforme os tipos de propriedade aos quais ele está vinculado.
 - [ ] Uma edição feita sobre uma versão desatualizada dos setores do tipo é recusada.
 - [ ] Não há opção de alterar os setores de uma única propriedade nem o tipo de uma propriedade já cadastrada.

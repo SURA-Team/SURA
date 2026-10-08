@@ -30,6 +30,7 @@ contrato OpenAPI por serviço.
 | --- | --- | --- |
 | [contrato OpenAPI de Autenticação e Acessos](autenticacao-e-acessos.openapi.yaml) | Autenticação e Acessos | [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md) |
 | [contrato OpenAPI de Estrutura Organizacional](estrutura-organizacional.openapi.yaml) | Estrutura Organizacional | [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (sem Overview) |
+| [Contrato OpenAPI de Arquivos](arquivos.openapi.yaml) | Arquivos | [Overview de Arquivos](../../03-modulos/arquivos/README.md) |
 | [contrato OpenAPI de Usuários](usuarios.openapi.yaml) | Usuários | [Overview de Usuários](../../03-modulos/usuarios/README.md) |
 
 Os contratos de Autenticação e Acessos e de Estrutura Organizacional derivam do contrato de
@@ -37,9 +38,13 @@ API do SURA, versão 1.0.0 de 22/09/2026, consolidado a partir do backend `auth-
 contrato do aplicativo e dos alinhamentos da mesma data. O contrato de Usuários foi
 elaborado pela [TASK-DOC-030 — Elaborar o contrato OpenAPI do Serviço de Usuários](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md)
 e completado pela [TASK-DOC-039 — Completar o contrato de Usuários para as features do MVP](../../09-tasks/documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md),
-a partir dos ADRs e das Feature Specs do módulo.
+a partir dos ADRs e das Feature Specs do módulo. O contrato de Arquivos foi elaborado pela
+TASK-DOC-033 e pela TASK-DOC-040, a partir do
+[ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), do
+[ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) e
+das Feature Specs de Arquivos.
 
-Os contratos dos serviços de Arquivos, Chat e Gerenciamento de Tarefas ainda não existem.
+Os contratos dos serviços de Chat e Gerenciamento de Tarefas ainda não existem.
 
 Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
 seu próprio contrato. Eles compartilham nomes de componentes, como `bearerAuth`, `Error`,
@@ -49,7 +54,7 @@ contrato e serviço.
 
 ## Ferramenta e validação
 
-O arquivo [`redocly.yaml`](../../../redocly.yaml), na raiz do repositório, registra os dois
+O arquivo [`redocly.yaml`](../../../redocly.yaml), na raiz do repositório, registra os
 contratos com apelidos. Um único comando alcança todos:
 
 ```bash
@@ -179,6 +184,7 @@ repositório sem duplicar conteúdo:
 | `x-sura-requisitos` | Operação | Requisitos funcionais relacionados, por identificador |
 | `x-sura-regras` | Operação | Regras de negócio relacionadas, por identificador |
 | `x-sura-adrs` | Documento | Decisões arquiteturais que sustentam o contrato |
+| `x-sura-consumidor` | Operação | Lista dos módulos que consomem uma operação de consumo interno, conforme a seção [Responsabilidades entre serviços](#responsabilidades-entre-serviços) |
 | `x-sura-pendencia` / `x-sura-pendencias` | Operação e documento | Itens que ainda dependem de decisão e não devem ser inferidos |
 
 ### Vocabulário de `x-sura-status`
@@ -210,6 +216,10 @@ contrato para as suas interfaces REST, como determina a seção 5.3 do
 [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) é
 gerado desse mesmo contrato. Os mecanismos de consistência entre serviços continuam
 detalhados nos HLDs e ADRs correspondentes.
+
+> **PENDENTE:** definir a autenticação entre serviços, que depende de ADR próprio ainda
+> não criado. Até lá, as operações com a tag `Interno` não declaram a credencial do
+> serviço chamador.
 
 ## Códigos de permissão
 
@@ -258,11 +268,18 @@ e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por i
 
 ## Concorrência
 
-`PUT /properties/{id}/sectors` exige controle otimista por `ETag` e `If-Match`, conforme o
-[ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md). O
-`GET /properties/{id}` devolve o `ETag`; a divergência retorna HTTP 412
-(`PRECONDITION_FAILED`) e a ausência do header retorna HTTP 428
-(`PRECONDITION_REQUIRED`).
+As operações abaixo exigem controle otimista por `ETag` e `If-Match`, conforme o
+[ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md):
+
+| Escrita com `If-Match` | Leitura que devolve o `ETag` |
+| --- | --- |
+| `PUT /property-types/{type}/sectors` | `GET /property-types/{type}/sectors` |
+| `PUT /properties/{id}` e `POST /properties/{id}/inactivate` | `GET /properties/{id}` |
+| `PUT /sectors/{id}` e `POST /sectors/{id}/inactivate` | `GET /sectors/{id}` |
+| `PUT /sectors/{id}/job-titles` | `GET /sectors/{id}/job-titles` |
+
+A divergência retorna HTTP 412 (`PRECONDITION_FAILED`) e a ausência do header retorna
+HTTP 428 (`PRECONDITION_REQUIRED`).
 
 ## Pendências dos contratos
 
@@ -279,12 +296,6 @@ e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por i
 
 > **PENDENTE:** definir a política completa de composição de senha, conforme o
 > [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md).
-
-> **PENDENTE:** publicar o contrato das rotas do Serviço de Arquivos
-> ([ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)). As
-> rotas de movimentação e inativação do Serviço de Usuários
-> ([ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md))
-> estão no contrato de Usuários.
 
 > **PENDENTE:** definir a estratégia de compatibilidade e o prazo de migração das rotas
 > atuais do `auth-api`, hoje em `PascalCase` e sem `/api/v1`.

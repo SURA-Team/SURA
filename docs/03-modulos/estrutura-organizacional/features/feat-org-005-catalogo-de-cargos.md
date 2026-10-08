@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-005
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/feature
   - status/aprovado
@@ -36,7 +36,7 @@ Permitir listar, cadastrar, consultar, editar e inativar os cargos da Rede Andra
 1. O colaborador abre o catálogo de cargos, paginado e ordenado por nome, conforme o [ADR-020](../../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
 2. Para cadastrar, o colaborador informa o nome, o setor e, se quiser, a descrição; o código é gerado pelo sistema.
 3. Para editar, o colaborador altera o nome ou a descrição, e a troca de nome fica registrada no histórico.
-4. Para inativar, o colaborador confirma, e o sistema verifica se o cargo não tem ocupantes ativos nem pré-cadastros em andamento.
+4. Para inativar, o colaborador confirma, e o sistema verifica se o cargo não tem ocupantes ativos nem convites pendentes.
 5. No detalhe do cargo, o colaborador vê os colaboradores que o ocupam.
 
 ## Fluxos alternativos e exceções
@@ -45,7 +45,7 @@ Permitir listar, cadastrar, consultar, editar e inativar os cargos da Rede Andra
 | --- | --- |
 | Nome já usado por outro cargo | O cadastro é recusado, e o colaborador é informado da duplicidade |
 | Inativação com ocupantes ativos | A inativação é bloqueada |
-| Inativação com pré-cadastros em andamento | A inativação é bloqueada, com alerta |
+| Inativação com convites pendentes | A inativação é bloqueada, com alerta |
 | Cargo inativo | Não aparece para seleção em novos vínculos e continua no histórico |
 | Serviço de Usuários indisponível | Os ocupantes não são exibidos, e o restante do detalhe aparece normalmente |
 
@@ -58,7 +58,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | `RN-ORG-78` e `RN-ORG-81` | Nome único em todo o SURA |
 | ` | Situação ativo ou inativo; ocupantes ativos bloqueiam a inativação; reativação não restaura ocupantes |
 | ` | Código único e permanente; troca de nome com histórico |
-| ` | Sem exclusão em produção; efeitos do cargo inativo; pré-cadastros bloqueiam a inativação |
+| ` | Sem exclusão em produção; efeitos do cargo inativo; convites pendentes bloqueiam a inativação |
 | ` | Nasce ativo; campos obrigatórios; código automático e nunca reutilizado |
 | `RN-ORG-165` | Consulta dos ocupantes |
 
