@@ -9,7 +9,7 @@ modulo:
   - usuarios
   - arquivos
 area: ux-ui
-atualizado_em: 2026-09-21
+atualizado_em: 2026-10-07
 aprovado_por:
 aprovado_em:
 tags:
@@ -28,6 +28,10 @@ tags:
 > **Fonte original:** [Mapa do Módulo.pdf](https://drive.google.com/file/d/1ln0q7HVf_usTiED5XTZKJW9ZtpjE4-rp/view)
 >
 > Este arquivo é uma conversão da fonte original para Markdown. O conteúdo funcional foi preservado; cabeçalhos, rodapés e quebras de página do PDF foram removidos.
+>
+> **Atualização de 2026-10-07:** o pré-cadastro, a aprovação pelo RH e o cadastro efetivo foram substituídos pelo cadastro por convite, conforme a decisão de Eduardo Kipper de 2026-10-06 registrada na [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). A fonte original em PDF não reflete essa mudança.
+>
+> **Fontes ainda não incorporadas à `main`:** a FEAT-USER-012, a FEAT-USER-013, a FEAT-USER-014 e a FEAT-AUTH-009 foram aprovadas pelo autor no PR #43; o ADR-026 e o ADR-027, com decisão `proposto`, estão no PR #42; os nomes das permissões e as situações vêm do contrato de Usuários do PR #39. Elas só valem como decisão do projeto depois do merge e, até lá, são citadas pelo identificador, sem link.
 
 ## 1. Nome do módulo
 
@@ -65,9 +69,9 @@ Por meio dele, será possível:
 ```text
 Gestão de Cadastros, Acessos e Arquivos
 ├── Gestão de Usuários
-│   ├── Pré-cadastro
-│   ├── Aprovação de Pré-Cadastro
-│   └── Cadastro efetivo
+│   ├── Convite de funcionário
+│   ├── Primeiro acesso e autocadastro
+│   └── Usuários cadastrados
 ├── Estrutura Organizacional
 ├── Perfis e Permissões
 ├── Controle de Arquivos
@@ -80,7 +84,7 @@ Gestão de Cadastros, Acessos e Arquivos
 
 A área de Estrutura Organizacional organiza as informações relacionadas à composição da empresa dentro do sistema, como propriedades, setores, cargos, vínculos e hierarquias.
 
-Essa área é importante porque o cadastro efetivo do usuário depende do vínculo correto com propriedade, setor, cargo e gestor responsável.
+Essa área é importante porque o convite de um novo usuário indica propriedade, setor e cargo já cadastrados na estrutura.
 
 ```text
 Estrutura Organizacional
@@ -130,7 +134,7 @@ A área de Perfis e Permissões controla o acesso dos usuários às funcionalida
 
 Essa área define quem pode visualizar, criar, editar, excluir, aprovar, anexar, baixar ou consultar determinadas informações.
 
-No fluxo de cadastro de usuários, os perfis e permissões são importantes porque o gerente deve ter acesso ao pré-cadastro, enquanto o RH deve ter acesso à aprovação e finalização do cadastro efetivo.
+No cadastro de usuários, os perfis e permissões são importantes porque só convida um novo funcionário quem tem a permissão de convite (`users.invitations.create`). Essa permissão tem escopo de propriedade ou setor, e o escopo define as travas de propriedade, setor e cargo do convite. Por exemplo, o gerente de hotel tem a propriedade fixa, e o gerente de um setor da sede só convida para o próprio setor. Não existem perfis padrão, exceto o `admin`: perfis como RH ou Gerente são configurados com as permissões necessárias.
 
 ```text
 Perfis e Permissões
@@ -162,14 +166,15 @@ Perfis e Permissões
 
 A área de Controle de Arquivos centraliza os documentos e arquivos vinculados a usuários, propriedades, setores ou processos internos.
 
-No fluxo de pré-cadastro, os arquivos podem estar relacionados aos documentos enviados inicialmente pelo gerente ou anexados posteriormente pelo RH, conforme regra definida para o sistema.
+No cadastro por convite, o convite não tem arquivos. A foto de perfil passa pelo Serviço de Arquivos, com verificação e armazenamento, mas não aparece nas pastas nem nas listagens de arquivos (finalidade `profilePhoto` no contrato de Arquivos do PR #38). A FEAT-USER-014 prevê que o próprio usuário anexe documentos ao perfil, de forma opcional, mas o contrato de Arquivos ainda não aceita esses documentos, que dependem do item `INV-001`. CPF, endereço e documentos de outros usuários só são vistos por quem tem `users.personalData.read`.
+
+> **PENDENTE:** definir em qual categoria os documentos opcionais do usuário ficam no Serviço de Arquivos e quando o contrato passa a aceitá-los (P-06 da TASK-DOC-041 e `INV-001`).
 
 ```text
 Controle de Arquivos
 ├── Lista de arquivos
 ├── Upload de arquivo
 ├── Detalhe do arquivo
-├── Arquivos por pré-cadastro
 ├── Arquivos por usuário
 ├── Arquivos por propriedade
 ├── Categorias de arquivo
@@ -192,8 +197,7 @@ Controle de Arquivos
 | Lista de arquivos | Exibir arquivos cadastrados no sistema. |
 | Upload de arquivo | Permitir envio de novo arquivo. |
 | Detalhe do arquivo | Exibir informações do arquivo, vínculo e permissões. |
-| Arquivos por pré-cadastro | Exibir arquivos vinculados a um pré-cadastro em análise. |
-| Arquivos por usuário | Exibir arquivos relacionados a um usuário cadastrado oficialmente. |
+| Arquivos por usuário | Exibir arquivos relacionados a um usuário cadastrado. |
 | Arquivos por propriedade | Exibir arquivos relacionados a uma propriedade específica. |
 | Histórico do arquivo | Exibir ações realizadas sobre o arquivo. |
 
@@ -201,11 +205,14 @@ Controle de Arquivos
 
 A área de Consultas permite localizar informações cadastradas no módulo de forma rápida e organizada.
 
-As consultas devem contemplar tanto registros oficiais quanto registros em andamento, como pré-cadastros pendentes, devolvidos ou aprovados.
+As consultas contemplam os registros cadastrados no módulo, inclusive usuários nas situações descritas nas seções 7 e 8.
+
+Os convites pendentes não entram nas consultas: eles têm lista própria na Gestão de Usuários (FEAT-USER-012).
+
+> **PENDENTE:** definir se a busca de usuários encontra os usuários na situação convidado, que ainda não têm nome. A decisão será registrada na [FEAT-USER-008](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md), conforme a subtask 041.6 da TASK-DOC-041.
 
 ```text
 Consultas
-├── Consulta de pré-cadastros
 ├── Consulta de usuários
 ├── Consulta de propriedades
 ├── Consulta de cargos
@@ -216,7 +223,6 @@ Consultas
     ├── Nome
     ├── CPF
     ├── E-mail
-    ├── Status do pré-cadastro
     ├── Status do usuário
     ├── Propriedade
     ├── Setor
@@ -231,127 +237,132 @@ Consultas
 
 | Tela | Objetivo |
 |---|---|
-| Consulta de pré-cadastros | Buscar pré-cadastros por status, responsável, propriedade ou dados do usuário. |
-| Consulta de usuários | Buscar usuários cadastrados oficialmente no sistema. |
+| Consulta de usuários | Buscar usuários cadastrados no sistema. |
 | Consulta de propriedades | Buscar propriedades cadastradas. |
 | Consulta de cargos | Buscar cargos disponíveis. |
 | Consulta de setores | Buscar setores da estrutura. |
 | Consulta de perfis | Buscar perfis de acesso. |
-| Consulta de arquivos | Buscar arquivos vinculados a usuários, pré-cadastros, propriedades ou setores. |
+| Consulta de arquivos | Buscar arquivos vinculados a usuários, propriedades ou setores. |
 | Filtros avançados | Refinar resultados conforme critérios específicos. |
 
 ### 6.5 Gestão de Usuários
 
-A área de Gestão de Usuários concentra as funcionalidades relacionadas ao pré-cadastro, aprovação, cadastro efetivo, edição, consulta, ativação, inativação e acompanhamento dos usuários do sistema.
+A área de Gestão de Usuários concentra as funcionalidades relacionadas ao convite, ao primeiro acesso, ao autocadastro, à edição, à consulta, à transferência, à inativação e ao acompanhamento dos usuários do sistema.
 
-O cadastro de usuário será iniciado por meio de um pré-cadastro preenchido pelo gerente responsável. Após o preenchimento, o gerente envia as informações para análise do RH, que será responsável por conferir os dados e aprovar, devolver para ajuste ou reprovar o pré-cadastro.
+O cadastro de usuário começa por um convite. Quem tem a permissão de convite envia o convite pelo aplicativo, informando somente e-mail, propriedade, setor, cargo e data de admissão. Não há aprovação prévia nem participação do RH (FEAT-USER-012).
 
-Somente após a aprovação do RH o cadastro poderá seguir como cadastro efetivo dentro do S.U.R.A.
+O novo funcionário recebe dois e-mails: um com o link de download do aplicativo e outro de primeiro acesso, com uma senha temporária válida por 24 horas. No primeiro acesso, o aplicativo exige a troca de senha (FEAT-AUTH-009) e, em seguida, o autocadastro. O aplicativo bloqueia o uso até que os campos obrigatórios estejam preenchidos (FEAT-USER-013). Os dados informados pelo usuário valem direto, sem aprovação.
 
 ```text
 Gestão de Usuários
-├── Pré-cadastro de usuário
-│   ├── Formulário de pré-cadastro
-│   ├── Preenchimento pelo gerente
-│   ├── Salvar como rascunho
-│   ├── Envio para análise do RH
-│   ├── Correção de pré-cadastro devolvido
-│   ├── Status do pré-cadastro
-│   │   ├── Rascunho
-│   │   ├── Enviado
-│   │   ├── Em análise
-│   │   ├── Devolvido para ajuste
-│   │   ├── Aprovado
-│   │   └── Reprovado
-│   └── Histórico do pré-cadastro
-├── Aprovação de pré-cadastro
-│   ├── Lista de pré-cadastros pendentes
-│   ├── Detalhe do pré-cadastro
-│   ├── Conferência dos dados
-│   ├── Aprovar pré-cadastro
-│   ├── Devolver para ajuste
-│   ├── Reprovar pré-cadastro
-│   └── Registro da decisão do RH
-├── Cadastro efetivo do usuário
-│   ├── Geração do cadastro após aprovação
-│   ├── Complemento de dados pelo RH
-│   ├── Vínculo com propriedade
-│   ├── Vínculo com setor
-│   ├── Vínculo com cargo
-│   ├── Vínculo com gestor responsável
-│   ├── Definição de perfil de acesso
-│   └── Ativação do usuário no sistema
+├── Convite de funcionário
+│   ├── Formulário de convite
+│   │   ├── E-mail
+│   │   ├── Propriedade
+│   │   ├── Setor
+│   │   ├── Cargo
+│   │   └── Data de admissão
+│   ├── Travas de propriedade, setor e cargo pelo escopo da permissão
+│   ├── Lista de convites pendentes (convidado e convite expirado)
+│   ├── Reenviar convite (convidado ou convite expirado)
+│   └── Cancelar convite (convidado)
+├── Primeiro acesso e autocadastro (aplicativo)
+│   ├── E-mail com o link de download do aplicativo
+│   ├── E-mail de primeiro acesso com a senha temporária
+│   ├── Login com a senha temporária
+│   ├── Troca de senha obrigatória
+│   └── Autocadastro
+│       ├── Nome, Sobrenome, CPF, Telefone e CEP (obrigatórios)
+│       ├── Logradouro, bairro, cidade e UF (obrigatórios, preenchidos pelo CEP ou manualmente)
+│       ├── Número e complemento (opcionais)
+│       └── Foto de perfil (opcional)
 ├── Lista de usuários
 ├── Detalhe do usuário
 ├── Edição de usuário
+├── Transferência de usuário
 ├── Status do usuário
+│   ├── Convidado
+│   ├── Cadastro pendente
 │   ├── Ativo
+│   ├── Convite expirado
+│   ├── Convite cancelado
 │   ├── Inativo
-│   ├── Pendente
 │   └── Bloqueado
 ├── Perfil de acesso do usuário
+├── Dados do próprio perfil
 ├── Arquivos vinculados ao usuário
 └── Histórico do usuário
 ```
+
+> **PENDENTE:** definir quem atribui o perfil de acesso ao usuário convidado e em que momento, já que o convite tem somente e-mail, propriedade, setor, cargo e data de admissão. A decisão afeta a FEAT-USER-012 e a [FEAT-USER-011](../../03-modulos/usuarios/features/feat-user-011-vinculo-de-perfil-ao-usuario.md).
 
 #### Telas previstas — Gestão de Usuários
 
 | Tela | Objetivo |
 |---|---|
-| Lista de pré-cadastros | Exibir os pré-cadastros enviados, pendentes, aprovados, devolvidos ou reprovados. |
-| Formulário de pré-cadastro | Permitir que o gerente preencha as informações iniciais do usuário. |
-| Rascunho de pré-cadastro | Permitir que o gerente salve o preenchimento antes de enviar ao RH. |
-| Detalhe do pré-cadastro | Exibir as informações preenchidas pelo gerente para análise. |
-| Aprovação de pré-cadastro | Permitir que o RH aprove, devolva para ajuste ou reprove o pré-cadastro. |
-| Ajuste de pré-cadastro | Permitir que o gerente corrija informações devolvidas pelo RH. |
-| Cadastro efetivo do usuário | Consolidar o cadastro aprovado e permitir complemento de dados pelo RH. |
-| Lista de usuários | Exibir os usuários cadastrados oficialmente no sistema. |
+| Formulário de convite | Permitir que quem tem a permissão de convite informe e-mail, propriedade, setor, cargo e data de admissão do novo funcionário. |
+| Lista de convites pendentes | Exibir os convites enviados pelo próprio colaborador nas situações convidado e convite expirado, com as ações de reenviar e cancelar permitidas em cada situação. |
+| Troca de senha no primeiro acesso | Exigir a troca da senha temporária, reutilizando o layout, os textos e o painel da política de senha da tela de nova senha (TASK-AUTH-020 e TASK-AUTH-033). |
+| Autocadastro | Permitir que o novo usuário preencha os dados obrigatórios, o endereço pelo CEP ou manualmente e, se quiser, número, complemento e foto de perfil. |
+| Lista de usuários | Exibir os usuários cadastrados no sistema. |
 | Detalhe do usuário | Exibir as informações completas de um usuário cadastrado. |
 | Edição de usuário | Permitir alteração de dados cadastrais conforme permissão. |
-| Histórico do usuário | Exibir registros de alterações, aprovações e movimentações. |
+| Transferência de usuário | Alterar propriedade, setor e cargo do usuário. |
+| Dados do próprio perfil | Permitir que o usuário consulte e edite os próprios dados permitidos, preencha dados opcionais e anexe documentos opcionais. |
+| Histórico do usuário | Exibir registros de alterações e movimentações. |
 | Arquivos do usuário | Exibir documentos e arquivos vinculados ao cadastro. |
 
-## 7. Status do pré-cadastro
+## 7. Situações do convite e do primeiro acesso
 
-| Status | Significado |
+Antes de ficar ativo, o usuário convidado passa pelas situações abaixo. O ciclo é convidado → cadastro pendente → ativo, além de convite expirado e convite cancelado (FEAT-USER-012).
+
+| Situação | Significado |
 |---|---|
-| Rascunho | O gerente iniciou o preenchimento, mas ainda não enviou ao RH. |
-| Enviado | O gerente enviou o pré-cadastro para análise. |
-| Em análise | O RH está conferindo as informações. |
-| Devolvido para ajuste | O RH encontrou alguma inconsistência e devolveu ao gerente. |
-| Aprovado | O RH validou as informações e liberou o cadastro efetivo. |
-| Reprovado | O RH recusou o pré-cadastro por inconsistência ou impossibilidade de continuidade. |
+| Convidado | O convite foi enviado, e a senha temporária ainda não foi trocada. |
+| Cadastro pendente | O usuário já trocou a senha temporária, mas ainda não concluiu o autocadastro obrigatório. O aplicativo bloqueia o uso até a conclusão. |
+| Convite expirado | A senha temporária venceu, 24 horas depois do envio, sem ter sido trocada (`RN-AUTH-39`). |
+| Convite cancelado | Quem convidou cancelou o convite. |
+
+Convidado e convite expirado formam os **convites pendentes**. Quem convidou pode reenviar ou cancelar o convite nas situações convidado e convite expirado, conforme a FEAT-USER-012 e o contrato de Usuários. O usuário passa de convidado a cadastro pendente na primeira requisição autenticada que o Serviço de Usuários recebe dele, o que só é possível depois da troca de senha (ADR-026). Quando o usuário conclui o autocadastro, ele passa à situação Ativo, descrita na seção 8.
+
+> **PENDENTE:** o ADR-026 (PR #42) aceita o reenvio só na situação convidado, enquanto a FEAT-USER-012, o contrato de Usuários e o modelo de dados aceitam também o convite expirado. As fontes precisam ser alinhadas antes do merge.
+
+> **PENDENTE:** as regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` (PR #48) exigem cancelar os convites pendentes, inclusive os expirados, antes de inativar propriedade, setor ou cargo. O contrato de Usuários só permite cancelar convites na situação convidado, e só a quem os enviou. Falta definir como os convites expirados e os enviados por outros colaboradores são cancelados nesse caso.
 
 ## 8. Status do usuário
 
-Após o cadastro efetivo, o usuário pode possuir os seguintes status:
+Após a conclusão do autocadastro, o usuário pode possuir os seguintes status:
 
 | Status | Significado |
 |---|---|
 | Ativo | Usuário cadastrado e liberado para acessar o sistema. |
-| Pendente | Usuário cadastrado, mas ainda aguardando alguma configuração ou liberação. |
 | Inativo | Usuário sem acesso ao sistema, mas com registro mantido. |
 | Bloqueado | Usuário com acesso temporariamente bloqueado por regra administrativa ou segurança. |
+
+O antigo status Pendente, que indicava um usuário aguardando configuração ou liberação, foi substituído pela situação Cadastro pendente, da seção 7.
+
+> **PENDENTE:** o contrato de Usuários (PR #39) ainda precisa conciliar a situação Bloqueado com a inativação, conforme a [FEAT-USER-006](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md).
 
 ## 9. Relação entre áreas do módulo
 
 O módulo possui áreas interligadas. Algumas funcionalidades dependem de informações cadastradas em outras partes da estrutura.
 
-### 9.1 Pré-cadastro de usuário
+### 9.1 Convite de funcionário
 
 ```text
-Pré-cadastro
-├── Dados iniciais do usuário
-├── Propriedade indicada
-├── Setor indicado
-├── Cargo indicado
-├── Gerente responsável pelo envio
-├── Arquivos anexados, se aplicável
-├── Status do pré-cadastro
-└── Histórico de análise
+Convite
+├── E-mail do novo funcionário
+├── Propriedade
+├── Setor
+├── Cargo
+├── Data de admissão
+├── Quem enviou o convite
+└── Situação do convite
 ```
 
-### 9.2 Cadastro efetivo do usuário
+A propriedade, o setor e o cargo seguem o escopo da permissão de convite de quem convida. A data de admissão é obrigatória e aceita datas de 01/01/2000 até hoje; quando o ano informado é diferente do ano atual, o sistema pede uma confirmação antes de aceitar a data.
+
+### 9.2 Cadastro do usuário
 
 ```text
 Usuário
@@ -365,14 +376,16 @@ Usuário
 └── Histórico do usuário
 ```
 
-Para que o cadastro efetivo seja concluído, o sistema precisa ter previamente definidos:
+Para que o convite possa ser enviado, o sistema precisa ter previamente definidos:
 
 - propriedades;
 - setores;
 - cargos;
 - perfis de acesso;
-- permissões;
+- permissões, inclusive a permissão de convite;
 - tipos de arquivos, quando aplicável.
+
+O usuário convidado já tem vínculo com a propriedade, o setor e o cargo indicados no convite. Depois do autocadastro, Nome, Sobrenome, CPF, e-mail e data de admissão ficam somente para leitura para o próprio usuário e só são corrigidos por quem tem a permissão de editar usuários, cujo nome técnico ainda não foi definido ([FEAT-USER-004](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md)). Propriedade, setor e cargo mudam só pela transferência ([FEAT-USER-005](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md)).
 
 ### 9.3 Perfil de acesso
 
@@ -390,7 +403,7 @@ Perfil de acesso
 
 Exemplo:
 
-Um perfil chamado RH pode permitir análise e aprovação de pré-cadastros, cadastro de usuários e edição de dados. Já um perfil chamado Gerente Operacional pode permitir criação e acompanhamento dos pré-cadastros da sua unidade.
+Um perfil chamado RH pode receber permissões como transferir ou inativar usuários. Já um perfil de gerente de hotel pode receber a permissão de convite com escopo da propriedade dele.
 
 ### 9.4 Arquivos
 
@@ -398,7 +411,6 @@ Os arquivos podem estar vinculados a diferentes entidades dentro do sistema.
 
 ```text
 Arquivo
-├── Pré-cadastro
 ├── Usuário
 ├── Propriedade
 ├── Setor
@@ -425,8 +437,7 @@ Sugestão de organização do menu dentro do S.U.R.A.:
 Menu Principal
 └── Gestão de Cadastros, Acessos e Arquivos
     ├── Usuários
-    │   ├── Pré-cadastros
-    │   ├── Aprovação RH
+    │   ├── Convites
     │   └── Usuários cadastrados
     ├── Estrutura Organizacional
     ├── Perfis e Permissões
@@ -434,49 +445,44 @@ Menu Principal
     └── Consultas
 ```
 
+O primeiro acesso e o autocadastro acontecem no aplicativo, logo após o login do novo usuário, e não são acessados pelo menu.
+
 ## 11. Ações principais por área
 
-### 11.1 Pré-cadastro
+### 11.1 Convite de funcionário
 
 | Ação | Descrição |
 |---|---|
-| Criar pré-cadastro | Iniciar o preenchimento de um novo pré-cadastro de usuário. |
-| Salvar rascunho | Permitir que o gerente salve as informações antes do envio. |
-| Editar rascunho | Alterar informações enquanto o pré-cadastro ainda não foi enviado. |
-| Enviar para análise | Encaminhar o pré-cadastro ao RH. |
-| Corrigir pré-cadastro devolvido | Permitir ajuste após devolução do RH. |
-| Reenviar para análise | Enviar novamente após correções. |
-| Visualizar status | Acompanhar a situação do pré-cadastro. |
-| Visualizar histórico | Consultar movimentações do pré-cadastro. |
+| Enviar convite | Informar e-mail, propriedade, setor, cargo e data de admissão do novo funcionário. |
+| Confirmar data de admissão | Confirmar a data quando o ano informado é diferente do ano atual. |
+| Visualizar convites pendentes | Acompanhar os convites enviados pelo próprio colaborador nas situações convidado e convite expirado. |
+| Reenviar convite | Enviar novamente o convite, com uma nova senha temporária, nas situações convidado e convite expirado. |
+| Cancelar convite | Cancelar um convite na situação convidado. |
+| Visualizar situação | Acompanhar se o convite está como convidado ou convite expirado. |
 
-### 11.2 Aprovação RH
+### 11.2 Primeiro acesso e autocadastro
 
 | Ação | Descrição |
 |---|---|
-| Visualizar pré-cadastros pendentes | Consultar pré-cadastros aguardando análise. |
-| Conferir dados | Validar informações preenchidas pelo gerente. |
-| Aprovar pré-cadastro | Confirmar que as informações estão corretas. |
-| Devolver para ajuste | Solicitar correção ao gerente. |
-| Reprovar pré-cadastro | Recusar o pré-cadastro quando não for possível seguir. |
-| Informar motivo | Registrar motivo da devolução ou reprovação. |
-| Visualizar histórico | Consultar decisões e movimentações anteriores. |
+| Baixar o aplicativo | Usar o link recebido no e-mail de download. |
+| Entrar com a senha temporária | Fazer o primeiro login com a senha recebida no e-mail de primeiro acesso. |
+| Trocar a senha | Definir uma nova senha, conforme o painel da política de senha. |
+| Preencher o autocadastro | Informar Nome, Sobrenome, CPF, Telefone e CEP e, se quiser, número e complemento. |
+| Consultar endereço pelo CEP | Preencher logradouro, bairro, cidade e UF a partir do CEP, consultado pelo Serviço de Usuários (ADR-027). Se o CEP não for encontrado ou a consulta falhar, o usuário preenche o endereço manualmente. |
+| Enviar foto de perfil | Enviar a foto de perfil, de forma opcional. |
+| Concluir o autocadastro | Liberar o uso do aplicativo após o preenchimento dos campos obrigatórios. |
 
-### 11.3 Cadastro efetivo de usuário
+### 11.3 Gestão de usuários cadastrados
 
 | Ação | Descrição |
 |---|---|
-| Gerar cadastro efetivo | Criar ou liberar o cadastro oficial após aprovação do RH. |
-| Complementar dados | Adicionar informações necessárias ao cadastro oficial. |
-| Vincular propriedade | Associar usuário a uma unidade/hotel. |
-| Vincular setor | Associar usuário a um setor. |
-| Vincular cargo | Associar usuário a um cargo. |
-| Vincular gestor | Associar usuário ao gestor responsável. |
-| Definir perfil de acesso | Determinar permissões do usuário no sistema. |
-| Ativar usuário | Liberar acesso, conforme regra definida. |
 | Visualizar usuário | Consultar dados de um usuário cadastrado. |
-| Editar usuário | Alterar dados cadastrais. |
+| Editar usuário | Alterar dados cadastrais, inclusive corrigir Nome, Sobrenome, CPF, e-mail e data de admissão, com registro no histórico. |
+| Transferir usuário | Alterar propriedade, setor e cargo do usuário. |
+| Definir perfil de acesso | Determinar permissões do usuário no sistema. |
 | Inativar usuário | Remover acesso do usuário sem apagar o registro. |
 | Reativar usuário | Liberar acesso novamente, se permitido. |
+| Editar o próprio perfil | Permitir que o usuário altere telefone, endereço, foto e dados opcionais, com registro no histórico. |
 | Visualizar histórico | Consultar alterações realizadas no cadastro. |
 
 ### 11.4 Estrutura Organizacional
@@ -515,7 +521,7 @@ Menu Principal
 | Substituir arquivo | Atualizar arquivo existente, mantendo histórico. |
 | Excluir arquivo | Remover arquivo, se permitido pela regra do sistema. |
 | Categorizar arquivo | Definir tipo ou categoria do arquivo. |
-| Vincular arquivo | Associar arquivo a pré-cadastro, usuário, propriedade ou setor. |
+| Vincular arquivo | Associar arquivo a usuário, propriedade ou setor. |
 | Consultar histórico | Visualizar ações realizadas no arquivo. |
 
 ### 11.7 Consultas
@@ -523,7 +529,6 @@ Menu Principal
 | Ação | Descrição |
 |---|---|
 | Buscar registro | Localizar informações cadastradas. |
-| Consultar pré-cadastro | Localizar pré-cadastros por status ou responsável. |
 | Aplicar filtros | Refinar resultados conforme critérios. |
 | Limpar filtros | Remover filtros aplicados. |
 | Abrir detalhe | Acessar a página detalhada do item encontrado. |
@@ -539,24 +544,22 @@ Essa é a área principal do módulo, acessada pelo menu do S.U.R.A.
 
 ### Nível 2 — Áreas principais
 
-- Pré-cadastros;
-- Aprovação RH;
+- Convites;
 - Usuários;
 - Estrutura Organizacional;
 - Perfis e Permissões;
 - Arquivos;
 - Consultas.
 
-Essas áreas representam os grandes grupos funcionais do módulo.
+Essas áreas representam os grandes grupos funcionais do módulo. O primeiro acesso e o autocadastro ficam fora dessa hierarquia, porque acontecem no aplicativo logo após o login do novo usuário.
 
 ### Nível 3 — Telas internas
 
 - Lista;
 - Cadastro;
-- Pré-cadastro;
+- Convite;
 - Detalhe;
 - Edição;
-- Aprovação;
 - Histórico;
 - Filtros;
 - Upload;
@@ -569,33 +572,22 @@ Essas são as telas utilizadas para executar as ações específicas.
 ```text
 Gestão de Cadastros, Acessos e Arquivos
 ├── Usuários
-│   ├── Pré-cadastros
-│   │   ├── Criar pré-cadastro
-│   │   ├── Salvar rascunho
-│   │   ├── Enviar para análise
-│   │   ├── Corrigir pré-cadastro devolvido
-│   │   ├── Reenviar para análise
-│   │   └── Visualizar histórico do pré-cadastro
-│   ├── Aprovação RH
-│   │   ├── Visualizar pré-cadastros pendentes
-│   │   ├── Conferir dados enviados
-│   │   ├── Aprovar pré-cadastro
-│   │   ├── Devolver para ajuste
-│   │   ├── Reprovar pré-cadastro
-│   │   └── Registrar decisão
-│   ├── Cadastro efetivo
-│   │   ├── Gerar cadastro após aprovação
-│   │   ├── Complementar dados do usuário
-│   │   ├── Vincular propriedade
-│   │   ├── Vincular setor
-│   │   ├── Vincular cargo
-│   │   ├── Vincular gestor
-│   │   ├── Definir perfil de acesso
-│   │   └── Ativar usuário
+│   ├── Convites
+│   │   ├── Enviar convite
+│   │   ├── Visualizar convites pendentes
+│   │   ├── Reenviar convite
+│   │   └── Cancelar convite
+│   ├── Primeiro acesso e autocadastro (aplicativo)
+│   │   ├── Entrar com a senha temporária
+│   │   ├── Trocar a senha
+│   │   ├── Preencher o autocadastro
+│   │   └── Enviar foto de perfil
 │   ├── Listar usuários
 │   ├── Visualizar usuário
 │   ├── Editar usuário
+│   ├── Transferir usuário
 │   ├── Inativar usuário
+│   ├── Editar o próprio perfil
 │   ├── Visualizar arquivos
 │   └── Visualizar histórico
 ├── Estrutura Organizacional
@@ -628,7 +620,6 @@ Gestão de Cadastros, Acessos e Arquivos
 │   ├── Listar arquivos
 │   ├── Enviar arquivo
 │   ├── Visualizar arquivo
-│   ├── Arquivos por pré-cadastro
 │   ├── Arquivos por usuário
 │   ├── Categorizar arquivo
 │   ├── Vincular arquivo
@@ -636,7 +627,6 @@ Gestão de Cadastros, Acessos e Arquivos
 │   ├── Substituir arquivo
 │   └── Histórico do arquivo
 └── Consultas
-    ├── Consultar pré-cadastros
     ├── Consultar usuários
     ├── Consultar propriedades
     ├── Consultar setores
@@ -648,36 +638,43 @@ Gestão de Cadastros, Acessos e Arquivos
 
 ## 14. Permissões iniciais do fluxo
 
-| Ação | Gerente | RH | Administrador |
-|---|---|---|---|
-| Criar pré-cadastro | Sim | Sim | Sim |
-| Editar pré-cadastro em rascunho | Sim | Sim | Sim |
-| Enviar pré-cadastro para análise | Sim | Sim | Sim |
-| Visualizar pré-cadastros da sua unidade | Sim | Sim | Sim |
-| Visualizar todos os pré-cadastros | Não | Sim | Sim |
-| Aprovar pré-cadastro | Não | Sim | Sim |
-| Devolver pré-cadastro para ajuste | Não | Sim | Sim |
-| Reprovar pré-cadastro | Não | Sim | Sim |
-| Complementar cadastro efetivo | Não | Sim | Sim |
-| Definir perfil de acesso | Não | Sim/Restrito | Sim |
-| Alterar permissões | Não | Não/Restrito | Sim |
-| Inativar usuário | Não | Sim/Restrito | Sim |
-| Visualizar histórico | Parcial | Sim | Sim |
+Não existem perfis padrão, exceto o `admin`. Perfis como RH ou Gerente são configurados com as permissões abaixo, no modelo de autorização do [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Os códigos citados vêm do contrato de Usuários do PR #39.
+
+| Ação | Permissão necessária | Escopo |
+|---|---|---|
+| Enviar convite | `users.invitations.create` | Propriedade ou setor da permissão, que trava propriedade, setor e cargo do convite |
+| Visualizar convites pendentes | `users.invitations.create` | Só os convites enviados pelo próprio colaborador |
+| Reenviar ou cancelar convite | `users.invitations.create` e ser quem enviou o convite | O próprio convite, nas situações permitidas pela seção 7 |
+| Trocar a senha no primeiro acesso e concluir o autocadastro | Ser o usuário convidado | Os próprios dados |
+| Editar telefone, endereço, foto e dados opcionais | Ser o próprio usuário | O próprio perfil, com registro no histórico |
+| Visualizar usuários | `users.users.read` | Conforme a [FEAT-USER-004](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md) |
+| Ver CPF, endereço e documentos de outros usuários | `users.personalData.read` | Sem ela, esses dados não são exibidos |
+| Corrigir Nome, Sobrenome, CPF, e-mail e data de admissão | Permissão de editar usuários (nome técnico PENDENTE) | Conforme a FEAT-USER-004, com registro no histórico |
+| Transferir usuário | `users.users.transfer` | Conforme a [FEAT-USER-005](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md) |
+| Inativar usuário | `users.users.inactivate` | Conforme a [FEAT-USER-006](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md) |
+| Reativar usuário | Permissão de reativação (nome técnico PENDENTE) | Fluxo próprio, ainda sem feature |
+| Definir perfil de acesso | Permissão de vincular perfil ao usuário | Conforme a [FEAT-USER-011](../../03-modulos/usuarios/features/feat-user-011-vinculo-de-perfil-ao-usuario.md) |
+| Alterar permissões | Permissão de vincular permissões ao perfil | Conforme a [FEAT-USER-010](../../03-modulos/usuarios/features/feat-user-010-vinculo-de-permissoes-ao-perfil.md) |
+| Visualizar histórico | Permissão de consultar o histórico | Conforme a [FEAT-USER-007](../../03-modulos/usuarios/features/feat-user-007-historico-de-usuarios-e-perfis.md) |
+
+> **PENDENTE:** definir se outros colaboradores com `users.invitations.create` no mesmo escopo também podem ver, reenviar e cancelar os convites de quem convidou (FEAT-USER-012 e contrato de Usuários).
+
+> **PENDENTE:** o contrato de Usuários ainda não define a permissão nem a operação de edição de outro usuário e de reativação.
 
 ## 15. Principais dependências do módulo
 
 | Funcionalidade | Depende de |
 |---|---|
-| Pré-cadastro de usuário | Gerente com permissão para iniciar cadastro. |
-| Envio do pré-cadastro | Campos obrigatórios preenchidos. |
-| Aprovação do pré-cadastro | Análise e validação do RH. |
-| Devolução do pré-cadastro | Motivo informado pelo RH. |
-| Reenvio do pré-cadastro | Correção feita pelo gerente. |
-| Cadastro efetivo do usuário | Pré-cadastro aprovado. |
-| Vínculo do usuário | Propriedade, setor, cargo e gestor responsável. |
+| Convite de funcionário | Colaborador com a permissão de convite e propriedade, setor e cargo cadastrados. |
+| Envio do convite | E-mail, propriedade, setor, cargo e data de admissão preenchidos. |
+| Reenvio e cancelamento do convite | Convite enviado pelo mesmo colaborador, na situação convidado ou, só para o reenvio, convite expirado. |
+| Primeiro acesso | Senha temporária válida, recebida no e-mail de primeiro acesso. |
+| Autocadastro | Troca de senha concluída no primeiro acesso. |
+| Endereço automático | Consulta do CEP ao ViaCEP pelo Serviço de Usuários, com preenchimento manual em caso de falha (ADR-027). |
+| Foto de perfil | Serviço de Arquivos, com verificação e armazenamento. |
+| Vínculo do usuário | Propriedade, setor e cargo indicados no convite; o gestor responsável é derivado da estrutura. |
 | Perfil de acesso | Perfis e permissões previamente cadastrados. |
-| Arquivos do pré-cadastro | Pré-cadastro criado ou enviado. |
-| Arquivos do usuário | Usuário cadastrado oficialmente. |
+| Arquivos do usuário | Usuário cadastrado. |
 | Consulta avançada | Dados cadastrados e filtros definidos. |
 | Histórico | Registro das ações realizadas no sistema. |
 
@@ -685,15 +682,14 @@ Gestão de Cadastros, Acessos e Arquivos
 
 Durante a criação das telas, alguns pontos precisam ser considerados:
 
-- o sistema deve diferenciar claramente pré-cadastro de cadastro efetivo;
-- o gerente deve entender quando o pré-cadastro está em rascunho, enviado, devolvido ou aprovado;
-- o RH deve ter uma tela clara para análise dos pré-cadastros pendentes;
-- a ação de aprovar, devolver ou reprovar deve ser objetiva e segura;
-- toda devolução ou reprovação deve exigir motivo;
-- o histórico deve registrar as movimentações do pré-cadastro e do cadastro efetivo;
-- o usuário não deve ser considerado oficialmente cadastrado antes da aprovação do RH;
-- o cadastro efetivo deve herdar informações do pré-cadastro aprovado;
-- o RH deve conseguir complementar informações após aprovação;
+- o sistema deve diferenciar claramente o convite pendente do usuário ativo;
+- quem convidou deve entender se o convite está como convidado ou convite expirado, e quais ações cada situação permite;
+- os campos travados pelo escopo da permissão de convite devem aparecer preenchidos e sem edição;
+- a data de admissão com ano diferente do ano atual deve exigir confirmação antes de ser aceita;
+- o novo usuário deve entender que precisa trocar a senha e concluir o autocadastro antes de usar o aplicativo;
+- o usuário não deve ser considerado ativo antes de concluir o autocadastro;
+- Nome, Sobrenome, CPF, e-mail e data de admissão devem aparecer somente para leitura no perfil do próprio usuário;
+- o histórico deve registrar as alterações dos dados do usuário, inclusive as feitas pelo próprio usuário;
 - o usuário deve entender facilmente onde está dentro do módulo;
 - as áreas de cadastro, acesso e arquivos precisam estar bem separadas;
 - a navegação deve evitar excesso de telas soltas;
@@ -702,7 +698,8 @@ Durante a criação das telas, alguns pontos precisam ser considerados:
 - o módulo deve deixar claro quando uma ação não está disponível por falta de permissão;
 - os filtros precisam ser fáceis de encontrar e utilizar;
 - o histórico precisa ser acessível nas telas de detalhe;
-- os arquivos precisam estar vinculados de forma clara ao pré-cadastro, usuário, propriedade ou setor correspondente;
+- os arquivos precisam estar vinculados de forma clara ao usuário, propriedade ou setor correspondente;
+- a foto de perfil não deve aparecer nas pastas nem nas listagens de arquivos;
 - os status devem ser visualmente identificáveis, sem depender apenas de cor.
 
 ## 17. Estados previstos no mapa do módulo
@@ -716,13 +713,18 @@ As telas previstas no mapa devem considerar os seguintes estados:
 | Nenhum resultado encontrado | Quando a busca não retornar dados. |
 | Erro de carregamento | Quando o sistema não conseguir buscar as informações. |
 | Sem permissão | Quando o usuário tentar acessar algo restrito. |
-| Rascunho salvo | Quando o gerente salva o pré-cadastro sem enviar. |
-| Pré-cadastro enviado | Quando o gerente envia o pré-cadastro para análise do RH. |
-| Pré-cadastro em análise | Quando o RH inicia a conferência das informações. |
-| Pré-cadastro devolvido | Quando o RH solicita correção ao gerente. |
-| Pré-cadastro aprovado | Quando o RH valida as informações. |
-| Pré-cadastro reprovado | Quando o RH recusa o pré-cadastro. |
-| Cadastro efetivo criado | Quando o cadastro oficial é gerado após aprovação. |
+| Confirmação da data de admissão | Quando o ano da data de admissão é diferente do ano atual. |
+| Convite enviado | Quando o convite é enviado ao novo funcionário. |
+| Falha no envio do convite | Quando a emissão da senha ou o envio dos e-mails falha; o convite não aparece como enviado, e o colaborador pode tentar de novo. |
+| Convite reenviado | Quando quem convidou envia o convite novamente. |
+| Convite cancelado | Quando quem convidou cancela o convite. |
+| Convite expirado | Quando a senha temporária vence, 24 horas depois do envio, sem ter sido trocada. |
+| Senha temporária vencida | Quando o convidado tenta entrar com a senha temporária correta, mas vencida. |
+| Troca de senha obrigatória | Quando o novo usuário entra pela primeira vez com a senha temporária. |
+| Cadastro pendente | Quando o novo usuário ainda não concluiu o autocadastro e o aplicativo está bloqueado. |
+| CEP não encontrado | Quando o CEP não é encontrado ou a consulta falha, e o endereço passa a ser preenchido manualmente. |
+| Foto recusada | Quando a foto de perfil é recusada na verificação de conteúdo; o autocadastro pode ser concluído sem foto. |
+| Autocadastro concluído | Quando o novo usuário conclui o autocadastro e passa a ativo. |
 | Alteração salva | Após edição de dados. |
 | Arquivo enviado | Após upload realizado com sucesso. |
 | Ação confirmada | Após inativação, alteração de permissão ou vínculo. |
@@ -732,28 +734,26 @@ As telas previstas no mapa devem considerar os seguintes estados:
 Para facilitar o desenho no Figma, a ordem recomendada é:
 
 1. Tela inicial do módulo.
-2. Lista de pré-cadastros.
-3. Formulário de pré-cadastro.
-4. Detalhe do pré-cadastro.
-5. Tela de aprovação RH.
-6. Tela de devolução/reprovação com motivo.
-7. Ajuste de pré-cadastro devolvido.
-8. Cadastro efetivo do usuário.
-9. Lista de usuários.
-10. Detalhe do usuário.
-11. Edição de usuário.
-12. Histórico do usuário.
-13. Lista de propriedades.
-14. Cadastro/detalhe de propriedade.
-15. Lista de setores e cargos.
-16. Lista de perfis.
-17. Cadastro de perfil.
-18. Matriz de permissões.
-19. Lista de arquivos.
-20. Upload de arquivo.
-21. Detalhe do arquivo.
-22. Consulta avançada.
-23. Estados de erro, vazio, sucesso e sem permissão.
+2. Formulário de convite.
+3. Lista de convites pendentes, com reenvio e cancelamento.
+4. Troca de senha no primeiro acesso.
+5. Autocadastro.
+6. Dados do próprio perfil.
+7. Lista de usuários.
+8. Detalhe do usuário.
+9. Edição de usuário.
+10. Histórico do usuário.
+11. Lista de propriedades.
+12. Cadastro/detalhe de propriedade.
+13. Lista de setores e cargos.
+14. Lista de perfis.
+15. Cadastro de perfil.
+16. Matriz de permissões.
+17. Lista de arquivos.
+18. Upload de arquivo.
+19. Detalhe do arquivo.
+20. Consulta avançada.
+21. Estados de erro, vazio, sucesso e sem permissão.
 
 ## 19. Entregável esperado no design
 
@@ -764,7 +764,7 @@ A documentação de Mapa do Módulo deve gerar os seguintes entregáveis:
 - hierarquia de telas;
 - lista de áreas principais;
 - lista de telas previstas;
-- relação entre pré-cadastro, aprovação e cadastro efetivo;
+- relação entre convite, primeiro acesso e autocadastro;
 - relação entre funcionalidades;
 - dependências entre cadastros, acessos e arquivos;
 - base para criação dos fluxos de usuário;
@@ -776,9 +776,9 @@ A documentação de Mapa do Módulo deve gerar os seguintes entregáveis:
 
 O Mapa do Módulo organiza a estrutura do módulo Gestão de Cadastros, Acessos e Arquivos dentro do S.U.R.A., definindo suas áreas principais, telas internas, ações, dependências e caminhos de navegação.
 
-Com o ajuste do fluxo de cadastro, o módulo passa a considerar três etapas principais: pré-cadastro preenchido pelo gerente, aprovação realizada pelo RH e cadastro efetivo do usuário.
+Com o cadastro por convite, o módulo passa a considerar três etapas principais: o convite enviado por quem tem a permissão de convite, o primeiro acesso com troca obrigatória da senha temporária e o autocadastro feito pelo próprio usuário.
 
-Essa separação é essencial para garantir que o processo seja claro, rastreável e seguro, evitando que um usuário em pré-cadastro seja confundido com um usuário oficialmente cadastrado no sistema.
+Essa separação é essencial para garantir que o processo seja claro, rastreável e seguro, evitando que um usuário com convite ou cadastro pendente seja confundido com um usuário ativo no sistema.
 
 Essa documentação será usada como base para o design das telas, construção dos fluxos, definição das permissões, criação dos wireframes e alinhamento com o desenvolvimento.
 
