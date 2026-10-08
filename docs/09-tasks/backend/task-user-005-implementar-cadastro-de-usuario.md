@@ -109,9 +109,10 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 - [ ] Com a Auth API ou o envio de e-mail indisponível, o convite não é apresentado como enviado e retorna HTTP 503 com `SERVICE_UNAVAILABLE`; repetir o pedido não duplica o convite nem gera duas senhas válidas.
 - [ ] Com Estrutura Organizacional indisponível, o convite não é concluído e retorna HTTP 503 com `SERVICE_UNAVAILABLE`.
 - [ ] A lista de convites pendentes inclui somente os convites do solicitante nas situações convidado e convite expirado.
-- [ ] O reenvio de um convite na situação convidado invalida a senha temporária anterior e reenvia os dois e-mails.
-- [ ] O cancelamento de um convite na situação convidado aciona a revogação da credencial temporária e passa o usuário para a situação convite cancelado.
-- [ ] O cancelamento de um convite expirado e o reenvio ou o cancelamento em cadastro pendente, ativo ou convite cancelado retornam HTTP 409 com `USER_INVALID_STATE`.
+- [ ] O reenvio de um convite nas situações convidado ou convite expirado invalida a senha temporária anterior, reenvia os dois e-mails e deixa o usuário na situação convidado.
+- [ ] O cancelamento de um convite nas situações convidado ou convite expirado aciona a revogação da credencial temporária e passa o usuário para a situação convite cancelado.
+- [ ] O reenvio ou o cancelamento em cadastro pendente, ativo ou convite cancelado retornam HTTP 409 com `USER_INVALID_STATE`.
+- [ ] Um novo convite para o e-mail de um convite cancelado é aceito e leva o mesmo usuário à situação convidado, com o novo vínculo e a nova data de admissão.
 - [ ] O reenvio e o cancelamento pedidos por quem não enviou o convite são recusados.
 - [ ] Um convite sem troca de senha 24 horas depois da emissão passa à situação convite expirado.
 - [ ] O envio, o reenvio, o cancelamento e a expiração ficam no histórico e geram evento de auditoria, sem a senha temporária.

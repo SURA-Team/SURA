@@ -83,7 +83,7 @@ Bloqueada por: [TASK-UX-012](../ux-ui/task-ux-012-especificar-telas-de-usuarios.
 - [ ] Uma data de admissão com ano diferente do ano atual só é aceita depois da confirmação.
 - [ ] Um e-mail de usuário existente, de convite pendente ou de usuário inativo mostra a mensagem correspondente a cada caso, e o convite não é enviado.
 - [ ] Em falha no envio, o convite não aparece como enviado e pode ser enviado de novo.
-- [ ] A lista de convites pendentes mostra só os convites do próprio colaborador nas situações convidado e convite expirado.
+- [ ] A lista de convites pendentes mostra só as situações convidado e convite expirado, com as ações de reenviar e cancelar nas duas.
 - [ ] A ação de cancelar não aparece em convite expirado.
 - [ ] Um convite cancelado deixa de aparecer na lista de convites pendentes.
 - [ ] A busca por nome e os filtros restringem a lista de usuários.

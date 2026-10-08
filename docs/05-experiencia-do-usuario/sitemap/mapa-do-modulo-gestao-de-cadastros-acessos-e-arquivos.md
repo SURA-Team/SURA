@@ -323,7 +323,7 @@ Antes de ficar ativo, o usuário convidado passa pelas situações abaixo. O cic
 | Convite expirado | A senha temporária venceu, 24 horas depois do envio, sem ter sido trocada (`RN-AUTH-39`). |
 | Convite cancelado | Quem convidou cancelou o convite. |
 
-Convidado e convite expirado formam os **convites pendentes**. Quem convidou pode reenviar o convite nas situações convidado e convite expirado e cancelá-lo só na situação convidado, conforme a FEAT-USER-012 e o contrato de Usuários. O usuário passa de convidado a cadastro pendente na primeira requisição autenticada que o Serviço de Usuários recebe dele, o que só é possível depois da troca de senha (ADR-026). Quando o usuário conclui o autocadastro, ele passa à situação Ativo, descrita na seção 8.
+Convidado e convite expirado formam os **convites pendentes**. Quem convidou pode reenviar ou cancelar o convite nas situações convidado e convite expirado, conforme a FEAT-USER-012 e o contrato de Usuários. O usuário passa de convidado a cadastro pendente na primeira requisição autenticada que o Serviço de Usuários recebe dele, o que só é possível depois da troca de senha (ADR-026). Quando o usuário conclui o autocadastro, ele passa à situação Ativo, descrita na seção 8.
 
 > **PENDENTE:** o ADR-026 (PR #42) aceita o reenvio só na situação convidado, enquanto a FEAT-USER-012, o contrato de Usuários e o modelo de dados aceitam também o convite expirado. As fontes precisam ser alinhadas antes do merge.
 
