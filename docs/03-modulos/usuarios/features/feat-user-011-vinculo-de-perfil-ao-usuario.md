@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-USER-011
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/feature
   - status/aprovado
@@ -23,7 +23,7 @@ Permitir atribuir um ou mais perfis de acesso a um usuário e retirá-los.
 ## Atores
 
 - Administrador.
-- Recursos Humanos, de forma restrita, conforme a seção 14 do Mapa do Módulo (status: em revisão).
+- Colaborador com a permissão de vincular perfil, que pode ser restrita, conforme a seção 14 do Mapa do Módulo (status: em revisão). O RH é um perfil configurável como os demais, por decisão de Eduardo Kipper de 2026-10-06.
 
 ## Pré-condições
 
@@ -76,4 +76,4 @@ Permitir atribuir um ou mais perfis de acesso a um usuário e retirá-los.
 
 > **PENDENTE:** definir se é possível retirar o último perfil do usuário, diante de `RN-AUTH-12`.
 
-> **PENDENTE:** definir quem pode atribuir o perfil `admin` e o que significa a atribuição "restrita" pelo RH.
+> **PENDENTE:** definir quem pode atribuir o perfil `admin` e o que significa a atribuição "restrita" prevista na seção 14 do Mapa do Módulo.

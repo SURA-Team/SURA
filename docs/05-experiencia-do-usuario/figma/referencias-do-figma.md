@@ -2,9 +2,9 @@
 tipo: ux
 status: aprovado
 area: ux-ui
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-08
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-08
 tags:
   - tipo/ux
   - status/aprovado
@@ -19,12 +19,12 @@ Registrar os arquivos fornecidos pelo usuário e o inventário consultado no Fig
 
 ## Arquivos e páginas
 
-A consulta das páginas de cada arquivo retornou uma página para DESIGN SYSTEM e IDENTIDADE VISUAL. O arquivo WIREFRAME foi reorganizado em páginas por módulo; as páginas abaixo foram informadas pelo usuário e consultadas em 2026-10-03. Os parâmetros temporários `t` dos links fornecidos foram removidos; as chaves e os `node-id` foram preservados.
+A consulta das páginas de cada arquivo retornou uma página para DESIGN SYSTEM e IDENTIDADE VISUAL. O arquivo WIREFRAME foi reorganizado em páginas por módulo; as páginas abaixo foram informadas pelo usuário e consultadas em 2026-10-03. Em 2026-10-08, a página de Gestão de Usuários e Estrutura Organizacional foi consultada de novo e passou a ter também as seções ARQUIVOS e USUÁRIOS. Os parâmetros temporários `t` dos links fornecidos foram removidos; as chaves e os `node-id` foram preservados.
 
 | Arquivo | Página consultada | Conteúdo observado | Inventário |
 | --- | --- | --- | --- |
 | WIREFRAME | [MODULO DE AUTENTICAÇÃO E ACESSOS](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1495) | Entrada, login, recuperação de senha, ajuda e pop-ups gerais, em mobile | [Inventário de páginas e frames — Wireframes](inventario-de-wireframes.md) |
-| WIREFRAME | [MODULO DE GESTÃO DE USUARIOS E ESTRUTURA ORGANIZACIONAL](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-2209) | Propriedades, setores e cargos, em mobile | [Inventário de páginas e frames — Wireframes](inventario-de-wireframes.md) |
+| WIREFRAME | [MODULO DE GESTÃO DE USUARIOS E ESTRUTURA ORGANIZACIONAL](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-2209) | Propriedades, setores, cargos, arquivos e usuários, incluindo o convite, o autocadastro e o e-mail de primeiro acesso, em mobile | [Inventário de páginas e frames — Wireframes](inventario-de-wireframes.md) |
 | DESIGN SYSTEM | [DESIGN SYSTEM](https://www.figma.com/design/dVqgoTeS0lT2oHKcSml6cN/DESIGN-SYSTEM?node-id=56-83451) | 33 frames de primeiro nível com referências e famílias de componentes | [Design System do SURA](../design-system/design-system-do-sura.md) |
 | IDENTIDADE VISUAL | [Page 1](https://www.figma.com/design/duLRDp9KE44Pj9z7mVqbxp/IDENTIDADE-VISUAL?node-id=0-1) | Seção IDENTIDADE VISUAL com logotipos, ícones, referências visuais e apresentação da marca | Seção Identidade visual deste documento |
 
