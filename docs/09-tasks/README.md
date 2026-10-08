@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: em-revisao
 area: governanca
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-07
 aprovado_por:
 aprovado_em:
 tags:
@@ -65,6 +65,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-030](backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md) | Backend | Separar a credencial e consultar o Serviço de Usuários | `aprovado` |
 | [TASK-AUTH-032](backend/task-auth-032-alterar-senha-autenticada.md) | Backend | Implementar a alteração de senha autenticada | `aprovado` |
 | [TASK-AUTH-033](frontend/task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md) | Frontend | Implementar no aplicativo a redefinição de senha em três etapas | `aprovado` |
+| [TASK-AUTH-034](backend/task-auth-034-gravar-auditoria-em-log-estruturado.md) | Backend | Gravar a auditoria em log estruturado, e não no PostgreSQL | `aprovado` |
 | [TASK-DOC-015](documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md) | Documentação | Decidir e formalizar os ADRs propostos | `aprovado` · execução `concluida` |
 | [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
 | [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos | `aprovado` |
