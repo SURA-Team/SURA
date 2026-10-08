@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-USER-005
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/feature
   - status/aprovado
@@ -22,7 +22,7 @@ Permitir transferir um usuário para outra propriedade ou para outro setor, pres
 
 ## Atores
 
-- Recursos Humanos e Administrador.
+- Colaborador com a permissão correspondente, conforme o perfil configurado (ADR-007). Não existem perfis padrão além do `admin`, e o RH é um perfil como os demais, por decisão de Eduardo Kipper de 2026-10-06.
 - Serviço de Usuários, que executa a transferência, conforme o [ADR-016](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md).
 
 ## Pré-condições

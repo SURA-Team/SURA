@@ -1,20 +1,22 @@
 ---
 tipo: feature
-status: aprovado
+status: obsoleto
 identificador: FEAT-USER-002
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-06
 tags:
   - tipo/feature
-  - status/aprovado
+  - status/obsoleto
   - modulo/usuarios
   - area/produto
 ---
 
 # FEAT-USER-002 — Cadastro de usuário com documentos
+
+> **Obsoleta desde 2026-10-06.** O cadastro completo feito pelo RH foi substituído pelo cadastro por convite, conforme a [TASK-DOC-041](../../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). O vínculo oficial passa a ser definido na [FEAT-USER-012 — Convite de funcionário](feat-user-012-convite-de-funcionario.md), os dados pessoais na [FEAT-USER-013 — Autocadastro no primeiro acesso](feat-user-013-autocadastro-no-primeiro-acesso.md) e os documentos na [FEAT-USER-014 — Dados do próprio perfil](feat-user-014-dados-do-proprio-perfil.md). Este documento é mantido apenas por histórico.
 
 ## Objetivo
 

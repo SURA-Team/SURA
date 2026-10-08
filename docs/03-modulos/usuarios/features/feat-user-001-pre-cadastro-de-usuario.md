@@ -1,20 +1,22 @@
 ---
 tipo: feature
-status: aprovado
+status: obsoleto
 identificador: FEAT-USER-001
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-06
 tags:
   - tipo/feature
-  - status/aprovado
+  - status/obsoleto
   - modulo/usuarios
   - area/produto
 ---
 
 # FEAT-USER-001 — Pré-cadastro de usuário
+
+> **Obsoleta desde 2026-10-06.** O pré-cadastro enviado ao RH foi substituído pelo cadastro por convite, conforme a [TASK-DOC-041](../../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). Consulte a [FEAT-USER-012 — Convite de funcionário](feat-user-012-convite-de-funcionario.md). Este documento é mantido apenas por histórico.
 
 ## Objetivo
 

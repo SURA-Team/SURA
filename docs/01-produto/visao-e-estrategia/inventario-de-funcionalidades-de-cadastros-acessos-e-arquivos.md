@@ -6,9 +6,9 @@ modulo:
   - usuarios
   - arquivos
 area: produto
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/produto
   - status/aprovado
@@ -107,16 +107,20 @@ No recorte de 2026-10-02, o MVP tem somente o perfil `admin`, com todas as permi
 
 | # | Funcionalidade | Módulo dono | Fonte | Recorte | Cobertura | Task ou Feature Spec | Observação |
 |---|---|---|---|---|---|---|---|
-| 1 | Fazer o pré-cadastro, com nome, breve descrição da pessoa, telefone, e-mail e CPF opcional | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | depende de decisão | `FEAT-USER-001` | Conflito C2, resolvido |
+| 1 | ~~Fazer o pré-cadastro, com nome, breve descrição da pessoa, telefone, e-mail e CPF opcional~~ | Usuários | Lista de 2026-10-02; Mapa, seção 13 | — | — | `FEAT-USER-001` (obsoleta) | Substituído pelo convite (item 11), por decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) |
 | 2 | Buscar usuários | Usuários | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-008` | |
-| 3 | Cadastrar usuário, com envio de documentos | Usuários | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | depende de decisão | `FEAT-USER-002` | `INV-001` |
-| 4 | Enviar link de acesso, com o login temporário e o download do aplicativo | PENDENTE | Lista de 2026-10-02 | posterior | depende de decisão | `FEAT-USER-003` | |
+| 3 | ~~Cadastrar usuário, com envio de documentos~~ | Usuários | Lista de 2026-10-02; Mapa, seção 13 | — | — | `FEAT-USER-002` (obsoleta) | Substituído pelo convite, pelo autocadastro e pelo perfil próprio (itens 11 a 14), por decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) |
+| 4 | ~~Enviar link de acesso, com o login temporário e o download do aplicativo~~ | Usuários | Lista de 2026-10-02 | — | — | `FEAT-USER-003` (obsoleta) | Substituído pelo convite e pelo primeiro acesso (itens 11 e 12), por decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) |
 | 5 | Listar usuários | Usuários | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-004` | |
 | 6 | Detalhar usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-004` | |
 | 7 | Inativar usuário, com motivo e bloqueio por lista restritiva conforme o motivo | Usuários | Lista de 2026-10-02; Mapa, seção 13; ADR-016 | entrega de 23/10 | depende de decisão | `TASK-USER-002` (parcial); `FEAT-USER-006` | Conflito C6 |
 | 8 | Editar dados do usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-004` | |
 | 9 | Vincular perfil ao usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-011` | |
 | 10 | Histórico do usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-007` | Conflito C7 |
+| 11 | Convidar funcionário, com e-mail, propriedade, setor, cargo e data de admissão; reenviar e cancelar o convite | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | especificada | `FEAT-USER-012` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
+| 12 | Fazer o primeiro acesso com a senha temporária e trocar a senha | Autenticação e Acessos | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | especificada | `FEAT-AUTH-009` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
+| 13 | Fazer o autocadastro, com nome, sobrenome, CPF, telefone, endereço e foto opcional | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | especificada | `FEAT-USER-013` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
+| 14 | Editar os dados do próprio perfil e anexar documentos opcionais | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | especificada | `FEAT-USER-014` | Recorte decidido por Eduardo Kipper em 2026-10-07; documentos dependem de `INV-001` |
 
 ### 3.4 Arquivos
 
@@ -140,21 +144,21 @@ Itens da seção 13 do Mapa do Módulo que não estão na lista de 2026-10-02, c
 | Área do Mapa | Item | Decisão |
 |---|---|---|
 | Pré-cadastros | Salvar rascunho, corrigir pré-cadastro devolvido e reenviar para análise | Descartados: o fluxo do pré-cadastro não tem rascunho nem devolução (conflito C2) |
-| Pré-cadastros | Enviar para análise | Incluído na `FEAT-USER-001` |
-| Pré-cadastros | Visualizar histórico do pré-cadastro | Incluído na `FEAT-USER-007` |
-| Aprovação RH | Visualizar pré-cadastros pendentes e conferir dados | Incluídos na `FEAT-USER-001` |
+| Pré-cadastros | Enviar para análise | Substituído pelo envio do convite, na `FEAT-USER-012` |
+| Pré-cadastros | Visualizar histórico do pré-cadastro | Substituído pelo histórico do convite, na `FEAT-USER-012` e na `FEAT-USER-007` |
+| Aprovação RH | Visualizar pré-cadastros pendentes e conferir dados | Descartados em 2026-10-06: o RH não participa do cadastro; quem convidou vê os convites pendentes na `FEAT-USER-012` |
 | Aprovação RH | Aprovar, devolver, reprovar e registrar decisão | Descartados: o fluxo do pré-cadastro não tem aprovação (conflito C2) |
-| Cadastro efetivo | Gerar cadastro, complementar dados e vincular propriedade, setor e cargo | Incluídos na `FEAT-USER-002` |
+| Cadastro efetivo | Gerar cadastro, complementar dados e vincular propriedade, setor e cargo | Substituídos: o vínculo vem do convite (`FEAT-USER-012`) e os dados, do autocadastro (`FEAT-USER-013`) |
 | Cadastro efetivo | Vincular gestor | Descartado: o gestor é derivado, conforme `RN-ORG-113` (conflito C3) |
-| Cadastro efetivo | Ativar usuário | Incluído na `FEAT-USER-003` |
+| Cadastro efetivo | Ativar usuário | Substituído: o usuário passa a ativo ao concluir o autocadastro (`FEAT-USER-013`) |
 | Usuários | Visualizar arquivos do usuário | Descartado: os arquivos se organizam por pastas e etiquetas |
 | Hierarquia | Visualizar estrutura, vínculos e gestores | Descartado: a hierarquia continua nas regras e na derivação do gestor, sem tela própria |
 | Perfis e Permissões | Editar perfil e matriz de permissões | Incluídos na `FEAT-USER-010` |
 | Perfis e Permissões | Usuários vinculados ao perfil | Incluído na `FEAT-USER-009` |
-| Arquivos | Arquivos por pré-cadastro, arquivos por usuário e vincular arquivo a registro | Descartados: os arquivos se organizam por pastas e etiquetas |
+| Arquivos | Arquivos por pré-cadastro (descontinuado), arquivos por usuário e vincular arquivo a registro | Descartados: os arquivos se organizam por pastas e etiquetas |
 | Arquivos | Categorizar arquivo | Incluído nas etiquetas da `FEAT-ARQ-004` (conflito C5) |
 | Arquivos | Baixar arquivo | PENDENTE: definir se baixar é permissão distinta de visualizar, conforme a `FEAT-ARQ-002` |
-| Consultas | Consultar pré-cadastros | Incluído na `FEAT-USER-001` |
+| Consultas | Consultar pré-cadastros | Substituído pela lista de convites pendentes, na `FEAT-USER-012` |
 
 ## 5. Busca
 
@@ -171,7 +175,7 @@ No recorte de 2026-10-02, Bianca Volpato decidiu que a busca é feita dentro de 
 | # | Conflito | Situação |
 |---|---|---|
 | C1 | Dono de perfil e permissão: o ADR-007 e o ADR-013 aprovados atribuem perfis a Estrutura Organizacional, com sete papéis fixos; a decisão de 2026-10-02 os leva ao módulo de Usuários, sem limite de perfis | Resolvido em 2026-10-03 com a aprovação das revisões do ADR-007 e do ADR-013 |
-| C2 | Etapas do cadastro: o Mapa prevê aprovação pelo RH; a lista não | Resolvido em 2026-10-03 por Eduardo Kipper; registrado na `FEAT-USER-001` |
+| C2 | Etapas do cadastro: o Mapa prevê aprovação pelo RH; a lista não | Resolvido em 2026-10-03 por Eduardo Kipper na `FEAT-USER-001`; superado em 2026-10-06 pelo cadastro por convite, sem RH (`FEAT-USER-012`) |
 | C3 | Múltiplos vínculos e gestor: o Mapa prevê "Vincular gestor"; a seção 23.4 das [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md#234-revisão-dos-casos-de-uso-originais-após-as-decisões-de-negócio) define um único vínculo oficial e o gestor derivado (em revisão) | Aberto: os casos de uso precisam ser revistos |
 | C4 | Cargo e perfil: o Mapa prevê permissões por perfil ou cargo; o ADR-020 reserva `role` ao perfil, e o ADR-007 concede permissões só por perfil | Resolvido em 2026-10-03 por Eduardo Kipper: permissões só pelo perfil, com permissão e escopo; registrado na `FEAT-ARQ-005` |
 | C5 | Organização de arquivos: o Mapa prevê categorias fixas; a lista traz pastas e etiquetas | Aberto |
@@ -180,7 +184,7 @@ No recorte de 2026-10-02, Bianca Volpato decidiu que a busca é feita dentro de 
 
 ## 7. Feature Specs
 
-As Feature Specs foram rascunhadas em 2026-10-02 para todas as funcionalidades, agrupadas por entidade. O recorte de cada funcionalidade está na seção 3.
+As Feature Specs foram rascunhadas em 2026-10-02 para todas as funcionalidades, agrupadas por entidade. Em 2026-10-06, a FEAT-USER-012, a FEAT-USER-013, a FEAT-USER-014 e a FEAT-AUTH-009 substituíram a FEAT-USER-001, a FEAT-USER-002 e a FEAT-USER-003, pelo cadastro por convite (TASK-DOC-041). O recorte de cada funcionalidade está na seção 3.
 
 | Identificador | Título | Módulo |
 | --- | --- | --- |
@@ -191,9 +195,9 @@ As Feature Specs foram rascunhadas em 2026-10-02 para todas as funcionalidades, 
 | [FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) | Catálogo de cargos e colaboradores do cargo | Estrutura Organizacional |
 | [FEAT-ORG-006](../../03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md) | Histórico de propriedades, setores e cargos | Estrutura Organizacional |
 | [FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md) | Busca de propriedades, setores e cargos | Estrutura Organizacional |
-| [FEAT-USER-001](../../03-modulos/usuarios/features/feat-user-001-pre-cadastro-de-usuario.md) | Pré-cadastro de usuário | Usuários |
-| [FEAT-USER-002](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md) | Cadastro de usuário com documentos | Usuários |
-| [FEAT-USER-003](../../03-modulos/usuarios/features/feat-user-003-link-de-acesso.md) | Link de acesso para o novo usuário | Usuários |
+| [FEAT-USER-001](../../03-modulos/usuarios/features/feat-user-001-pre-cadastro-de-usuario.md) | ~~Pré-cadastro de usuário~~ (obsoleta) | Usuários |
+| [FEAT-USER-002](../../03-modulos/usuarios/features/feat-user-002-cadastro-de-usuario-com-documentos.md) | ~~Cadastro de usuário com documentos~~ (obsoleta) | Usuários |
+| [FEAT-USER-003](../../03-modulos/usuarios/features/feat-user-003-link-de-acesso.md) | ~~Link de acesso para o novo usuário~~ (obsoleta) | Usuários |
 | [FEAT-USER-004](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md) | Consulta e edição de usuários | Usuários |
 | [FEAT-USER-005](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md) | Transferência de usuário | Usuários |
 | [FEAT-USER-006](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md) | Inativação de usuário com motivo e lista restritiva | Usuários |
@@ -202,6 +206,10 @@ As Feature Specs foram rascunhadas em 2026-10-02 para todas as funcionalidades, 
 | [FEAT-USER-009](../../03-modulos/usuarios/features/feat-user-009-gestao-de-perfis.md) | Gestão de perfis de acesso | Usuários |
 | [FEAT-USER-010](../../03-modulos/usuarios/features/feat-user-010-vinculo-de-permissoes-ao-perfil.md) | Vínculo de permissões ao perfil | Usuários |
 | [FEAT-USER-011](../../03-modulos/usuarios/features/feat-user-011-vinculo-de-perfil-ao-usuario.md) | Vínculo de perfil ao usuário | Usuários |
+| [FEAT-USER-012](../../03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md) | Convite de funcionário | Usuários |
+| [FEAT-USER-013](../../03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md) | Autocadastro no primeiro acesso | Usuários |
+| [FEAT-USER-014](../../03-modulos/usuarios/features/feat-user-014-dados-do-proprio-perfil.md) | Dados do próprio perfil | Usuários |
+| [FEAT-AUTH-009](../../03-modulos/autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md) | Primeiro acesso com senha temporária | Autenticação e Acessos |
 | [FEAT-ARQ-001](../../03-modulos/arquivos/features/feat-arq-001-envio-de-arquivo.md) | Envio de arquivo com detalhes | Arquivos |
 | [FEAT-ARQ-002](../../03-modulos/arquivos/features/feat-arq-002-pre-visualizacao-de-arquivo.md) | Pré-visualização de arquivo | Arquivos |
 | [FEAT-ARQ-003](../../03-modulos/arquivos/features/feat-arq-003-alteracao-e-exclusao-de-arquivo.md) | Alteração e exclusão de arquivo | Arquivos |
@@ -218,7 +226,7 @@ As Feature Specs foram rascunhadas em 2026-10-02 para todas as funcionalidades, 
 
 > **PENDENTE:** definir como os usuários cadastrados no MVP recebem acesso, já que só existe o perfil `admin` e o vínculo de perfil ao usuário, seção 3.3, item 9, ficou para depois.
 
-> **PENDENTE:** definir se o envio de documentos no cadastro de usuário, seção 3.3, item 3, entra no MVP, já que as decisões aprovadas do Serviço de Arquivos cobrem só fotos.
+> **PENDENTE:** definir os tipos e o tamanho dos documentos que o usuário anexa ao próprio perfil, seção 3.3, item 14, já que as decisões aprovadas do Serviço de Arquivos cobrem só fotos (`INV-001`).
 
 ## Referências
 

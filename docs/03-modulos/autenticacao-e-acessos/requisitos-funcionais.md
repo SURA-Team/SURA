@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-09-27
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-09-27
+atualizado_em: 2026-10-07
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-07
 tags:
   - tipo/requisito
   - status/aprovado
@@ -110,7 +110,23 @@ O sistema deve permitir que o usuário autenticado altere sua senha informando a
 
 Referência relacionada: [ADR-006 — Proteção e armazenamento de senhas](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md) (status: Aceito).
 
-> **PENDENTE:** definir o efeito da alteração sobre as sessões e os refresh tokens do usuário (`RN-AUTH-10`).
+> **PENDENTE:** definir o efeito da alteração sobre as sessões e os refresh tokens do usuário (`RN-AUTH-10`). No primeiro acesso, o efeito já está definido em `RF-AUTH-26`.
+
+### RF-AUTH-26 — Realizar o primeiro acesso com senha temporária
+
+O sistema deve permitir que o usuário convidado inicie sessão com a senha temporária recebida por e-mail e deve exigir a troca dessa senha antes de qualquer outra operação. A troca reutiliza a alteração de senha de `RF-AUTH-24`, com a senha temporária como senha atual. Concluída a troca, a senha temporária deixa de valer e as demais sessões abertas com ela são encerradas.
+
+Regras relacionadas: `RN-AUTH-01`, `RN-AUTH-38`, `RN-AUTH-39` e `RN-AUTH-40` em [Regras de negócio de Autenticação e Acessos](regras-de-negocio.md).
+
+Referências relacionadas: [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito) e [FEAT-AUTH-009 — Primeiro acesso com senha temporária](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
+
+### RF-AUTH-27 — Emitir e revogar a credencial temporária do convite
+
+O sistema deve permitir que o Serviço de Usuários solicite a emissão e a revogação da senha temporária de um usuário convidado. A emissão gera a senha, guarda somente o hash e envia o e-mail de primeiro acesso. A revogação invalida a senha e encerra as sessões abertas com ela. As duas operações são idempotentes.
+
+Referências relacionadas: [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito) e [FEAT-AUTH-009 — Primeiro acesso com senha temporária](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
+
+> **PENDENTE:** documentar as duas operações no contrato interno da Auth API, que ainda não existe. O comando de revogação por usuário do ADR-025 está na mesma situação.
 
 ## Autorização
 
