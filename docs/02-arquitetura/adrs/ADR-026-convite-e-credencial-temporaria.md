@@ -84,7 +84,7 @@ Se a Auth API falhar ou estiver indisponível, o convite não é apresentado com
 - **Cancelamento:** o Serviço de Usuários chama um comando idempotente de revogação da credencial temporária. A Auth API invalida a senha e revoga as sessões abertas com ela, pelo mesmo mecanismo da revogação por usuário do ADR-025. O Serviço de Usuários registra o convite como `convite cancelado`.
 - **Expiração:** um convite não usado em 24 horas passa a `convite expirado`. Quem convidou pode reenviá-lo.
 
-Reenvio e cancelamento só são aceitos enquanto o usuário estiver na situação `convidado`.
+Reenvio e cancelamento só são aceitos enquanto o usuário estiver na situação `convidado` ou `convite expirado`. O reenvio de um convite expirado o devolve a `convidado`.
 
 ### Troca obrigatória no primeiro acesso
 
