@@ -45,7 +45,7 @@ Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais de Autenticação 
 
 O e-mail utilizado como identificador de login deve ser único no sistema.
 
-No convite, um e-mail que já pertence a um usuário, em qualquer situação, ou a um convite pendente é recusado, conforme a [FEAT-USER-012 — Convite de funcionário](../usuarios/features/feat-user-012-convite-de-funcionario.md). O e-mail de um usuário inativo também é recusado: o usuário é reativado pelo fluxo próprio, e não por novo convite. Fonte: decisão de Eduardo Kipper de 2026-10-06.
+No convite, um e-mail que já pertence a um usuário ou a um convite pendente é recusado, conforme a [FEAT-USER-012 — Convite de funcionário](../usuarios/features/feat-user-012-convite-de-funcionario.md). O e-mail de um convite cancelado pode receber um novo convite. O e-mail de um usuário inativo também é recusado: o usuário é reativado pelo fluxo próprio, e não por novo convite. Fonte: decisão de Eduardo Kipper de 2026-10-06.
 
 Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
