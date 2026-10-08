@@ -118,13 +118,13 @@ O sistema deve permitir que o usuário convidado inicie sessão com a senha temp
 
 Regras relacionadas: `RN-AUTH-01`, `RN-AUTH-38`, `RN-AUTH-39` e `RN-AUTH-40` em [Regras de negócio de Autenticação e Acessos](regras-de-negocio.md).
 
-Referências relacionadas: [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto) e [FEAT-AUTH-009 — Primeiro acesso com senha temporária](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
+Referências relacionadas: [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito) e [FEAT-AUTH-009 — Primeiro acesso com senha temporária](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
 
 ### RF-AUTH-27 — Emitir e revogar a credencial temporária do convite
 
 O sistema deve permitir que o Serviço de Usuários solicite a emissão e a revogação da senha temporária de um usuário convidado. A emissão gera a senha, guarda somente o hash e envia o e-mail de primeiro acesso. A revogação invalida a senha e encerra as sessões abertas com ela. As duas operações são idempotentes.
 
-Referências relacionadas: [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto) e [FEAT-USER-012 — Convite de funcionário](../usuarios/features/feat-user-012-convite-de-funcionario.md).
+Referências relacionadas: [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito) e [FEAT-AUTH-009 — Primeiro acesso com senha temporária](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
 
 > **PENDENTE:** documentar as duas operações no contrato interno da Auth API, que ainda não existe. O comando de revogação por usuário do ADR-025 está na mesma situação.
 

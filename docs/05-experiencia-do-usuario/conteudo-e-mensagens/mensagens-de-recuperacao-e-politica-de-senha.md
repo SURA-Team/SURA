@@ -165,7 +165,7 @@ As mensagens seguem o limite vigente do `ADR-006`. A referência desatualizada d
 
 ## 9. Mensagens do primeiro acesso
 
-Aplicam-se ao primeiro acesso com a senha temporária do convite, conforme a [FEAT-AUTH-009 — Primeiro acesso com senha temporária](../../03-modulos/autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md) e o [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto).
+Aplicam-se ao primeiro acesso com a senha temporária do convite, conforme a [FEAT-AUTH-009 — Primeiro acesso com senha temporária](../../03-modulos/autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md) e o [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito).
 
 | Situação | Elemento | Mensagem |
 | --- | --- | --- |

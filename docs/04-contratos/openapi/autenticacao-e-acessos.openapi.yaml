@@ -119,7 +119,7 @@ paths:
         dispositivo que receberá o refresh token. A resposta de falha é neutra e não
         revela se o usuário existe (`RNF-SEG-07`).
 
-        **Primeiro acesso (ADR-026, status: Proposto; `RF-AUTH-26`).** O usuário na
+        **Primeiro acesso (ADR-026, status: Aceito; `RF-AUTH-26`).** O usuário na
         situação convidado entra com a senha temporária do convite. A sessão é criada
         com `passwordChangeRequired: true` e fica restrita até a troca por
         `changePassword` (`RN-AUTH-38`). A senha temporária vale por 24 horas e pode ser
@@ -375,7 +375,7 @@ paths:
         do contrato de API de origem e foi acrescentada para atender `RF-AUTH-24`,
         conforme o caminho sugerido pelo HLD do módulo.
 
-        **Primeiro acesso (ADR-026, status: Proposto; `RF-AUTH-26`).** É a única operação
+        **Primeiro acesso (ADR-026, status: Aceito; `RF-AUTH-26`).** É a única operação
         de alteração aceita numa sessão com `passwordChangeRequired: true`. A senha
         temporária é informada em `currentPassword`. A nova senha não pode ser igual à
         senha temporária (`RN-AUTH-40`); nesse caso, a resposta é HTTP 400 com
@@ -758,7 +758,7 @@ components:
                 troca de senha ainda não foi concluída (`RN-AUTH-38`). Enquanto for `true`,
                 só `changePassword`, `getCurrentUser` e `logout` são aceitas; as demais
                 operações protegidas respondem HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`.
-                Conforme o ADR-026 (status: Proposto). `false` em todos os demais casos.
+                Conforme o ADR-026 (status: Aceito). `false` em todos os demais casos.
               example: false
         - $ref: '#/components/schemas/SessionWindow'
 
@@ -989,7 +989,7 @@ components:
         `changePassword`, `getCurrentUser` e `logout` são aceitas até a troca.
 
         Esta resposta vale para toda operação protegida do SURA, em qualquer serviço que
-        verifique a sessão, conforme o ADR-026 (status: Proposto). Status de
+        verifique a sessão, conforme o ADR-026 (status: Aceito). Status de
         implementação: APROVADO_NAO_IMPLEMENTADO.
       content:
         application/json:

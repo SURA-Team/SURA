@@ -124,7 +124,7 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 | --- | --- | --- |
 | Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428), `SERVICE_UNAVAILABLE` (503) | ADR-019; `VALIDATION_ERROR` conforme o ADR-011; `PRECONDITION_FAILED` e `PRECONDITION_REQUIRED` conforme o ADR-017; `SERVICE_UNAVAILABLE` acrescentado pelo [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) |
 | Autenticação | `AUTH_LOGIN_FAILED`, `AUTH_ACCESS_TOKEN_FAILED` (401), `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` | ADR-019 |
-| Primeiro acesso | `AUTH_TEMPORARY_PASSWORD_EXPIRED` (401), `AUTH_PASSWORD_CHANGE_REQUIRED` (403) | [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto) |
+| Primeiro acesso | `AUTH_TEMPORARY_PASSWORD_EXPIRED` (401), `AUTH_PASSWORD_CHANGE_REQUIRED` (403) | [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito) |
 | Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) | ADR-019 e ADR-009 |
 | Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) | ADR-019 |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` | ADR-019 e [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |

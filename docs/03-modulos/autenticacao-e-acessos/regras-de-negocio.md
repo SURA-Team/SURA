@@ -35,7 +35,7 @@ Cada regra registra uma única condição ou invariável verificável e utiliza 
 
 Somente usuários com situação que permita autenticação podem iniciar uma sessão.
 
-As situações **ativo**, **convidado** e **cadastro pendente** permitem iniciar sessão. As situações **convite expirado** e **convite cancelado** impedem. Na situação convidado, a sessão é aberta com a senha temporária e fica restrita até a troca, conforme `RN-AUTH-38`. Fonte: decisão de Eduardo Kipper de 2026-10-06 e [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto); situações descritas na [FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md).
+As situações **ativo**, **convidado** e **cadastro pendente** permitem iniciar sessão. As situações **convite expirado** e **convite cancelado** impedem. Na situação convidado, a sessão é aberta com a senha temporária e fica restrita até a troca, conforme `RN-AUTH-38`. Fonte: decisão de Eduardo Kipper de 2026-10-06 e [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito); situações descritas na [FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md).
 
 Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
@@ -185,7 +185,7 @@ Referência relacionada: [ADR-014 — Recuperação de senha com código de seis
 
 ## Primeiro acesso
 
-As regras desta seção decorrem da decisão de Eduardo Kipper de 2026-10-06 e do [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto). O comportamento está na [FEAT-AUTH-009 — Primeiro acesso com senha temporária](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
+As regras desta seção decorrem da decisão de Eduardo Kipper de 2026-10-06 e do [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito). O comportamento está na [FEAT-AUTH-009 — Primeiro acesso com senha temporária](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
 
 ### RN-AUTH-38 — Troca obrigatória no primeiro acesso
 
