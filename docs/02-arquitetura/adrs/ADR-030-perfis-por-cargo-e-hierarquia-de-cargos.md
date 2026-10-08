@@ -1,6 +1,6 @@
 ---
 tipo: adr
-status: rascunho
+status: aprovado
 identificador: ADR-030
 decisao: aceito
 modulo:
@@ -13,7 +13,7 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-08
 tags:
   - tipo/adr
-  - status/rascunho
+  - status/aprovado
   - decisao/aceito
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
