@@ -97,6 +97,11 @@ x-sura-pendencias:
   - >-
     Definir como o motivo da remoção de um arquivo reprovado na verificação é informado
     ao consumidor, já que a reprovação é assíncrona (ADR-023).
+  - >-
+    Definir quem vê os documentos opcionais anexados pelo usuário ao próprio perfil e em
+    qual categoria eles ficam neste serviço (P-06 da TASK-DOC-041, também registrada na
+    FEAT-USER-014). Os documentos só serão aceitos depois da definição dos tipos e do
+    tamanho (`INV-001`).
 
 paths:
 
