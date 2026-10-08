@@ -2,18 +2,18 @@
 tipo: adr
 status: aprovado
 identificador: ADR-026
-decisao: proposto
+decisao: aceito
 modulo:
   - autenticacao-e-acessos
   - usuarios
 area: arquitetura
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-08
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+aprovado_em: 2026-10-08
 tags:
   - tipo/adr
   - status/aprovado
-  - decisao/proposto
+  - decisao/aceito
   - modulo/autenticacao-e-acessos
   - modulo/usuarios
   - area/arquitetura
@@ -23,7 +23,7 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-10-06 |
 | Decisores | Eduardo Kipper |
 
@@ -162,8 +162,6 @@ Sobre a transição para o cadastro pendente:
 - **Auth API informa a troca ao Serviço de Usuários por chamada síncrona:** rejeitada por criar uma escrita da Auth API no Serviço de Usuários e um novo ponto de falha na troca de senha, sem ganho sobre a transição na primeira requisição.
 
 ## Pendências
-
-> **PENDENTE:** aprovar a decisão proposta acima.
 
 > **PENDENTE:** definir a origem do link de download do aplicativo usado no e-mail, que depende das contas das lojas da [TASK-INFRA-012](../../09-tasks/infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md).
 
