@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+aprovado_em: 2026-10-07
 tags:
   - tipo/regra
   - status/aprovado
@@ -35,13 +35,17 @@ Cada regra registra uma única condição ou invariável verificável e utiliza 
 
 Somente usuários com situação que permita autenticação podem iniciar uma sessão.
 
+As situações **ativo**, **convidado** e **cadastro pendente** permitem iniciar sessão. As situações **convite expirado** e **convite cancelado** impedem. Na situação convidado, a sessão é aberta com a senha temporária e fica restrita até a troca, conforme `RN-AUTH-38`. Fonte: decisão de Eduardo Kipper de 2026-10-06 e [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito); situações descritas na [FEAT-USER-012](../usuarios/features/feat-user-012-convite-de-funcionario.md).
+
 Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
-> **PENDENTE:** confirmar os nomes, significados e transições das situações. A fonte legada identifica `ATIVO` como situação permitida e `INATIVO` ou `BLOQUEADO` como situações impeditivas.
+> **PENDENTE:** confirmar os nomes, significados e transições das situações impeditivas herdadas da fonte legada, `INATIVO` e `BLOQUEADO`.
 
 ### RN-AUTH-02 — E-mail único para autenticação
 
 O e-mail utilizado como identificador de login deve ser único no sistema.
+
+No convite, um e-mail que já pertence a um usuário ou a um convite pendente é recusado, conforme a [FEAT-USER-012 — Convite de funcionário](../usuarios/features/feat-user-012-convite-de-funcionario.md). O e-mail de um convite cancelado pode receber um novo convite. O e-mail de um usuário inativo também é recusado: o usuário é reativado pelo fluxo próprio, e não por novo convite. Fonte: decisão de Eduardo Kipper de 2026-10-06.
 
 Requisito relacionado: `RF-AUTH-01` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
@@ -178,6 +182,28 @@ Requisito relacionado: `RF-AUTH-07` em [Requisitos funcionais de Autenticação 
 Referência relacionada: [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) (status: Aceito).
 
 > **PENDENTE:** distribuir entre `RN-AUTH-09` e `RN-AUTH-11` as condições definidas pelo [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md): uso único do `resetToken`, limite de cinco tentativas para o código e invalidação do código anterior a cada novo envio.
+
+## Primeiro acesso
+
+As regras desta seção decorrem da decisão de Eduardo Kipper de 2026-10-06 e do [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito). O comportamento está na [FEAT-AUTH-009 — Primeiro acesso com senha temporária](features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md).
+
+### RN-AUTH-38 — Troca obrigatória no primeiro acesso
+
+Uma sessão iniciada com a senha temporária só permite trocar a senha, consultar a identidade do usuário autenticado e encerrar a sessão, até que a troca seja concluída.
+
+Requisito relacionado: `RF-AUTH-26` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
+
+### RN-AUTH-39 — Validade da senha temporária
+
+A senha temporária vale por 24 horas a partir da emissão e pode ser usada em mais de um login até a primeira troca. Ela deixa de valer na troca concluída, no reenvio do convite e no cancelamento do convite.
+
+Requisito relacionado: `RF-AUTH-26` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
+
+### RN-AUTH-40 — Nova senha diferente da temporária
+
+A nova senha escolhida no primeiro acesso não pode ser igual à senha temporária.
+
+Requisito relacionado: `RF-AUTH-26` em [Requisitos funcionais de Autenticação e Acessos](requisitos-funcionais.md).
 
 ## Autorização
 

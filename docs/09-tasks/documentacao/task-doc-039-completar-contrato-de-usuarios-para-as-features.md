@@ -2,15 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-039
-execucao:
+execucao: concluida
 modulo: usuarios
 area: documentacao
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/usuarios
 ---
@@ -71,19 +72,25 @@ Contrato do Serviço de Usuários atualizado em `rascunhos/04-contratos/openapi/
 
 ## Critérios de aceite
 
-- [ ] O contrato declara o cadastro de usuário com propriedade, setor e cargo obrigatórios.
-- [ ] O cadastro não tem campo de gestor nem de senha.
-- [ ] O contrato declara a listagem paginada e o detalhe de usuário.
-- [ ] A listagem aceita texto de busca e os filtros de situação, propriedade, setor, cargo e data de cadastro.
-- [ ] Sem o filtro de situação, a descrição registra que os inativos não são devolvidos.
-- [ ] `POST /users/{id}/inactivate` exige o motivo no corpo.
-- [ ] Toda operação tem `x-sura-permissao`, e todo código de erro consta do catálogo do ADR-019.
-- [ ] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
+- [x] O contrato declara o cadastro de usuário com propriedade, setor e cargo obrigatórios.
+- [x] O cadastro não tem campo de gestor nem de senha.
+- [x] O contrato declara a listagem paginada e o detalhe de usuário.
+- [x] A listagem aceita texto de busca e os filtros de situação, propriedade, setor, cargo e data de cadastro.
+- [x] Sem o filtro de situação, a descrição registra que os inativos não são devolvidos.
+- [x] `POST /users/{id}/inactivate` exige o motivo no corpo.
+- [x] Toda operação tem `x-sura-permissao`, e todo código de erro consta do catálogo do ADR-019.
+- [x] O arquivo passa em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
+
+Evidência do critério sobre o catálogo: `VALIDATION_ERROR`, `FORBIDDEN` e `AUTH_ACCESS_TOKEN_FAILED` constam do catálogo vigente do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md); `USER_NOT_FOUND`, `USER_ALREADY_INACTIVE` e `USER_IS_LAST_PROPERTY_MANAGER` constam da revisão proposta do ADR-019, feita pela [TASK-DOC-030](task-doc-030-elaborar-contrato-openapi-de-usuarios.md); e `SERVICE_UNAVAILABLE` foi acrescentado ao catálogo do ADR-019 pela seção "Código de erro" do [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), aceito, cujo registro no texto do ADR-019 é feito pela [TASK-DOC-029](task-doc-029-registrar-service-unavailable-no-catalogo-e-no-contrato.md). A evidência pelo ADR-025 foi aceita por Eduardo Kipper em 2026-10-06.
 
 ## Pendências
 
-> **PENDENTE:** definir os dados cadastrais do usuário e quais são obrigatórios. A pendência está na FEAT-USER-002.
+Resolvido em 2026-10-07 pela [TASK-DOC-041](task-doc-041-atualizar-acervo-para-cadastro-por-convite.md), subtask 041.4: os dados do convite (e-mail, vínculo oficial e data de admissão) estão na [FEAT-USER-012](../../03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md), e os dados pessoais (nome, sobrenome, CPF, telefone, endereço e foto) na [FEAT-USER-013](../../03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md). O contrato substituiu o `createUser` e o `UserInput` pelas operações de convite e de autocadastro.
 
-> **PENDENTE:** definir o catálogo de motivos de inativação ou se o motivo é texto livre. A pendência está na FEAT-USER-006.
+Resolvido em 2026-10-07: o pré-cadastro foi substituído pelo cadastro por convite, sem participação do RH, conforme a decisão de Eduardo Kipper de 2026-10-06 registrada na [TASK-DOC-041](task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). A FEAT-USER-001 e a FEAT-USER-002 estão obsoletas, e o conflito entre elas e o contrato deixou de existir.
+
+Os nomes de propriedade, setor e cargo do vínculo oficial no detalhe e na listagem são resolvidos pelo Serviço de Usuários em Estrutura Organizacional, conforme decisão de Eduardo Kipper em 2026-10-06. O comportamento na indisponibilidade de Estrutura Organizacional continua `PENDENTE` em `getUser`.
+
+O motivo da inativação foi decidido por Eduardo Kipper em 2026-10-06: texto livre e obrigatório, sem catálogo de motivos. A lista restritiva continua fora do escopo e pendente na FEAT-USER-006.
 
 > **PENDENTE:** definir a lista de documentos, os tipos aceitos e o tamanho. Item `INV-001` do [Inventário de anotações da TASK-DOC-027](inventario-task-doc-027.md).

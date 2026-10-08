@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-ARQ-002
 modulo: arquivos
 area: backend
-atualizado_em: 2026-09-29
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+aprovado_em: 2026-10-07
 tags:
   - tipo/task
   - status/aprovado
@@ -26,7 +26,9 @@ Módulo de Arquivos. O [ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-d
 
 Esta task altera o fluxo entregue pela [TASK-ARQ-001](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md): entre gravar e servir passa a existir um estado intermediário.
 
-A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md), que escolhe, contrata e disponibiliza o serviço e documenta a integração.
+A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md), que escolhe, contrata e disponibiliza o serviço e documenta a integração. O serviço de varredura é externo ao SURA, e o fornecedor e a forma de integração ainda não foram escolhidos. Por isso, a simulação segue a seção "Dependência externa sem integração definida" do [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
+
+Para que o fluxo de quarentena possa ser desenvolvido e verificado no [ambiente de desenvolvimento local](../../02-arquitetura/hld/hld-geral-sura.md#83-ambiente-de-desenvolvimento-local) antes da contratação, esta Task aplica essa seção: uma interface de varredura no Serviço de Arquivos, com uma implementação simulada para o ambiente local. A integração com o serviço real fica fora desta Task.
 
 ## Escopo
 
@@ -34,7 +36,9 @@ A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra
 - validação do conteúdo real pelos bytes, sem confiar em extensão nem em `Content-Type`;
 - validação de tamanho e de dimensões da imagem;
 - reprocessamento e conversão para o formato padronizado, descartando metadados;
-- varredura antimalware assíncrona do arquivo resultante;
+- interface de varredura no Serviço de Arquivos, pela qual o fluxo de quarentena solicita a varredura e recebe o resultado, sem conhecer o serviço que a executa;
+- implementação simulada da interface de varredura, para o ambiente de desenvolvimento local, configurável para aprovar, reprovar, não responder ou ficar indisponível;
+- varredura antimalware assíncrona do arquivo resultante, por meio da interface de varredura;
 - liberação após aprovação;
 - remoção do que for reprovado, inválido ou sem resultado, com evento de segurança quando couber.
 
@@ -43,6 +47,7 @@ A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra
 - Envio em duas etapas e limpeza de órfãos, entregues na TASK-ARQ-001;
 - exibição do estado "em verificação" na interface, tratada na [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
 - escolha e contratação do serviço de varredura, que é decisão operacional e não de arquitetura, tratadas na TASK-INFRA-006;
+- implementação da interface de varredura para o serviço real escolhido na TASK-INFRA-006 e verificação do fluxo contra ele;
 - validação própria de tipos de arquivo que ainda não existem no SURA.
 
 ## Regras e referências
@@ -50,7 +55,10 @@ A varredura antimalware depende da [TASK-INFRA-006](../infraestrutura/task-infra
 - [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md);
 - [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
 - [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), quanto ao evento de segurança;
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md).
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
+- [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), seção "Dependência externa sem integração definida";
+- [ADR-022 — Ambiente de desenvolvimento local](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
+- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seção 5.4, quanto aos limites de uso de simulações, e seção 8.3, quanto ao ambiente local.
 
 ## Dependências
 
@@ -58,7 +66,9 @@ Bloqueada por:
 
 - [TASK-ARQ-001 — Envio e ciclo de vida no Serviço de Arquivos](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), cujo fluxo esta task altera;
 - [TASK-DOC-033 — Elaborar o contrato OpenAPI do Serviço de Arquivos](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md), que registra os estados do arquivo e os limites de dimensões;
-- [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](../infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md), que disponibiliza a varredura.
+- [TASK-INFRA-003 — Compor o ambiente de desenvolvimento local](../infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md), onde a implementação simulada é executada.
+
+A [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](../infraestrutura/task-infra-006-definir-o-servico-de-varredura-antimalware.md) deixa de bloquear esta Task e passa a bloquear a implementação da interface de varredura para o serviço real, fora deste escopo.
 
 ## Requisitos técnicos
 
@@ -71,7 +81,10 @@ Bloqueada por:
 - O modo é *fail closed*: ausência de resultado nunca libera o arquivo;
 - o evento de segurança registra o fato, o usuário e o motivo, e nunca o arquivo;
 - o estado de quarentena é distinguível de "enviado e não vinculado", para que a rotina de órfãos não o remova antes da hora;
-- o reprocessamento descarta metadados EXIF, incluindo geolocalização.
+- o reprocessamento descarta metadados EXIF, incluindo geolocalização;
+- o fluxo de quarentena depende somente da interface de varredura, e a implementação usada é escolhida por variável de ambiente;
+- a implementação simulada é exclusiva do ambiente de desenvolvimento local e não pode ser selecionada por configuração destinada a homologação ou produção;
+- sem implementação de varredura configurada, nenhum arquivo é liberado.
 
 ## Critérios de aceite
 
@@ -79,13 +92,17 @@ Bloqueada por:
 - [ ] Um arquivo renomeado para `.jpg` mas cujo conteúdo não é imagem é recusado com HTTP 400 e `VALIDATION_ERROR`.
 - [ ] Uma imagem com dimensões acima do limite é recusada.
 - [ ] Um HEIC válido é convertido para JPEG, e o arquivo servido não contém metadados EXIF do original.
-- [ ] Um arquivo aprovado pela varredura passa a receber URL assinada de leitura.
-- [ ] Um arquivo reprovado é removido e gera evento de segurança com usuário e motivo.
-- [ ] Um arquivo sem resultado de varredura após 15 minutos é removido.
+- [ ] Com a varredura simulada aprovando, o arquivo passa a receber URL assinada de leitura.
+- [ ] Com a varredura simulada reprovando, o arquivo é removido e gera evento de segurança com usuário e motivo.
+- [ ] Com a varredura simulada sem responder, o arquivo é removido após 15 minutos.
+- [ ] Com a varredura simulada indisponível, nenhum arquivo é liberado.
 - [ ] Nenhum evento de auditoria contém o conteúdo do arquivo.
 - [ ] A rotina de limpeza de órfãos não remove arquivo que esteja em quarentena há menos de 24 horas.
-- [ ] Com o serviço de varredura indisponível, nenhum arquivo é liberado.
+- [ ] Trocar a implementação de varredura altera apenas a variável de ambiente, sem mudança no fluxo de quarentena.
+- [ ] Nenhum arquivo de configuração de homologação ou produção seleciona a implementação simulada.
 
 ## Pendências
 
 > **PENDENTE:** definir no contrato do Serviço de Arquivos os limites de dimensões aceitos para imagens. O ADR-023 exige a validação, mas não fixa os valores numéricos; esta task não deve escolhê-los silenciosamente. O registro é tratado na [TASK-DOC-033](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md).
+
+> **PENDENTE:** criar a Task que implementa a interface de varredura para o serviço escolhido na TASK-INFRA-006 e verifica contra ele os critérios de aprovação, reprovação, ausência de resultado e indisponibilidade. Eduardo Kipper cria essa Task depois da entrega de 23/10/2026. Pela seção 5.4 do HLD geral e pelo limite de uso 3 do ADR-021, o resultado obtido contra a simulação não satisfaz sozinho um critério que dependa do serviço real, e o arquivo não pode ser liberado fora do ambiente local antes dessa verificação.

@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-AUTH-033
 modulo: autenticacao-e-acessos
 area: frontend
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+aprovado_em: 2026-10-07
 tags:
   - tipo/task
   - status/aprovado
@@ -89,4 +89,4 @@ O backend do fluxo é a [TASK-AUTH-027](../backend/task-auth-027-recuperacao-de-
 
 > **PENDENTE — herdado da TASK-AUTH-020:** o ADR-006 não define quais caracteres contam como maiúscula, minúscula, número e símbolo. A política da interface adota as categorias Unicode e trata como símbolo qualquer caractere que não seja letra, número ou espaço; a definição precisa ser confirmada e alinhada com a [TASK-AUTH-017](../backend/task-auth-017-bcrypt-custo-12-e-politica-de-senha.md).
 
-> **PENDENTE — fora desta Task:** a política de senha também deve ser aplicada à senha criada no cadastro e à alteração de senha pelo usuário autenticado. O cadastro depende do primeiro acesso, ainda indefinido na [FEAT-USER-003 — Link de acesso para o novo usuário](../../03-modulos/usuarios/features/feat-user-003-link-de-acesso.md); a alteração (`RF-AUTH-24`, operação `changePassword` do contrato) tem o backend previsto na [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../backend/task-auth-032-alterar-senha-autenticada.md), ainda não executada, mas não tem wireframe nem Task de frontend. Criar as Tasks de frontend quando essas definições existirem.
+> **PENDENTE — fora desta Task:** a política de senha também deve ser aplicada à senha criada no cadastro e à alteração de senha pelo usuário autenticado. A senha do cadastro passou a ser criada no primeiro acesso, definido em 2026-10-06 na [FEAT-AUTH-009 — Primeiro acesso com senha temporária](../../03-modulos/autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md), que reutiliza a tela de troca de senha com o painel da política e ainda não tem Task de frontend; a alteração (`RF-AUTH-24`, operação `changePassword` do contrato) tem o backend previsto na [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../backend/task-auth-032-alterar-senha-autenticada.md), ainda não executada, mas não tem wireframe nem Task de frontend. Criar as Tasks de frontend quando essas definições existirem.
