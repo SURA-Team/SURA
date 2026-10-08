@@ -19,6 +19,7 @@ DEFAULT_AUTH_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_AUTH_API_CIRCUIT_RESET_SECONDS = 30.0
 DEFAULT_REPOSITORY_BACKEND = "memory"
 DEFAULT_DATABASE_URL = ""
+DEFAULT_SURA_ENV = "local"
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class OrgSettings:
     auth_api_circuit_reset_seconds: float = DEFAULT_AUTH_API_CIRCUIT_RESET_SECONDS
     repository_backend: str = DEFAULT_REPOSITORY_BACKEND
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
+    sura_env: str = DEFAULT_SURA_ENV
 
 
 def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
@@ -77,6 +79,7 @@ def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
         ),
         repository_backend=repository_backend,
         database_url=database_url,
+        sura_env=_read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower(),
     )
 
 

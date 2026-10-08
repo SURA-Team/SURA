@@ -34,6 +34,16 @@ alembic upgrade head
 
 As variáveis estão em [`.env.example`](.env.example).
 
+## Auditoria
+
+Cadastro, edição e inativação emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional do ADR-029 não faz parte desta versão.
+
+Exemplo de evento:
+
+```json
+{"timestamp": "2026-10-08T12:00:00+00:00", "level": "INFO", "service": "org-api", "env": "local", "message": "Evento de auditoria", "eventType": "audit", "auditEventId": "audit-…", "category": "registration_changes", "action": "PropertyCreated", "resourceType": "property", "resourceId": "property-…", "userId": "user-1", "result": "success", "correlationId": "…", "occurredAt": "2026-10-08T12:00:00+00:00"}
+```
+
 ## Dependências de outros serviços
 
 | Dependência | Uso | Situação |

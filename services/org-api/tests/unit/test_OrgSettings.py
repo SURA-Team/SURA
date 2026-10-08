@@ -27,6 +27,11 @@ def test_LoadOrgSettingsLeAsVariaveisDaAuthApi() -> None:
     assert settings.auth_api_circuit_reset_seconds == 10
 
 
+def test_LoadOrgSettingsLeOAmbienteDosLogs() -> None:
+    assert load_org_settings({}).sura_env == "local"
+    assert load_org_settings({"SURA_ENV": " Development "}).sura_env == "development"
+
+
 def test_LoadOrgSettingsNormalizaAUrlDoPostgres() -> None:
     settings = load_org_settings(
         {"ORG_REPOSITORY_BACKEND": "postgres", "DATABASE_URL": "postgresql://u:p@db/org"}

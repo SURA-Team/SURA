@@ -15,7 +15,7 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
-from org_api.application.ports.audit_repository import AuditRepository
+from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -24,6 +24,7 @@ from org_api.application.ports.permission_resolver import (
 from org_api.application.ports.property_repository import PropertyRepository
 from org_api.application.property_service import PropertyService
 from org_api.domain.permissions import Principal
+from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
     AuthApiPermissionResolver,
     CircuitBreaker,
@@ -34,9 +35,7 @@ from org_api.infrastructure.database import (
     create_session_factory,
 )
 from org_api.infrastructure.repositories import (
-    InMemoryAuditRepository,
     InMemoryPropertyRepository,
-    PostgresAuditRepository,
     PostgresPropertyRepository,
 )
 from org_api.settings import OrgSettings, load_org_settings
@@ -58,8 +57,8 @@ def get_property_repository() -> PropertyRepository:
 
 
 @lru_cache
-def get_audit_repository() -> AuditRepository:
-    return build_audit_repository(get_org_settings())
+def get_audit_trail() -> AuditTrail:
+    return StructuredLogAuditTrail(env=get_org_settings().sura_env)
 
 
 def build_property_repository(settings: OrgSettings) -> PropertyRepository:
@@ -68,16 +67,7 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
     if settings.repository_backend == "postgres":
         return PostgresPropertyRepository(get_session_factory())
 
-    return InMemoryPropertyRepository(audit_repository=get_audit_repository())
-
-
-def build_audit_repository(settings: OrgSettings) -> AuditRepository:
-    """Escolhe o repositorio de auditoria pelo ORG_REPOSITORY_BACKEND."""
-
-    if settings.repository_backend == "postgres":
-        return PostgresAuditRepository(get_session_factory())
-
-    return InMemoryAuditRepository()
+    return InMemoryPropertyRepository()
 
 
 @lru_cache
@@ -105,15 +95,17 @@ def get_permission_resolver() -> PermissionResolver:
 def get_property_service(
     repository: Annotated[PropertyRepository, Depends(get_property_repository)],
     collaborator_counter: Annotated[CollaboratorCounter, Depends(get_collaborator_counter)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
         collaborator_counter=collaborator_counter,
+        audit_trail=audit_trail,
     )
 
 
-# O identificador vem do cliente e vai para a auditoria (coluna de 128 caracteres) e
-# para a Auth API. Fora desse tamanho ou com caracteres inesperados, e substituido.
+# O identificador vem do cliente e vai para a auditoria e para as dependencias. Fora
+# de 128 caracteres ou com caracteres inesperados, e substituido.
 CORRELATION_ID_MAX_LENGTH = 128
 _CORRELATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]+$")
 

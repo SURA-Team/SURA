@@ -20,10 +20,8 @@ from org_api.domain.property import (
     PropertyType,
     PropertyUpdate,
 )
-from org_api.infrastructure.repositories import (
-    InMemoryAuditRepository,
-    InMemoryPropertyRepository,
-)
+from org_api.infrastructure.audit import InMemoryAuditTrail
+from org_api.infrastructure.repositories import InMemoryPropertyRepository
 
 FIXED_NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
@@ -46,7 +44,7 @@ class FakeCollaboratorCounter:
 class ServiceContext:
     service: PropertyService
     repository: InMemoryPropertyRepository
-    audit: InMemoryAuditRepository
+    audit: InMemoryAuditTrail
     counter: FakeCollaboratorCounter
 
 
@@ -86,13 +84,14 @@ def property_update(**overrides: object) -> PropertyUpdate:
 
 
 def build_context() -> ServiceContext:
-    audit = InMemoryAuditRepository()
-    repository = InMemoryPropertyRepository(audit_repository=audit)
+    audit = InMemoryAuditTrail()
+    repository = InMemoryPropertyRepository()
     counter = FakeCollaboratorCounter()
     sequence = iter(range(1, 1000))
     service = PropertyService(
         repository=repository,
         collaborator_counter=counter,
+        audit_trail=audit,
         property_id_factory=lambda: f"property-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,

@@ -1,12 +1,12 @@
-"""Repositorio em memoria de eventos de auditoria."""
+"""Trilha de auditoria em memoria, para testes."""
 
 from __future__ import annotations
 
 from org_api.domain.audit import AuditEvent
 
 
-class InMemoryAuditRepository:
-    """Guarda os eventos em lista, na ordem de gravacao."""
+class InMemoryAuditTrail:
+    """Guarda os eventos em lista, na ordem de emissao."""
 
     def __init__(self) -> None:
         self._events: list[AuditEvent] = []

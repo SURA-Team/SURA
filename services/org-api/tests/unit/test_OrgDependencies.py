@@ -5,10 +5,9 @@ from collections.abc import Iterator
 import pytest
 
 from org_api.api import dependencies
+from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.repositories import (
-    InMemoryAuditRepository,
     InMemoryPropertyRepository,
-    PostgresAuditRepository,
     PostgresPropertyRepository,
 )
 from org_api.settings import load_org_settings
@@ -25,7 +24,6 @@ def test_BackendMemoryUsaRepositoriosEmMemoria() -> None:
     settings = load_org_settings({})
 
     assert isinstance(dependencies.build_property_repository(settings), InMemoryPropertyRepository)
-    assert isinstance(dependencies.build_audit_repository(settings), InMemoryAuditRepository)
 
 
 def test_BackendPostgresUsaRepositoriosPostgres(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -35,7 +33,16 @@ def test_BackendPostgresUsaRepositoriosPostgres(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
 
     assert isinstance(dependencies.build_property_repository(settings), PostgresPropertyRepository)
-    assert isinstance(dependencies.build_audit_repository(settings), PostgresAuditRepository)
+
+
+def test_AuditoriaUsaLogEstruturadoEmQualquerBackend(monkeypatch: pytest.MonkeyPatch) -> None:
+    dependencies.get_audit_trail.cache_clear()
+    monkeypatch.setattr(dependencies, "get_org_settings", lambda: load_org_settings({}))
+
+    try:
+        assert isinstance(dependencies.get_audit_trail(), StructuredLogAuditTrail)
+    finally:
+        dependencies.get_audit_trail.cache_clear()
 
 
 @pytest.mark.parametrize(

@@ -7,7 +7,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from org_api.api.dependencies import (
-    get_audit_repository,
+    get_audit_trail,
     get_collaborator_counter,
     get_permission_resolver,
     get_property_repository,
@@ -26,10 +26,8 @@ from org_api.domain.permissions import (
     GrantedPermission,
     Principal,
 )
-from org_api.infrastructure.repositories import (
-    InMemoryAuditRepository,
-    InMemoryPropertyRepository,
-)
+from org_api.infrastructure.audit import InMemoryAuditTrail
+from org_api.infrastructure.repositories import InMemoryPropertyRepository
 from org_api.main import app
 
 ADMIN_TOKEN = "token-admin"
@@ -85,7 +83,7 @@ class ContractContext:
     resolver: ContractPermissionResolver
     counter: ContractCollaboratorCounter
     repository: InMemoryPropertyRepository
-    audit: InMemoryAuditRepository
+    audit: InMemoryAuditTrail
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -136,13 +134,13 @@ def _principal(user_id: str, *codes: str) -> Principal:
 def contract_context() -> Iterator[ContractContext]:
     resolver = ContractPermissionResolver()
     counter = ContractCollaboratorCounter()
-    audit = InMemoryAuditRepository()
-    repository = InMemoryPropertyRepository(audit_repository=audit)
+    audit = InMemoryAuditTrail()
+    repository = InMemoryPropertyRepository()
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_collaborator_counter] = lambda: counter
     app.dependency_overrides[get_property_repository] = lambda: repository
-    app.dependency_overrides[get_audit_repository] = lambda: audit
+    app.dependency_overrides[get_audit_trail] = lambda: audit
 
     try:
         yield ContractContext(

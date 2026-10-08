@@ -16,6 +16,7 @@ from org_api.application.errors import (
     PropertyHasLinkedUsersError,
     PropertyNotFoundError,
 )
+from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCounter,
     CollaboratorCountUnavailableError,
@@ -84,12 +85,14 @@ class PropertyService:
         self,
         repository: PropertyRepository,
         collaborator_counter: CollaboratorCounter,
+        audit_trail: AuditTrail,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._repository = repository
         self._collaborator_counter = collaborator_counter
+        self._audit_trail = audit_trail
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -120,10 +123,8 @@ class PropertyService:
             created_at=now,
             updated_at=now,
         )
-        self._repository.save(
-            prop,
-            self._audit_event(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id),
-        )
+        self._repository.save(prop)
+        self._audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
 
         return self._view(prop)
 
@@ -151,10 +152,8 @@ class PropertyService:
             raise PropertyAlreadyExistsError
 
         updated = current.with_data(data, updated_at=self._clock())
-        self._repository.save(
-            updated,
-            self._audit_event(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id),
-        )
+        self._repository.save(updated)
+        self._audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
 
         return self._view(updated)
 
@@ -189,15 +188,8 @@ class PropertyService:
             raise PropertyHasLinkedUsersError(linked_users)
 
         inactive = current.inactivate(updated_at=self._clock())
-        self._repository.save(
-            inactive,
-            self._audit_event(
-                AuditAction.PROPERTY_INACTIVATED,
-                inactive,
-                principal,
-                correlation_id,
-            ),
-        )
+        self._repository.save(inactive)
+        self._audit(AuditAction.PROPERTY_INACTIVATED, inactive, principal, correlation_id)
 
         return PropertyView(property=inactive, collaborators_count=0)
 
@@ -269,6 +261,22 @@ class PropertyService:
             return self._collaborator_counter.count_active_collaborators(property_id)
         except CollaboratorCountUnavailableError:
             return None
+
+    def _audit(
+        self,
+        action: AuditAction,
+        prop: Property,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        """Emite o evento de "Alteracoes de cadastro" do ADR-008 depois da gravacao.
+
+        A trilha vai para a saida do processo, e nao para o banco (ADR-008 e ADR-029):
+        so a alteracao gravada gera evento. O historico funcional do ADR-029 esta fora
+        desta entrega.
+        """
+
+        self._audit_trail.record(self._audit_event(action, prop, principal, correlation_id))
 
     def _audit_event(
         self,

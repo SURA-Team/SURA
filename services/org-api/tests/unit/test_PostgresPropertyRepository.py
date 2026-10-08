@@ -9,7 +9,6 @@ import pytest
 from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import PropertyAlreadyExistsError
-from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.infrastructure.database import (
     Base,
@@ -17,11 +16,7 @@ from org_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
-from org_api.infrastructure.repositories import (
-    PostgresAuditRepository,
-    PostgresPropertyRepository,
-    postgres_property_repository,
-)
+from org_api.infrastructure.repositories import PostgresPropertyRepository
 
 NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
@@ -123,56 +118,3 @@ def test_ListSelectableOmiteInativas() -> None:
     repository.save(_property("p-2", "Hotel B", "22222222000122", PropertyStatus.INACTIVE))
 
     assert [prop.property_id for prop in repository.list_selectable()] == ["p-1"]
-
-
-def _repository_and_audit() -> tuple[PostgresPropertyRepository, PostgresAuditRepository]:
-    engine = create_database_engine(
-        "sqlite+pysqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(engine)
-    session_factory = create_session_factory(engine)
-    return PostgresPropertyRepository(session_factory), PostgresAuditRepository(session_factory)
-
-
-def _audit_event(event_id: str, resource_id: str) -> AuditEvent:
-    return AuditEvent(
-        event_id=event_id,
-        action=AuditAction.PROPERTY_CREATED,
-        resource_type="property",
-        resource_id=resource_id,
-        user_id="user-1",
-        correlation_id="corr-1",
-        created_at=NOW,
-    )
-
-
-def test_SaveGravaAPropriedadeEOEventoDeAuditoriaJuntos() -> None:
-    repository, audit = _repository_and_audit()
-    prop = _property("p-1", "Hotel A", "11111111000111")
-
-    repository.save(prop, _audit_event("audit-1", "p-1"))
-
-    assert repository.get_by_id("p-1") == prop
-    assert [event.event_id for event in audit.list_events()] == ["audit-1"]
-
-
-def test_FalhaAoGravarAAuditoriaDesfazAGravacaoDaPropriedade(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    repository, audit = _repository_and_audit()
-
-    def falhar(event: AuditEvent) -> object:
-        raise RuntimeError("falha simulada na gravacao da auditoria")
-
-    monkeypatch.setattr(postgres_property_repository, "safe_audit_event_model", falhar)
-
-    with pytest.raises(RuntimeError):
-        repository.save(
-            _property("p-1", "Hotel A", "11111111000111"),
-            _audit_event("audit-1", "p-1"),
-        )
-
-    assert repository.get_by_id("p-1") is None
-    assert audit.list_events() == []

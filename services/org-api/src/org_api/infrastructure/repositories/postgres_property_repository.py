@@ -8,12 +8,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from org_api.application.errors import PropertyAlreadyExistsError
 from org_api.application.ports.property_repository import PropertyPage
-from org_api.domain.audit import AuditEvent
 from org_api.domain.property import Property, PropertyStatus
 from org_api.infrastructure.database.models import PropertyModel
-from org_api.infrastructure.repositories.postgres_audit_repository import (
-    safe_audit_event_model,
-)
 
 _LISTING_ORDER = (func.lower(PropertyModel.name), PropertyModel.id)
 _NOT_INACTIVE = PropertyModel.status != PropertyStatus.INACTIVE.value
@@ -25,8 +21,7 @@ class PostgresPropertyRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, prop: Property, audit_event: AuditEvent | None = None) -> None:
-        """Grava a propriedade e o evento de auditoria na mesma transacao."""
+    def save(self, prop: Property) -> None:
 
         try:
             with self._session_factory.begin() as session:
@@ -35,9 +30,6 @@ class PostgresPropertyRepository:
                     session.add(PropertyModel.create(prop))
                 else:
                     model.update_from_domain(prop)
-
-                if audit_event is not None:
-                    session.add(safe_audit_event_model(audit_event))
         except IntegrityError as exc:
             # A restricao de CNPJ unico cobre o cadastro simultaneo do mesmo CNPJ.
             raise PropertyAlreadyExistsError from exc
