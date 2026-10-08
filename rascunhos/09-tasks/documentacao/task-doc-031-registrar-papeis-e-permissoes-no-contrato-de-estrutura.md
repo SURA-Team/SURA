@@ -2,6 +2,7 @@
 tipo: task
 status: rascunho
 identificador: TASK-DOC-031
+execucao: concluida
 aliases:
   - TASK-DOC-031 — Registrar perfis e permissões no contrato de Usuários
 modulo:
@@ -10,11 +11,12 @@ modulo:
   - estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-08
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-08
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/task
   - status/rascunho
+  - execucao/concluida
   - area/documentacao
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
@@ -40,11 +42,11 @@ O cadastro por convite da [TASK-DOC-041](task-doc-041-atualizar-acervo-para-cada
 | Hierarquia de cargos | Definida pelo próprio sistema, por um cargo superior em cada cargo |
 | Administrador inicial | Pessoa nominal, com dados pessoais, criada por comando de implantação, sem conta master |
 
-Essas decisões estão no [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (status: Proposto), que revisa o ADR-007. O [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) exige uma permissão própria de auditoria, cujo código é definido no ADR-030.
+Essas decisões estão no [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), que revisa o ADR-007. O [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) exige uma permissão própria de auditoria, cujo código é definido no ADR-030.
 
 ## Escopo
 
-- ADR-030, com status `Proposto`;
+- ADR-030, com a decisão `Aceito`;
 - no contrato de Usuários:
   - consulta interna dos perfis (`roles`) e das permissões de um usuário, consumida apenas pela Auth API;
   - registro interno do catálogo de permissões de cada serviço, com o formato do código e os escopos aceitos por permissão;
@@ -65,7 +67,7 @@ Essas decisões estão no [ADR-030 — Perfis por cargo, hierarquia de cargos e 
 
 ## Regras e referências
 
-- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) (status: Proposto);
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
 - [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
 - [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), seção "Acesso e dados pessoais";
 - [ADR-009 — Redis para limite de requisições e cache](../../02-arquitetura/adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md), seção "Invalidação";
@@ -87,30 +89,33 @@ Desbloqueia:
 
 ## Entregáveis
 
-Na branch `docs/task-doc-031-perfis-e-permissoes`, em `rascunhos/`, espelhando os caminhos de destino:
+Na branch `docs/task-doc-031-perfis-e-permissoes`, elaborados em `rascunhos/`, aprovados e promovidos para `docs/`:
 
-- `02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md`;
-- `04-contratos/openapi/usuarios.openapi.yaml`;
-- `04-contratos/openapi/estrutura-organizacional.openapi.yaml`;
-- `04-contratos/openapi/autenticacao-e-acessos.openapi.yaml`;
-- `04-contratos/openapi/README.md`;
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
+- [contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml);
+- [contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
+- [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml);
 - esta Task.
+
+As [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) foram editadas no lugar e continuam `em-revisao`, por decisão de Eduardo Kipper de 2026-10-08.
 
 ## Critérios de aceite
 
-- [ ] O ADR-030 existe com status `Proposto` e registra a origem dos perfis, a árvore de cargos, a trava do convite e da transferência, o administrador inicial, a invalidação do cache e o código da permissão de auditoria.
-- [ ] O contrato de Usuários declara `getUserAuthorization`, que devolve `roles` e permissões de um usuário, e a descrição registra que o único consumidor é a Auth API.
-- [ ] `roles` é uma lista de texto sem enumeração, e os exemplos usam códigos em minúsculas, incluindo `admin`.
-- [ ] O contrato de Usuários declara `registerPermissionCatalog`, com o formato `<serviço>.<recurso>.<ação>` e os escopos aceitos por permissão.
-- [ ] `scope` é uma enumeração fechada com exatamente `self`, `team`, `sector`, `property` e `managementChain`.
-- [ ] Cada permissão tem `code` obrigatório e `scope` opcional.
-- [ ] O contrato de Usuários declara as operações de perfis, de perfis do cargo e de atribuição direta, com `ROLE_IS_PROTECTED`, `USER_IS_LAST_ADMIN`, `JOB_TITLE_HAS_OCCUPANTS` e `USER_WITHOUT_ROLES`.
-- [ ] `inviteUser` e `transferUser` descrevem a trava pela árvore de cargos e recusam cargo sem perfil com `JOB_TITLE_WITHOUT_ROLES`.
-- [ ] O contrato de Estrutura Organizacional tem `parentJobTitleId`, o filtro `descendantOf`, `getJobTitleAncestors` e os erros `JOB_TITLE_HIERARCHY_CYCLE` e `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, e não declara operação de perfis ou permissões.
-- [ ] O contrato de Autenticação e Acessos declara `invalidateAuthorizationCache`, consumida pelo Serviço de Usuários.
-- [ ] `auth.audit.read` consta do contrato de Usuários, do contrato de Autenticação e Acessos e das Convenções, com a decisão de Eduardo Kipper de 2026-10-08 citada.
-- [ ] O `PENDENTE` sobre o vocabulário de `scope` nas Convenções dos contratos OpenAPI foi substituído pela referência ao ADR-007.
-- [ ] Os três contratos passam em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
+- [x] O ADR-030 existe com a decisão `Aceito` e registra a origem dos perfis, a árvore de cargos, a trava do convite e da transferência, o administrador inicial, a invalidação do cache e o código da permissão de auditoria.
+- [x] O contrato de Usuários declara `getUserAuthorization`, que devolve `roles` e permissões de um usuário, e a descrição registra que o único consumidor é a Auth API.
+- [x] `roles` é uma lista de texto sem enumeração, e os exemplos usam códigos em minúsculas, incluindo `admin`.
+- [x] O contrato de Usuários declara `registerPermissionCatalog`, com o formato `<serviço>.<recurso>.<ação>` e os escopos aceitos por permissão.
+- [x] `scope` é uma enumeração fechada com exatamente `self`, `team`, `sector`, `property` e `managementChain`.
+- [x] Cada permissão tem `code` obrigatório e `scope` opcional.
+- [x] O contrato de Usuários declara as operações de perfis, de perfis do cargo e de atribuição direta, com `ROLE_IS_PROTECTED`, `USER_IS_LAST_ADMIN`, `JOB_TITLE_HAS_OCCUPANTS` e `USER_WITHOUT_ROLES`.
+- [x] `inviteUser` e `transferUser` descrevem a trava pela árvore de cargos e recusam cargo sem perfil com `JOB_TITLE_WITHOUT_ROLES`.
+- [x] O contrato de Estrutura Organizacional tem `parentJobTitleId`, o filtro `descendantOf`, `getJobTitleAncestors` e os erros `JOB_TITLE_HIERARCHY_CYCLE` e `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, e não declara operação de perfis ou permissões.
+- [x] O contrato de Autenticação e Acessos declara `invalidateAuthorizationCache`, consumida pelo Serviço de Usuários.
+- [x] `auth.audit.read` consta do contrato de Usuários, do contrato de Autenticação e Acessos e das Convenções, com a decisão de Eduardo Kipper de 2026-10-08 citada.
+- [x] O `PENDENTE` sobre o vocabulário de `scope` nas Convenções dos contratos OpenAPI foi substituído pela referência ao ADR-007.
+- [x] Os três contratos passam em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
+
+Concluída em 2026-10-08. O `npx @redocly/cli lint` valida todos os contratos do `redocly.yaml`; o único aviso, `Forbidden` sem uso no contrato de Autenticação e Acessos, já existia na `main`.
 
 ## Pendências
 
