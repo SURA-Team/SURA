@@ -45,6 +45,7 @@ TASK-DOC-033 e pela TASK-DOC-040, a partir do
 das Feature Specs de Arquivos.
 
 Os contratos dos serviços de Chat e Gerenciamento de Tarefas ainda não existem.
+
 Os contratos permanecem em arquivos separados porque cada microsserviço publica e evolui o
 seu próprio contrato. Eles compartilham nomes de componentes, como `bearerAuth`, `Error`,
 `ValidationError` e `AccessTokenFailed`, e por isso não devem ser fundidos em um único
@@ -288,35 +289,6 @@ e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por i
 
 > **PENDENTE:** definir a política completa de composição de senha, conforme o
 > [ADR-006](../../02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md).
-
-Operações de consumo interno, chamadas apenas por outros serviços do SURA, ficam no
-contrato OpenAPI do serviço que as fornece, e não em contrato separado, conforme decisão de
-Eduardo Kipper em 2026-10-06. Cada uma recebe a tag `Interno` e a extensão
-`x-sura-consumidor`, com o serviço consumidor. Assim, cada serviço publica um único
-contrato para as suas interfaces REST, como determina a seção 5.3 do
-[HLD geral](../../02-arquitetura/hld/hld-geral-sura.md), e o mock de dependência do
-[ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) é
-gerado desse mesmo contrato. Os mecanismos de consistência entre serviços continuam
-detalhados nos HLDs e ADRs correspondentes.
-
-> **PENDENTE:** definir a autenticação entre serviços, que depende de ADR próprio ainda
-> não criado. Até lá, as operações com a tag `Interno` não declaram a credencial do
-> serviço chamador.
-
-## Códigos de permissão
-
-Os códigos de permissão seguem o padrão `<serviço>.<recurso>.<ação>`, como
-`structures.properties.read` no contrato de Estrutura Organizacional, conforme decisão de
-Eduardo Kipper em 2026-10-06 para o contrato de Usuários. Cada serviço declara e registra
-as próprias permissões, conforme o
-[ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
-
-| Contrato | Códigos |
-| --- | --- |
-| Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041) |
-
-O módulo de Usuários ainda não tem matriz de permissões própria: os códigos acima constam
-apenas do contrato e desta tabela.
 
 > **PENDENTE:** definir a estratégia de compatibilidade e o prazo de migração das rotas
 > atuais do `auth-api`, hoje em `PascalCase` e sem `/api/v1`.
