@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ARQ-004
 modulo: arquivos
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/feature
   - status/aprovado
@@ -85,7 +85,7 @@ Mover e copiar:
 
 ## Pendências
 
-> **PENDENTE:** decidir como pastas e etiquetas se relacionam com as categorias fixas do Mapa do Módulo, como documento pessoal, admissional e contrato, e com o vínculo do arquivo a pré-cadastro, usuário, propriedade ou setor. Pastas e etiquetas não aparecem em nenhuma fonte além da lista de funcionalidades de 2026-10-02. A decisão pode afetar o ADR-003, que associa a política de armazenamento à categoria.
+> **PENDENTE:** decidir como pastas e etiquetas se relacionam com as categorias fixas do Mapa do Módulo, como documento pessoal, admissional e contrato, e com o vínculo do arquivo a usuário, propriedade ou setor. O vínculo a pré-cadastro deixou de existir com o cadastro por convite, em 2026-10-06 (TASK-DOC-041). Pastas e etiquetas não aparecem em nenhuma fonte além da lista de funcionalidades de 2026-10-02. A decisão pode afetar o ADR-003, que associa a política de armazenamento à categoria.
 
 > **PENDENTE:** definir se uma cópia é um novo arquivo, com histórico próprio, ou uma segunda referência ao mesmo conteúdo.
 

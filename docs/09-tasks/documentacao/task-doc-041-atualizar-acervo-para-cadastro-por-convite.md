@@ -215,8 +215,8 @@ Branch: `docs/task-doc-041-7-ux-e-tasks`
 
 ## Critérios de aceite
 
-- [ ] O ADR-026 define qual serviço gera a senha temporária e qual envia cada e-mail, sem que o Serviço de Usuários receba a senha.
-- [ ] O ADR-027 define a origem da consulta ao ViaCEP e o comportamento quando o serviço está indisponível.
+- [x] O ADR-026 define qual serviço gera a senha temporária e qual envia cada e-mail, sem que o Serviço de Usuários receba a senha.
+- [x] O ADR-027 define a origem da consulta ao ViaCEP e o comportamento quando o serviço está indisponível.
 - [x] A FEAT-USER-012 registra que o convite tem só e-mail, propriedade, setor, cargo e data de admissão, e que as travas seguem o escopo da permissão.
 - [x] A FEAT-USER-012 cobre o reenvio, o cancelamento e a expiração do convite em 1 dia.
 - [x] A FEAT-AUTH-009 exige a troca de senha no primeiro acesso, com o painel da política de senha, e trata a senha temporária expirada.
@@ -233,7 +233,7 @@ Branch: `docs/task-doc-041-7-ux-e-tasks`
 
 ### Tratamento das pendências desta Task
 
-- [ ] A P-07 e a P-09 foram resolvidas antes do início da 041.1, com a decisão registrada nesta Task.
+- [x] A P-07 e a P-09 foram resolvidas antes do início da 041.1, com a decisão registrada nesta Task.
 - [ ] As decisões da P-01, da P-02, da P-08 e da P-10 estão aplicadas nos documentos de destino, com o decisor e a data.
 - [ ] As pendências de P-03 a P-06 foram tratadas na subtask indicada: resolvidas, com a decisão e o decisor registrados no documento de destino, ou transferidas a esse documento como `PENDENTE`, com o mesmo conteúdo.
 - [ ] Nenhuma pendência de P-01 a P-10 permanece só nesta Task: cada uma aponta, na versão concluída, para a decisão tomada ou para o documento que a herdou.
