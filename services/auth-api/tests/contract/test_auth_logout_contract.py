@@ -85,7 +85,7 @@ def test_auth_logout_com_access_token_expirado_retorna_401(auth_http_context) ->
     assert body["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
 
 
-def test_auth_logout_faz_auth_me_refresh_e_confirm_activity_falharem(
+def test_auth_logout_faz_auth_me_e_refresh_falharem(
     auth_http_context,
 ) -> None:
     login_data = auth_http_context.login()
@@ -102,18 +102,32 @@ def test_auth_logout_faz_auth_me_refresh_e_confirm_activity_falharem(
         "/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
-    confirm_activity_response = auth_http_context.Client.post(
-        "/auth/session/confirm-activity",
-        json={"RefreshToken": login_data["refreshToken"]},
-    )
 
     assert logout_response.status_code == 200
     assert me_response.status_code == 401
     assert me_response.json()["error"]["code"] == "AUTH_ACCESS_TOKEN_FAILED"
     assert refresh_response.status_code == 401
     assert refresh_response.json()["error"]["code"] == "AUTH_REFRESH_FAILED"
-    assert confirm_activity_response.status_code == 401
-    assert confirm_activity_response.json()["error"]["code"] == "AUTH_CONFIRM_ACTIVITY_FAILED"
+
+
+def test_auth_logout_bem_sucedido_nao_revive_a_sessao_pela_atividade(
+    auth_http_context,
+) -> None:
+    # A gravacao de atividade agendada pelo logout nao ressuscita a sessao encerrada.
+    login_data = auth_http_context.login()
+    session_id = _session_id_from_access_token(auth_http_context, login_data["accessToken"])
+    atividade_antes = auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at
+    auth_http_context.Clock.CurrentTime += timedelta(minutes=5)
+
+    logout_response = auth_http_context.Client.post(
+        "/auth/logout",
+        headers=_bearer(login_data["accessToken"]),
+    )
+    sessao = auth_http_context.SessionRepository.get_by_id(session_id)
+
+    assert logout_response.status_code == 200
+    assert sessao.status == SessionStatus.LOGGED_OUT
+    assert sessao.last_activity_at == atividade_antes
 
 
 def test_auth_logout_nao_encerra_outra_sessao_do_mesmo_usuario(

@@ -14,7 +14,6 @@ class AuditEventType(str, Enum):
     LOGIN_SUCCEEDED = "LoginSucceeded"
     LOGIN_FAILED = "LoginFailed"
     SESSION_CREATED = "SessionCreated"
-    SESSION_ACTIVITY_CONFIRMED = "SessionActivityConfirmed"
     SESSION_EXPIRED = "SessionExpired"
     SESSION_LOGGED_OUT = "SessionLoggedOut"
     SESSION_REVOKED = "SessionRevoked"
@@ -40,7 +39,8 @@ class AuditEvent:
     """Evento de auditoria sem tokens, hashes ou credenciais."""
 
     event_id: str
-    event_type: AuditEventType
+    # `str` so para ler linhas antigas com tipo removido do catalogo (TASK-AUTH-015).
+    event_type: AuditEventType | str
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     user_id: str | None = None
     session_id: str | None = None

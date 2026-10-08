@@ -71,14 +71,13 @@ def test_auth_fluxo_completo_com_usuario_dev_seedado_por_env(monkeypatch) -> Non
                 "operador",
             ]
 
+            # A confirmacao explicita de atividade foi descontinuada (TASK-AUTH-015).
             confirm_response = client.post(
                 "/auth/session/confirm-activity",
                 json={"RefreshToken": refresh_data["refreshToken"]},
             )
 
-            assert confirm_response.status_code == 200
-            assert "accessToken" not in confirm_response.text
-            assert "RefreshToken" not in confirm_response.text
+            assert confirm_response.status_code == 404
 
             logout_response = client.post(
                 "/auth/logout",

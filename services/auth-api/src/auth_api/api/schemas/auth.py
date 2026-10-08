@@ -51,16 +51,6 @@ class RefreshTokenRequest(BaseModel):
     refreshToken: str = Field(min_length=1)
 
 
-class ConfirmActivityRequest(BaseModel):
-    """Payload legado da confirmacao de atividade, ainda em PascalCase.
-
-    A rota nao consta do contrato: a sessao deslizante da TASK-AUTH-015 a substitui.
-    Por isso, o corpo nao foi migrado para camelCase na TASK-AUTH-016.
-    """
-
-    RefreshToken: str = Field(min_length=1)
-
-
 class PasswordForgotRequest(BaseModel):
     """Payload para solicitar reset de senha sem autenticacao."""
 
@@ -80,31 +70,16 @@ class AuthUserResponse(BaseModel):
 
 
 class AuthTokenResponse(BaseModel):
-    """Resposta HTTP de login e refresh.
-
-    Os campos de token ja seguem o camelCase do contrato (TASK-AUTH-016); os campos
-    de janela de sessao mudam na TASK-AUTH-015.
-    """
+    """Resposta HTTP de login e refresh, em camelCase (TASK-AUTH-015 e TASK-AUTH-016)."""
 
     accessToken: str
     refreshToken: str
     tokenType: str
     expiresIn: int
     refreshExpiresIn: int
-    SessionExpiresAt: str
-    SessionExpiresIn: int
-    ActivityPromptAfter: int
-    RequiresActivityConfirmation: bool
+    sessionInactivityTimeout: int
+    sessionAbsoluteTimeout: int
     user: AuthUserResponse | None = None
-
-
-class SessionActivityResponse(BaseModel):
-    """Resposta HTTP da confirmacao de atividade."""
-
-    SessionExpiresAt: str
-    SessionExpiresIn: int
-    ActivityPromptAfter: int
-    RequiresActivityConfirmation: bool
 
 
 class CurrentUserUserData(BaseModel):
@@ -115,13 +90,11 @@ class CurrentUserUserData(BaseModel):
 
 
 class CurrentUserSessionData(BaseModel):
-    """Dados publicos da sessao autenticada."""
+    """Dados publicos da sessao; `SessionId` segue em PascalCase ate a TASK-AUTH-023."""
 
     SessionId: str
-    SessionExpiresAt: str
-    SessionExpiresIn: int
-    ActivityPromptAfter: int
-    RequiresActivityConfirmation: bool
+    sessionInactivityTimeout: int
+    sessionAbsoluteTimeout: int
 
 
 class CurrentUserResponse(BaseModel):

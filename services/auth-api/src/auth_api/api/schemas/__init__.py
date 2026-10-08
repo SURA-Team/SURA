@@ -3,7 +3,6 @@
 from auth_api.api.schemas.auth import (
     AuthTokenResponse,
     AuthUserResponse,
-    ConfirmActivityRequest,
     CurrentUserResponse,
     CurrentUserSessionData,
     CurrentUserUserData,
@@ -14,13 +13,11 @@ from auth_api.api.schemas.auth import (
     PasswordResetRequest,
     PasswordResetResponse,
     RefreshTokenRequest,
-    SessionActivityResponse,
 )
 
 __all__ = [
     "AuthTokenResponse",
     "AuthUserResponse",
-    "ConfirmActivityRequest",
     "CurrentUserResponse",
     "CurrentUserSessionData",
     "CurrentUserUserData",
@@ -31,6 +28,5 @@ __all__ = [
     "PasswordResetRequest",
     "PasswordResetResponse",
     "RefreshTokenRequest",
-    "SessionActivityResponse",
 ]
 

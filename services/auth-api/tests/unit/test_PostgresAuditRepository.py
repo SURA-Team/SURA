@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy.pool import StaticPool
 
 from auth_api.domain.audit import AuditEvent, AuditEventType
@@ -112,7 +113,67 @@ def test_RecordAceitaEventoSemUsuarioSessaoOuRefreshToken() -> None:
     assert persisted_event.event_type == AuditEventType.LOGIN_FAILED
 
 
+def test_ListEventsLeEventoHistoricoDeTipoRemovidoSemReativarSuaEmissao() -> None:
+    # Linhas antigas com SessionActivityConfirmed seguem legiveis e intactas (TASK-AUTH-015).
+    repository, session_factory = _build_repository_with_factory()
+    atual = _create_event(EventId="audit-atual")
+    historico_criado_em = datetime(2026, 5, 29, 11, 0, tzinfo=UTC)
+
+    with session_factory.begin() as db_session:
+        db_session.add(
+            AuditEventModel(
+                event_id="audit-historico",
+                event_type="SessionActivityConfirmed",
+                user_id="user-001",
+                session_id="session-001",
+                refresh_token_id=None,
+                reason=None,
+                success=True,
+                event_metadata={"origem": "legado"},
+                created_at=historico_criado_em,
+            )
+        )
+
+    repository.record(atual)
+    eventos = {evento.event_id: evento for evento in repository.list_events()}
+
+    assert set(eventos) == {"audit-historico", "audit-atual"}
+    historico = eventos["audit-historico"]
+    assert historico.event_type == "SessionActivityConfirmed"
+    assert not isinstance(historico.event_type, AuditEventType)
+    assert historico.created_at == historico_criado_em
+    assert historico.user_id == "user-001"
+    assert historico.session_id == "session-001"
+    assert historico.metadata == {"origem": "legado"}
+    # O evento atual continua tipado normalmente.
+    assert eventos["audit-atual"].event_type is AuditEventType.LOGIN_SUCCEEDED
+    assert eventos["audit-atual"] == atual
+    # O catalogo emitivel nao voltou a conter o tipo removido.
+    assert "SessionActivityConfirmed" not in {tipo.value for tipo in AuditEventType}
+    assert "SessionActivityConfirmationRequested" not in {tipo.value for tipo in AuditEventType}
+
+
+def test_RecordRejeitaNovaEscritaDeTipoRemovidoDoCatalogo() -> None:
+    repository = _build_repository()
+
+    for tipo in ("SessionActivityConfirmed", "SessionActivityConfirmationRequested"):
+        with pytest.raises(ValueError):
+            repository.record(
+                AuditEvent(
+                    event_id="audit-removido",
+                    event_type=tipo,
+                    created_at=datetime(2026, 5, 29, 12, 0, tzinfo=UTC),
+                )
+            )
+
+    assert repository.list_events() == []
+
+
 def _build_repository() -> PostgresAuditRepository:
+    return _build_repository_with_factory()[0]
+
+
+def _build_repository_with_factory():
     engine = create_database_engine(
         "sqlite+pysqlite:///:memory:",
         connect_args={"check_same_thread": False},
@@ -132,7 +193,7 @@ def _build_repository() -> PostgresAuditRepository:
     PostgresSessionRepository(session_factory).save(_create_session())
     PostgresRefreshTokenRepository(session_factory).save(_create_refresh_token())
 
-    return PostgresAuditRepository(session_factory)
+    return PostgresAuditRepository(session_factory), session_factory
 
 
 def _create_session() -> Session:
@@ -140,8 +201,6 @@ def _create_session() -> Session:
         session_id="session-001",
         user_id="user-001",
         started_at=datetime(2026, 5, 29, 12, 0, tzinfo=UTC),
-        session_ttl_seconds=3600,
-        activity_prompt_after_seconds=2700,
     )
 
 

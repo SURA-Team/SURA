@@ -56,7 +56,8 @@ class AuditEventModel(Base):
     def create(cls, event: AuditEvent) -> AuditEventModel:
         return cls(
             event_id=event.event_id,
-            event_type=event.event_type.value,
+            # So tipos do catalogo atual podem ser gravados.
+            event_type=AuditEventType(event.event_type).value,
             user_id=event.user_id,
             session_id=event.session_id,
             refresh_token_id=event.refresh_token_id,
@@ -67,9 +68,17 @@ class AuditEventModel(Base):
         )
 
     def to_domain(self) -> AuditEvent:
+        """Reconstroi o evento, preservando literalmente tipos historicos removidos."""
+
+        try:
+            event_type: AuditEventType | str = AuditEventType(self.event_type)
+        except ValueError:
+            # Linha antiga com tipo removido do catalogo: preservada como esta.
+            event_type = self.event_type
+
         return AuditEvent(
             event_id=self.event_id,
-            event_type=AuditEventType(self.event_type),
+            event_type=event_type,
             user_id=self.user_id,
             session_id=self.session_id,
             refresh_token_id=self.refresh_token_id,

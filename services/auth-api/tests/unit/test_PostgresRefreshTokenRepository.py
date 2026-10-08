@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import event
 from sqlalchemy.pool import StaticPool
 
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
@@ -56,78 +57,19 @@ def test_FindActiveByHashRetornaSomenteTokenAtivoENaoExpirado() -> None:
     assert repository.find_active_by_hash("missing") is None
 
 
-def test_ConsumeActiveByHashRotacionaTokenAtivoUmaUnicaVez() -> None:
-    repository = _build_repository()
-    consumed_at = datetime.now(UTC)
-    repository.save(_create_refresh_token())
-
-    primeiro_consumo = repository.consume_active_by_hash("hash-seguro", "refresh-substituto", consumed_at)
-    segundo_consumo = repository.consume_active_by_hash(
-        "hash-seguro", "refresh-outro-substituto", consumed_at
-    )
-
-    token_persistido = repository.find_by_hash("hash-seguro")
-
-    assert primeiro_consumo is not None
-    assert primeiro_consumo.status == RefreshTokenStatus.ROTATED
-    assert primeiro_consumo.replaced_by_token_id == "refresh-substituto"
-    assert segundo_consumo is None
-    assert token_persistido is not None
-    assert token_persistido.status == RefreshTokenStatus.ROTATED
-    assert token_persistido.replaced_by_token_id == "refresh-substituto"
-    assert token_persistido.revoked_at == consumed_at
-
-
-def test_ConsumeActiveByHashRetornaNoneParaTokenInativoOuExpiradoOuInexistente() -> None:
+def test_MarkRevokedAtualizaStatus() -> None:
     repository = _build_repository()
     now = datetime.now(UTC)
 
-    repository.save(
-        _create_refresh_token(
-            RefreshTokenId="expirado",
-            TokenHash="hash-expirado",
-            IssuedAt=now - timedelta(days=2),
-        )
-    )
-    repository.save(_create_refresh_token(RefreshTokenId="revogado", TokenHash="hash-revogado"))
-    repository.mark_revoked("revogado", now, "logout")
-
-    assert repository.consume_active_by_hash("hash-expirado", "refresh-novo", now) is None
-    assert repository.consume_active_by_hash("hash-revogado", "refresh-novo", now) is None
-    assert repository.consume_active_by_hash("hash-inexistente", "refresh-novo", now) is None
-
-
-def test_MarkRotatedRevokedEReusedAtualizamStatus() -> None:
-    repository = _build_repository()
-    now = datetime.now(UTC)
-
-    repository.save(_create_refresh_token(RefreshTokenId="rotated", TokenHash="hash-rotated"))
     repository.save(_create_refresh_token(RefreshTokenId="revoked", TokenHash="hash-revoked"))
-    repository.save(_create_refresh_token(RefreshTokenId="reused", TokenHash="hash-reused"))
 
-    rotated = repository.mark_rotated("rotated", "replacement", now)
     revoked = repository.mark_revoked("revoked", now, "logout")
-    reused = repository.mark_reused("reused", now)
-
-    rotated_token = repository.find_by_hash("hash-rotated")
     revoked_token = repository.find_by_hash("hash-revoked")
-    reused_token = repository.find_by_hash("hash-reused")
-
-    assert rotated is True
-    assert rotated_token is not None
-    assert rotated_token.status == RefreshTokenStatus.ROTATED
-    assert rotated_token.replaced_by_token_id == "replacement"
-    assert rotated_token.revoked_at == now
 
     assert revoked is True
     assert revoked_token is not None
     assert revoked_token.status == RefreshTokenStatus.REVOKED
     assert revoked_token.revoked_at == now
-
-    assert reused is True
-    assert reused_token is not None
-    assert reused_token.status == RefreshTokenStatus.REUSED
-    assert reused_token.reuse_detected_at == now
 
 
 def test_FindActiveBySessionListaSomenteTokensAtivosDaSessao() -> None:
@@ -187,10 +129,8 @@ def test_OperacoesRetornamFalseOuVazioParaRefreshTokenInexistente() -> None:
     assert repository.find_by_hash("missing") is None
     assert repository.find_active_by_hash("missing") is None
     assert repository.find_active_by_session("missing") == []
-    assert repository.consume_active_by_hash("missing", "replacement", now) is None
-    assert repository.mark_rotated("missing", "replacement", now) is False
     assert repository.mark_revoked("missing", now, "logout") is False
-    assert repository.mark_reused("missing", now) is False
+    assert repository.mark_reused_and_revoke_chain("missing", now) == ()
     assert repository.revoke_all_by_session("missing", now, "logout") == 0
 
 
@@ -267,12 +207,23 @@ def test_RevokeActiveByUserRetornaZeroParaUsuarioSemTokens() -> None:
     assert repository.revoke_active_by_user("user-inexistente", now, "password_reset") == 0
 
 
-def _build_repository() -> PostgresRefreshTokenRepository:
+def _build_repository(*, EnforceForeignKeys: bool = False) -> PostgresRefreshTokenRepository:
+    """Repositorio sobre SQLite com dados semeados; `EnforceForeignKeys` liga as FKs so aqui."""
+
     engine = create_database_engine(
         "sqlite+pysqlite:///:memory:",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+
+    if EnforceForeignKeys:
+
+        @event.listens_for(engine, "connect")
+        def _ligar_foreign_keys(dbapi_connection, _) -> None:
+            cursor = dbapi_connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+
     Base.metadata.create_all(engine)
     session_factory = create_session_factory(engine)
     PostgresUserRepository(session_factory).save(
@@ -285,8 +236,9 @@ def _build_repository() -> PostgresRefreshTokenRepository:
         )
     )
     session_repository = PostgresSessionRepository(session_factory)
-    session_repository.save(_create_session("session-001"))
-    session_repository.save(_create_session("session-002"))
+
+    for session_id in ("session-001", "session-002", "session-0", "session-1", "session-2"):
+        session_repository.save(_create_session(session_id))
 
     return PostgresRefreshTokenRepository(session_factory)
 
@@ -296,8 +248,6 @@ def _create_session(session_id: str) -> Session:
         session_id=session_id,
         user_id="user-001",
         started_at=datetime.now(UTC) - timedelta(seconds=10),
-        session_ttl_seconds=3600,
-        activity_prompt_after_seconds=2700,
     )
 
 

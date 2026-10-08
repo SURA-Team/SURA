@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from threading import RLock
 
-from auth_api.domain.session import Session
-from auth_api.settings import DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS
+from auth_api.domain.session import (
+    DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
+    DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
+    Session,
+    SessionStatus,
+)
 
 
 class InMemorySessionRepository:
@@ -16,17 +20,28 @@ class InMemorySessionRepository:
     def __init__(
         self,
         *,
-        activity_prompt_after_seconds: int = DEFAULT_SESSION_ACTIVITY_PROMPT_AFTER_SECONDS,
+        inactivity_timeout_seconds: int = DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
+        absolute_timeout_seconds: int = DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
     ) -> None:
-        self._activity_prompt_after_seconds = activity_prompt_after_seconds
+        self._inactivity_timeout_seconds = inactivity_timeout_seconds
+        self._absolute_timeout_seconds = absolute_timeout_seconds
         self._sessions_by_id: dict[str, Session] = {}
         self._lock = RLock()
 
+    @property
+    def lock(self) -> RLock:
+        """Lock que protege este repositorio."""
+
+        return self._lock
+
     def save(self, session: Session) -> None:
-        """Salva ou substitui uma sessao por id."""
+        """Salva a sessao com a politica do repositorio, como o Postgres, que a le da configuracao."""
 
         with self._lock:
-            self._sessions_by_id[session.session_id] = deepcopy(session)
+            stored_session = deepcopy(session)
+            stored_session.inactivity_timeout_seconds = self._inactivity_timeout_seconds
+            stored_session.absolute_timeout_seconds = self._absolute_timeout_seconds
+            self._sessions_by_id[session.session_id] = stored_session
 
     def get_by_id(self, session_id: str) -> Session | None:
         """Busca uma sessao pelo identificador."""
@@ -47,40 +62,20 @@ class InMemorySessionRepository:
 
             return deepcopy(session)
 
-    def mark_expired(self, session_id: str) -> bool:
-        """Marca uma sessao como expirada."""
+    def mark_expired_if_due(self, session_id: str, now: datetime) -> bool:
+        """Verifica e escreve sob o mesmo lock, para so uma chamada concorrente vencer."""
 
         with self._lock:
             session = self._sessions_by_id.get(session_id)
 
-            if session is None:
+            if (
+                session is None
+                or session.status != SessionStatus.ACTIVE
+                or not session.is_expired(now)
+            ):
                 return False
 
-            session.mark_expired()
-
-            return True
-
-    def extend_session(
-        self,
-        session_id: str,
-        new_expires_at: datetime,
-        confirmed_at: datetime,
-    ) -> bool:
-        """Estende uma sessao por confirmacao de atividade sem tocar em tokens."""
-
-        with self._lock:
-            session = self._sessions_by_id.get(session_id)
-
-            if session is None or not session.is_active(confirmed_at):
-                return False
-
-            session.expires_at = new_expires_at
-            session.confirmed_at = confirmed_at
-            session.last_activity_at = confirmed_at
-            session.activity_confirmation_required_at = confirmed_at + timedelta(
-                seconds=self._activity_prompt_after_seconds
-            )
-            session.updated_at = confirmed_at
+            session.mark_expired(now)
 
             return True
 
@@ -154,14 +149,12 @@ class InMemorySessionRepository:
             return True
 
     def update_last_activity(self, session_id: str, at: datetime) -> bool:
-        """Atualiza o ultimo instante de atividade da sessao."""
+        """Avanca a atividade sob o lock."""
 
         with self._lock:
             session = self._sessions_by_id.get(session_id)
 
-            if session is None:
+            if session is None or session.status != SessionStatus.ACTIVE:
                 return False
 
-            session.update_last_activity(at)
-
-            return True
+            return session.update_last_activity(at)
