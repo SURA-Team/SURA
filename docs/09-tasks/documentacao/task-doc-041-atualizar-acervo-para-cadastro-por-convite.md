@@ -224,7 +224,7 @@ Branch: `docs/task-doc-041-7-ux-e-tasks`
 - [x] A FEAT-USER-014 registra quais dados o próprio usuário edita e o anexo opcional de documentos.
 - [x] A FEAT-USER-001, a FEAT-USER-002 e a FEAT-USER-003 estão com `status: obsoleto`, a tag `status/obsoleto` e um link para as features que as substituem.
 - [ ] Nenhum documento de `docs/` fora das features obsoletas descreve o RH como responsável pelo cadastro ou pelo envio de acesso.
-- [ ] Cada regra `RN-ORG` citada nesta Task está alterada ou obsoleta, conforme a decisão do responsável.
+- [x] Cada regra `RN-ORG` citada nesta Task está alterada ou obsoleta, conforme a decisão do responsável.
 - [x] O contrato de Usuários (PR #39) contém as operações de convite, autocadastro e perfil próprio, e não cita o RH.
 - [x] O contrato de Estrutura (PR #37) não usa mais `preRegistrationsCount`.
 - [x] A TASK-AUTH-020 e a TASK-AUTH-033 (PR #34) apontam para a FEAT-AUTH-009, e não para a FEAT-USER-003.

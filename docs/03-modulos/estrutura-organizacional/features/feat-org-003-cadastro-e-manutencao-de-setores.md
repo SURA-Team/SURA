@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-003
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/feature
   - status/aprovado
@@ -55,7 +55,7 @@ Relatório:
 | Situação | Resultado esperado |
 | --- | --- |
 | Nome já usado por outro setor, sem diferenciar maiúsculas e acentos | O cadastro é recusado, e o colaborador é informado da duplicidade |
-| Inativação com vínculos ativos ou com usuários, pré-cadastros e responsabilidades pendentes | A inativação é bloqueada |
+| Inativação com vínculos ativos ou com usuários, convites pendentes e responsabilidades pendentes | A inativação é bloqueada |
 | Colaborador sem permissão de leitura de setores | O relatório não é gerado |
 
 ## Regras relacionadas
