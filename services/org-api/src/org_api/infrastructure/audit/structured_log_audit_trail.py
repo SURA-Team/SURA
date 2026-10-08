@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import json
 import logging
-import sys
 from typing import Any
 
 from sura_common.logging import build_log_record
 
 from org_api.domain.audit import AuditEvent
+from org_api.infrastructure.json_logging import json_stdout_logger
 
 AUDIT_LOGGER_NAME = "org_api.audit"
 SERVICE_NAME = "org-api"
@@ -46,26 +46,8 @@ class StructuredLogAuditTrail:
 
     def __init__(self, env: str, logger: logging.Logger | None = None) -> None:
         self._env = env
-        self._logger = logger or _default_logger()
+        self._logger = logger or json_stdout_logger(AUDIT_LOGGER_NAME)
 
     def record(self, event: AuditEvent) -> None:
         record = build_audit_log_record(event, self._env)
         self._logger.info(json.dumps(record, ensure_ascii=False, default=str))
-
-
-def _default_logger() -> logging.Logger:
-    """Logger proprio da auditoria, independente da configuracao de log da aplicacao.
-
-    O evento nao pode depender do nivel do logger raiz: ele sempre sai, uma linha por
-    evento, sem prefixo, para ser lido como JSON.
-    """
-
-    logger = logging.getLogger(AUDIT_LOGGER_NAME)
-    if not logger.handlers:
-        handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(logging.Formatter("%(message)s"))
-        logger.addHandler(handler)
-        logger.setLevel(logging.INFO)
-        logger.propagate = False
-
-    return logger

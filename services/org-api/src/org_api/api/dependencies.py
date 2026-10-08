@@ -30,6 +30,7 @@ from org_api.infrastructure.clients import (
     CircuitBreaker,
     UsersApiLinkCountClient,
 )
+from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from org_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
@@ -84,6 +85,7 @@ def get_users_api_client() -> UsersApiLinkCountClient:
             reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
         ),
         max_retries=settings.users_api_max_retries,
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
 
 
@@ -101,6 +103,7 @@ def get_permission_resolver() -> PermissionResolver:
             reset_timeout_seconds=settings.auth_api_circuit_reset_seconds,
         ),
         max_retries=settings.auth_api_max_retries,
+        failure_log=DependencyFailureLog("auth-api", env=settings.sura_env),
     )
 
 

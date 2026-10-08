@@ -24,6 +24,13 @@ from org_api.infrastructure.clients.circuit_breaker import (
     CircuitBreaker,
     CircuitOpenError,
 )
+from org_api.infrastructure.clients.dependency_failure_log import (
+    CIRCUIT_OPEN,
+    HTTP_STATUS,
+    INVALID_RESPONSE,
+    NETWORK_ERROR,
+    DependencyFailureLog,
+)
 
 PERMISSIONS_PATH = "auth/me/permissions"
 
@@ -36,15 +43,18 @@ class AuthApiPermissionResolver:
         client: httpx.Client,
         circuit_breaker: CircuitBreaker,
         max_retries: int = 1,
+        failure_log: DependencyFailureLog | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
         self._max_retries = max_retries
+        self._failure_log = failure_log or DependencyFailureLog("auth-api")
 
     def resolve(self, access_token: str, correlation_id: str | None) -> Principal:
         try:
             self._circuit_breaker.before_call()
         except CircuitOpenError as exc:
+            self._failure_log.record(CIRCUIT_OPEN, correlation_id)
             raise PermissionResolutionUnavailableError from exc
 
         response = self._get_with_retry(access_token, correlation_id)
@@ -63,12 +73,18 @@ class AuthApiPermissionResolver:
                 self._circuit_breaker.record_failure()
             else:
                 self._circuit_breaker.record_success()
+            self._failure_log.record(
+                HTTP_STATUS, correlation_id, status_code=response.status_code
+            )
             raise PermissionResolutionUnavailableError
 
         try:
             permissions = _parse_permissions(response.json())
         except (ValueError, KeyError, TypeError) as exc:
             self._circuit_breaker.record_failure()
+            self._failure_log.record(
+                INVALID_RESPONSE, correlation_id, error_type=type(exc).__name__
+            )
             raise PermissionResolutionUnavailableError from exc
 
         self._circuit_breaker.record_success()
@@ -87,6 +103,9 @@ class AuthApiPermissionResolver:
                 if attempt < self._max_retries:
                     continue
                 self._circuit_breaker.record_failure()
+                self._failure_log.record(
+                    NETWORK_ERROR, correlation_id, error_type=type(exc).__name__
+                )
                 raise PermissionResolutionUnavailableError from exc
 
             if response.status_code >= 500 and attempt < self._max_retries:

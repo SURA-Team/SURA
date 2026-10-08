@@ -19,6 +19,13 @@ from org_api.infrastructure.clients.circuit_breaker import (
     CircuitBreaker,
     CircuitOpenError,
 )
+from org_api.infrastructure.clients.dependency_failure_log import (
+    CIRCUIT_OPEN,
+    HTTP_STATUS,
+    INVALID_RESPONSE,
+    NETWORK_ERROR,
+    DependencyFailureLog,
+)
 
 LINK_COUNTS_PATH = "users/link-counts"
 MAX_PROPERTY_IDS_PER_CALL = 100
@@ -36,10 +43,12 @@ class UsersApiLinkCountClient:
         client: httpx.Client,
         circuit_breaker: CircuitBreaker,
         max_retries: int = 1,
+        failure_log: DependencyFailureLog | None = None,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
         self._max_retries = max_retries
+        self._failure_log = failure_log or DependencyFailureLog("users-api")
 
     def for_request(
         self,
@@ -74,6 +83,7 @@ class UsersApiLinkCountClient:
         try:
             self._circuit_breaker.before_call()
         except CircuitOpenError as exc:
+            self._failure_log.record(CIRCUIT_OPEN, correlation_id)
             raise CollaboratorCountUnavailableError from exc
 
         response = self._get_with_retry(property_ids, access_token, correlation_id)
@@ -85,12 +95,18 @@ class UsersApiLinkCountClient:
                 # O servico respondeu, mas recusou a consulta (token, permissao ou
                 # parametro): a contagem nao sai, sem contar falha de disponibilidade.
                 self._circuit_breaker.record_success()
+            self._failure_log.record(
+                HTTP_STATUS, correlation_id, status_code=response.status_code
+            )
             raise CollaboratorCountUnavailableError
 
         try:
             counts = _parse_counts(response.json(), property_ids)
         except (ValueError, KeyError, TypeError) as exc:
             self._circuit_breaker.record_failure()
+            self._failure_log.record(
+                INVALID_RESPONSE, correlation_id, error_type=type(exc).__name__
+            )
             raise CollaboratorCountUnavailableError from exc
 
         self._circuit_breaker.record_success()
@@ -115,6 +131,9 @@ class UsersApiLinkCountClient:
                 if attempt < self._max_retries:
                     continue
                 self._circuit_breaker.record_failure()
+                self._failure_log.record(
+                    NETWORK_ERROR, correlation_id, error_type=type(exc).__name__
+                )
                 raise CollaboratorCountUnavailableError from exc
 
             if response.status_code >= 500 and attempt < self._max_retries:
