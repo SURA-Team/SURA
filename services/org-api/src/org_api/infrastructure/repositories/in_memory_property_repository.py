@@ -40,7 +40,7 @@ class InMemoryPropertyRepository:
         return None
 
     def list_page(self, offset: int, limit: int) -> PropertyPage:
-        ordered = sorted(self._properties.values(), key=_listing_order)
+        ordered = list(self.list_selectable())
 
         return PropertyPage(
             items=tuple(ordered[offset : offset + limit]),
@@ -55,5 +55,5 @@ class InMemoryPropertyRepository:
         )
 
 
-def _listing_order(prop: Property) -> tuple[bool, str, str]:
-    return (prop.is_inactive, prop.data.name.casefold(), prop.property_id)
+def _listing_order(prop: Property) -> tuple[str, str]:
+    return (prop.data.name.casefold(), prop.property_id)

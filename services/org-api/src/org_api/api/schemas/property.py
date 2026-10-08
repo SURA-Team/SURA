@@ -107,15 +107,19 @@ class PropertyInput(PropertyUpdateInput):
         return PropertyData(type=self.type, **asdict(super().to_domain()))
 
 
+PAGE_SIZE_MAX = 100
+
+
 class PropertyListQuery(BaseModel):
     """Parametros de consulta aceitos pela listagem nesta entrega.
 
     `search`, `type` e `region` sao a busca e os filtros da TASK-ORG-011. Ate la, sao
-    recusados como qualquer parametro desconhecido. O limite maximo de `pageSize` esta
-    PENDENTE no contrato; o valor padrao de 20 e uma escolha desta entrega.
+    recusados como qualquer parametro desconhecido, assim como `status`, `sortBy` e
+    `sortOrder`. `pageSize` tem padrao 20 e maximo 100, como o parametro `PageSize` do
+    contrato.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     page: int = Field(default=1, ge=1)
-    pageSize: int = Field(default=20, ge=1)
+    pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)

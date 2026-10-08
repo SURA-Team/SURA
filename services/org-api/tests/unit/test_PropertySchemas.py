@@ -162,6 +162,13 @@ def test_PropertyListQueryUsaPadroesERecusaParametroDesconhecido() -> None:
         PropertyListQuery.model_validate({"page": 0})
 
 
+def test_PropertyListQueryAceitaPageSizeAte100ERecusaAcima() -> None:
+    assert PropertyListQuery.model_validate({"pageSize": "100"}).pageSize == 100
+
+    with pytest.raises(ValidationError):
+        PropertyListQuery.model_validate({"pageSize": "101"})
+
+
 def test_PresentPropertyMontaOSchemaPropertyEOmiteOpcionaisVazios() -> None:
     data = PropertyInput.model_validate(_body(managerId="user-10")).to_domain()
     view = PropertyView(

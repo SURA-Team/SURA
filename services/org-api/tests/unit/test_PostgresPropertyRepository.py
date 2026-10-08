@@ -105,16 +105,16 @@ def test_SaveComCnpjRepetidoLancaPropertyAlreadyExists() -> None:
         repository.save(_property("p-2", "Hotel B", "11111111000111"))
 
 
-def test_ListPageMostraInativasPorUltimoEOrdenaPorNome() -> None:
+def test_ListPageOmiteInativasEOrdenaPorNome() -> None:
     repository = _repository()
     repository.save(_property("p-1", "Hotel C", "11111111000111"))
     repository.save(_property("p-2", "Hotel A", "22222222000122", PropertyStatus.INACTIVE))
     repository.save(_property("p-3", "hotel b", "33333333000133", PropertyStatus.IMPLEMENTATION))
 
-    page = repository.list_page(offset=0, limit=2)
+    page = repository.list_page(offset=0, limit=10)
 
     assert [prop.property_id for prop in page.items] == ["p-3", "p-1"]
-    assert page.total_items == 3
+    assert page.total_items == 2
 
 
 def test_ListSelectableOmiteInativas() -> None:

@@ -64,6 +64,18 @@ def test_ListSemServicoDeUsuariosSegueSemContagem(ctx: ServiceContext) -> None:
     assert all(view.collaborators_count is None for view in result.items)
 
 
+def test_ListOmiteInativas(ctx: ServiceContext) -> None:
+    _create_many(ctx, 3)
+    inactive = ctx.repository.get_by_document(f"{2:014d}")
+    assert inactive is not None
+    ctx.repository.save(inactive.inactivate())
+
+    result = ctx.service.list(ADMIN, page=1, page_size=10)
+
+    assert [view.property.data.name for view in result.items] == ["Hotel 00", "Hotel 02"]
+    assert result.total_items == 2
+
+
 def test_ListExigePermissaoDeLeitura(ctx: ServiceContext) -> None:
     with pytest.raises(PermissionDeniedError) as error:
         ctx.service.list(principal_with(PROPERTIES_CREATE), page=1, page_size=10)

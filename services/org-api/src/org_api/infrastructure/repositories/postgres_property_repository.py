@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import case, func, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -15,8 +15,8 @@ from org_api.infrastructure.repositories.postgres_audit_repository import (
     safe_audit_event_model,
 )
 
-_INACTIVE_LAST = case((PropertyModel.status == PropertyStatus.INACTIVE.value, 1), else_=0)
-_LISTING_ORDER = (_INACTIVE_LAST, func.lower(PropertyModel.name), PropertyModel.id)
+_LISTING_ORDER = (func.lower(PropertyModel.name), PropertyModel.id)
+_NOT_INACTIVE = PropertyModel.status != PropertyStatus.INACTIVE.value
 
 
 class PostgresPropertyRepository:
@@ -56,9 +56,18 @@ class PostgresPropertyRepository:
 
     def list_page(self, offset: int, limit: int) -> PropertyPage:
         with self._session_factory() as session:
-            total_items = session.scalar(select(func.count()).select_from(PropertyModel)) or 0
+            total_items = (
+                session.scalar(
+                    select(func.count()).select_from(PropertyModel).where(_NOT_INACTIVE)
+                )
+                or 0
+            )
             models = session.scalars(
-                select(PropertyModel).order_by(*_LISTING_ORDER).offset(offset).limit(limit)
+                select(PropertyModel)
+                .where(_NOT_INACTIVE)
+                .order_by(*_LISTING_ORDER)
+                .offset(offset)
+                .limit(limit)
             ).all()
 
             return PropertyPage(
@@ -69,9 +78,7 @@ class PostgresPropertyRepository:
     def list_selectable(self) -> tuple[Property, ...]:
         with self._session_factory() as session:
             models = session.scalars(
-                select(PropertyModel)
-                .where(PropertyModel.status != PropertyStatus.INACTIVE.value)
-                .order_by(*_LISTING_ORDER)
+                select(PropertyModel).where(_NOT_INACTIVE).order_by(*_LISTING_ORDER)
             ).all()
 
             return tuple(model.to_domain() for model in models)

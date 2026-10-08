@@ -96,6 +96,30 @@ def test_ListagemSemServicoDeUsuariosRespondeSemAContagem(api: ContractContext) 
     assert "collaboratorsCount" not in item
 
 
+def test_ListagemSemFiltroDeSituacaoNaoDevolveInativas(api: ContractContext) -> None:
+    api.create(name="Hotel Ativo", document="11111111000111")
+    inactive = api.create(name="Hotel Inativo", document="22222222000122")
+    api.client.post(f"/api/v1/properties/{inactive['id']}/inactivate", headers=api.headers())
+
+    response = api.client.get("/api/v1/properties", headers=api.headers(READER_TOKEN))
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert [item["name"] for item in data["items"]] == ["Hotel Ativo"]
+    assert data["pagination"]["totalItems"] == 1
+
+
+def test_ListagemComPageSizeAcimaDe100Retorna400(api: ContractContext) -> None:
+    response = api.client.get(
+        "/api/v1/properties",
+        params={"pageSize": 101},
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "pageSize"}
+
+
 def test_ListagemRecusaParametroDesconhecido(api: ContractContext) -> None:
     response = api.client.get(
         "/api/v1/properties",

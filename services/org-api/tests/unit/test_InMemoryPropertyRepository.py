@@ -55,7 +55,7 @@ def test_GetByDocumentEncontraPeloCnpj() -> None:
     assert repository.get_by_document("22222222000122") is None
 
 
-def test_ListPageMostraInativasPorUltimoEOrdenaPorNome() -> None:
+def test_ListPageOmiteInativasEOrdenaPorNome() -> None:
     repository = InMemoryPropertyRepository(
         [
             _property("p-1", "Hotel C", "11111111000111"),
@@ -66,8 +66,8 @@ def test_ListPageMostraInativasPorUltimoEOrdenaPorNome() -> None:
 
     page = repository.list_page(offset=0, limit=10)
 
-    assert [prop.property_id for prop in page.items] == ["p-3", "p-1", "p-2"]
-    assert page.total_items == 3
+    assert [prop.property_id for prop in page.items] == ["p-3", "p-1"]
+    assert page.total_items == 2
 
 
 def test_ListPageRespeitaOffsetELimit() -> None:

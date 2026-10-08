@@ -209,7 +209,9 @@ class PropertyService:
         return self._view(self._get_existing(property_id))
 
     def list(self, principal: Principal, page: int, page_size: int) -> PropertyListResult:
-        """Lista as propriedades paginadas, operacionais primeiro (`RN-ORG-169`).
+        """Lista as propriedades ativas e em implantacao, paginadas (`RN-ORG-169`).
+
+        Sem o filtro `status`, que e a TASK-ORG-011, o contrato nao devolve as inativas.
 
         Quando a pagina pedida passa da ultima e ha resultados, devolve a ultima pagina
         e o numero dela, como descreve o parametro `page` do contrato.
