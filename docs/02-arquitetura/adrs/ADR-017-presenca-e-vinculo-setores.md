@@ -5,9 +5,9 @@ identificador: ADR-017
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+aprovado_em: 2026-10-07
 tags:
   - tipo/adr
   - status/aprovado
@@ -86,7 +86,7 @@ Falha total, sem aplicação parcial:
 | Id inexistente | HTTP 400, nada é aplicado |
 | Id não autorizado | HTTP 403, nada é aplicado |
 | Ids repetidos no envio | Tratados como conjunto, sem erro |
-| Retirada de setor que tem usuários ativos ou pré-cadastros em qualquer propriedade do tipo | HTTP 409 com `SECTOR_HAS_LINKED_USERS`, nada é aplicado; `details` identifica as propriedades e as contagens que bloquearam |
+| Retirada de setor que tem usuários ativos ou convites pendentes em qualquer propriedade do tipo | HTTP 409 com `SECTOR_HAS_LINKED_USERS`, nada é aplicado; `details` identifica as propriedades e as contagens que bloquearam |
 
 A atomicidade é o ponto: o estado final é exatamente o que o cliente enviou, ou nada muda. Duplicados não geram erro porque a intenção é inequívoca — a lista é um conjunto. O bloqueio por usuários vale para o tipo inteiro: basta uma propriedade com usuários no setor para recusar a retirada.
 

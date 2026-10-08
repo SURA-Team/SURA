@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-001
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/feature
   - status/aprovado
@@ -54,7 +54,7 @@ Editar:
 Inativar:
 
 1. O colaborador escolhe inativar a propriedade e confirma.
-2. O sistema verifica se não há usuários com vínculo ativo nem pré-cadastros em andamento.
+2. O sistema verifica se não há usuários com vínculo ativo nem convites pendentes.
 3. A propriedade fica inativa, deixa de aparecer para seleção em novos vínculos e continua consultável.
 
 ## Fluxos alternativos e exceções
@@ -64,7 +64,7 @@ Inativar:
 | CNPJ já cadastrado | O cadastro é recusado, e o colaborador é informado da duplicidade |
 | Propriedade alterada por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega a propriedade e vê o que mudou |
 | Inativação com usuários de vínculo ativo | A inativação é bloqueada, e o colaborador é informado da quantidade de usuários a transferir ou inativar antes |
-| Inativação com pré-cadastros em andamento | A inativação é bloqueada |
+| Inativação com convites pendentes | A inativação é bloqueada |
 | Propriedade já inativa | A inativação é recusada |
 | Serviço de Arquivos indisponível | A propriedade é exibida sem a foto, e o restante dos dados aparece normalmente |
 | Serviço de Usuários indisponível | A quantidade de colaboradores não é exibida, e a tela não deixa de funcionar |
@@ -116,6 +116,6 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 > **PENDENTE:** definir os campos obrigatórios do cadastro, a situação inicial de uma nova propriedade e a regra de geração do código interno, conforme a seção 23.2 das Regras de negócio de Estrutura Organizacional.
 
-> **PENDENTE:** conciliar as regras com o contrato. As regras preveem a situação "Temporariamente suspensa" com motivo e prazo, código interno, vários responsáveis com um principal, motivo na inativação, reativação e bloqueio por pré-cadastros. O contrato não tem nenhum desses elementos.
+> **PENDENTE:** conciliar as regras com o contrato. As regras preveem a situação "Temporariamente suspensa" com motivo e prazo, código interno, vários responsáveis com um principal, motivo na inativação, reativação e bloqueio por convites pendentes. O contrato não tem nenhum desses elementos.
 
 > **PENDENTE:** conciliar quem pode inativar. Os Casos de uso atribuem a ação só ao Administrador; a Matriz de permissões a atribui também a Recursos Humanos.

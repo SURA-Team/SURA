@@ -5,9 +5,9 @@ identificador: ADR-019
 decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-06
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-05
+aprovado_em: 2026-10-06
 tags:
   - tipo/adr
   - status/aprovado
@@ -21,9 +21,9 @@ tags:
 | Campo | Valor |
 |---|---|
 | Status | Aceito |
-| Data | 2026-10-05 |
+| Data | 2026-10-06 |
 | Decisores | Eduardo Kipper, João Emanuel |
-| Revisão | Acrescenta `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
+| Revisão | Acrescenta ao catálogo de Estrutura Organizacional `SECTOR_NOT_FOUND` (404), `SECTOR_ALREADY_INACTIVE` (409), `JOB_TITLE_NOT_FOUND` (404), `JOB_TITLE_ALREADY_EXISTS` (409), `JOB_TITLE_ALREADY_ACTIVE` (409), `JOB_TITLE_ALREADY_INACTIVE` (409), `JOB_TITLE_HAS_LINKED_USERS` (409) e `JOB_TITLE_IN_USE` (409), decorrentes das operações de setor e de cargo declaradas no contrato de Estrutura Organizacional pela [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e das decisões de Eduardo Kipper de 2026-10-06; acrescenta a classe Usuários, com `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409) e `USER_IS_LAST_PROPERTY_MANAGER` (409), decorrente do contrato do Serviço de Usuários elaborado pela [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md); em 2026-10-06, acrescenta a classe Arquivos, com `FILE_NOT_FOUND` (404) e `FILE_IN_QUARANTINE` (409), decorrente do [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml) elaborado pela TASK-DOC-033 e pela TASK-DOC-040; a revisão de 2026-10-05 acrescentou `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
 
 ## Contexto
 
@@ -74,8 +74,29 @@ Catálogo vigente, consolidado a partir dos contratos:
 | Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) |
 | Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` |
-| Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS`, `SECTOR_HAS_LINKED_USERS` (409) |
+| Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS`, `SECTOR_HAS_LINKED_USERS` (409), `SECTOR_NOT_FOUND` (404), `SECTOR_ALREADY_INACTIVE` (409), `JOB_TITLE_NOT_FOUND` (404), `JOB_TITLE_ALREADY_EXISTS` (409), `JOB_TITLE_ALREADY_ACTIVE` (409), `JOB_TITLE_ALREADY_INACTIVE` (409), `JOB_TITLE_HAS_LINKED_USERS` (409), `JOB_TITLE_IN_USE` (409) |
+| Usuários | `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409), `USER_IS_LAST_PROPERTY_MANAGER` (409) |
+| Arquivos | `FILE_NOT_FOUND` (404), `FILE_IN_QUARANTINE` (409) |
 
+Na classe Estrutura Organizacional, os códigos de cargo e de setor acrescentados em 2026-10-06 seguem os padrões já existentes para a propriedade — `*_NOT_FOUND`, `*_ALREADY_EXISTS`, `*_ALREADY_INACTIVE` e `*_HAS_LINKED_USERS` —, e `JOB_TITLE_IN_USE` distingue a exclusão recusada de um cargo que consta da lista de algum setor ou tem ocupantes, caso em que o cliente orienta a inativação em vez da exclusão.
+
+> **PENDENTE:** decidir entre o desenho provisório dos códigos `*_ALREADY_*` de setor e de cargo — `SECTOR_ALREADY_INACTIVE`, `JOB_TITLE_ALREADY_ACTIVE` e `JOB_TITLE_ALREADY_INACTIVE`, com HTTP 409, seguindo `PROPERTY_ALREADY_INACTIVE` — e a alternativa de tornar a ativação e a inativação idempotentes, com HTTP 200 e sem esses códigos.
+
+> **PENDENTE:** decidir entre o desenho provisório de `JOB_TITLE_HAS_LINKED_USERS`, usado na inativação de cargo com ocupantes ativos ou convites pendentes e na retirada do cargo da lista de um setor, e a alternativa de reutilizar `JOB_TITLE_IN_USE` nesses casos.
+
+> **PENDENTE:** decidir entre o desenho provisório de `SECTOR_ALREADY_INACTIVE` também para recusar o vínculo de cargos a setor inativo e a alternativa de um código próprio, como `SECTOR_INACTIVE`.
+
+Os códigos de Usuários seguem a regra de crescimento acima. Validações de entrada do Serviço de Usuários, inclusive vínculo oficial incompleto, inexistente ou incompatível, usam `VALIDATION_ERROR`, como a referência inválida a arquivo ou a setor em Estrutura Organizacional. Os três códigos próprios existem porque o cliente precisa agir de forma diferente em cada caso:
+
+- `USER_NOT_FOUND` distingue o usuário inexistente de uma falha de validação ou de permissão, como `PROPERTY_NOT_FOUND` em Estrutura Organizacional;
+- `USER_ALREADY_INACTIVE` informa que a transferência ou a inativação não se aplica a usuário inativo, como `PROPERTY_ALREADY_INACTIVE`;
+- `USER_IS_LAST_PROPERTY_MANAGER` informa que a inativação foi bloqueada até que outro responsável seja definido para a propriedade, conforme a [FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md) e `RN-USER-85`, das [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (em revisão). O cliente orienta a definição de outro responsável antes de repetir a inativação.
+
+Os códigos de Arquivos seguem a regra de crescimento acima:
+
+- `FILE_NOT_FOUND` identifica arquivo inexistente e, nas operações que entregam conteúdo, arquivo removido. Para o consumidor, os dois casos têm o mesmo tratamento — não há conteúdo a servir, de forma definitiva —, e a situação `removed` continua visível na consulta do arquivo;
+- `FILE_IN_QUARANTINE` identifica o arquivo ainda em verificação, para o qual nenhum acesso de leitura é emitido, conforme o [ADR-023](ADR-023-verificacao-de-conteudo-e-antimalware.md). A situação é temporária, e o consumidor precisa distingui-la da inexistência para informar que o arquivo está em verificação;
+- tipo não aceito e tamanho acima do máximo do [ADR-015](ADR-015-fotos-pelo-servico-de-arquivos.md) são falhas de validação e usam `VALIDATION_ERROR`. As dimensões e o conteúdo real são verificados na quarentena, depois do envio, e não produzem código de erro síncrono: o arquivo reprovado passa à situação removida.
 `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` identifica exclusivamente a indisponibilidade da resolução de permissões. A operação é impedida em modo *fail closed*, conforme o ADR-007. Esse código não substitui `AUTH_RATE_LIMIT_UNAVAILABLE`, que permanece restrito à indisponibilidade do limitador de requisições.
 
 `AUTH_CONFIRM_ACTIVITY_FAILED` fica **descontinuado** pelo ADR-005, junto da operação que o produzia, e não deve ser reutilizado.
@@ -119,6 +140,10 @@ Reavaliar a exposição de `details.requiredPermission` se o SURA passar a ter u
 
 - [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `getCurrentUserPermissions`;
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operações `transferUser` e `inactivateUser`, origem dos códigos de Usuários;
+- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](ADR-016-mutacoes-colaboradores-servico-usuarios.md);
+- [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml), origem de `FILE_NOT_FOUND` e `FILE_IN_QUARANTINE`;
+- [ADR-015 — Fotos pelo Serviço de Arquivos](ADR-015-fotos-pelo-servico-de-arquivos.md) e [ADR-023 — Verificação de conteúdo e antimalware dos arquivos](ADR-023-verificacao-de-conteudo-e-antimalware.md);
 - [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md);
 - [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
 - [Requisitos funcionais de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/requisitos-funcionais.md), `RF-AUTH-09` e `RF-AUTH-21`;
@@ -127,4 +152,6 @@ Reavaliar a exposição de `details.requiredPermission` se o SURA passar a ter u
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md);
 - [ADR-011 — Validação HTTP 400 segura e estrita](ADR-011-validacao-http-400-segura-e-estrita.md);
 - [ADR-013 — Identidade e papéis na autenticação](ADR-013-identidade-e-papeis-na-autenticacao.md);
-- [ADR-017 — Presença multivalorada e vínculo atômico de setores](ADR-017-presenca-e-vinculo-setores.md), origem de `PRECONDITION_FAILED`, `PRECONDITION_REQUIRED` e `SECTOR_HAS_LINKED_USERS`.
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](ADR-017-presenca-e-vinculo-setores.md), origem de `PRECONDITION_FAILED`, `PRECONDITION_REQUIRED` e `SECTOR_HAS_LINKED_USERS`;
+- [ADR-020 — Catálogo de cargos em rota própria](ADR-020-catalogo-cargos-rota-propria.md), que expõe o ciclo completo de cargos;
+- [TASK-DOC-038 — Atualizar e completar o contrato de Estrutura Organizacional para as features do MVP](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md), origem dos códigos de setor e de cargo acrescentados em 2026-10-06.

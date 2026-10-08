@@ -2,9 +2,9 @@
 tipo: hld
 status: aprovado
 area: arquitetura
-atualizado_em: 2026-10-03
-aprovado_por: Henrique Gravi
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-07
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-07
 tags:
   - tipo/hld
   - status/aprovado
@@ -41,6 +41,7 @@ O HLD não descreve regras de negócio, payloads de API, modelos completos de da
 * Comunicação em tempo real do Chat por WebSocket;
 * Autenticação própria baseada em JWT;
 * Persistência em PostgreSQL;
+* Redis, em Amazon ElastiCache Serverless, para limite de requisições e cache de autorização, conforme o [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md);
 * Armazenamento de arquivos em Amazon S3;
 * Execução dos serviços em contêineres no Amazon ECS com AWS Fargate;
 * Ambiente de desenvolvimento local, na máquina de quem desenvolve, com as dependências em contêiner, conforme o [ADR-022](../adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
@@ -80,7 +81,7 @@ flowchart TB
     Desktop[Futuro aplicativo desktop]
     Edge[WAF e API Gateway]
     Services[Microsserviços SURA]
-    Data[(PostgreSQL e S3)]
+    Data[(PostgreSQL, Redis e S3)]
 
     Mobile --> Edge
     Desktop --> Edge
@@ -106,13 +107,15 @@ O Amazon API Gateway será o ponto público central de entrada e disponibilizar�
 * API REST para operações síncronas;
 * API WebSocket para comunicação em tempo real do Chat;
 * Roteamento para os serviços responsáveis;
-* Limites de requisição e proteção contra abuso;
+* Limites de requisição por origem — endereço IP e cliente — e proteção contra abuso;
 * Integração com a validação de autenticação;
 * Propagação de identificador de correlação para rastreamento.
 
 O AWS WAF deverá proteger os endpoints públicos contra padrões conhecidos de ataque e tráfego indevido.
 
-O [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md) define `/api/v1` como prefixo único das rotas públicas, das APIs REST internas e da API WebSocket, sem reescrita de caminho no gateway.
+O [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) divide os limites: o API Gateway limita o volume por origem, e a Auth API limita por identidade e por operação sensível — login, renovação e recuperação de senha —, com contadores compartilhados no Redis, conforme a [seção 6.3](#63-cache-e-limite-de-requisições).
+
+O [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md) define `/api/v1` como prefixo único das rotas públicas, das APIs REST internas e da API WebSocket, sem reescrita de caminho no gateway. A API WebSocket do Chat usa o mesmo prefixo no caminho da conexão, que evolui junto com as rotas REST.
 
 ### 5.3 Microsserviços
 
@@ -144,7 +147,7 @@ A comunicação inicial entre microsserviços será síncrona, por APIs REST int
 Padrões mínimos:
 
 * JSON como formato principal de troca;
-* versionamento explícito sob o prefixo único `/api/v1`, conforme o [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md);
+* versionamento explícito sob o prefixo único `/api/v1`, o mesmo das rotas públicas, conforme o [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md);
 * timeouts obrigatórios nas chamadas;
 * retentativas somente para operações seguras ou idempotentes;
 * identificador de correlação propagado entre serviços;
@@ -202,6 +205,22 @@ Os arquivos serão armazenados em buckets privados do Amazon S3. O Serviço de A
 
 Os buckets deverão utilizar criptografia, versionamento quando aplicável, bloqueio de acesso público e políticas de ciclo de vida. Tipos permitidos, tamanho máximo, retenção e verificação antimalware deverão ser definidos no contrato do módulo.
 
+### 6.3 Cache e limite de requisições
+
+O [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) adota o Redis como armazenamento compartilhado da Auth API, em **Amazon ElastiCache Serverless for Redis, uma instância por ambiente**, para:
+
+* contadores de limite de requisições, incluindo o da renovação de tokens e o bloqueio por tentativas inválidas;
+* cache dos dados de autorização resolvidos pela Auth API, conforme o [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md).
+
+Regras de uso:
+
+* o Redis **não é fonte de verdade**: sessões, tokens e bloqueios persistentes permanecem no PostgreSQL, conforme o [ADR-001](../adrs/ADR-001-persistencia-por-microsservico.md); a auditoria segue a [seção 9](#9-observabilidade-e-auditoria), conforme o [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
+* instâncias de ambientes distintos não compartilham dado nem credencial, conforme o [ADR-004](../adrs/ADR-004-isolamento-dos-ambientes-aws.md);
+* a indisponibilidade do Redis segue o modo *fail closed*: a operação protegida por limite ou dependente de autorização é impedida com HTTP 503, e nunca resulta em acesso concedido por omissão;
+* mudança de papel, permissão ou vínculo invalida imediatamente a entrada de cache de todos os usuários afetados.
+
+Indisponível, o Redis interrompe o login e toda operação autorizada. Por isso ele é tratado como dependência crítica no monitoramento da [seção 9](#9-observabilidade-e-auditoria).
+
 ## 7. Segurança e LGPD
 
 * Todo tráfego externo e interno deve utilizar TLS;
@@ -230,6 +249,7 @@ A validação do JWT na entrada não elimina a validação de autorização dent
 * **Execução:** um serviço Amazon ECS com AWS Fargate para cada microsserviço;
 * **Entrada privada:** integração do API Gateway com balanceamento interno e serviços ECS;
 * **Banco:** Amazon RDS for PostgreSQL por ambiente;
+* **Cache e limite de requisições:** Amazon ElastiCache Serverless for Redis, uma instância por ambiente, conforme a [seção 6.3](#63-cache-e-limite-de-requisições);
 * **Arquivos:** buckets S3 independentes por ambiente.
 
 ```mermaid
@@ -239,11 +259,13 @@ flowchart TB
     LB[Integração privada e balanceamento]
     ECS[Serviços ECS Fargate]
     Storage[(RDS PostgreSQL e S3)]
+    Cache[(ElastiCache Serverless for Redis)]
 
     Internet --> Gateway
     Gateway --> LB
     LB --> ECS
     ECS --> Storage
+    ECS --> Cache
 ```
 
 ### 8.2 Entrega
@@ -291,8 +313,25 @@ O que depende desses itens, como o Object Lock do [ADR-008](../adrs/ADR-008-rete
 * Logs estruturados em JSON;
 * Centralização no Amazon CloudWatch Logs;
 * Identificador de correlação em requisições e integrações;
-* Arquivamento no S3 quando exigido pela política de retenção;
+* Arquivamento no S3 conforme as categorias de retenção abaixo;
 * Proibição de senhas, tokens completos e dados pessoais desnecessários.
+
+### Retenção e integridade
+
+O [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) define três categorias de registro:
+
+| Categoria | Conteúdo | Retenção | Destino |
+| --- | --- | --- | --- |
+| Segurança | Login, falha de autenticação, sessão, renovação, autorização negada | 5 anos | CloudWatch Logs para consulta operacional e arquivamento no S3 com Object Lock |
+| Alterações de cadastro | Criação, edição, movimentação e inativação de registros | 5 anos | CloudWatch Logs para consulta operacional e arquivamento no S3 com Object Lock |
+| Log técnico | Registro de aplicação e infraestrutura sem valor probatório | 90 dias | Somente CloudWatch Logs, sem arquivamento |
+
+* O arquivamento de longo prazo usa Amazon S3 com **Object Lock em modo *compliance***: nenhum principal, inclusive a conta raiz, pode apagar ou sobrescrever o objeto antes do término do prazo. Versionamento sozinho não atende a essa exigência;
+* uma rotina exporta os registros do CloudWatch Logs para o S3 e verifica a gravação do objeto antes de a retenção curta expirar;
+* completado o prazo, os registros são eliminados, salvo preservação formal, registrada e com responsável identificado, determinada por investigação em curso ou por obrigação legal;
+* o prazo de cinco anos fica sujeito à validação jurídica e à política corporativa da Rede Andrade, que podem ajustá-lo;
+* a consulta à auditoria exige permissão específica, distinta das permissões de operação, e toda consulta ou exportação de auditoria gera, ela própria, um evento de auditoria;
+* senha, token bruto, código de recuperação e `resetToken` nunca são gravados, em nenhuma categoria; identificador de usuário e endereço IP são mantidos e tratados como dado pessoal para efeito da LGPD.
 
 ### Métricas e alertas
 
@@ -303,6 +342,7 @@ Deverão ser monitorados, no mínimo:
 * uso de CPU e memória dos serviços;
 * quantidade de tarefas em execução no ECS;
 * conexões e utilização do PostgreSQL;
+* disponibilidade do Redis, dependência crítica da Auth API conforme o ADR-009;
 * falhas de autenticação;
 * conexões e erros do WebSocket;
 * falhas de upload ou download;
@@ -338,9 +378,9 @@ As metas formais de SLA, RTO e RPO deverão ser definidas antes da homologação
 | [ADR-007](../adrs/ADR-007-modelo-de-autorizacao.md)              | Modelo de autorização e propriedade de perfis e permissões                       | Aceito |
 | [ADR-008](../adrs/ADR-008-retencao-e-integridade-da-auditoria.md) | Retenção, acesso e integridade dos registros de auditoria                        | Aceito |
 | [ADR-009](../adrs/ADR-009-redis-para-limite-de-requisicoes-e-cache.md) | Redis para limite de requisições e cache de autorização          | Aceito |
-| [ADR-010](../adrs/ADR-010-camel-case-contratos-publicos.md)      | `camelCase` em parâmetros, corpos e respostas dos contratos públicos            | Aceito |
+| [ADR-010](../adrs/ADR-010-camel-case-contratos-publicos.md)      | `camelCase` em todo JSON do SURA: contratos públicos, APIs internas e eventos de auditoria | Aceito |
 | [ADR-011](../adrs/ADR-011-validacao-http-400-segura-e-estrita.md) | Falhas de validação em HTTP 400, sem eco da entrada e com rejeição de campos desconhecidos | Aceito |
-| [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md)       | Versionamento das rotas públicas em `/api/v1` no API Gateway                    | Aceito |
+| [ADR-012](../adrs/ADR-012-versionamento-publico-api-v1.md)       | Prefixo único `/api/v1` nas rotas públicas, nas APIs REST internas e na API WebSocket | Aceito |
 | [ADR-013](../adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) | Objeto único de usuário autenticado e vocabulário estável de papéis            | Aceito |
 | [ADR-014](../adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) | Recuperação de senha com código de seis dígitos e `resetToken` intermediário | Aceito |
 | [ADR-015](../adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)     | Fotos enviadas ao Serviço de Arquivos e referenciadas por `photoFileId`         | Aceito |
@@ -363,7 +403,7 @@ Os assuntos cuja decisão permanece `PENDENTE` não constituem definição arqui
 * Implementar e propagar as decisões dos ADRs aceitos nos documentos e componentes afetados;
 * Aplicar o ciclo de vida, a rotação, a revogação e a assinatura RS256 definidos no ADR-005;
 * Definir SLA, RTO e RPO;
-* Definir retenção, acesso e integridade de bancos, arquivos, auditoria e logs;
+* Definir retenção, acesso e integridade de bancos e arquivos;
 * Definir limites e segurança específicos dos arquivos;
 * Dimensionar os recursos após testes de carga;
 * Elaborar contratos OpenAPI e WebSocket;
