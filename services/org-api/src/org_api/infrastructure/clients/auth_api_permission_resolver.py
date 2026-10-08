@@ -2,9 +2,13 @@
 
 Os servicos de dominio consultam a Auth API, nunca o Servico de Usuarios, para saber
 as permissoes do usuario. A chamada repassa o access token recebido para
-`GET /api/v1/auth/me/permissions` (operacao `getCurrentUserPermissions`) e segue a
+`GET /auth/me/permissions` (operacao `getCurrentUserPermissions`) e segue a
 secao 5.4 do HLD geral: timeout, retentativa por ser leitura idempotente, circuit
 breaker e propagacao do identificador de correlacao.
+
+O caminho e relativo a `AUTH_API_BASE_URL`, que inclui o prefixo publico `/api/v1`
+(ADR-012). Assim o mesmo cliente chama a Auth API e o mock gerado do contrato (ADR-021),
+que serve as rotas sem o prefixo.
 
 Qualquer falha que nao seja a recusa do token impede a operacao, em modo fail closed.
 """
@@ -29,7 +33,7 @@ from org_api.infrastructure.clients.circuit_breaker import (
     CircuitOpenError,
 )
 
-PERMISSIONS_PATH = "/api/v1/auth/me/permissions"
+PERMISSIONS_PATH = "auth/me/permissions"
 
 
 class AuthApiPermissionResolver:

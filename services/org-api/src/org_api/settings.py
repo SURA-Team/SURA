@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 REPOSITORY_BACKENDS = ("memory", "postgres")
 
-DEFAULT_AUTH_API_BASE_URL = "http://localhost:8000"
+DEFAULT_AUTH_API_BASE_URL = "http://localhost:8000/api/v1"
 DEFAULT_AUTH_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_AUTH_API_MAX_RETRIES = 1
 DEFAULT_AUTH_API_CIRCUIT_FAILURE_THRESHOLD = 5

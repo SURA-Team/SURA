@@ -27,7 +27,7 @@ def _resolver(
     handler: Callable[[httpx.Request], httpx.Response],
     breaker: CircuitBreaker | None = None,
 ) -> AuthApiPermissionResolver:
-    client = httpx.Client(base_url="http://auth-api", transport=httpx.MockTransport(handler))
+    client = httpx.Client(base_url="http://auth-api/api/v1", transport=httpx.MockTransport(handler))
     return AuthApiPermissionResolver(
         client=client,
         circuit_breaker=breaker or CircuitBreaker(failure_threshold=3, reset_timeout_seconds=30),
@@ -61,6 +61,22 @@ def test_ResolveRepassaTokenECorrelacaoEDevolvePermissoes() -> None:
         GrantedPermission("structures.properties.read"),
         GrantedPermission("structures.properties.update", scope="property"),
     )
+
+
+def test_ResolveSemPrefixoNaBaseChamaARotaDoMock() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return _ok([])
+
+    client = httpx.Client(base_url="http://toxiproxy:8667", transport=httpx.MockTransport(handler))
+    AuthApiPermissionResolver(
+        client=client,
+        circuit_breaker=CircuitBreaker(failure_threshold=3, reset_timeout_seconds=30),
+    ).resolve(_token(), correlation_id=None)
+
+    assert seen[0].url.path == "/auth/me/permissions"
 
 
 def test_ResolveConverte401EmTokenRecusado() -> None:
