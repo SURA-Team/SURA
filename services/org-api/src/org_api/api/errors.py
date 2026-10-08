@@ -1,6 +1,10 @@
 """Conversao dos erros do org-api em respostas HTTP no envelope padrao.
 
-Os codigos seguem o catalogo do ADR-019 e o `SERVICE_UNAVAILABLE` do ADR-025. As
+Os codigos seguem o catalogo do ADR-019. A indisponibilidade da resolucao de
+permissoes usa `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE`, como o contrato e o ADR-019;
+o ADR-007 ainda cita `SERVICE_UNAVAILABLE`, conflito registrado no PR da TASK-ORG-008.
+A indisponibilidade do Servico de Usuarios na inativacao continua com
+`SERVICE_UNAVAILABLE`, porque o contrato nao declara codigo para esse caso. As
 mensagens sao seguras: nunca ecoam o valor recebido nem detalhes tecnicos (ADR-011).
 """
 
@@ -43,6 +47,7 @@ PROPERTY_ALREADY_INACTIVE_CODE = "PROPERTY_ALREADY_INACTIVE"
 PROPERTY_ALREADY_INACTIVE_MESSAGE = "A propriedade já está inativa."
 PROPERTY_HAS_LINKED_USERS_CODE = "PROPERTY_HAS_LINKED_USERS"
 PROPERTY_HAS_LINKED_USERS_MESSAGE = "A propriedade possui colaboradores vinculados."
+AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE = "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
 
@@ -142,7 +147,15 @@ def register_error_handlers(app: FastAPI) -> None:
             {"linkedUsersCount": exc.linked_users_count},
         )
 
-    async def on_unavailable(request: Request, exc: Exception) -> JSONResponse:
+    async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE,
+            SERVICE_UNAVAILABLE_MESSAGE,
+        )
+
+    async def on_dependency_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
             status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -159,8 +172,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PropertyAlreadyExistsError, on_already_exists)
     app.add_exception_handler(PropertyAlreadyInactiveError, on_already_inactive)
     app.add_exception_handler(PropertyHasLinkedUsersError, on_linked_users)
-    app.add_exception_handler(DependencyUnavailableError, on_unavailable)
-    app.add_exception_handler(PermissionResolutionUnavailableError, on_unavailable)
+    app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
+    app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 
 
 def _first_field(errors: list[Any]) -> str | None:

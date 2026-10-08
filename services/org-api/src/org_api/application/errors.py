@@ -43,4 +43,8 @@ class PropertyHasLinkedUsersError(Exception):
 
 class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503,
-    `SERVICE_UNAVAILABLE`, do ADR-025)."""
+    `SERVICE_UNAVAILABLE`).
+
+    O contrato de Estrutura Organizacional so declara o 503 da resolucao de permissoes;
+    o codigo da indisponibilidade do Servico de Usuarios na inativacao esta PENDENTE.
+    """

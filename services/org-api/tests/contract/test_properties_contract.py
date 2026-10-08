@@ -336,7 +336,7 @@ def test_AuthApiIndisponivelRetorna503(api: ContractContext) -> None:
     response = api.client.get("/api/v1/properties", headers=api.headers(UNAVAILABLE_TOKEN))
 
     assert response.status_code == 503
-    assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+    assert response.json()["error"]["code"] == "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
 
 
 def test_DetalheDePropriedadeInexistenteRetorna404(api: ContractContext) -> None:
