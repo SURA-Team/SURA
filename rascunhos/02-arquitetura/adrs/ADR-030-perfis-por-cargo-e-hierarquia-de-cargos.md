@@ -2,7 +2,7 @@
 tipo: adr
 status: rascunho
 identificador: ADR-030
-decisao: proposto
+decisao: aceito
 modulo:
   - usuarios
   - autenticacao-e-acessos
@@ -14,7 +14,7 @@ aprovado_em: 2026-10-08
 tags:
   - tipo/adr
   - status/rascunho
-  - decisao/proposto
+  - decisao/aceito
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
   - modulo/estrutura-organizacional
@@ -25,7 +25,7 @@ tags:
 
 | Campo | Valor |
 |---|---|
-| Status | Proposto |
+| Status | Aceito |
 | Data | 2026-10-08 |
 | Decisores | Eduardo Kipper |
 | Revisão | Revisa o [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md) quanto à origem do vínculo entre usuário e perfil |

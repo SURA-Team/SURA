@@ -85,7 +85,7 @@ x-sura-adrs:
   - ADR-018 — Exportação CSV direta e localizada
   - ADR-019 — Respostas e erros de autorização
   - ADR-020 — Catálogo de cargos em rota própria
-  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Proposto)
+  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
   - >-

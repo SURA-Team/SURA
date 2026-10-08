@@ -78,7 +78,7 @@ x-sura-adrs:
   - ADR-013 — Identidade e papéis na autenticação
   - ADR-014 — Recuperação de senha com código de seis dígitos
   - ADR-019 — Respostas e erros de autorização
-  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Proposto)
+  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
   - >-

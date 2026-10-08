@@ -65,7 +65,7 @@ info:
 
     **Perfis e permissões.** O Serviço de Usuários é o dono dos perfis (`roles`), do
     vínculo entre perfil e permissão, do vínculo entre cargo e perfil e da atribuição
-    direta de perfil a um usuário (ADR-007 e ADR-030, status: Proposto). Os perfis de um
+    direta de perfil a um usuário (ADR-007 e ADR-030). Os perfis de um
     usuário são os do cargo do seu vínculo oficial mais os atribuídos diretamente. O
     perfil `admin` existe desde a instalação, recebe todas as permissões registradas,
     sem escopo, e só chega ao usuário por atribuição direta (ADR-013 e ADR-030). Cada
@@ -134,7 +134,7 @@ x-sura-adrs:
   - ADR-025 — Dados de usuário na autenticação
   - ADR-026 — Convite e credencial temporária (Aceito)
   - ADR-027 — Consulta de endereço por CEP com ViaCEP (Aceito)
-  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Proposto)
+  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
   - >-
