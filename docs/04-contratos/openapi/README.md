@@ -3,14 +3,14 @@ tipo: contrato
 aliases:
   - Contratos OpenAPI
   - Convenções dos contratos OpenAPI
-status: rascunho
+status: em-revisao
 area: contratos
 atualizado_em: 2026-10-08
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-08
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/contrato
-  - status/rascunho
+  - status/em-revisao
   - area/contratos
 ---
 
