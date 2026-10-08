@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-USER-008
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-07
 tags:
   - tipo/feature
   - status/aprovado
@@ -73,10 +73,10 @@ Permitir encontrar usuários e perfis por texto e filtros, vendo apenas os regis
 
 ## Pendências
 
-> **PENDENTE:** o Mapa do Módulo prevê filtro por CPF. Em 2026-10-02, o CPF passou a ser dado opcional do pré-cadastro, conforme a [FEAT-USER-001 — Pré-cadastro de usuário](feat-user-001-pre-cadastro-de-usuario.md). Falta definir se ele vale como filtro e quem pode buscar por ele.
+> **PENDENTE:** o Mapa do Módulo prevê filtro por CPF. Desde 2026-10-06, o CPF é obrigatório no autocadastro ([FEAT-USER-013 — Autocadastro no primeiro acesso](feat-user-013-autocadastro-no-primeiro-acesso.md)) e só é visto por quem tem a permissão de dados pessoais. Falta definir se ele vale como filtro.
 
 > **PENDENTE:** definir campos de busca, ordenação e paginação. A seção 5 do inventário da TASK-DOC-032 ainda não foi preenchida.
 
 > **PENDENTE:** definir o escopo de cada perfil na consulta de usuários.
 
-> **PENDENTE:** definir se a busca de usuários também encontra pré-cadastros. A consulta dos pré-cadastros recebidos pelo RH está na [FEAT-USER-001 — Pré-cadastro de usuário](feat-user-001-pre-cadastro-de-usuario.md).
+> **PENDENTE:** definir se a busca de usuários também encontra os convidados, que ainda não têm nome. Os convites pendentes têm lista própria na [FEAT-USER-012 — Convite de funcionário](feat-user-012-convite-de-funcionario.md).
