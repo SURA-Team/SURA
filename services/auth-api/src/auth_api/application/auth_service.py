@@ -463,7 +463,40 @@ class AuthService:
             refresh_tokens_revoked=refresh_tokens_revoked,
         )
 
-    def revoke_user(self, user_id: str, *, reason: str) -> RevocationResult:
+    def revoke_user_on_inactivation(self, user_id: str, *, idempotency_key: str) -> RevocationResult:
+        """Revogacao interna pedida pelo Servico de Usuarios na inativacao (TASK-AUTH-031, ADR-025).
+
+        Idempotente: repetir com a mesma chave, inclusive depois de um timeout, mantem o
+        usuario sem sessoes ativas. A chave vai so para a auditoria. A falha e auditada e
+        sobe como excecao, para nunca ser confirmada como revogacao concluida.
+        """
+
+        request_metadata = {"idempotency_key": idempotency_key, "requested_by": "usuarios"}
+
+        try:
+            return self.revoke_user(
+                user_id,
+                reason="user_inactivated",
+                audit_metadata=request_metadata,
+            )
+        except Exception:
+            logger.warning("Falha ao revogar as sessoes do usuario na inativacao.", exc_info=True)
+            self._record_audit_event(
+                AuditEventType.USER_SESSIONS_REVOKED,
+                user_id=user_id,
+                reason="user_inactivated",
+                success=False,
+                metadata=request_metadata,
+            )
+            raise
+
+    def revoke_user(
+        self,
+        user_id: str,
+        *,
+        reason: str,
+        audit_metadata: dict[str, Any] | None = None,
+    ) -> RevocationResult:
         """Revoga todas as sessoes e refresh tokens ativos do usuario (TASK-AUTH-016).
 
         Usado pela redefinicao de senha e pela inativacao (TASK-AUTH-031). Com a unidade
@@ -497,6 +530,7 @@ class AuthService:
             reason=reason,
             success=True,
             metadata={
+                **(audit_metadata or {}),
                 "sessions_revoked": sessions_revoked,
                 "refresh_tokens_revoked": refresh_tokens_revoked,
             },

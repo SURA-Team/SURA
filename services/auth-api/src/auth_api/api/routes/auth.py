@@ -6,7 +6,7 @@ import hashlib
 from collections.abc import Callable
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sura_common.responses import (
@@ -38,6 +38,10 @@ AUTH_RATE_LIMIT_EXCEEDED_CODE = "AUTH_RATE_LIMIT_EXCEEDED"
 AUTH_RATE_LIMIT_EXCEEDED_MESSAGE = "Muitas tentativas. Tente novamente mais tarde."
 AUTH_RATE_LIMIT_UNAVAILABLE_CODE = "AUTH_RATE_LIMIT_UNAVAILABLE"
 AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE = "Nao foi possivel validar tentativas agora."
+SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
+SERVICE_UNAVAILABLE_MESSAGE = "Servico temporariamente indisponivel."
+# Ate o ADR de autenticacao entre servicos, operacoes internas nao saem do ambiente local.
+INTERNAL_OPERATION_ENVIRONMENTS = frozenset({"local", "test"})
 
 
 @router.post("/login", response_model=None)
@@ -175,6 +179,48 @@ def logout(
     response = auth_service.logout(auth_context)
 
     return _auth_http_response(response, _to_logout_payload)
+
+
+def _require_internal_operation_environment(
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+) -> None:
+    """Fora dos ambientes permitidos, a operacao interna responde como rota inexistente."""
+
+    if settings.sura_env not in INTERNAL_OPERATION_ENVIRONMENTS:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
+
+@router.post(
+    "/users/{user_id}/sessions/revoke",
+    response_model=None,
+    dependencies=[Depends(_require_internal_operation_environment)],
+)
+def revoke_user_sessions(
+    user_id: Annotated[str, Path(min_length=1, max_length=255)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+) -> SuccessResponse | JSONResponse:
+    """Operacao interna: revoga todas as sessoes do usuario na inativacao (TASK-AUTH-031).
+
+    Chamada apenas pelo Servico de Usuarios (ADR-025). A resposta e a mesma em toda
+    repeticao, haja ou nao sessao ativa.
+    """
+
+    try:
+        auth_service.revoke_user_on_inactivation(user_id, idempotency_key=idempotency_key)
+    # A falha ja foi auditada; o chamador nunca recebe uma confirmacao que nao ocorreu.
+    except Exception:  # noqa: BLE001
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=jsonable_encoder(
+                build_error_response(
+                    code=SERVICE_UNAVAILABLE_CODE,
+                    message=SERVICE_UNAVAILABLE_MESSAGE,
+                )
+            ),
+        )
+
+    return build_success_response({"userId": user_id})
 
 
 def _auth_http_response(
