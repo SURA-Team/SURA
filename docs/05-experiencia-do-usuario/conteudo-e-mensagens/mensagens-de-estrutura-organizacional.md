@@ -190,8 +190,8 @@ Aparece quando o colaborador escolhe "Cancelar" com dados preenchidos ou alterad
 
 | Situação | Título | Mensagem |
 | --- | --- | --- |
-| Usuários ativos ou convites pendentes (`PROPERTY_HAS_LINKED_USERS`), mais de um | **Não é possível inativar** | **Esta propriedade ainda tem {n} usuários ativos ou convites pendentes. Inative ou transfira esses vínculos antes de inativá-la.** |
-| Usuários ativos ou convites pendentes, um | **Não é possível inativar** | **Esta propriedade ainda tem 1 usuário ativo ou convite pendente. Inative ou transfira esse vínculo antes de inativá-la.** |
+| Usuários ativos ou convites pendentes (`PROPERTY_HAS_LINKED_USERS`), mais de um | **Não é possível inativar** | **Esta propriedade ainda tem {n} usuários ativos ou convites pendentes. Transfira ou inative os usuários e cancele os convites antes de inativá-la.** |
+| Usuários ativos ou convites pendentes, um | **Não é possível inativar** | **Esta propriedade ainda tem 1 usuário ativo ou convite pendente. Transfira ou inative o usuário, ou cancele o convite, antes de inativá-la.** |
 | Propriedade já inativa (`PROPERTY_ALREADY_INACTIVE`) | **Propriedade já inativa** | **Esta propriedade já está inativa. Atualizamos a tela com a situação atual.** |
 
 As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O valor de `{n}` vem de `details.linkedUsersCount`.
@@ -253,7 +253,7 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, e não
 | Elemento | Conteúdo |
 | --- | --- |
 | Título | **Não é possível inativar** |
-| Mensagem | **Este setor ainda tem {n} colaboradores e {m} cargos ativos. Transfira ou inative os vínculos antes.** |
+| Mensagem | **Este setor ainda tem colaboradores, convites pendentes, responsabilidades ativas ou tipos de propriedade vinculados. Resolva esses vínculos antes de inativá-lo.** |
 | Ações | **Ver vínculos** e **Entendi** |
 
 ### 5.3 Relatório
@@ -294,8 +294,8 @@ A mensagem de nome já usado vale para o cadastro e para a troca de nome, inclus
 
 | Situação | Título | Mensagem |
 | --- | --- | --- |
-| Colaboradores ativos no cargo, mais de um | **Não é possível inativar** | **Este cargo ainda está vinculado a {n} colaboradores. Transfira os colaboradores antes de inativar.** |
-| Colaboradores ativos no cargo, um | **Não é possível inativar** | **Este cargo ainda está vinculado a 1 colaborador. Transfira o colaborador antes de inativar.** |
+| Colaboradores ativos ou convites pendentes no cargo, mais de um | **Não é possível inativar** | **Este cargo ainda tem {n} colaboradores ou convites pendentes. Transfira os colaboradores e cancele os convites antes de inativar.** |
+| Colaboradores ativos ou convites pendentes no cargo, um | **Não é possível inativar** | **Este cargo ainda tem 1 colaborador ou convite pendente. Transfira o colaborador ou cancele o convite antes de inativar.** |
 
 As ações do bloqueio são **Ver vínculos** e **Entendi**.
 
