@@ -2,15 +2,16 @@
 tipo: task
 status: rascunho
 identificador: TASK-ORG-008
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-09
 aprovado_por:
 aprovado_em:
 tags:
   - tipo/task
   - status/rascunho
+  - execucao/concluida
   - area/backend
   - modulo/estrutura-organizacional
 ---
@@ -81,6 +82,7 @@ Decisões do responsável pela Task para esta entrega. Nenhuma altera ADR, contr
 | D5 | A verificação local usa a composição da TASK-INFRA-003 e um override fora do repositório com os mocks de Autenticação e de Usuários; nada disso é versionado |
 | D6 | Dockerfile e serviço do `org-api` no Compose ficam fora desta entrega; localmente, o serviço roda com uvicorn, apontando para as portas do Toxiproxy |
 | D7 | Campos obrigatórios do cadastro: `name`, `document`, `type`, `zipCode`, `stateCode`, `city` e `addressLine`; `status` é opcional, com padrão `active`. `region` usa as cinco regiões do IBGE. `pageSize` tem padrão 20 e máximo 100, como o parâmetro `PageSize` do contrato. A edição só alterna entre `active` e `implementation`; sem `status`, mantém a situação atual, porque o `status` de `PropertyUpdateInput` não tem padrão no contrato. Cadastrar já inativa exige também `structures.properties.update`. Permissão condicional a `scope` não autoriza. O usuário da auditoria vem da claim `sub` do token |
+| D8 | Opção A, com a concordância de Eduardo Kipper: os dois critérios que dependem do Serviço de Usuários (listagem com a quantidade de colaboradores; inativação com vínculo ativo retornando HTTP 409 `PROPERTY_HAS_LINKED_USERS` com a quantidade) passam para a TASK-ORG-005, e esta Task é concluída sem eles. A listagem, sem a contagem, continua nos critérios desta Task |
 
 ## Dependências
 
@@ -95,25 +97,26 @@ Desbloqueia: [TASK-ORG-012](../../../docs/09-tasks/frontend/task-org-012-telas-d
 
 - [x] Uma propriedade com dados válidos e CNPJ inédito é criada e devolvida no detalhe.
 - [x] O cadastro com CNPJ existente retorna HTTP 409 com `PROPERTY_ALREADY_EXISTS`.
-- [ ] A listagem devolve as propriedades paginadas, com a quantidade de colaboradores quando o Serviço de Usuários responde.
+- [x] A listagem devolve as propriedades paginadas.
 - [x] A edição altera os dados e é refletida no detalhe seguinte.
-- [ ] A inativação de propriedade com usuários de vínculo ativo retorna HTTP 409 com `PROPERTY_HAS_LINKED_USERS` e a quantidade de usuários.
 - [x] A inativação de propriedade já inativa retorna HTTP 409 com `PROPERTY_ALREADY_INACTIVE`.
 - [x] Uma propriedade inativa não aparece nas opções de seleção e continua acessível no detalhe.
 - [x] Cadastro, edição e inativação geram evento de auditoria.
 - [x] Uma operação sem a permissão exigida retorna HTTP 403 com `FORBIDDEN`.
 
-As evidências de cada critério estão na descrição do [SURA#46](https://github.com/SURA-Team/SURA/pull/46). Os critérios da listagem com contagem e da inativação com usuários vinculados estão implementados e testados contra o contrato de Usuários, mas não marcados: o Serviço de Usuários não existe, e pelo limite 3 do ADR-021 o resultado contra simulação não satisfaz sozinho o critério.
+As evidências de cada critério estão na descrição do [SURA#46](https://github.com/SURA-Team/SURA/pull/46), já com merge na `dev`.
+
+Dois critérios saíram desta Task e passaram para a [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md), conforme a decisão D8: a listagem com a quantidade de colaboradores e a inativação com usuários de vínculo ativo dependem do Serviço de Usuários, que ainda não existe, e pelo limite 3 do [ADR-021](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) o resultado contra simulação não satisfaz sozinho o critério. O código dos dois comportamentos está implementado e testado contra o contrato de Usuários.
 
 ## Pendências
 
 > **PENDENTE:** bloqueio da inativação por convites pendentes (`RN-ORG-16`, em revisão). O contrato de Estrutura Organizacional não tem código nem detalhe para esse caso em `inactivateProperty`, e o contrato de Usuários não tem contagem de convites por propriedade, por setor nem por cargo.
-> - **O que destrava:** decisão de Eduardo Kipper nos dois contratos, por exemplo acrescentando `pendingInvitationsCount` a cada item de `countPropertyUserLinks` e `details.pendingInvitationsCount` ao `PROPERTY_HAS_LINKED_USERS` de `inactivateProperty`, seguida da implementação na TASK-USER-003.
+> - **O que destrava:** decisão de Eduardo Kipper nos dois contratos, que está sendo tratada por ele, por exemplo acrescentando `pendingInvitationsCount` a cada item de `countPropertyUserLinks` e `details.pendingInvitationsCount` ao `PROPERTY_HAS_LINKED_USERS` de `inactivateProperty`, seguida da implementação na TASK-USER-003.
 > - **O que muda quando destravar:** o cliente de `countPropertyUserLinks` lê o campo novo, a inativação passa a ser recusada quando qualquer das duas contagens for maior que zero, com testes unitário e de contrato; a Task recebe o critério de aceite correspondente, se o responsável decidir.
 
 > **PENDENTE:** Serviço de Usuários e Auth API reais. O Serviço de Usuários ainda não existe ([TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md)), e `getCurrentUserPermissions` ainda não está implementada no `auth-api` ([TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) e [TASK-AUTH-023](../../../docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md)).
 > - **O que destrava:** a entrega dessas Tasks.
-> - **O que muda quando destravar:** nenhuma mudança de código prevista; a verificação contra os serviços reais permite marcar os critérios da listagem com contagem e da inativação com usuários vinculados.
+> - **O que muda quando destravar:** nenhuma mudança de código prevista; a verificação contra os serviços reais permite marcar, na TASK-ORG-005, os critérios da listagem com contagem e da inativação com usuários vinculados.
 
 > **PENDENTE:** autenticação entre serviços. O contrato de Usuários deixa PENDENTE a autenticação das operações internas, que depende de ADR ainda não criado. Esta entrega repassa o access token do usuário, e um usuário sem `users.links.read` recebe a propriedade sem a contagem e não consegue inativar.
 > - **O que destrava:** ADR de autenticação entre serviços.
