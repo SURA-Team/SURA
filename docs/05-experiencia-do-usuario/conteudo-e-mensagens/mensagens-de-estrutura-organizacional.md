@@ -1,0 +1,337 @@
+---
+tipo: ux
+status: aprovado
+modulo: estrutura-organizacional
+area: ux-ui
+atualizado_em: 2026-10-08
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-08
+tags:
+  - tipo/ux
+  - status/aprovado
+  - modulo/estrutura-organizacional
+  - area/ux-ui
+---
+
+# Conteúdo e Mensagens — Estrutura Organizacional
+
+**S.U.R.A. — Estrutura Organizacional**
+
+## 1. Objetivo e escopo
+
+Este documento define os textos das mensagens das telas de propriedades, setores e cargos que a [Especificação de UX/UI — Estrutura Organizacional](../especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) cita: sucesso, duplicidade, validação, bloqueios de inativação, conflito de edição, confirmações, falta de permissão e indisponibilidade de serviço.
+
+Os textos dos estados que o Figma desenha foram transcritos dos frames em 2026-10-08, e o frame é a fonte. Os textos dos estados que o Figma ainda não desenha são uma proposta de redação. Nenhum texto cria regra nova: eles seguem as decisões já aprovadas, e onde o texto depende de uma decisão ainda em aberto, a seção 8 registra a pendência.
+
+### Incluído
+
+- Mensagens de sucesso, validação e falha das ações de cadastro, edição e inativação;
+- mensagens de duplicidade de CNPJ, de nome de setor e de nome de cargo;
+- mensagens de bloqueio da inativação e da retirada de setor do tipo de propriedade;
+- mensagem do conflito de edição concorrente e da confirmação de descartar alterações;
+- mensagens de falta de permissão e de indisponibilidade de serviço vizinho;
+- textos dos pop-ups de confirmação.
+
+### Fora do escopo
+
+- Títulos, rótulos, placeholders e textos de ajuda dos campos, e os estados de lista vazia, sem resultados e erro de carregamento, que estão nos frames e na especificação;
+- propriedades visuais, posicionamento e componentes, que pertencem ao Figma e ao Design System;
+- mensagens do histórico, da hierarquia e das transferências de usuários, cujo recorte é `posterior`.
+
+## 2. Princípios obrigatórios
+
+1. Mensagens de erro descrevem a regra não atendida e nunca repetem o valor digitado, conforme o [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md). O único valor que as telas repetem é o termo de busca nos estados de nenhum resultado, que já estão nos frames.
+2. A falta de permissão não revela o nome da permissão exigida. A tela mostra uma mensagem genérica, mesmo que o servidor informe `details.requiredPermission` ([ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)).
+3. Bloqueios dizem o que impede a ação e o que fazer em seguida.
+4. Mensagens de bloqueio informam quantidades quando o servidor as devolve, em `details.linkedUsersCount` e em `details`.
+5. Uma operação recusada não altera nada, e a mensagem diz isso quando a operação é em lote, como a troca dos setores de um tipo.
+
+### Padrão de UX Writing
+
+- Usar frases curtas e voz ativa.
+- Falar diretamente com o usuário, sem culpá-lo pelo erro.
+- Explicar o que aconteceu e indicar como continuar.
+- Usar sempre os termos "propriedade", "setor", "cargo" e "colaboradores", como nos frames.
+- Concordar a situação com o gênero: "Ativa" e "Inativa" para propriedade, "Ativo" e "Inativo" para setor e cargo.
+- Não usar ponto de exclamação em erros ou bloqueios.
+- Em mensagens com número, usar o singular quando for 1.
+
+## 3. Mensagens comuns
+
+### 3.1 Acesso
+
+| Situação | Mensagem | Frames |
+| --- | --- | --- |
+| Sem permissão de leitura da lista (título) | **Você não tem acesso a esta área** | PROP 01.6, SET 01.6 e CARG 01.6 |
+| Sem permissão de leitura da lista (texto) | **Fale com um administrador para liberar a visualização de propriedades.** (ou "de setores", ou "de cargos") | idem |
+| Sem permissão de leitura da lista (ação) | **Voltar ao início** | idem |
+| Ação recusada por falta de permissão (título) | **Sem permissão para esta ação** | PROP 07, 07.1 e 07.2, SET 07, 07.1 e 07.2, CARG 07, 07.1 e 07.2 |
+| Ação recusada por falta de permissão (texto) | **Seu perfil não permite <inativar, cadastrar ou editar> <propriedades, setores ou cargos>. Fale com o administrador do SURA.** | idem |
+| Ação recusada por falta de permissão (ação) | **Entendi** | idem |
+
+A tela nunca mostra o nome técnico da permissão, mesmo que a API devolva `FORBIDDEN` com `details.requiredPermission`.
+
+### 3.2 Carregamento e falhas
+
+| Situação | Mensagem | Frames |
+| --- | --- | --- |
+| Carregando uma lista | **Carregando propriedades…**, **Carregando setores…** ou **Carregando cargos…** | PROP 01.5, SET 01.5 e CARG 01.5 |
+| Carregando um detalhe | **Carregando** | sem frame |
+| Envio em andamento | **Enviando…** | PROP 02.6, SET 02.6 e CARG 02.6 |
+| Falha ao salvar | **Não foi possível salvar. Tente novamente.** | sem frame |
+| Registro não encontrado (título) | **Propriedade não encontrada**, **Setor não encontrado** ou **Cargo não encontrado** | sem frame |
+| Registro não encontrado (texto) | **Não encontramos este registro. Volte à lista e tente de novo.** | sem frame |
+
+A ação do registro não encontrado é **Voltar à lista**.
+
+### 3.3 Sucesso
+
+| Ação | Mensagem | Frames |
+| --- | --- | --- |
+| Propriedade cadastrada | Pop-up **Propriedade cadastrada** / **<nome> foi cadastrada e já aparece na lista de propriedades.**, com a ação **Ver propriedade** | PROP 02.8 |
+| Setor cadastrado | Pop-up **Setor cadastrado** / **<nome> foi criado e já aparece na lista de setores.**, com as ações **Ver setor** e **Voltar à lista** | SET 02.8 |
+| Cargo cadastrado | Pop-up **Cargo cadastrado** / **<nome> foi criado no setor <setor>.**, com as ações **Ver cargo** e **Voltar à lista** | CARG 02.8 |
+| Edição salva | Aviso **Alterações salvas** / **O histórico da propriedade foi atualizado.** (ou "do setor", ou "do cargo") | PROP 04.5, SET 04.5 e CARG 04.1 |
+| Propriedade inativada | **Propriedade inativada.** | sem frame |
+| Setor inativado | **Setor inativado.** | sem frame |
+| Cargo inativado | **Cargo inativado.** | sem frame |
+| Setores do tipo de propriedade atualizados | **Setores atualizados.** | sem frame |
+
+### 3.4 Validação de campo
+
+As mensagens aparecem abaixo do campo recusado e nunca repetem o valor digitado. Quando há erro no formulário, um aviso acima dos campos pede a correção.
+
+| Situação | Mensagem | Frames |
+| --- | --- | --- |
+| Aviso, mais de um campo recusado | **Corrija os campos destacados para continuar.** | PROP 02.5, SET 02.5 e CARG 02.5 |
+| Aviso, um campo recusado | **Corrija o campo destacado para continuar.** | PROP 02.7, SET 02.7 e CARG 02.7 |
+| Campo obrigatório vazio | **Campo obrigatório.** | PROP 02.5, SET 02.5 e CARG 02.5 |
+| Seleção obrigatória vazia | **Selecione uma opção válida.** | idem |
+| E-mail em formato inválido | **Informe um e-mail válido.** | sem frame |
+| CNPJ inválido | **Informe um CNPJ válido.** | sem frame |
+| CEP inválido | **Informe um CEP válido.** | sem frame |
+| Telefone inválido | **Informe um telefone válido.** | sem frame |
+| Descrição da foto acima de 500 caracteres | **A descrição pode ter até 500 caracteres.** | sem frame |
+| Erro de validação do servidor (`VALIDATION_ERROR`) sem campo identificado | **Confira os campos preenchidos e tente de novo.** | sem frame |
+
+Os campos obrigatórios e os formatos de cada campo dependem da decisão registrada na seção 8.
+
+### 3.5 Conflito de edição concorrente
+
+Aplica-se quando o servidor responde HTTP 412 (`PRECONDITION_FAILED`), conforme o [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Edição em conflito** |
+| Mensagem | **Outra pessoa atualizou <esta propriedade, este setor ou este cargo> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.** |
+| Ação principal | **Ver alterações** |
+| Ação secundária | **Recarregar versão atual** |
+| Frames | PROP 04.6, SET 04.6 e CARG 04.2 |
+
+Nenhuma alteração do colaborador é salva e nada é sobrescrito. Para os setores de um tipo de propriedade, que não têm frame de conflito, o texto troca "esta propriedade" por "a lista de setores deste tipo".
+
+### 3.6 Descartar alterações
+
+Aparece quando o colaborador escolhe "Cancelar" com dados preenchidos ou alterados.
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Descartar alterações?** |
+| Mensagem | **Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.** |
+| Ação principal | **Descartar** |
+| Ação secundária | **Continuar editando** |
+| Frames | PROP 04.8, SET 04.7 e CARG 04.3 |
+
+## 4. Propriedades
+
+### 4.1 Cadastro e edição
+
+| Situação | Mensagem | Frames |
+| --- | --- | --- |
+| CNPJ já cadastrado (`PROPERTY_ALREADY_EXISTS`), no campo CNPJ | **Este CNPJ já está cadastrado em outra propriedade.** | PROP 02.7 |
+| Arquivo da foto acima do limite (título) | **Não foi possível enviar** | PROP 02.6 · Foto — Erro de envio |
+| Arquivo da foto acima do limite (texto) | **O arquivo tem mais de 10 MB.** | idem |
+| Arquivo da foto acima do limite (ação) | **Escolher outra foto** | idem |
+| Orientação do formato e do tamanho da foto | **Use JPG ou PNG de até 10 MB** | PROP 02.4, 02.5 · Foto — Pré-visualização, 02.6 · Foto — Erro de envio, 04.4 e 04.9 |
+| Falha no envio da foto, por outro motivo | **Não foi possível enviar a foto. Tente novamente.** | sem frame |
+| Foto enviada, mas propriedade não salva | **A foto foi enviada, mas a propriedade não foi salva. Tente salvar de novo.** | sem frame |
+
+### 4.2 Foto indisponível e dados de serviços vizinhos
+
+| Situação | Mensagem | Frames |
+| --- | --- | --- |
+| Propriedade sem foto, na edição (título) | **Esta propriedade ainda não tem foto.** | PROP 04.9 |
+| Propriedade sem foto, na edição (área da foto) | **Nenhuma foto adicionada**, com a ação **Adicionar foto** | PROP 04.9 |
+| Serviço de Arquivos indisponível, no lugar da foto | **Foto indisponível no momento.** | sem frame |
+| Serviço de Usuários indisponível, no lugar da quantidade de colaboradores | **Quantidade de colaboradores indisponível no momento.** | sem frame |
+
+### 4.3 Remoção da foto
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Remover foto?** |
+| Mensagem | **A foto deixará de aparecer nos detalhes da propriedade. Você poderá enviar outra depois.** |
+| Ação principal | **Remover foto** |
+| Ação secundária | **Cancelar** |
+| Frame | PROP 04.7 |
+
+### 4.4 Inativação
+
+**Confirmação** (PROP 03.1)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Inativar propriedade?** |
+| Mensagem | **Esta propriedade deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.** |
+| Ação principal | **Inativar** |
+| Ação secundária | **Cancelar** |
+
+**Bloqueios** (PROP 03.2)
+
+| Situação | Título | Mensagem |
+| --- | --- | --- |
+| Usuários ativos ou convites pendentes (`PROPERTY_HAS_LINKED_USERS`), mais de um | **Não é possível inativar** | **Esta propriedade ainda tem {n} usuários ativos ou convites pendentes. Transfira ou inative os usuários e cancele os convites antes de inativá-la.** |
+| Usuários ativos ou convites pendentes, um | **Não é possível inativar** | **Esta propriedade ainda tem 1 usuário ativo ou convite pendente. Transfira ou inative o usuário, ou cancele o convite, antes de inativá-la.** |
+| Propriedade já inativa (`PROPERTY_ALREADY_INACTIVE`) | **Propriedade já inativa** | **Esta propriedade já está inativa. Atualizamos a tela com a situação atual.** |
+
+As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O valor de `{n}` vem de `details.linkedUsersCount`.
+
+### 4.5 Setores do tipo de propriedade
+
+**Aviso de alcance** (PROP 06.1)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Alterar o tipo {Hotel ou Sede}?** |
+| Mensagem | **Os setores marcados valem para todas as propriedades do tipo {Hotel ou Sede}. Setores desmarcados deixam de ser oferecidos nelas.** |
+| Ação principal | **Aplicar a todas** |
+| Ação secundária | **Cancelar** |
+
+**Validação e erros**
+
+| Situação | Mensagem | Frames |
+| --- | --- | --- |
+| Nenhum setor marcado | **Selecione ao menos um setor para o tipo.** | PROP 06.3 |
+| Erro ao salvar | **Não foi possível salvar os setores do tipo. Tente novamente em instantes.** | PROP 06.4 |
+| Setor inexistente (HTTP 400) | **Um dos setores selecionados não existe mais. Nenhuma alteração foi feita. Atualize a lista e tente de novo.** | sem frame |
+| Setor não permitido ao colaborador (HTTP 403) | **Você não tem permissão para um dos setores selecionados. Nenhuma alteração foi feita.** | sem frame |
+
+**Retirada bloqueada** (`SECTOR_HAS_LINKED_USERS`, PROP 06.2)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Não é possível remover** |
+| Mensagem | **<Setor> tem usuários ativos ou convites pendentes em propriedades do tipo {Hotel ou Sede}. Resolva esses vínculos antes de remover o setor do tipo.** |
+| Ação | **Entendi** |
+
+Nenhuma alteração é feita quando a retirada é bloqueada. O frame não lista as propriedades que impediram a retirada, embora o ADR-017 devolva essa informação em `details`; a lista está na seção 8.
+
+## 5. Setores
+
+### 5.1 Cadastro e edição
+
+| Situação | Mensagem | Frames |
+| --- | --- | --- |
+| Nome já usado (`SECTOR_ALREADY_EXISTS`), no campo Nome | **Já existe um setor com este nome.** | SET 02.7 |
+| Setor sem presença em hotéis ou sedes, no cartão da lista | **Não vinculado a hotéis nem a sedes** | sem frame |
+
+A mensagem de nome já usado vale para o cadastro e para a troca de nome, e não diferencia maiúsculas e acentos, como a regra.
+
+### 5.2 Inativação
+
+**Confirmação** (SET 03.1)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Inativar setor?** |
+| Mensagem | **Este setor deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.** |
+| Ação principal | **Inativar** |
+| Ação secundária | **Cancelar** |
+
+**Bloqueio** (SET 03.2)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Não é possível inativar** |
+| Mensagem | **Este setor ainda tem colaboradores, convites pendentes, responsabilidades ativas ou tipos de propriedade vinculados. Resolva esses vínculos antes de inativá-lo.** |
+| Ações | **Ver vínculos** e **Entendi** |
+
+### 5.3 Relatório
+
+A tela de relatório de setores está desenhada, mas não entra no MVP por enquanto. Os textos abaixo são dos frames SET 05.1 e SET 05.2.
+
+| Situação | Mensagem |
+| --- | --- |
+| Gerando o arquivo | **Estamos gerando o relatório. Isso pode levar alguns instantes.**, com o botão **Gerando relatório…** e o texto **Você pode continuar usando o sistema enquanto isso.** |
+| Falha na geração | **Não foi possível gerar o relatório. Tente novamente em instantes.**, com a ação **Tentar novamente** e o texto **Se o problema continuar, fale com o suporte.** |
+| Arquivo gerado, na exportação da lista | **Relatório de setores baixado.** |
+
+O relatório da lista usa os filtros aplicados, e a mensagem de sucesso não repete esses filtros.
+
+## 6. Cargos
+
+### 6.1 Cadastro e edição
+
+| Situação | Mensagem | Frames |
+| --- | --- | --- |
+| Nome já usado, no campo Nome | **Já existe um cargo com este nome no SURA.** | CARG 02.7 |
+| Setor inativo escolhido | **Escolha um setor ativo.** | sem frame |
+
+A mensagem de nome já usado vale para o cadastro e para a troca de nome, inclusive quando o outro cargo é de outro setor, conforme `RN-ORG-78` e `RN-ORG-81`. A troca de nome de um cargo com colaboradores ativos é permitida e não gera aviso (`RN-ORG-103`).
+
+### 6.2 Inativação
+
+**Confirmação** (CARG 03.1)
+
+| Elemento | Conteúdo |
+| --- | --- |
+| Título | **Inativar cargo?** |
+| Mensagem | **Este cargo deixa de aparecer nas listas e não pode ser atribuído a novos colaboradores. O histórico é mantido.** |
+| Ação principal | **Inativar** |
+| Ação secundária | **Cancelar** |
+
+**Bloqueio** (CARG 03.2)
+
+| Situação | Título | Mensagem |
+| --- | --- | --- |
+| Colaboradores ativos ou convites pendentes no cargo, mais de um | **Não é possível inativar** | **Este cargo ainda tem {n} colaboradores ou convites pendentes. Transfira os colaboradores e cancele os convites antes de inativar.** |
+| Colaboradores ativos ou convites pendentes no cargo, um | **Não é possível inativar** | **Este cargo ainda tem 1 colaborador ou convite pendente. Transfira o colaborador ou cancele o convite antes de inativar.** |
+
+As ações do bloqueio são **Ver vínculos** e **Entendi**.
+
+### 6.3 Colaboradores do cargo indisponíveis
+
+| Situação | Mensagem |
+| --- | --- |
+| Serviço de Usuários indisponível, no lugar dos colaboradores do cargo | **Colaboradores indisponíveis no momento.** |
+
+O restante do detalhe do cargo aparece normalmente.
+
+## 7. Textos que o Figma ainda não desenha
+
+Os estados abaixo têm texto proposto neste documento, mas ainda não têm frame: carregamento de detalhe, falha genérica ao salvar, registro não encontrado, validação de e-mail, CNPJ, CEP e telefone, limite da descrição da foto, erro do servidor sem campo identificado, confirmação de inativação concluída, setores do tipo atualizados, erros 400 e 403 dos setores do tipo, foto enviada sem salvar, serviços vizinhos indisponíveis, setor sem presença, setor inativo escolhido e relatório baixado.
+
+## 8. Pendências
+
+> **PENDENTE:** os campos obrigatórios e os formatos de propriedade e setor ainda não foram definidos (seção 23.2 das Regras de negócio e FEAT-ORG-001 e FEAT-ORG-003). As mensagens da seção 3.4 só se aplicam aos campos que a decisão tornar obrigatórios ou validados.
+
+> **PENDENTE:** o bloqueio de inativação de propriedade cita "usuários ativos ou convites pendentes", mas o contrato só prevê o bloqueio por colaboradores (`PROPERTY_HAS_LINKED_USERS`), e a FEAT-ORG-001, a FEAT-ORG-002, a FEAT-ORG-005 e as regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` ainda falam em "pré-cadastros em andamento". Definir se convites pendentes bloqueiam a inativação de propriedade, de setor e de cargo, e com qual código de erro.
+
+> **PENDENTE:** o catálogo de erros do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) não tem código para nome de cargo duplicado, para inativação de setor bloqueada nem para inativação de cargo bloqueada. As mensagens de 5.2 e 6.2 dependem de os contratos definirem esses códigos.
+
+> **PENDENTE:** a mensagem de remoção de cargo de um setor com colaboradores depende da decisão sobre o modelo do vínculo de cargos (`RN-ORG-79` e `RN-ORG-91` contra o contrato), e por isso não está definida aqui.
+
+> **PENDENTE:** o formato de `details` de `SECTOR_HAS_LINKED_USERS` não está definido no contrato. O frame PROP 06.2 não lista as propriedades que impediram a retirada, e o ADR-017 prevê que a interface mostre essa lista a partir de `details`; definir se a lista entra na mensagem.
+
+> **PENDENTE:** falta definir como "Ver alterações", no conflito de edição, apresenta o que mudou.
+
+## 9. Referências
+
+- [Especificação de UX/UI — Estrutura Organizacional](../especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), que usa estas mensagens;
+- [TASK-UX-014 — Definir o conteúdo e as mensagens das telas de Estrutura Organizacional](../../09-tasks/ux-ui/task-ux-014-definir-mensagens-de-estrutura-organizacional.md), Task deste documento;
+- [TASK-UX-011 — Especificar as telas de Estrutura Organizacional do MVP](../../09-tasks/ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md);
+- [Inventário de wireframes](../figma/inventario-de-wireframes.md), com os links dos frames citados;
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), [ADR-018 — Exportação CSV direta e localizada](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md), [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), em revisão;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
+- [Conteúdo e Mensagens — Recuperação e Política de Senha](mensagens-de-recuperacao-e-politica-de-senha.md), modelo de redação e de organização deste documento.
