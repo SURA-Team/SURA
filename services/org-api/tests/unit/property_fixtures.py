@@ -1,0 +1,102 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
+
+from org_api.application.ports.collaborator_counter import (
+    CollaboratorCountUnavailableError,
+)
+from org_api.application.property_service import PropertyService
+from org_api.domain.permissions import (
+    PROPERTIES_CREATE,
+    PROPERTIES_READ,
+    PROPERTIES_UPDATE,
+    GrantedPermission,
+    Principal,
+)
+from org_api.domain.property import (
+    PropertyData,
+    PropertyStatus,
+    PropertyType,
+    PropertyUpdate,
+)
+from org_api.infrastructure.audit import InMemoryAuditTrail
+from org_api.infrastructure.repositories import InMemoryPropertyRepository
+
+FIXED_NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
+
+
+@dataclass
+class FakeCollaboratorCounter:
+    """Contador controlado pelos testes; None simula o Servico de Usuarios fora do ar."""
+
+    counts: dict[str, int] = field(default_factory=dict)
+    available: bool = True
+    calls: list[list[str]] = field(default_factory=list)
+
+    def count_active_collaborators(self, property_ids: Sequence[str]) -> dict[str, int]:
+        self.calls.append(list(property_ids))
+        if not self.available:
+            raise CollaboratorCountUnavailableError
+
+        return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
+
+
+@dataclass
+class ServiceContext:
+    service: PropertyService
+    repository: InMemoryPropertyRepository
+    audit: InMemoryAuditTrail
+    counter: FakeCollaboratorCounter
+
+
+def principal_with(*codes: str, user_id: str = "user-1") -> Principal:
+    return Principal(
+        user_id=user_id,
+        permissions=tuple(GrantedPermission(code) for code in codes),
+    )
+
+
+ADMIN = principal_with(PROPERTIES_READ, PROPERTIES_CREATE, PROPERTIES_UPDATE)
+
+
+def property_data(**overrides: object) -> PropertyData:
+    values: dict[str, object] = {
+        "name": "Rede Andrade Curitiba",
+        "document": "46905193000120",
+        "type": PropertyType.HOTEL,
+        "status": PropertyStatus.ACTIVE,
+        "state_code": "PR",
+        "city": "Curitiba",
+        "zip_code": "80000100",
+        "address_line": "Avenida Central, 120 — Centro",
+        "manager_id": "user-10",
+    }
+    values.update(overrides)
+    return PropertyData(**values)  # type: ignore[arg-type]
+
+
+def property_update(**overrides: object) -> PropertyUpdate:
+    """Dados de edicao equivalentes a property_data(), sem o tipo (ADR-017)."""
+
+    values = asdict(property_data())
+    del values["type"]
+    values.update(overrides)
+    return PropertyUpdate(**values)  # type: ignore[arg-type]
+
+
+def build_context() -> ServiceContext:
+    audit = InMemoryAuditTrail()
+    repository = InMemoryPropertyRepository()
+    counter = FakeCollaboratorCounter()
+    sequence = iter(range(1, 1000))
+    service = PropertyService(
+        repository=repository,
+        collaborator_counter=counter,
+        audit_trail=audit,
+        property_id_factory=lambda: f"property-{next(sequence)}",
+        audit_event_id_factory=lambda: f"audit-{next(sequence)}",
+        clock=lambda: FIXED_NOW,
+    )
+    return ServiceContext(service=service, repository=repository, audit=audit, counter=counter)

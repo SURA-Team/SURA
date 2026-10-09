@@ -1,0 +1,305 @@
+"""Casos de uso de cadastro e manutencao de propriedades (FEAT-ORG-001)."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from org_api.application.errors import (
+    DependencyUnavailableError,
+    InvalidStatusChangeError,
+    PermissionDeniedError,
+    PropertyAlreadyExistsError,
+    PropertyHasLinkedUsersError,
+    PropertyNotFoundError,
+)
+from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.collaborator_counter import (
+    CollaboratorCounter,
+    CollaboratorCountUnavailableError,
+)
+from org_api.application.ports.property_repository import PropertyRepository
+from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.permissions import (
+    PROPERTIES_CREATE,
+    PROPERTIES_READ,
+    PROPERTIES_UPDATE,
+    Principal,
+)
+from org_api.domain.property import (
+    Property,
+    PropertyAlreadyInactiveError,
+    PropertyData,
+    PropertyStatus,
+    PropertyUpdate,
+)
+
+PROPERTY_RESOURCE_TYPE = "property"
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyView:
+    """Propriedade com as contagens que vem de fora do cadastro.
+
+    `collaborators_count` e None quando o Servico de Usuarios nao responde.
+    """
+
+    property: Property
+    collaborators_count: int | None
+    job_titles_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyListResult:
+    """Pagina de propriedades no formato de `Pagination` do contrato."""
+
+    items: tuple[PropertyView, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
+def _new_property_id() -> str:
+    return f"property-{uuid4()}"
+
+
+def _new_audit_event_id() -> str:
+    return f"audit-{uuid4()}"
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class PropertyService:
+    """Orquestra autorizacao, regras, persistencia e auditoria das propriedades."""
+
+    def __init__(
+        self,
+        repository: PropertyRepository,
+        collaborator_counter: CollaboratorCounter,
+        audit_trail: AuditTrail,
+        property_id_factory: Callable[[], str] = _new_property_id,
+        audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
+        clock: Callable[[], datetime] = _utc_now,
+    ) -> None:
+        self._repository = repository
+        self._collaborator_counter = collaborator_counter
+        self._audit_trail = audit_trail
+        self._property_id_factory = property_id_factory
+        self._audit_event_id_factory = audit_event_id_factory
+        self._clock = clock
+
+    def create(
+        self,
+        principal: Principal,
+        data: PropertyData,
+        correlation_id: str | None = None,
+    ) -> PropertyView:
+        """Cadastra uma propriedade com CNPJ inedito."""
+
+        _require(principal, PROPERTIES_CREATE)
+
+        if data.status is PropertyStatus.INACTIVE:
+            # O contrato preve HTTP 403 para a tentativa nao autorizada de cadastrar
+            # propriedade inativa, sem dizer quem pode. Ate a decisao, cadastrar ja
+            # inativa exige tambem a permissao da inativacao.
+            _require(principal, PROPERTIES_UPDATE)
+
+        if self._repository.get_by_document(data.document) is not None:
+            raise PropertyAlreadyExistsError
+
+        now = self._clock()
+        prop = Property(
+            property_id=self._property_id_factory(),
+            data=data,
+            created_at=now,
+            updated_at=now,
+        )
+        self._repository.save(prop)
+        self._audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
+
+        return self._view(prop)
+
+    def update(
+        self,
+        principal: Principal,
+        property_id: str,
+        changes: PropertyUpdate,
+        correlation_id: str | None = None,
+    ) -> PropertyView:
+        """Substitui os dados editaveis de uma propriedade, preservando o tipo."""
+
+        _require(principal, PROPERTIES_UPDATE)
+
+        current = self._get_existing(property_id)
+        data = changes.apply_to(current.data)
+        _ensure_status_change_allowed(current.status, data.status)
+
+        owner = self._repository.get_by_document(data.document)
+        if owner is not None and owner.property_id != current.property_id:
+            raise PropertyAlreadyExistsError
+
+        updated = current.with_data(data, updated_at=self._clock())
+        self._repository.save(updated)
+        self._audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
+
+        return self._view(updated)
+
+    def inactivate(
+        self,
+        principal: Principal,
+        property_id: str,
+        correlation_id: str | None = None,
+    ) -> PropertyView:
+        """Inativa a propriedade sem usuarios de vinculo ativo (`RN-ORG-13`).
+
+        Sem resposta do Servico de Usuarios, a inativacao e impedida (fail closed).
+        Convites pendentes (`RN-ORG-16`) ainda nao bloqueiam: falta a contagem nos contratos.
+        """
+
+        _require(principal, PROPERTIES_UPDATE)
+
+        current = self._get_existing(property_id)
+        if current.is_inactive:
+            raise PropertyAlreadyInactiveError
+
+        try:
+            counts = self._collaborator_counter.count_active_collaborators([property_id])
+        except CollaboratorCountUnavailableError as exc:
+            raise DependencyUnavailableError from exc
+
+        linked_users = counts[property_id]
+
+        if linked_users > 0:
+            raise PropertyHasLinkedUsersError(linked_users)
+
+        inactive = current.inactivate(updated_at=self._clock())
+        self._repository.save(inactive)
+        self._audit(AuditAction.PROPERTY_INACTIVATED, inactive, principal, correlation_id)
+
+        return PropertyView(property=inactive, collaborators_count=0)
+
+    def get(self, principal: Principal, property_id: str) -> PropertyView:
+        """Consulta uma propriedade, inclusive inativa."""
+
+        _require(principal, PROPERTIES_READ)
+
+        return self._view(self._get_existing(property_id))
+
+    def list(self, principal: Principal, page: int, page_size: int) -> PropertyListResult:
+        """Lista as propriedades nao inativas, paginadas (`RN-ORG-169`).
+
+        Pagina alem da ultima devolve a ultima, como o parametro `page` do contrato.
+        """
+
+        _require(principal, PROPERTIES_READ)
+
+        effective_page = page
+        result = self._repository.list_page(offset=(page - 1) * page_size, limit=page_size)
+        total_pages = math.ceil(result.total_items / page_size)
+
+        if total_pages and page > total_pages:
+            effective_page = total_pages
+            result = self._repository.list_page(
+                offset=(total_pages - 1) * page_size,
+                limit=page_size,
+            )
+
+        counts = self._count_collaborators_or_none([prop.property_id for prop in result.items])
+
+        return PropertyListResult(
+            items=tuple(
+                PropertyView(property=prop, collaborators_count=counts.get(prop.property_id))
+                for prop in result.items
+            ),
+            page=effective_page,
+            page_size=page_size,
+            total_items=result.total_items,
+            total_pages=total_pages,
+        )
+
+    def list_selectable(self, principal: Principal) -> tuple[Property, ...]:
+        """Propriedades disponiveis para novos vinculos; a inativa fica de fora."""
+
+        _require(principal, PROPERTIES_READ)
+
+        return self._repository.list_selectable()
+
+    def _get_existing(self, property_id: str) -> Property:
+        prop = self._repository.get_by_id(property_id)
+
+        if prop is None:
+            raise PropertyNotFoundError
+
+        return prop
+
+    def _view(self, prop: Property) -> PropertyView:
+        counts = self._count_collaborators_or_none([prop.property_id])
+
+        return PropertyView(
+            property=prop,
+            collaborators_count=counts.get(prop.property_id),
+        )
+
+    def _count_collaborators_or_none(self, property_ids: list[str]) -> Mapping[str, int]:
+        """Conta os colaboradores em uma unica consulta; sem resposta, nao ha contagem.
+
+        A propriedade continua sendo exibida sem `collaboratorsCount` quando o Servico
+        de Usuarios nao responde (FEAT-ORG-001 e ADR-016).
+        """
+
+        if not property_ids:
+            return {}
+
+        try:
+            return self._collaborator_counter.count_active_collaborators(property_ids)
+        except CollaboratorCountUnavailableError:
+            return {}
+
+    def _audit(
+        self,
+        action: AuditAction,
+        prop: Property,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
+
+        self._audit_trail.record(self._audit_event(action, prop, principal, correlation_id))
+
+    def _audit_event(
+        self,
+        action: AuditAction,
+        prop: Property,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> AuditEvent:
+        return AuditEvent(
+            event_id=self._audit_event_id_factory(),
+            action=action,
+            resource_type=PROPERTY_RESOURCE_TYPE,
+            resource_id=prop.property_id,
+            user_id=principal.user_id,
+            correlation_id=correlation_id,
+            created_at=self._clock(),
+        )
+
+
+def _ensure_status_change_allowed(current: PropertyStatus, requested: PropertyStatus) -> None:
+    """Aceita manter a situacao ou alternar entre ativa e em implantacao."""
+
+    if current is requested:
+        return
+
+    if PropertyStatus.INACTIVE in (current, requested):
+        raise InvalidStatusChangeError
+
+
+def _require(principal: Principal, permission: str) -> None:
+    if not principal.has_unrestricted(permission):
+        raise PermissionDeniedError(permission)

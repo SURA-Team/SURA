@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import pytest
+
+from org_api.api import dependencies
+from org_api.infrastructure.audit import StructuredLogAuditTrail
+from org_api.infrastructure.repositories import (
+    InMemoryPropertyRepository,
+    PostgresPropertyRepository,
+)
+from org_api.settings import load_org_settings
+
+
+@pytest.fixture(autouse=True)
+def _limpar_caches() -> Iterator[None]:
+    dependencies.get_session_factory.cache_clear()
+    yield
+    dependencies.get_session_factory.cache_clear()
+
+
+def test_BackendMemoryUsaRepositoriosEmMemoria() -> None:
+    settings = load_org_settings({})
+
+    assert isinstance(dependencies.build_property_repository(settings), InMemoryPropertyRepository)
+
+
+def test_BackendPostgresUsaRepositoriosPostgres(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = load_org_settings(
+        {"ORG_REPOSITORY_BACKEND": "postgres", "DATABASE_URL": "sqlite+pysqlite:///:memory:"}
+    )
+    monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
+
+    assert isinstance(dependencies.build_property_repository(settings), PostgresPropertyRepository)
+
+
+def test_AuditoriaUsaLogEstruturadoEmQualquerBackend(monkeypatch: pytest.MonkeyPatch) -> None:
+    dependencies.get_audit_trail.cache_clear()
+    monkeypatch.setattr(dependencies, "get_org_settings", lambda: load_org_settings({}))
+
+    try:
+        assert isinstance(dependencies.get_audit_trail(), StructuredLogAuditTrail)
+    finally:
+        dependencies.get_audit_trail.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("authorization", "expected"),
+    [
+        (None, None),
+        ("", None),
+        ("Basic abc", None),
+        ("Bearer ", None),
+        ("Bearer token-1", "token-1"),
+        ("bearer   token-2 ", "token-2"),
+    ],
+)
+def test_ExtractBearerToken(authorization: str | None, expected: str | None) -> None:
+    assert dependencies._extract_bearer_token(authorization) == expected
+
+
+def test_CorrelationIdValidoEMantido() -> None:
+    assert dependencies.get_correlation_id("corr-123_abc.1:2") == "corr-123_abc.1:2"
+
+
+@pytest.mark.parametrize("received", ["a" * 129, "valor com espaco", "<script>", "ção"])
+def test_CorrelationIdInvalidoESubstituidoPorUmNovo(received: str) -> None:
+    generated = dependencies.get_correlation_id(received)
+
+    assert generated != received
+    assert len(generated) <= dependencies.CORRELATION_ID_MAX_LENGTH
+
+
+def test_CorrelationIdAusenteGeraUmNovo() -> None:
+    assert dependencies.get_correlation_id(None)

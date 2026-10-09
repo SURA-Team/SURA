@@ -1,0 +1,161 @@
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from org_api.api.dependencies import (
+    get_audit_trail,
+    get_collaborator_counter,
+    get_permission_resolver,
+    get_property_repository,
+)
+from org_api.application.ports.collaborator_counter import (
+    CollaboratorCountUnavailableError,
+)
+from org_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PasswordChangeRequiredError,
+    PermissionResolutionUnavailableError,
+)
+from org_api.domain.permissions import (
+    PROPERTIES_CREATE,
+    PROPERTIES_READ,
+    PROPERTIES_UPDATE,
+    GrantedPermission,
+    Principal,
+)
+from org_api.infrastructure.audit import InMemoryAuditTrail
+from org_api.infrastructure.repositories import InMemoryPropertyRepository
+from org_api.main import app
+
+ADMIN_TOKEN = "token-admin"
+READER_TOKEN = "token-leitura"
+SCOPED_TOKEN = "token-escopo-propriedade"
+INVALID_TOKEN = "token-invalido"
+UNAVAILABLE_TOKEN = "token-indisponivel"
+PASSWORD_CHANGE_TOKEN = "token-senha-temporaria"
+
+
+@dataclass
+class ContractPermissionResolver:
+    """Substitui a Auth API: cada token representa um cenario de autorizacao."""
+
+    calls: list[tuple[str, str | None]] = field(default_factory=list)
+
+    def resolve(self, access_token: str, correlation_id: str | None) -> Principal:
+        self.calls.append((access_token, correlation_id))
+
+        if access_token == INVALID_TOKEN:
+            raise AccessTokenRejectedError
+        if access_token == UNAVAILABLE_TOKEN:
+            raise PermissionResolutionUnavailableError
+        if access_token == PASSWORD_CHANGE_TOKEN:
+            raise PasswordChangeRequiredError
+        if access_token == ADMIN_TOKEN:
+            return _principal("admin-1", PROPERTIES_READ, PROPERTIES_CREATE, PROPERTIES_UPDATE)
+        if access_token == READER_TOKEN:
+            return _principal("reader-1", PROPERTIES_READ)
+        if access_token == SCOPED_TOKEN:
+            return Principal(
+                user_id="scoped-1",
+                permissions=(
+                    GrantedPermission(PROPERTIES_READ),
+                    GrantedPermission(PROPERTIES_UPDATE, scope="property"),
+                ),
+            )
+
+        raise AccessTokenRejectedError
+
+
+@dataclass
+class ContractCollaboratorCounter:
+    counts: dict[str, int] = field(default_factory=dict)
+    available: bool = True
+    calls: list[list[str]] = field(default_factory=list)
+
+    def count_active_collaborators(self, property_ids: Sequence[str]) -> dict[str, int]:
+        self.calls.append(list(property_ids))
+        if not self.available:
+            raise CollaboratorCountUnavailableError
+
+        return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
+
+
+@dataclass
+class ContractContext:
+    client: TestClient
+    resolver: ContractPermissionResolver
+    counter: ContractCollaboratorCounter
+    repository: InMemoryPropertyRepository
+    audit: InMemoryAuditTrail
+
+    def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
+        return {"Authorization": f"Bearer {token}"}
+
+    def create(self, **overrides: Any) -> dict[str, Any]:
+        response = self.client.post(
+            "/api/v1/properties",
+            json=property_body(**overrides),
+            headers=self.headers(),
+        )
+        assert response.status_code == 201, response.text
+        return response.json()["data"]
+
+
+def property_body(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "name": "Rede Andrade Curitiba",
+        "document": "46905193000120",
+        "type": "hotel",
+        "status": "active",
+        "zipCode": "80000100",
+        "stateCode": "PR",
+        "city": "Curitiba",
+        "addressLine": "Avenida Central, 120 — Centro",
+        "managerId": "user-10",
+        "phone": "41999990001",
+        "email": "ana.prado@exemplo.com",
+    }
+    body.update(overrides)
+    return body
+
+
+def property_update_body(**overrides: Any) -> dict[str, Any]:
+    """Corpo da edicao: o do cadastro sem `type`, imutavel depois dele (ADR-017)."""
+
+    body = property_body(**overrides)
+    body.pop("type", None)
+    return body
+
+
+def _principal(user_id: str, *codes: str) -> Principal:
+    return Principal(
+        user_id=user_id,
+        permissions=tuple(GrantedPermission(code) for code in codes),
+    )
+
+
+def contract_context() -> Iterator[ContractContext]:
+    resolver = ContractPermissionResolver()
+    counter = ContractCollaboratorCounter()
+    audit = InMemoryAuditTrail()
+    repository = InMemoryPropertyRepository()
+
+    app.dependency_overrides[get_permission_resolver] = lambda: resolver
+    app.dependency_overrides[get_collaborator_counter] = lambda: counter
+    app.dependency_overrides[get_property_repository] = lambda: repository
+    app.dependency_overrides[get_audit_trail] = lambda: audit
+
+    try:
+        yield ContractContext(
+            client=TestClient(app),
+            resolver=resolver,
+            counter=counter,
+            repository=repository,
+            audit=audit,
+        )
+    finally:
+        app.dependency_overrides.clear()
