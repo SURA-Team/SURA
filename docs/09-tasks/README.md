@@ -132,6 +132,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-UX-012](ux-ui/task-ux-012-especificar-telas-de-usuarios.md) | UX/UI | Especificar as telas de Usuários do MVP | `aprovado` |
 | [TASK-UX-013](ux-ui/task-ux-013-especificar-telas-de-arquivos.md) | UX/UI | Especificar as telas de Arquivos do MVP | `aprovado` |
 | [TASK-UX-014](ux-ui/task-ux-014-definir-mensagens-de-estrutura-organizacional.md) | UX/UI | Definir o conteúdo e as mensagens das telas de Estrutura Organizacional | `aprovado` |
+| [TASK-UX-015](ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md) | UX/UI | Criar as telas de Vínculos em alta fidelidade | `rascunho` |
 
 As Tasks com `status: rascunho` estão em elaboração em `rascunhos/` e não valem como requisito ou decisão até sua validação humana e promoção ao acervo. Os links apontam para o caminho de destino em `docs/09-tasks/`, que passa a existir na promoção.
 

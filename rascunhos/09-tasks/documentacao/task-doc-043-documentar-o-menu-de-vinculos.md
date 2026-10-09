@@ -68,7 +68,7 @@ As regras de perfis, a árvore de cargos e as travas da transferência e da inat
 7. [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md) (em revisão): item Vínculos no menu, na navegação e nas ações por área.
 8. [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) e [Conteúdo e Mensagens — Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md): tirar dos cadastros a etapa de cargos do setor e o setor do cargo, e remeter os vínculos para Vínculos. A especificação das telas de Vínculos e os frames ficam na Task de UX/UI abaixo.
 9. Tasks:
-   - criar a Task de UX/UI das telas de Vínculos, com frames, especificação e mensagens;
+   - criar a Task de UX/UI de especificação e mensagens das telas de Vínculos. Os frames em alta fidelidade estão na [TASK-UX-015 — Criar as telas de Vínculos em alta fidelidade](../ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md);
    - criar a Task de frontend das telas de Vínculos;
    - [TASK-ORG-010](../backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md): substituir a pendência do modelo do vínculo pela decisão da TASK-DOC-038 e retirar o vínculo no cadastro do setor;
    - [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md) e [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.md): retirar os vínculos dos cadastros e remeter à Task de frontend de Vínculos;
@@ -78,7 +78,7 @@ Os documentos com `status: aprovado` são alterados por rascunho e promoção, c
 
 ## O que não deve ser feito (fora do escopo)
 
-- Desenhar os frames das telas de Vínculos, que fazem parte da Task de UX/UI criada aqui;
+- Desenhar os frames das telas de Vínculos, que ficam na TASK-UX-015;
 - definir quais perfis podem inativar uma propriedade, que fica para a homologação;
 - campos obrigatórios, código interno e situação da propriedade, tratados na [TASK-DOC-042](task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md);
 - implementação no backend e no aplicativo.
@@ -112,7 +112,7 @@ Os documentos com `status: aprovado` são alterados por rascunho e promoção, c
 - [ ] Nenhuma Feature Spec, especificação de UX/UI ou Task descreve a edição de setores do tipo, de cargos do setor, de perfis do cargo ou de permissões do perfil fora do menu Vínculos.
 - [ ] A Matriz de permissões e o Mapa do Módulo têm o menu Vínculos e a permissão de cada tipo de vínculo.
 - [ ] A TASK-ORG-010 não tem pendência sobre o modelo do vínculo de cargos.
-- [ ] Existem a Task de UX/UI e a Task de frontend das telas de Vínculos, em `rascunhos/` ou promovidas.
+- [ ] Existem a Task de UX/UI de especificação e a Task de frontend das telas de Vínculos, em `rascunhos/` ou promovidas, e ambas citam os frames da TASK-UX-015.
 - [ ] O contrato de Estrutura Organizacional passa em `npx @redocly/cli lint`.
 
 ## Pendências
