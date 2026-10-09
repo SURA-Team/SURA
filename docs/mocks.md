@@ -48,8 +48,15 @@ Todas as contas usam a senha `123456`.
 | `inativo@sura.test` | `employee` | Usuário sem acesso ativo (equivalente a HTTP 403). |
 | `erro@sura.test` | `employee` | Erro interno (equivalente a HTTP 500). |
 | `timeout@sura.test` | `employee` | Simulação de timeout (equivalente a `status: 0`, código `REQUEST_TIMEOUT`). |
+| `retomada-recusada@sura.test` | `employee` | Login bem-sucedido; a renovação é recusada (HTTP 401 `AUTH_REFRESH_FAILED`). |
+| `retomada-sem-resposta@sura.test` | `employee` | Login bem-sucedido; a renovação perde a resposta (`status: 0`, `REQUEST_TIMEOUT`). |
+| `retomada-sem-conexao@sura.test` | `employee` | Login bem-sucedido; na primeira retomada de cada execução o aparelho parece sem conexão (`services/network/network-service.mock.js`), sem precisar de modo avião. |
 
-O papel viaja em `User.Roles` e é normalizado para `user.roles`, uma lista.
+O papel viaja em `user.roles`, uma lista.
+
+O desbloqueio local é do aparelho, não da API: no modo mock a retomada continua
+pedindo biometria ou PIN de verdade. Para exercitar os estados da retomada, entre
+com uma das contas acima, feche o app e abra de novo.
 
 ## Cenários de erro reproduzíveis
 
@@ -71,6 +78,22 @@ Todos os erros são instâncias de `ApiRequestError`, com os mesmos `status` e
 
 O cenário de timeout espera oito vezes a latência configurada — 2 segundos no
 padrão de 250 ms — o suficiente para observar o loading sem travar os testes.
+
+### `refreshSession({ refreshToken })`
+
+Os refresh tokens mockados têm o formato `mock-refresh-token.<id da conta>.<geração>`;
+cada renovação devolve a geração seguinte, imitando a rotação. Como na API, a
+resposta não traz `user`.
+
+| Entrada | Resultado |
+| --- | --- |
+| Token emitido pelo mock | Par novo de tokens. |
+| Token desconhecido | `ApiRequestError` 401 `AUTH_REFRESH_FAILED`. |
+| Token de `retomada-recusada@sura.test` | `ApiRequestError` 401 `AUTH_REFRESH_FAILED`. |
+| Token de `retomada-sem-resposta@sura.test` | Espera prolongada e `ApiRequestError` 0 `REQUEST_TIMEOUT`. |
+
+O mock não guarda estado entre chamadas: ele não detecta reutilização de um
+refresh token já rotacionado.
 
 ### `forgotPassword({ email })`
 
@@ -392,7 +415,6 @@ armazenamento local do dispositivo e não dependem de rede.
   e não alternam. Quando os endpoints existirem, basta criar `*-service.api.js` e
   trocar o re-export por `selectServiceImplementation`, como em
   `auth-service.js`. O contrato consumido pelas telas não muda.
-- Não há endpoint de refresh de token, nem no mock nem na API real.
 - Não existe tela ou rota que receba o token de redefinição por deep link, então
   `resetPassword` ainda não é exercitado pela interface — apenas pelos testes.
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta

@@ -10,8 +10,17 @@ import useAuth from "@/hooks/useAuth";
 import { getLoginErrorMessage } from "@/services/http/errors";
 
 export default function HomeScreen() {
-  const { signIn } = useAuth();
-  const [isLoginVisible, setIsLoginVisible] = useState(true);
+  const { loginNotice, signIn } = useAuth();
+  // O login começa fechado e só abre sozinho quando a retomada falha.
+  const [isLoginVisible, setIsLoginVisible] = useState(Boolean(loginNotice));
+  const [handledNoticeId, setHandledNoticeId] = useState(
+    loginNotice?.id ?? null,
+  );
+
+  if (loginNotice && loginNotice.id !== handledNoticeId) {
+    setHandledNoticeId(loginNotice.id);
+    setIsLoginVisible(true);
+  }
   const [modalConfig, setModalConfig] = useState(null);
 
   async function handleLogin(credentials) {
@@ -61,6 +70,7 @@ export default function HomeScreen() {
 
       <AuthFlow
         visible={isLoginVisible}
+        notice={loginNotice?.message}
         onClose={() => setIsLoginVisible(false)}
         onLogin={handleLogin}
         onContactSubmit={handleContactSubmit}

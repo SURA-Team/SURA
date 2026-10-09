@@ -1,16 +1,39 @@
 import { apiRequest } from "../http/client";
+import { getOrCreateDeviceIdentifier } from "../storage/device-identifier";
 import { normalizeLoginResponse } from "./normalize-login-response";
 
 export async function login({ email, password }) {
+  // Na web não há identificador, e o campo fica fora do corpo.
+  const deviceIdentifier = await getOrCreateDeviceIdentifier();
   const data = await apiRequest("/auth/login", {
     method: "POST",
     body: {
-      Email: email.trim(),
-      Password: password,
+      email: email.trim(),
+      password,
+      ...(deviceIdentifier ? { deviceIdentifier } : {}),
     },
   });
 
   return normalizeLoginResponse(data);
+}
+
+// Use só via `session-renewal.js`, que evita enviar o mesmo token duas vezes.
+export async function refreshSession({ refreshToken }) {
+  const data = await apiRequest("/auth/refresh", {
+    method: "POST",
+    body: { refreshToken },
+  });
+
+  return normalizeLoginResponse(data);
+}
+
+// Encerra no servidor a sessão do access token informado (operação `logout`).
+export async function logout({ accessToken }) {
+  return apiRequest("/auth/logout", {
+    method: "POST",
+    authenticated: true,
+    accessToken,
+  });
 }
 
 export async function forgotPassword({ email }) {

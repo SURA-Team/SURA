@@ -42,10 +42,7 @@ export default function AppOpening({
   onFinish,
   onReady,
 }) {
-  // O `_layout` raiz não repassa altura definida para cá, então um
-  // `position: absolute` com `top: 0`/`bottom: 0` resolvia a largura mas ficava
-  // com altura 0, e o Lottie era medido em 0px sem desenhar nada. A dimensão
-  // vem da janela para não depender disso.
+  // Tamanho da janela, para o Lottie nunca ser medido com 0px.
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
 
   // `null` enquanto a preferência de acessibilidade ainda não foi lida.
@@ -158,7 +155,8 @@ export default function AppOpening({
 
 const styles = StyleSheet.create({
   container: {
-    ...StyleSheet.absoluteFillObject,
+    // O RN 0.86 não tem mais `absoluteFillObject`.
+    ...StyleSheet.absoluteFill,
     // Base sob o gradiente, na mesma cor do splash nativo definido em
     // `app.json`, para não haver quadro branco antes do gradiente pintar.
     backgroundColor: colors.background.splash,
@@ -166,7 +164,7 @@ const styles = StyleSheet.create({
   stage: {
     // `flex: 1` aqui dependeria de o pai ter altura definida; o absoluteFill
     // sobre o container já dimensionado é o que garante os 100% da tela.
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
   },

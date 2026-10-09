@@ -14,7 +14,13 @@ const SCREENS = Object.freeze({
   CONTACT_SUPPORT: "contact-support",
 });
 
-export default function AuthFlow({ visible, onClose, onLogin, onContactSubmit }) {
+export default function AuthFlow({
+  visible,
+  notice,
+  onClose,
+  onLogin,
+  onContactSubmit,
+}) {
   const { width } = useWindowDimensions();
   const [currentScreen, setCurrentScreen] = useState(SCREENS.LOGIN);
   const [outgoingScreen, setOutgoingScreen] = useState(null);
@@ -109,6 +115,7 @@ export default function AuthFlow({ visible, onClose, onLogin, onContactSubmit })
       default:
         return (
           <LoginScreen
+            notice={notice}
             onSubmit={onLogin}
             onForgotPassword={() => navigateTo(SCREENS.FORGOT_PASSWORD)}
             onHelp={() => navigateTo(SCREENS.HELP)}

@@ -1,5 +1,9 @@
 import { MOCK_PASSWORD, MOCK_VALID_RESET_TOKEN } from "../mocks/fixtures/auth-fixtures";
 
+jest.mock("../storage/device-identifier", () => ({
+  getOrCreateDeviceIdentifier: jest.fn(async () => "identificador-do-aparelho"),
+}));
+
 // Modo mock, sem URL de API configurada: nenhuma chamada de rede pode acontecer
 // e nenhum fluxo pode depender de EXPO_PUBLIC_API_BASE_URL.
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
@@ -9,6 +13,7 @@ delete process.env.EXPO_PUBLIC_API_BASE_URL;
 const {
   forgotPassword,
   login,
+  refreshSession,
   resetPassword,
 } = require("../auth/auth-service");
 const { listProperties } = require("../properties/properties-service");
@@ -44,9 +49,15 @@ describe("modo mock não executa rede", () => {
   });
 
   it("percorre todos os fluxos offline sem chamar fetch", async () => {
+    const session = await login({
+      email: "admin@sura.test",
+      password: MOCK_PASSWORD,
+    });
+    expect(session).toMatchObject({ user: { email: "admin@sura.test" } });
+
     await expect(
-      login({ email: "admin@sura.test", password: MOCK_PASSWORD }),
-    ).resolves.toMatchObject({ user: { email: "admin@sura.test" } });
+      refreshSession({ refreshToken: session.refreshToken }),
+    ).resolves.toBeTruthy();
 
     await expect(
       login({ email: "admin@sura.test", password: "errada" }),
@@ -107,9 +118,16 @@ describe("modo real continua usando a API", () => {
       status: 200,
       text: async () =>
         JSON.stringify({
-          AccessToken: "token-da-api",
-          TokenType: "Bearer",
-          User: { Id: "api-1", Email: "api@sura.test" },
+          success: true,
+          data: {
+            accessToken: "token-da-api",
+            refreshToken: "refresh-da-api",
+            tokenType: "Bearer",
+            expiresIn: 900,
+            refreshExpiresIn: 604800,
+            SessionExpiresAt: "2026-10-01T12:00:00+00:00",
+            user: { id: "api-1", email: "api@sura.test" },
+          },
         }),
     }));
     globalThis.fetch = fetchSpy;
@@ -122,13 +140,53 @@ describe("modo real continua usando a API", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(fetchSpy.mock.calls[0][0]).toBe("https://api.sura.test/auth/login");
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ method: "POST" });
+    // Corpo em camelCase, com o identificador de dispositivo.
     expect(JSON.parse(fetchSpy.mock.calls[0][1].body)).toEqual({
-      Email: "api@sura.test",
-      Password: "qualquer",
+      email: "api@sura.test",
+      password: "qualquer",
+      deviceIdentifier: "identificador-do-aparelho",
     });
     expect(session).toMatchObject({
       accessToken: "token-da-api",
-      user: { id: "api-1", email: "api@sura.test" },
+      refreshToken: "refresh-da-api",
+      refreshExpiresIn: 604800,
+      sessionExpiresAt: "2026-10-01T12:00:00+00:00",
+      user: { id: "api-1", email: "api@sura.test", roles: [] },
+    });
+  });
+
+  it("chama POST /auth/refresh com o refresh token em camelCase", async () => {
+    process.env.EXPO_PUBLIC_USE_MOCKS = "false";
+    process.env.EXPO_PUBLIC_API_BASE_URL = "https://api.sura.test";
+
+    const fetchSpy = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          success: true,
+          data: {
+            accessToken: "access-novo",
+            refreshToken: "refresh-novo",
+            tokenType: "Bearer",
+            expiresIn: 900,
+            refreshExpiresIn: 604800,
+          },
+        }),
+    }));
+    globalThis.fetch = fetchSpy;
+
+    const session = await refreshSession({ refreshToken: "refresh-antigo" });
+
+    expect(fetchSpy.mock.calls[0][0]).toBe("https://api.sura.test/auth/refresh");
+    expect(fetchSpy.mock.calls[0][1].headers.Authorization).toBeUndefined();
+    expect(JSON.parse(fetchSpy.mock.calls[0][1].body)).toEqual({
+      refreshToken: "refresh-antigo",
+    });
+    expect(session).toMatchObject({
+      accessToken: "access-novo",
+      refreshToken: "refresh-novo",
+      user: null,
     });
   });
 });

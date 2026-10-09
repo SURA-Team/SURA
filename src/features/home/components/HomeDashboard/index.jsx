@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   cardTitle: { ...typography.h6, ...fontVariants.inter.bold, color: colors.text.input },
   progressContent: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 24 },
   progressRing: { width: 108, height: 108 },
-  progressCenter: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  progressCenter: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   progressValue: { ...typography.h4, ...fontVariants.inter.bold, color: colors.text.input },
   legend: { gap: 12 },
   legendRow: { flexDirection: "row", alignItems: "center", gap: 9 },

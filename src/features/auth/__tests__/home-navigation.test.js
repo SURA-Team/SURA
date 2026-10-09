@@ -5,6 +5,21 @@ jest.mock("@/services/storage/token-storage", () => ({
   restoreSession: jest.fn(),
   saveSession: jest.fn(),
 }));
+jest.mock("@/services/storage/install-marker", () => ({
+  ensureFreshInstallState: jest.fn(async () => {}),
+}));
+jest.mock("@/services/auth/session-resume", () => {
+  const actual = jest.requireActual("@/services/auth/session-resume");
+  return { ...actual, attemptSessionResume: jest.fn() };
+});
+jest.mock("@/services/auth/session-logout", () => ({
+  revokeServerSession: jest.fn(async () => {}),
+}));
+jest.mock("@/services/http/client", () => ({
+  ...jest.requireActual("@/services/http/client"),
+  setAuthenticationRecoveryHandler: jest.fn(() => () => {}),
+  setSessionEndedHandler: jest.fn(() => () => {}),
+}));
 jest.mock("@/features/auth/components/AuthFlow", () => "AuthFlow");
 jest.mock("@/features/landing/components/BrandHeader", () => "BrandHeader");
 jest.mock("@/features/landing/components/HeroContent", () => "HeroContent");
@@ -20,6 +35,17 @@ const HomeScreen = require("@/app/home").default;
 const AuthProvider = require("@/providers/AuthProvider").default;
 const { AuthContext } = require("@/providers/AuthProvider");
 const { login } = require("@/services/auth/auth-service");
+const {
+  attemptSessionResume,
+  RESUME_MESSAGES,
+  RESUME_OUTCOMES,
+} = require("@/services/auth/session-resume");
+const { ensureFreshInstallState } = require("@/services/storage/install-marker");
+const {
+  setAuthenticationRecoveryHandler,
+  setSessionEndedHandler,
+} = require("@/services/http/client");
+const { revokeServerSession } = require("@/services/auth/session-logout");
 const {
   clearSession,
   restoreSession,
@@ -49,6 +75,9 @@ async function render(Screen) {
 
 async function openLogin() {
   await render(LandingScreen);
+  await act(async () => {
+    renderer.root.findByType("HeroContent").props.onContinue();
+  });
 }
 
 function SessionState() {
@@ -62,6 +91,9 @@ beforeEach(() => {
   login.mockResolvedValue(SESSION);
   saveSession.mockResolvedValue(undefined);
   clearSession.mockResolvedValue(undefined);
+  attemptSessionResume.mockResolvedValue({
+    outcome: RESUME_OUTCOMES.LOGIN_REQUIRED,
+  });
 });
 
 afterEach(() => {
@@ -69,16 +101,138 @@ afterEach(() => {
 });
 
 describe("login e home integrada", () => {
-  it("abre o formulário de login sem precisar tocar em Continuar", async () => {
-    await openLogin();
+  it("abre na landing com o login fechado; Continuar abre o login", async () => {
+    await render(LandingScreen);
+    expect(renderer.root.findByType("AuthFlow").props.visible).toBe(false);
+
+    await act(async () => {
+      renderer.root.findByType("HeroContent").props.onContinue();
+    });
     expect(renderer.root.findByType("AuthFlow").props.visible).toBe(true);
+    expect(renderer.root.findByType("AuthFlow").props.notice).toBeUndefined();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("exige Entrar novamente mesmo com uma sessão salva e bloqueia tentativas inválidas", async () => {
+  it("mantém a landing durante a retomada e abre o login com a orientação se ela falhar", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    const resume = deferred();
+    attemptSessionResume.mockReturnValue(resume.promise);
+    await render(LandingScreen);
+    expect(renderer.root.findByType("AuthFlow").props.visible).toBe(false);
+
+    await act(async () => {
+      resume.resolve({ outcome: RESUME_OUTCOMES.LOGIN_REQUIRED });
+    });
+    const authFlow = renderer.root.findByType("AuthFlow");
+    expect(authFlow.props.visible).toBe(true);
+    expect(authFlow.props.notice).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+  });
+
+  it("sem sessão salva, não tenta retomar o acesso", async () => {
+    await render(SessionState);
+
+    expect(attemptSessionResume).not.toHaveBeenCalled();
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+  });
+
+  it("com sessão salva, retoma o acesso pelo desbloqueio e abre a home (ADR-005)", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    attemptSessionResume.mockResolvedValue({
+      outcome: RESUME_OUTCOMES.RESUMED,
+      session: SESSION,
+    });
+    await render(SessionState);
+
+    expect(attemptSessionResume).toHaveBeenCalledTimes(1);
+    expect(attemptSessionResume.mock.calls[0][0]).toMatchObject({ requireUnlock: true });
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(true);
+    expect(router.replace).toHaveBeenCalledWith("/home");
+  });
+
+  it("se a verificação da reinstalação falhar, não retoma a sessão guardada", async () => {
+    ensureFreshInstallState.mockRejectedValueOnce(new Error("Falha de I/O"));
     restoreSession.mockResolvedValue(SESSION);
     await render(SessionState);
-    expect(renderer.root.findByType("SessionState").props.isRestoringSession).toBe(false);
+
+    const state = renderer.root.findByType("SessionState").props;
+    expect(restoreSession).not.toHaveBeenCalled();
+    expect(attemptSessionResume).not.toHaveBeenCalled();
+    expect(state.isRestoringSession).toBe(false);
+    expect(state.isAuthenticated).toBe(false);
+  });
+
+  it("espera a abertura terminar antes de pedir o desbloqueio", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    await act(async () => {
+      renderer = create(
+        React.createElement(
+          AuthProvider,
+          { isReadyToResume: false },
+          React.createElement(SessionState),
+        ),
+      );
+    });
+    expect(attemptSessionResume).not.toHaveBeenCalled();
+
+    await act(async () => {
+      renderer.update(
+        React.createElement(
+          AuthProvider,
+          { isReadyToResume: true },
+          React.createElement(SessionState),
+        ),
+      );
+    });
+    expect(attemptSessionResume).toHaveBeenCalledTimes(1);
+  });
+
+  it("retomada que não pode ser concluída abre o login com a orientação neutra", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    await render(SessionState);
+
+    const state = renderer.root.findByType("SessionState").props;
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.resumeStatus).toBeNull();
+    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("sem conexão antes da renovação, espera Tentar novamente e recomeça pelo desbloqueio", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    attemptSessionResume
+      .mockResolvedValueOnce({ outcome: RESUME_OUTCOMES.OFFLINE })
+      .mockResolvedValueOnce({ outcome: RESUME_OUTCOMES.RESUMED, session: SESSION });
+    await render(SessionState);
+
+    expect(renderer.root.findByType("SessionState").props.resumeStatus).toBe("offline");
+    expect(attemptSessionResume).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      renderer.root.findByType("SessionState").props.onResumeAction();
+    });
+    expect(attemptSessionResume).toHaveBeenCalledTimes(2);
+    expect(attemptSessionResume.mock.calls[1][0]).toMatchObject({ requireUnlock: true });
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(true);
+  });
+
+  it("conexão perdida durante a renovação só vai ao login por Ir para o login", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    attemptSessionResume.mockResolvedValue({ outcome: RESUME_OUTCOMES.CONNECTION_LOST });
+    await render(SessionState);
+
+    expect(renderer.root.findByType("SessionState").props.resumeStatus).toBe("connection-lost");
+
+    await act(async () => {
+      renderer.root.findByType("SessionState").props.onResumeAction();
+    });
+    const state = renderer.root.findByType("SessionState").props;
+    expect(attemptSessionResume).toHaveBeenCalledTimes(1);
+    expect(state.resumeStatus).toBeNull();
+    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
+  });
+
+  it("bloqueia tentativas inválidas e entra depois de autenticar", async () => {
+    await render(SessionState);
     expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
 
     login.mockRejectedValueOnce(new Error("Credenciais inválidas"));
@@ -96,6 +250,81 @@ describe("login e home integrada", () => {
       await renderer.root.findByType("SessionState").props.signOut();
     });
     expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+  });
+
+  it("Sair apaga a sessão do aparelho e encerra a do servidor com os tokens guardados", async () => {
+    await render(SessionState);
+    login.mockResolvedValueOnce({
+      ...SESSION,
+      accessToken: "access-guardado",
+      refreshToken: "refresh-guardado",
+    });
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signIn(CREDENTIALS);
+    });
+
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signOut();
+    });
+
+    expect(clearSession).toHaveBeenCalled();
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+    expect(revokeServerSession).toHaveBeenCalledWith({
+      accessToken: "access-guardado",
+      refreshToken: "refresh-guardado",
+    });
+    expect(clearSession.mock.invocationCallOrder[0]).toBeLessThan(
+      revokeServerSession.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("logout durante a renovação silenciosa não autentica o usuário de novo", async () => {
+    await render(SessionState);
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signIn(CREDENTIALS);
+    });
+    const renewal = deferred();
+    attemptSessionResume.mockReturnValue(renewal.promise);
+    const recoverAuthentication = setAuthenticationRecoveryHandler.mock.calls.at(-1)[0];
+
+    let recovery;
+    await act(async () => {
+      recovery = recoverAuthentication();
+    });
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signOut();
+    });
+    const clearsAfterSignOut = clearSession.mock.calls.length;
+    await act(async () => {
+      renewal.resolve({
+        outcome: RESUME_OUTCOMES.RESUMED,
+        session: { ...SESSION, accessToken: "renovado" },
+      });
+    });
+
+    await expect(recovery).resolves.toBe(false);
+    const state = renderer.root.findByType("SessionState").props;
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.loginNotice).toBeNull();
+    // A renovação pode ter gravado tokens depois do logout: limpa de novo.
+    expect(clearSession.mock.calls.length).toBe(clearsAfterSignOut + 1);
+  });
+
+  it("401 na chamada repetida encerra a sessão e abre o login com a orientação neutra", async () => {
+    await render(SessionState);
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signIn(CREDENTIALS);
+    });
+    const endSession = setSessionEndedHandler.mock.calls.at(-1)[0];
+
+    await act(async () => {
+      await endSession();
+    });
+
+    const state = renderer.root.findByType("SessionState").props;
+    expect(clearSession).toHaveBeenCalled();
+    expect(state.isAuthenticated).toBe(false);
+    expect(state.loginNotice?.message).toBe(RESUME_MESSAGES.LOGIN_REQUIRED);
   });
 
   it("abre a home somente depois de autenticar e persistir a sessão", async () => {
@@ -160,9 +389,14 @@ describe("login e home integrada", () => {
 
   it("entrega o usuário autenticado ao painel e aguarda a limpeza da sessão ao sair", async () => {
     restoreSession.mockResolvedValue(SESSION);
+    attemptSessionResume.mockResolvedValue({
+      outcome: RESUME_OUTCOMES.RESUMED,
+      session: SESSION,
+    });
     const clearing = deferred();
     clearSession.mockReturnValue(clearing.promise);
     await render(HomeScreen);
+    router.replace.mockClear();
     expect(renderer.root.findByType("HomeDashboard").props.user).toEqual(SESSION.user);
 
     let logout;

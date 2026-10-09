@@ -20,7 +20,7 @@ sempre que um fluxo mudar de estado.
 | Login | Implementado | Chama `/auth/login`, persiste a sessão e navega para `/home` |
 | Modo mock de desenvolvimento | Implementado | `EXPO_PUBLIC_USE_MOCKS=true` faz o app rodar offline; ver [mocks.md](mocks.md) |
 | Restauração da sessão | Implementado | Restaura os dados armazenados, mas exige novo login ao iniciar para liberar a área autenticada |
-| Logout | Parcial | Limpa a sessão local; não há revogação remota |
+| Logout | Implementado | Limpa a sessão local e encerra a sessão no servidor (`/auth/logout`) em segundo plano |
 | Recuperação de senha | Parcial | Solicita o link, mas o app não conclui o reset |
 | Ajuda/FAQ | Implementado | Conteúdo local e estático |
 | Contato com suporte | Simulado | Mostra confirmação sem enviar os dados |
@@ -38,7 +38,7 @@ sempre que um fluxo mudar de estado.
 | Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
 | Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram e editam propriedades |
 | Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades e setores pela sessão; autorização de operações continua no servidor |
-| Refresh de token | Planejado | Refresh token é armazenado, mas não utilizado |
+| Refresh de token e desbloqueio local | Parcial | Retomada com biometria ou PIN e renovação única (TASK-AUTH-019); contra a API real só funciona com a sessão ainda ativa até a TASK-AUTH-015. Web sem identificador de dispositivo |
 | Deep link de reset | Planejado | O scheme existe, sem rota de conclusão |
 
 ## Próximos marcos sugeridos

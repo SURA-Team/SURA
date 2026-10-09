@@ -3,9 +3,28 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
+import { router } from "expo-router";
 import { login as requestLogin } from "../services/auth/auth-service";
+import { revokeServerSession } from "../services/auth/session-logout";
+import {
+  isLocalSessionActive,
+  markSessionStarted,
+  resetSessionActivity,
+} from "../services/auth/session-activity";
+import {
+  attemptSessionResume,
+  RESUME_MESSAGES,
+  RESUME_OUTCOMES,
+  RESUME_STATUS,
+} from "../services/auth/session-resume";
+import {
+  setAuthenticationRecoveryHandler,
+  setSessionEndedHandler,
+} from "../services/http/client";
+import { ensureFreshInstallState } from "../services/storage/install-marker";
 import {
   clearSession,
   restoreSession,
@@ -14,21 +33,140 @@ import {
 
 export const AuthContext = createContext(null);
 
-export default function AuthProvider({ children }) {
+// `isReadyToResume`: só pede o desbloqueio depois da animação de abertura.
+export default function AuthProvider({ children, isReadyToResume = true }) {
   const [session, setSession] = useState(null);
-  // Uma sessão armazenada não deve pular a tela inicial de login.
-  const [hasSignedIn, setHasSignedIn] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isRestoringSession, setIsRestoringSession] = useState(true);
+  const [hasStoredSession, setHasStoredSession] = useState(false);
+  const [resumeStatus, setResumeStatus] = useState(null);
+  // { id, message }: o id novo faz o login reabrir mesmo com a mesma mensagem.
+  const [loginNotice, setLoginNotice] = useState(null);
 
+  const sessionRef = useRef(null);
+  const loginNoticeCountRef = useRef(0);
+  const resumeInProgressRef = useRef(null);
+  const pendingResumeActionRef = useRef(null);
+  const hasStartedOpeningResumeRef = useRef(false);
+  // Muda a cada logout: a retomada iniciada antes dele é descartada.
+  const sessionGenerationRef = useRef(0);
+
+  const applySession = useCallback((nextSession) => {
+    sessionRef.current = nextSession;
+    setSession(nextSession);
+  }, []);
+
+  const endSession = useCallback(
+    (notice) => {
+      resetSessionActivity();
+      applySession(null);
+      setIsAuthenticated(false);
+      if (notice) {
+        loginNoticeCountRef.current += 1;
+        setLoginNotice({ id: loginNoticeCountRef.current, message: notice });
+      } else {
+        setLoginNotice(null);
+      }
+    },
+    [applySession],
+  );
+
+  // Uma retomada por vez: chamadas simultâneas recebem a mesma promessa.
+  const resumeAccess = useCallback(
+    ({ requireUnlock = true } = {}) => {
+      if (resumeInProgressRef.current) return resumeInProgressRef.current;
+
+      const waitForUserAction = () =>
+        new Promise((resolve) => {
+          pendingResumeActionRef.current = resolve;
+        });
+
+      const generation = sessionGenerationRef.current;
+      const isStale = () => sessionGenerationRef.current !== generation;
+
+      // Houve logout durante a retomada: o armazenamento volta a refletir o
+      // estado atual, porque a renovação pode ter gravado tokens depois dele.
+      async function discardStaleResume() {
+        const currentSession = sessionRef.current;
+        await (currentSession ? saveSession(currentSession) : clearSession()).catch(
+          () => {},
+        );
+        return false;
+      }
+
+      async function run() {
+        for (;;) {
+          setResumeStatus(requireUnlock ? RESUME_STATUS.UNLOCKING : null);
+
+          // Sem desbloqueio (sessão ativa), a renovação não mostra nada.
+          const result = await attemptSessionResume({
+            requireUnlock,
+            onRenewalStart: requireUnlock
+              ? () => setResumeStatus(RESUME_STATUS.RENEWING)
+              : undefined,
+          });
+
+          if (isStale()) return discardStaleResume();
+
+          if (result.outcome === RESUME_OUTCOMES.RESUMED) {
+            applySession(result.session);
+            setIsAuthenticated(true);
+            setLoginNotice(null);
+            setResumeStatus(null);
+            return true;
+          }
+
+          if (result.outcome === RESUME_OUTCOMES.OFFLINE) {
+            // "Tentar novamente" recomeça pelo desbloqueio.
+            setResumeStatus(RESUME_STATUS.OFFLINE);
+            await waitForUserAction();
+            if (isStale()) return discardStaleResume();
+            requireUnlock = true;
+            continue;
+          }
+
+          if (result.outcome === RESUME_OUTCOMES.CONNECTION_LOST) {
+            setResumeStatus(RESUME_STATUS.CONNECTION_LOST);
+            await waitForUserAction();
+            if (isStale()) return discardStaleResume();
+          }
+
+          endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
+          setResumeStatus(null);
+          return false;
+        }
+      }
+
+      const resumePromise = run().finally(() => {
+        // Depois de um logout, outra retomada pode já ter começado.
+        if (resumeInProgressRef.current === resumePromise) {
+          resumeInProgressRef.current = null;
+        }
+      });
+      resumeInProgressRef.current = resumePromise;
+      return resumePromise;
+    },
+    [applySession, endSession],
+  );
+
+  const handleResumeAction = useCallback(() => {
+    const resolve = pendingResumeActionRef.current;
+    pendingResumeActionRef.current = null;
+    resolve?.();
+  }, []);
+
+  // Abertura: limpa restos de instalação anterior e procura sessão guardada.
   useEffect(() => {
     let isMounted = true;
 
-    restoreSession()
+    ensureFreshInstallState()
+      .then(() => restoreSession())
       .then((storedSession) => {
-        if (isMounted) setSession(storedSession);
+        if (isMounted) setHasStoredSession(Boolean(storedSession));
       })
+      // Sem confirmar a instalação, não retoma: exige login (critério 3).
       .catch(() => {
-        if (isMounted) setSession(null);
+        if (isMounted) setHasStoredSession(false);
       })
       .finally(() => {
         if (isMounted) setIsRestoringSession(false);
@@ -39,30 +177,96 @@ export default function AuthProvider({ children }) {
     };
   }, []);
 
-  const signIn = useCallback(async (credentials) => {
-    const nextSession = await requestLogin(credentials);
-    await saveSession(nextSession);
-    setSession(nextSession);
-    setHasSignedIn(true);
-    return nextSession;
-  }, []);
+  useEffect(() => {
+    if (isRestoringSession || !hasStoredSession || !isReadyToResume) return;
+    if (hasStartedOpeningResumeRef.current) return;
 
+    hasStartedOpeningResumeRef.current = true;
+    resumeAccess({ requireUnlock: true }).then((resumed) => {
+      if (resumed) router.replace("/home");
+    });
+  }, [hasStoredSession, isReadyToResume, isRestoringSession, resumeAccess]);
+
+  // HTTP 401: renova direto se a sessão está ativa; senão, pede desbloqueio.
+  useEffect(
+    () =>
+      setAuthenticationRecoveryHandler(() =>
+        resumeAccess({
+          requireUnlock: !isLocalSessionActive(sessionRef.current),
+        }),
+      ),
+    [resumeAccess],
+  );
+
+  const signIn = useCallback(
+    async (credentials) => {
+      const nextSession = await requestLogin(credentials);
+      await saveSession(nextSession);
+      markSessionStarted();
+      applySession(nextSession);
+      setIsAuthenticated(true);
+      setLoginNotice(null);
+      return nextSession;
+    },
+    [applySession],
+  );
+
+  // Descarta a retomada em andamento, para que ela não autentique o usuário de
+  // novo, e libera a que estiver esperando uma ação na tela.
+  const cancelResume = useCallback(() => {
+    sessionGenerationRef.current += 1;
+    resumeInProgressRef.current = null;
+    setResumeStatus(null);
+    handleResumeAction();
+  }, [handleResumeAction]);
+
+  // Logout mantém o identificador de dispositivo. Apaga a sessão do aparelho
+  // primeiro e encerra a do servidor em segundo plano, sem prender a tela.
   const signOut = useCallback(async () => {
+    cancelResume();
+    const currentSession = sessionRef.current;
     await clearSession();
-    setSession(null);
-    setHasSignedIn(false);
-  }, []);
+    endSession(null);
+    revokeServerSession({
+      accessToken: currentSession?.accessToken,
+      refreshToken: currentSession?.refreshToken,
+    });
+  }, [cancelResume, endSession]);
+
+  // HTTP 401 também na chamada repetida após a renovação: os tokens não
+  // servem mais, e o app volta ao login sem mensagem técnica.
+  useEffect(
+    () =>
+      setSessionEndedHandler(async () => {
+        cancelResume();
+        await clearSession().catch(() => {});
+        endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
+      }),
+    [cancelResume, endSession],
+  );
 
   const contextValue = useMemo(
     () => ({
       session,
       user: session?.user ?? null,
-      isAuthenticated: hasSignedIn && Boolean(session?.accessToken),
+      isAuthenticated: isAuthenticated && Boolean(session?.accessToken),
       isRestoringSession,
+      resumeStatus,
+      loginNotice,
+      onResumeAction: handleResumeAction,
       signIn,
       signOut,
     }),
-    [hasSignedIn, isRestoringSession, session, signIn, signOut],
+    [
+      handleResumeAction,
+      isAuthenticated,
+      isRestoringSession,
+      loginNotice,
+      resumeStatus,
+      session,
+      signIn,
+      signOut,
+    ],
   );
 
   return (

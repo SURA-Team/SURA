@@ -10,6 +10,7 @@ O app pode processar:
 
 - e-mail e senha durante o login;
 - access token e refresh token;
+- identificador de dispositivo;
 - identificador e e-mail do usuário autenticado;
 - e-mail, assunto e mensagem em um futuro chamado de suporte;
 - uma futura imagem anexada ao chamado;
@@ -39,8 +40,74 @@ assinatura.
 - Em Android e iOS, tokens e metadados são persistidos com Expo SecureStore.
 - Na web, são persistidos em `sessionStorage` e permanecem acessíveis ao
   JavaScript da mesma origem até o encerramento da sessão do navegador.
-- O logout remove access token, refresh token e metadados locais.
-- Se a gravação da sessão falhar, o app tenta limpar todas as chaves.
+- O SecureStore usa `WHEN_UNLOCKED_THIS_DEVICE_ONLY`: os valores não migram
+  para outro aparelho por backup do iOS.
+- No Android, o plugin `expo-secure-store` exclui os dados do SecureStore do
+  backup automático (opção `configureAndroidBackup`, ligada por padrão), porque
+  as chaves do Android Keystore não sobrevivem à restauração. Se o app ganhar
+  regras de backup próprias, essa exclusão precisa ser feita à mão.
+- O logout remove access token, refresh token e metadados locais, mas não o
+  identificador de dispositivo, e depois encerra a sessão no servidor
+  (`POST /auth/logout`, FEAT-AUTH-004) em segundo plano
+  (`services/auth/session-logout.js`). Com o access token vencido, renova uma
+  vez só para obter um token aceito pelo logout, sem gravar nada no aparelho.
+  Sem conexão, a sessão do servidor continua válida até expirar.
+- Se a gravação da sessão falhar, o app tenta limpar todas as chaves de sessão.
+
+## Identificador de dispositivo
+
+Regras na [TASK-AUTH-019](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md)
+e no [ADR-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md).
+No código (`services/storage/device-identifier.js`):
+
+- é um UUID v4 gerado por `Crypto.randomUUID()` (`expo-crypto`, fonte
+  criptograficamente segura) no primeiro login, sem relação com identificadores
+  do sistema ou do aparelho;
+- fica no SecureStore, na chave `sura.device.identifier`, fora das chaves que o
+  logout apaga, e é reutilizado em todos os logins do aparelho;
+- só é enviado no corpo de `POST /auth/login`; não deve ir para log, analytics
+  nem relatório de erro;
+- na web não existe.
+
+### Reinstalação
+
+No Android, desinstalar apaga o SecureStore. No iOS, o Keychain sobrevive à
+desinstalação. Para que a reinstalação gere identificador novo e exija login,
+`services/storage/install-marker.js` grava um arquivo marcador no diretório de
+documentos do app (`expo-file-system`), que a desinstalação apaga. Ao abrir sem
+o marcador, o app apaga identificador e tokens do SecureStore antes de qualquer
+leitura e só então grava o marcador.
+
+Consequência: na primeira abertura da versão que traz o marcador, quem já tinha
+o app instalado também precisa entrar com e-mail e senha.
+
+## Desbloqueio local e retomada do acesso
+
+Os estados e textos estão na
+[Especificação de UX/UI — Retomada de Acesso](https://github.com/SURA-Team/docs-sura/blob/main/docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-retomada-de-acesso.md).
+No código (`services/auth/session-resume.js` e `providers/AuthProvider.jsx`):
+
+- com refresh token guardado, a abertura do app pede o desbloqueio do aparelho
+  (`expo-local-authentication`), depois que a animação de abertura termina;
+- a biometria e o PIN, padrão ou senha do aparelho são aceitos; o app não cria
+  PIN próprio e não lê nem guarda o dado biométrico;
+- aparelho sem biometria nem PIN (`SecurityLevel.NONE`), desbloqueio recusado ou
+  cancelado: o refresh token não é enviado e o app abre o login;
+- nesses casos os tokens ficam guardados, porque não saíram do aparelho; a
+  próxima abertura volta a pedir o desbloqueio;
+- sem conexão depois do desbloqueio (`expo-network`), o refresh token não é
+  enviado e **Tentar novamente** recomeça pelo desbloqueio;
+- renovação recusada ou sem resposta apaga os tokens (não o identificador) e
+  leva ao login, sem informar o motivo técnico;
+- durante o uso, um HTTP 401 renova sem desbloqueio só enquanto a sessão local
+  estiver ativa; ver [api-contract.md](api-contract.md#http-401-nas-chamadas-autenticadas).
+
+O servidor não verifica o desbloqueio local: a proteção da janela de 7 dias do
+refresh token depende deste fluxo.
+
+O texto da permissão do Face ID (`NSFaceIDUsageDescription`, nos plugins
+`expo-secure-store` e `expo-local-authentication` do `app.json`) ainda aguarda
+confirmação de UX.
 
 O uso de `sessionStorage` exige prevenção rigorosa de XSS. Antes de disponibilizar
 a versão web, avaliar se a autenticação deve usar cookies `HttpOnly`, `Secure` e
@@ -48,17 +115,15 @@ a versão web, avaliar se a autenticação deve usar cookies `HttpOnly`, `Secure
 
 ## Expiração da sessão
 
-Na restauração, o app interpreta `sessionExpiresAt`. Se a data for válida e já
-tiver passado, os dados locais são removidos. Ainda não são aplicadas diretamente
-as durações `expiresIn`, `refreshExpiresIn` ou `sessionExpiresIn`.
+Na restauração, o app não decide se a sessão vale: sem refresh token, não há o
+que retomar; com ele, a abertura entra no fluxo de desbloqueio e a validade fica
+com o servidor. Ainda não são aplicadas diretamente as durações `expiresIn`,
+`refreshExpiresIn` ou `sessionExpiresIn`.
 
 Pendências de implementação no app (as regras de refresh, revogação e validade
 estão no [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)):
 
-- refresh automático;
-- revogação no logout;
 - bloqueio central de rotas;
-- tratamento uniforme de HTTP 401;
 - validação da integridade e do formato dos metadados restaurados.
 
 ## Rede
@@ -93,7 +158,7 @@ Antes de ativar o envio real:
 - [ ] Identificadores e URLs de produção foram aprovados.
 - [ ] Logs foram revisados para dados sensíveis.
 - [ ] Rotas autenticadas possuem proteção central.
-- [ ] Refresh e revogação de tokens foram definidos.
+- [x] Revogação de tokens no logout foi implementada.
 - [ ] Deep links de reset são restritos e validados.
 - [ ] Dependências foram verificadas quanto a vulnerabilidades conhecidas.
 - [ ] Política de privacidade foi aprovada e publicada.

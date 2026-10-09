@@ -59,38 +59,52 @@ Requisição:
 
 ```json
 {
-  "Email": "usuario@exemplo.com",
-  "Password": "senha"
+  "email": "usuario@exemplo.com",
+  "password": "senha",
+  "deviceIdentifier": "3f1c2a8e-..."
 }
 ```
+
+`deviceIdentifier` é o identificador de dispositivo descrito em
+[security-and-data.md](security-and-data.md#identificador-de-dispositivo). Na
+web ele não existe e o campo fica fora do corpo; a API real recusa esse login
+(a versão web está fora da TASK-AUTH-019).
 
 Resposta esperada dentro de `data`, ou diretamente no corpo:
 
 ```json
 {
-  "AccessToken": "...",
-  "RefreshToken": "...",
-  "TokenType": "Bearer",
-  "ExpiresIn": 0,
-  "RefreshExpiresIn": 0,
+  "accessToken": "...",
+  "refreshToken": "...",
+  "tokenType": "Bearer",
+  "expiresIn": 900,
+  "refreshExpiresIn": 604800,
   "SessionExpiresAt": "2026-09-04T18:00:00Z",
   "SessionExpiresIn": 0,
   "ActivityPromptAfter": 0,
   "RequiresActivityConfirmation": false,
-  "User": {
-    "Id": "...",
-    "Email": "usuario@exemplo.com",
-    "Roles": ["admin"]
+  "user": {
+    "id": "...",
+    "email": "usuario@exemplo.com",
+    "roles": ["admin"]
   }
 }
 ```
 
-`AccessToken` é obrigatório. Os demais campos são opcionais no normalizador
-atual. Internamente, os nomes são convertidos para camelCase.
+Os campos de token já chegam em camelCase (TASK-AUTH-016, no `SURA`); os de
+janela de sessão continuam em PascalCase até a
+[TASK-AUTH-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-015-sessao-deslizante.md).
+O normalizador (`normalize-login-response.js`) lê também
+`sessionInactivityTimeout` e `sessionAbsoluteTimeout`, do contrato, quando eles
+existirem; ausentes, viram `null`.
 
-`User.Roles` é a lista de papéis do usuário e vira `user.roles`. Quando o campo
-vem ausente, o normalizador entrega uma lista vazia, para que quem lê permissões
-nunca precise tratar `undefined`. Os papéis reconhecidos pelo app hoje são
+`accessToken` é obrigatório. Os demais campos são opcionais no normalizador
+atual.
+
+`user.roles` é a lista de papéis do usuário. Quando o campo vem ausente, o
+normalizador entrega uma lista vazia, para que quem lê permissões nunca precise
+tratar `undefined`. Hoje a Auth API devolve `user` só com `id` e `email`, sem
+`roles`, embora o contrato exija o campo. Os papéis reconhecidos pelo app hoje são
 `admin`, `hr`, `manager` e `employee`. O vocabulário definitivo, com sete papéis,
 está no [ADR-013 — Identidade e papéis na autenticação](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md).
 
@@ -199,22 +213,76 @@ esconde o que não foi concedido; recusar a operação continua sendo do servido
 
 ## Sessão e refresh
 
-O app armazena access token, refresh token e metadados, porém ainda não chama o
-endpoint de refresh. Validades, rotação e revogação estão definidas no
+Validades, rotação e revogação estão definidas no
 [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md);
-o identificador de dispositivo usado no refresh está na
+o comportamento do app vem da
 [TASK-AUTH-019](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-019-dispositivo-e-desbloqueio-local.md).
+
+### Renovação
+
+`POST /auth/refresh`, sem cabeçalho `Authorization`:
+
+```json
+{
+  "refreshToken": "..."
+}
+```
+
+A resposta tem o mesmo formato da resposta de login, sem `user`; o app mantém o
+usuário da sessão guardada. O par novo é gravado assim que a resposta chega,
+porque o servidor já invalidou o refresh token enviado.
+
+Toda renovação passa por `renewSession()` (`services/auth/session-renewal.js`).
+Enquanto uma está em andamento, as demais chamadas recebem a mesma promessa, e
+nenhuma segunda requisição sai com o mesmo refresh token.
+
+| Resposta | Comportamento |
+| --- | --- |
+| Sucesso | Grava o par novo e restabelece o acesso |
+| HTTP 401 (`AUTH_REFRESH_FAILED`) ou outra recusa | Apaga os tokens (não o identificador de dispositivo) e abre o login |
+| `NETWORK_ERROR` ou `REQUEST_TIMEOUT` depois do envio | Não repete a renovação; apaga os tokens e oferece **Ir para o login** |
+
+### HTTP 401 nas chamadas autenticadas
+
+Uma chamada com `authenticated: true` que recebe HTTP 401
+(`AUTH_ACCESS_TOKEN_FAILED`) passa pelo handler registrado pelo `AuthProvider`
+(`setAuthenticationRecoveryHandler`, em `services/http/client.js`):
+
+- se outra chamada já trocou o access token, repete a chamada direto;
+- com a sessão local ativa, renova sem desbloqueio e repete a chamada uma vez;
+- com a sessão local encerrada, entra no fluxo de retomada com desbloqueio.
+
+Se o acesso não for recuperado, a chamada falha com `code: "SESSION_ENDED"`, e a
+interface já está no login; quem chamou não deve mostrar mensagem própria.
+
+Se a chamada repetida também receber HTTP 401, o cliente não tenta recuperar de
+novo: chama o handler registrado em `setSessionEndedHandler`, que apaga os tokens
+e abre o login com a orientação neutra, e falha com `code: "SESSION_ENDED"`.
+
+Um logout durante a retomada descarta o resultado dela: o usuário não volta a
+ficar autenticado, e tokens gravados pela renovação depois do logout são
+apagados.
+
+A sessão local é estimada pela janela `sessionInactivityTimeout` e
+`sessionAbsoluteTimeout` (`services/auth/session-activity.js`). Enquanto a Auth
+API não devolver esses campos (TASK-AUTH-015), toda sessão é tratada como
+encerrada, e toda renovação exige desbloqueio.
+
+Hoje a Auth API recusa a renovação de uma sessão já encerrada
+(`session_expired`), em vez de criar uma sessão nova como manda o ADR-005; a
+mudança é da TASK-AUTH-015. Até lá, a retomada contra a API real só funciona com
+a sessão ainda ativa, e nos demais casos o app cai no login.
 
 ## Divergências em relação ao contrato
 
 | Divergência no código atual | Decisão | Task |
 | --- | --- | --- |
-| Payloads em `PascalCase` e normalização para `camelCase` | [ADR-010](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md): `camelCase` em todo JSON | [TASK-AUTH-024](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) |
+| Payloads em `PascalCase` (exceto login e refresh, já em `camelCase`) | [ADR-010](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md): `camelCase` em todo JSON | [TASK-AUTH-024](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) |
 | Rotas sem prefixo de versão | [ADR-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md): prefixo `/api/v1` | [TASK-AUTH-024](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) |
 | Quatro papéis reconhecidos | ADR-013: sete papéis | Sem Task de frontend no `docs-sura` |
 | Confirmação de atividade da sessão e política de senha na interface | ADR-005 e ADR-006 | [TASK-AUTH-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) |
 | Recuperação de senha por link e campo que aceita telefone | ADR-014: código de seis dígitos, somente e-mail | Sem Task de frontend no `docs-sura` |
-| Refresh de token não utilizado | ADR-005 | Sem Task de frontend no `docs-sura` |
+| Login pela web sem `deviceIdentifier`, recusado pela API real | ADR-005 | Sem Task de frontend no `docs-sura` |
 
 Não trate as linhas desta tabela como decisões do app: elas registram o que o
 código ainda precisa mudar.
@@ -226,3 +294,4 @@ código ainda precisa mudar.
 | 2026-09-04 | Registro inicial baseado no cliente existente | Estado inicial |
 | 2026-09-11 | `User.Roles` no login e contratos de propriedades/permissões | Compatível: `Roles` ausente vira lista vazia |
 | 2026-09-30 | Contrato passa a ser a OpenAPI do `docs-sura`; divergências registradas | Sem mudança de código |
+| 2026-10-01 | Login e refresh em `camelCase`, `deviceIdentifier` no login, uso de `/auth/refresh` (TASK-AUTH-019) | Incompatível com a Auth API anterior à TASK-AUTH-016 |

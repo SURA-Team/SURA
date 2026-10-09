@@ -53,6 +53,8 @@ export async function saveSession(session) {
     tokenType: session.tokenType,
     expiresIn: session.expiresIn,
     refreshExpiresIn: session.refreshExpiresIn,
+    sessionInactivityTimeout: session.sessionInactivityTimeout,
+    sessionAbsoluteTimeout: session.sessionAbsoluteTimeout,
     sessionExpiresAt: session.sessionExpiresAt,
     sessionExpiresIn: session.sessionExpiresIn,
     activityPromptAfter: session.activityPromptAfter,
@@ -84,6 +86,7 @@ export async function getRefreshToken() {
   return getItem(STORAGE_KEYS.REFRESH_TOKEN);
 }
 
+// Não apaga sessão vencida: o refresh token ainda permite retomar o acesso.
 export async function restoreSession() {
   const [accessToken, refreshToken, metadataValue] = await Promise.all([
     getAccessToken(),
@@ -91,16 +94,10 @@ export async function restoreSession() {
     getItem(STORAGE_KEYS.SESSION),
   ]);
 
-  if (!accessToken || !metadataValue) return null;
+  if (!refreshToken || !metadataValue) return null;
 
   try {
     const metadata = JSON.parse(metadataValue);
-    const sessionExpiresAt = Date.parse(metadata.sessionExpiresAt);
-
-    if (Number.isFinite(sessionExpiresAt) && sessionExpiresAt <= Date.now()) {
-      await clearSession();
-      return null;
-    }
 
     return { ...metadata, accessToken, refreshToken };
   } catch {
