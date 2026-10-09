@@ -10,9 +10,9 @@ modulo:
   - autenticacao-e-acessos
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-09
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-08
+aprovado_em: 2026-10-09
 tags:
   - tipo/task
   - status/aprovado
@@ -27,7 +27,7 @@ tags:
 
 ## Objetivo
 
-Registrar no contrato do Serviço de Usuários as operações de perfis e permissões: a consulta pela qual a Auth API obtém os perfis e as permissões de um usuário, o registro do catálogo de permissões de cada serviço, a gestão dos perfis, o vínculo entre cargo e perfil e a atribuição direta de perfis. Registrar também a árvore de cargos que trava o convite e a transferência, o administrador inicial, a invalidação do cache de autorização e o código da permissão de auditoria, sem deixar pendências próprias.
+Registrar no contrato do Serviço de Usuários as operações de perfis e permissões: a consulta pela qual a Auth API obtém os perfis e as permissões de um usuário, o registro do catálogo de permissões de cada serviço, a gestão dos perfis, os perfis de cada cargo e os perfis de cada usuário. Registrar também a árvore de cargos que trava o convite, a transferência e a inativação, o mínimo de dois administradores, o administrador inicial, a invalidação do cache de autorização e o código da permissão de auditoria, sem deixar pendências próprias.
 
 ## Contexto
 
@@ -42,6 +42,17 @@ O cadastro por convite da [TASK-DOC-041](task-doc-041-atualizar-acervo-para-cada
 | Hierarquia de cargos | Definida pelo próprio sistema, por um cargo superior em cada cargo |
 | Administrador inicial | Pessoa nominal, com dados pessoais, criada por comando de implantação, sem conta master |
 
+Em 2026-10-09, antes do merge, na definição das telas de Vínculos, Eduardo Kipper completou a decisão:
+
+| Tema | Decisão |
+| --- | --- |
+| Perfis do cargo | Modelo inicial: o convidado recebe uma cópia, e mudar os perfis do cargo não altera quem já o ocupa. Todo cargo nasce com ao menos um perfil |
+| Perfis do usuário | Ficam só no vínculo entre usuário e perfil e são alterados na tela do usuário. A atribuição direta, como origem separada, deixa de existir |
+| Transferência | Sugere os perfis do novo cargo, que quem transfere confirma ou ajusta. Nunca atribui nem remove o `admin` |
+| Travas da transferência e da inativação | Ninguém transfere ou inativa quem não está abaixo dele na árvore de cargos, exceto o administrador; um administrador só é transferido ou inativado por outro administrador |
+| Administradores | Mínimo de dois ativos; enquanto houver um só, os administradores veem um aviso fixo |
+| Árvore de cargos | Um único cargo superior por cargo, mantido no menu Vínculos |
+
 Essas decisões estão no [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), que revisa o ADR-007. O [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) exige uma permissão própria de auditoria, cujo código é definido no ADR-030.
 
 ## Escopo
@@ -52,9 +63,9 @@ Essas decisões estão no [ADR-030 — Perfis por cargo, hierarquia de cargos e 
   - registro interno do catálogo de permissões de cada serviço, com o formato do código e os escopos aceitos por permissão;
   - cadastro, consulta, edição e exclusão de perfis e substituição das permissões de um perfil;
   - consulta do catálogo de permissões;
-  - perfis de um cargo e atribuição direta de perfis a um usuário;
-  - regras do `admin`, do último administrador e do administrador inicial;
-  - trava do convite e da transferência pela árvore de cargos e cargo sem perfil;
+  - perfis de um cargo e perfis de um usuário;
+  - regras do `admin`, do mínimo de dois administradores e do administrador inicial;
+  - trava do convite pela árvore de cargos, travas da transferência e da inativação, perfis na transferência e cargo sem perfil;
 - no contrato de Estrutura Organizacional: cargo superior, filtro de cargos inferiores, consulta dos cargos superiores e erros da árvore;
 - no contrato de Autenticação e Acessos: operação interna de invalidação do cache de autorização e declaração de `auth.audit.read`;
 - nas [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md): seção "Escopo das permissões", códigos de permissão, códigos de erro, responsabilidades entre serviços e o texto sobre cargo e perfil.
@@ -101,21 +112,21 @@ As [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md) fo
 
 ## Critérios de aceite
 
-- [x] O ADR-030 existe com a decisão `Aceito` e registra a origem dos perfis, a árvore de cargos, a trava do convite e da transferência, o administrador inicial, a invalidação do cache e o código da permissão de auditoria.
+- [x] O ADR-030 existe com a decisão `Aceito` e registra a origem dos perfis, a árvore de cargos, a trava do convite, as travas da transferência e da inativação, o mínimo de dois administradores, o administrador inicial, a invalidação do cache e o código da permissão de auditoria.
 - [x] O contrato de Usuários declara `getUserAuthorization`, que devolve `roles` e permissões de um usuário, e a descrição registra que o único consumidor é a Auth API.
 - [x] `roles` é uma lista de texto sem enumeração, e os exemplos usam códigos em minúsculas, incluindo `admin`.
 - [x] O contrato de Usuários declara `registerPermissionCatalog`, com o formato `<serviço>.<recurso>.<ação>` e os escopos aceitos por permissão.
 - [x] `scope` é uma enumeração fechada com exatamente `self`, `team`, `sector`, `property` e `managementChain`.
 - [x] Cada permissão tem `code` obrigatório e `scope` opcional.
-- [x] O contrato de Usuários declara as operações de perfis, de perfis do cargo e de atribuição direta, com `ROLE_IS_PROTECTED`, `USER_IS_LAST_ADMIN`, `JOB_TITLE_HAS_OCCUPANTS` e `USER_WITHOUT_ROLES`.
-- [x] `inviteUser` e `transferUser` descrevem a trava pela árvore de cargos e recusam cargo sem perfil com `JOB_TITLE_WITHOUT_ROLES`.
+- [x] O contrato de Usuários declara as operações de perfis, de perfis do cargo e de perfis do usuário, com `ROLE_IS_PROTECTED`, `USER_ADMIN_MINIMUM` e `USER_WITHOUT_ROLES`.
+- [x] `inviteUser` descreve a trava pela árvore de cargos e recusa cargo sem perfil com `JOB_TITLE_WITHOUT_ROLES`; `transferUser` e `inactivateUser` descrevem as travas pelo cargo inferior e pelo `admin`, e `transferUser` recebe os perfis confirmados em `roles`.
 - [x] O contrato de Estrutura Organizacional tem `parentJobTitleId`, o filtro `descendantOf`, `getJobTitleAncestors` e os erros `JOB_TITLE_HIERARCHY_CYCLE` e `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, e não declara operação de perfis ou permissões.
 - [x] O contrato de Autenticação e Acessos declara `invalidateAuthorizationCache`, consumida pelo Serviço de Usuários.
 - [x] `auth.audit.read` consta do contrato de Usuários, do contrato de Autenticação e Acessos e das Convenções, com a decisão de Eduardo Kipper de 2026-10-08 citada.
 - [x] O `PENDENTE` sobre o vocabulário de `scope` nas Convenções dos contratos OpenAPI foi substituído pela referência ao ADR-007.
 - [x] Os três contratos passam em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
 
-Concluída em 2026-10-08. O `npx @redocly/cli lint` valida todos os contratos do `redocly.yaml`; o único aviso, `Forbidden` sem uso no contrato de Autenticação e Acessos, já existia na `main`.
+Concluída em 2026-10-08 e revista em 2026-10-09, antes do merge, com as decisões da seção Contexto. O `npx @redocly/cli lint` valida todos os contratos do `redocly.yaml`; o único aviso, `Forbidden` sem uso no contrato de Autenticação e Acessos, já existia na `main`.
 
 ## Pendências
 

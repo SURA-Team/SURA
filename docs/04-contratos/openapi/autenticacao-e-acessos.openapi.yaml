@@ -1,10 +1,10 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-10-08
+# Data: 2026-10-09
 # Responsável: Eduardo Kipper
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-08
+# aprovado_em: 2026-10-09
 # Revisor: Guilherme Fischer
 # Status: Autorizado
 # Task: TASK-DOC-041 (subtask 041.3) e TASK-DOC-031
@@ -646,9 +646,10 @@ paths:
       x-sura-consumidor: usuarios
       description: |
         **Consumo interno.** Chamada apenas pelo Serviço de Usuários depois de mudar
-        perfis, permissões de perfil, perfis de cargo, atribuições diretas, o catálogo de
-        permissões ou o vínculo oficial de um usuário, conforme o ADR-007, o ADR-009 e o
-        ADR-030. Os clientes não chamam esta operação.
+        permissões de perfil, os perfis de um usuário, o catálogo de permissões ou o
+        vínculo oficial de um usuário, conforme o ADR-007, o ADR-009 e o ADR-030. Mudar os
+        perfis de um cargo não aciona esta operação, porque não altera os perfis de quem
+        já ocupa o cargo. Os clientes não chamam esta operação.
 
         Remove do cache no Redis os perfis e as permissões dos usuários informados em
         `userIds`, ou de todos os usuários quando `all` é `true`. A próxima resolução
