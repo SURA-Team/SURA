@@ -44,7 +44,7 @@ Todas as contas usam a senha `123456`.
 | --- | --- | --- |
 | `admin@sura.test` | `admin` | Login bem-sucedido. |
 | `rh@sura.test` | `hr` | Login bem-sucedido. |
-| `gestor@sura.test` | `manager` | Login bem-sucedido com `requiresActivityConfirmation: true`. |
+| `gestor@sura.test` | `manager` | Login bem-sucedido. |
 | `inativo@sura.test` | `employee` | Usuário sem acesso ativo (equivalente a HTTP 403). |
 | `erro@sura.test` | `employee` | Erro interno (equivalente a HTTP 500). |
 | `timeout@sura.test` | `employee` | Simulação de timeout (equivalente a `status: 0`, código `REQUEST_TIMEOUT`). |

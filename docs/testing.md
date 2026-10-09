@@ -78,6 +78,10 @@ Os testes de `src/features/auth/__tests__/home-navigation.test.js` verificam que
 o login só navega após autenticar e salvar a sessão, falhas mantêm o formulário
 aberto, o logout aguarda a limpeza do armazenamento e a abertura com sessão
 guardada passa pela retomada (sucesso, login, sem conexão e conexão perdida).
+Os de `src/features/auth/__tests__/password-policy.test.js` cobrem a política de
+senha da TASK-AUTH-020: medição em bytes UTF-8 com caracteres de um e de vários
+bytes, limite de 72 bytes no login sem truncagem, regras de composição da nova
+senha e o indicador `PasswordRequirements`.
 
 Cobrir validação dos formulários, visibilidade da senha, navegação do `AuthFlow`,
 mensagens, estados de loading e filtros de menu por permissão.
@@ -113,6 +117,8 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 - [ ] Teclado não encobre o campo focado.
 - [ ] Mostrar/ocultar senha funciona.
+- [ ] Uma senha com mais de 72 bytes em UTF-8 (por exemplo, 37 letras “é”)
+      mostra “Sua senha é muito longa.” e não é enviada; com 36 “é”, é enviada.
 - [ ] Login válido navega para `/home`.
 - [ ] Credenciais inválidas exibem mensagem apropriada.
 - [ ] Conta bloqueada/inativa exibe mensagem apropriada.
