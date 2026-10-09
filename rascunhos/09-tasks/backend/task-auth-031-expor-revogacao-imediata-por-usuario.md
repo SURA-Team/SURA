@@ -78,6 +78,6 @@ A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../.
 
 ## Pendências
 
-> **PENDENTE:** definir em contrato o caminho, o método e as respostas da operação interna de revogação. A execução propõe `POST /api/v1/auth/users/{userId}/sessions/revoke`, com o cabeçalho `Idempotency-Key`, no rascunho do contrato de Autenticação e Acessos, a confirmar pela revisão técnica.
+Resolvido em 2026-10-09, na revisão técnica: a operação interna de revogação é `POST /api/v1/auth/users/{userId}/sessions/revoke`, com o cabeçalho `Idempotency-Key`, registrada no contrato de Autenticação e Acessos como `revokeUserSessions`.
 
 > **PENDENTE:** criar e aprovar o ADR de autenticação entre serviços antes de expor a operação fora do ambiente local. Até lá, a implementação só responde com `SURA_ENV` `local` ou `test` e, nos demais ambientes, responde como rota inexistente.

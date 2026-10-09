@@ -640,11 +640,10 @@ paths:
         `users.users.inactivate` antes de chamar. PENDENTE: a autenticação do serviço
         chamador depende do ADR de autenticação entre serviços, ainda não criado.
       x-sura-pendencia: >-
-        Caminho, método e cabeçalho `Idempotency-Key` são proposta da TASK-AUTH-031, a
-        confirmar pela revisão técnica. Até o ADR de autenticação entre serviços, a
-        implementação só responde em `SURA_ENV` `local` e `test` e, nos demais ambientes,
-        responde como rota inexistente. A validação ainda responde HTTP 422 até a
-        TASK-AUTH-025, como nas demais operações.
+        Até o ADR de autenticação entre serviços, a implementação só responde em
+        `SURA_ENV` `local` e `test` e, nos demais ambientes, responde como rota
+        inexistente. A validação ainda responde HTTP 422 até a TASK-AUTH-025, como nas
+        demais operações.
       description: |
         Operação de consumo interno. O Serviço de Usuários a chama de forma síncrona na
         inativação, depois de persistir a situação inativa, conforme o ADR-025 e o
