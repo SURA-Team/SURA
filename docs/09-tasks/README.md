@@ -92,6 +92,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-040](documentacao/task-doc-040-completar-contrato-de-arquivos-para-as-features.md) | Documentação | Completar o contrato de Arquivos para as features do MVP | `aprovado` · execução `concluida` |
 | [TASK-DOC-041](documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md) | Documentação | Atualizar o acervo para o cadastro de funcionários por convite | `aprovado` |
 | [TASK-DOC-042](documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md) | Documentação | Conciliar as regras, o contrato e as Tasks de Estrutura Organizacional com as decisões do MVP | `rascunho` |
+| [TASK-DOC-043](documentacao/task-doc-043-documentar-o-menu-de-vinculos.md) | Documentação | Documentar o menu de Vínculos e tirar os vínculos dos cadastros | `rascunho` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `aprovado` |
 | [TASK-INFRA-003](infraestrutura/task-infra-003-compor-o-ambiente-de-desenvolvimento-local.md) | Infraestrutura | Compor o ambiente de desenvolvimento local | `aprovado` |

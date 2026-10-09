@@ -32,7 +32,7 @@ A revisão do PR #58 ([TASK-UX-011 — Especificar as telas de Estrutura Organiz
 | Tema | Decisão |
 | --- | --- |
 | Campos obrigatórios da propriedade | Tipo, nome, CNPJ, endereço (CEP, UF, cidade e logradouro) e responsável. Telefone, e-mail, observações e foto são opcionais |
-| Campos obrigatórios do setor | Nome, tipo do setor e ao menos um cargo |
+| Campos obrigatórios do setor | Nome e tipo do setor. O cadastro do setor não pede cargos: os cargos do setor são escolhidos no menu Vínculos, tratado na TASK-DOC-043 |
 | Código interno | Gerado pelo sistema para propriedade, setor e cargo, no formato prefixo e quatro dígitos: `PRO-0001`, `SET-0001` e `CAR-0001`. Sequencial por tipo, único, permanente e nunca reutilizado. Acima de 9999, a numeração continua sem alterar os códigos anteriores. O código não aparece em nenhuma tela |
 | Situação da propriedade na criação | Escolhida por quem cadastra: Ativa, para propriedade em funcionamento, ou Em implantação, para propriedade que está sendo implantada e já tem funcionários. Inativa é a propriedade que deixou de fazer parte da rede |
 | Situação "Temporariamente suspensa" | Removida do acervo. As regras que tratam dela passam a descontinuadas, sem reutilização dos identificadores |
@@ -70,15 +70,14 @@ A revisão do PR #58 ([TASK-UX-011 — Especificar as telas de Estrutura Organiz
 4. [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) e [Conteúdo e Mensagens — Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md):
    - retirar as pendências que o contrato vigente já resolveu, apontadas na revisão do PR #58;
    - aplicar os campos obrigatórios, a situação na criação, a ausência de controle otimista no cargo e a retirada da situação "Temporariamente suspensa";
-   - aplicar as decisões do vínculo de cargos, da exclusão de cargo e da exportação.
+   - aplicar as decisões da exclusão de cargo e da exportação. O vínculo de setores, de cargos e de perfis passa para o menu Vínculos e é tratado na TASK-DOC-043.
 5. Tasks:
    - [TASK-ORG-004](../backend/task-org-004-catalogo-de-cargos-em-rota-propria.md): registrar o formato `CAR-0001`;
    - [TASK-ORG-008](../backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md): campos obrigatórios, código, situação na criação e retirada da suspensão;
    - [TASK-ORG-009](../backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md): campos obrigatórios e código;
-   - [TASK-ORG-010](../backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md) e [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.md): substituir a pendência do modelo do vínculo pela decisão da TASK-DOC-038;
    - [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md): campos obrigatórios e situação na criação;
    - [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.md): campos obrigatórios do setor e troca do critério que exibe o código do cargo no catálogo;
-   - [TASK-UX-014](../ux-ui/task-ux-014-definir-mensagens-de-estrutura-organizacional.md): pendências dos campos obrigatórios e do vínculo de cargos.
+   - [TASK-UX-014](../ux-ui/task-ux-014-definir-mensagens-de-estrutura-organizacional.md): pendência dos campos obrigatórios.
 
 Os documentos com `status: aprovado` são alterados por rascunho e promoção, conforme o [Fluxo de alteração do acervo](../../00-governanca/fluxo-de-alteracao-do-acervo.md). A especificação de UX/UI e o Conteúdo e Mensagens têm como autora Bianca Volpato, que aprova as novas versões deles.
 
@@ -113,12 +112,12 @@ Desbloqueia: a execução sem pendências de campos obrigatórios e código inte
 
 - [ ] Uma busca por "Temporariamente suspensa" em `docs/` só encontra as regras descontinuadas `RN-ORG-06`, `RN-ORG-07` e `RN-ORG-09` e a tabela de rastreabilidade.
 - [ ] A seção 23.2 das Regras de negócio não tem mais pendência de campos obrigatórios, situação inicial ou código interno de propriedade e de setor.
-- [ ] O contrato marca como obrigatórios, no cadastro de propriedade, tipo, nome, CNPJ, CEP, UF, cidade, logradouro e responsável, e, no cadastro de setor, nome, tipo e ao menos um cargo.
+- [ ] O contrato marca como obrigatórios, no cadastro de propriedade, tipo, nome, CNPJ, CEP, UF, cidade, logradouro e responsável, e, no cadastro de setor, nome e tipo.
 - [ ] O contrato devolve o código interno de propriedade, de setor e de cargo, como somente leitura, com exemplos no formato `PRO-0001`, `SET-0001` e `CAR-0001`.
 - [ ] O cadastro de propriedade no contrato aceita somente as situações Ativa e Em implantação.
 - [ ] `PROPERTY_HAS_LINKED_USERS` informa `pendingInvitationsCount`.
 - [ ] A `RN-ORG-79`, a `RN-ORG-91`, a `RN-ORG-96` e a `RN-ORG-182` não contradizem a TASK-DOC-038 nem o ADR-018.
-- [ ] A TASK-ORG-008, a TASK-ORG-009, a TASK-ORG-010, a TASK-ORG-012, a TASK-ORG-013 e a TASK-UX-014 não têm pendência sobre campos obrigatórios, código interno ou modelo do vínculo de cargos.
+- [ ] A TASK-ORG-008, a TASK-ORG-009, a TASK-ORG-012, a TASK-ORG-013 e a TASK-UX-014 não têm pendência sobre campos obrigatórios ou código interno.
 - [ ] A TASK-ORG-013 não exige que o código do cargo apareça na tela.
 - [ ] A especificação de UX/UI de Estrutura Organizacional não registra como pendência as operações e os códigos que o contrato vigente já declara.
 - [ ] O contrato passa em `npx @redocly/cli lint`.
