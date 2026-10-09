@@ -22,6 +22,7 @@ CIRCUIT_OPEN = "circuit_open"
 NETWORK_ERROR = "network_error"
 HTTP_STATUS = "http_status"
 INVALID_RESPONSE = "invalid_response"
+MISSING_SUBJECT = "missing_subject"
 
 
 def build_dependency_failure_record(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import json
 import logging
@@ -120,6 +121,47 @@ def test_RecordEscreveUmaLinhaJsonSemOToken() -> None:
     [line] = stream.getvalue().splitlines()
     assert json.loads(line)["dependency"] == "auth-api"
     assert "token" not in line.lower()
+
+
+def _jwt(sub: str | None) -> str:
+    def encode(value: dict[str, str]) -> str:
+        return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
+
+    claims = {"sub": sub} if sub is not None else {}
+    return f"{encode({'alg': 'RS256'})}.{encode(claims)}.assinatura"
+
+
+def _permissoes_ok(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(
+        200, json={"success": True, "data": {"permissions": [{"code": "structures.properties.read"}]}}
+    )
+
+
+@pytest.mark.parametrize("token", ["token-que-nao-e-jwt", _jwt(None)])
+def test_AuthRegistraQuandoOTokenNaoTemSubEMantemAOperacao(token: str) -> None:
+    log = RecordingFailureLog()
+
+    principal = _auth(_permissoes_ok, log).resolve(token, correlation_id="corr-7")
+
+    assert principal.user_id is None
+    assert principal.has_unrestricted("structures.properties.read")
+    assert log.entries == [
+        {
+            "reason": "missing_subject",
+            "correlationId": "corr-7",
+            "statusCode": None,
+            "errorType": None,
+        }
+    ]
+
+
+def test_AuthNaoRegistraQuandoOTokenTemSub() -> None:
+    log = RecordingFailureLog()
+
+    principal = _auth(_permissoes_ok, log).resolve(_jwt("user-42"), correlation_id="corr-7")
+
+    assert principal.user_id == "user-42"
+    assert log.entries == []
 
 
 def test_AuthRegistraFalhaDeRedeEDepoisCircuitoAberto() -> None:

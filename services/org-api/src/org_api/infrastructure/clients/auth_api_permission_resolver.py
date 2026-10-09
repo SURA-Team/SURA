@@ -28,6 +28,7 @@ from org_api.infrastructure.clients.dependency_failure_log import (
     CIRCUIT_OPEN,
     HTTP_STATUS,
     INVALID_RESPONSE,
+    MISSING_SUBJECT,
     NETWORK_ERROR,
     DependencyFailureLog,
 )
@@ -89,7 +90,13 @@ class AuthApiPermissionResolver:
 
         self._circuit_breaker.record_success()
 
-        return Principal(user_id=_subject_from_token(access_token), permissions=permissions)
+        user_id = _subject_from_token(access_token)
+        if user_id is None:
+            # A auditoria sai sem usuario; o caso fica no log tecnico. Recusar a
+            # operacao (fail closed) fica para quando a Auth API real existir.
+            self._failure_log.record(MISSING_SUBJECT, correlation_id)
+
+        return Principal(user_id=user_id, permissions=permissions)
 
     def _get_with_retry(self, access_token: str, correlation_id: str | None) -> httpx.Response:
         headers = {"Authorization": f"Bearer {access_token}"}
