@@ -66,7 +66,22 @@ class SessionRefreshOutcome:
         return self.artifacts.replacement if self.artifacts is not None else None
 
 
+@dataclass(frozen=True, slots=True)
+class UserRevocationOutcome:
+    """Resultado da revogacao por usuario, aplicada em uma unica transacao (TASK-AUTH-031)."""
+
+    revoked_at: datetime
+    sessions_revoked: int
+    refresh_tokens_revoked: int
+
+
 class SessionRefreshUnit(Protocol):
-    """Decide e aplica uma renovacao de forma atomica: uma falha nao deixa estado parcial."""
+    """Decide e aplica uma renovacao de forma atomica: uma falha nao deixa estado parcial.
+
+    A revogacao por usuario usa a mesma unidade, para que nenhuma renovacao concorrente
+    fique entre a revogacao das sessoes e a dos refresh tokens (TASK-AUTH-031).
+    """
 
     def refresh(self, request: SessionRefreshRequest) -> SessionRefreshOutcome: ...
+
+    def revoke_user(self, user_id: str, reason: str) -> UserRevocationOutcome: ...
