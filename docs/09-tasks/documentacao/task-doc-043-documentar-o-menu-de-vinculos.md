@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-043
 execucao:
 modulo:
@@ -8,11 +8,11 @@ modulo:
   - usuarios
 area: documentacao
 atualizado_em: 2026-10-09
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-09
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
   - modulo/usuarios

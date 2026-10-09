@@ -1,16 +1,16 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-042
 execucao:
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-09
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-09
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
