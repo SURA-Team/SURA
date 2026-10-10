@@ -160,7 +160,8 @@ locais, nunca credenciais reais de ambientes compartilhados ou produtivos.
 Os mocks de dependência exigem o `docs-sura` clonado ao lado deste repositório
 (`../docs-sura`) ou o caminho do clone em `DOCS_SURA_DIR` (veja
 [Mocks de dependência](#mocks-de-dependência)). Sem ele, o `up` para e mostra o
-caminho que falta.
+caminho que falta. Mantenha o clone atualizado: se faltar algum dos contratos
+usados pelos mocks, o Toxiproxy não sobe e nenhum mock fica disponível.
 
 Para subir a stack local:
 
@@ -191,8 +192,22 @@ Portas locais:
 
 O ambiente segue o
 [ADR-022](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md):
-não usa credencial da AWS. O objetivo é subir sem conexão com a internet depois que as
-imagens foram baixadas uma vez, mas esse critério ainda não foi verificado (ver as pendências do PR).
+não usa credencial da AWS e sobe sem conexão com a internet depois que as
+imagens foram baixadas uma vez (`up -d --pull never` com a interface de rede desligada).
+
+#### Atualizando um ambiente existente
+
+Quem já tinha o ambiente antes dos bancos por serviço precisa, uma única vez:
+
+1. atualizar o clone do `docs-sura`;
+2. copiar as novas chaves do `infra/compose/.env.example` para o
+   `infra/compose/.env` (senhas `*_DB_PASSWORD`, `S3_*` e `DOCS_SURA_DIR`);
+3. recriar os volumes, porque os bancos por serviço só são criados com o volume
+   vazio. **Isso apaga os dados locais do PostgreSQL, do Redis e do S3:**
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml down -v
+```
 
 #### Bancos por serviço
 
