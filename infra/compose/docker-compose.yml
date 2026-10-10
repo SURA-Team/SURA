@@ -5,8 +5,7 @@ services:
     image: postgres:16-alpine
     env_file:
       - .env
-    # POSTGRES_* é o usuário administrador da instância. Os serviços usam os
-    # usuários sura_<servico>, criados por postgres/init (ADR-001, ADR-022).
+    # Admin da instância; os serviços usam sura_<servico> (ADR-001).
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB em infra/compose/.env}
       POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER em infra/compose/.env}
@@ -37,9 +36,7 @@ services:
       retries: 5
       start_period: 5s
 
-  # Armazenamento compatível com a API do S3 (ADR-022). Sem Object Lock nem
-  # políticas de ciclo de vida: o que depende disso é verificado na AWS.
-  # SeaweedFS: a imagem comunitária do MinIO deixou de ser publicada.
+  # Compatível com S3, sem Object Lock nem ciclo de vida (ADR-022).
   s3:
     image: ${S3_IMAGE:-chrislusf/seaweedfs:4.48}
     entrypoint: ["/bin/sh", "/init/iniciar-s3.sh"]
@@ -50,7 +47,7 @@ services:
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Defina S3_ACCESS_KEY_ID em infra/compose/.env}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Defina S3_SECRET_ACCESS_KEY em infra/compose/.env}
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9000:9000"
     volumes:
       - s3-data:/data
       - ./s3/iniciar-s3.sh:/init/iniciar-s3.sh:ro
@@ -66,7 +63,7 @@ services:
     image: ${S3_IMAGE:-chrislusf/seaweedfs:4.48}
     entrypoint: ["/bin/sh", "/init/criar-bucket.sh"]
     environment:
-      S3_BUCKET_ARQUIVOS: ${S3_BUCKET_ARQUIVOS}
+      S3_BUCKET_ARQUIVOS: ${S3_BUCKET_ARQUIVOS:?Defina S3_BUCKET_ARQUIVOS em infra/compose/.env}
     volumes:
       - ./s3/criar-bucket.sh:/init/criar-bucket.sh:ro
     depends_on:
@@ -74,10 +71,7 @@ services:
         condition: service_healthy
     restart: "no"
 
-  # Mocks de dependência (ADR-021): o Prism responde pelo contrato OpenAPI do
-  # docs-sura, e o consumidor chega ao mock sempre pelo Toxiproxy. Os contratos
-  # não são copiados para este repositório: vêm do clone do docs-sura.
-  # Uso exclusivo do ambiente local; nada daqui entra nas imagens dos serviços.
+  # Mock gerado do contrato do docs-sura; acesso só via Toxiproxy (ADR-021).
   mock-org:
     image: stoplight/prism:5.14.2
     command:
@@ -88,10 +82,61 @@ services:
         "/contratos/estrutura-organizacional.openapi.yaml"
       ]
     volumes:
-      - ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi:/contratos:ro
+      - type: bind
+        source: ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       # Qualquer resposta HTTP indica que o mock está de pé.
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/job-titles', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mock-usuarios:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/usuarios.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/users', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mock-arquivos:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/arquivos.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/files', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -102,13 +147,19 @@ services:
     command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
     ports:
       # API de controle, usada para aplicar latência e quedas.
-      - "8474:8474"
-      # Mock de Estrutura Organizacional, para serviços rodando fora do Docker.
-      - "8666:8666"
+      - "127.0.0.1:8474:8474"
+      # Mocks, para serviços rodando fora do Docker.
+      - "127.0.0.1:8666:8666"
+      - "127.0.0.1:8667:8667"
+      - "127.0.0.1:8668:8668"
     volumes:
       - ./mocks/toxiproxy.json:/config/toxiproxy.json:ro
     depends_on:
       mock-org:
+        condition: service_healthy
+      mock-usuarios:
+        condition: service_healthy
+      mock-arquivos:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "/toxiproxy-cli", "list"]
@@ -118,7 +169,7 @@ services:
       start_period: 5s
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.31.4
     ports:
       - "1025:1025"
       - "8025:8025"

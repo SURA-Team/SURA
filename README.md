@@ -157,6 +157,11 @@ Copy-Item infra/compose/.env.example infra/compose/.env
 O arquivo `infra/compose/.env` e ignorado pelo Git e deve conter apenas valores
 locais, nunca credenciais reais de ambientes compartilhados ou produtivos.
 
+Os mocks de dependência exigem o `docs-sura` clonado ao lado deste repositório
+(`../docs-sura`) ou o caminho do clone em `DOCS_SURA_DIR` (veja
+[Mocks de dependência](#mocks-de-dependência)). Sem ele, o `up` para e mostra o
+caminho que falta.
+
 Para subir a stack local:
 
 ```powershell
@@ -180,14 +185,16 @@ Portas locais:
 | Armazenamento S3 (SeaweedFS) | `9000` | `http://localhost:9000/healthz` |
 | Toxiproxy (API de controle) | `8474` | `toxiproxy-cli list` interno |
 | Mock de Estrutura Organizacional (via Toxiproxy) | `8666` | Prism na porta interna `4010` |
+| Mock de Usuários (via Toxiproxy) | `8667` | Prism na porta interna `4010` |
+| Mock de Arquivos (via Toxiproxy) | `8668` | Prism na porta interna `4010` |
 | Mailpit | `1025` (SMTP) e `8025` (interface) | `http://localhost:8025` |
 
 O ambiente segue o
 [ADR-022](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md):
-não usa credencial da AWS e, depois que as imagens foram baixadas uma vez, sobe
-sem conexão com a internet.
+não usa credencial da AWS. O objetivo é subir sem conexão com a internet depois que as
+imagens foram baixadas uma vez, mas esse critério ainda não foi verificado (ver as pendências do PR).
 
-#### Bancos por servico
+#### Bancos por serviço
 
 O PostgreSQL tem um banco lógico e um usuário por serviço, conforme o
 [ADR-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md).
@@ -238,7 +245,7 @@ serviço (a primeira execução baixa o `boto3`):
 docker run --rm --network sura-local_default --env-file infra/compose/.env -e S3_PUBLIC_ENDPOINT_URL=http://s3:9000 -v ./infra/compose/s3:/s3:ro python:3.12-slim sh -c "pip install -q boto3 && python /s3/verificar_url_assinada.py"
 ```
 
-#### Mocks de dependencia
+#### Mocks de dependência
 
 Quando um serviço depende de outro que ainda não existe, ele consome um mock
 gerado do contrato OpenAPI, conforme o
@@ -253,13 +260,15 @@ serviço consumidor  ->  Toxiproxy  ->  Prism (mock gerado do contrato)
 - O **Toxiproxy** fica entre o consumidor e o mock e simula latência, queda e
   reset de conexão, para exercitar timeout e circuit breaker.
 
-Os contratos são lidos do clone do `docs-sura` ao lado deste repositório
-(`../docs-sura`, na branch `main`). Se o clone estiver em outro lugar, ajuste
-`DOCS_SURA_DIR` no `infra/compose/.env`.
+Os contratos são lidos do clone local do `docs-sura` (`../docs-sura`), na branch
+que estiver em checkout. Se ele estiver em outro lugar, ajuste `DOCS_SURA_DIR` no
+`infra/compose/.env`.
 
 | Dependência | Contrato | Consumidor dentro do Compose | Consumidor fora do Docker |
 | --- | --- | --- | --- |
 | Estrutura Organizacional | `estrutura-organizacional.openapi.yaml` | `http://toxiproxy:8666` | `http://localhost:8666` |
+| Usuários | `usuarios.openapi.yaml` | `http://toxiproxy:8667` | `http://localhost:8667` |
+| Arquivos | `arquivos.openapi.yaml` | `http://toxiproxy:8668` | `http://localhost:8668` |
 
 O mock serve as rotas sem o prefixo `/api/v1` (por exemplo,
 `http://localhost:8666/job-titles`), porque o contrato declara o servidor como

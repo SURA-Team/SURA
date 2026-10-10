@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
-# Cria um banco lógico e um usuário por serviço, espelhando o ADR-001
-# (https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md).
-#
-# Cada usuário é dono apenas do próprio banco. O privilégio CONNECT é retirado
-# de PUBLIC, então o usuário de um serviço recebe "permission denied" ao tentar
-# conectar no banco de outro serviço.
-#
-# O PostgreSQL só executa este script quando o volume de dados está vazio.
-# Para recriar os bancos, derrube o ambiente com "down -v".
+# Um banco e um usuário por serviço, sem CONNECT nos demais (ADR-001).
+# Só roda com o volume vazio; para recriar, use "down -v".
 set -euo pipefail
 
 # Serviços previstos no HLD geral do SURA, seção 5.3.
@@ -36,10 +29,11 @@ GRANT CONNECT, TEMPORARY ON DATABASE :"nome" TO :"nome";
 SQL
 done
 
-# O banco administrativo também não fica aberto aos usuários dos serviços.
+# Os bancos administrativos também não ficam abertos aos usuários dos serviços.
 psql -v ON_ERROR_STOP=1 \
     --username "${POSTGRES_USER}" \
     --dbname "${POSTGRES_DB}" \
     -v banco="${POSTGRES_DB}" <<'SQL'
 REVOKE ALL ON DATABASE :"banco" FROM PUBLIC;
+REVOKE ALL ON DATABASE postgres FROM PUBLIC;
 SQL

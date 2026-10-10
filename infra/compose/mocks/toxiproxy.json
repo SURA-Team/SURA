@@ -4,5 +4,17 @@
     "listen": "0.0.0.0:8666",
     "upstream": "mock-org:4010",
     "enabled": true
+  },
+  {
+    "name": "mock-usuarios",
+    "listen": "0.0.0.0:8667",
+    "upstream": "mock-usuarios:4010",
+    "enabled": true
+  },
+  {
+    "name": "mock-arquivos",
+    "listen": "0.0.0.0:8668",
+    "upstream": "mock-arquivos:4010",
+    "enabled": true
   }
 ]

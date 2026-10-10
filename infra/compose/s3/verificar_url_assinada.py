@@ -1,12 +1,8 @@
-"""Verifica as URLs assinadas do armazenamento local compatível com S3 (ADR-022).
-
-Usa a credencial do Serviço de Arquivos para emitir uma URL assinada de escrita
-e outra de leitura, confere que uma assinatura adulterada é recusada e que essa
-credencial não consegue criar bucket. Requer boto3.
-"""
+"""Verifica URLs assinadas e o escopo da credencial de Arquivos (ADR-022). Requer boto3."""
 
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -48,6 +44,16 @@ try:
     falhas.append("assinatura adulterada foi aceita")
 except urllib.error.HTTPError as erro:
     print(f"Assinatura adulterada: HTTP {erro.code}")
+
+url_expirada = s3.generate_presigned_url(
+    "get_object", Params={"Bucket": bucket, "Key": "verificacao.txt"}, ExpiresIn=1
+)
+time.sleep(2)
+try:
+    urllib.request.urlopen(url_expirada)
+    falhas.append("URL expirada foi aceita")
+except urllib.error.HTTPError as erro:
+    print(f"URL expirada: HTTP {erro.code}")
 
 try:
     s3.create_bucket(Bucket="bucket-nao-autorizado")
