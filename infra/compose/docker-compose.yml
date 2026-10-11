@@ -5,14 +5,16 @@ services:
     image: postgres:16-alpine
     env_file:
       - .env
+    # Admin da instância; os serviços usam sura_<servico> (ADR-001).
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB em infra/compose/.env}
       POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER em infra/compose/.env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD em infra/compose/.env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
@@ -24,7 +26,7 @@ services:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis-data:/data
     healthcheck:
@@ -34,8 +36,140 @@ services:
       retries: 5
       start_period: 5s
 
+  # Compatível com S3, sem Object Lock nem ciclo de vida (ADR-022).
+  s3:
+    image: ${S3_IMAGE:-chrislusf/seaweedfs:4.48}
+    entrypoint: ["/bin/sh", "/init/iniciar-s3.sh"]
+    environment:
+      S3_ROOT_USER: ${S3_ROOT_USER:?Defina S3_ROOT_USER em infra/compose/.env}
+      S3_ROOT_PASSWORD: ${S3_ROOT_PASSWORD:?Defina S3_ROOT_PASSWORD em infra/compose/.env}
+      S3_BUCKET_ARQUIVOS: ${S3_BUCKET_ARQUIVOS:?Defina S3_BUCKET_ARQUIVOS em infra/compose/.env}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Defina S3_ACCESS_KEY_ID em infra/compose/.env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Defina S3_SECRET_ACCESS_KEY em infra/compose/.env}
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - s3-data:/data
+      - ./s3/iniciar-s3.sh:/init/iniciar-s3.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9000/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Cria o bucket do Serviço de Arquivos e encerra.
+  s3-init:
+    image: ${S3_IMAGE:-chrislusf/seaweedfs:4.48}
+    entrypoint: ["/bin/sh", "/init/criar-bucket.sh"]
+    environment:
+      S3_BUCKET_ARQUIVOS: ${S3_BUCKET_ARQUIVOS:?Defina S3_BUCKET_ARQUIVOS em infra/compose/.env}
+    volumes:
+      - ./s3/criar-bucket.sh:/init/criar-bucket.sh:ro
+    depends_on:
+      s3:
+        condition: service_healthy
+    restart: "no"
+
+  # Mock gerado do contrato do docs-sura; acesso só via Toxiproxy (ADR-021).
+  mock-org:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/estrutura-organizacional.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      # Qualquer resposta HTTP indica que o mock está de pé.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/job-titles', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mock-usuarios:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/usuarios.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/users', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  mock-arquivos:
+    image: stoplight/prism:5.14.2
+    command:
+      [
+        "mock",
+        "--host", "0.0.0.0",
+        "--port", "4010",
+        "/contratos/arquivos.openapi.yaml"
+      ]
+    volumes:
+      - type: bind
+        source: ${DOCS_SURA_DIR:-../../../docs-sura}/docs/04-contratos/openapi
+        target: /contratos
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/files', {headers: {authorization: 'Bearer healthcheck'}}).then(() => process.exit(0), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ["-host", "0.0.0.0", "-config", "/config/toxiproxy.json"]
+    ports:
+      # API de controle, usada para aplicar latência e quedas.
+      - "127.0.0.1:8474:8474"
+      # Mocks, para serviços rodando fora do Docker.
+      - "127.0.0.1:8666:8666"
+      - "127.0.0.1:8667:8667"
+      - "127.0.0.1:8668:8668"
+    volumes:
+      - ./mocks/toxiproxy.json:/config/toxiproxy.json:ro
+    depends_on:
+      mock-org:
+        condition: service_healthy
+      mock-usuarios:
+        condition: service_healthy
+      mock-arquivos:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/toxiproxy-cli", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.31.4
     ports:
       - "1025:1025"
       - "8025:8025"
@@ -56,7 +190,7 @@ services:
       SURA_ENV: ${SURA_ENV:-development}
       SURA_LOG_LEVEL: ${SURA_LOG_LEVEL:-INFO}
       SURA_CORRELATION_ID_HEADER: ${SURA_CORRELATION_ID_HEADER:-X-Correlation-ID}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg://sura_auth:${AUTH_DB_PASSWORD:?Defina AUTH_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_auth
       RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       PASSWORD_RESET_EMAIL_SENDER_BACKEND: ${PASSWORD_RESET_EMAIL_SENDER_BACKEND:-smtp}
@@ -118,3 +252,4 @@ services:
 volumes:
   postgres-data:
   redis-data:
+  s3-data:
