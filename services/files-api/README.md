@@ -77,6 +77,15 @@ As variáveis estão em [`.env.example`](.env.example). As do armazenamento (`S3
 FILES_S3_INTEGRATION=1 python -m pytest services/files-api/tests/integration
 ```
 
+Sem Docker, os mesmos testes rodam contra o binário do SeaweedFS na versão do Compose (`windows_amd64.zip` ou equivalente da [release 4.48](https://github.com/seaweedfs/seaweedfs/releases/tag/4.48)), com um arquivo de identidades igual ao gerado por `infra/compose/s3/iniciar-s3.sh`:
+
+```bash
+weed server -dir=<pasta-de-dados> -ip=localhost -ip.bind=127.0.0.1 -master.volumeSizeLimitMB=128 -s3 -s3.port=9000 -s3.config=<identidades.json>
+echo "s3.bucket.create -name sura-arquivos-local" | weed shell -master=localhost:9333
+```
+
+No PowerShell, passe cada argumento entre aspas (`"-ip=localhost"`): sem elas, `-ip=127.0.0.1` chega ao `weed` cortado. Antes dos testes, `python infra/compose/s3/verificar_url_assinada.py` confirma que o armazenamento recusa assinatura adulterada e URL expirada.
+
 ## Dependências de outros serviços
 
 | Dependência | Uso | Situação |
