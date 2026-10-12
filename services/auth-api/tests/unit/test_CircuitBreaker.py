@@ -1,6 +1,6 @@
-from __future__ import annotations
+"""Circuit breaker da auth-api: mesmos casos do org-api (TASK-AUTH-029, HLD 5.4)."""
 
-# TASK-AUTH-029: mesmos casos do circuit breaker do org-api (HLD 5.4).
+from __future__ import annotations
 
 import pytest
 
