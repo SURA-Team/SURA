@@ -1,0 +1,976 @@
+# SURA — Controle do documento
+#
+# Nome: Contrato OpenAPI — Arquivos
+# Status: rascunho
+# atualizado_em: 2026-10-12
+# aprovado_por:
+# aprovado_em:
+# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4) e TASK-ARQ-001
+
+openapi: 3.0.3
+
+info:
+  title: SURA — Arquivos
+  version: 0.1.0
+  description: |
+    Contrato das operações do Serviço de Arquivos do SURA — Sistema Unificado Rede
+    Andrade: criação do registro do arquivo com envio em duas etapas, estados do arquivo,
+    emissão de URLs assinadas de leitura, consulta do detalhe e busca de arquivos.
+
+    Elaborado pela TASK-DOC-033, a partir das decisões do ADR-003, do ADR-015 e do
+    ADR-023, e completado pela TASK-DOC-040 para a FEAT-ARQ-001, a FEAT-ARQ-002 e a
+    FEAT-ARQ-007. O módulo possui Overview em `docs/03-modulos/arquivos/README.md`, mas ainda
+    não possui HLD, requisitos funcionais nem regras de negócio próprias; as operações
+    referenciam as Feature Specs `FEAT-ARQ-<NNN>` e os ADRs por identificador.
+
+    Documentos relacionados:
+      - Organização dos contratos: `docs/04-contratos/openapi/README.md`
+      - Overview de Arquivos: `docs/03-modulos/arquivos/README.md`
+      - HLD geral: `docs/02-arquitetura/hld/hld-geral-sura.md`, seções 5.3, 5.4 e 6.2
+      - Contrato de Estrutura Organizacional: `estrutura-organizacional.openapi.yaml`
+
+    O campo `x-sura-status` de cada operação indica sua situação de implementação.
+    O campo `x-sura-permissao` indica a permissão exigida, validada no servidor.
+    O campo `x-sura-consumidor` lista os módulos que consomem uma operação de consumo
+    interno, marcada também com a tag `Interno`.
+    O campo `x-sura-pendencia` registra o que ainda depende de decisão.
+
+    Permissões: os códigos seguem o padrão `<serviço>.<recurso>.<ação>` já usado no
+    contrato de Estrutura Organizacional, e cada serviço declara e registra as próprias
+    permissões, conforme o ADR-007. Arquivos ainda não possui matriz de permissões
+    própria: os códigos abaixo estão registrados somente neste contrato, por decisão de
+    Eduardo Kipper em 2026-10-06.
+
+      - `files.files.create` — criar o registro de um arquivo e obter a URL de escrita;
+      - `files.files.read` — consultar e buscar arquivos e obter o acesso de leitura.
+
+    **Foto de perfil e documentos do usuário (TASK-DOC-041, subtask 041.4).** A foto de
+    perfil do autocadastro (FEAT-USER-013 e FEAT-USER-014) é enviada por esta mesma
+    criação de registro, com `purpose: profilePhoto`. Ela passa pela verificação do
+    ADR-023 como qualquer imagem, mas não aparece na busca nem em pastas, por decisão de
+    Eduardo Kipper de 2026-10-06. Os documentos opcionais que o usuário anexa ao perfil
+    ainda não são aceitos: o contrato aceita só imagens, e os tipos e o tamanho dos
+    documentos dependem do item `INV-001`, por decisão de Eduardo Kipper de 2026-10-07.
+
+    **Vínculo do arquivo (TASK-ARQ-001).** O serviço que passa a usar um arquivo, como
+    Estrutura Organizacional ao salvar `photoFileId` na propriedade, informa o vínculo
+    por `linkFile` e o desfaz por `unlinkFile`. A rotina de órfãos do ADR-015 só remove
+    arquivo sem nenhum vínculo há mais de 24 horas.
+  contact:
+    name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
+
+servers:
+  - url: /api/v1
+    description: |
+      Prefixo único do SURA, público e interno, conforme ADR-012.
+      PENDENTE: definir os hosts de desenvolvimento, homologação e produção.
+
+tags:
+  - name: Arquivos
+    description: Envio, consulta e acesso de leitura dos arquivos.
+  - name: Interno
+    description: |
+      Operações consumidas apenas por outros serviços do SURA, e não pelos clientes.
+      Ficam neste contrato para atender à seção 5.3 do HLD geral, que exige contrato
+      OpenAPI para as interfaces REST, e ao ADR-021, que gera os mocks de dependência a
+      partir dele. A extensão `x-sura-consumidor` lista os módulos consumidores.
+      Decisão de Eduardo Kipper em 2026-10-06.
+
+x-sura-adrs:
+  - ADR-001 — Persistência por microsserviço
+  - ADR-003 — Armazenamento de arquivos no Amazon S3
+  - ADR-007 — Modelo de autorização
+  - ADR-010 — camelCase nos contratos públicos
+  - ADR-011 — Validação HTTP 400 segura e estrita
+  - ADR-012 — Versionamento público em /api/v1
+  - ADR-015 — Fotos pelo Serviço de Arquivos
+  - ADR-019 — Respostas e erros de autorização
+  - ADR-021 — Mocks de dependências entre serviços
+  - ADR-023 — Verificação de conteúdo e antimalware dos arquivos
+
+x-sura-pendencias:
+  - >-
+    Definir a validade da URL assinada de escrita e a forma do envio do binário (método
+    HTTP e cabeçalhos exigidos). O ADR-003 exige apenas validade curta.
+  - >-
+    Definir a autenticação entre serviços, que depende de ADR próprio ainda não criado.
+    Afeta as operações com a tag `Interno`.
+  - >-
+    Confirmar se o intervalo entre a criação do registro e o recebimento do conteúdo é
+    representado pela situação `quarantined` ou por uma situação própria de envio
+    pendente.
+  - >-
+    Definir como o motivo da remoção de um arquivo reprovado na verificação é informado
+    ao consumidor, já que a reprovação é assíncrona (ADR-023).
+  - >-
+    Definir quem vê os documentos opcionais anexados pelo usuário ao próprio perfil e em
+    qual categoria eles ficam neste serviço (P-06 da TASK-DOC-041, também registrada na
+    FEAT-USER-014). Os documentos só serão aceitos depois da definição dos tipos e do
+    tamanho (`INV-001`).
+
+paths:
+
+  /files:
+    get:
+      tags: [Arquivos]
+      summary: Buscar arquivos
+      operationId: searchFiles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read
+      x-sura-pendencia: >-
+        Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
+        recorte posterior (FEAT-ARQ-005), não existem; e se arquivos em verificação
+        aparecem na busca, pendência registrada na TASK-ARQ-004.
+      description: |
+        Busca paginada de arquivos por texto e filtros (FEAT-ARQ-007). A busca usa
+        apenas os metadados do Serviço de Arquivos (ADR-001).
+
+        - `search` devolve os arquivos cujo `name` contém o texto, sem diferenciar
+          maiúsculas de minúsculas;
+        - cada filtro informado restringe o resultado ao valor escolhido, e os filtros se
+          combinam;
+        - arquivos `removed` nunca são devolvidos;
+        - fotos de perfil (`purpose: profilePhoto`) nunca são devolvidas, por decisão de
+          Eduardo Kipper de 2026-10-06;
+        - um arquivo que o usuário não pode visualizar nunca é devolvido.
+
+        Sem resultados, a resposta é HTTP 200 com `items` vazio. Parâmetro desconhecido
+        ou inválido, ou `uploadedFrom` igual ou posterior a `uploadedTo`, retorna HTTP 400
+        com `VALIDATION_ERROR` (ADR-011).
+
+        Paginação e ordenação seguem o padrão do projeto, por decisão de Eduardo Kipper
+        em 2026-10-06: `pageSize` padrão 20 e máximo 100; ordenação por `name` ou
+        `uploadedAt`, crescente ou decrescente. O padrão é `uploadedAt` decrescente, para
+        que os envios mais recentes, inclusive o que o usuário acabou de fazer, apareçam
+        primeiro quando a busca não tiver texto.
+
+        Filtros por propriedade, setor e etiqueta, busca no conteúdo do arquivo e
+        exportação do resultado não fazem parte desta operação.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          required: false
+          description: Trecho do nome do arquivo, sem diferenciar maiúsculas de minúsculas.
+          schema:
+            type: string
+            minLength: 1
+        - name: contentType
+          in: query
+          required: false
+          description: Filtro por tipo do arquivo.
+          schema:
+            $ref: '#/components/schemas/FileContentType'
+        - name: uploadedById
+          in: query
+          required: false
+          description: Filtro pelo identificador do responsável pelo envio.
+          schema:
+            type: string
+        - name: uploadedFrom
+          in: query
+          required: false
+          description: |
+            Início do período de envio, inclusivo, em ISO 8601 UTC. O cliente converte o
+            dia local escolhido para o instante correspondente.
+          schema:
+            type: string
+            format: date-time
+        - name: uploadedTo
+          in: query
+          required: false
+          description: Fim do período de envio, exclusivo, em ISO 8601 UTC.
+          schema:
+            type: string
+            format: date-time
+        - name: sortBy
+          in: query
+          required: false
+          description: Campo de ordenação.
+          schema:
+            type: string
+            enum: [name, uploadedAt]
+            default: uploadedAt
+        - name: sortOrder
+          in: query
+          required: false
+          description: Sentido da ordenação.
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        '200':
+          description: Página de arquivos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/File'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: file-001
+                      name: Fachada da unidade Curitiba.jpg
+                      contentType: image/jpeg
+                      status: released
+                      uploadedById: user-10
+                      uploadedAt: '2026-10-06T12:55:00Z'
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 1
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — o usuário não possui `files.files.read`.
+            `details.requiredPermission` informa a permissão exigida (ADR-019).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.read
+
+    post:
+      tags: [Arquivos]
+      summary: Criar o registro do arquivo e obter a URL assinada de escrita
+      operationId: createFile
+      x-sura-status: IMPLEMENTADO
+      x-sura-permissao: files.files.create
+      description: |
+        Primeira etapa do envio em duas etapas do ADR-015:
+
+        1. esta operação cria o registro do arquivo e devolve o `fileId` e a URL
+           assinada de escrita;
+        2. o cliente envia o binário diretamente ao armazenamento, pela `uploadUrl`, sem
+           passar pelos serviços;
+        3. o `fileId` é informado à entidade que usa o arquivo, como `photoFileId` no
+           cadastro de propriedade do contrato de Estrutura Organizacional.
+
+        O registro nasce na situação `quarantined` e só passa a `released` depois da
+        verificação do ADR-023. Nenhuma URL de leitura é emitida antes disso.
+
+        O registro guarda os detalhes informados (`name` e `contentType`), o responsável
+        pelo envio e a data de envio (FEAT-ARQ-001). O responsável é sempre o usuário
+        autenticado, obtido do access token, e a data é a da criação do registro; nenhum
+        dos dois é aceito no corpo.
+
+        Validações na criação, com HTTP 400 e `VALIDATION_ERROR` (ADR-011):
+
+        | Item | Regra | Fonte |
+        |---|---|---|
+        | `contentType` | JPEG, PNG, WebP ou HEIC | ADR-015 |
+        | `sizeBytes` | Até 10 MB | ADR-015 |
+
+        Validações na quarentena, sobre os bytes efetivamente enviados (ADR-023):
+
+        | Item | Regra | Fonte |
+        |---|---|---|
+        | Conteúdo real | Corresponde ao tipo declarado, sem confiar na extensão nem no `Content-Type` | ADR-023 |
+        | Tamanho | Até 10 MB | ADR-015 |
+        | Dimensões da imagem | Largura e altura de no máximo 8000 px cada; sem mínimo | Decisão de Eduardo Kipper, 2026-10-06 |
+        | Antimalware | Aprovado na varredura em até 15 minutos | ADR-023 |
+
+        As dimensões não são validadas na criação porque o binário não passa pelo
+        serviço. O arquivo reprovado na quarentena passa a `removed`, conforme o ADR-023.
+
+        HEIC é convertido para JPEG na entrada, e toda imagem é reprocessada para o
+        formato padronizado, descartando metadados: o conteúdo servido não é idêntico ao
+        enviado (ADR-015 e ADR-023).
+
+        Um arquivo que permanecer sem vínculo por mais de 24 horas é removido pela rotina
+        de órfãos do ADR-015. O serviço consumidor informa o vínculo por `linkFile`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFileInput'
+            example:
+              name: Fachada da unidade Curitiba.jpg
+              contentType: image/jpeg
+              sizeBytes: 2457600
+      responses:
+        '201':
+          description: Registro criado, em quarentena, com a URL assinada de escrita.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    $ref: '#/components/schemas/FileUpload'
+              example:
+                success: true
+                data:
+                  fileId: file-001
+                  status: quarantined
+                  uploadUrl: https://armazenamento.exemplo.com/arquivos/file-001?assinatura=exemplo
+                  uploadUrlExpiresAt: '2026-10-06T13:05:00Z'
+        '400':
+          description: |
+            `VALIDATION_ERROR` — tipo não aceito, tamanho acima de 10 MB, campo ausente,
+            inválido ou desconhecido (ADR-011 e ADR-015).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: VALIDATION_ERROR
+                  message: Um ou mais campos são inválidos.
+                  details:
+                    field: sizeBytes
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /files/{fileId}:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+    get:
+      tags: [Arquivos]
+      summary: Consultar o detalhe do arquivo
+      operationId: getFile
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read
+      x-sura-pendencia: >-
+        Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
+        recorte posterior (FEAT-ARQ-005), não existem.
+      description: |
+        Devolve os detalhes do arquivo, o responsável pelo envio, a data de envio e a
+        situação (FEAT-ARQ-001). A consulta é atendida em qualquer situação, inclusive
+        `quarantined` e `removed`, para que o cliente mostre que o arquivo está em
+        verificação ou foi removido. Não devolve o conteúdo nem URL de leitura.
+      responses:
+        '200':
+          description: Arquivo encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileEnvelope'
+              example:
+                success: true
+                data:
+                  id: file-001
+                  name: Fachada da unidade Curitiba.jpg
+                  contentType: image/jpeg
+                  status: quarantined
+                  uploadedById: user-10
+                  uploadedAt: '2026-10-06T12:55:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — o usuário não possui `files.files.read`.
+            `details.requiredPermission` informa a permissão exigida (ADR-019).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.read
+        '404':
+          description: '`FILE_NOT_FOUND` — arquivo inexistente.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FILE_NOT_FOUND
+                  message: Arquivo não encontrado.
+
+  /files/{fileId}/read-url:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+    get:
+      tags: [Interno]
+      summary: Emitir URL assinada de leitura para outro serviço
+      operationId: issueFileReadUrl
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [estrutura-organizacional]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
+        próprio recurso antes de chamar, como `structures.properties.read` para a foto da
+        propriedade. PENDENTE: a autenticação do serviço chamador depende do ADR de
+        autenticação entre serviços, ainda não criado.
+      description: |
+        Operação de consumo interno. Emite uma URL assinada de leitura do conteúdo do
+        arquivo, com validade de **15 minutos** (ADR-015). Estrutura Organizacional a usa
+        para resolver `photoUrl` a partir de `photoFileId`.
+
+        A URL só é emitida para arquivo `released`. Arquivo em quarentena recebe HTTP 409
+        com `FILE_IN_QUARANTINE`, e nenhuma URL de leitura é emitida para ele (ADR-023).
+        Arquivo inexistente ou removido recebe HTTP 404 com `FILE_NOT_FOUND`, porque não há
+        conteúdo a servir.
+
+        O consumidor não guarda a URL além de `expiresAt` (ADR-015). A operação é de
+        leitura e idempotente: o consumidor aplica timeout, retentativa e circuit breaker,
+        conforme a seção 5.4 do HLD geral, e trata a indisponibilidade do Serviço de
+        Arquivos devolvendo o próprio recurso sem a URL (ADR-015).
+
+        O acesso de leitura pedido pelo próprio usuário, com verificação da permissão
+        dele, é `getFilePreviewUrl`. As duas operações devolvem o mesmo `ReadUrl`, com a
+        mesma validade e as mesmas recusas; diferem apenas em quem é autorizado. A
+        separação em duas operações é decisão de Eduardo Kipper em 2026-10-06.
+      responses:
+        '200':
+          description: URL de leitura emitida, válida por 15 minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadUrlEnvelope'
+              example:
+                success: true
+                data:
+                  url: https://armazenamento.exemplo.com/arquivos/file-001?assinatura=exemplo
+                  expiresAt: '2026-10-06T13:15:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/FileInQuarantine'
+
+  /files/{fileId}/links/{resourceType}/{resourceId}:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+      - $ref: '#/components/parameters/ResourceType'
+      - $ref: '#/components/parameters/ResourceId'
+    put:
+      tags: [Interno]
+      summary: Vincular o arquivo a um recurso de outro serviço
+      operationId: linkFile
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [estrutura-organizacional, usuarios]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
+        próprio recurso antes de chamar. PENDENTE: a autenticação do serviço chamador
+        depende do ADR de autenticação entre serviços, ainda não criado.
+      description: |
+        Operação de consumo interno. Registra que o recurso informado passou a usar o
+        arquivo, como a propriedade que guarda `photoFileId` ou o usuário que guarda a
+        foto de perfil. Enquanto houver vínculo, a rotina de órfãos do ADR-015 não remove
+        o arquivo.
+
+        O consumidor chama esta operação ao salvar o `fileId` no próprio recurso. Um
+        arquivo em quarentena pode ser vinculado, porque o recurso pode ser salvo antes
+        da liberação (ADR-023). Arquivo inexistente ou removido recebe HTTP 404 com
+        `FILE_NOT_FOUND`, porque não há conteúdo a referenciar.
+
+        A operação é idempotente: repetir o mesmo vínculo não cria outro, e a
+        retentativa é segura (HLD geral, seção 5.4). O mesmo arquivo pode ter vínculos
+        com recursos diferentes.
+      responses:
+        '204':
+          description: Vínculo registrado. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+    delete:
+      tags: [Interno]
+      summary: Desfazer o vínculo do arquivo com um recurso de outro serviço
+      operationId: unlinkFile
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [estrutura-organizacional, usuarios]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é o serviço consumidor, que autoriza o
+        próprio recurso antes de chamar. PENDENTE: a autenticação do serviço chamador
+        depende do ADR de autenticação entre serviços, ainda não criado.
+      description: |
+        Operação de consumo interno. Registra que o recurso deixou de usar o arquivo,
+        como quando a foto da propriedade é trocada ou retirada. Sem nenhum vínculo
+        restante, o arquivo volta a ser órfão, e a janela de 24 horas do ADR-015
+        recomeça no desvínculo.
+
+        A operação é idempotente: desfazer um vínculo inexistente também responde HTTP
+        204. Arquivo inexistente recebe HTTP 404 com `FILE_NOT_FOUND`.
+      responses:
+        '204':
+          description: Vínculo desfeito, ou já inexistente. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+
+  /files/{fileId}/preview-url:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+    get:
+      tags: [Arquivos]
+      summary: Obter o acesso temporário de leitura para pré-visualização
+      operationId: getFilePreviewUrl
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: files.files.read
+      x-sura-pendencia: >-
+        Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
+        recorte posterior (FEAT-ARQ-005), não existem.
+      description: |
+        Emite, para o usuário autenticado, uma URL assinada de leitura do conteúdo do
+        arquivo, usada na pré-visualização da FEAT-ARQ-002. A URL vale **15 minutos**
+        (ADR-015); depois disso, o cliente pede um novo acesso e não guarda a URL além de
+        `expiresAt`.
+
+        A permissão do usuário é verificada pelo Serviço de Arquivos, por meio da Auth
+        API (ADR-003 e ADR-007). Sem permissão, a resposta é HTTP 403 com `FORBIDDEN`
+        (ADR-019).
+
+        A URL só é emitida para arquivo `released`. Arquivo em verificação recebe HTTP
+        409 com `FILE_IN_QUARANTINE`, e nenhuma URL de leitura é emitida para ele
+        (ADR-023). Arquivo inexistente ou removido recebe HTTP 404 com `FILE_NOT_FOUND`.
+
+        Esta é a operação pública de leitura. Serviços que resolvem a URL de um arquivo
+        que referenciam, como Estrutura Organizacional para `photoUrl`, usam
+        `issueFileReadUrl`, de consumo interno, que devolve o mesmo `ReadUrl`. A
+        separação em duas operações é decisão de Eduardo Kipper em 2026-10-06.
+      responses:
+        '200':
+          description: Acesso de leitura emitido, válido por 15 minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadUrlEnvelope'
+              example:
+                success: true
+                data:
+                  url: https://armazenamento.exemplo.com/arquivos/file-001?assinatura=exemplo
+                  expiresAt: '2026-10-06T13:15:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          description: |
+            `FORBIDDEN` — o usuário não possui `files.files.read`.
+            `details.requiredPermission` informa a permissão exigida (ADR-019).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: FORBIDDEN
+                  message: Você não tem permissão para esta ação.
+                  details:
+                    requiredPermission: files.files.read
+        '404':
+          $ref: '#/components/responses/FileNotFound'
+        '409':
+          $ref: '#/components/responses/FileInQuarantine'
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token emitido pelo módulo de Autenticação e Acessos. O servidor obtém os
+        papéis a partir do token; o cliente não envia papéis no corpo ou na query.
+
+  parameters:
+
+    FileId:
+      name: fileId
+      in: path
+      required: true
+      description: Identificador opaco do arquivo, devolvido por `createFile`.
+      schema:
+        type: string
+        maxLength: 64
+
+    ResourceType:
+      name: resourceType
+      in: path
+      required: true
+      description: |
+        Tipo do recurso que usa o arquivo, escolhido pelo serviço consumidor, em
+        `camelCase`: por exemplo, `property` para a foto da propriedade e `userProfile`
+        para a foto de perfil. O Serviço de Arquivos não consulta o recurso (ADR-001).
+      schema:
+        type: string
+        pattern: '^[a-z][A-Za-z0-9]{0,63}$'
+      example: property
+
+    ResourceId:
+      name: resourceId
+      in: path
+      required: true
+      description: Identificador do recurso no serviço consumidor.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+        pattern: '^[A-Za-z0-9._:-]+$'
+      example: prop-1
+
+    Page:
+      name: page
+      in: query
+      required: false
+      description: |
+        Página solicitada, a partir de 1. Quando exceder a última página e houver
+        resultados, o servidor devolve o conteúdo e o número da última página.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        default: 1
+
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      description: Itens por página. Padrão 20, máximo 100.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+
+    FileStatus:
+      type: string
+      enum: [quarantined, released, removed]
+      description: |
+        Situação do arquivo, conforme o ADR-023:
+
+        | Valor | Situação | Leitura |
+        |---|---|---|
+        | `quarantined` | Em verificação: registro criado, conteúdo aguardando envio ou verificação | Recusada |
+        | `released` | Liberado: aprovado na verificação | Permitida |
+        | `removed` | Removido: reprovado na verificação, sem resultado em 15 minutos ou órfão há mais de 24 horas | Recusada |
+
+        `removed` é definitivo: o conteúdo deixa de existir no armazenamento.
+
+        PENDENTE: confirmar se o intervalo entre a criação do registro e o recebimento do
+        conteúdo é representado por `quarantined`, como acima, ou por uma situação
+        própria de envio pendente.
+
+        PENDENTE: definir como o motivo da remoção é informado ao consumidor. O ADR-023
+        prevê erro devolvido ao consumidor quando o arquivo é reprovado, mas a reprovação
+        acontece depois do envio, e o contrato não traz campo de motivo.
+
+    FileContentType:
+      type: string
+      enum: [image/jpeg, image/png, image/webp, image/heic]
+      description: |
+        Tipo declarado no envio: JPEG, PNG, WebP ou HEIC (ADR-015). Imagens com largura
+        ou altura acima de 8000 px são reprovadas na quarentena; não há dimensão mínima
+        (decisão de Eduardo Kipper, 2026-10-06).
+
+    FilePurpose:
+      type: string
+      enum: [general, profilePhoto]
+      default: general
+      description: |
+        Finalidade do arquivo, informada na criação e imutável depois.
+
+        - `general` — arquivo comum, como a foto da propriedade; segue as regras de busca
+          e visualização deste contrato;
+        - `profilePhoto` — foto de perfil do usuário (FEAT-USER-013 e FEAT-USER-014),
+          referenciada por `photoFileId` no contrato de Usuários. Passa pela mesma
+          verificação do ADR-023, mas nunca aparece em `searchFiles` nem em pastas.
+
+        Decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041, subtask 041.4).
+
+    CreateFileInput:
+      type: object
+      required: [contentType, sizeBytes]
+      additionalProperties: false
+      description: |
+        Detalhes informados no envio (FEAT-ARQ-001). O responsável pelo envio e a data
+        de envio são registrados pelo servidor e não fazem parte do corpo.
+
+        PENDENTE: definir quais detalhes são obrigatórios no envio e os tipos aceitos
+        além de fotos (item `INV-001` do inventário da TASK-DOC-027). Categoria, vínculo
+        e permissão de visualização, previstos no Mapa do Módulo (em revisão), dependem
+        de decisões abertas no Overview de Arquivos e não fazem parte deste corpo.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: |
+            Nome do arquivo, usado na exibição e na busca por texto.
+            PENDENTE: obrigatoriedade (`INV-001`).
+        contentType:
+          $ref: '#/components/schemas/FileContentType'
+        purpose:
+          $ref: '#/components/schemas/FilePurpose'
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 10485760
+          description: |
+            Tamanho do arquivo em bytes. Máximo de 10 MB (ADR-015), equivalentes a
+            10.485.760 bytes por decisão de Eduardo Kipper em 2026-10-06.
+
+    FileUpload:
+      type: object
+      required: [fileId, status, uploadUrl, uploadUrlExpiresAt]
+      additionalProperties: false
+      properties:
+        fileId:
+          type: string
+          description: Identificador opaco do arquivo, guardado pela entidade que o usa.
+          example: file-001
+        status:
+          $ref: '#/components/schemas/FileStatus'
+        uploadUrl:
+          type: string
+          format: uri
+          description: |
+            URL assinada de escrita, para o envio do binário diretamente ao
+            armazenamento (ADR-003 e ADR-015).
+        uploadUrlExpiresAt:
+          type: string
+          format: date-time
+          description: |
+            Fim da validade da URL de escrita, em ISO 8601 UTC.
+            PENDENTE: definir a validade; o ADR-003 exige apenas validade curta.
+
+    File:
+      type: object
+      required: [id, contentType, status, uploadedById, uploadedAt]
+      additionalProperties: false
+      description: |
+        Registro do arquivo, com os detalhes da FEAT-ARQ-001. O nome do responsável pelo
+        envio pertence ao Serviço de Usuários e não é guardado aqui (ADR-001).
+      properties:
+        id:
+          type: string
+          description: Identificador opaco do arquivo; mesmo valor de `fileId`.
+          example: file-001
+        name:
+          type: string
+          description: Nome informado no envio. Ausente quando não informado.
+          example: Fachada da unidade Curitiba.jpg
+        contentType:
+          $ref: '#/components/schemas/FileContentType'
+        purpose:
+          $ref: '#/components/schemas/FilePurpose'
+        status:
+          $ref: '#/components/schemas/FileStatus'
+        uploadedById:
+          type: string
+          description: Identificador do usuário autenticado que criou o registro.
+          example: user-10
+        uploadedAt:
+          type: string
+          format: date-time
+          description: Data e hora de criação do registro, em ISO 8601 UTC.
+          example: '2026-10-06T12:55:00Z'
+
+    FileEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/File'
+
+    ReadUrl:
+      type: object
+      required: [url, expiresAt]
+      additionalProperties: false
+      properties:
+        url:
+          type: string
+          format: uri
+          description: |
+            URL assinada de leitura do conteúdo servido, válida por 15 minutos (ADR-015).
+            Não deve ser guardada além de `expiresAt`.
+        expiresAt:
+          type: string
+          format: date-time
+          description: Fim da validade da URL, 15 minutos após a emissão, em ISO 8601 UTC.
+
+    ReadUrlEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/ReadUrl'
+
+    Pagination:
+      type: object
+      required: [page, pageSize, totalItems, totalPages]
+      additionalProperties: false
+      properties:
+        page:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        totalItems:
+          type: integer
+          format: int32
+        totalPages:
+          type: integer
+          format: int32
+
+    Error:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+              description: Nunca ecoa o valor recebido nem segredos.
+
+  responses:
+
+    ValidationError:
+      description: |
+        `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo, ou
+        parâmetro de consulta inválido ou desconhecido (ADR-011). O erro pode identificar
+        o campo recusado, mas nunca devolve o valor recebido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: VALIDATION_ERROR
+              message: Um ou mais campos são inválidos.
+              details:
+                field: contentType
+
+    AccessTokenFailed:
+      description: |
+        `AUTH_ACCESS_TOKEN_FAILED` — access token ausente, inválido ou expirado, ou
+        sessão encerrada (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: AUTH_ACCESS_TOKEN_FAILED
+              message: Sessão inválida ou expirada.
+
+    Forbidden:
+      description: |
+        `FORBIDDEN` — o usuário autenticado não possui a permissão exigida.
+        `details.requiredPermission` informa qual permissão bloqueou a operação (ADR-019).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FORBIDDEN
+              message: Você não tem permissão para esta ação.
+              details:
+                requiredPermission: files.files.create
+
+    FileNotFound:
+      description: |
+        `FILE_NOT_FOUND` — arquivo inexistente ou, nas operações que entregam conteúdo,
+        removido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FILE_NOT_FOUND
+              message: Arquivo não encontrado.
+
+    FileInQuarantine:
+      description: |
+        `FILE_IN_QUARANTINE` — o arquivo ainda está em verificação, e nenhum acesso de
+        leitura é emitido para ele (ADR-023). A situação é temporária: o arquivo passa a
+        `released` ou a `removed` em até 15 minutos após o envio do conteúdo.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: FILE_IN_QUARANTINE
+              message: O arquivo ainda está em verificação.
+
+security:
+  - bearerAuth: []
