@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from files_api.api.dependencies import (
     get_file_repository,
     get_permission_resolver,
+    get_read_url_signer,
     get_upload_url_signer,
 )
 from files_api.application.ports.permission_resolver import (
@@ -24,7 +25,11 @@ from files_api.domain.permissions import (
     Principal,
 )
 from files_api.infrastructure.repositories import InMemoryFileRepository
-from files_api.infrastructure.storage import S3UploadUrlSigner, create_s3_client
+from files_api.infrastructure.storage import (
+    S3ReadUrlSigner,
+    S3UploadUrlSigner,
+    create_s3_client,
+)
 from files_api.main import app
 
 UPLOADER_TOKEN = "token-envio"
@@ -88,6 +93,29 @@ class ContractContext:
             headers=self.headers(token),
         )
 
+    def read_url(self, file_id: str, token: str | None = READER_TOKEN) -> Any:
+        return self.client.get(
+            f"/api/v1/files/{file_id}/read-url",
+            headers=self.headers(token) if token else {},
+        )
+
+    def link(
+        self,
+        file_id: str,
+        resource_type: str = "property",
+        resource_id: str = "prop-1",
+        token: str | None = READER_TOKEN,
+        method: str = "PUT",
+    ) -> Any:
+        return self.client.request(
+            method,
+            f"/api/v1/files/{file_id}/links/{resource_type}/{resource_id}",
+            headers=self.headers(token) if token else {},
+        )
+
+    def unlink(self, file_id: str, **kwargs: Any) -> Any:
+        return self.link(file_id, method="DELETE", **kwargs)
+
 
 def create_file_body(**overrides: Any) -> dict[str, Any]:
     body: dict[str, Any] = {
@@ -118,22 +146,26 @@ def _principal(user_id: str | None, *codes: str) -> Principal:
 def contract_context() -> Iterator[ContractContext]:
     resolver = ContractPermissionResolver()
     repository = InMemoryFileRepository()
-    # Assinador real, calculado localmente: a URL tem o formato que o cliente recebe.
+    # Assinadores reais, calculados localmente: as URLs tem o formato que o cliente
+    # recebe.
+    s3_client = create_s3_client(
+        endpoint_url=STORAGE_ENDPOINT,
+        region="us-east-1",
+        access_key_id="chave-de-teste",
+        secret_access_key="segredo-de-teste",
+    )
     signer = S3UploadUrlSigner(
-        s3_client=create_s3_client(
-            endpoint_url=STORAGE_ENDPOINT,
-            region="us-east-1",
-            access_key_id="chave-de-teste",
-            secret_access_key="segredo-de-teste",
-        ),
+        s3_client=s3_client,
         bucket=BUCKET,
         expires_in_seconds=UPLOAD_URL_TTL_SECONDS,
         clock=lambda: SIGNED_AT,
     )
+    read_signer = S3ReadUrlSigner(s3_client=s3_client, bucket=BUCKET, clock=lambda: SIGNED_AT)
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_file_repository] = lambda: repository
     app.dependency_overrides[get_upload_url_signer] = lambda: signer
+    app.dependency_overrides[get_read_url_signer] = lambda: read_signer
 
     try:
         yield ContractContext(

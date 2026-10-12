@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 from enum import Enum
 
 # 10 MB do ADR-015, em bytes, por decisao de Eduardo Kipper de 2026-10-06 registrada
 # no contrato de Arquivos.
 MAX_SIZE_BYTES = 10_485_760
+
+# Validade da URL assinada de leitura, fixada pelo ADR-015.
+READ_URL_TTL = timedelta(minutes=15)
+
+# Janela do orfao do ADR-015: sem vinculo por mais que isso, o arquivo e removido.
+ORPHAN_WINDOW = timedelta(hours=24)
 
 
 class FileStatus(str, Enum):
@@ -51,6 +57,10 @@ class FileRecord:
 
     O binario nao passa pelo servico: vai direto ao armazenamento pela URL assinada de
     escrita (ADR-015). `storage_key` e a chave do objeto no bucket.
+
+    `unlinked_at` marca o inicio da janela do orfao: a criacao do registro ou a
+    remocao de vinculo mais recente. A rotina de orfaos so remove o arquivo que, alem
+    de estar fora da janela, nao tiver nenhum vinculo no momento da verificacao.
     """
 
     file_id: str
@@ -62,6 +72,7 @@ class FileRecord:
     uploaded_by_id: str
     uploaded_at: datetime
     updated_at: datetime
+    unlinked_at: datetime
     name: str | None = None
 
     @classmethod
@@ -84,5 +95,40 @@ class FileRecord:
             uploaded_by_id=uploaded_by_id,
             uploaded_at=now,
             updated_at=now,
+            unlinked_at=now,
             name=data.name,
         )
+
+    def unlinked(self, now: datetime) -> FileRecord:
+        """Um vinculo foi removido: a janela do orfao recomeca."""
+
+        return replace(self, unlinked_at=now, updated_at=now)
+
+    def removed(self, now: datetime) -> FileRecord:
+        """Situacao definitiva: o conteudo deixou de existir no armazenamento."""
+
+        return replace(self, status=FileStatus.REMOVED, updated_at=now)
+
+    def converted_to_jpeg(self, size_bytes: int, now: datetime) -> FileRecord:
+        """O conteudo guardado passou a ser o JPEG convertido do HEIC (ADR-015)."""
+
+        return replace(
+            self,
+            content_type=FileContentType.JPEG,
+            size_bytes=size_bytes,
+            updated_at=now,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class FileLink:
+    """Vinculo do arquivo a um recurso de outro servico, como a foto da propriedade.
+
+    O recurso e identificado pelo tipo e pelo identificador informados pelo servico
+    consumidor; o Servico de Arquivos nao consulta o recurso (ADR-001).
+    """
+
+    file_id: str
+    resource_type: str
+    resource_id: str
+    linked_at: datetime

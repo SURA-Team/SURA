@@ -1,6 +1,8 @@
 """Configuracao do files-api, lida de variaveis de ambiente.
 
-As variaveis `S3_*` tem os mesmos nomes do `infra/compose/.env.example` (ADR-022).
+As variaveis `S3_*` tem os mesmos nomes do `infra/compose/.env.example` (ADR-022):
+`S3_PUBLIC_ENDPOINT_URL` assina as URLs que o cliente abre, e `S3_ENDPOINT_URL` e o
+endereco que o proprio servico usa nas rotinas internas.
 Os valores de timeout, retentativa e circuit breaker sao padroes de desenvolvimento:
 o HLD geral exige esses mecanismos, mas nao fixa os numeros. A validade da URL de
 escrita e PENDENTE no contrato de Arquivos; o padrao de 10 minutos segue o exemplo
@@ -40,6 +42,7 @@ class FilesSettings:
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
     s3_public_endpoint_url: str = ""
+    s3_endpoint_url: str = ""
     s3_region: str = DEFAULT_S3_REGION
     s3_bucket: str = ""
     s3_access_key_id: str = field(default="", repr=False)
@@ -92,6 +95,7 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
         database_url=database_url,
         sura_env=_read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower(),
         s3_public_endpoint_url=_read_string(source, "S3_PUBLIC_ENDPOINT_URL", ""),
+        s3_endpoint_url=_read_string(source, "S3_ENDPOINT_URL", ""),
         s3_region=_read_string(source, "S3_REGION", DEFAULT_S3_REGION),
         s3_bucket=_read_string(source, "S3_BUCKET_ARQUIVOS", ""),
         s3_access_key_id=_read_string(source, "S3_ACCESS_KEY_ID", ""),

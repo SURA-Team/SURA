@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
+import pytest
 from sqlalchemy.pool import StaticPool
 
 from files_api.domain.file import (
     FileContentType,
+    FileLink,
     FilePurpose,
     FileRecord,
     FileStatus,
@@ -89,3 +91,70 @@ def test_RepositorioEmMemoriaTemOMesmoComportamento() -> None:
 
     assert repository.get_by_id("file-1") == record
     assert repository.get_by_id("file-2") is None
+
+
+def test_SalvarDeNovoGuardaAConversaoEAJanelaDoOrfao() -> None:
+    repository = _repository()
+    record = replace(_record(), content_type=FileContentType.HEIC)
+    repository.save(record)
+    later = datetime(2026, 10, 11, 8, 0, tzinfo=UTC)
+
+    repository.save(record.converted_to_jpeg(123_456, later).unlinked(later))
+
+    saved = repository.get_by_id("file-1")
+    assert saved.content_type is FileContentType.JPEG
+    assert saved.size_bytes == 123_456
+    assert saved.unlinked_at == later
+
+
+@pytest.fixture(params=["sql", "memoria"])
+def any_repository(request: pytest.FixtureRequest):
+    """Os dois repositorios precisam responder igual sobre vinculos e orfaos."""
+
+    return _repository() if request.param == "sql" else InMemoryFileRepository()
+
+
+def _link(file_id: str = "file-1", resource_id: str = "prop-1") -> FileLink:
+    return FileLink(file_id, "property", resource_id, NOW)
+
+
+def test_VinculoRepetidoNaoDuplica(any_repository) -> None:
+    any_repository.save(_record())
+
+    any_repository.add_link(_link())
+    any_repository.add_link(_link())
+
+    assert any_repository.has_links("file-1")
+    assert any_repository.remove_link("file-1", "property", "prop-1") is True
+    assert any_repository.has_links("file-1") is False
+    assert any_repository.remove_link("file-1", "property", "prop-1") is False
+
+
+def test_VinculosDeOutroArquivoNaoContam(any_repository) -> None:
+    any_repository.save(_record("file-1"))
+    any_repository.save(_record("file-2"))
+
+    any_repository.add_link(_link("file-2"))
+
+    assert any_repository.has_links("file-1") is False
+
+
+def test_OrfaosSaoOsSemVinculoAntesDoLimiteENaoRemovidos(any_repository) -> None:
+    recent = NOW + timedelta(hours=30)
+    any_repository.save(_record("orfao"))
+    any_repository.save(_record("vinculado"))
+    any_repository.save(replace(_record("removido"), status=FileStatus.REMOVED))
+    any_repository.save(replace(_record("recente"), unlinked_at=recent, uploaded_at=recent))
+    any_repository.add_link(_link("vinculado"))
+
+    orphans = any_repository.list_orphans(NOW + timedelta(hours=24, seconds=1))
+
+    assert [record.file_id for record in orphans] == ["orfao"]
+
+
+def test_LimiteDosOrfaosEExclusivo(any_repository) -> None:
+    any_repository.save(_record())
+    just_after = NOW + timedelta(microseconds=1)
+
+    assert any_repository.list_orphans(NOW) == []
+    assert [record.file_id for record in any_repository.list_orphans(just_after)] == ["file-1"]

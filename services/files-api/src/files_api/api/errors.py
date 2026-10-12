@@ -15,7 +15,11 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sura_common.responses import build_error_response
 
-from files_api.application.errors import PermissionDeniedError
+from files_api.application.errors import (
+    FileInQuarantineError,
+    PermissionDeniedError,
+    StoredFileNotFoundError,
+)
 from files_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PasswordChangeRequiredError,
@@ -32,6 +36,10 @@ FORBIDDEN_CODE = "FORBIDDEN"
 FORBIDDEN_MESSAGE = "Você não tem permissão para esta ação."
 AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE = "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
+FILE_NOT_FOUND_CODE = "FILE_NOT_FOUND"
+FILE_NOT_FOUND_MESSAGE = "Arquivo não encontrado."
+FILE_IN_QUARANTINE_CODE = "FILE_IN_QUARANTINE"
+FILE_IN_QUARANTINE_MESSAGE = "O arquivo ainda está em verificação."
 
 
 def error_response(
@@ -107,7 +115,25 @@ def register_error_handlers(app: FastAPI) -> None:
             SERVICE_UNAVAILABLE_MESSAGE,
         )
 
+    async def on_file_not_found(request: Request, exc: StoredFileNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            FILE_NOT_FOUND_CODE,
+            FILE_NOT_FOUND_MESSAGE,
+        )
+
+    async def on_file_in_quarantine(request: Request, exc: FileInQuarantineError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            FILE_IN_QUARANTINE_CODE,
+            FILE_IN_QUARANTINE_MESSAGE,
+        )
+
     app.add_exception_handler(RequestValidationError, on_request_validation)
+    app.add_exception_handler(StoredFileNotFoundError, on_file_not_found)
+    app.add_exception_handler(FileInQuarantineError, on_file_in_quarantine)
     app.add_exception_handler(ValidationError, on_validation)
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)

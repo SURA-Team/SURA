@@ -8,10 +8,16 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import BigInteger, DateTime, String
+from sqlalchemy import BigInteger, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from files_api.domain.file import FileContentType, FilePurpose, FileRecord, FileStatus
+from files_api.domain.file import (
+    FileContentType,
+    FileLink,
+    FilePurpose,
+    FileRecord,
+    FileStatus,
+)
 from files_api.infrastructure.database.base import Base
 
 
@@ -30,13 +36,16 @@ class FileModel(Base):
     uploaded_by_id: Mapped[str] = mapped_column(String(64), nullable=False)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    unlinked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
 
     @classmethod
     def create(cls, record: FileRecord) -> FileModel:
         model = cls(
             id=record.file_id,
-            content_type=record.content_type.value,
-            size_bytes=record.size_bytes,
             purpose=record.purpose.value,
             storage_key=record.storage_key,
             uploaded_by_id=record.uploaded_by_id,
@@ -46,10 +55,14 @@ class FileModel(Base):
         return model
 
     def update_from_domain(self, record: FileRecord) -> None:
-        # Tipo, tamanho, finalidade, chave e responsavel sao imutaveis depois da criacao.
+        # Finalidade, chave e responsavel sao imutaveis depois da criacao. Tipo e
+        # tamanho mudam so na conversao de HEIC para JPEG (ADR-015).
         self.name = record.name
+        self.content_type = record.content_type.value
+        self.size_bytes = record.size_bytes
         self.status = record.status.value
         self.updated_at = record.updated_at
+        self.unlinked_at = record.unlinked_at
 
     def to_domain(self) -> FileRecord:
         return FileRecord(
@@ -62,7 +75,32 @@ class FileModel(Base):
             uploaded_by_id=self.uploaded_by_id,
             uploaded_at=_ensure_aware_utc(self.uploaded_at),
             updated_at=_ensure_aware_utc(self.updated_at),
+            unlinked_at=_ensure_aware_utc(self.unlinked_at),
             name=self.name,
+        )
+
+
+class FileLinkModel(Base):
+    """Tabela de vinculos dos arquivos aos recursos dos servicos consumidores."""
+
+    __tablename__ = "file_links"
+
+    file_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("files.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    resource_type: Mapped[str] = mapped_column(String(64), primary_key=True)
+    resource_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    @classmethod
+    def create(cls, link: FileLink) -> FileLinkModel:
+        return cls(
+            file_id=link.file_id,
+            resource_type=link.resource_type,
+            resource_id=link.resource_id,
+            linked_at=link.linked_at,
         )
 
 

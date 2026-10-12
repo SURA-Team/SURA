@@ -74,3 +74,16 @@ def test_PostgresExigeDatabaseUrlENormalizaODriver() -> None:
 def test_ValoresInvalidosSaoRecusados(env: dict[str, str]) -> None:
     with pytest.raises(ValueError):
         load_files_settings(env)
+
+
+def test_EnderecoInternoDoArmazenamentoESeparadoDoPublico() -> None:
+    settings = load_files_settings(
+        {
+            "S3_PUBLIC_ENDPOINT_URL": "http://localhost:9000",
+            "S3_ENDPOINT_URL": "http://s3:9000",
+        }
+    )
+
+    assert settings.s3_public_endpoint_url == "http://localhost:9000"
+    assert settings.s3_endpoint_url == "http://s3:9000"
+    assert load_files_settings({}).s3_endpoint_url == ""

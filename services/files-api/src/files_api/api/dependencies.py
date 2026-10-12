@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Any
 
 import httpx
 from fastapi import Depends, Header
@@ -15,12 +15,16 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from files_api.application.file_link_service import FileLinkService
+from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_service import FileService
 from files_api.application.ports.file_repository import FileRepository
+from files_api.application.ports.object_storage import ObjectStorage
 from files_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from files_api.application.ports.read_url_signer import ReadUrlSigner
 from files_api.application.ports.upload_url_signer import UploadUrlSigner
 from files_api.domain.permissions import Principal
 from files_api.infrastructure.clients import AuthApiPermissionResolver, CircuitBreaker
@@ -33,7 +37,12 @@ from files_api.infrastructure.repositories import (
     InMemoryFileRepository,
     PostgresFileRepository,
 )
-from files_api.infrastructure.storage import S3UploadUrlSigner, create_s3_client
+from files_api.infrastructure.storage import (
+    S3ObjectStorage,
+    S3ReadUrlSigner,
+    S3UploadUrlSigner,
+    create_s3_client,
+)
 from files_api.settings import FilesSettings, load_files_settings
 
 
@@ -73,14 +82,47 @@ def build_upload_url_signer(settings: FilesSettings) -> UploadUrlSigner:
         raise ValueError("S3_BUCKET_ARQUIVOS deve ser informado para emitir URLs de escrita.")
 
     return S3UploadUrlSigner(
-        s3_client=create_s3_client(
-            endpoint_url=settings.s3_public_endpoint_url,
-            region=settings.s3_region,
-            access_key_id=settings.s3_access_key_id,
-            secret_access_key=settings.s3_secret_access_key,
-        ),
+        s3_client=_s3_client(settings, settings.s3_public_endpoint_url),
         bucket=settings.s3_bucket,
         expires_in_seconds=settings.upload_url_ttl_seconds,
+    )
+
+
+@lru_cache
+def get_read_url_signer() -> ReadUrlSigner:
+    return build_read_url_signer(get_files_settings())
+
+
+def build_read_url_signer(settings: FilesSettings) -> ReadUrlSigner:
+    """Assinador da URL de leitura, com o endereco que o cliente vai abrir."""
+
+    if not settings.s3_bucket:
+        raise ValueError("S3_BUCKET_ARQUIVOS deve ser informado para emitir URLs de leitura.")
+
+    return S3ReadUrlSigner(
+        s3_client=_s3_client(settings, settings.s3_public_endpoint_url),
+        bucket=settings.s3_bucket,
+    )
+
+
+def build_object_storage(settings: FilesSettings) -> ObjectStorage:
+    """Acesso aos objetos pelo endereco interno, usado pelas rotinas do servico."""
+
+    if not settings.s3_bucket:
+        raise ValueError("S3_BUCKET_ARQUIVOS deve ser informado para acessar o armazenamento.")
+
+    return S3ObjectStorage(
+        s3_client=_s3_client(settings, settings.s3_endpoint_url),
+        bucket=settings.s3_bucket,
+    )
+
+
+def _s3_client(settings: FilesSettings, endpoint_url: str) -> Any:
+    return create_s3_client(
+        endpoint_url=endpoint_url,
+        region=settings.s3_region,
+        access_key_id=settings.s3_access_key_id,
+        secret_access_key=settings.s3_secret_access_key,
     )
 
 
@@ -107,6 +149,19 @@ def get_file_service(
     upload_url_signer: Annotated[UploadUrlSigner, Depends(get_upload_url_signer)],
 ) -> FileService:
     return FileService(repository=repository, upload_url_signer=upload_url_signer)
+
+
+def get_file_read_url_service(
+    repository: Annotated[FileRepository, Depends(get_file_repository)],
+    read_url_signer: Annotated[ReadUrlSigner, Depends(get_read_url_signer)],
+) -> FileReadUrlService:
+    return FileReadUrlService(repository=repository, read_url_signer=read_url_signer)
+
+
+def get_file_link_service(
+    repository: Annotated[FileRepository, Depends(get_file_repository)],
+) -> FileLinkService:
+    return FileLinkService(repository=repository)
 
 
 def get_access_token(

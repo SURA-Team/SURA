@@ -9,7 +9,11 @@ from files_api.infrastructure.repositories import (
     InMemoryFileRepository,
     PostgresFileRepository,
 )
-from files_api.infrastructure.storage import S3UploadUrlSigner
+from files_api.infrastructure.storage import (
+    S3ObjectStorage,
+    S3ReadUrlSigner,
+    S3UploadUrlSigner,
+)
 from files_api.settings import load_files_settings
 
 
@@ -56,3 +60,38 @@ def test_AssinadorUsaOEnderecoPublico() -> None:
     assert signer.sign_upload("file-1", "image/png", 1).url.startswith(
         "http://localhost:9000/sura-arquivos-local/file-1?"
     )
+
+
+_S3_ENV = {
+    "S3_BUCKET_ARQUIVOS": "sura-arquivos-local",
+    "S3_PUBLIC_ENDPOINT_URL": "http://localhost:9000",
+    "S3_ENDPOINT_URL": "http://s3:9000",
+    "S3_ACCESS_KEY_ID": "chave",
+    "S3_SECRET_ACCESS_KEY": "segredo",
+}
+
+
+def test_AssinadorDeLeituraExigeBucket() -> None:
+    with pytest.raises(ValueError, match="S3_BUCKET_ARQUIVOS"):
+        dependencies.build_read_url_signer(load_files_settings({}))
+
+
+def test_AssinadorDeLeituraUsaOEnderecoPublico() -> None:
+    signer = dependencies.build_read_url_signer(load_files_settings(_S3_ENV))
+
+    assert isinstance(signer, S3ReadUrlSigner)
+    assert signer.sign_read("file-1").url.startswith(
+        "http://localhost:9000/sura-arquivos-local/file-1?"
+    )
+
+
+def test_ArmazenamentoDasRotinasExigeBucket() -> None:
+    with pytest.raises(ValueError, match="S3_BUCKET_ARQUIVOS"):
+        dependencies.build_object_storage(load_files_settings({}))
+
+
+def test_ArmazenamentoDasRotinasUsaOEnderecoInterno() -> None:
+    storage = dependencies.build_object_storage(load_files_settings(_S3_ENV))
+
+    assert isinstance(storage, S3ObjectStorage)
+    assert storage._s3_client.meta.endpoint_url == "http://s3:9000"

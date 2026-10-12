@@ -1,15 +1,20 @@
 # files-api — Arquivos
 
-Serviço de Arquivos do SURA. Nesta versão, ele implementa a primeira etapa do envio em duas etapas da [TASK-ARQ-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), o [ADR-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e o [contrato OpenAPI de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml).
+Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etapas e o ciclo de vida da [TASK-ARQ-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), o [ADR-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e o [contrato OpenAPI de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml).
 
 ## Rotas
 
-| Operação | Rota |
-| --- | --- |
-| `createFile` | `POST /api/v1/files` |
-| Health check | `GET /health` |
+| Operação | Rota | Situação no contrato |
+| --- | --- | --- |
+| `createFile` | `POST /api/v1/files` | Aprovada |
+| `issueFileReadUrl` (interna) | `GET /api/v1/files/{fileId}/read-url` | Aprovada |
+| `linkFile` (interna) | `PUT /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Proposta no pull request da TASK-ARQ-001 |
+| `unlinkFile` (interna) | `DELETE /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Proposta no pull request da TASK-ARQ-001 |
+| Health check | `GET /health` | — |
 
 `createFile` exige a permissão `files.files.create`, valida `contentType` (JPEG, PNG, WebP ou HEIC) e `sizeBytes` (até 10.485.760 bytes) e responde HTTP 400 com `VALIDATION_ERROR` para tipo, tamanho, campo ausente, inválido ou desconhecido (ADR-011). O registro nasce `quarantined`, com o usuário autenticado como responsável, e a resposta traz o `fileId` e a URL assinada de escrita.
+
+As operações internas são chamadas por outros serviços, como Estrutura Organizacional para a foto da propriedade. Elas exigem um access token aceito pela Auth API, mas nenhuma permissão de usuário: o consumidor autoriza o próprio recurso antes de chamar. A autenticação entre serviços ainda é PENDENTE no `docs-sura`; até ela existir, como na TASK-AUTH-031, as operações internas só respondem com `SURA_ENV` `local` ou `test`, e nos demais ambientes respondem HTTP 404, como rota inexistente.
 
 ## Envio do binário
 
@@ -22,6 +27,28 @@ Content-Length: <sizeBytes informado na criação>
 ```
 
 A URL assina `Content-Type` e `Content-Length`. Um envio com outro tipo ou com tamanho diferente do declarado é recusado pelo próprio armazenamento, o que mantém o limite de 10 MB também no envio. A validade padrão é de 10 minutos (`FILES_UPLOAD_URL_TTL_SECONDS`).
+
+## Leitura do conteúdo
+
+`issueFileReadUrl` devolve uma URL assinada de `GET` que vale 15 minutos (ADR-015), só para arquivo `released`. Arquivo em quarentena recebe HTTP 409 com `FILE_IN_QUARANTINE`; arquivo inexistente ou removido, HTTP 404 com `FILE_NOT_FOUND`. A liberação do arquivo é da quarentena da TASK-ARQ-002: até ela existir, nenhum arquivo chega a `released`.
+
+## Vínculos e rotina de órfãos
+
+O consumidor informa que passou a usar o arquivo com `linkFile` e que deixou de usar com `unlinkFile`. As duas operações respondem HTTP 204 e são idempotentes, para permitir retentativa. Arquivo inexistente responde 404; vincular arquivo removido também.
+
+A rotina de órfãos remove do armazenamento e marca como `removed` o arquivo que estiver sem vínculo há mais de 24 horas (ADR-015). A janela começa na criação do registro e recomeça a cada desvínculo. Cada execução faz uma passagem e termina; de dentro de `services/files-api`, com as mesmas variáveis do serviço:
+
+```bash
+python -m files_api.jobs.remove_orphan_files
+```
+
+A saída é uma linha JSON por arquivo removido ou com falha e um resumo (`orphan_cleanup_finished`). O código de saída é 1 quando algum arquivo não pôde ser removido; ele volta na execução seguinte. O agendamento diário fica com o ambiente que executa o serviço.
+
+## Conversão de HEIC
+
+`HeicConversion` lê o HEIC recebido, grava na mesma chave o JPEG sem metadados (EXIF, geolocalização e perfil ICC), já com a orientação aplicada, e atualiza o tipo e o tamanho do registro. O original não permanece no armazenamento. A conversão usa Pillow e pillow-heif, com qualidade JPEG 90.
+
+O gatilho da conversão ainda não existe: nenhum documento aprovado define como o serviço sabe que o envio terminou, e o ADR-023 colocou a conversão dentro da verificação da quarentena (TASK-ARQ-002). A pendência está registrada no pull request da TASK-ARQ-001.
 
 ## Como rodar
 
@@ -40,19 +67,29 @@ Com PostgreSQL, defina `FILES_REPOSITORY_BACKEND=postgres` e `DATABASE_URL`, e a
 alembic upgrade head
 ```
 
-As variáveis estão em [`.env.example`](.env.example). As do armazenamento (`S3_*`) têm os mesmos nomes do `infra/compose/.env.example`; a URL de escrita é assinada com `S3_PUBLIC_ENDPOINT_URL`, o endereço que o navegador ou o aplicativo abre.
+As variáveis estão em [`.env.example`](.env.example). As do armazenamento (`S3_*`) têm os mesmos nomes do `infra/compose/.env.example`. As URLs de escrita e de leitura são assinadas com `S3_PUBLIC_ENDPOINT_URL`, o endereço que o navegador ou o aplicativo abre; as rotinas do serviço usam `S3_ENDPOINT_URL`.
+
+### Testes de integração
+
+`tests/integration` verifica, contra o armazenamento local da TASK-INFRA-003, o bloqueio de acesso sem assinatura, a validade de 15 minutos da URL de leitura, a recusa de envio diferente do declarado, a conversão de HEIC e a rotina de órfãos. Os testes são pulados sem `FILES_S3_INTEGRATION=1`. Com o S3 local de pé (`docker compose up -d s3 s3-init`, em `infra/compose`) e as variáveis `S3_*` do `infra/compose/.env` exportadas, com `S3_ENDPOINT_URL=http://localhost:9000`:
+
+```bash
+FILES_S3_INTEGRATION=1 python -m pytest services/files-api/tests/integration
+```
 
 ## Dependências de outros serviços
 
 | Dependência | Uso | Situação |
 | --- | --- | --- |
 | Auth API | `GET /auth/me/permissions` (`getCurrentUserPermissions`), com o access token recebido, para resolver as permissões (ADR-007). Variáveis `AUTH_API_*` | Mesmo cliente do `org-api`: timeout, uma retentativa, circuit breaker e `X-Correlation-ID` (HLD geral, seção 5.4). Indisponível, a operação responde HTTP 503 com `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (fail closed) |
-| Armazenamento compatível com S3 | Assinatura da URL de escrita, calculada localmente, sem chamada de rede | No ambiente local, o S3 da TASK-INFRA-003 |
+| Armazenamento compatível com S3 | Assinatura das URLs de escrita e de leitura, calculada localmente, sem chamada de rede; leitura, gravação e remoção de objetos pelas rotinas de conversão e de órfãos | No ambiente local, o S3 da TASK-INFRA-003 |
 
 ## Limites desta versão
 
-- Conversão de HEIC, URL de leitura, rotina de órfãos e o vínculo do arquivo dependem de decisões registradas como PENDENTE no pull request da TASK-ARQ-001 e ainda não estão implementados.
-- O contrato de Arquivos não declara HTTP 503 no `createFile`; o serviço responde 503 quando a Auth API está indisponível, como o `org-api`.
-- Um token aceito pela Auth API sem a claim `sub` é recusado com HTTP 401, porque o registro exige o responsável pelo envio (`uploadedById`).
+- O gatilho da conversão de HEIC é PENDENTE; o caso de uso existe, mas ninguém o chama ainda.
+- As operações internas não respondem fora de `local` e `test` até a autenticação entre serviços.
+- `linkFile` e `unlinkFile` seguem a proposta de contrato enviada no pull request irmão do `docs-sura` e podem mudar na aprovação.
+- O contrato de Arquivos não declara HTTP 503; o serviço responde 503 quando a Auth API está indisponível, como o `org-api`.
+- Um token aceito pela Auth API sem a claim `sub` é recusado com HTTP 401 no `createFile`, porque o registro exige o responsável pelo envio (`uploadedById`).
 - Uma permissão condicional a escopo (`scope`) ainda não autoriza a operação: só a permissão irrestrita autoriza.
-- Docker e Docker Compose do serviço ficam para depois do merge da TASK-INFRA-003, que traz o armazenamento compatível com S3 ao ambiente local.
+- O serviço ainda não tem Dockerfile nem entrada no Docker Compose.
