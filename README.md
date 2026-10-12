@@ -181,6 +181,7 @@ Portas locais:
 | --- | --- | --- |
 | Web | `5173` | `http://localhost:5173` |
 | Auth API | `8000` | `http://localhost:8000/health` |
+| Serviço de Usuários (`users-api`) | `8020` | `http://localhost:8020/health` |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 | Armazenamento S3 (SeaweedFS) | `9000` | `http://localhost:9000/healthz` |
@@ -332,6 +333,8 @@ Jobs principais:
 - `Python lint/test sura-common`: roda quando `packages/python/sura-common/`
   muda.
 - `Python lint/test auth-api`: roda quando `services/auth-api/` ou
+  `packages/python/sura-common/` muda.
+- `Python lint/test users-api`: roda quando `services/users-api/` ou
   `packages/python/sura-common/` muda.
 - `Testes de contrato`: roda quando contratos, rotas HTTP ou envelopes de
   resposta mudam.

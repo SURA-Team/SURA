@@ -21,6 +21,7 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       auth_api: ${{ steps.filter.outputs.auth_api }}
       org_api: ${{ steps.filter.outputs.org_api }}
+      users_api: ${{ steps.filter.outputs.users_api }}
       common_python: ${{ steps.filter.outputs.common_python }}
       contracts: ${{ steps.filter.outputs.contracts }}
       docker_images: ${{ steps.filter.outputs.docker_images }}
@@ -62,15 +63,17 @@ jobs:
           WEB="$(changed '^(apps/web/|package\.json)$')"
           AUTH_API="$(changed '^(services/auth-api/|packages/python/sura-common/)')"
           ORG_API="$(changed '^(services/org-api/|packages/python/sura-common/)')"
+          USERS_API="$(changed '^(services/users-api/|packages/python/sura-common/)')"
           COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
           CONTRACTS="$(changed '^(services/auth-api/tests/contract/|services/auth-api/src/auth_api/api/|services/auth-api/src/auth_api/main.py|packages/python/sura-common/src/sura_common/responses/)')"
-          DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/|apps/web/|services/auth-api/|packages/python/sura-common/)')"
+          DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/|apps/web/|services/auth-api/|services/users-api/|packages/python/sura-common/)')"
           CI_CONFIG="$(changed '^\.github/workflows/')"
 
           if [[ "$CI_CONFIG" == "true" ]]; then
             WEB="true"
             AUTH_API="true"
             ORG_API="true"
+            USERS_API="true"
             COMMON_PYTHON="true"
             CONTRACTS="true"
             DOCKER_IMAGES="true"
@@ -80,6 +83,7 @@ jobs:
             echo "web=$WEB"
             echo "auth_api=$AUTH_API"
             echo "org_api=$ORG_API"
+            echo "users_api=$USERS_API"
             echo "common_python=$COMMON_PYTHON"
             echo "contracts=$CONTRACTS"
             echo "docker_images=$DOCKER_IMAGES"
@@ -193,6 +197,33 @@ jobs:
       - name: Rodar testes
         run: python -m pytest services/org-api
 
+  python-users-api:
+    name: Python lint/test users-api
+    needs: changes
+    if: ${{ needs.changes.outputs.users_api == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "packages/python/sura-common[dev]"
+          python -m pip install -e "services/users-api[dev]"
+
+      - name: Rodar lint
+        working-directory: services/users-api
+        run: python -m ruff check src tests alembic
+
+      - name: Rodar testes
+        run: python -m pytest services/users-api
+
   contract-tests:
     name: Testes de contrato
     needs: changes
@@ -227,6 +258,9 @@ jobs:
 
       - name: Build auth-api
         run: docker build -f infra/docker/auth-api.Dockerfile -t sura-auth-api:ci .
+
+      - name: Build users-api
+        run: docker build -f infra/docker/users-api.Dockerfile -t sura-users-api:ci .
 
       - name: Build web
         run: docker build -f infra/docker/web.Dockerfile -t sura-web:ci .
