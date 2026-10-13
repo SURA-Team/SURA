@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-ARQ-002
 modulo: arquivos
 area: backend
-atualizado_em: 2026-10-07
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+atualizado_em: 2026-10-13
+aprovado_por: Henrique Gravi
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
@@ -35,7 +35,7 @@ Para que o fluxo de quarentena possa ser desenvolvido e verificado no [ambiente 
 - Estado de quarentena: arquivo gravado, sem emissão de URL assinada de leitura;
 - validação do conteúdo real pelos bytes, sem confiar em extensão nem em `Content-Type`;
 - validação de tamanho e de dimensões da imagem;
-- reprocessamento e conversão para o formato padronizado, descartando metadados;
+- reprocessamento e conversão para o formato padronizado, descartando metadados, incluindo a conversão de HEIC para JPEG, que passou da [TASK-ARQ-001](task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) para esta Task por decisão de Eduardo Kipper na revisão técnica daquela Task;
 - interface de varredura no Serviço de Arquivos, pela qual o fluxo de quarentena solicita a varredura e recebe o resultado, sem conhecer o serviço que a executa;
 - implementação simulada da interface de varredura, para o ambiente de desenvolvimento local, configurável para aprovar, reprovar, não responder ou ficar indisponível;
 - varredura antimalware assíncrona do arquivo resultante, por meio da interface de varredura;
@@ -82,6 +82,7 @@ A [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](.
 - o evento de segurança registra o fato, o usuário e o motivo, e nunca o arquivo;
 - o estado de quarentena é distinguível de "enviado e não vinculado", para que a rotina de órfãos não o remova antes da hora;
 - o reprocessamento descarta metadados EXIF, incluindo geolocalização;
+- o HEIC original não é preservado;
 - o fluxo de quarentena depende somente da interface de varredura, e a implementação usada é escolhida por variável de ambiente;
 - a implementação simulada é exclusiva do ambiente de desenvolvimento local e não pode ser selecionada por configuração destinada a homologação ou produção;
 - sem implementação de varredura configurada, nenhum arquivo é liberado.
@@ -92,6 +93,7 @@ A [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](.
 - [ ] Um arquivo renomeado para `.jpg` mas cujo conteúdo não é imagem é recusado com HTTP 400 e `VALIDATION_ERROR`.
 - [ ] Uma imagem com dimensões acima do limite é recusada.
 - [ ] Um HEIC válido é convertido para JPEG, e o arquivo servido não contém metadados EXIF do original.
+- [ ] Um HEIC enviado é armazenado como JPEG, e o original não permanece no bucket.
 - [ ] Com a varredura simulada aprovando, o arquivo passa a receber URL assinada de leitura.
 - [ ] Com a varredura simulada reprovando, o arquivo é removido e gera evento de segurança com usuário e motivo.
 - [ ] Com a varredura simulada sem responder, o arquivo é removido após 15 minutos.
@@ -106,3 +108,7 @@ A [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](.
 > **PENDENTE:** definir no contrato do Serviço de Arquivos os limites de dimensões aceitos para imagens. O ADR-023 exige a validação, mas não fixa os valores numéricos; esta task não deve escolhê-los silenciosamente. O registro é tratado na [TASK-DOC-033](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md).
 
 > **PENDENTE:** criar a Task que implementa a interface de varredura para o serviço escolhido na TASK-INFRA-006 e verifica contra ele os critérios de aprovação, reprovação, ausência de resultado e indisponibilidade. Eduardo Kipper cria essa Task depois da entrega de 23/10/2026. Pela seção 5.4 do HLD geral e pelo limite de uso 3 do ADR-021, o resultado obtido contra a simulação não satisfaz sozinho um critério que dependa do serviço real, e o arquivo não pode ser liberado fora do ambiente local antes dessa verificação.
+
+> **PENDENTE:** definir como o Serviço de Arquivos sabe que o envio terminou, o gatilho que inicia a verificação da quarentena e, com ela, a conversão de HEIC. O binário vai direto ao armazenamento pela URL assinada ([ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)), e nenhum documento aprovado define esse gatilho. A conversão ficou implementada na TASK-ARQ-001, pronta para ser chamada por ele.
+
+> **PENDENTE:** definir como a URL assinada de escrita deixa de valer depois do envio. Hoje ela pode ser usada de novo durante toda a validade, e o cliente poderia regravar o conteúdo de um arquivo já verificado ou liberado. O ponto foi levantado na revisão de código da TASK-ARQ-001.
