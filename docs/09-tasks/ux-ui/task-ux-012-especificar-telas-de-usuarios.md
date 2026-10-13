@@ -5,9 +5,9 @@ identificador: TASK-UX-012
 execucao:
 modulo: usuarios
 area: ux-ui
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-13
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
@@ -83,7 +83,7 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 - [ ] Os campos travados pelo escopo da permissão de convite estão especificados como preenchidos e sem edição.
 - [ ] A confirmação da data de admissão com ano diferente do ano atual está especificada.
 - [ ] As mensagens de e-mail de usuário existente, de convite pendente e de usuário inativo estão especificadas.
-- [ ] A lista de convites pendentes mostra só as situações convidado e convite expirado, e o cancelamento não aparece no convite expirado.
+- [ ] A lista de convites pendentes mostra só as situações convidado e convite expirado, com as ações de reenviar e cancelar nas duas.
 - [ ] O autocadastro lista nome, sobrenome, CPF, telefone, CEP, logradouro, bairro, cidade e UF como obrigatórios, número, complemento e foto como opcionais, e especifica o bloqueio do aplicativo até a conclusão.
 - [ ] O preenchimento manual do endereço está especificado para CEP não encontrado e para falha na consulta.
 - [ ] O detalhe do usuário mostra o gestor como informação derivada e só mostra CPF e endereço a quem tem `users.personalData.read`.
@@ -98,8 +98,6 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 > **PENDENTE:** definir se há outro dado obrigatório no autocadastro (P-03 da TASK-DOC-041) e a validação do telefone.
 
 > **PENDENTE:** definir se o primeiro acesso exige ciência ou aceite de termo de uso e privacidade, conforme a LGPD (P-05 da TASK-DOC-041). Uma etapa de aceite mudaria o autocadastro.
-
-> **PENDENTE:** a FEAT-USER-012 e o contrato de Usuários permitem reenviar o convite expirado, mas o ADR-026 aceita o reenvio só na situação convidado. A ação de reenviar no convite expirado depende do alinhamento das fontes.
 
 > **PENDENTE:** definir o que a ação **Voltar** da tela de nova senha faz no primeiro acesso, já que a sessão está restrita (PR #46).
 
