@@ -12,6 +12,8 @@ tags:
   - status/aprovado
   - area/backend
   - modulo/arquivos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-ARQ-001 — Envio e ciclo de vida no Serviço de Arquivos
@@ -77,13 +79,13 @@ Desbloqueia:
 
 ## Critérios de aceite
 
-- [ ] A criação do registro devolve `fileId` e uma URL assinada de escrita.
-- [ ] Um envio de arquivo acima de 10 MB é recusado.
-- [ ] Um envio de tipo não aceito é recusado com HTTP 400 e `VALIDATION_ERROR`.
-- [ ] A URL assinada de leitura deixa de funcionar após 15 minutos.
-- [ ] O bucket não permite acesso público, verificado por requisição sem assinatura.
-- [ ] Um arquivo sem vínculo há mais de 24 horas é removido pela rotina, e um vinculado não é.
-- [ ] Um arquivo criado há menos de 24 horas e ainda sem vínculo permanece.
+- [x] A criação do registro devolve `fileId` e uma URL assinada de escrita.
+- [x] Um envio de arquivo acima de 10 MB é recusado.
+- [x] Um envio de tipo não aceito é recusado com HTTP 400 e `VALIDATION_ERROR`.
+- [x] A URL assinada de leitura deixa de funcionar após 15 minutos.
+- [x] O bucket não permite acesso público, verificado por requisição sem assinatura.
+- [x] Um arquivo sem vínculo há mais de 24 horas é removido pela rotina, e um vinculado não é.
+- [x] Um arquivo criado há menos de 24 horas e ainda sem vínculo permanece.
 
 ## Pendências
 
