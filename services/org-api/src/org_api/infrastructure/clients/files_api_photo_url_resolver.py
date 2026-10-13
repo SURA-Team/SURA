@@ -32,6 +32,11 @@ READ_URL_PATH = "files/{file_id}/read-url"
 # no contrato: nao ha conteudo a servir, e a foto sai sem URL, sem falha do servico.
 NO_CONTENT_STATUS_CODES = frozenset({httpx.codes.NOT_FOUND, httpx.codes.CONFLICT})
 
+# 400 (ValidationError) recusa o `fileId` da propriedade, guardado como recebido: o
+# problema e daquele identificador, e nao do servico. A foto sai sem URL, as demais
+# fotos da resposta seguem sendo pedidas, e o log aponta o identificador recusado.
+INVALID_FILE_ID_STATUS_CODES = frozenset({httpx.codes.BAD_REQUEST})
+
 
 class FilesApiReadUrlClient:
     """Cliente HTTP sincrono de `issueFileReadUrl`, compartilhado pelo servico.
@@ -79,11 +84,18 @@ class FilesApiReadUrlClient:
             self._circuit_breaker.record_success()
             return None
 
+        if response.status_code in INVALID_FILE_ID_STATUS_CODES:
+            self._circuit_breaker.record_success()
+            self._failure_log.record(
+                HTTP_STATUS, correlation_id, status_code=response.status_code
+            )
+            return None
+
         if response.status_code != httpx.codes.OK:
             if response.status_code >= 500:
                 self._circuit_breaker.record_failure()
             else:
-                # O servico respondeu, mas recusou a consulta (token ou parametro): a URL
+                # O servico respondeu, mas recusou a consulta (token): a URL
                 # nao sai, sem contar falha de disponibilidade.
                 self._circuit_breaker.record_success()
             self._failure_log.record(

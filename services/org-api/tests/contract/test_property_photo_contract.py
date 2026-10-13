@@ -141,3 +141,48 @@ def test_ListagemComOClienteRealEArquivosForaDoArRespondeEAbreOCircuito(
     assert breaker.is_open
     # Duas listagens com retentativa chegam ao servico; a terceira encontra o circuito aberto.
     assert attempts == ["/api/v1/files/file-001/read-url"] * 4
+
+
+def test_ListagemComUmPhotoFileIdRecusadoResolveAsDemaisFotos(
+    api: ContractContext,
+) -> None:
+    # A listagem ordena pelo nome: a propriedade com o identificador recusado vem primeiro.
+    api.create(name="Rede Andrade Araucaria", photoFileId="id-invalido")
+    api.create(name="Rede Andrade Curitiba", document="11222333000181", photoFileId="file-002")
+    attempts: list[str] = []
+
+    def files_api(request: httpx.Request) -> httpx.Response:
+        attempts.append(request.url.path)
+        if request.url.path == "/api/v1/files/id-invalido/read-url":
+            return httpx.Response(
+                400,
+                json={"success": False, "error": {"code": "VALIDATION_ERROR"}},
+            )
+        return httpx.Response(
+            200,
+            json={"success": True, "data": {"url": photo_url_for("file-002")}},
+        )
+
+    breaker = CircuitBreaker(failure_threshold=1, reset_timeout_seconds=30)
+    files_client = FilesApiReadUrlClient(
+        client=httpx.Client(
+            base_url="http://files-api/api/v1",
+            transport=httpx.MockTransport(files_api),
+        ),
+        circuit_breaker=breaker,
+    )
+    app.dependency_overrides.pop(get_photo_url_resolver)
+    app.dependency_overrides[get_files_api_client] = lambda: files_client
+
+    response = api.client.get("/api/v1/properties", headers=api.headers())
+
+    assert response.status_code == 200
+    items = {item["photoFileId"]: item for item in response.json()["data"]["items"]}
+    assert "photoUrl" not in items["id-invalido"]
+    assert items["file-002"]["photoUrl"] == photo_url_for("file-002")
+    # O identificador recusado nao interrompe a resolucao das demais fotos.
+    assert attempts == [
+        "/api/v1/files/id-invalido/read-url",
+        "/api/v1/files/file-002/read-url",
+    ]
+    assert not breaker.is_open

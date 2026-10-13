@@ -167,7 +167,15 @@ def test_CircuitoAbreDepoisDoLimiteEOServicoDeixaDeSerChamado() -> None:
     assert len(attempts) == 4  # duas chamadas com retentativa; a terceira nem sai
 
 
-@pytest.mark.parametrize("status_code", [400, 401, 403])
+def test_FileIdRecusadoSaiSemUrlSemAbrirOCircuito() -> None:
+    breaker = CircuitBreaker(failure_threshold=1, reset_timeout_seconds=30)
+    client = _client(lambda request: httpx.Response(400, json={}), breaker)
+
+    assert _resolver(client).resolve_read_url("id-invalido") is None
+    assert not breaker.is_open
+
+
+@pytest.mark.parametrize("status_code", [401, 403])
 def test_Recusa4xxEIndisponivelSemAbrirOCircuito(status_code: int) -> None:
     breaker = CircuitBreaker(failure_threshold=1, reset_timeout_seconds=30)
     client = _client(lambda request: httpx.Response(status_code, json={}), breaker)
