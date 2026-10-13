@@ -3,13 +3,15 @@ tipo: task
 status: aprovado
 identificador: TASK-INFRA-003
 area: infraestrutura
-atualizado_em: 2026-09-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+atualizado_em: 2026-10-10
+aprovado_por: Henrique Gravi
+aprovado_em: 2026-10-10
 tags:
   - tipo/task
   - status/aprovado
   - area/infraestrutura
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-INFRA-003 — Compor o ambiente de desenvolvimento local
@@ -58,17 +60,21 @@ O ADR-022 define os componentes e os limites do ambiente local, mas a composiç�
 
 ## Critérios de aceite
 
-- [ ] Um comando sobe o ambiente completo em máquina sem credencial da AWS.
-- [ ] O ambiente sobe com a interface de rede desconectada.
-- [ ] Cada serviço possui banco lógico próprio, e o usuário de um serviço não consegue ler o banco de outro.
-- [ ] Uma consulta entre bancos de serviços diferentes falha por permissão.
-- [ ] O Prism responde pelo contrato de uma dependência e devolve os exemplos declarados.
-- [ ] O Toxiproxy aplica latência e derruba a conexão sob comando, e o consumidor exerce timeout e circuit breaker.
-- [ ] O armazenamento local emite e aceita URL assinada de leitura e de escrita.
-- [ ] O arquivo de exemplo lista todas as chaves necessárias e nenhum valor real.
-- [ ] O repositório não contém o arquivo de configuração com valores.
-- [ ] A carga inicial não contém dado pessoal real.
+- [x] Um comando sobe o ambiente completo em máquina sem credencial da AWS.
+- [x] O ambiente sobe com a interface de rede desconectada.
+- [x] Cada serviço possui banco lógico próprio, e o usuário de um serviço não consegue ler o banco de outro.
+- [x] Uma consulta entre bancos de serviços diferentes falha por permissão.
+- [x] O Prism responde pelo contrato de uma dependência e devolve os exemplos declarados.
+- [x] O Toxiproxy aplica latência e derruba a conexão sob comando, e o consumidor exerce timeout e circuit breaker.
+- [x] O armazenamento local emite e aceita URL assinada de leitura e de escrita.
+- [x] O arquivo de exemplo lista todas as chaves necessárias e nenhum valor real.
+- [x] O repositório não contém o arquivo de configuração com valores.
+- [x] A carga inicial não contém dado pessoal real.
 
 ## Pendências
 
-Nenhuma.
+- **Registro — consumidor com timeout e circuit breaker.** O Toxiproxy aplica latência, queda e reset de conexão sob comando, e um cliente com timeout de 2 s desiste diante de latência de 3 s, conforme o teste de Eduardo Kipper no [SURA-Team/SURA#47](https://github.com/SURA-Team/SURA/pull/47). Nenhum serviço da `dev` do `SURA` consome outro serviço ainda; por decisão de Eduardo Kipper na revisão técnica, o circuit breaker do consumidor será demonstrado na primeira Task em que um serviço chamar outro.
+- **PENDENTE — prefixo `/api/v1` no mock.** Os contratos declaram `servers.url: /api/v1` como caminho relativo, e o Prism serve as rotas sem o prefixo do [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md). O comportamento está registrado no `README.md` do `SURA`; mudar o `servers` dos contratos é opcional.
+- **PENDENTE — resposta 500 nos contratos.** O [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) atribui ao Prism a simulação de 500 e 503, mas nenhuma operação dos contratos declara 500, e o contrato de Arquivos também não declara 503. Depende de decisão: declarar essas respostas nos contratos ou ajustar o ADR-021. Não bloqueia esta Task.
+- **Registro — mocks de Usuários e de Arquivos.** Com os contratos da TASK-DOC-030 e da TASK-DOC-033 na `main`, a composição sobe `mock-usuarios` e `mock-arquivos` atrás do Toxiproxy, nas portas `8667` e `8668`.
+- **Registro — armazenamento compatível com S3.** A imagem comunitária do MinIO deixou de ser publicada no Docker Hub e no Quay. O ambiente usa o SeaweedFS, compatível com a API do S3, o que atende ao [ADR-022](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md), que não fixa ferramenta.
