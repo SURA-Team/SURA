@@ -88,6 +88,12 @@ echo "s3.bucket.create -name sura-arquivos-local" | weed shell -master=localhost
 
 No PowerShell, passe cada argumento entre aspas (`"-ip=localhost"`): sem elas, `-ip=127.0.0.1` chega ao `weed` cortado. Antes dos testes, `python infra/compose/s3/verificar_url_assinada.py` confirma que o armazenamento recusa assinatura adulterada e URL expirada.
 
+`tests/integration/test_PostgresIntegration.py` roda as migrations e o repositório contra um PostgreSQL de verdade, incluindo o bloqueio da linha do arquivo com duas conexões ao mesmo tempo (vínculo × rotina de órfãos), que o SQLite dos testes de unidade ignora. Os testes são pulados sem `FILES_POSTGRES_URL`, que precisa de um usuário com permissão para criar bancos; cada teste cria e apaga o próprio banco:
+
+```bash
+FILES_POSTGRES_URL=postgresql://<usuario>:<senha>@localhost:5432/postgres python -m pytest services/files-api/tests/integration/test_PostgresIntegration.py
+```
+
 ## Dependências de outros serviços
 
 | Dependência | Uso | Situação |
