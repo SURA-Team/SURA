@@ -2,7 +2,7 @@
 #
 # Nome: Contrato OpenAPI — Arquivos
 # Status: rascunho
-# atualizado_em: 2026-10-12
+# atualizado_em: 2026-10-13
 # aprovado_por:
 # aprovado_em:
 # Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4) e TASK-ARQ-001
@@ -302,9 +302,9 @@ paths:
         As dimensões não são validadas na criação porque o binário não passa pelo
         serviço. O arquivo reprovado na quarentena passa a `removed`, conforme o ADR-023.
 
-        HEIC é convertido para JPEG na entrada, e toda imagem é reprocessada para o
-        formato padronizado, descartando metadados: o conteúdo servido não é idêntico ao
-        enviado (ADR-015 e ADR-023).
+        Toda imagem é reprocessada na quarentena para o formato padronizado, e o HEIC é
+        convertido para JPEG nessa etapa, descartando metadados: o conteúdo servido não é
+        idêntico ao enviado (ADR-015 e ADR-023).
 
         Um arquivo que permanecer sem vínculo por mais de 24 horas é removido pela rotina
         de órfãos do ADR-015. O serviço consumidor informa o vínculo por `linkFile`.
@@ -637,12 +637,12 @@ components:
       in: path
       required: true
       description: |
-        Tipo do recurso que usa o arquivo, escolhido pelo serviço consumidor, em
-        `camelCase`: por exemplo, `property` para a foto da propriedade e `userProfile`
-        para a foto de perfil. O Serviço de Arquivos não consulta o recurso (ADR-001).
+        Tipo do recurso que usa o arquivo. A lista é fechada: um tipo novo entra por
+        mudança neste contrato. `property` é a foto da propriedade e `userProfile`, a
+        foto de perfil. O Serviço de Arquivos não consulta o recurso (ADR-001).
       schema:
         type: string
-        pattern: '^[a-z][A-Za-z0-9]{0,63}$'
+        enum: [property, userProfile]
       example: property
 
     ResourceId:
