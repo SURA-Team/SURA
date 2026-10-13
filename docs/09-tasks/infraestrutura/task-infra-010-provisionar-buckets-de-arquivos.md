@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-INFRA-010
 modulo: arquivos
 area: infraestrutura
-atualizado_em: 2026-09-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+atualizado_em: 2026-10-13
+aprovado_por: Henrique Gravi
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
@@ -64,7 +64,8 @@ Desbloqueia:
 - O bucket de produção fica na conta de produção, e os de desenvolvimento e homologação ficam na conta de não produção, separados entre si;
 - nenhuma credencial de um ambiente alcança o bucket de outro;
 - o acesso de leitura e escrita pelo cliente ocorre apenas por URL assinada;
-- a infraestrutura é reproduzível por código.
+- a infraestrutura é reproduzível por código;
+- com o versionamento ligado, as versões anteriores dos objetos expiram pelo ciclo de vida; a alternativa é manter o versionamento desligado. Sem isso, o HEIC substituído pelo JPEG convertido e o arquivo apagado pela rotina de órfãos continuam guardados como versões anteriores, contra o [ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md) e a LGPD. A remoção pelo Serviço de Arquivos não informa a versão do objeto e, com o versionamento ligado, só cria um marcador de remoção. Decisão de Eduardo Kipper na revisão técnica da [TASK-ARQ-001](../backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md).
 
 ## Critérios de aceite
 
@@ -74,7 +75,8 @@ Desbloqueia:
 - [ ] A credencial do Serviço de Arquivos de um ambiente não acessa o bucket de outro ambiente.
 - [ ] Um envio pelo aplicativo com URL assinada de escrita é aceito pelo CORS configurado.
 - [ ] Os buckets estão descritos em código e reproduzem o ambiente do zero.
+- [ ] O versionamento está desligado ou, se ligado, o ciclo de vida expira as versões anteriores dos objetos.
 
 ## Pendências
 
-> **PENDENTE:** definir a política de versionamento e de ciclo de vida por categoria de arquivo. O ADR-003 manda configurá-las "conforme a categoria do arquivo", e a seção 6.2 do HLD geral remete a retenção ao contrato do módulo, mas nenhuma categoria nem prazo foi definido.
+> **PENDENTE:** definir a política de versionamento e de ciclo de vida por categoria de arquivo. O ADR-003 manda configurá-las "conforme a categoria do arquivo", e a seção 6.2 do HLD geral remete a retenção ao contrato do módulo, mas nenhuma categoria nem prazo foi definido. Também falta escolher entre desligar o versionamento ou ligá-lo com expiração das versões anteriores, e, nesse caso, o prazo da expiração.
