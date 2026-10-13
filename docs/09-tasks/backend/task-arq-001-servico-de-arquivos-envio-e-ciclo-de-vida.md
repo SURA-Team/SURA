@@ -89,4 +89,4 @@ Desbloqueia:
 
 ## Pendências
 
-> **PENDENTE:** o módulo de Arquivos não possui Overview, HLD nem contrato OpenAPI em `docs/`. O escopo acima decorre inteiramente do ADR-015 e do ADR-003; as rotas concretas precisam de um contrato que ainda não existe, tratado na [TASK-DOC-033](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md).
+> **PENDENTE:** o módulo de Arquivos ainda não possui HLD próprio. O escopo acima decorre do ADR-015 e do ADR-003, e as rotas estão no [contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml), elaborado na [TASK-DOC-033](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md). O módulo já tem o [Overview de Arquivos](../../03-modulos/arquivos/README.md).
