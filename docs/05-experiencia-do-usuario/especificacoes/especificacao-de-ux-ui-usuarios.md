@@ -178,7 +178,7 @@ Por decisão de Bianca Volpato em 2026-10-09, a tabela segue o [ADR-026 — Conv
 
 **Reenviar.** A ação não pede confirmação. O botão mostra "Reenviando…" e fica bloqueado (proposto). Com a resposta 200, um aviso verde no topo diz "Convite reenviado" / "Enviamos um novo e-mail para <e-mail>. O prazo foi renovado por 24 horas." (USR 08.6), e o card passa à situação convidado, com as novas datas. A senha anterior deixa de valer, e o convidado recebe de novo os dois e-mails.
 
-**Cancelar.** A ação pede confirmação, porque revoga o acesso do convidado: "Cancelar este convite?" / "O convite para <e-mail> deixará de valer e o link enviado não poderá mais ser usado.", com "Cancelar convite" e "Manter convite" (USR 08.5). A ação revoga a senha temporária e as sessões abertas com ela e só informa sucesso depois da confirmação da Auth API. Com a resposta 200, o convite deixa a lista, e um aviso diz "Convite cancelado" / "O convite para <e-mail> foi cancelado e o link deixou de valer.", com a contagem do resumo atualizada (USR 08.7).
+**Cancelar.** A ação pede confirmação, porque revoga o acesso do convidado: "Cancelar este convite?" / "O convite para <e-mail> deixará de valer e a senha temporária enviada não poderá mais ser usada.", com "Cancelar convite" e "Manter convite" (USR 08.5). A ação revoga a senha temporária e as sessões abertas com ela e só informa sucesso depois da confirmação da Auth API. Com a resposta 200, o convite deixa a lista, e um aviso diz "Convite cancelado" / "O convite para <e-mail> foi cancelado e a senha temporária deixou de valer.", com a contagem do resumo atualizada (USR 08.7).
 
 | Resultado ou estado | Comportamento |
 | --- | --- |
