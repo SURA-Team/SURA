@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-013
-execucao:
+execucao: concluida
 modulo: arquivos
 area: ux-ui
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-13
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
   - area/ux-ui
   - modulo/arquivos
+  - execucao/concluida
 ---
 
 # TASK-UX-013 — Especificar as telas de Arquivos do MVP
@@ -68,11 +69,11 @@ Desbloqueia: [TASK-ARQ-005](../frontend/task-arq-005-telas-de-arquivos.md).
 
 ## Critérios de aceite
 
-- [ ] Cada tela do escopo tem fluxo, estados, validações e mensagens especificados.
-- [ ] Cada tela cita o link do frame correspondente no Figma.
-- [ ] O arquivo em verificação tem estado próprio, distinto do arquivo liberado.
-- [ ] A recusa de arquivo, por tipo, tamanho ou verificação, tem mensagem especificada para cada motivo.
-- [ ] Os componentes são citados pelo nome do Design System, sem valores visuais copiados.
+- [x] Cada tela do escopo tem fluxo, estados, validações e mensagens especificados.
+- [x] Cada tela cita o link do frame correspondente no Figma.
+- [x] O arquivo em verificação tem estado próprio, distinto do arquivo liberado.
+- [x] A recusa de arquivo, por tipo, tamanho ou verificação, tem mensagem especificada para cada motivo.
+- [x] Os componentes são citados pelo nome do Design System, sem valores visuais copiados.
 
 ## Pendências
 
