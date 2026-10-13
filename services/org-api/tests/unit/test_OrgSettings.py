@@ -59,6 +59,38 @@ def test_LoadOrgSettingsRecusaValoresInvalidosDoServicoDeUsuarios(env: dict[str,
         load_org_settings(env)
 
 
+def test_LoadOrgSettingsLeAsVariaveisDoServicoDeArquivos() -> None:
+    settings = load_org_settings(
+        {
+            "FILES_API_BASE_URL": "http://toxiproxy:8668",
+            "FILES_API_TIMEOUT_SECONDS": "0.5",
+            "FILES_API_MAX_RETRIES": "0",
+            "FILES_API_CIRCUIT_FAILURE_THRESHOLD": "2",
+            "FILES_API_CIRCUIT_RESET_SECONDS": "5",
+        }
+    )
+
+    assert settings.files_api_base_url == "http://toxiproxy:8668"
+    assert settings.files_api_timeout_seconds == 0.5
+    assert settings.files_api_max_retries == 0
+    assert settings.files_api_circuit_failure_threshold == 2
+    assert settings.files_api_circuit_reset_seconds == 5
+
+
+@pytest.mark.parametrize(
+    "env",
+    [
+        {"FILES_API_TIMEOUT_SECONDS": "0"},
+        {"FILES_API_MAX_RETRIES": "-1"},
+        {"FILES_API_CIRCUIT_FAILURE_THRESHOLD": "1.5"},
+        {"FILES_API_CIRCUIT_RESET_SECONDS": "abc"},
+    ],
+)
+def test_LoadOrgSettingsRecusaValoresInvalidosDoServicoDeArquivos(env: dict[str, str]) -> None:
+    with pytest.raises(ValueError):
+        load_org_settings(env)
+
+
 def test_LoadOrgSettingsLeOAmbienteDosLogs() -> None:
     assert load_org_settings({}).sura_env == "local"
     assert load_org_settings({"SURA_ENV": " Development "}).sura_env == "development"
