@@ -3,13 +3,15 @@
 `normalized_name` guarda o nome sem caixa e sem acento e e unico na tabela. Isso
 protege a unicidade do `RN-ORG-67` tambem contra cadastros simultaneos, sem depender de
 extensao do PostgreSQL para comparar sem acento.
+
+`version` e a versao do setor do ADR-017, incrementada em toda escrita.
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime, String
+from sqlalchemy import JSON, DateTime, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from org_api.domain.sector import Sector, SectorPresence, SectorStatus, SectorType
@@ -29,6 +31,7 @@ class SectorModel(Base):
     presence: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     @classmethod
     def create(cls, sector: Sector) -> SectorModel:
@@ -43,6 +46,7 @@ class SectorModel(Base):
         self.status = sector.status.value
         self.presence = [item.value for item in sector.presence]
         self.updated_at = sector.updated_at
+        self.version = sector.version
 
     def to_domain(self) -> Sector:
         return Sector(
@@ -53,6 +57,7 @@ class SectorModel(Base):
             presence=tuple(SectorPresence(item) for item in self.presence or []),
             created_at=_ensure_aware_utc(self.created_at),
             updated_at=_ensure_aware_utc(self.updated_at),
+            version=self.version,
         )
 
 

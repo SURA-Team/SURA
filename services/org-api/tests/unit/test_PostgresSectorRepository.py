@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy.pool import StaticPool
 
-from org_api.application.errors import SectorAlreadyExistsError
+from org_api.application.errors import PreconditionFailedError, SectorAlreadyExistsError
 from org_api.domain.sector import Sector, SectorPresence, SectorStatus, SectorType
 from org_api.infrastructure.database import (
     Base,
@@ -69,14 +69,49 @@ def test_SaveComNomeNormalizadoRepetidoLancaSectorAlreadyExists() -> None:
     assert repository.get_by_id("s-2") is None
 
 
-def test_ListPageMostraInativosPorUltimoEOrdenaPeloNomeNormalizado() -> None:
+def test_ListPageOmiteInativosEOrdenaPeloNomeNormalizado() -> None:
     repository = _repository()
     repository.save(_sector("s-1", "Reservas"))
     repository.save(_sector("s-2", "Alimentos", SectorStatus.INACTIVE))
     repository.save(_sector("s-3", "Ânimo"))
     repository.save(_sector("s-4", "governança"))
 
-    page = repository.list_page(offset=0, limit=3)
+    page = repository.list_page(offset=0, limit=2)
+
+    assert [sector.sector_id for sector in page.items] == ["s-3", "s-4"]
+    assert page.total_items == 3
+
+    page = repository.list_page(offset=0, limit=10)
 
     assert [sector.sector_id for sector in page.items] == ["s-3", "s-4", "s-1"]
-    assert page.total_items == 4
+    assert page.total_items == 3
+
+
+def test_SaveDeVersaoSeguinteGravaAVersao() -> None:
+    repository = _repository()
+    sector = _sector("s-1", "Recepção")
+    repository.save(sector)
+
+    repository.save(sector.edited("Recepção e Concierge", SectorType.SUPPORT, NOW))
+
+    stored = repository.get_by_id("s-1")
+    assert stored is not None
+    assert (stored.name, stored.type, stored.version) == (
+        "Recepção e Concierge",
+        SectorType.SUPPORT,
+        2,
+    )
+
+
+def test_SaveDeVersaoDesatualizadaLancaPreconditionFailedSemGravar() -> None:
+    repository = _repository()
+    sector = _sector("s-1", "Recepção")
+    repository.save(sector)
+    repository.save(sector.edited("Reservas", SectorType.OPERATIONAL, NOW))
+
+    with pytest.raises(PreconditionFailedError):
+        repository.save(sector.inactivated(NOW))
+
+    stored = repository.get_by_id("s-1")
+    assert stored is not None
+    assert (stored.name, stored.status, stored.version) == ("Reservas", SectorStatus.ACTIVE, 2)

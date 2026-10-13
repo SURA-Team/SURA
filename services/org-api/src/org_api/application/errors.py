@@ -45,6 +45,30 @@ class SectorAlreadyExistsError(Exception):
     `SECTOR_ALREADY_EXISTS`)."""
 
 
+class SectorNotFoundError(Exception):
+    """Setor inexistente (HTTP 404, `SECTOR_NOT_FOUND`)."""
+
+
+class SectorHasLinkedUsersError(Exception):
+    """O setor possui vinculos ativos que impedem a inativacao (HTTP 409,
+    `SECTOR_HAS_LINKED_USERS`), conforme `RN-ORG-61` a `RN-ORG-64`.
+
+    `details` informa o que bloqueou, nos campos do exemplo do contrato.
+    """
+
+    def __init__(self, details: dict[str, object]) -> None:
+        super().__init__(details)
+        self.details = details
+
+
+class PreconditionRequiredError(Exception):
+    """A operacao exige o header `If-Match` (HTTP 428, `PRECONDITION_REQUIRED`, ADR-017)."""
+
+
+class PreconditionFailedError(Exception):
+    """O `If-Match` nao corresponde a versao atual (HTTP 412, `PRECONDITION_FAILED`, ADR-017)."""
+
+
 class UnknownJobTitlesError(Exception):
     """Um ou mais cargos informados nao existem no catalogo (HTTP 400,
     `VALIDATION_ERROR` no campo `jobTitleIds`)."""

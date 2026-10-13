@@ -4,6 +4,9 @@ Sem catalogo, nenhum cargo existe: todo identificador informado e desconhecido, 
 cadastro de setor com cargos responde HTTP 400 `VALIDATION_ERROR` no campo
 `jobTitleIds`, que e o "cargos invalidos" previsto no contrato. Um setor sem cargos
 pode ser cadastrado normalmente.
+
+Pelo mesmo motivo, nenhum setor tem cargos, e a inativacao do setor nao tem cargos a
+inativar (`RN-ORG-94`).
 """
 
 from __future__ import annotations
@@ -18,3 +21,8 @@ class EmptyJobTitleCatalog:
         del job_title_ids
 
         return {}
+
+    def inactivate_by_sector(self, sector_id: str) -> tuple[str, ...]:
+        del sector_id
+
+        return ()

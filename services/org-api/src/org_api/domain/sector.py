@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import Enum
 
@@ -24,6 +24,10 @@ class SectorStatus(str, Enum):
     INACTIVE = "inactive"
 
 
+class SectorAlreadyInactiveError(Exception):
+    """O setor ja esta inativo e nao pode ser inativado de novo."""
+
+
 class SectorPresence(str, Enum):
     """Valores da presenca do setor (`SectorPresence`), derivada dos tipos das
     propriedades vinculadas (ADR-017)."""
@@ -39,6 +43,9 @@ class Sector:
     A presenca e somente leitura: ela e mantida pelo vinculo atomico de setores a
     propriedade (`PUT /properties/{id}/sectors`, ADR-017 e TASK-ORG-002). Nao existe
     exclusao de setor em producao (`RN-ORG-72`).
+
+    `version` comeca em 1 e e incrementada em toda escrita. E o valor do `ETag` exigido
+    em `If-Match` na edicao e na inativacao (ADR-017).
     """
 
     sector_id: str
@@ -48,6 +55,7 @@ class Sector:
     presence: tuple[SectorPresence, ...]
     created_at: datetime
     updated_at: datetime
+    version: int = 1
 
     @classmethod
     def new(
@@ -78,3 +86,30 @@ class Sector:
     @property
     def is_active(self) -> bool:
         return self.status is SectorStatus.ACTIVE
+
+    def edited(self, name: str, sector_type: SectorType, updated_at: datetime) -> Sector:
+        """Devolve o setor com os dados editaveis substituidos e a versao seguinte.
+
+        A situacao, a presenca e os cargos nao mudam na edicao (`updateSector`).
+        """
+
+        return replace(
+            self,
+            name=name,
+            type=sector_type,
+            updated_at=updated_at,
+            version=self.version + 1,
+        )
+
+    def inactivated(self, updated_at: datetime) -> Sector:
+        """Devolve o setor inativo e com a versao seguinte; o historico e preservado."""
+
+        if not self.is_active:
+            raise SectorAlreadyInactiveError
+
+        return replace(
+            self,
+            status=SectorStatus.INACTIVE,
+            updated_at=updated_at,
+            version=self.version + 1,
+        )

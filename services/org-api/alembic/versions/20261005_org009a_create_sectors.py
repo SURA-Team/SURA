@@ -1,7 +1,7 @@
 """create sectors table
 
 Revision ID: 20261005_org009a
-Revises: 20261005_org008b
+Revises: 20261005_org008a
 Create Date: 2026-10-05 00:00:00.000000
 """
 

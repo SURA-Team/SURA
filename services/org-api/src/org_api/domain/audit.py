@@ -26,6 +26,8 @@ class AuditAction(str, Enum):
     PROPERTY_UPDATED = "PropertyUpdated"
     PROPERTY_INACTIVATED = "PropertyInactivated"
     SECTOR_CREATED = "SectorCreated"
+    SECTOR_UPDATED = "SectorUpdated"
+    SECTOR_INACTIVATED = "SectorInactivated"
 
 
 @dataclass(frozen=True, slots=True)

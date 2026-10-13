@@ -97,7 +97,7 @@ def test_CreateRegistraEventoDeAuditoria(sector_ctx: SectorContext) -> None:
     assert event.correlation_id == "corr-1"
 
 
-def test_ListDevolvePaginaComTotaisEAtivosPrimeiro(sector_ctx: SectorContext) -> None:
+def test_ListDevolvePaginaComTotais(sector_ctx: SectorContext) -> None:
     for name in ("Reservas", "Alimentos", "Governança"):
         _create(sector_ctx, name)
 

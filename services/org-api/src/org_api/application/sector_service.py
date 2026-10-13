@@ -1,8 +1,9 @@
-"""Casos de uso de cadastro e listagem de setores (FEAT-ORG-003, TASK-ORG-009).
+"""Casos de uso de cadastro, detalhe, edicao, listagem e inativacao de setores.
 
-Detalhe, edicao e inativacao de setor ainda nao estao no contrato: dependem da
-TASK-DOC-038 e, para os vinculos com propriedades e a inativacao dos cargos, da
-TASK-ORG-002 e da TASK-ORG-004.
+FEAT-ORG-003 e TASK-ORG-009. A edicao e a inativacao exigem a versao lida
+(`If-Match`, ADR-017). Os vinculos que impedem a inativacao e os cargos inativados com
+o setor vem de portas cujas fontes ainda nao existem: o vinculo ao tipo de propriedade,
+as contagens por setor do Servico de Usuarios e o catalogo de cargos (TASK-ORG-004).
 """
 
 from __future__ import annotations
@@ -15,15 +16,28 @@ from uuid import uuid4
 
 from org_api.application.errors import (
     PermissionDeniedError,
+    PreconditionFailedError,
+    PreconditionRequiredError,
     SectorAlreadyExistsError,
+    SectorHasLinkedUsersError,
+    SectorNotFoundError,
     UnknownJobTitlesError,
 )
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.job_title_catalog import JobTitleCatalog
+from org_api.application.ports.sector_link_inspector import (
+    SectorBlockingLinks,
+    SectorLinkInspector,
+)
 from org_api.application.ports.sector_repository import SectorRepository
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.job_title import JobTitleRef
-from org_api.domain.permissions import SECTORS_CREATE, SECTORS_READ, Principal
+from org_api.domain.permissions import (
+    SECTORS_CREATE,
+    SECTORS_READ,
+    SECTORS_UPDATE,
+    Principal,
+)
 from org_api.domain.sector import Sector, SectorType
 from org_api.domain.sector_name import normalize_sector_name
 
@@ -77,6 +91,7 @@ class SectorService:
         repository: SectorRepository,
         job_title_catalog: JobTitleCatalog,
         audit_trail: AuditTrail,
+        link_inspector: SectorLinkInspector,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -84,6 +99,7 @@ class SectorService:
         self._repository = repository
         self._job_title_catalog = job_title_catalog
         self._audit_trail = audit_trail
+        self._link_inspector = link_inspector
         self._sector_id_factory = sector_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -121,8 +137,72 @@ class SectorService:
 
         return SectorView(sector=sector, job_titles=job_titles)
 
+    def get(self, principal: Principal, sector_id: str) -> SectorView:
+        """Consulta um setor, ativo ou inativo (`getSector`)."""
+
+        _require(principal, SECTORS_READ)
+
+        return SectorView(sector=self._get_existing(sector_id))
+
+    def update(
+        self,
+        principal: Principal,
+        sector_id: str,
+        name: str,
+        sector_type: SectorType,
+        expected_version: int | None,
+        correlation_id: str | None = None,
+    ) -> SectorView:
+        """Substitui o nome e o tipo do setor (`updateSector`).
+
+        `expected_version` e a versao do `If-Match`; None quando o header nao veio.
+        O nome continua unico entre os setores, sem diferenciar maiusculas e acentos.
+        """
+
+        _require(principal, SECTORS_UPDATE)
+        current = self._get_for_write(sector_id, expected_version)
+
+        same_name = self._repository.get_by_normalized_name(normalize_sector_name(name))
+        if same_name is not None and same_name.sector_id != current.sector_id:
+            raise SectorAlreadyExistsError
+
+        updated = current.edited(name, sector_type, self._clock())
+        self._repository.save(updated)
+        self._audit(AuditAction.SECTOR_UPDATED, updated, principal, correlation_id)
+
+        return SectorView(sector=updated)
+
+    def inactivate(
+        self,
+        principal: Principal,
+        sector_id: str,
+        expected_version: int | None,
+        correlation_id: str | None = None,
+    ) -> SectorView:
+        """Inativa o setor e, depois dele, os cargos ativos do setor (`inactivateSector`).
+
+        Recusa a inativacao enquanto houver vinculos ativos (`RN-ORG-61` a
+        `RN-ORG-64`). Os cargos so sao inativados depois dessa verificacao e da gravacao
+        do setor (`RN-ORG-94`).
+        """
+
+        _require(principal, SECTORS_UPDATE)
+        current = self._get_for_write(sector_id, expected_version)
+
+        inactive = current.inactivated(self._clock())
+
+        links = self._link_inspector.find_blocking_links(current.sector_id)
+        if links.any:
+            raise SectorHasLinkedUsersError(_blocking_details(links))
+
+        self._repository.save(inactive)
+        self._job_title_catalog.inactivate_by_sector(inactive.sector_id)
+        self._audit(AuditAction.SECTOR_INACTIVATED, inactive, principal, correlation_id)
+
+        return SectorView(sector=inactive)
+
     def list(self, principal: Principal, page: int, page_size: int) -> SectorListResult:
-        """Lista os setores paginados, ativos primeiro (`RN-ORG-170`).
+        """Lista os setores ativos paginados, em ordem de nome (`listSectors`).
 
         Quando a pagina pedida passa da ultima e ha resultados, devolve a ultima pagina
         e o numero dela, como descreve o parametro `page` do contrato.
@@ -148,6 +228,25 @@ class SectorService:
             total_items=result.total_items,
             total_pages=total_pages,
         )
+
+    def _get_existing(self, sector_id: str) -> Sector:
+        sector = self._repository.get_by_id(sector_id)
+        if sector is None:
+            raise SectorNotFoundError
+
+        return sector
+
+    def _get_for_write(self, sector_id: str, expected_version: int | None) -> Sector:
+        """Exige o `If-Match` (428), o setor (404) e a versao lida igual a atual (412)."""
+
+        if expected_version is None:
+            raise PreconditionRequiredError
+
+        sector = self._get_existing(sector_id)
+        if sector.version != expected_version:
+            raise PreconditionFailedError
+
+        return sector
 
     def _resolve_job_titles(self, job_title_ids: tuple[str, ...]) -> tuple[JobTitleRef, ...]:
         unique_ids = tuple(dict.fromkeys(job_title_ids))
@@ -185,6 +284,22 @@ class SectorService:
             correlation_id=correlation_id,
             created_at=self._clock(),
         )
+
+
+def _blocking_details(links: SectorBlockingLinks) -> dict[str, object]:
+    """Monta `details` do `SECTOR_HAS_LINKED_USERS` so com o que bloqueou."""
+
+    details: dict[str, object] = {}
+    if links.property_types:
+        details["propertyTypes"] = list(links.property_types)
+    if links.linked_users_count:
+        details["linkedUsersCount"] = links.linked_users_count
+    if links.pending_invitations_count:
+        details["pendingInvitationsCount"] = links.pending_invitations_count
+    if links.active_responsibilities_count:
+        details["activeResponsibilitiesCount"] = links.active_responsibilities_count
+
+    return details
 
 
 def _require(principal: Principal, permission: str) -> None:

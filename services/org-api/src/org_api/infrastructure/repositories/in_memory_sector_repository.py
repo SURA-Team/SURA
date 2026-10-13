@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from org_api.application.errors import PreconditionFailedError
 from org_api.application.ports.sector_repository import SectorPage
 from org_api.domain.sector import Sector
 
@@ -15,6 +16,10 @@ class InMemorySectorRepository:
             self.save(sector)
 
     def save(self, sector: Sector) -> None:
+        current = self._sectors.get(sector.sector_id)
+        if current is not None and current.version != sector.version - 1:
+            raise PreconditionFailedError
+
         self._sectors[sector.sector_id] = sector
 
     def get_by_id(self, sector_id: str) -> Sector | None:
@@ -28,7 +33,10 @@ class InMemorySectorRepository:
         return None
 
     def list_page(self, offset: int, limit: int) -> SectorPage:
-        ordered = sorted(self._sectors.values(), key=_listing_order)
+        ordered = sorted(
+            (sector for sector in self._sectors.values() if sector.is_active),
+            key=_listing_order,
+        )
 
         return SectorPage(
             items=tuple(ordered[offset : offset + limit]),
@@ -36,5 +44,5 @@ class InMemorySectorRepository:
         )
 
 
-def _listing_order(sector: Sector) -> tuple[bool, str, str]:
-    return (not sector.is_active, sector.normalized_name, sector.sector_id)
+def _listing_order(sector: Sector) -> tuple[str, str]:
+    return (sector.normalized_name, sector.sector_id)

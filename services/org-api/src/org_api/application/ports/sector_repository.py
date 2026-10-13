@@ -19,12 +19,18 @@ class SectorPage:
 class SectorRepository(Protocol):
     """Contrato de persistencia dos setores.
 
-    A listagem mostra primeiro os setores ativos e por ultimo os inativos
-    (`RN-ORG-170`), em ordem de nome.
+    A listagem devolve so os setores ativos, em ordem de nome: sem o filtro `status`,
+    os inativos nao sao devolvidos (`listSectors`, `RN-ORG-167` e `RN-ORG-168`). O
+    filtro e a TASK-ORG-011.
     """
 
     def save(self, sector: Sector) -> None:
-        """Grava o setor; lanca SectorAlreadyExistsError quando o nome normalizado ja existe."""
+        """Grava o setor.
+
+        Lanca SectorAlreadyExistsError quando o nome normalizado ja existe e
+        PreconditionFailedError quando o setor gravado nao esta na versao anterior a do
+        setor recebido, isto e, quando outra escrita aconteceu desde a leitura (ADR-017).
+        """
         ...
 
     def get_by_id(self, sector_id: str) -> Sector | None: ...

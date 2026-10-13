@@ -23,6 +23,7 @@ from org_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from org_api.application.ports.property_repository import PropertyRepository
+from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorRepository
 from org_api.application.property_service import PropertyService
 from org_api.application.sector_service import SectorService
@@ -42,6 +43,7 @@ from org_api.infrastructure.repositories import (
     EmptyJobTitleCatalog,
     InMemoryPropertyRepository,
     InMemorySectorRepository,
+    NoSectorLinksInspector,
     PostgresPropertyRepository,
     PostgresSectorRepository,
 )
@@ -95,6 +97,13 @@ def build_sector_repository(settings: OrgSettings) -> SectorRepository:
 def get_job_title_catalog() -> JobTitleCatalog:
     # O catalogo de cargos e a TASK-ORG-004; ate la, nenhum cargo existe.
     return EmptyJobTitleCatalog()
+
+
+@lru_cache
+def get_sector_link_inspector() -> SectorLinkInspector:
+    # PENDENTE: o vinculo ao tipo de propriedade e as contagens por setor do Servico de
+    # Usuarios ainda nao existem; ate la, nenhum vinculo bloqueia a inativacao.
+    return NoSectorLinksInspector()
 
 
 @lru_cache
@@ -171,11 +180,13 @@ def get_sector_service(
     repository: Annotated[SectorRepository, Depends(get_sector_repository)],
     job_title_catalog: Annotated[JobTitleCatalog, Depends(get_job_title_catalog)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    link_inspector: Annotated[SectorLinkInspector, Depends(get_sector_link_inspector)],
 ) -> SectorService:
     return SectorService(
         repository=repository,
         job_title_catalog=job_title_catalog,
         audit_trail=audit_trail,
+        link_inspector=link_inspector,
     )
 
 

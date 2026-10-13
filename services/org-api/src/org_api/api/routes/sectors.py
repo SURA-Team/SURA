@@ -1,14 +1,14 @@
 """Rotas HTTP de setores (FEAT-ORG-003), sob o prefixo /api/v1 do ADR-012.
 
-Nesta entrega, so `listSectors` e `createSector`. Detalhe, edicao e inativacao de
-setor dependem da TASK-DOC-038, que as define no contrato.
+Detalhe, edicao e inativacao devolvem o `ETag` da versao do setor, e a edicao e a
+inativacao exigem essa versao em `If-Match` (ADR-017).
 """
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Header, Request, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
 
 from org_api.api.dependencies import (
@@ -16,9 +16,10 @@ from org_api.api.dependencies import (
     get_principal,
     get_sector_service,
 )
-from org_api.api.schemas.sector import SectorInput, SectorListQuery
+from org_api.api.etag import format_etag, parse_if_match
+from org_api.api.schemas.sector import SectorInput, SectorListQuery, SectorUpdateInput
 from org_api.api.sector_presenters import present_sector, present_sector_list
-from org_api.application.sector_service import SectorService
+from org_api.application.sector_service import SectorService, SectorView
 from org_api.domain.permissions import Principal
 
 router = APIRouter(prefix="/api/v1/sectors", tags=["Setores"])
@@ -26,6 +27,7 @@ router = APIRouter(prefix="/api/v1/sectors", tags=["Setores"])
 ServiceDep = Annotated[SectorService, Depends(get_sector_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
+IfMatchDep = Annotated[str | None, Header(alias="If-Match")]
 
 
 @router.get("", operation_id="listSectors")
@@ -54,5 +56,62 @@ def create_sector(
         job_title_ids=tuple(body.jobTitleIds),
         correlation_id=correlation_id,
     )
+
+    return build_success_response(present_sector(view))
+
+
+@router.get("/{sector_id}", operation_id="getSector")
+def get_sector(
+    sector_id: str,
+    response: Response,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    return _with_etag(response, service.get(principal, sector_id))
+
+
+@router.put("/{sector_id}", operation_id="updateSector")
+def update_sector(
+    sector_id: str,
+    body: SectorUpdateInput,
+    response: Response,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+    if_match: IfMatchDep = None,
+) -> SuccessResponse:
+    view = service.update(
+        principal,
+        sector_id,
+        name=body.name,
+        sector_type=body.type,
+        expected_version=parse_if_match(if_match),
+        correlation_id=correlation_id,
+    )
+
+    return _with_etag(response, view)
+
+
+@router.post("/{sector_id}/inactivate", operation_id="inactivateSector")
+def inactivate_sector(
+    sector_id: str,
+    response: Response,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+    if_match: IfMatchDep = None,
+) -> SuccessResponse:
+    view = service.inactivate(
+        principal,
+        sector_id,
+        expected_version=parse_if_match(if_match),
+        correlation_id=correlation_id,
+    )
+
+    return _with_etag(response, view)
+
+
+def _with_etag(response: Response, view: SectorView) -> SuccessResponse:
+    response.headers["ETag"] = format_etag(view.sector.version)
 
     return build_success_response(present_sector(view))
