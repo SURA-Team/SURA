@@ -4,7 +4,8 @@ Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa:
 
 - o cadastro e a manutenção de propriedades da [TASK-ORG-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), conforme a [FEAT-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
 - o cadastro, o detalhe, a edição, a listagem e a inativação de setores da [TASK-ORG-009](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), conforme a [FEAT-ORG-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md).
-- o catálogo de cargos em rota própria da [TASK-ORG-004](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), conforme o [ADR-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
+- o catálogo de cargos em rota própria da [TASK-ORG-004](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), conforme o [ADR-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
+- a foto da propriedade por `photoFileId` da [TASK-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md).
 
 As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
 
@@ -82,6 +83,16 @@ Pelo ADR-017, os setores são vinculados ao **tipo** de propriedade (`hotel` e `
 - **Presença:** `presence` do setor não é gravada. O repositório calcula os tipos aos quais o setor está vinculado (`types_of_sector`), e um setor sem vínculo tem lista vazia.
 - **Permissões:** `structures.sectors.read` para consultar e `structures.propertyTypes.sectors.update` para substituir.
 
+## Foto da propriedade
+
+A propriedade guarda só o `photoFileId`, o identificador do arquivo no Serviço de Arquivos, conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md). Toda resposta que devolve uma propriedade (cadastro, edição, detalhe, listagem e inativação) pede ao Serviço de Arquivos a URL assinada de leitura e a devolve em `photoUrl`. A URL não é guardada: cada leitura pede uma nova.
+
+- `photoUrl` enviada no cadastro ou na edição responde HTTP 400 com `VALIDATION_ERROR` no campo `photoUrl`, porque o schema de entrada não tem esse campo;
+- sem `photoFileId`, o Serviço de Arquivos não é chamado e a resposta sai sem `photoUrl`;
+- arquivo inexistente, removido (404) ou em quarentena (409) sai sem `photoUrl`, sem contar como falha do serviço;
+- com o Serviço de Arquivos indisponível, a resposta sai sem `photoUrl`, e as demais fotos da mesma listagem não são pedidas, para não somar um timeout por propriedade;
+- o mesmo `photoFileId` em várias propriedades da mesma listagem é pedido uma vez.
+
 ## Como rodar
 
 Da raiz do monorepo:
@@ -126,13 +137,16 @@ Exemplo de evento:
 | --- | --- | --- |
 | Auth API | `GET /auth/me/permissions` (`getCurrentUserPermissions`), com o access token recebido, para resolver as permissões (ADR-007). Variáveis `AUTH_API_*` | A operação está no contrato de Autenticação e Acessos, mas ainda não está implementada no `auth-api`. Indisponível, a operação responde HTTP 503 com `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (fail closed) |
 | Serviço de Usuários | `GET /users/link-counts` (`countPropertyUserLinks`), com o access token recebido, para contar os colaboradores de até 100 propriedades por chamada (ADR-016). Variáveis `USERS_API_*` | A operação está no contrato de Usuários, mas o serviço ainda não existe. Indisponível, a listagem e o detalhe saem sem `collaboratorsCount`, e a inativação responde HTTP 503 com `SERVICE_UNAVAILABLE` |
+| Serviço de Arquivos | `GET /files/{fileId}/read-url` (`issueFileReadUrl`), com o access token recebido, para resolver `photoUrl` a partir de `photoFileId`, uma chamada por arquivo (ADR-015). Variáveis `FILES_API_*` | A operação está no contrato de Arquivos e é implementada pela TASK-ARQ-001, ainda fora da `dev`. Indisponível, as respostas saem sem `photoUrl` |
 
-As duas chamadas têm timeout, uma retentativa por serem leituras idempotentes, circuit breaker e propagação do `X-Correlation-ID` (HLD geral, seção 5.4). Cada falha (rede, circuito aberto, status inesperado ou resposta fora do contrato) gera uma linha JSON de nível WARNING no logger `org_api.dependencies`, com `dependency`, `reason`, `statusCode` ou `errorType` e `correlationId`, sem o token. A recusa do token (401) e a senha temporária (403 `AUTH_PASSWORD_CHANGE_REQUIRED`) da Auth API não são falhas e não são registradas. As URLs base incluem o prefixo `/api/v1`; o mock de dependência do ADR-021 serve as rotas sem o prefixo, então, com ele, a URL base é só o endereço do Toxiproxy.
+As três chamadas têm timeout, uma retentativa por serem leituras idempotentes, circuit breaker e propagação do `X-Correlation-ID` (HLD geral, seção 5.4). Cada falha (rede, circuito aberto, status inesperado ou resposta fora do contrato) gera uma linha JSON de nível WARNING no logger `org_api.dependencies`, com `dependency`, `reason`, `statusCode` ou `errorType` e `correlationId`, sem o token. A recusa do token (401) e a senha temporária (403 `AUTH_PASSWORD_CHANGE_REQUIRED`) da Auth API não são falhas e não são registradas. As URLs base incluem o prefixo `/api/v1`; o mock de dependência do ADR-021 serve as rotas sem o prefixo, então, com ele, a URL base é só o endereço do Toxiproxy.
 
 ## Limites desta versão
 
 - Uma permissão condicional a escopo (`scope`) ainda não autoriza a operação: só a permissão irrestrita autoriza.
-- Foto, cache da contagem e lista de colaboradores, busca e filtros ficam nas TASK-ORG-001, TASK-ORG-005, TASK-ORG-010 e TASK-ORG-011. `photoFileId` e `photoDescription` são guardados como recebidos, sem validação no Serviço de Arquivos.
+- Cache da contagem e lista de colaboradores, busca e filtros ficam nas TASK-ORG-005, TASK-ORG-010 e TASK-ORG-011.
+- `photoFileId` e `photoDescription` são guardados como recebidos: o contrato de Estrutura Organizacional não tem código de erro para `photoFileId` de arquivo inexistente.
+- O vínculo entre a propriedade e o arquivo não é informado ao Serviço de Arquivos: o contrato de Arquivos ainda não tem a operação de vínculo, que a rotina de órfãos do ADR-015 usa para não remover o arquivo.
 - A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
 - Docker e Docker Compose do serviço ficam fora desta entrega.
