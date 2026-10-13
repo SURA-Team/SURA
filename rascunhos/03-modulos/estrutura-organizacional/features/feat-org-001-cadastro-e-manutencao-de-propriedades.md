@@ -1,0 +1,131 @@
+---
+tipo: feature
+status: rascunho
+identificador: FEAT-ORG-001
+modulo: estrutura-organizacional
+area: produto
+atualizado_em: 2026-10-13
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/feature
+  - status/rascunho
+  - modulo/estrutura-organizacional
+  - area/produto
+---
+
+# FEAT-ORG-001 — Cadastro e manutenção de propriedades
+
+## Objetivo
+
+Permitir cadastrar, consultar, editar, listar e inativar as propriedades da Rede Andrade, como hotéis e sede, incluindo a foto da propriedade.
+
+## Atores
+
+- Recursos Humanos e Administrador, que cadastram, editam e inativam.
+- Demais perfis, que listam e consultam conforme o escopo da [Matriz de permissões de Estrutura Organizacional](../matriz-de-permissoes.md) (status: em revisão).
+- Serviço de Arquivos, que guarda a foto, conforme o [ADR-015](../../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md).
+- Serviço de Usuários, que informa a quantidade de colaboradores, conforme o [ADR-016](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md).
+
+## Pré-condições
+
+- O colaborador está autenticado e tem a permissão da ação.
+- Para cadastrar com foto, a foto já foi enviada pela [FEAT-ARQ-001 — Envio de arquivo com detalhes](../../arquivos/features/feat-arq-001-envio-de-arquivo.md).
+
+## Fluxo principal
+
+Cadastrar:
+
+1. O colaborador informa o tipo, o nome, o CNPJ, a situação, o endereço (CEP, UF, cidade e logradouro) e o responsável, que são obrigatórios, e, se quiser, o telefone, o e-mail, as observações e a foto.
+2. O colaborador escolhe a situação entre Ativa, para a propriedade em funcionamento, e Em implantação, para a propriedade que está sendo implantada e já tem funcionários.
+3. O sistema valida os dados e a unicidade do CNPJ.
+4. A propriedade é criada com o código interno gerado pelo sistema, e o cadastro fica registrado no histórico. O código não aparece nas telas.
+
+Listar e consultar:
+
+1. O colaborador abre a lista de propriedades, que mostra primeiro as de situação operacional.
+2. O colaborador abre o detalhe, que mostra dados, situação, responsáveis, setores vinculados e quantidade de colaboradores.
+
+Editar:
+
+1. O colaborador altera os dados da propriedade.
+2. O sistema confere se outra pessoa alterou a propriedade no meio tempo, conforme o [ADR-017](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
+3. A alteração é salva e registrada no histórico.
+
+Inativar:
+
+1. O colaborador escolhe inativar a propriedade e confirma.
+2. O sistema verifica se não há usuários com vínculo ativo nem convites pendentes.
+3. A propriedade fica inativa, deixa de aparecer para seleção em novos vínculos e continua consultável.
+
+## Fluxos alternativos e exceções
+
+| Situação | Resultado esperado |
+| --- | --- |
+| CNPJ já cadastrado | O cadastro é recusado, e o colaborador é informado da duplicidade |
+| Campo obrigatório ausente ou inválido | O cadastro é recusado, e o colaborador é informado do campo |
+| Cadastro com a situação Inativa | O cadastro é recusado: a propriedade só é criada Ativa ou Em implantação |
+| Propriedade alterada por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega a propriedade e vê o que mudou |
+| Inativação com usuários de vínculo ativo | A inativação é bloqueada, e o colaborador é informado da quantidade de usuários a transferir ou inativar antes |
+| Inativação com convites pendentes | A inativação é bloqueada, e o colaborador é informado da quantidade de convites pendentes |
+| Propriedade já inativa | A inativação é recusada |
+| Serviço de Arquivos indisponível | A propriedade é exibida sem a foto, e o restante dos dados aparece normalmente |
+| Serviço de Usuários indisponível | A quantidade de colaboradores não é exibida, e a tela não deixa de funcionar |
+
+## Regras relacionadas
+
+As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../regras-de-negocio.md) (status: em revisão).
+
+| Regra | Aplicação nesta feature |
+| --- | --- |
+| `RN-ORG-02` | Código interno único da propriedade, no formato `PRO-0001`, gerado pelo sistema e não exibido nas telas |
+| `RN-ORG-03`, `RN-ORG-04`, `RN-ORG-05`, `RN-ORG-08` e `RN-ORG-10` | Situações da propriedade e transições permitidas |
+| `RN-ORG-198` e `RN-ORG-199` | Campos obrigatórios do cadastro e situação na criação |
+| `RN-ORG-11` e `RN-ORG-12` | Sem exclusão em produção |
+| ` | Bloqueios e efeitos da inativação e da reativação |
+| ` | Responsável obrigatório desde o cadastro, com um principal |
+| ` | Validação de impactos antes de alteração estrutural |
+| `RN-ORG-163` e `RN-ORG-169` | Conteúdo do detalhe e ordem da listagem |
+
+## Estados e validações
+
+| Elemento | Comportamento |
+| --- | --- |
+| Obrigatórios | Tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável; telefone, e-mail, observações e foto são opcionais |
+| Situação na criação | Ativa ou Em implantação, escolhida por quem cadastra |
+| Código interno | Gerado pelo sistema no formato `PRO-0001`, único, permanente e nunca reutilizado; não é informado no cadastro nem exibido nas telas |
+| Foto | JPEG, PNG, WebP ou HEIC, até 10 MB, conforme o ADR-015 |
+| CNPJ | Único entre as propriedades |
+| Inativa | Continua consultável e não aceita novos vínculos |
+| Edição concorrente | Recusada quando a propriedade mudou depois de carregada |
+
+## Critérios de aceite
+
+- [ ] Uma propriedade com dados válidos e CNPJ inédito é cadastrada e aparece na lista.
+- [ ] Um cadastro com CNPJ já existente é recusado com mensagem de duplicidade.
+- [ ] Um cadastro sem algum dos campos obrigatórios é recusado.
+- [ ] O cadastro aceita somente as situações Ativa e Em implantação.
+- [ ] A propriedade cadastrada recebe um código interno no formato `PRO-0001`, que não aparece nas telas.
+- [ ] O detalhe mostra dados, situação, responsáveis, setores vinculados e quantidade de colaboradores.
+- [ ] Uma edição feita sobre uma versão desatualizada da propriedade é recusada.
+- [ ] A inativação de propriedade com usuários de vínculo ativo ou convites pendentes é bloqueada, com a quantidade de usuários e de convites informada.
+- [ ] Uma propriedade inativa continua consultável e não aparece para seleção em novos vínculos.
+- [ ] Com o Serviço de Arquivos indisponível, a propriedade é exibida sem a foto.
+- [ ] Cadastro, edição e inativação ficam registrados no histórico.
+
+## Referências
+
+- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listProperties`, `getProperty`, `createProperty`, `updateProperty` e `inactivateProperty`
+- [Casos de uso de Estrutura Organizacional](../casos-de-uso.md), seção 4 (status: em revisão)
+- [ADR-015 — Fotos pelo Serviço de Arquivos](../../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)
+- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)
+- [TASK-ORG-001 — Vincular a foto da propriedade por `photoFileId`](../../../09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md), [TASK-ORG-002 — Controle otimista e vínculo atômico de setores](../../../09-tasks/backend/task-org-002-controle-otimista-e-vinculo-de-setores.md) e [TASK-ORG-005 — Consultar vínculos e contagens no Serviço de Usuários](../../../09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md)
+
+## Pendências
+
+Os campos obrigatórios, a situação na criação, o código interno, a retirada da suspensão temporária e o bloqueio por convites pendentes foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 e estão registrados na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
+> **PENDENTE:** conciliar as regras com o contrato. As regras preveem vários responsáveis com um principal, motivo na inativação e reativação; o contrato não tem esses elementos.
+
+> **PENDENTE:** conciliar quem pode inativar. Os Casos de uso atribuem a ação só ao Administrador; a Matriz de permissões a atribui também a Recursos Humanos.
