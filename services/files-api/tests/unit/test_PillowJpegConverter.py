@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import io
+
 import pytest
 from image_samples import heic_with_gps, jpeg, open_image, png_with_alpha
+from PIL import Image, ImageCms
 
 from files_api.application.errors import ImageNotConvertibleError
 from files_api.infrastructure.images import PillowJpegConverter
@@ -52,3 +55,37 @@ def test_TransparenciaViraRgb() -> None:
 def test_ConteudoQueNaoEImagemERecusado(content: bytes) -> None:
     with pytest.raises(ImageNotConvertibleError):
         converter.to_jpeg(content)
+
+
+def _png_with_icc(icc_profile: bytes, color: tuple[int, int, int]) -> bytes:
+    output = io.BytesIO()
+    Image.new("RGB", (8, 8), color).save(output, format="PNG", icc_profile=icc_profile)
+    return output.getvalue()
+
+
+def test_PerfilDeCorEConvertidoParaSrgbAntesDeSerDescartado(monkeypatch) -> None:
+    # Ponto 4 da revisao: a foto em Display P3 precisa virar sRGB, e nao so perder o
+    # perfil. A transformacao recebe o perfil embutido e devolve os pixels em sRGB.
+    srgb = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    received: list[bytes] = []
+    original = ImageCms.profileToProfile
+
+    def spy(image, source, target, **kwargs):
+        received.append(source.tobytes())
+        return original(image, source, target, **kwargs)
+
+    monkeypatch.setattr(ImageCms, "profileToProfile", spy)
+
+    result = open_image(converter.to_jpeg(_png_with_icc(srgb, (200, 30, 30))))
+
+    assert received == [srgb]
+    assert "icc_profile" not in result.info
+    red, green, blue = result.getpixel((4, 4))
+    assert abs(red - 200) <= 3 and abs(green - 30) <= 3 and abs(blue - 30) <= 3
+
+
+def test_PerfilDeCorIlegivelNaoImpedeAConversao() -> None:
+    result = open_image(converter.to_jpeg(_png_with_icc(b"nao e um perfil icc", (30, 30, 200))))
+
+    assert result.format == "JPEG"
+    assert "icc_profile" not in result.info

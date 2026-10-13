@@ -125,9 +125,9 @@ def test_VinculoRepetidoNaoDuplica(any_repository) -> None:
     any_repository.add_link(_link())
 
     assert any_repository.has_links("file-1")
-    assert any_repository.remove_link("file-1", "property", "prop-1") is True
+    assert any_repository.remove_link("file-1", "property", "prop-1", NOW) is True
     assert any_repository.has_links("file-1") is False
-    assert any_repository.remove_link("file-1", "property", "prop-1") is False
+    assert any_repository.remove_link("file-1", "property", "prop-1", NOW) is False
 
 
 def test_VinculosDeOutroArquivoNaoContam(any_repository) -> None:
@@ -158,3 +158,108 @@ def test_LimiteDosOrfaosEExclusivo(any_repository) -> None:
 
     assert any_repository.list_orphans(NOW) == []
     assert [record.file_id for record in any_repository.list_orphans(just_after)] == ["file-1"]
+
+
+def test_VincularArquivoInexistenteOuRemovidoNaoGrava(any_repository) -> None:
+    any_repository.save(replace(_record("removido"), status=FileStatus.REMOVED))
+
+    assert any_repository.add_link(_link("inexistente")) is False
+    assert any_repository.add_link(_link("removido")) is False
+    assert any_repository.has_links("inexistente") is False
+    assert any_repository.has_links("removido") is False
+
+
+def test_VincularArquivoEmQuarentenaGrava(any_repository) -> None:
+    any_repository.save(_record())
+
+    assert any_repository.add_link(_link()) is True
+    assert any_repository.add_link(_link()) is True
+    assert any_repository.has_links("file-1")
+
+
+def test_DesvincularGravaSoAJanelaDoOrfao(any_repository) -> None:
+    # Ponto 2 da revisao: a remocao do vinculo nao reescreve situacao, tipo e tamanho
+    # a partir de uma leitura antiga.
+    any_repository.save(_record())
+    any_repository.add_link(_link())
+    stale = any_repository.get_by_id("file-1")
+    converted_at = NOW + timedelta(hours=1)
+    any_repository.save(
+        replace(
+            stale.converted_to_jpeg(123_456, converted_at),
+            status=FileStatus.RELEASED,
+        )
+    )
+    later = NOW + timedelta(hours=2)
+
+    assert any_repository.remove_link("file-1", "property", "prop-1", later) is True
+
+    saved = any_repository.get_by_id("file-1")
+    assert saved.unlinked_at == later
+    assert saved.updated_at == later
+    assert saved.status is FileStatus.RELEASED
+    assert saved.size_bytes == 123_456
+
+
+def test_DesvincularOQueNaoExisteNaoMudaAJanela(any_repository) -> None:
+    any_repository.save(_record())
+
+    assert any_repository.remove_link("file-1", "property", "prop-1", NOW + timedelta(hours=1)) is False
+    assert any_repository.get_by_id("file-1").unlinked_at == NOW
+
+
+def test_RemoverOrfaoApagaOConteudoEMarcaRemovido(any_repository) -> None:
+    any_repository.save(_record())
+    deleted: list[str] = []
+    later = NOW + timedelta(hours=25)
+
+    removed = any_repository.remove_orphan("file-1", NOW + timedelta(seconds=1), later, deleted.append)
+
+    assert removed is True
+    assert deleted == ["file-1"]
+    saved = any_repository.get_by_id("file-1")
+    assert saved.status is FileStatus.REMOVED
+    assert saved.updated_at == later
+
+
+@pytest.mark.parametrize("situacao", ["vinculado", "recente", "removido", "inexistente"])
+def test_RemoverOrfaoConfereDeNovoAntesDeApagar(any_repository, situacao: str) -> None:
+    # Ponto 3 da revisao: o que deixou de ser orfao depois da consulta nao e apagado.
+    if situacao != "inexistente":
+        any_repository.save(_record())
+    if situacao == "vinculado":
+        any_repository.add_link(_link())
+    elif situacao == "recente":
+        any_repository.save(replace(_record(), unlinked_at=NOW + timedelta(hours=2)))
+    elif situacao == "removido":
+        any_repository.save(replace(_record(), status=FileStatus.REMOVED))
+    deleted: list[str] = []
+
+    removed = any_repository.remove_orphan(
+        "file-1", NOW + timedelta(seconds=1), NOW + timedelta(hours=25), deleted.append
+    )
+
+    assert removed is False
+    assert deleted == []
+
+
+def test_FalhaAoApagarOConteudoNaoMudaORegistro(any_repository) -> None:
+    any_repository.save(_record())
+
+    def fail(_: str) -> None:
+        raise ConnectionError
+
+    with pytest.raises(ConnectionError):
+        any_repository.remove_orphan("file-1", NOW + timedelta(seconds=1), NOW, fail)
+
+    assert any_repository.get_by_id("file-1").status is FileStatus.QUARANTINED
+    # Depois da falha, o vinculo continua possivel: a transacao foi desfeita.
+    assert any_repository.add_link(_link()) is True
+
+
+def test_VincularDepoisDaRemocaoDoOrfaoERecusado(any_repository) -> None:
+    any_repository.save(_record())
+    any_repository.remove_orphan("file-1", NOW + timedelta(seconds=1), NOW, lambda _: None)
+
+    assert any_repository.add_link(_link()) is False
+    assert any_repository.has_links("file-1") is False

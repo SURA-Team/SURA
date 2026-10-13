@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 from typing import Protocol
 
@@ -15,12 +16,28 @@ class FileRepository(Protocol):
 
     def get_by_id(self, file_id: str) -> FileRecord | None: ...
 
-    def add_link(self, link: FileLink) -> None:
-        """Grava o vinculo; repetir o mesmo vinculo nao cria outro."""
+    def add_link(self, link: FileLink) -> bool:
+        """Grava o vinculo e indica se o arquivo aceitou o vinculo.
+
+        Devolve `False`, sem gravar, quando o arquivo nao existe ou ja foi removido.
+        A conferencia e a gravacao acontecem com o registro bloqueado, para nao
+        cruzar com a rotina de orfaos. Repetir o mesmo vinculo nao cria outro.
+        """
         ...
 
-    def remove_link(self, file_id: str, resource_type: str, resource_id: str) -> bool:
-        """Remove o vinculo e indica se ele existia."""
+    def remove_link(
+        self,
+        file_id: str,
+        resource_type: str,
+        resource_id: str,
+        unlinked_at: datetime,
+    ) -> bool:
+        """Remove o vinculo e indica se ele existia.
+
+        Na mesma transacao, quando o vinculo existia, recomeca a janela do orfao
+        gravando so `unlinked_at` e `updated_at`: as demais colunas do registro nao
+        sao tocadas.
+        """
         ...
 
     def has_links(self, file_id: str) -> bool: ...
@@ -30,5 +47,21 @@ class FileRepository(Protocol):
 
         O limite e exclusivo: o ADR-015 remove o que ficou sem vinculo por *mais* de
         24 horas.
+        """
+        ...
+
+    def remove_orphan(
+        self,
+        file_id: str,
+        unlinked_before: datetime,
+        removed_at: datetime,
+        delete_content: Callable[[str], None],
+    ) -> bool:
+        """Remove o arquivo se ele ainda for orfao, e indica se removeu.
+
+        Com o registro bloqueado, confere de novo as condicoes de `list_orphans`,
+        chama `delete_content` com a chave do objeto e marca o registro `removed`.
+        Um vinculo concorrente espera o bloqueio e encontra o arquivo ja removido.
+        Se `delete_content` falhar, a excecao sobe e o registro nao muda.
         """
         ...

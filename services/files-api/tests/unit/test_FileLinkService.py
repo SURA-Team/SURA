@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -9,7 +10,7 @@ from storage_fakes import file_record
 
 from files_api.application.errors import StoredFileNotFoundError
 from files_api.application.file_link_service import FileLinkService
-from files_api.domain.file import FileStatus
+from files_api.domain.file import FileLink, FileStatus
 from files_api.infrastructure.repositories import InMemoryFileRepository
 
 CREATED_AT = datetime(2026, 10, 10, 12, 0, tzinfo=UTC)
@@ -94,3 +95,23 @@ def test_ComOutroVinculoOArquivoContinuaEmUso() -> None:
 def test_DesvincularArquivoInexistenteERecusado() -> None:
     with pytest.raises(StoredFileNotFoundError):
         _service(InMemoryFileRepository()).unlink("file-1", "property", "prop-1")
+
+
+def test_DesvincularNaoDesfazOQueMudouDepoisDaLeitura() -> None:
+    # Ponto 2 da revisao: se a rotina de orfaos (ou a conversao) mudar o registro entre
+    # a leitura e o desvinculo, a mudanca permanece.
+    class RemovedAfterRead(InMemoryFileRepository):
+        def get_by_id(self, file_id):
+            record = super().get_by_id(file_id)
+            if record is not None:
+                self.save(replace(record, status=FileStatus.REMOVED))
+            return record
+
+    repository = RemovedAfterRead([file_record(status=FileStatus.RELEASED)])
+    repository.add_link(FileLink("file-1", "property", "prop-1", CREATED_AT))
+
+    _service(repository).unlink("file-1", "property", "prop-1")
+
+    record = InMemoryFileRepository.get_by_id(repository, "file-1")
+    assert record.status is FileStatus.REMOVED
+    assert record.unlinked_at == NOW

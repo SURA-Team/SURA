@@ -8,8 +8,8 @@ Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etap
 | --- | --- | --- |
 | `createFile` | `POST /api/v1/files` | Aprovada |
 | `issueFileReadUrl` (interna) | `GET /api/v1/files/{fileId}/read-url` | Aprovada |
-| `linkFile` (interna) | `PUT /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Proposta no pull request da TASK-ARQ-001 |
-| `unlinkFile` (interna) | `DELETE /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Proposta no pull request da TASK-ARQ-001 |
+| `linkFile` (interna) | `PUT /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Aprovada na revisão técnica (docs-sura#62), aguardando a promoção do contrato |
+| `unlinkFile` (interna) | `DELETE /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Aprovada na revisão técnica (docs-sura#62), aguardando a promoção do contrato |
 | Health check | `GET /health` | — |
 
 `createFile` exige a permissão `files.files.create`, valida `contentType` (JPEG, PNG, WebP ou HEIC) e `sizeBytes` (até 10.485.760 bytes) e responde HTTP 400 com `VALIDATION_ERROR` para tipo, tamanho, campo ausente, inválido ou desconhecido (ADR-011). O registro nasce `quarantined`, com o usuário autenticado como responsável, e a resposta traz o `fileId` e a URL assinada de escrita.
@@ -42,13 +42,15 @@ A rotina de órfãos remove do armazenamento e marca como `removed` o arquivo qu
 python -m files_api.jobs.remove_orphan_files
 ```
 
+Cada remoção bloqueia a linha do arquivo (`SELECT ... FOR UPDATE`), confere de novo se ele continua órfão, apaga o objeto e só então marca o registro `removed`. Vincular e desvincular bloqueiam a mesma linha, então um vínculo que chega durante a rotina espera e encontra o arquivo já removido (404), ou a rotina encontra o vínculo e não apaga. Desvincular remove o vínculo e recomeça a janela de 24 horas na mesma transação, gravando só `unlinked_at` e `updated_at`.
+
 A saída é uma linha JSON por arquivo removido ou com falha e um resumo (`orphan_cleanup_finished`). O código de saída é 1 quando algum arquivo não pôde ser removido; ele volta na execução seguinte. O agendamento diário fica com o ambiente que executa o serviço.
 
 ## Conversão de HEIC
 
-`HeicConversion` lê o HEIC recebido, grava na mesma chave o JPEG sem metadados (EXIF, geolocalização e perfil ICC), já com a orientação aplicada, e atualiza o tipo e o tamanho do registro. O original não permanece no armazenamento. A conversão usa Pillow e pillow-heif, com qualidade JPEG 90.
+`HeicConversion` lê o HEIC recebido, grava na mesma chave o JPEG sem metadados (EXIF, geolocalização e perfil ICC), já com a orientação aplicada e com as cores convertidas para sRGB a partir do perfil embutido (fotos de iPhone vêm em Display P3), e atualiza o tipo e o tamanho do registro. O original não permanece no armazenamento. A conversão usa Pillow e pillow-heif, com qualidade JPEG 90.
 
-O gatilho da conversão ainda não existe: nenhum documento aprovado define como o serviço sabe que o envio terminou, e o ADR-023 colocou a conversão dentro da verificação da quarentena (TASK-ARQ-002). A pendência está registrada no pull request da TASK-ARQ-001.
+O gatilho da conversão ainda não existe. Por decisão da revisão técnica da TASK-ARQ-001, a conversão fica dentro da verificação da quarentena do ADR-023, e o critério do HEIC passou para a TASK-ARQ-002, que define como o serviço sabe que o envio terminou.
 
 ## Como rodar
 
@@ -95,9 +97,9 @@ No PowerShell, passe cada argumento entre aspas (`"-ip=localhost"`): sem elas, `
 
 ## Limites desta versão
 
-- O gatilho da conversão de HEIC é PENDENTE; o caso de uso existe, mas ninguém o chama ainda.
+- O gatilho da conversão de HEIC é PENDENTE (TASK-ARQ-002); o caso de uso existe, mas ninguém o chama ainda.
 - As operações internas não respondem fora de `local` e `test` até a autenticação entre serviços.
-- `linkFile` e `unlinkFile` seguem a proposta de contrato enviada no pull request irmão do `docs-sura` e podem mudar na aprovação.
+- `resourceType` é uma lista fechada do contrato (`property` e `userProfile`); um tipo novo entra por mudança no contrato. Fora da lista, a resposta é HTTP 400 com `VALIDATION_ERROR`.
 - O contrato de Arquivos não declara HTTP 503; o serviço responde 503 quando a Auth API está indisponível, como o `org-api`.
 - Um token aceito pela Auth API sem a claim `sub` é recusado com HTTP 401 no `createFile`, porque o registro exige o responsável pelo envio (`uploadedById`).
 - Uma permissão condicional a escopo (`scope`) ainda não autoriza a operação: só a permissão irrestrita autoriza.

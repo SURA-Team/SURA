@@ -1,7 +1,7 @@
-"""Contrato HTTP proposto para o vinculo do arquivo (`linkFile` e `unlinkFile`).
+"""Contrato HTTP do vinculo do arquivo (`linkFile` e `unlinkFile`).
 
-As operacoes ainda nao estao no contrato aprovado de Arquivos: seguem a proposta
-enviada para aprovacao no pull request da TASK-ARQ-001.
+Segue o contrato de Arquivos aprovado na revisao tecnica da TASK-ARQ-001, com
+`resourceType` em lista fechada.
 """
 
 from __future__ import annotations
@@ -84,6 +84,36 @@ def test_RecursoInvalidoRetorna400(
 
     assert response.status_code == 400
     assert _error(response)["details"] == {"field": field}
+    assert not api.repository.has_links(file_id)
+
+
+@pytest.mark.parametrize("resource_type", ["property", "userProfile"])
+def test_TiposDaListaDoContratoSaoAceitos(api: ContractContext, resource_type: str) -> None:
+    file_id = api.create().json()["data"]["fileId"]
+
+    assert api.link(file_id, resource_type=resource_type).status_code == 204
+    assert api.repository.has_links(file_id)
+    assert api.unlink(file_id, resource_type=resource_type).status_code == 204
+    assert not api.repository.has_links(file_id)
+
+
+@pytest.mark.parametrize("method", ["PUT", "DELETE"])
+@pytest.mark.parametrize("resource_type", ["photo", "userprofile", "propertyPhoto"])
+def test_TipoForaDaListaDoContratoRetorna400ValidationError(
+    api: ContractContext,
+    method: str,
+    resource_type: str,
+) -> None:
+    # Bem formado, mas fora da lista fechada: sai como 400 VALIDATION_ERROR (ADR-011),
+    # e nao como o 422 padrao do FastAPI.
+    file_id = api.create().json()["data"]["fileId"]
+
+    response = api.link(file_id, resource_type=resource_type, method=method)
+
+    assert response.status_code == 400
+    error = _error(response)
+    assert error["code"] == "VALIDATION_ERROR"
+    assert error["details"] == {"field": "resourceType"}
     assert not api.repository.has_links(file_id)
 
 

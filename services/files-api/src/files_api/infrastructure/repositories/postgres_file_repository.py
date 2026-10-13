@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from collections.abc import Callable
+from datetime import UTC, datetime
 
-from sqlalchemy import delete, exists, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import delete, exists, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from files_api.domain.file import FileLink, FileRecord, FileStatus
@@ -13,7 +13,13 @@ from files_api.infrastructure.database.models import FileLinkModel, FileModel
 
 
 class PostgresFileRepository:
-    """Persistencia SQLAlchemy sincrona dos registros de arquivo."""
+    """Persistencia SQLAlchemy sincrona dos registros de arquivo.
+
+    Vincular, desvincular e remover orfao bloqueiam a linha do arquivo
+    (`SELECT ... FOR UPDATE`) antes de qualquer outra coisa. Assim as tres operacoes
+    se enfileiram por arquivo, sempre na mesma ordem de bloqueio, e a rotina de orfaos
+    nao cruza com um vinculo que chega no meio dela.
+    """
 
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
@@ -31,21 +37,30 @@ class PostgresFileRepository:
             model = session.get(FileModel, file_id)
             return model.to_domain() if model is not None else None
 
-    def add_link(self, link: FileLink) -> None:
-        key = (link.file_id, link.resource_type, link.resource_id)
-        try:
-            with self._session_factory.begin() as session:
-                if session.get(FileLinkModel, key) is None:
-                    session.add(FileLinkModel.create(link))
-        except IntegrityError:
-            # Duas chamadas simultaneas com o mesmo vinculo: a outra gravou primeiro, e o
-            # resultado e o mesmo. Qualquer outra violacao continua sendo erro.
-            with self._session_factory() as session:
-                if session.get(FileLinkModel, key) is None:
-                    raise
-
-    def remove_link(self, file_id: str, resource_type: str, resource_id: str) -> bool:
+    def add_link(self, link: FileLink) -> bool:
         with self._session_factory.begin() as session:
+            model = _lock_file(session, link.file_id)
+            if model is None or model.status == FileStatus.REMOVED.value:
+                return False
+
+            # Com a linha do arquivo bloqueada, duas chamadas com o mesmo vinculo se
+            # enfileiram: a segunda ja encontra o vinculo gravado.
+            key = (link.file_id, link.resource_type, link.resource_id)
+            if session.get(FileLinkModel, key) is None:
+                session.add(FileLinkModel.create(link))
+            return True
+
+    def remove_link(
+        self,
+        file_id: str,
+        resource_type: str,
+        resource_id: str,
+        unlinked_at: datetime,
+    ) -> bool:
+        with self._session_factory.begin() as session:
+            if _lock_file(session, file_id) is None:
+                return False
+
             result = session.execute(
                 delete(FileLinkModel).where(
                     FileLinkModel.file_id == file_id,
@@ -53,7 +68,18 @@ class PostgresFileRepository:
                     FileLinkModel.resource_id == resource_id,
                 )
             )
-            return result.rowcount > 0
+            if result.rowcount == 0:
+                return False
+
+            # So a janela do orfao muda: situacao, tipo e tamanho ficam como estao no
+            # banco, e nao como estavam numa leitura anterior.
+            session.execute(
+                update(FileModel)
+                .where(FileModel.id == file_id)
+                .values(unlinked_at=unlinked_at, updated_at=unlinked_at)
+                .execution_options(synchronize_session=False)
+            )
+            return True
 
     def has_links(self, file_id: str) -> bool:
         with self._session_factory() as session:
@@ -65,11 +91,52 @@ class PostgresFileRepository:
         with self._session_factory() as session:
             models = session.scalars(
                 select(FileModel)
-                .where(
-                    FileModel.status != FileStatus.REMOVED.value,
-                    FileModel.unlinked_at < unlinked_before,
-                    ~exists().where(FileLinkModel.file_id == FileModel.id),
-                )
+                .where(*_orphan_conditions(unlinked_before))
                 .order_by(FileModel.unlinked_at)
             )
             return [model.to_domain() for model in models]
+
+    def remove_orphan(
+        self,
+        file_id: str,
+        unlinked_before: datetime,
+        removed_at: datetime,
+        delete_content: Callable[[str], None],
+    ) -> bool:
+        with self._session_factory.begin() as session:
+            # Primeiro o bloqueio, depois a conferencia: no READ COMMITTED cada comando
+            # enxerga o que foi confirmado antes dele, entao a consulta dos vinculos,
+            # feita ja com a linha bloqueada, ve um vinculo que acabou de ser gravado.
+            model = _lock_file(session, file_id)
+            if (
+                model is None
+                or model.status == FileStatus.REMOVED.value
+                or not _ensure_aware(model.unlinked_at) < unlinked_before
+                or session.scalar(select(exists().where(FileLinkModel.file_id == file_id)))
+            ):
+                return False
+
+            # O objeto e apagado com a linha ainda bloqueada. Se o armazenamento falhar,
+            # a excecao desfaz a transacao e o registro continua como estava, para a
+            # proxima execucao.
+            delete_content(model.storage_key)
+            model.status = FileStatus.REMOVED.value
+            model.updated_at = removed_at
+            return True
+
+
+def _lock_file(session: Session, file_id: str) -> FileModel | None:
+    return session.scalar(select(FileModel).where(FileModel.id == file_id).with_for_update())
+
+
+def _ensure_aware(value: datetime) -> datetime:
+    # O SQLite dos testes devolve datas sem fuso; o PostgreSQL devolve em UTC.
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+def _orphan_conditions(unlinked_before: datetime) -> tuple:
+    return (
+        FileModel.status != FileStatus.REMOVED.value,
+        FileModel.unlinked_at < unlinked_before,
+        ~exists().where(FileLinkModel.file_id == FileModel.id),
+    )

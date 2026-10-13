@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
@@ -31,8 +31,9 @@ PrincipalDep = Annotated[Principal, Depends(get_principal)]
 
 # O identificador cabe na coluna do registro; o formato e opaco para o consumidor.
 FileIdPath = Annotated[str, Path(alias="fileId", min_length=1, max_length=64)]
-# Tipo e identificador do recurso que usa o arquivo, informados pelo consumidor.
-ResourceTypePath = Annotated[str, Path(alias="resourceType", pattern=r"^[a-z][A-Za-z0-9]{0,63}$")]
+# Tipo e identificador do recurso que usa o arquivo, informados pelo consumidor. O tipo
+# e uma lista fechada do contrato: um tipo novo entra por mudanca no contrato.
+ResourceTypePath = Annotated[Literal["property", "userProfile"], Path(alias="resourceType")]
 ResourceIdPath = Annotated[
     str,
     Path(alias="resourceId", min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$"),

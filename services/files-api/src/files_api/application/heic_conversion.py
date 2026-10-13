@@ -1,11 +1,10 @@
 """Conversao do HEIC recebido para JPEG (ADR-015).
 
-PENDENTE: o gatilho da conversao. O binario vai direto ao armazenamento (ADR-015), e
-nenhum documento aprovado define como o servico sabe que o envio terminou. Alem
-disso, o ADR-023 passou a conversao para dentro da verificacao da quarentena
-(TASK-ARQ-002). Este caso de uso entrega a etapa de conversao pronta para ser chamada
-pelo gatilho que for decidido; o conflito esta registrado no pull request da
-TASK-ARQ-001.
+PENDENTE (TASK-ARQ-002): o gatilho da conversao. Por decisao da revisao tecnica da
+TASK-ARQ-001, a conversao fica dentro da verificacao da quarentena do ADR-023, e o
+criterio do HEIC passou para a TASK-ARQ-002, que define como o servico sabe que o
+envio terminou. Este caso de uso entrega a etapa de conversao pronta para ser chamada
+por esse gatilho.
 """
 
 from __future__ import annotations

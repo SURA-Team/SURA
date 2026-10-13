@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 
 from files_api.domain.file import FileLink, FileRecord, FileStatus
@@ -10,7 +12,11 @@ _LinkKey = tuple[str, str, str]
 
 
 class InMemoryFileRepository:
-    """Guarda os registros de arquivo e os vinculos em dicionarios."""
+    """Guarda os registros de arquivo e os vinculos em dicionarios.
+
+    Roda numa unica thread: as operacoes que no banco usam bloqueio de registro
+    aqui sao naturalmente atomicas.
+    """
 
     def __init__(self, records: list[FileRecord] | None = None) -> None:
         self._records: dict[str, FileRecord] = {}
@@ -24,11 +30,28 @@ class InMemoryFileRepository:
     def get_by_id(self, file_id: str) -> FileRecord | None:
         return self._records.get(file_id)
 
-    def add_link(self, link: FileLink) -> None:
+    def add_link(self, link: FileLink) -> bool:
+        record = self._records.get(link.file_id)
+        if record is None or record.status is FileStatus.REMOVED:
+            return False
         self._links.setdefault((link.file_id, link.resource_type, link.resource_id), link)
+        return True
 
-    def remove_link(self, file_id: str, resource_type: str, resource_id: str) -> bool:
-        return self._links.pop((file_id, resource_type, resource_id), None) is not None
+    def remove_link(
+        self,
+        file_id: str,
+        resource_type: str,
+        resource_id: str,
+        unlinked_at: datetime,
+    ) -> bool:
+        if self._links.pop((file_id, resource_type, resource_id), None) is None:
+            return False
+        record = self._records.get(file_id)
+        if record is not None:
+            self._records[file_id] = replace(
+                record, unlinked_at=unlinked_at, updated_at=unlinked_at
+            )
+        return True
 
     def has_links(self, file_id: str) -> bool:
         return any(key[0] == file_id for key in self._links)
@@ -37,7 +60,26 @@ class InMemoryFileRepository:
         return [
             record
             for record in self._records.values()
-            if record.status is not FileStatus.REMOVED
+            if self._is_orphan(record, unlinked_before)
+        ]
+
+    def remove_orphan(
+        self,
+        file_id: str,
+        unlinked_before: datetime,
+        removed_at: datetime,
+        delete_content: Callable[[str], None],
+    ) -> bool:
+        record = self._records.get(file_id)
+        if record is None or not self._is_orphan(record, unlinked_before):
+            return False
+        delete_content(record.storage_key)
+        self._records[file_id] = record.removed(removed_at)
+        return True
+
+    def _is_orphan(self, record: FileRecord, unlinked_before: datetime) -> bool:
+        return (
+            record.status is not FileStatus.REMOVED
             and record.unlinked_at < unlinked_before
             and not self.has_links(record.file_id)
-        ]
+        )
