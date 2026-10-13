@@ -21,6 +21,8 @@ from org_api.application.errors import (
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
     PropertyNotFoundError,
+    SectorAlreadyExistsError,
+    UnknownJobTitlesError,
 )
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -45,6 +47,8 @@ PROPERTY_ALREADY_INACTIVE_CODE = "PROPERTY_ALREADY_INACTIVE"
 PROPERTY_ALREADY_INACTIVE_MESSAGE = "A propriedade já está inativa."
 PROPERTY_HAS_LINKED_USERS_CODE = "PROPERTY_HAS_LINKED_USERS"
 PROPERTY_HAS_LINKED_USERS_MESSAGE = "A propriedade possui colaboradores vinculados."
+SECTOR_ALREADY_EXISTS_CODE = "SECTOR_ALREADY_EXISTS"
+SECTOR_ALREADY_EXISTS_MESSAGE = "Já existe um setor cadastrado com este nome."
 AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE = "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
@@ -155,6 +159,24 @@ def register_error_handlers(app: FastAPI) -> None:
             {"linkedUsersCount": exc.linked_users_count},
         )
 
+    async def on_sector_already_exists(
+        request: Request,
+        exc: SectorAlreadyExistsError,
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            SECTOR_ALREADY_EXISTS_CODE,
+            SECTOR_ALREADY_EXISTS_MESSAGE,
+        )
+
+    async def on_unknown_job_titles(
+        request: Request,
+        exc: UnknownJobTitlesError,
+    ) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("body", "jobTitleIds")}])
+
     async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -181,6 +203,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PropertyAlreadyExistsError, on_already_exists)
     app.add_exception_handler(PropertyAlreadyInactiveError, on_already_inactive)
     app.add_exception_handler(PropertyHasLinkedUsersError, on_linked_users)
+    app.add_exception_handler(SectorAlreadyExistsError, on_sector_already_exists)
+    app.add_exception_handler(UnknownJobTitlesError, on_unknown_job_titles)
     app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 

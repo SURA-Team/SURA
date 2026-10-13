@@ -1,0 +1,65 @@
+"""Schemas HTTP de setor, conforme o contrato de Estrutura Organizacional.
+
+Os campos seguem o camelCase do ADR-010, e campos desconhecidos sao recusados com
+HTTP 400 (ADR-011). Os limites de tamanho acompanham as colunas da tabela sectors.
+
+Os campos obrigatorios do setor estao PENDENTES na Task (secao 23.2 das Regras de
+negocio). Esta entrega exige o que o corpo de `createSector` ja declara como
+obrigatorio: name, type e jobTitleIds.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from org_api.domain.sector import SectorType
+from org_api.domain.sector_name import normalize_sector_name
+
+SECTOR_NAME_MAX_LENGTH = 255
+JOB_TITLE_ID_MAX_LENGTH = 64
+
+
+class SectorInput(BaseModel):
+    """Corpo do cadastro de setor (`createSector`)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=SECTOR_NAME_MAX_LENGTH)
+    type: SectorType
+    jobTitleIds: list[str] = Field(
+        description="Identificadores de cargos, conforme GET /job-titles."
+    )
+
+    @field_validator("name")
+    @classmethod
+    def _normalizar_espacos(cls, value: str) -> str:
+        normalized = " ".join(value.split())
+        if not normalized:
+            raise ValueError("O nome do setor nao pode ficar vazio.")
+        # A forma de comparacao pode crescer (por exemplo, "ß" vira "ss") e tambem
+        # precisa caber na coluna normalized_name.
+        if len(normalize_sector_name(normalized)) > SECTOR_NAME_MAX_LENGTH:
+            raise ValueError("O nome do setor e longo demais.")
+        return normalized
+
+    @field_validator("jobTitleIds")
+    @classmethod
+    def _validar_ids(cls, value: list[str]) -> list[str]:
+        for job_title_id in value:
+            if not job_title_id.strip() or len(job_title_id) > JOB_TITLE_ID_MAX_LENGTH:
+                raise ValueError("jobTitleIds contem identificador invalido.")
+        return value
+
+
+class SectorListQuery(BaseModel):
+    """Parametros de consulta aceitos pela listagem de setores nesta entrega.
+
+    `search`, `presence` e `type` sao a busca e os filtros da TASK-ORG-011. Ate la, sao
+    recusados como qualquer parametro desconhecido. O limite maximo de `pageSize` esta
+    PENDENTE no contrato; o valor padrao de 20 acompanha a listagem de propriedades.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: int = Field(default=1, ge=1)
+    pageSize: int = Field(default=20, ge=1)
