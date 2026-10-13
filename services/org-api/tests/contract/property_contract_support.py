@@ -12,6 +12,7 @@ from org_api.api.dependencies import (
     get_collaborator_counter,
     get_job_title_catalog,
     get_permission_resolver,
+    get_photo_url_resolver,
     get_property_repository,
     get_sector_link_inspector,
     get_sector_repository,
@@ -24,6 +25,7 @@ from org_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
+from org_api.application.ports.photo_url_resolver import PhotoUrlUnavailableError
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
 from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
@@ -162,11 +164,31 @@ class ContractSectorLinkInspector:
 
 
 @dataclass
+class ContractPhotoUrlResolver:
+    """Substitui o Servico de Arquivos: emite uma URL de leitura por `photoFileId`."""
+
+    available: bool = True
+    calls: list[str] = field(default_factory=list)
+
+    def resolve_read_url(self, file_id: str) -> str | None:
+        self.calls.append(file_id)
+        if not self.available:
+            raise PhotoUrlUnavailableError
+
+        return photo_url_for(file_id)
+
+
+def photo_url_for(file_id: str) -> str:
+    return f"https://armazenamento.exemplo.com/arquivos/{file_id}?assinatura=exemplo"
+
+
+@dataclass
 class ContractContext:
     client: TestClient
     raw_client: TestClient
     resolver: ContractPermissionResolver
     counter: ContractCollaboratorCounter
+    files: ContractPhotoUrlResolver
     repository: InMemoryPropertyRepository
     audit: InMemoryAuditTrail
     sector_repository: InMemorySectorRepository
@@ -222,6 +244,7 @@ def _principal(user_id: str, *codes: str) -> Principal:
 def contract_context() -> Iterator[ContractContext]:
     resolver = ContractPermissionResolver()
     counter = ContractCollaboratorCounter()
+    files = ContractPhotoUrlResolver()
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
     sector_repository = InMemorySectorRepository()
@@ -230,6 +253,7 @@ def contract_context() -> Iterator[ContractContext]:
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_collaborator_counter] = lambda: counter
+    app.dependency_overrides[get_photo_url_resolver] = lambda: files
     app.dependency_overrides[get_property_repository] = lambda: repository
     app.dependency_overrides[get_audit_trail] = lambda: audit
     app.dependency_overrides[get_sector_repository] = lambda: sector_repository
@@ -245,6 +269,7 @@ def contract_context() -> Iterator[ContractContext]:
             raw_client=TestClient(app),
             resolver=resolver,
             counter=counter,
+            files=files,
             repository=repository,
             audit=audit,
             sector_repository=sector_repository,

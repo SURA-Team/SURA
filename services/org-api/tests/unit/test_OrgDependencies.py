@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+import httpx
 import pytest
 
 from org_api.api import dependencies
@@ -111,3 +112,27 @@ def test_CatalogoDeSetoresPadraoAindaNaoConheceSetorAlgum() -> None:
     dependencies.get_sector_catalog.cache_clear()
 
     assert dependencies.get_sector_catalog().find_by_ids(["qualquer"]) == {}
+
+
+def test_ClienteDoServicoDeArquivosUsaTimeoutECircuitoConfigurados(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = load_org_settings(
+        {
+            "FILES_API_BASE_URL": "http://toxiproxy:8668",
+            "FILES_API_TIMEOUT_SECONDS": "0.5",
+            "FILES_API_CIRCUIT_FAILURE_THRESHOLD": "1",
+        }
+    )
+    monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
+    dependencies.get_files_api_client.cache_clear()
+
+    try:
+        client = dependencies.get_files_api_client()
+    finally:
+        dependencies.get_files_api_client.cache_clear()
+
+    http_client = client._client
+    assert str(http_client.base_url) == "http://toxiproxy:8668"
+    assert http_client.timeout == httpx.Timeout(0.5)
+    assert client._circuit_breaker._failure_threshold == 1

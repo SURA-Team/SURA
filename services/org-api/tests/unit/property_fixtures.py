@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
+from org_api.application.ports.photo_url_resolver import PhotoUrlUnavailableError
 from org_api.application.property_service import PropertyService
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
@@ -44,11 +45,30 @@ class FakeCollaboratorCounter:
 
 
 @dataclass
+class FakePhotoUrlResolver:
+    """Servico de Arquivos controlado pelos testes; cada chamada emite uma URL nova."""
+
+    available: bool = True
+    without_content: set[str] = field(default_factory=set)
+    calls: list[str] = field(default_factory=list)
+
+    def resolve_read_url(self, file_id: str) -> str | None:
+        self.calls.append(file_id)
+        if not self.available:
+            raise PhotoUrlUnavailableError
+        if file_id in self.without_content:
+            return None
+
+        return f"https://s3.local/{file_id}?assinatura={len(self.calls)}"
+
+
+@dataclass
 class ServiceContext:
     service: PropertyService
     repository: InMemoryPropertyRepository
     audit: InMemoryAuditTrail
     counter: FakeCollaboratorCounter
+    files: FakePhotoUrlResolver
 
 
 def principal_with(*codes: str, user_id: str = "user-1") -> Principal:
@@ -90,16 +110,24 @@ def build_context() -> ServiceContext:
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
     counter = FakeCollaboratorCounter()
+    files = FakePhotoUrlResolver()
     sequence = iter(range(1, 1000))
     service = PropertyService(
         repository=repository,
         collaborator_counter=counter,
         audit_trail=audit,
+        photo_url_resolver=files,
         property_id_factory=lambda: f"property-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
     )
-    return ServiceContext(service=service, repository=repository, audit=audit, counter=counter)
+    return ServiceContext(
+        service=service,
+        repository=repository,
+        audit=audit,
+        counter=counter,
+        files=files,
+    )
 
 
 def update_current(
