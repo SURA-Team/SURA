@@ -5,9 +5,9 @@ identificador: TASK-ORG-009
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
@@ -29,13 +29,15 @@ A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](..
 
 ## Repositório e branch
 
-- **Repositório:** PENDENTE
+- **Repositório:** `SURA-Team/SURA`
 - **Branch de trabalho:** `feature/task-org-009-cadastro-e-manutencao-de-setores`
-- **Branch base:** PENDENTE
+- **Branch base:** `dev`
 
 ## O que deve ser feito (escopo)
 
 - Implementar `createSector` e `listSectors` e as operações de detalhe, edição e inativação de setor definidas pela TASK-DOC-038;
+- exigir no cadastro somente o nome e o tipo do setor (`RN-ORG-200`). `jobTitleIds` é opcional; a retirada do campo do cadastro é tratada na [TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md);
+- gerar o código interno `code` no cadastro, no formato `SET-` seguido de quatro dígitos, sequencial entre os setores, único, permanente e nunca reutilizado. Acima de 9999, a numeração continua sem alterar os códigos anteriores (`RN-ORG-66`). O código é somente leitura, devolvido em todas as respostas que trazem o setor e recusado na entrada com HTTP 400;
 - validar a unicidade do nome sem diferenciar maiúsculas e acentos;
 - criar o setor ativo, com presença vazia;
 - bloquear a inativação de setor com vínculos ativos com propriedades, conforme `RN-ORG-61`;
@@ -72,6 +74,9 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 ## Critérios de aceite
 
 - [ ] Um setor com nome inédito é criado ativo, com presença vazia.
+- [ ] `createSector` sem `name` ou sem `type` retorna HTTP 400 com `VALIDATION_ERROR`, e sem `jobTitleIds` cria o setor.
+- [ ] O setor criado recebe `code` no formato `SET-0001`, e o criado em seguida recebe o próximo número da sequência.
+- [ ] `code` enviado na entrada do cadastro ou da edição retorna HTTP 400 com `VALIDATION_ERROR`.
 - [ ] Um setor com nome já existente, com outra combinação de maiúsculas ou acentos, retorna HTTP 409 com `SECTOR_ALREADY_EXISTS`.
 - [ ] O detalhe do setor devolve as propriedades em que ele está ativo.
 - [ ] A edição sem `If-Match` retorna HTTP 428, e com `If-Match` desatualizado, HTTP 412.
@@ -81,6 +86,6 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 
 ## Pendências
 
-> **PENDENTE:** definir o repositório e a branch base. O serviço de Estrutura Organizacional ainda não existe no repositório de backend.
+Os campos obrigatórios e o código interno do setor foram decididos por Eduardo Kipper em 2026-10-09 e estão registrados na [TASK-DOC-042](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-> **PENDENTE:** definir os campos obrigatórios do setor e a regra do código interno, conforme a seção 23.2 das Regras de negócio de Estrutura Organizacional.
+Não há pendências.

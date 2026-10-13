@@ -5,9 +5,9 @@ identificador: TASK-ORG-008
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
@@ -29,11 +29,13 @@ A [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../03-modulos/es
 
 No ambiente local, as dependências de outros serviços usam o mock de dependência do [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
 
+A implementação desta Task está no `dev` do `SURA-Team/SURA`, pelo PR #46 daquele repositório. As decisões de 2026-10-09 e 2026-10-13, registradas na [TASK-DOC-042](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), vieram depois dessa entrega; os ajustes que elas exigem estão na [TASK-ORG-014 — Ajustar o cadastro de propriedades às decisões do MVP](task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md).
+
 ## Repositório e branch
 
-- **Repositório:** PENDENTE
+- **Repositório:** `SURA-Team/SURA`
 - **Branch de trabalho:** `feature/task-org-008-cadastro-e-manutencao-de-propriedades`
-- **Branch base:** PENDENTE
+- **Branch base:** `dev`
 
 ## O que deve ser feito (escopo)
 
@@ -47,7 +49,9 @@ No ambiente local, as dependências de outros serviços usam o mock de dependên
 ## O que não deve ser feito (fora do escopo)
 
 - Foto, controle de concorrência, vínculo de setores e contagem de colaboradores, tratados nas TASK-ORG-001, TASK-ORG-002 e TASK-ORG-005;
-- situação "Temporariamente suspensa", código interno, vários responsáveis e reativação, que dependem de decisão registrada na FEAT-ORG-001;
+- campos obrigatórios do responsável e da situação, situação aceita na criação e código interno, tratados na [TASK-ORG-014](task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md);
+- vários responsáveis e reativação, que dependem de decisão registrada na FEAT-ORG-001;
+- bloqueio da inativação por convites pendentes, ver Pendências;
 - busca e filtros, tratados na [TASK-ORG-011](task-org-011-implementar-busca-na-estrutura-organizacional.md);
 - histórico exibido em tela, cujo recorte é `posterior`.
 
@@ -88,8 +92,4 @@ Desbloqueia: [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md).
 
 ## Pendências
 
-> **PENDENTE:** definir o repositório e a branch base. O serviço de Estrutura Organizacional ainda não existe no repositório de backend.
-
-> **PENDENTE:** definir os campos obrigatórios do cadastro, conforme a seção 23.2 das Regras de negócio de Estrutura Organizacional e o `PropertyInput` do contrato.
-
-> **PENDENTE:** decidir se pré-cadastros em andamento bloqueiam a inativação nesta entrega, como exige `RN-ORG-16`. O pré-cadastro tem recorte `posterior`.
+> **PENDENTE:** o bloqueio da inativação por convites pendentes (`RN-ORG-16`) e o `details.pendingInvitationsCount` de `PROPERTY_HAS_LINKED_USERS` ficam fora desta entrega, por decisão de Eduardo Kipper de 2026-10-13: o [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) não tem operação que conte os convites pendentes de uma propriedade (`countPropertyUserLinks` conta só colaboradores). Definir a operação e a Task que a implementa.

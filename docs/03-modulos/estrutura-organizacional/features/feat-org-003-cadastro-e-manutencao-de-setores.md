@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-003
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+aprovado_em: 2026-10-13
 tags:
   - tipo/feature
   - status/aprovado
@@ -34,9 +34,9 @@ Permitir cadastrar, consultar, editar e listar os setores da Rede Andrade, e exp
 
 Cadastrar:
 
-1. O colaborador informa o nome, o tipo do setor e os cargos.
+1. O colaborador informa o nome e o tipo do setor, que são obrigatórios. O cadastro não pede cargos: os cargos do setor são escolhidos no menu Vínculos, tratado na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 2. O sistema confere se já existe setor com o mesmo nome.
-3. O setor é criado ativo, ainda sem presença em propriedades.
+3. O setor é criado ativo, com o código interno gerado pelo sistema e ainda sem presença em propriedades. O código não aparece nas telas.
 
 Listar, consultar e editar:
 
@@ -55,6 +55,7 @@ Relatório:
 | Situação | Resultado esperado |
 | --- | --- |
 | Nome já usado por outro setor, sem diferenciar maiúsculas e acentos | O cadastro é recusado, e o colaborador é informado da duplicidade |
+| Nome ou tipo ausente | O cadastro é recusado, e o colaborador é informado do campo |
 | Inativação com vínculos ativos ou com usuários, convites pendentes e responsabilidades pendentes | A inativação é bloqueada |
 | Colaborador sem permissão de leitura de setores | O relatório não é gerado |
 
@@ -65,7 +66,9 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | Regra | Aplicação nesta feature |
 | --- | --- |
 | ` | Condições e efeitos da inativação do setor |
-| `RN-ORG-66` e `RN-ORG-67` | Código interno único e permanente; nome único |
+| `RN-ORG-66` e `RN-ORG-67` | Código interno único e permanente, no formato `SET-0001`, gerado pelo sistema e não exibido nas telas; nome único |
+| `RN-ORG-200` | Nome e tipo obrigatórios; o cadastro não pede cargos |
+| `RN-ORG-182` | Exportação em CSV no MVP, no formato do ADR-018 |
 | `RN-ORG-68` e `RN-ORG-69` | Troca de nome permitida, com histórico |
 | ` | Reativação sem restaurar vínculos; sem exclusão em produção |
 | `RN-ORG-94` | Inativar o setor inativa seus cargos |
@@ -75,7 +78,10 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 | Elemento | Comportamento |
 | --- | --- |
+| Obrigatórios | Nome e tipo do setor |
+| Código interno | Gerado pelo sistema no formato `SET-0001`, único, permanente e nunca reutilizado; não é informado no cadastro nem exibido nas telas |
 | Tipo do setor | Operacional, administrativo ou apoio, conforme o contrato |
+| Edição e inativação concorrentes | Recusadas quando o setor mudou depois de carregado, conforme o [ADR-017](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) |
 | Situação | Ativo ou inativo; nasce ativo |
 | Relatório | CSV com separador ponto e vírgula, codificação UTF-8 com BOM, datas `dd/MM/aaaa` e colunas Setor, Tipo, Presença, Propriedades, Colaboradores e Status, conforme o ADR-018 |
 
@@ -83,6 +89,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 - [ ] Um setor com nome inédito é cadastrado ativo, com presença vazia.
 - [ ] Um setor com nome já existente, mesmo com outra combinação de maiúsculas ou acentos, é recusado.
+- [ ] Um cadastro sem nome ou sem tipo é recusado.
+- [ ] O setor cadastrado recebe um código interno no formato `SET-0001`, que não aparece nas telas.
 - [ ] A troca de nome de um setor fica registrada no histórico, com o nome anterior e o novo.
 - [ ] O detalhe mostra as propriedades em que o setor está ativo.
 - [ ] O relatório exportado abre no Excel em português do Brasil com as colunas do ADR-018.
@@ -91,15 +99,13 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Referências
 
-- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listSectors`, `createSector` e `exportSectorsReport`
+- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listSectors`, `createSector`, `getSector`, `updateSector`, `inactivateSector` e `exportSectorsReport`
 - [Casos de uso de Estrutura Organizacional](../casos-de-uso.md), seção 5 (status: em revisão)
 - [ADR-018 — Exportação CSV direta e localizada](../../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md)
 - [TASK-ORG-003 — Exportação CSV localizada com auditoria](../../../09-tasks/backend/task-org-003-exportacao-csv-localizada.md)
 
 ## Pendências
 
-> **PENDENTE:** o contrato não define detalhe, edição nem inativação de setor. A pendência está registrada no próprio contrato.
+O detalhe, a edição e a inativação de setor estão no contrato desde a [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). Os campos obrigatórios, o código interno e o formato da exportação foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 e estão registrados na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-> **PENDENTE:** definir os campos obrigatórios do setor e a regra de geração do código interno, conforme a seção 23.2 das Regras de negócio de Estrutura Organizacional.
-
-> **PENDENTE:** conciliar a exportação. `RN-ORG-182` fala em "Excel e PDF" e a Matriz de permissões pede controle de exportação separado da visualização; o ADR-018 decide CSV com a permissão de leitura de setores.
+> **PENDENTE:** a Matriz de permissões (status: em revisão) pede controle de exportação separado da visualização; o ADR-018 usa a permissão de leitura de setores.

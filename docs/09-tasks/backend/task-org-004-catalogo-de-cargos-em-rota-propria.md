@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-ORG-004
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-09-29
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
@@ -62,9 +62,13 @@ Bloqueada por:
 | Paginação | Número de página e tamanho |
 | Ordenação | Por nome |
 | Busca | Trecho do nome |
+| Código interno | Gerado pelo sistema no formato `CAR-` seguido de quatro dígitos (`CAR-0001`), sequencial, único, permanente e nunca reutilizado; acima de 9999, a numeração continua sem alterar os códigos anteriores. Somente leitura (`RN-ORG-88`) |
+| Concorrência | A edição e a inativação de cargo não têm controle otimista |
 
 - O termo `role` não aparece em nenhum campo ou rota deste módulo;
-- a exclusão precisa respeitar cargos em uso, conforme as regras de negócio do módulo.
+- só pode ser excluído o cargo que nunca entrou em uso: o que consta da lista de cargos de algum setor ou tem ocupantes é recusado com HTTP 409 `JOB_TITLE_IN_USE` (`RN-ORG-96`).
+
+Formato do código e ausência de controle otimista decididos por Eduardo Kipper em 2026-10-09, registrados na [TASK-DOC-042](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
 ## Critérios de aceite
 
@@ -73,6 +77,8 @@ Bloqueada por:
 - [ ] A busca por trecho do nome retorna os cargos correspondentes, sem diferenciar maiúsculas de minúsculas.
 - [ ] Uma leitura sem `structures.jobTitles.read` retorna HTTP 403 com `FORBIDDEN` e `details.requiredPermission`.
 - [ ] Cadastrar, editar, ativar, inativar e excluir cargo funcionam, cada uma sob sua permissão.
+- [ ] O cargo cadastrado recebe `code` no formato `CAR-0001`, sequencial, e um `code` enviado na entrada é recusado com HTTP 400.
+- [ ] A exclusão de cargo que consta da lista de cargos de algum setor ou tem ocupantes retorna HTTP 409 com `JOB_TITLE_IN_USE`.
 - [ ] `/sectors/form-options` não devolve cargos.
 - [ ] Nenhum campo ou rota do módulo usa `role`, `roleIds`, `roles` ou `rolesCount`.
 - [ ] O cadastro de setor aceita `jobTitleIds` e recusa `roleIds` com HTTP 400.
