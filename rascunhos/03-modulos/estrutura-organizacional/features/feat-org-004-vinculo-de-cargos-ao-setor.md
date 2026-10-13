@@ -5,8 +5,8 @@ identificador: FEAT-ORG-004
 modulo: estrutura-organizacional
 area: produto
 atualizado_em: 2026-10-13
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-13
 tags:
   - tipo/feature
   - status/rascunho
