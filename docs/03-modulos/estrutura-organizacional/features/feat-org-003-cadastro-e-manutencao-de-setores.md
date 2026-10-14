@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-003
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-13
+atualizado_em: 2026-10-14
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-13
+aprovado_em: 2026-10-14
 tags:
   - tipo/feature
   - status/aprovado
@@ -71,7 +71,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | `RN-ORG-182` | Exportação em CSV no MVP, no formato do ADR-018 |
 | `RN-ORG-68` e `RN-ORG-69` | Troca de nome permitida, com histórico |
 | ` | Reativação sem restaurar vínculos; sem exclusão em produção |
-| `RN-ORG-94` | Inativar o setor inativa seus cargos |
+| `RN-ORG-94` (descontinuada) | A inativação do setor não inativa cargos nem altera a lista de cargos do setor |
 | `RN-ORG-166` e `RN-ORG-170` | Detalhe mostra as propriedades em que o setor está ativo; listagem prioriza ativos |
 
 ## Estados e validações

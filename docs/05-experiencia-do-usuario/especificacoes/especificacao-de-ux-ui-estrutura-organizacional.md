@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-13
+atualizado_em: 2026-10-14
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-13
+aprovado_em: 2026-10-14
 tags:
   - tipo/ux
   - status/aprovado
@@ -382,16 +382,16 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 **Frames:** botão "Inativar" em [SET 04.1 · Editar — Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18413), [SET 03.1 · Inativar — Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2239-1825) e [SET 03.2 · Inativar — Bloqueio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2239-1841). Confirmação: "Inativar setor?" / "Este setor deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.", com "Inativar" e "Cancelar". Bloqueio: "Não é possível inativar" / "Este setor ainda tem 21 colaboradores e 5 cargos ativos. Transfira ou inative os vínculos antes.", com "Ver vínculos" e "Entendi".
 
-**Comportamento** (FEAT-ORG-003 e `RN-ORG-61` a `RN-ORG-64`, `RN-ORG-94`):
+**Comportamento** (FEAT-ORG-003 e `RN-ORG-61` a `RN-ORG-64`):
 
 - Ação do Administrador.
-- A confirmação informa que os cargos ativos do setor também serão inativados, com o texto da seção 5.2 das Mensagens.
+- A confirmação usa o texto da seção 5.2 das Mensagens. A inativação do setor não inativa cargos, porque a `RN-ORG-94` foi descontinuada.
 - A inativação é bloqueada enquanto houver vínculos ativos com tipos de propriedade, usuários, convites pendentes ou responsabilidades; a tela informa o motivo do bloqueio, com o texto da seção 5.2 das Mensagens.
 - O setor inativo não aparece para seleção em novos vínculos (TASK-ORG-013).
 
 > A inativação usa `inactivateSector`, com `If-Match`, e o bloqueio é `SECTOR_HAS_LINKED_USERS`, com `details` dos tipos de propriedade, usuários, convites pendentes e responsabilidades que impedem a inativação.
 
-> **PENDENTE:** o texto de confirmação do frame não avisa que os cargos ativos do setor também serão inativados (`RN-ORG-94`), e o bloqueio não cita os vínculos com tipos de propriedade nem as responsabilidades (`RN-ORG-61` e `RN-ORG-64`).
+> **PENDENTE:** o bloqueio do frame não cita os vínculos com tipos de propriedade nem as responsabilidades (`RN-ORG-61` e `RN-ORG-64`), e menciona "5 cargos ativos", que não impedem a inativação.
 
 ### 6.6 Relatório de setores
 

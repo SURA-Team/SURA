@@ -5,9 +5,9 @@ identificador: TASK-ORG-009
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-13
+atualizado_em: 2026-10-14
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-13
+aprovado_em: 2026-10-14
 tags:
   - tipo/task
   - status/aprovado
@@ -41,7 +41,7 @@ A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](..
 - validar a unicidade do nome sem diferenciar maiúsculas e acentos;
 - criar o setor ativo, com presença vazia;
 - bloquear a inativação de setor com vínculos ativos com propriedades, conforme `RN-ORG-61`;
-- inativar os cargos do setor quando o setor for inativado, conforme `RN-ORG-94`;
+- não alterar os cargos do catálogo nem a lista de cargos do setor quando o setor for inativado: a `RN-ORG-94`, que inativava os cargos do setor, foi descontinuada;
 - emitir evento de auditoria em cadastro, edição e inativação, conforme o [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
 - verificar a permissão de cada operação por meio da Auth API.
 
@@ -55,7 +55,7 @@ A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](..
 ## Regras e referências
 
 - [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `, `RN-ORG-94`, `RN-ORG-166` e `RN-ORG-170` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `, `RN-ORG-94` (descontinuada), `RN-ORG-166` e `RN-ORG-170` (status: em revisão);
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
 
@@ -81,7 +81,7 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 - [ ] O detalhe do setor devolve as propriedades em que ele está ativo.
 - [ ] A edição sem `If-Match` retorna HTTP 428, e com `If-Match` desatualizado, HTTP 412.
 - [ ] A inativação de setor com vínculo ativo é recusada.
-- [ ] Ao inativar um setor, seus cargos ficam inativos.
+- [ ] Ao inativar um setor, seus cargos continuam com a mesma situação no catálogo e a lista de cargos do setor não muda.
 - [ ] Cadastro, edição e inativação geram evento de auditoria.
 
 ## Pendências
