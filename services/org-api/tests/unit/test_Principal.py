@@ -5,13 +5,21 @@ from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
+    PROPERTY_TYPES_SECTORS_UPDATE,
+    SECTORS_READ,
     GrantedPermission,
     Principal,
 )
 
 
-def test_CatalogoDeclaraAsPermissoesDasOperacoesDePropriedade() -> None:
-    assert PERMISSION_CATALOG == (PROPERTIES_READ, PROPERTIES_CREATE, PROPERTIES_UPDATE)
+def test_CatalogoDeclaraAsPermissoesDePropriedadeEDosSetoresDoTipo() -> None:
+    assert PERMISSION_CATALOG == (
+        PROPERTIES_READ,
+        PROPERTIES_CREATE,
+        PROPERTIES_UPDATE,
+        SECTORS_READ,
+        PROPERTY_TYPES_SECTORS_UPDATE,
+    )
 
 
 def test_HasUnrestrictedAceitaPermissaoSemEscopo() -> None:
