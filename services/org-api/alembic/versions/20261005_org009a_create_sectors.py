@@ -19,7 +19,11 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Cria a tabela de setores, com nome normalizado unico (TASK-ORG-009)."""
+    """Cria a tabela de setores, com nome normalizado unico (TASK-ORG-009).
+
+    A tabela nao tem coluna de presenca: `presence` e derivada dos vinculos de setores por
+    tipo de propriedade (ADR-017) e nunca e gravada no setor.
+    """
 
     op.create_table(
         "sectors",
@@ -28,7 +32,6 @@ def upgrade() -> None:
         sa.Column("normalized_name", sa.String(length=255), nullable=False),
         sa.Column("type", sa.String(length=32), nullable=False),
         sa.Column("status", sa.String(length=32), nullable=False),
-        sa.Column("presence", sa.JSON(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),

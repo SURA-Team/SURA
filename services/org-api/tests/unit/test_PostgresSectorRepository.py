@@ -38,6 +38,15 @@ def _sector(sector_id: str, name: str, status: SectorStatus = SectorStatus.ACTIV
 
 
 def test_SectorModelMapeiaDominioParaModeloEModeloParaDominio() -> None:
+    sector = _sector("s-1", "Recepção")
+
+    model = SectorModel.create(sector)
+
+    assert model.normalized_name == "recepcao"
+    assert model.to_domain() == sector
+
+
+def test_PresencaNaoEGravadaNoSetor() -> None:
     sector = replace(
         _sector("s-1", "Recepção"),
         presence=(SectorPresence.HOTELS, SectorPresence.HEADQUARTERS),
@@ -45,8 +54,18 @@ def test_SectorModelMapeiaDominioParaModeloEModeloParaDominio() -> None:
 
     model = SectorModel.create(sector)
 
-    assert model.normalized_name == "recepcao"
-    assert model.to_domain() == sector
+    assert not hasattr(model, "presence")
+    assert "presence" not in SectorModel.__table__.columns
+    assert model.to_domain().presence == ()
+
+
+def test_PresencaNaoSobreviveAoRoundTripPeloRepositorio() -> None:
+    repository = _repository()
+    repository.save(
+        replace(_sector("s-1", "Recepção"), presence=(SectorPresence.HOTELS,)),
+    )
+
+    assert repository.get_by_id("s-1").presence == ()
 
 
 

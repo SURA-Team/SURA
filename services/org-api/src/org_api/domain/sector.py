@@ -40,8 +40,9 @@ class SectorPresence(str, Enum):
 class Sector:
     """Setor global da Rede Andrade, como Recepcao ou Governanca.
 
-    A presenca e somente leitura: ela e mantida pelo vinculo atomico de setores a
-    propriedade (`PUT /properties/{id}/sectors`, ADR-017 e TASK-ORG-002). Nao existe
+    A presenca e somente leitura e derivada: ela sai dos vinculos de setores por tipo de
+    propriedade (`PUT /property-types/{type}/sectors`, ADR-017 e TASK-ORG-002) e nunca e
+    gravada no setor. Ate a integracao com esses vinculos, ela e vazia. Nao existe
     exclusao de setor em producao (`RN-ORG-72`).
 
     `version` comeca em 1 e e incrementada em toda escrita. E o valor do `ETag` exigido
