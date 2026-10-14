@@ -100,3 +100,32 @@ def build_context() -> ServiceContext:
         clock=lambda: FIXED_NOW,
     )
     return ServiceContext(service=service, repository=repository, audit=audit, counter=counter)
+
+
+def update_current(
+    ctx: ServiceContext,
+    principal: Principal,
+    property_id: str,
+    changes: PropertyUpdate,
+    **kwargs: object,
+):
+    """Edita com o If-Match igual a versao atual, como o cliente que acabou de ler."""
+
+    current = ctx.repository.get_by_id(property_id)
+    version = current.version if current is not None else 1
+
+    return ctx.service.update(principal, property_id, changes, expected_version=version, **kwargs)
+
+
+def inactivate_current(
+    ctx: ServiceContext,
+    principal: Principal,
+    property_id: str,
+    **kwargs: object,
+):
+    """Inativa com o If-Match igual a versao atual, como o cliente que acabou de ler."""
+
+    current = ctx.repository.get_by_id(property_id)
+    version = current.version if current is not None else 1
+
+    return ctx.service.inactivate(principal, property_id, expected_version=version, **kwargs)

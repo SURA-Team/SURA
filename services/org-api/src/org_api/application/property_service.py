@@ -12,6 +12,8 @@ from org_api.application.errors import (
     DependencyUnavailableError,
     InvalidStatusChangeError,
     PermissionDeniedError,
+    PreconditionFailedError,
+    PreconditionRequiredError,
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
     PropertyNotFoundError,
@@ -130,13 +132,18 @@ class PropertyService:
         principal: Principal,
         property_id: str,
         changes: PropertyUpdate,
+        expected_version: int | None,
         correlation_id: str | None = None,
     ) -> PropertyView:
-        """Substitui os dados editaveis de uma propriedade, preservando o tipo."""
+        """Substitui os dados editaveis de uma propriedade, preservando o tipo.
+
+        `expected_version` e a versao do `If-Match`; None quando o header nao veio
+        (HTTP 428). Se ela nao e a versao atual, a edicao e recusada (HTTP 412, ADR-017).
+        """
 
         _require(principal, PROPERTIES_UPDATE)
 
-        current = self._get_existing(property_id)
+        current = self._get_for_write(property_id, expected_version)
         data = changes.apply_to(current.data)
         _ensure_status_change_allowed(current.status, data.status)
 
@@ -154,17 +161,19 @@ class PropertyService:
         self,
         principal: Principal,
         property_id: str,
+        expected_version: int | None,
         correlation_id: str | None = None,
     ) -> PropertyView:
         """Inativa a propriedade sem usuarios de vinculo ativo (`RN-ORG-13`).
 
         Sem resposta do Servico de Usuarios, a inativacao e impedida (fail closed).
         Convites pendentes (`RN-ORG-16`) ainda nao bloqueiam: falta a contagem nos contratos.
+        Exige o `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
         """
 
         _require(principal, PROPERTIES_UPDATE)
 
-        current = self._get_existing(property_id)
+        current = self._get_for_write(property_id, expected_version)
         if current.is_inactive:
             raise PropertyAlreadyInactiveError
 
@@ -229,6 +238,18 @@ class PropertyService:
         _require(principal, PROPERTIES_READ)
 
         return self._repository.list_selectable()
+
+    def _get_for_write(self, property_id: str, expected_version: int | None) -> Property:
+        """Exige o `If-Match` (428), a propriedade (404) e a versao lida igual a atual (412)."""
+
+        if expected_version is None:
+            raise PreconditionRequiredError
+
+        prop = self._get_existing(property_id)
+        if prop.version != expected_version:
+            raise PreconditionFailedError
+
+        return prop
 
     def _get_existing(self, property_id: str) -> Property:
         prop = self._repository.get_by_id(property_id)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -84,9 +85,36 @@ class ContractCollaboratorCounter:
         return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
 
 
+_WRITE_PATH = re.compile(r"^/api/v1/properties/(?P<id>[^/]+)(/inactivate)?$")
+
+
+class ClientQueLeAVersao(TestClient):
+    """Cliente que age como a tela: antes de editar ou inativar, usa o `ETag` que leu.
+
+    Os testes que verificam o `If-Match` usam o `raw_client`, que nao completa nada.
+    """
+
+    repository: InMemoryPropertyRepository
+
+    def request(self, method, url, **kwargs):  # type: ignore[no-untyped-def]
+        headers = dict(kwargs.get("headers") or {})
+        match = _WRITE_PATH.match(str(url))
+        writes = (method == "PUT" and match is not None) or (
+            method == "POST" and str(url).endswith("/inactivate") and match is not None
+        )
+        if writes and "If-Match" not in headers and match is not None:
+            current = self.repository.get_by_id(match.group("id"))
+            if current is not None:
+                headers["If-Match"] = f'"v{current.version}"'
+                kwargs["headers"] = headers
+
+        return super().request(method, url, **kwargs)
+
+
 @dataclass
 class ContractContext:
     client: TestClient
+    raw_client: TestClient
     resolver: ContractPermissionResolver
     counter: ContractCollaboratorCounter
     repository: InMemoryPropertyRepository
@@ -149,9 +177,13 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_property_repository] = lambda: repository
     app.dependency_overrides[get_audit_trail] = lambda: audit
 
+    client = ClientQueLeAVersao(app)
+    client.repository = repository
+
     try:
         yield ContractContext(
-            client=TestClient(app),
+            client=client,
+            raw_client=TestClient(app),
             resolver=resolver,
             counter=counter,
             repository=repository,
