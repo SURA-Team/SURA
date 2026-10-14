@@ -105,9 +105,18 @@ async function recoverAuthentication(rejectedAccessToken) {
   return authenticationRecoveryHandler();
 }
 
+// `withEtag: true` devolve `{ data, etag }` em vez de só `data`, para as
+// operações com controle otimista de concorrência (ADR-017), que reenviam o
+// `ETag` da leitura em `If-Match`.
 async function sendRequest(
   path,
-  { method = "GET", body, headers, timeoutMs = DEFAULT_TIMEOUT_MS } = {},
+  {
+    method = "GET",
+    body,
+    headers,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    withEtag = false,
+  } = {},
   accessToken,
 ) {
   const controller = new AbortController();
@@ -139,7 +148,12 @@ async function sendRequest(
       );
     }
 
-    return responseBody?.success === true ? responseBody.data : responseBody;
+    const data =
+      responseBody?.success === true ? responseBody.data : responseBody;
+
+    if (!withEtag) return data;
+
+    return { data, etag: response.headers?.get?.("ETag") ?? null };
   } catch (error) {
     if (error instanceof ApiRequestError) throw error;
 

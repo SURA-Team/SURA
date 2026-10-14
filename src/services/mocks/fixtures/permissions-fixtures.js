@@ -4,13 +4,11 @@ import { ROLES } from "../../permissions/roles";
 // servidor e o app so recebe a lista ja resolvida; aqui ela e explicita para que
 // dê para exercitar os dois lados da regra trocando de conta no login.
 //
-// Cadastrar e editar propriedade sao privilegios de administrador e do RH.
-// Gerente e colaborador comum enxergam a listagem e os detalhes, mas nao o botao
-// "Adicionar Propriedade", nem o lapis de edicao, nem as rotas de cadastro e
-// edicao.
-//
-// CPF e e-mail dos colaboradores, e o cadastro de setores, tambem ficam so com
-// administrador e RH.
+// Cadastrar, editar e inativar propriedade (`structures.properties.update`) sao
+// privilegios de administrador e do RH, conforme a secao 8 da especificacao de
+// UX/UI de Estrutura Organizacional. Gerente e colaborador comum enxergam a
+// listagem e os detalhes, mas nao o botao "Adicionar propriedade", nem o lapis
+// de edicao, nem as rotas de cadastro e edicao.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
@@ -18,7 +16,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.properties.update",
     "structures.sectors.read",
     "structures.sectors.create",
-    "people.collaborators.personal-data.read",
+    "structures.sectors.update",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
@@ -26,7 +24,7 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.properties.update",
     "structures.sectors.read",
     "structures.sectors.create",
-    "people.collaborators.personal-data.read",
+    "structures.sectors.update",
   ]),
   [ROLES.MANAGER]: Object.freeze([
     "structures.properties.read",

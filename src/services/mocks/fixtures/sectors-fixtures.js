@@ -1,4 +1,4 @@
-import { MOCK_PROPERTIES } from "./properties-fixtures";
+import { MOCK_PROPERTIES, sectorIdOf } from "./properties-fixtures";
 
 export const SECTORS_PAGE_SIZE = 6;
 
@@ -57,7 +57,7 @@ const SECTOR_SEEDS = [
 /** Propriedades que listam o setor e o tipo delas; `null` sem nenhuma. */
 function presenceOf(name) {
   const properties = MOCK_PROPERTIES.filter((property) =>
-    property.sectors.includes(name),
+    property.sectors.some((sector) => sector.name === name),
   );
   const type = properties[0]?.type;
   let presence = null;
@@ -68,19 +68,10 @@ function presenceOf(name) {
   return { presence, propertiesCount: properties.length };
 }
 
-function slugOf(name) {
-  return name
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
 export const MOCK_SECTORS = Object.freeze(
   SECTOR_SEEDS.map(([name, type, collaboratorsCount, status]) =>
     Object.freeze({
-      id: `sector-${slugOf(name)}`,
+      id: sectorIdOf(name),
       name,
       type,
       ...presenceOf(name),

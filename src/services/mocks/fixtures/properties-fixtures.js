@@ -87,11 +87,22 @@ const SECTORS_BY_TYPE = Object.freeze({
   ]),
 });
 
+/** Mesmo identificador que `sectors-fixtures.js` gera para o setor. */
+export function sectorIdOf(name) {
+  return `sector-${name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "")}`;
+}
+
+// Setores no formato `SectorRef` do contrato (`{ id, name }`).
 function sectorsFor(type, collaboratorsCount) {
   return Object.freeze(
     SECTORS_BY_TYPE[type]
       .filter(([, minCollaborators]) => collaboratorsCount >= minCollaborators)
-      .map(([name]) => name),
+      .map(([name]) => Object.freeze({ id: sectorIdOf(name), name })),
   );
 }
 
@@ -128,22 +139,41 @@ function managerIdOf(managerName) {
   );
 }
 
+// `occurredAt` em ISO 8601 UTC, como no contrato: a formatação é do cliente.
 function buildHistory(index, managerName, firstSector) {
   return Object.freeze([
     Object.freeze({
-      date: `${String((index % 24) + 1).padStart(2, "0")}/08/2026`,
-      description: `Dados cadastrais revisados por ${managerName}`,
+      occurredAt: `2026-08-${String((index % 24) + 1).padStart(2, "0")}T13:00:00Z`,
+      description: `Responsável atualizado para ${managerName}`,
     }),
     Object.freeze({
-      date: `${String((index % 20) + 1).padStart(2, "0")}/05/2026`,
-      description: `Setor ${firstSector} vinculado à propriedade`,
+      occurredAt: `2026-05-${String((index % 20) + 1).padStart(2, "0")}T13:00:00Z`,
+      description: `Setor ${firstSector.name} vinculado à propriedade`,
     }),
     Object.freeze({
-      date: "15/03/2024",
+      occurredAt: "2024-03-15T13:00:00Z",
       description: "Propriedade cadastrada no S.U.R.A.",
     }),
   ]);
 }
+
+/**
+ * Chave da imagem local de cada arquivo simulado. O mock devolve a `photoUrl`
+ * como `mock-asset://<chave>`, e `property-images.js` resolve a imagem do
+ * bundle; no modo real a `photoUrl` é a URL temporária do Serviço de Arquivos.
+ */
+export function mockPhotoFileIdOf(photoKey) {
+  return photoKey ? `file-${photoKey}` : null;
+}
+
+export const MOCK_PHOTO_URL_SCHEME = "mock-asset://";
+
+// Convites pendentes por propriedade. Não fazem parte do schema `Property`:
+// só aparecem no `details` do `PROPERTY_HAS_LINKED_USERS` da inativação.
+export const MOCK_PENDING_INVITATIONS = Object.freeze({
+  "property-3": 2,
+  "property-7": 1,
+});
 
 // [cidade, CNPJ, status, colaboradores, tipo, regiao]
 //
@@ -199,8 +229,11 @@ export const MOCK_PROPERTIES = Object.freeze(
 
       return Object.freeze({
         id: `property-${index + 1}`,
+        // Código interno (RN-ORG-02): existe no contrato, mas não vai para a tela.
+        code: `PRO-${String(index + 1).padStart(4, "0")}`,
         name: `${NAME_PREFIX_BY_TYPE[type]} ${city}`,
-        document,
+        // O contrato guarda o CNPJ só com dígitos; a máscara é da interface.
+        document: document.replace(/\D/g, ""),
         status,
         collaboratorsCount,
         type,
@@ -208,18 +241,17 @@ export const MOCK_PROPERTIES = Object.freeze(
         city,
         state,
         stateCode,
-        zipCode: `${String(80000 + index * 137).padStart(5, "0")}-${String(100 + index).slice(-3)}`,
+        zipCode: `${String(80000 + index * 137).padStart(5, "0")}${String(100 + index).slice(-3)}`,
         addressLine: `Avenida Central, ${120 + index * 17} — Centro`,
         managerId: managerIdOf(managerName),
         managerName,
-        phone,
+        phone: phone.replace(/\D/g, ""),
         email: `${emailPrefix}@redeandrade.com.br`,
         notes: "",
-        photoKey: photoKeyFor(type, ordinal),
-        photoUri: null,
-        photoDescription: `Imagem de identificação da ${NAME_PREFIX_BY_TYPE[type].toLowerCase()} em ${city}`,
+        photoFileId: mockPhotoFileIdOf(photoKeyFor(type, ordinal)),
+        photoDescription: `Fachada da ${NAME_PREFIX_BY_TYPE[type].toLowerCase()} em ${city}`,
         sectors,
-        rolesCount: Math.max(1, Math.ceil(collaboratorsCount / 15)),
+        jobTitlesCount: Math.max(1, Math.ceil(collaboratorsCount / 15)),
         history: buildHistory(index, managerName, sectors[0]),
       });
     },
