@@ -1,0 +1,51 @@
+"""Conversao dos setores para o formato `Sector` do contrato."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from org_api.application.sector_service import SectorListResult, SectorView
+
+
+def present_sector(view: SectorView) -> dict[str, Any]:
+    """Monta o objeto `Sector`.
+
+    `collaboratorsCount` fica de fora enquanto a contagem por setor nao vem do Servico
+    de Usuarios. `jobTitles` so aparece quando o caso de uso o preencheu, isto e, na
+    resposta de cadastro.
+    """
+
+    sector = view.sector
+    body: dict[str, Any] = {
+        "id": sector.sector_id,
+        "name": sector.name,
+        "type": sector.type.value,
+        "presence": [item.value for item in sector.presence],
+        "propertiesCount": view.properties_count,
+        "status": sector.status.value,
+    }
+
+    if view.collaborators_count is not None:
+        body["collaboratorsCount"] = view.collaborators_count
+
+    if view.job_titles is not None:
+        body["jobTitles"] = [
+            {"id": job_title.job_title_id, "name": job_title.name}
+            for job_title in view.job_titles
+        ]
+
+    return body
+
+
+def present_sector_list(result: SectorListResult) -> dict[str, Any]:
+    """Monta `data` da listagem, com `items` e `pagination`."""
+
+    return {
+        "items": [present_sector(view) for view in result.items],
+        "pagination": {
+            "page": result.page,
+            "pageSize": result.page_size,
+            "totalItems": result.total_items,
+            "totalPages": result.total_pages,
+        },
+    }

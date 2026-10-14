@@ -5,6 +5,7 @@ from org_api.infrastructure.database.models import (
     PropertyModel,
     PropertyTypeSectorModel,
     PropertyTypeSectorVersionModel,
+    SectorModel,
 )
 from org_api.infrastructure.database.session import (
     create_database_engine,
@@ -16,6 +17,7 @@ __all__ = [
     "PropertyModel",
     "PropertyTypeSectorModel",
     "PropertyTypeSectorVersionModel",
+    "SectorModel",
     "create_database_engine",
     "create_session_factory",
 ]
