@@ -67,7 +67,7 @@ Bloqueada por:
 
 ## Estado da entrega
 
-O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), contra a `dev`, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **prepara a conclusão, mas não a registra**: sete critérios ainda não podem ser cumpridos (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
+O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), contra a `dev`, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **prepara a conclusão, mas não a registra**: seis critérios ainda não podem ser cumpridos (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
 
 **A Task está desatualizada em relação ao ADR-017.** Ela ainda descreve `PUT /properties/{id}/sectors`, mas o ADR-017 revisado (aprovado em 2026-10-07) e o contrato aprovado vinculam os setores ao **tipo** de propriedade, por `PUT /property-types/{type}/sectors`, e dizem que a substituição de setores do tipo não altera a versão das propriedades. A entrega seguiu o ADR e o contrato. O próprio ADR-017 pede a revisão desta Task.
 
