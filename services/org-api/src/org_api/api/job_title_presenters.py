@@ -1,0 +1,38 @@
+"""Conversao dos cargos para o formato `JobTitle` do contrato."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from org_api.application.job_title_service import JobTitleListResult
+from org_api.domain.job_title import JobTitle
+
+
+def present_job_title(job_title: JobTitle) -> dict[str, Any]:
+    """Monta o objeto `JobTitle` do contrato, omitindo a descricao quando nao ha."""
+
+    body: dict[str, Any] = {
+        "id": job_title.job_title_id,
+        "code": job_title.code,
+        "name": job_title.name,
+        "status": job_title.status.value,
+    }
+
+    if job_title.data.description is not None:
+        body["description"] = job_title.data.description
+
+    return body
+
+
+def present_job_title_list(result: JobTitleListResult) -> dict[str, Any]:
+    """Monta `data` da listagem, com `items` e `pagination`."""
+
+    return {
+        "items": [present_job_title(job_title) for job_title in result.items],
+        "pagination": {
+            "page": result.page,
+            "pageSize": result.page_size,
+            "totalItems": result.total_items,
+            "totalPages": result.total_pages,
+        },
+    }
