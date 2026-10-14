@@ -25,6 +25,7 @@ from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
 from org_api.application.ports.property_repository import PropertyRepository
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
@@ -40,6 +41,7 @@ from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
     AuthApiPermissionResolver,
     CircuitBreaker,
+    FilesApiReadUrlClient,
     UsersApiLinkCountClient,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
@@ -189,6 +191,24 @@ def get_users_api_client() -> UsersApiLinkCountClient:
 
 
 @lru_cache
+def get_files_api_client() -> FilesApiReadUrlClient:
+    settings = get_org_settings()
+
+    return FilesApiReadUrlClient(
+        client=httpx.Client(
+            base_url=settings.files_api_base_url,
+            timeout=settings.files_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.files_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.files_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.files_api_max_retries,
+        failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
+    )
+
+
+@lru_cache
 def get_permission_resolver() -> PermissionResolver:
     settings = get_org_settings()
 
@@ -228,15 +248,27 @@ def get_collaborator_counter(
     return client.for_request(access_token, correlation_id)
 
 
+def get_photo_url_resolver(
+    client: Annotated[FilesApiReadUrlClient, Depends(get_files_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> PhotoUrlResolver:
+    """Resolvedor da foto no Servico de Arquivos, ligado ao token e a correlacao."""
+
+    return client.for_request(access_token, correlation_id)
+
+
 def get_property_service(
     repository: Annotated[PropertyRepository, Depends(get_property_repository)],
     collaborator_counter: Annotated[CollaboratorCounter, Depends(get_collaborator_counter)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    photo_url_resolver: Annotated[PhotoUrlResolver, Depends(get_photo_url_resolver)],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
         collaborator_counter=collaborator_counter,
         audit_trail=audit_trail,
+        photo_url_resolver=photo_url_resolver,
     )
 
 
