@@ -39,8 +39,12 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/properties/new.jsx`: cadastro em quatro etapas.
 - `src/app/properties/[id]/index.jsx`: detalhes de uma propriedade.
 - `src/app/properties/[id]/edit.jsx`: edição por seção. O usuário escolhe a
-  seção (dados gerais, endereço, contato ou foto) e salva só ela. Exige
-  `structures.properties.update`.
+  seção (dados gerais, endereço, contato ou foto) e salva só ela, com o `ETag`
+  da leitura em `If-Match`. Exige `structures.properties.update`.
+- `src/app/properties/[id]/sectors/[sectorId]/index.jsx`, `edit.jsx` e
+  `history.jsx`: o setor na propriedade (PROP 05, 05.1 e 05.2), aberto pelos
+  chips de setor do detalhe. Só sobre mock, porque o contrato ainda não tem
+  essas operações.
 - `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
   busca, filtros, paginação e exportação do relatório.
 
@@ -76,19 +80,25 @@ Os componentes são organizados por responsabilidade, sempre com um diretório p
 componente (`<Nome>/index.jsx`):
 
 - `src/components/ui`: primitivas reutilizáveis por qualquer tela
-  (`AccordionItem`, `AppModal`, `BackButton`, `Button`, `FilterPanel`,
-  `FormSection`, `Icon`, `ImagePickerField`, `InlineSelect`, `Loading`,
-  `LoadingOverlay`, `Logo`, `Pagination`, `ProgressBar`, `ScreenHeader`,
-  `SearchField`, `SearchFilterBar`, `SectionSelect`, `SegmentedControl`,
-  `SelectField`, `StatTile`, `StatusBadge`, `Stepper`, `TextField`).
+  (`AccordionItem`, `AppModal`, `Avatar`, `AvatarStack`, `BackButton`,
+  `Button`, `Card`, `Chip`, `FieldError`, `FilterChips`, `FilterPanel`,
+  `FormSection`, `Icon`, `ImagePickerSheet`, `InlineNotice`, `InlineSelect`,
+  `LabeledValue`, `Loading`, `LoadingOverlay`, `Logo`, `OptionSheet`,
+  `PageHeading`, `Pagination`, `PersonRow`, `PhotoField`, `ProgressBar`,
+  `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
+  `SegmentedControl`, `SelectField`, `SkeletonList`, `StatTile`, `StateCard`,
+  `StatusBadge`, `Stepper`, `TextField`). Os estados das listas
+  (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
+  cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
+  também às telas de setores e cargos.
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
   `KeyboardAwareScrollView`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
   Hoje existem quatro domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
-  `SecureAccessBadge`) e `properties` (`PropertiesScreenHeader`, `PropertyCard`,
-  `PropertyDetails`, `PropertyList`, mais os componentes do formulário:
+  `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
+  `PropertyList`, `PropertySectorStates`, mais os componentes do formulário:
   `PropertyForm`,
   `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,
   `PropertyContactStep` e `PropertyPhotoStep`) e `sectors` (`SectorCard`,
@@ -101,9 +111,17 @@ regra: quais campos existem, em que ordem, o que cada texto diz e o que acontece
 ao confirmar. Um componente de `ui` nunca importa de `features`.
 
 Um domínio também pode ter módulos que não são componentes, ao lado de
-`components/`. Hoje existe um: `features/properties/property-form-model.js`, com
-as etapas, as máscaras, a validação e a tradução de uma propriedade gravada para
-os valores do formulário (`toPropertyFormValues`).
+`components/`. Em `features/properties/`:
+
+- `property-form-model.js`: etapas, máscaras, validação, a tradução de uma
+  propriedade para o formulário (`toPropertyFormValues`) e do formulário para o
+  contrato (`toPropertyInput` e `toPropertyUpdateInput`), e a leitura das
+  recusas do servidor (`readSubmitError`);
+- `property-presentation.js`: rótulos, cores da situação e formatação;
+- `property-list-filters.js`: campos e chips dos filtros da lista;
+- `property-dialogs.js`: os pop-ups com os textos dos frames;
+- `property-images.js`: a fonte da imagem a partir da `photoUrl`;
+- `use-property-sector.js`: carregamento do setor na propriedade.
 
 O `PropertyForm` concentra o fluxo de quatro etapas do cadastro: estado dos
 campos, validação por etapa e transição animada entre elas.
@@ -111,7 +129,7 @@ campos, validação por etapa e transição animada entre elas.
 A edição usa o `PropertyEditForm`, que reaproveita as mesmas etapas como seções
 independentes, escolhidas no `SectionSelect` e salvas uma de cada vez. Só a seção
 aberta pode ter alterações pendentes: trocar de seção com algo por salvar abre
-um modal pedindo para salvar ou descartar. Ao salvar, o que vai para
+o "Descartar alterações?" (PROP 04.8). Ao salvar, o que vai para
 `updateProperty` é a propriedade gravada com os campos da seção por cima
 (`mergeStepValues`), para nada de outra seção ir de carona.
 
@@ -259,8 +277,13 @@ também recebe HTTP 401.
 - `services/storage/install-marker.js`: detecta a reinstalação e apaga
   identificador e tokens antigos.
 - `services/properties/properties-service.js`: fachada de propriedades
-  (`listProperties`, `getPropertyById`, `getPropertyFormOptions`,
-  `searchPropertyManagers`, `createProperty`, `updateProperty`).
+  (`listProperties`, `getProperty`, `getPropertyFormOptions`,
+  `listPropertyManagers`, `createProperty`, `updateProperty`,
+  `inactivateProperty`), com a API do contrato e o mock.
+- `services/files/files-service.js`: envio de imagem ao Serviço de Arquivos
+  (`uploadImage`), com a API e o mock.
+- `services/property-sectors/property-sectors-service.js`: setor na
+  propriedade, só mock.
 - `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
   `getSectorPresenceRanking`, `exportSectorsReport`).
 - `services/permissions/permissions-service.js`: fachada de permissões e o
@@ -300,10 +323,10 @@ ambiente.
 - O armazenamento é diferente por plataforma: SecureStore em native e
   `sessionStorage` na web. Ele não é mockado: é armazenamento local e continua
   real mesmo com `EXPO_PUBLIC_USE_MOCKS=true`.
-- Propriedades e permissões ainda não possuem endpoint no backend, então usam
-  dados locais nos dois modos. Ver limitações em [mocks.md](mocks.md).
-- A foto do cadastro é escolhida com `expo-image-picker`, mas não é enviada a
-  lugar nenhum: falta o endpoint de upload. O módulo é nativo, então o
+- Permissões, setores e o setor na propriedade ainda usam dados locais nos dois
+  modos. Ver limitações em [mocks.md](mocks.md).
+- A foto da propriedade é escolhida com `expo-image-picker` e enviada ao Serviço
+  de Arquivos assim que é escolhida (ADR-015). O módulo é nativo, então o
   aplicativo precisa de um novo build do dev client depois desta mudança.
 - `expo-local-authentication`, `expo-crypto`, `expo-network` e
   `expo-file-system` são módulos nativos: depois desta mudança o dev client

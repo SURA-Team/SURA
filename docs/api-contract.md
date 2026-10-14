@@ -162,56 +162,49 @@ define a política de senha.
 
 ## Propriedades e permissões
 
-O aplicativo ainda consome os contratos abaixo por uma implementação local. O
-contrato vigente dessas operações é o
-[contrato de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml);
-os ajustes do app a ele estão na
-[TASK-ORG-006](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md):
+As telas de propriedades consomem o
+[contrato de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml)
+pela fachada `services/properties/properties-service.js`, que escolhe entre
+`properties-service.api.js` e o mock (TASK-ORG-012). Todas as chamadas são
+autenticadas.
 
-- `listProperties({ page, pageSize, search, filters })` devolve `items` e
-  `pagination` (`page`, `pageSize`, `totalItems`, `totalPages`).
-- `getPropertyFormOptions()` devolve as listas de `types`, `statuses` e `states`,
-  cada opção no formato `{ label, value }`. Responsáveis **não** vêm daqui: são
-  buscados por nome, no contrato abaixo.
-- `searchPropertyManagers({ query, limit })` devolve os responsáveis cujo nome
-  casa com `query`, no máximo `limit` deles (padrão 8). A comparação ignora caixa
-  e acento, e `query` vazia devolve o começo da lista, para o campo já sugerir ao
-  receber o foco. Cada item:
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listProperties({ page, pageSize, search, filters })` | `GET /properties?page=&pageSize=&search=&type=&region=&status=` |
+| `getProperty(id)` | `GET /properties/{id}`, devolve `{ property, etag }` |
+| `getPropertyFormOptions()` | `GET /properties/form-options` |
+| `listPropertyManagers({ query, limit })` | `GET /properties/managers?query=&limit=`, devolve `{ items }` |
+| `createProperty(input)` | `POST /properties` com `PropertyInput` |
+| `updateProperty(id, input, { etag })` | `PUT /properties/{id}` com `PropertyUpdateInput` e `If-Match` |
+| `inactivateProperty(id, { etag })` | `POST /properties/{id}/inactivate` com `If-Match` |
 
-  ```json
-  {
-    "id": "...",
-    "name": "Ana Prado",
-    "phone": "41999990001",
-    "email": "ana-prado@redeandrade.com.br"
-  }
-  ```
+Como o app monta os corpos (`features/properties/property-form-model.js`):
 
-  O telefone vem só com dígitos; quem exibe aplica a máscara. Telefone e e-mail
-  viajam junto com o resultado de propósito, para o formulário preencher o
-  contato sem uma segunda chamada.
+- CNPJ, CEP e telefone vão só com dígitos; a máscara é da interface;
+- a UF vai em `stateCode`; a região é derivada pelo servidor;
+- opcionais vazios (telefone, e-mail, observações, foto) ficam fora do corpo;
+- `type` nunca vai na edição (ADR-017), e `code` e `photoUrl` nunca vão;
+- a edição envia todos os dados editáveis, com só a seção aberta alterada, e
+  sem `photoFileId` a foto é removida.
 
-  **URL pendente** — o backend ainda não definiu o caminho. Quando definir,
-  espera-se algo como `GET /properties/managers?query=&limit=`, com a busca
-  acontecendo no banco e não no cliente. Confirmar também se a resposta é
-  paginada e se há um teto de `limit` imposto pelo servidor.
-- `createProperty(values, { roles })` recebe os campos das quatro etapas do
-  cadastro e devolve a propriedade criada no mesmo formato de `items`. Falhas de
-  negócio são `ApiRequestError` com `details.field` apontando o campo recusado, o
-  que permite ao formulário voltar até ele. Pendentes: como a foto é enviada
-  (upload direto ou URL assinada) e os códigos de erro oficiais.
+`apiRequest(path, { withEtag: true })` devolve `{ data, etag }`, com o header
+`ETag`. Com HTTP 412 (`PRECONDITION_FAILED`), a tela não repete o envio:
+recarrega a propriedade antes de nova tentativa.
 
-  O `status` aceita `active`, `implementation` ou `inactive`. Criar já com
-  `inactive` exige o papel `admin`; o mock responde 403
-  `PROPERTY_STATUS_FORBIDDEN`. **No endpoint real essa verificação é do
-  servidor**, que deriva os papéis do token e ignora o contexto enviado pelo
-  cliente — o argumento existe só porque o mock não tem sessão para consultar.
-- `getUserPermissions({ roles })` devolve a lista de permissões. No endpoint real
-  os papéis virão do token, e o argumento deixa de existir.
+A foto vai antes de salvar, pelo
+[contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
+(`services/files/files-service.api.js`): `POST /files` com `contentType`,
+`sizeBytes` e `purpose: "general"`, depois o binário na `uploadUrl`, e o
+`fileId` volta como `photoFileId`. O contrato não fixa o método da URL
+assinada; o app usa `PUT`.
 
-As permissões são strings no formato `dominio.recurso.acao` — hoje
-`structures.properties.read` e `structures.properties.create`. A interface só
-esconde o que não foi concedido; recusar a operação continua sendo do servidor.
+`getUserPermissions({ roles })` ainda é só mock. As permissões são strings no
+formato `dominio.recurso.acao` (`structures.properties.read`, `.create` e
+`.update`; `structures.sectors.read`, `.create` e `.update`). A interface só
+esconde o que não foi concedido; recusar a operação é do servidor.
+
+O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
+contrato e usa só o mock (`services/property-sectors/`).
 
 ## Sessão e refresh
 
@@ -297,3 +290,4 @@ código ainda precisa mudar.
 | 2026-09-11 | `User.Roles` no login e contratos de propriedades/permissões | Compatível: `Roles` ausente vira lista vazia |
 | 2026-09-30 | Contrato passa a ser a OpenAPI do `docs-sura`; divergências registradas | Sem mudança de código |
 | 2026-10-01 | Login e refresh em `camelCase`, `deviceIdentifier` no login, uso de `/auth/refresh` (TASK-AUTH-019) | Incompatível com a Auth API anterior à TASK-AUTH-016 |
+| 2026-10-14 | Propriedades pela API do contrato de Estrutura Organizacional, com `ETag`/`If-Match`, e foto pelo Serviço de Arquivos (TASK-ORG-012) | Incompatível com o formato antigo do mock: CNPJ, CEP e telefone só com dígitos, `stateCode`, `photoFileId`/`photoUrl`, `sectors` como `{ id, name }` |

@@ -48,14 +48,18 @@ Cobertos hoje em `src/services/__tests__`:
 - normalização da sessão entregue ao `AuthProvider`;
 - recuperação de senha, incluindo o cenário determinístico de erro;
 - redefinição de senha com token válido, inválido e expirado;
-- paginação, pesquisa e filtros de propriedades;
-- cadastro e edição de propriedade: validação de campo, autorização por papel,
-  CNPJ duplicado e os cenários determinísticos de erro;
-- regra do arrasto dos colaboradores vinculados (limite, arrasto rápido e
-  desistência) e a linha do colaborador, com Gesture Handler e Reanimated
-  mockados;
-- inativação de propriedade e desvínculo de usuários (mover e inativar),
-  incluindo a recusa enquanto houver usuários vinculados;
+- mock de propriedades conforme o contrato (TASK-ORG-012): lista sem as
+  inativas por padrão, filtro de situação, busca pelo CNPJ com e sem máscara,
+  campos obrigatórios (RN-ORG-198), situação do cadastro (RN-ORG-199), campos
+  desconhecidos, `FORBIDDEN`, `ETag` com 428 e 412, foto por `photoFileId` e a
+  inativação bloqueada por usuários e convites;
+- chamadas da API real de propriedades: caminho, método, corpo e `If-Match`;
+- conversão do formulário para o contrato, mensagens de campo e leitura das
+  recusas do servidor;
+- filtros e chips da lista, texto do bloqueio da inativação, tamanho do arquivo
+  e iniciais do avatar;
+- mock do setor na propriedade (responsáveis, histórico, exportação e
+  inativação);
 - permissões do usuário;
 - garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
   acontece quando os mocks estão desligados.
@@ -166,60 +170,47 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 ### Propriedades
 
-- [ ] Sem `structures.properties.update`, o lápis da listagem e as ações dos
-      detalhes não aparecem.
-- [ ] A edição abre com todos os campos preenchidos, inclusive responsável e
-      foto atual.
-- [ ] O seletor de status não oferece "Inativa", exceto quando a propriedade já
-      está inativa.
-- [ ] Passar de inativa para ativa ou em implantação pede confirmação, e
-      cancelar não salva nada.
-- [ ] Salvar mostra a confirmação e os detalhes já refletem a alteração.
-- [ ] Sair com alterações pendentes pede confirmação de descarte.
-- [ ] "Inativar" não aparece para uma propriedade já inativa.
-- [ ] Sem colaboradores vinculados, "Inativar propriedade" só habilita com o nome
-      completo: aceita qualquer combinação de maiúsculas e minúsculas e ignora
-      espaços sobrando (nas pontas ou repetidos entre as palavras), mas exige
-      as mesmas letras, acentos e o espaço entre as palavras; cancelar não
-      inativa nada.
-- [ ] Após inativar, o selo e o histórico dos detalhes já mostram "Inativa".
-- [ ] Com colaboradores vinculados, o aviso aparece e "Continuar" abre a tela de
-      colaboradores vinculados, com o lembrete de que ninguém pode ficar
-      vinculado.
-- [ ] O botão "Colaboradores vinculados" do resumo organizacional abre a mesma tela,
-      sem o lembrete da inativação, e só aparece para quem pode editar.
-- [ ] Na tela de colaboradores vinculados, "Selecionar todos" respeita a busca e
-      "Limpar seleção" desmarca inclusive o que a busca esconde.
-- [ ] Como RH ou admin, a lista mostra CPF e e-mail, e a busca encontra por
-      CPF com ou sem pontuação. Para os demais perfis, CPF e e-mail não
-      aparecem nem vêm na resposta do serviço.
-- [ ] Arrastar um colaborador para a esquerda revela, desde o primeiro
-      movimento, o fundo vermelho com o ícone de inativar; para a direita, o
-      fundo da marca com o ícone de mover.
-- [ ] Ao abrir a tela, o primeiro colaborador faz uma vez um vai e volta curto
-      mostrando as duas cores, sem abrir modal. Não repete ao buscar, rolar ou
-      voltar à lista, e não acontece com redução de movimento ligada.
-- [ ] Soltar antes do limite devolve o card; soltar depois abre o modal da
-      ação só para aquele colaborador, com o card fora do lugar. Cancelar o
-      modal traz o card de volta, e a seleção não muda.
-- [ ] Rolar a lista na vertical não arrasta cards sem querer.
-- [ ] Com leitor de tela, as ações "Inativar" e "Mover para outra propriedade"
-      aparecem no card.
-- [ ] A lista começa com 10 usuários, cada "Ver mais" acrescenta 10, o botão
-      some quando não há mais ninguém e uma busca nova volta aos 10 primeiros.
-- [ ] Mover e inativar usuários atualizam a contagem. Quando a ação leva o
-      último usuário, aparece a pergunta de voltar para a propriedade — exceto
-      se a tela veio da inativação: aí abre direto a confirmação da inativação,
-      e ao concluir o aviso "Propriedade inativada" volta para os detalhes, já
-      como "Inativa". Cancelar a confirmação mantém na tela.
-- [ ] Abrir a tela de uma propriedade que já não tem usuários mostra só
-      "Nenhum colaborador vinculado", sem a pergunta de voltar.
+Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
+[inventário de wireframes](https://github.com/SURA-Team/docs-sura/blob/main/docs/05-experiencia-do-usuario/figma/inventario-de-wireframes.md):
+
+- [ ] Abrir, buscar, filtrar e trocar de página mostram os cartões em esqueleto
+      e "Carregando propriedades…" (PROP 01.5).
+- [ ] As inativas só aparecem com "Situação: Inativas"; os filtros aplicados
+      viram chips com "Limpar filtros" (PROP 01.8).
+- [ ] Buscar um nome inexistente mostra "Nenhuma propriedade encontrada", e
+      "Limpar busca" limpa a busca e os filtros (PROP 01.2).
+- [ ] O CNPJ é encontrado com e sem máscara.
+- [ ] Com o perfil `employee`, não aparecem "Adicionar propriedade", o lápis nem
+      as ações do detalhe.
+- [ ] Avançar uma etapa com campo vazio mostra o aviso e as mensagens dos campos
+      (PROP 02.5); o "Status" do cadastro só oferece Ativa e Em implantação.
+- [ ] Concluir com o CNPJ de outra propriedade volta à etapa 1 com o campo em
+      destaque (PROP 02.7).
+- [ ] Uma foto acima de 10 MB mostra "Não foi possível enviar" (PROP 02.6); uma
+      válida mostra a pré-visualização com nome e tamanho (PROP 02.5).
+- [ ] "Concluir" mostra "Enviando…" e, ao terminar, o pop-up "Propriedade
+      cadastrada" com "Ver propriedade" (PROP 02.8).
+- [ ] O código interno (`PRO-0001`) não aparece em nenhuma tela.
+- [ ] Na edição, o tipo aparece com cadeado e "O tipo não pode ser alterado
+      depois do cadastro." (PROP 04.1); salvar mostra "Alterações salvas"
+      (PROP 04.5).
+- [ ] Salvar com o nome `conflito` mostra "Edição em conflito", e "Recarregar
+      versão atual" traz os valores gravados (PROP 04.6).
+- [ ] Remover a foto pede confirmação (PROP 04.7); sem foto, a seção mostra
+      "Nenhuma foto adicionada" e o "Salvar alterações" esmaecido (PROP 04.9).
+- [ ] Sair com alterações pendentes pede "Descartar alterações?" (PROP 04.8).
+- [ ] "Inativar" na Sede Curitiba pede confirmação e depois mostra "Não é
+      possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
+      uma propriedade recém-cadastrada é inativada.
+- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 05); "Editar
+      setor" troca o responsável (PROP 05.1) e "Ver histórico" filtra e exporta
+      (PROP 05.2).
 
 ### Teclado
 
 - [ ] Em toda tela ou modal com campo, focar um campo (texto e numérico) o
-      centraliza na faixa acima do teclado — inclusive o nome no modal de
-      inativação e a busca da tela de colaboradores vinculados.
+      centraliza na faixa acima do teclado — inclusive a busca da lista de
+      propriedades e o responsável no cadastro.
 - [ ] Trocar de um campo alfabético para um numérico, com o teclado aberto,
       mantém o campo novo centralizado.
 - [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no
