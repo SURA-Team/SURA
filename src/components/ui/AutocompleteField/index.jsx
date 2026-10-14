@@ -7,7 +7,9 @@ import {
   TextInput,
   View,
 } from "react-native";
+import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
+import { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
 import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import useAsyncSuggestions from "./useAsyncSuggestions";
 import { colors, fontVariants, typography } from "@/theme";
@@ -43,6 +45,7 @@ export default function AutocompleteField({
   placeholder,
   error,
   hint,
+  appearance = FIELD_APPEARANCES.DEFAULT,
   minQueryLength = 0,
   emptyMessage = "Nenhum resultado encontrado.",
   errorMessage = "Não foi possível buscar agora.",
@@ -101,7 +104,13 @@ export default function AutocompleteField({
     <View style={[styles.container, style]}>
       <Text style={styles.label}>{label}</Text>
 
-      <View style={[styles.inputContainer, error && styles.inputContainerError]}>
+      <View
+        style={[
+          styles.inputContainer,
+          appearance === FIELD_APPEARANCES.EDIT && fieldStyles.inputEdit,
+          error && styles.inputContainerError,
+        ]}
+      >
         <TextInput
           accessibilityLabel={label}
           accessibilityState={{ ...accessibilityState, invalid: Boolean(error) }}
@@ -109,7 +118,7 @@ export default function AutocompleteField({
           onChangeText={handleChangeText}
           onFocus={handleFocus}
           placeholder={placeholder}
-          placeholderTextColor={colors.text.subtle}
+          placeholderTextColor={colors.palette.grey[500]}
           ref={effectiveRef}
           style={styles.input}
           value={query}
@@ -186,9 +195,7 @@ export default function AutocompleteField({
       ) : null}
 
       {error ? (
-        <Text accessibilityLiveRegion="polite" style={styles.errorText}>
-          {error}
-        </Text>
+        <FieldError message={error} />
       ) : hint ? (
         <Text style={styles.hintText}>{hint}</Text>
       ) : null}
@@ -198,11 +205,7 @@ export default function AutocompleteField({
 
 const styles = StyleSheet.create({
   container: { gap: 6 },
-  label: {
-    ...typography.p,
-    ...fontVariants.inter.semiBold,
-    color: colors.text.input,
-  },
+  label: fieldStyles.label,
   // A moldura fica no contêiner, e não no campo, porque o indicador de busca e o
   // botão de limpar ficam dentro dela.
   inputContainer: {
@@ -212,11 +215,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     borderRadius: 8,
     backgroundColor: colors.surface.default,
   },
-  inputContainerError: { borderColor: colors.status.dangerBorder },
+  inputContainerError: fieldStyles.inputError,
   input: {
     ...typography.p,
     ...fontVariants.inter.regular,
@@ -224,7 +227,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: "100%",
     paddingVertical: 0,
-    color: colors.text.input,
+    color: colors.palette.grey[800],
   },
   suggestions: {
     overflow: "hidden",
@@ -267,10 +270,6 @@ const styles = StyleSheet.create({
     ...fontVariants.inter.regular,
     color: colors.status.dangerText,
   },
-  hintText: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.subtle,
-  },
+  hintText: fieldStyles.hintText,
   pressed: { opacity: 0.72 },
 });

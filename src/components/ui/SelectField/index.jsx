@@ -1,14 +1,9 @@
 import { useState } from "react";
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
+import OptionSheet from "@/components/ui/OptionSheet";
+import { FIELD_APPEARANCES, fieldStyles } from "@/components/ui/TextField";
 import { colors, fontVariants, typography } from "@/theme";
 
 /**
@@ -41,10 +36,10 @@ export default function SelectField({
   onChange,
   error,
   variant = "field",
+  appearance = FIELD_APPEARANCES.DEFAULT,
   style,
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const insets = useSafeAreaInsets();
   const selectedOption = options.find((option) => option.value === value);
   const isLink = variant === "link";
 
@@ -80,7 +75,7 @@ export default function SelectField({
             >
               {selectedOption?.label ?? placeholder}
             </Text>
-            <Icon color={colors.brand.primaryDark} name="arrow-down" size={14} />
+            <Icon color={colors.brand.deep} name="chevron-down" size={12} />
           </View>
         </Pressable>
       ) : (
@@ -91,6 +86,7 @@ export default function SelectField({
             {...triggerProps}
             style={({ pressed }) => [
               styles.field,
+              appearance === FIELD_APPEARANCES.EDIT && fieldStyles.inputEdit,
               error && styles.fieldError,
               pressed && styles.pressed,
             ]}
@@ -101,176 +97,52 @@ export default function SelectField({
             >
               {selectedOption?.label ?? placeholder}
             </Text>
-            <Icon color={colors.text.subtle} name="arrow-down" size={16} />
+            <Icon color={colors.palette.grey[600]} name="chevron-down" size={16} />
           </Pressable>
         </>
       )}
 
-      {error ? (
-        <Text accessibilityLiveRegion="polite" style={styles.errorText}>
-          {error}
-        </Text>
-      ) : null}
+      <FieldError message={error} />
 
-      <Modal
-        animationType="fade"
-        onRequestClose={() => setIsOpen(false)}
-        statusBarTranslucent
-        transparent
+      <OptionSheet
+        onClose={() => setIsOpen(false)}
+        onSelect={handleSelect}
+        options={options}
+        title={label}
+        value={value}
         visible={isOpen}
-      >
-        <Pressable
-          accessibilityLabel="Fechar lista"
-          onPress={() => setIsOpen(false)}
-          style={styles.overlay}
-        >
-          {/* O toque dentro da folha não pode fechar o modal junto com o de fora. */}
-          <Pressable
-            accessibilityRole="menu"
-            onPress={() => {}}
-            style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}
-          >
-            <View style={styles.handle} />
-            <Text style={styles.sheetTitle}>{label}</Text>
-
-            <ScrollView
-              bounces={false}
-              contentContainerStyle={styles.optionList}
-              showsVerticalScrollIndicator={false}
-            >
-              {options.map((option) => {
-                const isSelected = option.value === value;
-
-                return (
-                  <Pressable
-                    accessibilityRole="menuitem"
-                    accessibilityState={{ selected: isSelected }}
-                    key={String(option.value)}
-                    onPress={() => handleSelect(option)}
-                    style={({ pressed }) => [
-                      styles.option,
-                      isSelected && styles.optionSelected,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.optionText,
-                        isSelected && styles.optionTextSelected,
-                      ]}
-                    >
-                      {option.label}
-                    </Text>
-                    {isSelected ? (
-                      <Icon color={colors.brand.primary} name="check" size={14} />
-                    ) : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: 6 },
-  label: {
-    ...typography.p,
-    ...fontVariants.inter.semiBold,
-    color: colors.text.input,
-  },
-  field: {
-    height: 46,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 8,
-    backgroundColor: colors.surface.default,
-  },
-  fieldError: { borderColor: colors.status.dangerBorder },
+  label: fieldStyles.label,
+  field: fieldStyles.input,
+  fieldError: fieldStyles.inputError,
   value: {
     ...typography.p,
     ...fontVariants.inter.regular,
     flex: 1,
     minWidth: 0,
-    color: colors.text.input,
+    color: colors.palette.grey[800],
   },
-  placeholder: { color: colors.text.subtle },
+  placeholder: { color: colors.palette.grey[500] },
+  // Variante `link` (SectionSelect), como o "Seção da edição" do PROP 04.1.
   linkTrigger: { gap: 4 },
-  linkLabel: {
-    ...typography.label,
-    ...fontVariants.inter.semiBold,
-    color: colors.text.input,
-  },
+  linkLabel: fieldStyles.label,
   linkField: {
-    minHeight: 32,
+    minHeight: 20,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 2,
   },
   linkValue: {
-    ...typography.h6,
+    ...typography.p,
     ...fontVariants.inter.semiBold,
     flexShrink: 1,
-    color: colors.brand.primaryDark,
-  },
-  errorText: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.status.dangerText,
+    color: colors.brand.deep,
   },
   pressed: { opacity: 0.72 },
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: colors.overlay.modal,
-  },
-  sheet: {
-    maxHeight: "70%",
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    backgroundColor: colors.surface.default,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    marginBottom: 12,
-    borderRadius: 2,
-    alignSelf: "center",
-    backgroundColor: colors.border.default,
-  },
-  sheetTitle: {
-    ...typography.h6,
-    ...fontVariants.inter.bold,
-    marginBottom: 8,
-    color: colors.text.input,
-  },
-  optionList: { paddingBottom: 8 },
-  option: {
-    minHeight: 48,
-    paddingHorizontal: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderRadius: 8,
-  },
-  optionSelected: { backgroundColor: colors.surface.tintAlt },
-  optionText: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    flex: 1,
-    color: colors.text.secondary,
-  },
-  optionTextSelected: {
-    ...fontVariants.inter.semiBold,
-    color: colors.brand.primaryVivid,
-  },
 });

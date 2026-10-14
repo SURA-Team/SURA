@@ -1,17 +1,35 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import { colors, fontVariants, typography } from "@/theme";
 
 /**
  * Bloco de formulário: um cartão com título, descrição opcional e os campos.
  *
  * O espaçamento entre os filhos vem do próprio cartão, então os campos entram
  * como irmãos diretos, sem precisar de um agrupador.
+ *
+ * @param {"default" | "edit"} [appearance] o cadastro tem borda cinza e sombra
+ *   (PROP 02.x); a edição, borda bege e sem sombra (PROP 04.x).
  */
-export default function FormSection({ title, description, children, style }) {
+export default function FormSection({
+  title,
+  description,
+  appearance = FIELD_APPEARANCES.DEFAULT,
+  children,
+  style,
+}) {
   return (
-    <View style={[styles.card, style]}>
+    <View
+      style={[
+        styles.card,
+        appearance === FIELD_APPEARANCES.EDIT ? styles.cardEdit : styles.cardDefault,
+        style,
+      ]}
+    >
       <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
+        <Text accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
         {description ? (
           <Text style={styles.description}>{description}</Text>
         ) : null}
@@ -27,21 +45,27 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 16,
     borderWidth: 1,
-    borderColor: colors.border.default,
     borderRadius: 12,
     backgroundColor: colors.surface.default,
-    ...shadows.card,
   },
+  cardDefault: {
+    borderColor: colors.palette.grey[200],
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  cardEdit: { borderColor: colors.wireframe.cardBorderWarm },
   header: { gap: 4 },
   title: {
     ...typography.h6,
     ...fontVariants.inter.bold,
-    color: colors.text.input,
+    color: colors.palette.grey[900],
   },
   description: {
-    ...typography.small,
+    ...typography.p,
     ...fontVariants.inter.regular,
-    fontSize: 13,
-    color: colors.text.subtle,
+    color: colors.palette.grey[800],
   },
 });

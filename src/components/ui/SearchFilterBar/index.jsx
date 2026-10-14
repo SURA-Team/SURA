@@ -36,7 +36,7 @@ export default function SearchFilterBar({
         buttonStyle={
           filtersVisible ? BUTTON_STYLES.PRIMARY : BUTTON_STYLES.OUTLINE
         }
-        iconColor={filtersVisible ? colors.text.onBrand : colors.brand.primaryVivid}
+        iconColor={filtersVisible ? colors.text.onBrand : colors.brand.primary}
         iconLeft="filter"
         iconSize={17}
         label={filterLabel}
@@ -58,7 +58,8 @@ const styles = StyleSheet.create({
   filterButton: {
     width: 92,
     paddingHorizontal: 10,
-    borderRadius: 13,
+    borderWidth: 1.25,
+    borderRadius: 8,
   },
   filterButtonText: {
     ...typography.p,

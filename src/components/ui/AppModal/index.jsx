@@ -85,27 +85,29 @@ export default function AppModal({
             ) : null}
 
             <View style={styles.actions}>
-              {primaryAction ? (
-                <Button
-                  label={primaryAction.label}
-                  size={primaryAction.size ?? BUTTON_SIZES.LARGE}
-                  buttonStyle={
-                    primaryAction.buttonStyle ?? BUTTON_STYLES.PRIMARY
-                  }
-                  onPress={() => handleAction(primaryAction, "primary")}
-                />
-              ) : null}
+              {[
+                [primaryAction, "primary", BUTTON_STYLES.PRIMARY],
+                [secondaryAction, "secondary", BUTTON_STYLES.OUTLINE],
+              ].map(([action, actionKey, defaultStyle]) => {
+                if (!action) return null;
 
-              {secondaryAction ? (
-                <Button
-                  label={secondaryAction.label}
-                  size={secondaryAction.size ?? BUTTON_SIZES.LARGE}
-                  buttonStyle={
-                    secondaryAction.buttonStyle ?? BUTTON_STYLES.OUTLINE
-                  }
-                  onPress={() => handleAction(secondaryAction, "secondary")}
-                />
-              ) : null}
+                const buttonStyle = action.buttonStyle ?? defaultStyle;
+
+                return (
+                  <Button
+                    key={actionKey}
+                    label={action.label}
+                    size={action.size ?? BUTTON_SIZES.LARGE}
+                    buttonStyle={buttonStyle}
+                    onPress={() => handleAction(action, actionKey)}
+                    style={[
+                      styles.actionButton,
+                      buttonStyle === BUTTON_STYLES.DANGER && styles.dangerButton,
+                    ]}
+                    textStyle={styles.actionText}
+                  />
+                );
+              })}
             </View>
           </View>
         )}
@@ -138,21 +140,29 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16
   },
+  // Pop-ups dos wireframes (AUTH 05, PROP 02.8, 03.1, 04.6 e afins).
   title: {
-    ...typography.h3,
-    ...fontVariants.montserrat.bold,
+    ...fontVariants.montserrat.semiBold,
+    fontSize: 24,
+    lineHeight: 31,
     color: colors.text.black,
     textAlign: "center",
     marginBottom: 8
   },
   description: {
     ...typography.body,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
     color: colors.text.secondaryAlt,
     textAlign: "center",
     marginBottom: 16
   },
   actions: {
-    gap: 10,
+    gap: 16,
   },
+  actionButton: { borderRadius: 12 },
+  dangerButton: {
+    backgroundColor: colors.wireframe.errorText,
+    borderColor: colors.wireframe.errorText,
+  },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 16, lineHeight: 20 },
 });
