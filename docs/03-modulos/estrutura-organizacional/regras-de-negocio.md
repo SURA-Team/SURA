@@ -6,7 +6,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-13
+atualizado_em: 2026-10-14
 aprovado_por:
 aprovado_em:
 tags:
@@ -637,13 +637,17 @@ Quando um usuário for transferido para outro setor, deve ser selecionado um car
 
 A transferência de setor e cargo deve preservar o histórico do vínculo anterior.
 
-### RN-ORG-94 — Inativação automática por setor
+### ~~RN-ORG-94 — Inativação automática por setor~~ (descontinuada)
 
-Quando um setor global for inativado, os cargos ativos pertencentes a ele devem ser inativados automaticamente, depois de atendidas todas as regras que impedem vínculos ativos ou pendentes.
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-14, aplicada às regras na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): o cargo não pertence a um setor (`RN-ORG-201`), e inativar um cargo do catálogo o tiraria de todos os setores que o listam. A inativação do setor não inativa cargos nem altera a lista de cargos do setor. O identificador não deve ser reutilizado.
 
-### RN-ORG-95 — Histórico da inativação automática
+Texto original, mantido por histórico: quando um setor global for inativado, os cargos ativos pertencentes a ele devem ser inativados automaticamente, depois de atendidas todas as regras que impedem vínculos ativos ou pendentes.
 
-A inativação automática dos cargos decorrente da inativação do setor deve preservar o histórico dos cargos e de seus antigos ocupantes.
+### ~~RN-ORG-95 — Histórico da inativação automática~~ (descontinuada)
+
+> **Descontinuada** junto com a `RN-ORG-94`, por decisão de Eduardo Kipper de 2026-10-14, aplicada às regras na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): sem inativação automática de cargos, não há histórico dela a registrar. O histórico da inativação do setor segue a `RN-ORG-65`. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: a inativação automática dos cargos decorrente da inativação do setor deve preservar o histórico dos cargos e de seus antigos ocupantes.
 
 ### RN-ORG-96 — Exclusão de cargo em produção
 
