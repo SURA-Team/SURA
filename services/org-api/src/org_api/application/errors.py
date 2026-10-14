@@ -38,3 +38,12 @@ class PropertyHasLinkedUsersError(Exception):
 
 class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503, `SERVICE_UNAVAILABLE`)."""
+
+
+class JobTitleNotFoundError(Exception):
+    """Cargo inexistente (HTTP 404, `JOB_TITLE_NOT_FOUND`)."""
+
+
+class JobTitleAlreadyExistsError(Exception):
+    """Nome ja usado por outro cargo, em qualquer setor (HTTP 409,
+    `JOB_TITLE_ALREADY_EXISTS`; `RN-ORG-78` e `RN-ORG-81`)."""
