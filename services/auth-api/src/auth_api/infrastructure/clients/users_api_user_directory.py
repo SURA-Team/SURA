@@ -127,6 +127,11 @@ class UsersApiUserDirectory:
                 self._circuit_breaker.record_failure()
                 _log_failure("network_error", correlation_id, error_type=type(exc).__name__)
                 raise UserDirectoryUnavailableError from exc
+            except httpx.HTTPError as exc:
+                # Qualquer outro erro do httpx conta como falha, para o circuito nao travar.
+                self._circuit_breaker.record_failure()
+                _log_failure("http_error", correlation_id, error_type=type(exc).__name__)
+                raise UserDirectoryUnavailableError from exc
 
             if response.status_code >= 500 and attempt < self._max_retries:
                 continue
@@ -175,6 +180,9 @@ def _log_failure(event: str, correlation_id: str | None, **fields: Any) -> None:
     """Registra a falha sem e-mail, identificador do usuario ou corpo da resposta."""
 
     logger.warning(
-        "Falha na consulta ao Servico de Usuarios.",
+        "Falha na consulta ao Servico de Usuarios: event=%s correlation_id=%s %s",
+        event,
+        correlation_id,
+        fields,
         extra={"event": event, "correlation_id": correlation_id, **fields},
     )

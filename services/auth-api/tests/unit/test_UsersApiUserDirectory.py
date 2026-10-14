@@ -170,6 +170,33 @@ def test_CircuitoAbreDepoisDeFalhasSeguidasESemAlcancarOServico() -> None:
     assert len(recorder.requests) == chamadas_antes
 
 
+def test_OutroErroDoHttpxNaChamadaDeTesteNaoTravaOCircuito() -> None:
+    # Um DecodingError na chamada de teste do meio aberto precisa reabrir o circuito,
+    # e nao deixar a chamada de teste presa para sempre.
+    agora = [0.0]
+    recorder = Recorder(httpx.Response(500), httpx.DecodingError("compressao invalida"), _ok())
+    directory = UsersApiUserDirectory(
+        client=httpx.Client(base_url=BASE_URL, transport=httpx.MockTransport(recorder)),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=1,
+            reset_timeout_seconds=30,
+            clock=lambda: agora[0],
+        ),
+        max_retries=0,
+    )
+
+    with pytest.raises(UserDirectoryUnavailableError):
+        directory.find_by_email(EMAIL)
+
+    agora[0] = 31.0
+    with pytest.raises(UserDirectoryUnavailableError):
+        directory.find_by_email(EMAIL)
+
+    agora[0] = 62.0
+    assert directory.find_by_email(EMAIL) is not None
+    assert len(recorder.requests) == 3
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -197,6 +224,20 @@ def test_LogDeFalhaNaoContemEmailNemIdentificador(caplog: pytest.LogCaptureFixtu
     assert EMAIL not in registros
     assert "user-secreto" not in registros
     assert caplog.records
+
+
+def test_LogDeFalhaTrazMotivoECorrelacaoNaMensagem(caplog: pytest.LogCaptureFixture) -> None:
+    # Sem formatter, os campos de extra= somem; o motivo precisa estar na mensagem.
+    caplog.set_level(logging.WARNING)
+    recorder = Recorder(httpx.ConnectError("caiu"))
+
+    with pytest.raises(UserDirectoryUnavailableError):
+        _directory(recorder, max_retries=0).find_by_email(EMAIL, correlation_id="corr-9")
+
+    mensagem = caplog.messages[0]
+    assert "event=network_error" in mensagem
+    assert "correlation_id=corr-9" in mensagem
+    assert "ConnectError" in mensagem
 
 
 def test_ClienteUsaEnderecoETimeoutDaConfiguracao() -> None:
