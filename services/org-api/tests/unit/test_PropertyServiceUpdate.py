@@ -7,6 +7,7 @@ from property_fixtures import (
     principal_with,
     property_data,
     property_update,
+    update_current,
 )
 
 from org_api.application.errors import (
@@ -27,7 +28,7 @@ from org_api.domain.property import Property, PropertyStatus, PropertyType
 def test_UpdateAlteraOsDadosEOProximoDetalheMostraAAlteracao(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
 
-    ctx.service.update(ADMIN, created.property.property_id, property_update(city="Londrina"))
+    update_current(ctx, ADMIN, created.property.property_id, property_update(city="Londrina"))
     detail = ctx.service.get(ADMIN, created.property.property_id)
 
     assert detail.property.data.city == "Londrina"
@@ -37,7 +38,7 @@ def test_UpdateAlteraOsDadosEOProximoDetalheMostraAAlteracao(ctx: ServiceContext
 def test_UpdateMantemOProprioCnpj(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
 
-    view = ctx.service.update(ADMIN, created.property.property_id, property_update(name="Novo"))
+    view = update_current(ctx, ADMIN, created.property.property_id, property_update(name="Novo"))
 
     assert view.property.data.name == "Novo"
 
@@ -47,7 +48,7 @@ def test_UpdateRecusaCnpjDeOutraPropriedade(ctx: ServiceContext) -> None:
     second = ctx.service.create(ADMIN, property_data(document="22222222000122"))
 
     with pytest.raises(PropertyAlreadyExistsError):
-        ctx.service.update(
+        update_current(ctx, 
             ADMIN,
             second.property.property_id,
             property_update(document="11111111000111"),
@@ -56,14 +57,14 @@ def test_UpdateRecusaCnpjDeOutraPropriedade(ctx: ServiceContext) -> None:
 
 def test_UpdateRecusaPropriedadeInexistente(ctx: ServiceContext) -> None:
     with pytest.raises(PropertyNotFoundError):
-        ctx.service.update(ADMIN, "property-x", property_update())
+        update_current(ctx, ADMIN, "property-x", property_update())
 
 
 def test_UpdateExigePermissaoDeEdicao(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
 
     with pytest.raises(PermissionDeniedError) as error:
-        ctx.service.update(
+        update_current(ctx, 
             principal_with(PROPERTIES_READ, PROPERTIES_CREATE),
             created.property.property_id,
             property_update(),
@@ -75,7 +76,7 @@ def test_UpdateExigePermissaoDeEdicao(ctx: ServiceContext) -> None:
 def test_UpdateAlternaEntreAtivaEEmImplantacao(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
 
-    view = ctx.service.update(
+    view = update_current(ctx, 
         ADMIN,
         created.property.property_id,
         property_update(status=PropertyStatus.IMPLEMENTATION),
@@ -87,7 +88,7 @@ def test_UpdateAlternaEntreAtivaEEmImplantacao(ctx: ServiceContext) -> None:
 def test_UpdateSemSituacaoMantemAEmImplantacao(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data(status=PropertyStatus.IMPLEMENTATION))
 
-    view = ctx.service.update(
+    view = update_current(ctx, 
         ADMIN, created.property.property_id, property_update(status=None, name="Hotel Centro")
     )
 
@@ -100,7 +101,7 @@ def test_UpdateSemSituacaoEditaPropriedadeInativaSemReativar(ctx: ServiceContext
     inactive: Property = created.property.inactivate()
     ctx.repository.save(inactive)
 
-    view = ctx.service.update(
+    view = update_current(ctx, 
         ADMIN, inactive.property_id, property_update(status=None, name="Hotel Centro")
     )
 
@@ -112,7 +113,7 @@ def test_UpdateNaoInativaPelaEdicao(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
 
     with pytest.raises(InvalidStatusChangeError):
-        ctx.service.update(
+        update_current(ctx, 
             ADMIN,
             created.property.property_id,
             property_update(status=PropertyStatus.INACTIVE),
@@ -125,13 +126,13 @@ def test_UpdateNaoReativaPelaEdicao(ctx: ServiceContext) -> None:
     ctx.repository.save(inactive)
 
     with pytest.raises(InvalidStatusChangeError):
-        ctx.service.update(ADMIN, inactive.property_id, property_update())
+        update_current(ctx, ADMIN, inactive.property_id, property_update())
 
 
 def test_UpdateRegistraEventoDeAuditoria(ctx: ServiceContext) -> None:
     created = ctx.service.create(ADMIN, property_data())
 
-    ctx.service.update(
+    update_current(ctx, 
         ADMIN,
         created.property.property_id,
         property_update(city="Londrina"),
@@ -151,7 +152,7 @@ def test_UpdatePreservaOTipoDefinidoNoCadastro(ctx: ServiceContext) -> None:
 
     created = ctx.service.create(ADMIN, property_data(type=PropertyType.HEADQUARTERS))
 
-    view = ctx.service.update(ADMIN, created.property.property_id, property_update(name="Sede"))
+    view = update_current(ctx, ADMIN, created.property.property_id, property_update(name="Sede"))
 
     assert view.property.data.type is PropertyType.HEADQUARTERS
     assert view.property.data.name == "Sede"

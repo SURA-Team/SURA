@@ -1,6 +1,12 @@
 # org-api — Estrutura Organizacional
 
-Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa o cadastro e a manutenção de propriedades da [TASK-ORG-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), conforme a [FEAT-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md) e o [contrato OpenAPI de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml). Também implementa o catálogo de cargos em rota própria da [TASK-ORG-004](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), conforme o [ADR-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
+Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa:
+
+- o cadastro e a manutenção de propriedades da [TASK-ORG-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), conforme a [FEAT-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
+- o cadastro, o detalhe, a edição, a listagem e a inativação de setores da [TASK-ORG-009](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), conforme a [FEAT-ORG-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md).
+- o catálogo de cargos em rota própria da [TASK-ORG-004](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), conforme o [ADR-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
+
+As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
 
 ## Rotas
 
@@ -18,6 +24,13 @@ Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa o ca
 | `deleteJobTitle` | `DELETE /api/v1/job-titles/{id}` |
 | `activateJobTitle` | `POST /api/v1/job-titles/{id}/activate` |
 | `inactivateJobTitle` | `POST /api/v1/job-titles/{id}/inactivate` |
+| `listSectors` | `GET /api/v1/sectors` |
+| `createSector` | `POST /api/v1/sectors` |
+| `getSector` | `GET /api/v1/sectors/{id}` |
+| `updateSector` | `PUT /api/v1/sectors/{id}` |
+| `inactivateSector` | `POST /api/v1/sectors/{id}/inactivate` |
+| `getPropertyTypeSectors` | `GET /api/v1/property-types/{type}/sectors` |
+| `replacePropertyTypeSectors` | `PUT /api/v1/property-types/{type}/sectors` |
 | Health check | `GET /health` |
 
 O tipo da propriedade (`type`) é informado só no cadastro. A edição usa o `PropertyUpdateInput` do contrato, sem `type`, e responde HTTP 400 com `VALIDATION_ERROR` no campo `type` quando ele é enviado, porque o [ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) torna o tipo imutável.
@@ -36,6 +49,38 @@ O catálogo é único em todo o SURA: o cargo não pertence a um setor, e os set
 - **Exclusão:** HTTP 204 sem corpo, só para cargo que nunca entrou em uso. Um cargo em uso responde HTTP 409 com `JOB_TITLE_IN_USE`, e a saída é inativá-lo.
 
 Permissões (ADR-007): `structures.jobTitles.read` para consultar, `structures.jobTitles.create` para cadastrar, `structures.jobTitles.update` para editar, ativar e inativar, e `structures.jobTitles.delete` para excluir. Sem a permissão, a resposta é HTTP 403 com `details.requiredPermission`.
+
+## Setores
+
+O nome do setor é único sem diferenciar maiúsculas, acentos e espaços repetidos; um nome já usado responde HTTP 409 com `SECTOR_ALREADY_EXISTS`, no cadastro e na edição. A listagem não devolve os setores inativos e aceita `pageSize` até 100. O filtro `status`, a busca, os filtros e a ordenação são a TASK-ORG-011 e, até lá, respondem HTTP 400.
+
+O detalhe, a edição e a inativação devolvem o header `ETag` com a versão do setor, no formato `"v<versão>"`. A versão começa em 1 e sobe a cada escrita. A edição e a inativação exigem essa versão em `If-Match` ([ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)):
+
+- sem `If-Match`, HTTP 428 com `PRECONDITION_REQUIRED`;
+- com versão diferente da atual, ou fora do formato, HTTP 412 com `PRECONDITION_FAILED`. No PostgreSQL, a linha do setor fica bloqueada durante a gravação, para que duas escritas a partir da mesma versão não passem juntas.
+
+A edição usa o `SectorUpdateInput` (`name` e `type`) e exige `structures.sectors.update`. A inativação exige a mesma permissão e responde HTTP 409 com `SECTOR_ALREADY_INACTIVE` para setor já inativo e com `SECTOR_HAS_LINKED_USERS` enquanto houver vínculo ativo (`RN-ORG-61` a `RN-ORG-64`). Depois de inativar o setor, inativa os cargos ativos dele (`RN-ORG-94`). O tipo editável, o 409 para setor já inativo e a permissão da inativação seguem o desenho provisório do contrato.
+
+## Controle otimista de concorrência
+
+A propriedade tem uma versão inteira, que começa em 1 e sobe a cada escrita (edição e inativação). `GET`, `PUT` e `POST .../inactivate` de `/api/v1/properties/{id}` devolvem o header `ETag` com essa versão, no formato `"v<n>"`, como no exemplo do contrato. `PUT /properties/{id}` e `POST /properties/{id}/inactivate` exigem o `If-Match` com o `ETag` lido ([ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)):
+
+| Situação | Resposta |
+| --- | --- |
+| `If-Match` ausente | HTTP 428 com `PRECONDITION_REQUIRED` |
+| `If-Match` diferente da versão atual, inventado ou fora do formato | HTTP 412 com `PRECONDITION_FAILED`, e nada é alterado |
+
+A permissão (403), o corpo inválido (400) e a propriedade inexistente (404) respondem antes da comparação de versão. No PostgreSQL, a linha fica bloqueada durante a gravação, então duas escritas a partir da mesma versão não passam juntas: a segunda responde 412 e a primeira permanece. Cadastro e listagem não exigem `If-Match` e não mudam a versão.
+
+## Setores por tipo de propriedade
+
+Pelo ADR-017, os setores são vinculados ao **tipo** de propriedade (`hotel` e `headquarters`), e não a cada propriedade: toda propriedade de um tipo tem os setores desse tipo. `PUT /properties/{id}/sectors` não existe.
+
+- **Consulta:** `GET /property-types/{type}/sectors` devolve a lista, com o nome dos setores, e o `ETag` da versão da lista. Um tipo sem vínculo devolve a lista vazia na versão 1.
+- **Substituição:** `PUT /property-types/{type}/sectors` troca a lista completa de uma vez, ou não muda nada. Exige o `If-Match` (428 e 412, como acima). `sectorIds` pode ser vazio, e repetidos são tratados como conjunto, sem erro. Setor inexistente responde HTTP 400 em `sectorIds`. A retirada de um setor com usuários ativos ou convites pendentes em alguma propriedade do tipo responde HTTP 409 com `SECTOR_HAS_LINKED_USERS` e os detalhes do contrato.
+- **Versões independentes:** a lista de cada tipo tem a própria versão (tabela `property_type_sector_versions`). Substituir os setores de um tipo não muda a versão das propriedades.
+- **Presença:** `presence` do setor não é gravada. O repositório calcula os tipos aos quais o setor está vinculado (`types_of_sector`), e um setor sem vínculo tem lista vazia.
+- **Permissões:** `structures.sectors.read` para consultar e `structures.propertyTypes.sectors.update` para substituir.
 
 ## Como rodar
 
@@ -67,7 +112,7 @@ Sem a variável, esses testes aparecem como ignorados (`skipped`).
 
 ## Auditoria
 
-Cadastro, edição e inativação de propriedade, e as cinco operações de cargo (`JobTitleCreated`, `JobTitleUpdated`, `JobTitleActivated`, `JobTitleInactivated` e `JobTitleDeleted`), emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional do ADR-029 não faz parte desta versão.
+Cadastro, edição e inativação de propriedade, as operações de setor (`SectorCreated`, `SectorUpdated` e `SectorInactivated`), a substituição dos setores de um tipo (`PropertyTypeSectorsReplaced`) e as cinco operações de cargo (`JobTitleCreated`, `JobTitleUpdated`, `JobTitleActivated`, `JobTitleInactivated` e `JobTitleDeleted`) emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional do ADR-029 não faz parte desta versão.
 
 Exemplo de evento:
 
@@ -87,10 +132,11 @@ As duas chamadas têm timeout, uma retentativa por serem leituras idempotentes, 
 ## Limites desta versão
 
 - Uma permissão condicional a escopo (`scope`) ainda não autoriza a operação: só a permissão irrestrita autoriza.
-- Foto, `ETag`/`If-Match`, setores, cache da contagem e lista de colaboradores, vínculo de cargos ao setor, busca e filtros de propriedade ficam nas TASK-ORG-001, TASK-ORG-002, TASK-ORG-005, TASK-ORG-010 e TASK-ORG-011. `photoFileId` e `photoDescription` são guardados como recebidos, sem validação no Serviço de Arquivos.
+- Foto, cache da contagem e lista de colaboradores, busca e filtros ficam nas TASK-ORG-001, TASK-ORG-005, TASK-ORG-010 e TASK-ORG-011. `photoFileId` e `photoDescription` são guardados como recebidos, sem validação no Serviço de Arquivos.
 - A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
 - Docker e Docker Compose do serviço ficam fora desta entrega.
+- **Cargos nos setores:** o catálogo de cargos (TASK-ORG-004) existe, mas o cadastro de setores ainda não o usa: `EmptyJobTitleCatalog` continua ligado ao `SectorService`. Por isso `createSector` aceita só `jobTitleIds` vazio e responde HTTP 400 no campo `jobTitleIds` para qualquer cargo informado, e a inativação do setor não inativa cargos (`RN-ORG-94`), nem na mesma transação. A integração fica para uma entrega própria.
 
 ### Limites do catálogo de cargos
 
@@ -101,5 +147,15 @@ O contrato marca estes pontos como provisórios ou PENDENTES, e esta versão nã
 - **Uso do cargo:** a exclusão e a inativação dependem de saber em quais setores o cargo está listado (TASK-ORG-009 e TASK-ORG-010) e de quantos ocupantes e convites pendentes ele tem no Serviço de Usuários, e o contrato de Usuários ainda não conta isso por cargo. Enquanto não há fonte, `NoJobTitleUsageInspector` informa que o cargo não está em uso, e **nem a exclusão nem a inativação são bloqueadas por uso**.
 - **Histórico da renomeação** (`RN-ORG-90`): a troca de nome emite o evento `JobTitleUpdated`, mas o histórico funcional (ADR-029) não faz parte desta versão.
 - **Permissão de ativar e inativar:** usa `structures.jobTitles.update`, o desenho provisório do contrato; a Matriz de permissões (em revisão) diferencia essas ações da edição.
-- **Renomeação de `roleIds`, `roles` e `rolesCount`:** o `org-api` desta versão ainda não tem setores nem `/sectors/form-options`, que chegam na TASK-ORG-009. O campo `jobTitlesCount` da propriedade segue como `0`, sem fonte para a contagem.
-- **Migrations:** a `20261014_org004a` parte da `20261005_org008a`. Outra entrega que também parta da `20261005_org008a` cria uma segunda ponta no Alembic, que precisa ser unida na hora do merge.
+- **Renomeação de `roleIds`, `roles` e `rolesCount`:** o campo `jobTitlesCount` da propriedade segue como `0`, sem fonte para a contagem.
+- **Migrations:** a `20261014_org004a` parte da `20261014_org002b`, no fim da cadeia `20261005_org008a → 20261005_org009a → 20261013_org009b → 20261014_org002a → 20261014_org002b`, e o Alembic tem uma só head.
+
+### Limites do vínculo de setores
+
+O contrato e a Task deixam estes pontos para outras entregas, e esta versão não escolhe por conta própria:
+
+- **Catálogo de setores:** o cadastro de setores é a TASK-ORG-009 e já está na `dev`, mas a ligação com este vínculo ainda não foi feita: `EmptySectorCatalog` não conhece setor algum, então só a lista vazia é aceita em `PUT /property-types/{type}/sectors` e qualquer setor informado responde HTTP 400 (falha fechada). Um adaptador sobre o repositório de setores substitui o catálogo vazio em uma entrega de integração.
+- **Presença na resposta do setor:** `sector.presence` é derivada dos vínculos por tipo e não é gravada. O cálculo existe aqui (`types_of_sector`) e é testado, mas a resposta de `/sectors` ainda não o usa.
+- **Setor não autorizado (HTTP 403):** depende de a Auth API resolver o escopo `sector` ([TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)). Uma permissão condicional a escopo ainda não autoriza a operação.
+- **Retirada com usuários ou convites:** as contagens por setor e por propriedade pertencem ao Serviço de Usuários, e o contrato de Usuários ainda não as traz. `NoPropertyTypeSectorInspector` informa que nenhum setor tem vínculo, e **a retirada não é bloqueada por usuários** até haver fonte. O formato do 409 já segue o contrato.
+- **Migrations:** `20261014_org002a` parte da `20261013_org009b` e `20261014_org002b` parte da `20261014_org002a`, em uma única cadeia do Alembic. A TASK-ORG-004 continua a cadeia depois delas.

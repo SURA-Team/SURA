@@ -9,12 +9,16 @@ from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
+    PROPERTY_TYPES_SECTORS_UPDATE,
+    SECTORS_CREATE,
+    SECTORS_READ,
+    SECTORS_UPDATE,
     GrantedPermission,
     Principal,
 )
 
 
-def test_CatalogoDeclaraAsPermissoesDasOperacoesDePropriedadeECargo() -> None:
+def test_CatalogoDeclaraAsPermissoesDePropriedadeCargoESetor() -> None:
     assert PERMISSION_CATALOG == (
         PROPERTIES_READ,
         PROPERTIES_CREATE,
@@ -23,6 +27,10 @@ def test_CatalogoDeclaraAsPermissoesDasOperacoesDePropriedadeECargo() -> None:
         JOB_TITLES_CREATE,
         JOB_TITLES_UPDATE,
         JOB_TITLES_DELETE,
+        SECTORS_READ,
+        PROPERTY_TYPES_SECTORS_UPDATE,
+        SECTORS_CREATE,
+        SECTORS_UPDATE,
     )
 
 

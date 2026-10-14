@@ -33,3 +33,19 @@ def test_UpgradeHeadCriaAsTabelasDosModelosEDowngradeAsRemove(
     command.downgrade(config, "base")
 
     assert set(inspect(create_engine(database_url)).get_table_names()) == {"alembic_version"}
+
+
+def test_TabelaDeSetoresNaoTemColunaDePresenca(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    database_url = f"sqlite+pysqlite:///{tmp_path / 'org.db'}"
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    config = Config(str(SERVICE_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(SERVICE_ROOT / "alembic"))
+
+    command.upgrade(config, "head")
+    columns = {column["name"] for column in inspect(create_engine(database_url)).get_columns("sectors")}
+
+    assert "presence" not in columns
+    assert {"id", "name", "normalized_name", "type", "status", "version"} <= columns

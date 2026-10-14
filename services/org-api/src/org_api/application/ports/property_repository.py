@@ -19,7 +19,14 @@ class PropertyPage:
 class PropertyRepository(Protocol):
     """Persistencia das propriedades; a listagem omite as inativas e ordena por nome (`RN-ORG-169`)."""
 
-    def save(self, prop: Property) -> None: ...
+    def save(self, prop: Property) -> None:
+        """Grava a propriedade.
+
+        Lanca PreconditionFailedError quando a propriedade gravada nao esta na versao
+        anterior a da recebida, isto e, quando outra escrita aconteceu desde a leitura
+        (ADR-017). A propriedade nova nao tem versao anterior.
+        """
+        ...
 
     def get_by_id(self, property_id: str) -> Property | None: ...
 

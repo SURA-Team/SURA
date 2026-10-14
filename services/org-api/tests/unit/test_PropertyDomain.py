@@ -102,3 +102,27 @@ def test_PropertyUpdatePreservaOTipoAtualEAplicaOsDemaisCampos() -> None:
 
 def test_PropertyUpdateNaoTemCampoDeTipo() -> None:
     assert "type" not in PropertyUpdate.__dataclass_fields__
+
+
+def test_PropriedadeNovaComecaNaVersaoUm() -> None:
+    assert _property().version == 1
+
+
+def test_WithDataSobeAVersaoEmUm() -> None:
+    prop = _property()
+
+    edited = prop.with_data(replace(prop.data, city="Londrina"))
+
+    assert (prop.version, edited.version) == (1, 2)
+
+
+def test_InactivateSobeAVersaoEmUm() -> None:
+    assert _property().inactivate().version == 2
+
+
+def test_VersaoSobeACadaEscritaSeguinte() -> None:
+    prop = _property()
+
+    twice = prop.with_data(replace(prop.data, city="A")).with_data(replace(prop.data, city="B"))
+
+    assert twice.version == 3

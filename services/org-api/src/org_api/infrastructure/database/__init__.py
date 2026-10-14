@@ -5,6 +5,9 @@ from org_api.infrastructure.database.models import (
     JOB_TITLE_CODE_SEQUENCE_NAME,
     JobTitleModel,
     PropertyModel,
+    PropertyTypeSectorModel,
+    PropertyTypeSectorVersionModel,
+    SectorModel,
 )
 from org_api.infrastructure.database.session import (
     create_database_engine,
@@ -16,6 +19,9 @@ __all__ = [
     "Base",
     "JobTitleModel",
     "PropertyModel",
+    "PropertyTypeSectorModel",
+    "PropertyTypeSectorVersionModel",
+    "SectorModel",
     "create_database_engine",
     "create_session_factory",
 ]

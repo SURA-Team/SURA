@@ -8,6 +8,7 @@ from job_title_contract_support import (
     job_title_contract_context,
 )
 from property_contract_support import ContractContext, contract_context
+from property_type_contract_support import TypeContractContext, type_contract_context
 
 
 @pytest.fixture
@@ -18,3 +19,8 @@ def api() -> Iterator[ContractContext]:
 @pytest.fixture
 def jt() -> Iterator[JobTitleContractContext]:
     yield from job_title_contract_context()
+
+
+@pytest.fixture
+def pt() -> Iterator[TypeContractContext]:
+    yield from type_contract_context()

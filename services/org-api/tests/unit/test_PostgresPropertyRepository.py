@@ -118,3 +118,35 @@ def test_ListSelectableOmiteInativas() -> None:
     repository.save(_property("p-2", "Hotel B", "22222222000122", PropertyStatus.INACTIVE))
 
     assert [prop.property_id for prop in repository.list_selectable()] == ["p-1"]
+
+
+def test_ModeloGuardaAVersaoDaPropriedade() -> None:
+    prop = _property("p-1", "Hotel A", "11111111000111")
+    edited = prop.with_data(replace(prop.data, city="Londrina"))
+
+    assert PropertyModel.create(edited).to_domain().version == 2
+
+
+def test_SaveAceitaAVersaoSeguinteEAtualizaAGravada() -> None:
+    repository = _repository()
+    prop = _property("p-1", "Hotel A", "11111111000111")
+    repository.save(prop)
+
+    repository.save(prop.with_data(replace(prop.data, city="Londrina")))
+
+    assert repository.get_by_id("p-1").version == 2
+
+
+def test_SaveRecusaEscritaAPartirDeVersaoDesatualizada() -> None:
+    from org_api.application.errors import PreconditionFailedError
+
+    repository = _repository()
+    prop = _property("p-1", "Hotel A", "11111111000111")
+    repository.save(prop)
+    repository.save(prop.with_data(replace(prop.data, city="Londrina")))  # versao 2
+
+    with pytest.raises(PreconditionFailedError):
+        repository.save(prop.with_data(replace(prop.data, city="Maringa")))  # tambem a partir da 1
+
+    stored = repository.get_by_id("p-1")
+    assert (stored.version, stored.data.city) == (2, "Londrina")

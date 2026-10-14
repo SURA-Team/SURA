@@ -15,6 +15,10 @@ JOB_TITLES_READ = "structures.jobTitles.read"
 JOB_TITLES_CREATE = "structures.jobTitles.create"
 JOB_TITLES_UPDATE = "structures.jobTitles.update"
 JOB_TITLES_DELETE = "structures.jobTitles.delete"
+SECTORS_READ = "structures.sectors.read"
+PROPERTY_TYPES_SECTORS_UPDATE = "structures.propertyTypes.sectors.update"
+SECTORS_CREATE = "structures.sectors.create"
+SECTORS_UPDATE = "structures.sectors.update"
 
 PERMISSION_CATALOG: tuple[str, ...] = (
     PROPERTIES_READ,
@@ -24,6 +28,10 @@ PERMISSION_CATALOG: tuple[str, ...] = (
     JOB_TITLES_CREATE,
     JOB_TITLES_UPDATE,
     JOB_TITLES_DELETE,
+    SECTORS_READ,
+    PROPERTY_TYPES_SECTORS_UPDATE,
+    SECTORS_CREATE,
+    SECTORS_UPDATE,
 )
 
 

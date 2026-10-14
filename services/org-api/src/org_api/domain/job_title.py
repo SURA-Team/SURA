@@ -3,6 +3,8 @@
 O cargo e organizacional e nao se confunde com o papel de autorizacao (`role`, ADR-013).
 O catalogo e unico em todo o SURA: o cargo nao pertence a um setor, e os setores o
 escolhem no catalogo.
+
+`JobTitleRef` e a referencia (identificador e nome) que o setor devolve.
 """
 
 from __future__ import annotations
@@ -137,3 +139,11 @@ class JobTitle:
             status=JobTitleStatus.INACTIVE,
             updated_at=updated_at or datetime.now(UTC),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class JobTitleRef:
+    """Cargo resolvido pelo catalogo: identificador e nome."""
+
+    job_title_id: str
+    name: str
