@@ -38,3 +38,11 @@ class PropertyHasLinkedUsersError(Exception):
 
 class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503, `SERVICE_UNAVAILABLE`)."""
+
+
+class PreconditionRequiredError(Exception):
+    """A operacao exige o header `If-Match` (HTTP 428, `PRECONDITION_REQUIRED`, ADR-017)."""
+
+
+class PreconditionFailedError(Exception):
+    """O `If-Match` nao corresponde a versao atual (HTTP 412, `PRECONDITION_FAILED`, ADR-017)."""

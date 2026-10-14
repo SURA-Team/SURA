@@ -18,6 +18,8 @@ from org_api.application.errors import (
     DependencyUnavailableError,
     InvalidStatusChangeError,
     PermissionDeniedError,
+    PreconditionFailedError,
+    PreconditionRequiredError,
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
     PropertyNotFoundError,
@@ -45,6 +47,10 @@ PROPERTY_ALREADY_INACTIVE_CODE = "PROPERTY_ALREADY_INACTIVE"
 PROPERTY_ALREADY_INACTIVE_MESSAGE = "A propriedade já está inativa."
 PROPERTY_HAS_LINKED_USERS_CODE = "PROPERTY_HAS_LINKED_USERS"
 PROPERTY_HAS_LINKED_USERS_MESSAGE = "A propriedade possui colaboradores vinculados."
+PRECONDITION_FAILED_CODE = "PRECONDITION_FAILED"
+PRECONDITION_FAILED_MESSAGE = "O registro foi alterado por outra pessoa. Recarregue e tente novamente."
+PRECONDITION_REQUIRED_CODE = "PRECONDITION_REQUIRED"
+PRECONDITION_REQUIRED_MESSAGE = "Informe a versão do registro no header If-Match."
 AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE = "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
@@ -155,6 +161,28 @@ def register_error_handlers(app: FastAPI) -> None:
             {"linkedUsersCount": exc.linked_users_count},
         )
 
+    async def on_precondition_failed(
+        request: Request,
+        exc: PreconditionFailedError,
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_412_PRECONDITION_FAILED,
+            PRECONDITION_FAILED_CODE,
+            PRECONDITION_FAILED_MESSAGE,
+        )
+
+    async def on_precondition_required(
+        request: Request,
+        exc: PreconditionRequiredError,
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_428_PRECONDITION_REQUIRED,
+            PRECONDITION_REQUIRED_CODE,
+            PRECONDITION_REQUIRED_MESSAGE,
+        )
+
     async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -181,6 +209,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PropertyAlreadyExistsError, on_already_exists)
     app.add_exception_handler(PropertyAlreadyInactiveError, on_already_inactive)
     app.add_exception_handler(PropertyHasLinkedUsersError, on_linked_users)
+    app.add_exception_handler(PreconditionFailedError, on_precondition_failed)
+    app.add_exception_handler(PreconditionRequiredError, on_precondition_required)
     app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 
