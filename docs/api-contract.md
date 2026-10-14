@@ -188,8 +188,13 @@ Como o app monta os corpos (`features/properties/property-form-model.js`):
   sem `photoFileId` a foto é removida.
 
 `apiRequest(path, { withEtag: true })` devolve `{ data, etag }`, com o header
-`ETag`. Com HTTP 412 (`PRECONDITION_FAILED`), a tela não repete o envio:
-recarrega a propriedade antes de nova tentativa.
+`ETag`. Com HTTP 412 (`PRECONDITION_FAILED`) ou 428 (`PRECONDITION_REQUIRED`,
+quando a leitura não trouxe `ETag`), a tela não repete o envio: recarrega a
+propriedade antes de mostrar o pop-up de conflito, e a próxima tentativa já
+usa o `ETag` novo. Na web, o servidor precisa expor o header `ETag` por CORS
+(`Access-Control-Expose-Headers`); sem isso, o app não o lê e toda edição cai
+no 428. Com HTTP 403 (`FORBIDDEN`) ao abrir o detalhe ou a edição, a tela
+mostra o estado de sem permissão.
 
 A foto vai antes de salvar, pelo
 [contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
@@ -204,7 +209,8 @@ formato `dominio.recurso.acao` (`structures.properties.read`, `.create` e
 esconde o que não foi concedido; recusar a operação é do servidor.
 
 O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
-contrato e usa só o mock (`services/property-sectors/`).
+contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
+de setor do detalhe não abrem essas telas (`isPropertySectorDetailAvailable`).
 
 ## Sessão e refresh
 

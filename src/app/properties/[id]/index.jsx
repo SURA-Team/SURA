@@ -24,7 +24,15 @@ import {
   getProperty,
   inactivateProperty,
 } from "@/services/properties/properties-service";
+import { isPropertySectorDetailAvailable } from "@/services/property-sectors/property-sectors-service";
 import { colors } from "@/theme";
+
+/** Estado da tela para uma falha ao carregar a propriedade. */
+function loadStateForError(error) {
+  if (error?.code === "PROPERTY_NOT_FOUND") return "not-found";
+  if (error?.code === "FORBIDDEN") return "forbidden";
+  return "error";
+}
 
 /**
  * Detalhe da propriedade e inativação (TASK-ORG-012; PROP 03, 03.1, 03.2 e 07).
@@ -76,7 +84,7 @@ export default function PropertyDetailsScreen() {
         })
         .catch((error) => {
           if (!isMounted) return;
-          setLoadState(error?.code === "PROPERTY_NOT_FOUND" ? "not-found" : "error");
+          setLoadState(loadStateForError(error));
         });
 
       return () => {
@@ -106,7 +114,10 @@ export default function PropertyDetailsScreen() {
           await loadProperty().catch(() => {});
           setDialog(ALREADY_INACTIVE_DIALOG);
           return;
+        // 428 chega quando a leitura não trouxe `ETag` (ADR-017): recarregar
+        // também resolve.
         case "PRECONDITION_FAILED":
+        case "PRECONDITION_REQUIRED":
           await loadProperty().catch(() => {});
           setDialog(conflictDialog({ onShowChanges: () => {}, onReload: () => {} }));
           return;
@@ -140,6 +151,17 @@ export default function PropertyDetailsScreen() {
       );
     }
 
+    if (loadState === "forbidden") {
+      return (
+        <StateCard
+          action={{ label: "Voltar à lista", onPress: () => router.replace("/properties") }}
+          description="Fale com um administrador para liberar a visualização de propriedades."
+          icon="lock"
+          title="Você não tem acesso a esta área"
+        />
+      );
+    }
+
     if (loadState === "error") {
       return (
         <StateCard
@@ -160,8 +182,10 @@ export default function PropertyDetailsScreen() {
         canManage={canUpdate}
         onEdit={() => router.push(`/properties/${propertyId}/edit`)}
         onInactivate={() => setDialog(inactivationConfirmDialog(confirmInactivation))}
-        onOpenSector={(sector) =>
-          router.push(`/properties/${propertyId}/sectors/${sector.id}`)
+        onOpenSector={
+          isPropertySectorDetailAvailable()
+            ? (sector) => router.push(`/properties/${propertyId}/sectors/${sector.id}`)
+            : undefined
         }
         property={record.property}
       />

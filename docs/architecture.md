@@ -44,7 +44,7 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/properties/[id]/sectors/[sectorId]/index.jsx`, `edit.jsx` e
   `history.jsx`: o setor na propriedade (PROP 05, 05.1 e 05.2), aberto pelos
   chips de setor do detalhe. Só sobre mock, porque o contrato ainda não tem
-  essas operações.
+  essas operações; no modo API, os chips não abrem essas telas.
 - `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
   busca, filtros, paginação e exportação do relatório.
 

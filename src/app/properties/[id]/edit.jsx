@@ -89,6 +89,11 @@ export default function EditPropertyScreen() {
       })
       .catch((error) => {
         if (!isMounted) return;
+        if (error?.code === "FORBIDDEN") {
+          // Cai no cartão "Sem permissão" de `renderBlocked`.
+          setLoadState("forbidden");
+          return;
+        }
         setLoadState(error?.code === "PROPERTY_NOT_FOUND" ? "not-found" : "error");
       });
 
@@ -154,10 +159,15 @@ export default function EditPropertyScreen() {
       setRecord(result);
       setShowSaved(true);
     } catch (error) {
-      if (error?.code === "PRECONDITION_FAILED") {
-        // PROP 04.6. PENDENTE: "Ver alterações" ainda sem definição (seção 4.3
-        // da especificação); as duas ações carregam a versão atual.
-        setDialog(conflictDialog({ onShowChanges: reloadProperty, onReload: reloadProperty }));
+      // 428 chega quando a leitura não trouxe `ETag` (ADR-017); recarregar
+      // também resolve.
+      if (error?.code === "PRECONDITION_FAILED" || error?.code === "PRECONDITION_REQUIRED") {
+        // PROP 04.6. Recarrega antes do pop-up, como na inativação: fechar o
+        // pop-up não deixa o `ETag` antigo para a próxima tentativa.
+        // PENDENTE: "Ver alterações" ainda sem definição (seção 4.3 da
+        // especificação).
+        await reloadProperty();
+        setDialog(conflictDialog({ onShowChanges: () => {}, onReload: () => {} }));
         return;
       }
 
