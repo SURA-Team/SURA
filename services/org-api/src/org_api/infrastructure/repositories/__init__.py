@@ -3,8 +3,15 @@
 from org_api.infrastructure.repositories.empty_job_title_catalog import (
     EmptyJobTitleCatalog,
 )
+from org_api.infrastructure.repositories.empty_sector_catalog import (
+    EmptySectorCatalog,
+    InMemorySectorCatalog,
+)
 from org_api.infrastructure.repositories.in_memory_property_repository import (
     InMemoryPropertyRepository,
+)
+from org_api.infrastructure.repositories.in_memory_property_type_sector_repository import (
+    InMemoryPropertyTypeSectorRepository,
 )
 from org_api.infrastructure.repositories.in_memory_sector_repository import (
     InMemorySectorRepository,
@@ -15,15 +22,22 @@ from org_api.infrastructure.repositories.no_sector_links_inspector import (
 from org_api.infrastructure.repositories.postgres_property_repository import (
     PostgresPropertyRepository,
 )
+from org_api.infrastructure.repositories.postgres_property_type_sector_repository import (
+    PostgresPropertyTypeSectorRepository,
+)
 from org_api.infrastructure.repositories.postgres_sector_repository import (
     PostgresSectorRepository,
 )
 
 __all__ = [
     "EmptyJobTitleCatalog",
+    "EmptySectorCatalog",
     "InMemoryPropertyRepository",
+    "InMemoryPropertyTypeSectorRepository",
+    "InMemorySectorCatalog",
     "InMemorySectorRepository",
     "NoSectorLinksInspector",
     "PostgresPropertyRepository",
+    "PostgresPropertyTypeSectorRepository",
     "PostgresSectorRepository",
 ]

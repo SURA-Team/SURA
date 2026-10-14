@@ -12,6 +12,7 @@ PROPERTIES_READ = "structures.properties.read"
 PROPERTIES_CREATE = "structures.properties.create"
 PROPERTIES_UPDATE = "structures.properties.update"
 SECTORS_READ = "structures.sectors.read"
+PROPERTY_TYPES_SECTORS_UPDATE = "structures.propertyTypes.sectors.update"
 SECTORS_CREATE = "structures.sectors.create"
 SECTORS_UPDATE = "structures.sectors.update"
 
@@ -20,6 +21,7 @@ PERMISSION_CATALOG: tuple[str, ...] = (
     PROPERTIES_CREATE,
     PROPERTIES_UPDATE,
     SECTORS_READ,
+    PROPERTY_TYPES_SECTORS_UPDATE,
     SECTORS_CREATE,
     SECTORS_UPDATE,
 )

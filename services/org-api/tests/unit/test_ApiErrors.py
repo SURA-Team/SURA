@@ -32,3 +32,39 @@ def test_ValidationErrorSemCampoNaoTrazDetalhe() -> None:
         "message": "Um ou mais campos são inválidos.",
         "details": {},
     }
+
+
+def test_PreCondicaoFalhaRetorna412ComOCodigoDoContrato() -> None:
+    from fastapi.testclient import TestClient
+
+    from org_api.application.errors import (
+        PreconditionFailedError,
+        PreconditionRequiredError,
+    )
+    from org_api.main import app
+
+    @app.get("/_teste/412")
+    def _falha() -> None:
+        raise PreconditionFailedError
+
+    @app.get("/_teste/428")
+    def _exige() -> None:
+        raise PreconditionRequiredError
+
+    client = TestClient(app)
+
+    failed = client.get("/_teste/412")
+    required = client.get("/_teste/428")
+
+    assert failed.status_code == 412
+    assert failed.json() == {
+        "success": False,
+        "error": {
+            "code": "PRECONDITION_FAILED",
+            "message": "O registro foi alterado por outra pessoa. Recarregue e tente novamente.",
+            "details": {},
+        },
+    }
+    assert required.status_code == 428
+    assert required.json()["error"]["code"] == "PRECONDITION_REQUIRED"
+    assert required.json()["error"]["message"] == "Informe a versão do registro no header If-Match."

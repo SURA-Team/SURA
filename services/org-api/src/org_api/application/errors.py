@@ -72,3 +72,18 @@ class PreconditionFailedError(Exception):
 class UnknownJobTitlesError(Exception):
     """Um ou mais cargos informados nao existem no catalogo (HTTP 400,
     `VALIDATION_ERROR` no campo `jobTitleIds`)."""
+class UnknownSectorsError(Exception):
+    """Um ou mais setores informados nao existem (HTTP 400, `VALIDATION_ERROR` no campo
+    `sectorIds`); nada e aplicado."""
+
+
+class PropertyTypeSectorRemovalBlockedError(Exception):
+    """A lista retira setor com usuarios ativos ou convites pendentes em propriedade do
+    tipo (HTTP 409, `SECTOR_HAS_LINKED_USERS`, ADR-017).
+
+    `details` informa os setores bloqueados e, por setor, as propriedades e as contagens.
+    """
+
+    def __init__(self, details: dict[str, object]) -> None:
+        super().__init__(details)
+        self.details = details

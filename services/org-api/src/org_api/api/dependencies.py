@@ -23,9 +23,14 @@ from org_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from org_api.application.ports.property_repository import PropertyRepository
+from org_api.application.ports.property_type_sector_repository import (
+    PropertyTypeSectorRepository,
+)
+from org_api.application.ports.sector_catalog import SectorCatalog
 from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorRepository
 from org_api.application.property_service import PropertyService
+from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.application.sector_service import SectorService
 from org_api.domain.permissions import Principal
 from org_api.infrastructure.audit import StructuredLogAuditTrail
@@ -41,10 +46,13 @@ from org_api.infrastructure.database import (
 )
 from org_api.infrastructure.repositories import (
     EmptyJobTitleCatalog,
+    EmptySectorCatalog,
     InMemoryPropertyRepository,
+    InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
     NoSectorLinksInspector,
     PostgresPropertyRepository,
+    PostgresPropertyTypeSectorRepository,
     PostgresSectorRepository,
 )
 from org_api.settings import OrgSettings, load_org_settings
@@ -66,6 +74,18 @@ def get_property_repository() -> PropertyRepository:
 
 
 @lru_cache
+def get_property_type_sector_repository() -> PropertyTypeSectorRepository:
+    return build_property_type_sector_repository(get_org_settings())
+
+
+@lru_cache
+def get_sector_catalog() -> SectorCatalog:
+    """Catalogo de setores. PENDENTE: os setores chegam com a TASK-ORG-009 (SURA#53)."""
+
+    return EmptySectorCatalog()
+
+
+@lru_cache
 def get_audit_trail() -> AuditTrail:
     return StructuredLogAuditTrail(env=get_org_settings().sura_env)
 
@@ -77,6 +97,15 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
         return PostgresPropertyRepository(get_session_factory())
 
     return InMemoryPropertyRepository()
+
+
+def build_property_type_sector_repository(settings: OrgSettings) -> PropertyTypeSectorRepository:
+    """Escolhe o repositorio dos setores por tipo pelo ORG_REPOSITORY_BACKEND."""
+
+    if settings.repository_backend == "postgres":
+        return PostgresPropertyTypeSectorRepository(get_session_factory())
+
+    return InMemoryPropertyTypeSectorRepository()
 
 
 @lru_cache
@@ -187,6 +216,20 @@ def get_sector_service(
         job_title_catalog=job_title_catalog,
         audit_trail=audit_trail,
         link_inspector=link_inspector,
+    )
+
+
+def get_property_type_sector_service(
+    repository: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+    sector_catalog: Annotated[SectorCatalog, Depends(get_sector_catalog)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> PropertyTypeSectorService:
+    return PropertyTypeSectorService(
+        repository=repository,
+        sector_catalog=sector_catalog,
+        audit_trail=audit_trail,
     )
 
 

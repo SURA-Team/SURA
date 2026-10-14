@@ -23,10 +23,12 @@ from org_api.application.errors import (
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
     PropertyNotFoundError,
+    PropertyTypeSectorRemovalBlockedError,
     SectorAlreadyExistsError,
     SectorHasLinkedUsersError,
     SectorNotFoundError,
     UnknownJobTitlesError,
+    UnknownSectorsError,
 )
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -64,6 +66,10 @@ PRECONDITION_FAILED_CODE = "PRECONDITION_FAILED"
 PRECONDITION_FAILED_MESSAGE = "O registro foi alterado por outra pessoa. Recarregue e tente novamente."
 PRECONDITION_REQUIRED_CODE = "PRECONDITION_REQUIRED"
 PRECONDITION_REQUIRED_MESSAGE = "Informe a versão do registro no header If-Match."
+PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_CODE = "SECTOR_HAS_LINKED_USERS"
+PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_MESSAGE = (
+    "O setor possui colaboradores vinculados em propriedades do tipo."
+)
 AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE = "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
@@ -245,6 +251,22 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return validation_error_response([{"loc": ("body", "jobTitleIds")}])
 
+    async def on_unknown_sectors(request: Request, exc: UnknownSectorsError) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("body", "sectorIds")}])
+
+    async def on_sector_removal_blocked(
+        request: Request,
+        exc: PropertyTypeSectorRemovalBlockedError,
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_CODE,
+            PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_MESSAGE,
+            exc.details,
+        )
+
     async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -278,6 +300,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(SectorHasLinkedUsersError, on_sector_linked_users)
     app.add_exception_handler(PreconditionFailedError, on_precondition_failed)
     app.add_exception_handler(PreconditionRequiredError, on_precondition_required)
+    app.add_exception_handler(UnknownSectorsError, on_unknown_sectors)
+    app.add_exception_handler(PropertyTypeSectorRemovalBlockedError, on_sector_removal_blocked)
     app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 
