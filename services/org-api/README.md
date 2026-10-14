@@ -137,7 +137,7 @@ Exemplo de evento:
 | --- | --- | --- |
 | Auth API | `GET /auth/me/permissions` (`getCurrentUserPermissions`), com o access token recebido, para resolver as permissões (ADR-007). Variáveis `AUTH_API_*` | A operação está no contrato de Autenticação e Acessos, mas ainda não está implementada no `auth-api`. Indisponível, a operação responde HTTP 503 com `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (fail closed) |
 | Serviço de Usuários | `GET /users/link-counts` (`countPropertyUserLinks`), com o access token recebido, para contar os colaboradores de até 100 propriedades por chamada (ADR-016). Variáveis `USERS_API_*` | A operação está no contrato de Usuários, mas o serviço ainda não existe. Indisponível, a listagem e o detalhe saem sem `collaboratorsCount`, e a inativação responde HTTP 503 com `SERVICE_UNAVAILABLE` |
-| Serviço de Arquivos | `GET /files/{fileId}/read-url` (`issueFileReadUrl`), com o access token recebido, para resolver `photoUrl` a partir de `photoFileId`, uma chamada por arquivo (ADR-015). Variáveis `FILES_API_*` | A operação está no contrato de Arquivos e é implementada pela TASK-ARQ-001, ainda fora da `dev`. Indisponível, as respostas saem sem `photoUrl` |
+| Serviço de Arquivos | `GET /files/{fileId}/read-url` (`issueFileReadUrl`), com o access token recebido, para resolver `photoUrl` a partir de `photoFileId`, uma chamada por arquivo (ADR-015). Variáveis `FILES_API_*` | Implementada no `files-api` pela TASK-ARQ-001. Indisponível, as respostas saem sem `photoUrl` |
 
 As três chamadas têm timeout, uma retentativa por serem leituras idempotentes, circuit breaker e propagação do `X-Correlation-ID` (HLD geral, seção 5.4). Cada falha (rede, circuito aberto, status inesperado ou resposta fora do contrato) gera uma linha JSON de nível WARNING no logger `org_api.dependencies`, com `dependency`, `reason`, `statusCode` ou `errorType` e `correlationId`, sem o token. A recusa do token (401) e a senha temporária (403 `AUTH_PASSWORD_CHANGE_REQUIRED`) da Auth API não são falhas e não são registradas. As URLs base incluem o prefixo `/api/v1`; o mock de dependência do ADR-021 serve as rotas sem o prefixo, então, com ele, a URL base é só o endereço do Toxiproxy.
 
@@ -146,7 +146,7 @@ As três chamadas têm timeout, uma retentativa por serem leituras idempotentes,
 - Uma permissão condicional a escopo (`scope`) ainda não autoriza a operação: só a permissão irrestrita autoriza.
 - Cache da contagem e lista de colaboradores, busca e filtros ficam nas TASK-ORG-005, TASK-ORG-010 e TASK-ORG-011.
 - `photoFileId` e `photoDescription` são guardados como recebidos: o contrato de Estrutura Organizacional não tem código de erro para `photoFileId` de arquivo inexistente.
-- O vínculo entre a propriedade e o arquivo não é informado ao Serviço de Arquivos: o contrato de Arquivos ainda não tem a operação de vínculo, que a rotina de órfãos do ADR-015 usa para não remover o arquivo.
+- O `org-api` ainda não chama o `linkFile` do Serviço de Arquivos ao salvar o `photoFileId`. Sem o vínculo, a rotina de órfãos do ADR-015 apaga a foto 24 horas depois do envio. A chamada fica para uma Task própria.
 - A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
 - Docker e Docker Compose do serviço ficam fora desta entrega.
