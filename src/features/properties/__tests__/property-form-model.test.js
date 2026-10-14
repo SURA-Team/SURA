@@ -10,6 +10,13 @@ const {
   maskPhone,
   maskZipCode,
   toPropertyFormValues,
+  toPropertyInput,
+  toPropertyUpdateInput,
+  filterStatusOptionsForCreate,
+  filterStatusOptionsForEditing,
+  isStatusEditable,
+  readSubmitError,
+  getFormErrorNotice,
   validatePropertyFormStep,
 } = require("../property-form-model");
 const {
@@ -23,10 +30,12 @@ const VALID_VALUES = Object.freeze({
   document: "10.039.558/0001-64",
   status: "active",
   zipCode: "80420-100",
-  state: "PR",
+  stateCode: "PR",
   city: "Curitiba",
   addressLine: "R. Bento Viana, 1250",
   managerId: "manager-ana-prado",
+  managerName: "Ana Prado",
+  managerQuery: "Ana Prado",
 });
 
 describe("máscaras", () => {
@@ -77,26 +86,14 @@ describe("validatePropertyFormStep", () => {
   });
 
   describe("responsável", () => {
-    it("recusa texto digitado sem sugestão escolhida", () => {
+    it("recusa texto digitado sem sugestão escolhida (RN-ORG-198)", () => {
       const errors = validatePropertyFormStep(2, {
         ...VALID_VALUES,
         managerId: "",
         managerQuery: "Ana Pra",
       });
 
-      expect(errors.managerId).toBe(
-        "Escolha um responsável entre as sugestões.",
-      );
-    });
-
-    it("pede a busca quando o campo está vazio", () => {
-      const errors = validatePropertyFormStep(2, {
-        ...VALID_VALUES,
-        managerId: "",
-        managerQuery: "   ",
-      });
-
-      expect(errors.managerId).toBe("Busque e selecione o responsável.");
+      expect(errors.managerId).toBe("Selecione uma opção válida.");
     });
 
     it("aceita quando há um identificador escolhido", () => {
@@ -127,7 +124,7 @@ describe("toPropertyFormValues", () => {
     id: "property-1",
     name: "Sede Curitiba",
     type: "headquarters",
-    document: "46.905.193/0001-20",
+    document: "46905193000120",
     status: "active",
     zipCode: "80420100",
     stateCode: "PR",
@@ -139,8 +136,8 @@ describe("toPropertyFormValues", () => {
     phone: "4133330190",
     email: "sede.curitiba@redeandrade.com.br",
     notes: "",
-    photoKey: "headquarters-1",
-    photoUri: null,
+    photoFileId: "file-headquarters-1",
+    photoUrl: "mock-asset://headquarters-1",
     photoDescription: "Fachada principal",
   });
 
@@ -158,7 +155,7 @@ describe("toPropertyFormValues", () => {
   });
 
   it("usa a sigla do estado, que é o valor da opção", () => {
-    expect(toPropertyFormValues(PROPERTY).state).toBe("PR");
+    expect(toPropertyFormValues(PROPERTY).stateCode).toBe("PR");
   });
 
   it("reaplica as máscaras sobre o que vem cru do serviço", () => {
@@ -178,17 +175,17 @@ describe("toPropertyFormValues", () => {
 
   it("marca a foto gravada como a atual", () => {
     expect(toPropertyFormValues(PROPERTY).photo).toEqual({
+      fileId: "file-headquarters-1",
+      uri: "mock-asset://headquarters-1",
       isCurrent: true,
-      key: "headquarters-1",
-      uri: null,
     });
   });
 
   it("deixa a foto vazia quando a propriedade não tem nenhuma", () => {
     const values = toPropertyFormValues({
       ...PROPERTY,
-      photoKey: null,
-      photoUri: null,
+      photoFileId: undefined,
+      photoUrl: undefined,
     });
 
     expect(values.photo).toBeNull();
@@ -222,10 +219,122 @@ describe("navegação entre etapas", () => {
 
   it("localiza a etapa de um campo recusado pelo serviço", () => {
     expect(findStepByField("document")).toBe(0);
-    expect(findStepByField("state")).toBe(1);
+    expect(findStepByField("stateCode")).toBe(1);
     expect(findStepByField("managerId")).toBe(2);
     expect(findStepByField("photoDescription")).toBe(3);
     expect(findStepByField("campo-inexistente")).toBe(-1);
+  });
+});
+
+describe("conversão para o contrato", () => {
+  const WITH_OPTIONALS = Object.freeze({
+    ...VALID_VALUES,
+    phone: "(41) 3333-0190",
+    email: " sede@redeandrade.com.br ",
+    notes: "",
+    photo: { fileId: "file-9", uri: "file:///x.jpg" },
+    photoDescription: "Fachada",
+  });
+
+  it("monta o `PropertyInput` só com dígitos e sem os opcionais vazios", () => {
+    expect(toPropertyInput(WITH_OPTIONALS)).toEqual({
+      type: "hotel",
+      name: "Rede Andrade Curitiba",
+      document: "10039558000164",
+      status: "active",
+      zipCode: "80420100",
+      stateCode: "PR",
+      city: "Curitiba",
+      addressLine: "R. Bento Viana, 1250",
+      managerId: "manager-ana-prado",
+      phone: "4133330190",
+      email: "sede@redeandrade.com.br",
+      photoFileId: "file-9",
+      photoDescription: "Fachada",
+    });
+  });
+
+  it("nunca envia `type` na edição (ADR-017)", () => {
+    expect(toPropertyUpdateInput(WITH_OPTIONALS).type).toBeUndefined();
+  });
+
+  it("sem foto, não envia `photoFileId` nem a descrição", () => {
+    const input = toPropertyUpdateInput({ ...WITH_OPTIONALS, photo: null });
+
+    expect(input.photoFileId).toBeUndefined();
+    expect(input.photoDescription).toBeUndefined();
+  });
+
+  it("não envia campos que o contrato não aceita", () => {
+    const input = toPropertyInput(WITH_OPTIONALS);
+
+    ["managerQuery", "managerName", "photo", "state"].forEach((field) => {
+      expect(input).not.toHaveProperty(field);
+    });
+  });
+});
+
+describe("situação", () => {
+  const STATUSES = [
+    { label: "Ativa", value: "active" },
+    { label: "Em implantação", value: "implementation" },
+    { label: "Inativa", value: "inactive" },
+  ];
+
+  it("o cadastro oferece só Ativa e Em implantação (RN-ORG-199)", () => {
+    expect(filterStatusOptionsForCreate(STATUSES).map((item) => item.value)).toEqual([
+      "active",
+      "implementation",
+    ]);
+  });
+
+  it("a edição não oferece inativar, que é a ação própria do detalhe", () => {
+    expect(
+      filterStatusOptionsForEditing(STATUSES, "active").map((item) => item.value),
+    ).toEqual(["active", "implementation"]);
+    expect(isStatusEditable("active")).toBe(true);
+  });
+
+  it("a propriedade inativa mostra a situação só para leitura", () => {
+    expect(
+      filterStatusOptionsForEditing(STATUSES, "inactive").map((item) => item.value),
+    ).toEqual(["inactive"]);
+    expect(isStatusEditable("inactive")).toBe(false);
+  });
+});
+
+describe("erros de envio", () => {
+  const { ApiRequestError } = require("../../../services/http/errors");
+
+  it("aponta o CNPJ em `PROPERTY_ALREADY_EXISTS` (PROP 02.7)", () => {
+    const error = new ApiRequestError("x", { status: 409, code: "PROPERTY_ALREADY_EXISTS" });
+
+    expect(readSubmitError(error)).toEqual({
+      field: "document",
+      fieldMessage: "Este CNPJ já está cadastrado em outra propriedade.",
+    });
+  });
+
+  it("aponta o campo de `VALIDATION_ERROR`, traduzindo `photoFileId`", () => {
+    const error = (field) =>
+      new ApiRequestError("x", { status: 400, code: "VALIDATION_ERROR", details: { field } });
+
+    expect(readSubmitError(error("stateCode"))).toMatchObject({
+      field: "stateCode",
+      fieldMessage: "Selecione uma opção válida.",
+    });
+    expect(readSubmitError(error("photoFileId")).field).toBe("photo");
+    expect(readSubmitError(error("desconhecido"))).toEqual({
+      message: "Confira os campos preenchidos e tente de novo.",
+    });
+  });
+
+  it("usa o texto do aviso conforme a quantidade de campos", () => {
+    expect(getFormErrorNotice({})).toBeNull();
+    expect(getFormErrorNotice({ name: "x" })).toBe("Corrija o campo destacado para continuar.");
+    expect(getFormErrorNotice({ name: "x", city: "y" })).toBe(
+      "Corrija os campos destacados para continuar.",
+    );
   });
 });
 
@@ -248,7 +357,7 @@ describe("edição por seção", () => {
   });
 
   it("considera a foto atual inalterada enquanto for o mesmo objeto", () => {
-    const photo = { isCurrent: true, key: "sede", uri: null };
+    const photo = { fileId: "file-1", uri: null, isCurrent: true };
     const saved = { ...VALID_VALUES, photo };
 
     expect(hasStepChanges(3, { ...saved }, saved)).toBe(false);

@@ -1,0 +1,116 @@
+// Pop-ups de Propriedades com o texto dos frames e do Conteúdo e Mensagens de
+// Estrutura Organizacional. Cada um é o objeto de props do `AppModal`, sem
+// `visible` nem `onRequestClose`, que ficam com a tela.
+
+import { BUTTON_STYLES } from "@/components/ui/Button";
+
+/** PROP 07, 07.1 e 07.2: o servidor recusou com `FORBIDDEN`. */
+export function forbiddenDialog(action) {
+  return {
+    iconName: "alert",
+    title: "Sem permissão para esta ação",
+    description: `Seu perfil não permite ${action} propriedades. Fale com o administrador do SURA.`,
+    primaryAction: { label: "Entendi" },
+  };
+}
+
+/**
+ * PROP 03.1. A confirmação não se fecha sozinha: `onConfirm` decide entre
+ * fechar e trocar pelo pop-up da recusa.
+ */
+export function inactivationConfirmDialog(onConfirm) {
+  return {
+    iconName: "alert",
+    title: "Inativar propriedade?",
+    description:
+      "Esta propriedade deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.",
+    primaryAction: {
+      label: "Inativar",
+      buttonStyle: BUTTON_STYLES.DANGER,
+      onPress: onConfirm,
+      closeOnPress: false,
+    },
+    secondaryAction: { label: "Cancelar" },
+  };
+}
+
+/**
+ * PROP 03.2. "Ver vínculos" fica de fora até a especificação definir o destino
+ * (pendência da seção 5.5).
+ */
+export function inactivationBlockedDialog(description) {
+  return {
+    iconName: "alert",
+    title: "Não é possível inativar",
+    description,
+    primaryAction: { label: "Entendi" },
+  };
+}
+
+/** `PROPERTY_ALREADY_INACTIVE` (seção 4.4 das Mensagens). */
+export const ALREADY_INACTIVE_DIALOG = Object.freeze({
+  iconName: "alert",
+  title: "Propriedade já inativa",
+  description: "Esta propriedade já está inativa. Atualizamos a tela com a situação atual.",
+  primaryAction: { label: "Entendi" },
+});
+
+/**
+ * PROP 04.6: HTTP 412 `PRECONDITION_FAILED` (ADR-017). Nada foi salvo; a tela
+ * recarrega antes de qualquer nova tentativa.
+ *
+ * PENDENTE na especificação (seção 4.3): como "Ver alterações" apresenta o que
+ * mudou. Até lá, as duas ações recarregam a versão atual no formulário.
+ */
+export function conflictDialog({ onShowChanges, onReload }) {
+  return {
+    iconName: "alert",
+    title: "Edição em conflito",
+    description:
+      "Outra pessoa atualizou esta propriedade enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.",
+    primaryAction: { label: "Ver alterações", onPress: onShowChanges },
+    secondaryAction: { label: "Recarregar versão atual", onPress: onReload },
+  };
+}
+
+/** PROP 04.8. */
+export function discardChangesDialog(onDiscard) {
+  return {
+    iconName: "alert",
+    title: "Descartar alterações?",
+    description:
+      "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.",
+    primaryAction: {
+      label: "Descartar",
+      buttonStyle: BUTTON_STYLES.DANGER,
+      onPress: onDiscard,
+    },
+    secondaryAction: { label: "Continuar editando" },
+  };
+}
+
+/** PROP 04.7. */
+export function removePhotoDialog(onRemove) {
+  return {
+    iconName: "alert",
+    title: "Remover foto?",
+    description:
+      "A foto deixará de aparecer nos detalhes da propriedade. Você poderá enviar outra depois.",
+    primaryAction: {
+      label: "Remover foto",
+      buttonStyle: BUTTON_STYLES.DANGER,
+      onPress: onRemove,
+    },
+    secondaryAction: { label: "Cancelar" },
+  };
+}
+
+/** PROP 02.8. */
+export function createdDialog(name, onShowProperty) {
+  return {
+    iconName: "confirmed",
+    title: "Propriedade cadastrada",
+    description: `${name} foi cadastrada e já aparece na lista de propriedades.`,
+    primaryAction: { label: "Ver propriedade", onPress: onShowProperty },
+  };
+}

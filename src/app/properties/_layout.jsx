@@ -28,7 +28,9 @@ export default function PropertiesLayout() {
           <Stack.Screen name="index" options={{ animation: "none" }} />
           <Stack.Screen name="[id]/index" />
           <Stack.Screen name="[id]/edit" />
-          <Stack.Screen name="[id]/linked-users" />
+          <Stack.Screen name="[id]/sectors/[sectorId]/index" />
+          <Stack.Screen name="[id]/sectors/[sectorId]/edit" />
+          <Stack.Screen name="[id]/sectors/[sectorId]/history" />
           <Stack.Screen name="new" />
         </Stack>
       </View>

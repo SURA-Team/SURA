@@ -1,15 +1,22 @@
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
-import BackButton from "@/components/ui/BackButton";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Loading from "@/components/ui/Loading";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
+import PageHeading from "@/components/ui/PageHeading";
+import SkeletonList from "@/components/ui/SkeletonList";
+import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyForm from "@/features/properties/components/PropertyForm";
-import { filterStatusOptionsForRoles } from "@/features/properties/property-form-model";
+import {
+  createdDialog,
+  discardChangesDialog,
+  forbiddenDialog,
+} from "@/features/properties/property-dialogs";
+import {
+  filterStatusOptionsForCreate,
+  toPropertyInput,
+} from "@/features/properties/property-form-model";
 import useAuth from "@/hooks/useAuth";
 import {
   PERMISSIONS,
@@ -19,24 +26,24 @@ import {
   createProperty,
   getPropertyFormOptions,
 } from "@/services/properties/properties-service";
-import { colors, fontVariants, typography } from "@/theme";
+import { colors } from "@/theme";
 
+/**
+ * Cadastro de propriedade em quatro etapas (TASK-ORG-012; PROP 02.1 a 02.8).
+ *
+ * Só "Ativa" e "Em implantação" na situação (RN-ORG-199); o código interno é
+ * gerado pelo servidor e não aparece (RN-ORG-02).
+ */
 export default function NewPropertyScreen() {
   const { user } = useAuth();
   const roles = user?.roles;
   const insets = useSafeAreaInsets();
-  // `null` enquanto carrega: sem isso a tela mostraria "sem permissão" por um
-  // instante antes de a resposta chegar.
   const [permissions, setPermissions] = useState(null);
   const [options, setOptions] = useState(null);
   const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [isDirty, setIsDirty] = useState(false);
-  const [createdProperty, setCreatedProperty] = useState(null);
-  const [isDiscardModalVisible, setIsDiscardModalVisible] = useState(false);
-  // Enquanto o cadastro é gravado, a tela inteira fica coberta: o que fosse
-  // mudado depois do envio não entraria no cadastro, e sair da tela não
-  // impediria a propriedade de ser criada.
-  const [isSaving, setIsSaving] = useState(false);
+  const [dialog, setDialog] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -44,7 +51,6 @@ export default function NewPropertyScreen() {
     Promise.all([getUserPermissions({ roles }), getPropertyFormOptions()])
       .then(([nextPermissions, nextOptions]) => {
         if (!isMounted) return;
-
         setPermissions(nextPermissions);
         setOptions(nextOptions);
       })
@@ -55,24 +61,13 @@ export default function NewPropertyScreen() {
     return () => {
       isMounted = false;
     };
-  }, [roles]);
+  }, [reloadKey, roles]);
 
   const isLoading = !loadError && (permissions === null || options === null);
-  // A rota é alcançável por link direto, então repete a verificação que já
-  // esconde o botão na listagem. A decisão final continua sendo do backend.
-  const canCreateProperty = Boolean(
-    permissions?.includes(PERMISSIONS.PROPERTIES_CREATE),
-  );
-
-  // Cadastrar como inativa é só de administrador. O serviço recusa de qualquer
-  // forma; esconder a opção evita oferecer o que vai ser negado.
+  const canCreate = Boolean(permissions?.includes(PERMISSIONS.PROPERTIES_CREATE));
   const formOptions = useMemo(
-    () =>
-      options && {
-        ...options,
-        statuses: filterStatusOptionsForRoles(options.statuses, roles),
-      },
-    [options, roles],
+    () => options && { ...options, statuses: filterStatusOptionsForCreate(options.statuses) },
+    [options],
   );
 
   function leaveForm() {
@@ -81,23 +76,60 @@ export default function NewPropertyScreen() {
   }
 
   function handleCancel() {
-    // Só confirma o descarte quando há algo a perder.
-    if (isDirty) setIsDiscardModalVisible(true);
+    if (isDirty) setDialog(discardChangesDialog(leaveForm));
     else leaveForm();
   }
 
   async function handleSubmit(values) {
-    setIsSaving(true);
     let property;
+
     try {
-      property = await createProperty(values, { roles });
-    } finally {
-      setIsSaving(false);
+      property = await createProperty(toPropertyInput(values), { roles });
+    } catch (error) {
+      // PROP 07.1: a recusa por permissão é um pop-up, não erro de campo.
+      if (error?.code === "FORBIDDEN") {
+        setDialog(forbiddenDialog("cadastrar"));
+        return;
+      }
+
+      throw error;
     }
 
     setIsDirty(false);
-    setCreatedProperty(property);
+    setDialog(
+      createdDialog(property.name, () => router.replace(`/properties/${property.id}`)),
+    );
   }
+
+  function renderBlocked() {
+    if (loadError) {
+      return (
+        <StateCard
+          action={{ label: "Tentar novamente", onPress: () => {
+            setLoadError(false);
+            setReloadKey((key) => key + 1);
+          } }}
+          description="Verifique sua conexão e tente novamente."
+          icon="alert-circle"
+          title="Não foi possível carregar o cadastro"
+          tone={STATE_CARD_TONES.WARNING}
+        />
+      );
+    }
+
+    if (isLoading) return <SkeletonList count={3} label="Carregando" />;
+
+    return (
+      <StateCard
+        action={{ label: "Voltar à lista", onPress: leaveForm }}
+        description="Seu perfil não permite cadastrar propriedades. Fale com o administrador do SURA."
+        icon="lock"
+        title="Sem permissão para esta ação"
+      />
+    );
+  }
+
+  const canShowForm = !loadError && !isLoading && canCreate;
 
   return (
     <View style={styles.screen}>
@@ -106,22 +138,7 @@ export default function NewPropertyScreen() {
         extraBottomInset={Math.max(insets.bottom, 24)}
         showsVerticalScrollIndicator={false}
       >
-        <BackButton
-          accessibilityLabel="Voltar para propriedades"
-          onPress={handleCancel}
-        />
-        <Text style={styles.title}>Cadastrar nova propriedade</Text>
-
-        {loadError ? (
-          <Text style={styles.errorText}>
-            Não foi possível carregar as opções do cadastro. Tente novamente em
-            alguns instantes.
-          </Text>
-        ) : isLoading ? (
-          <View style={styles.loadingContainer}>
-            <Loading accessibilityLabel="Carregando o formulário" />
-          </View>
-        ) : canCreateProperty ? (
+        {canShowForm ? (
           <PropertyForm
             onCancel={handleCancel}
             onDirtyChange={setIsDirty}
@@ -129,50 +146,17 @@ export default function NewPropertyScreen() {
             options={formOptions}
           />
         ) : (
-          <View style={styles.deniedContainer}>
-            <Text style={styles.deniedText}>
-              Seu perfil não tem permissão para cadastrar propriedades. Fale com
-              um administrador se precisar desse acesso.
-            </Text>
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              label="Voltar para propriedades"
-              onPress={leaveForm}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.deniedButton}
-            />
-          </View>
+          <>
+            <PageHeading onBack={leaveForm} title="Cadastrar nova propriedade" />
+            {renderBlocked()}
+          </>
         )}
       </KeyboardAwareScrollView>
 
       <AppModal
-        description="Os dados preenchidos serão perdidos."
-        iconName="error"
-        onRequestClose={() => setIsDiscardModalVisible(false)}
-        primaryAction={{ label: "Descartar", onPress: leaveForm }}
-        secondaryAction={{ label: "Continuar preenchendo" }}
-        title="Descartar cadastro?"
-        visible={isDiscardModalVisible}
-      />
-
-      <AppModal
-        description={
-          createdProperty
-            ? `${createdProperty.name} já aparece na lista de propriedades.`
-            : ""
-        }
-        iconName="confirmed"
-        onRequestClose={leaveForm}
-        // Sem `onPress`: o `AppModal` já chama `onRequestClose` ao acionar a
-        // ação, e sair daqui duas vezes desempilharia duas telas.
-        primaryAction={{ label: "Ver propriedades" }}
-        title="Propriedade cadastrada"
-        visible={Boolean(createdProperty)}
-      />
-
-      <LoadingOverlay
-        accessibilityLabel="Cadastrando propriedade"
-        visible={isSaving}
+        {...(dialog ?? {})}
+        onRequestClose={() => setDialog(null)}
+        visible={Boolean(dialog)}
       />
     </View>
   );
@@ -187,34 +171,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 24,
     gap: 16,
-  },
-  title: {
-    ...typography.h3,
-    ...fontVariants.inter.bold,
-    color: colors.text.input,
-  },
-  loadingContainer: {
-    minHeight: 260,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  deniedContainer: {
-    minHeight: 260,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-  },
-  deniedText: {
-    ...typography.body,
-    ...fontVariants.inter.regular,
-    color: colors.text.secondary,
-    textAlign: "center",
-  },
-  deniedButton: { borderRadius: 8 },
-  errorText: {
-    ...typography.body,
-    ...fontVariants.inter.regular,
-    color: colors.status.dangerText,
-    textAlign: "center",
   },
 });

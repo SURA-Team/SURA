@@ -7,12 +7,15 @@ import PropertyAddressStep from "@/features/properties/components/PropertyAddres
 import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
 import PropertyDataStep from "@/features/properties/components/PropertyDataStep";
 import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoStep";
+import InlineNotice from "@/components/ui/InlineNotice";
+import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import {
   findStepByField,
-  getSubmitErrorMessage,
+  getFormErrorNotice,
   hasStepChanges,
   mergeStepValues,
   PROPERTY_EDIT_SECTIONS,
+  readSubmitError,
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
 import useHardwareBack from "@/hooks/useHardwareBack";
@@ -54,6 +57,7 @@ function findSection(key) {
 export default function PropertyEditForm({
   options,
   savedValues,
+  currentStatus,
   section,
   onSectionChange,
   onSubmit,
@@ -77,7 +81,7 @@ export default function PropertyEditForm({
     setErrors({});
   }
 
-  const { step, label: sectionLabel } = findSection(section);
+  const { step } = findSection(section);
   const StepComponent = STEP_COMPONENTS[step];
   const isDirty = hasStepChanges(step, values, savedValues);
 
@@ -138,18 +142,16 @@ export default function PropertyEditForm({
     try {
       await onSubmit(mergeStepValues(step, values, savedValues));
     } catch (error) {
-      setSubmitError(
-        getSubmitErrorMessage(
-          error,
-          "Não foi possível salvar as alterações. Tente novamente em alguns instantes.",
-        ),
-      );
+      // Conflito e falta de permissão são pop-ups da tela (`onSubmit` resolve
+      // sem lançar). Aqui chegam as recusas de campo e as falhas gerais.
+      const { field, fieldMessage, message } = readSubmitError(error);
 
       // Só marca o campo quando ele está à vista: um campo de outra seção não
-      // foi mexido aqui, e a mensagem acima já explica a recusa.
-      const field = error?.details?.field;
+      // foi mexido aqui, e o aviso geral explica a recusa.
       if (field && findStepByField(field) === step) {
-        setErrors({ [field]: error.message });
+        setErrors({ [field]: fieldMessage });
+      } else {
+        setSubmitError(message ?? "Confira os campos preenchidos e tente de novo.");
       }
     } finally {
       isSubmittingRef.current = false;
@@ -174,18 +176,16 @@ export default function PropertyEditForm({
       />
 
       <StepComponent
+        currentStatus={currentStatus}
         errors={errors}
         isEditing
+        notice={getFormErrorNotice(errors)}
         onChange={updateValue}
         options={options}
         values={values}
       />
 
-      {submitError ? (
-        <Text accessibilityLiveRegion="polite" style={styles.submitError}>
-          {submitError}
-        </Text>
-      ) : null}
+      {submitError ? <InlineNotice message={submitError} /> : null}
 
       <View style={styles.actions}>
         <Button
@@ -194,15 +194,18 @@ export default function PropertyEditForm({
           label="Cancelar"
           onPress={onCancel}
           size={BUTTON_SIZES.LARGE}
-          style={styles.actionButton}
+          style={[styles.actionButton, isSubmitting && styles.dimmed]}
+          textStyle={styles.actionText}
         />
         <Button
           disabled={!isDirty}
           label="Salvar alterações"
           loading={isSubmitting}
+          loadingLabel="Enviando…"
           onPress={handleSubmit}
           size={BUTTON_SIZES.LARGE}
-          style={styles.actionButton}
+          style={[styles.actionButton, !isDirty && !isSubmitting && styles.dimmed]}
+          textStyle={styles.actionText}
         />
       </View>
 
@@ -210,16 +213,10 @@ export default function PropertyEditForm({
         As alterações serão registradas no histórico da propriedade.
       </Text>
 
+      {/* PROP 04.8: trocar de seção com algo por salvar pede o descarte. */}
       <AppModal
-        description={`Há alterações não salvas em ${sectionLabel}. Salve-as antes de trocar de seção ou descarte-as para continuar.`}
-        iconName="alert"
+        {...discardChangesDialog(() => openSection(pendingSection))}
         onRequestClose={() => setPendingSection(null)}
-        primaryAction={{ label: "Continuar editando" }}
-        secondaryAction={{
-          label: "Descartar e trocar",
-          onPress: () => openSection(pendingSection),
-        }}
-        title="Salve antes de trocar de seção"
         visible={Boolean(pendingSection)}
       />
     </View>
@@ -228,17 +225,13 @@ export default function PropertyEditForm({
 
 const styles = StyleSheet.create({
   container: { gap: 16, paddingBottom: 20 },
-  submitError: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.status.dangerText,
-    textAlign: "center",
-  },
-  actions: { gap: 12 },
+  actions: { gap: 16 },
   actionButton: { borderRadius: 8 },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  dimmed: { opacity: 0.5 },
   footnote: {
     ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.text.secondary,
+    color: colors.palette.grey[800],
   },
 });
