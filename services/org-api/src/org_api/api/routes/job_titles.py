@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
 
 from org_api.api.dependencies import (
@@ -63,3 +63,61 @@ def get_job_title(
     principal: PrincipalDep,
 ) -> SuccessResponse:
     return build_success_response(present_job_title(service.get(principal, job_title_id)))
+
+
+@router.put("/{job_title_id}", operation_id="updateJobTitle")
+def update_job_title(
+    job_title_id: str,
+    body: JobTitleInput,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+) -> SuccessResponse:
+    job_title = service.update(
+        principal,
+        job_title_id,
+        body.to_domain(),
+        correlation_id=correlation_id,
+    )
+
+    return build_success_response(present_job_title(job_title))
+
+
+@router.delete(
+    "/{job_title_id}",
+    operation_id="deleteJobTitle",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_job_title(
+    job_title_id: str,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+) -> Response:
+    service.delete(principal, job_title_id, correlation_id=correlation_id)
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{job_title_id}/activate", operation_id="activateJobTitle")
+def activate_job_title(
+    job_title_id: str,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+) -> SuccessResponse:
+    job_title = service.activate(principal, job_title_id, correlation_id=correlation_id)
+
+    return build_success_response(present_job_title(job_title))
+
+
+@router.post("/{job_title_id}/inactivate", operation_id="inactivateJobTitle")
+def inactivate_job_title(
+    job_title_id: str,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+) -> SuccessResponse:
+    job_title = service.inactivate(principal, job_title_id, correlation_id=correlation_id)
+
+    return build_success_response(present_job_title(job_title))
