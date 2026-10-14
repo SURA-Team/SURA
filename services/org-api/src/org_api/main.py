@@ -6,11 +6,12 @@ from fastapi import FastAPI
 from sura_common.responses import SuccessResponse, build_success_response
 
 from org_api.api.errors import register_error_handlers
-from org_api.api.routes import properties_router
+from org_api.api.routes import properties_router, property_types_router
 
 app = FastAPI(title="S.U.R.A. Estrutura Organizacional API", version="0.0.1")
 register_error_handlers(app)
 app.include_router(properties_router)
+app.include_router(property_types_router)
 
 
 @app.get("/health", tags=["health"])
