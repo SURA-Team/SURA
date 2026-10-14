@@ -10,6 +10,8 @@ from uuid import uuid4
 
 from org_api.application.errors import (
     JobTitleAlreadyExistsError,
+    JobTitleHasLinkedUsersError,
+    JobTitleInUseError,
     JobTitleNotFoundError,
     PermissionDeniedError,
 )
@@ -34,6 +36,7 @@ from org_api.domain.job_title import (
 )
 from org_api.domain.permissions import (
     JOB_TITLES_CREATE,
+    JOB_TITLES_DELETE,
     JOB_TITLES_READ,
     JOB_TITLES_UPDATE,
     Principal,
@@ -201,6 +204,75 @@ class JobTitleService:
         self._audit(AuditAction.JOB_TITLE_UPDATED, updated, principal, correlation_id)
 
         return updated
+
+    def activate(
+        self,
+        principal: Principal,
+        job_title_id: str,
+        correlation_id: str | None = None,
+    ) -> JobTitle:
+        """Reativa um cargo inativo, sem restaurar vinculos antigos (`RN-ORG-83` e `RN-ORG-87`)."""
+
+        _require(principal, JOB_TITLES_UPDATE)
+
+        activated = self._get_existing(job_title_id).activate(updated_at=self._clock())
+        self._repository.save(activated)
+        self._audit(AuditAction.JOB_TITLE_ACTIVATED, activated, principal, correlation_id)
+
+        return activated
+
+    def inactivate(
+        self,
+        principal: Principal,
+        job_title_id: str,
+        correlation_id: str | None = None,
+    ) -> JobTitle:
+        """Inativa o cargo sem ocupantes ativos nem convites pendentes (`RN-ORG-84` e `RN-ORG-100`).
+
+        O cargo inativo continua nas listas de cargos dos setores, mas deixa de poder
+        ser escolhido (`RN-ORG-98` e `RN-ORG-99`).
+        """
+
+        _require(principal, JOB_TITLES_UPDATE)
+
+        current = self._get_existing(job_title_id)
+        inactive = current.inactivate(updated_at=self._clock())
+
+        usage = self._usage_inspector.inspect(job_title_id)
+        if usage.linked_users_count > 0 or usage.pending_invitations_count > 0:
+            raise JobTitleHasLinkedUsersError(
+                usage.linked_users_count,
+                usage.pending_invitations_count,
+            )
+
+        self._repository.save(inactive)
+        self._audit(AuditAction.JOB_TITLE_INACTIVATED, inactive, principal, correlation_id)
+
+        return inactive
+
+    def delete(
+        self,
+        principal: Principal,
+        job_title_id: str,
+        correlation_id: str | None = None,
+    ) -> None:
+        """Exclui de vez um cargo que nunca entrou em uso.
+
+        A exclusao e recusada quando o cargo consta da lista de algum setor ou tem
+        ocupantes; para tira-lo de uso, inativa-se o cargo. Regra decidida em
+        2026-10-06 e registrada no contrato; diverge da `RN-ORG-96`, que esta em revisao.
+        """
+
+        _require(principal, JOB_TITLES_DELETE)
+
+        current = self._get_existing(job_title_id)
+
+        usage = self._usage_inspector.inspect(job_title_id)
+        if usage.is_in_use:
+            raise JobTitleInUseError(usage.sectors_count, usage.linked_users_count)
+
+        self._repository.delete(job_title_id)
+        self._audit(AuditAction.JOB_TITLE_DELETED, current, principal, correlation_id)
 
     def _get_existing(self, job_title_id: str) -> JobTitle:
         job_title = self._repository.get_by_id(job_title_id)
