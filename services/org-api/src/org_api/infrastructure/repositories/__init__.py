@@ -13,6 +13,9 @@ from org_api.infrastructure.repositories.in_memory_property_type_sector_reposito
 from org_api.infrastructure.repositories.postgres_property_repository import (
     PostgresPropertyRepository,
 )
+from org_api.infrastructure.repositories.postgres_property_type_sector_repository import (
+    PostgresPropertyTypeSectorRepository,
+)
 
 __all__ = [
     "EmptySectorCatalog",
@@ -20,4 +23,5 @@ __all__ = [
     "InMemoryPropertyTypeSectorRepository",
     "InMemorySectorCatalog",
     "PostgresPropertyRepository",
+    "PostgresPropertyTypeSectorRepository",
 ]
