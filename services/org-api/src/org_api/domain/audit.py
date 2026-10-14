@@ -20,11 +20,14 @@ class AuditCategory(str, Enum):
 
 
 class AuditAction(str, Enum):
-    """Acoes auditadas sobre propriedades."""
+    """Acoes auditadas sobre propriedades e setores."""
 
     PROPERTY_CREATED = "PropertyCreated"
     PROPERTY_UPDATED = "PropertyUpdated"
     PROPERTY_INACTIVATED = "PropertyInactivated"
+    SECTOR_CREATED = "SectorCreated"
+    SECTOR_UPDATED = "SectorUpdated"
+    SECTOR_INACTIVATED = "SectorInactivated"
 
 
 @dataclass(frozen=True, slots=True)

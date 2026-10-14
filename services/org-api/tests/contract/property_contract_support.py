@@ -9,8 +9,11 @@ from fastapi.testclient import TestClient
 from org_api.api.dependencies import (
     get_audit_trail,
     get_collaborator_counter,
+    get_job_title_catalog,
     get_permission_resolver,
     get_property_repository,
+    get_sector_link_inspector,
+    get_sector_repository,
 )
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
@@ -20,15 +23,23 @@ from org_api.application.ports.permission_resolver import (
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
 )
+from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
+from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
+    SECTORS_CREATE,
+    SECTORS_READ,
+    SECTORS_UPDATE,
     GrantedPermission,
     Principal,
 )
 from org_api.infrastructure.audit import InMemoryAuditTrail
-from org_api.infrastructure.repositories import InMemoryPropertyRepository
+from org_api.infrastructure.repositories import (
+    InMemoryPropertyRepository,
+    InMemorySectorRepository,
+)
 from org_api.main import app
 
 ADMIN_TOKEN = "token-admin"
@@ -55,9 +66,17 @@ class ContractPermissionResolver:
         if access_token == PASSWORD_CHANGE_TOKEN:
             raise PasswordChangeRequiredError
         if access_token == ADMIN_TOKEN:
-            return _principal("admin-1", PROPERTIES_READ, PROPERTIES_CREATE, PROPERTIES_UPDATE)
+            return _principal(
+                "admin-1",
+                PROPERTIES_READ,
+                PROPERTIES_CREATE,
+                PROPERTIES_UPDATE,
+                SECTORS_READ,
+                SECTORS_CREATE,
+                SECTORS_UPDATE,
+            )
         if access_token == READER_TOKEN:
-            return _principal("reader-1", PROPERTIES_READ)
+            return _principal("reader-1", PROPERTIES_READ, SECTORS_READ)
         if access_token == SCOPED_TOKEN:
             return Principal(
                 user_id="scoped-1",
@@ -85,12 +104,46 @@ class ContractCollaboratorCounter:
 
 
 @dataclass
+class ContractJobTitleCatalog:
+    """Catalogo de cargos dos testes, no lugar do que a TASK-ORG-004 vai entregar."""
+
+    job_titles: dict[str, JobTitleRef] = field(default_factory=dict)
+    job_titles_by_sector: dict[str, list[str]] = field(default_factory=dict)
+    inactivated: list[str] = field(default_factory=list)
+
+    def find_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitleRef]:
+        return {
+            job_title_id: self.job_titles[job_title_id]
+            for job_title_id in job_title_ids
+            if job_title_id in self.job_titles
+        }
+
+    def inactivate_by_sector(self, sector_id: str) -> tuple[str, ...]:
+        ids = tuple(self.job_titles_by_sector.pop(sector_id, []))
+        self.inactivated.extend(ids)
+        return ids
+
+
+@dataclass
+class ContractSectorLinkInspector:
+    """Vinculos do setor nos testes, no lugar das fontes que ainda nao existem."""
+
+    links: dict[str, SectorBlockingLinks] = field(default_factory=dict)
+
+    def find_blocking_links(self, sector_id: str) -> SectorBlockingLinks:
+        return self.links.get(sector_id, SectorBlockingLinks())
+
+
+@dataclass
 class ContractContext:
     client: TestClient
     resolver: ContractPermissionResolver
     counter: ContractCollaboratorCounter
     repository: InMemoryPropertyRepository
     audit: InMemoryAuditTrail
+    sector_repository: InMemorySectorRepository
+    job_title_catalog: ContractJobTitleCatalog
+    sector_links: ContractSectorLinkInspector
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -143,11 +196,17 @@ def contract_context() -> Iterator[ContractContext]:
     counter = ContractCollaboratorCounter()
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
+    sector_repository = InMemorySectorRepository()
+    job_title_catalog = ContractJobTitleCatalog()
+    sector_links = ContractSectorLinkInspector()
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_collaborator_counter] = lambda: counter
     app.dependency_overrides[get_property_repository] = lambda: repository
     app.dependency_overrides[get_audit_trail] = lambda: audit
+    app.dependency_overrides[get_sector_repository] = lambda: sector_repository
+    app.dependency_overrides[get_job_title_catalog] = lambda: job_title_catalog
+    app.dependency_overrides[get_sector_link_inspector] = lambda: sector_links
 
     try:
         yield ContractContext(
@@ -156,6 +215,9 @@ def contract_context() -> Iterator[ContractContext]:
             counter=counter,
             repository=repository,
             audit=audit,
+            sector_repository=sector_repository,
+            job_title_catalog=job_title_catalog,
+            sector_links=sector_links,
         )
     finally:
         app.dependency_overrides.clear()

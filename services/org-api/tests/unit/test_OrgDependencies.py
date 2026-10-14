@@ -8,7 +8,9 @@ from org_api.api import dependencies
 from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryPropertyRepository,
+    InMemorySectorRepository,
     PostgresPropertyRepository,
+    PostgresSectorRepository,
 )
 from org_api.settings import load_org_settings
 
@@ -24,6 +26,7 @@ def test_BackendMemoryUsaRepositoriosEmMemoria() -> None:
     settings = load_org_settings({})
 
     assert isinstance(dependencies.build_property_repository(settings), InMemoryPropertyRepository)
+    assert isinstance(dependencies.build_sector_repository(settings), InMemorySectorRepository)
 
 
 def test_BackendPostgresUsaRepositoriosPostgres(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -33,6 +36,7 @@ def test_BackendPostgresUsaRepositoriosPostgres(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
 
     assert isinstance(dependencies.build_property_repository(settings), PostgresPropertyRepository)
+    assert isinstance(dependencies.build_sector_repository(settings), PostgresSectorRepository)
 
 
 def test_AuditoriaUsaLogEstruturadoEmQualquerBackend(monkeypatch: pytest.MonkeyPatch) -> None:

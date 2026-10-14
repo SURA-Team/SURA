@@ -1,6 +1,11 @@
 # org-api — Estrutura Organizacional
 
-Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa o cadastro e a manutenção de propriedades da [TASK-ORG-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), conforme a [FEAT-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md) e o [contrato OpenAPI de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
+Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa:
+
+- o cadastro e a manutenção de propriedades da [TASK-ORG-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), conforme a [FEAT-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
+- o cadastro, o detalhe, a edição, a listagem e a inativação de setores da [TASK-ORG-009](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), conforme a [FEAT-ORG-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md).
+
+As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
 
 ## Rotas
 
@@ -11,11 +16,27 @@ Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa o ca
 | `getProperty` | `GET /api/v1/properties/{id}` |
 | `updateProperty` | `PUT /api/v1/properties/{id}` |
 | `inactivateProperty` | `POST /api/v1/properties/{id}/inactivate` |
+| `listSectors` | `GET /api/v1/sectors` |
+| `createSector` | `POST /api/v1/sectors` |
+| `getSector` | `GET /api/v1/sectors/{id}` |
+| `updateSector` | `PUT /api/v1/sectors/{id}` |
+| `inactivateSector` | `POST /api/v1/sectors/{id}/inactivate` |
 | Health check | `GET /health` |
 
 O tipo da propriedade (`type`) é informado só no cadastro. A edição usa o `PropertyUpdateInput` do contrato, sem `type`, e responde HTTP 400 com `VALIDATION_ERROR` no campo `type` quando ele é enviado, porque o [ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) torna o tipo imutável.
 
 A listagem não devolve as propriedades inativas e aceita `pageSize` até 100, como o contrato. O filtro `status`, a busca e a ordenação (`search`, `type`, `region`, `sortBy` e `sortOrder`) são a TASK-ORG-011 e, até lá, respondem HTTP 400.
+
+## Setores
+
+O nome do setor é único sem diferenciar maiúsculas, acentos e espaços repetidos; um nome já usado responde HTTP 409 com `SECTOR_ALREADY_EXISTS`, no cadastro e na edição. A listagem não devolve os setores inativos e aceita `pageSize` até 100. O filtro `status`, a busca, os filtros e a ordenação são a TASK-ORG-011 e, até lá, respondem HTTP 400.
+
+O detalhe, a edição e a inativação devolvem o header `ETag` com a versão do setor, no formato `"v<versão>"`. A versão começa em 1 e sobe a cada escrita. A edição e a inativação exigem essa versão em `If-Match` ([ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)):
+
+- sem `If-Match`, HTTP 428 com `PRECONDITION_REQUIRED`;
+- com versão diferente da atual, ou fora do formato, HTTP 412 com `PRECONDITION_FAILED`. No PostgreSQL, a linha do setor fica bloqueada durante a gravação, para que duas escritas a partir da mesma versão não passem juntas.
+
+A edição usa o `SectorUpdateInput` (`name` e `type`) e exige `structures.sectors.update`. A inativação exige a mesma permissão e responde HTTP 409 com `SECTOR_ALREADY_INACTIVE` para setor já inativo e com `SECTOR_HAS_LINKED_USERS` enquanto houver vínculo ativo (`RN-ORG-61` a `RN-ORG-64`). Depois de inativar o setor, inativa os cargos ativos dele (`RN-ORG-94`). O tipo editável, o 409 para setor já inativo e a permissão da inativação seguem o desenho provisório do contrato.
 
 ## Como rodar
 
@@ -62,3 +83,7 @@ As duas chamadas têm timeout, uma retentativa por serem leituras idempotentes, 
 - A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
 - Docker e Docker Compose do serviço ficam fora desta entrega.
+- O catálogo de cargos é a TASK-ORG-004. Até lá, nenhum cargo existe: `createSector` aceita `jobTitleIds` vazio e responde HTTP 400 no campo `jobTitleIds` para qualquer cargo informado, e a inativação do setor não tem cargos a inativar.
+- Os vínculos que impedem a inativação do setor ainda não têm fonte: o vínculo de setores ao tipo de propriedade (`replacePropertyTypeSectors`) não está implementado, e o contrato de Usuários não conta usuários, convites e responsabilidades por setor. Até lá, `NoSectorLinksInspector` informa que não há vínculos.
+- A inativação do setor e a dos cargos dele não estão na mesma transação: o catálogo de cargos (TASK-ORG-004) ainda não existe.
+- `propertiesCount` do setor é 0 até a TASK-ORG-002, e `collaboratorsCount` fica de fora até haver o cliente do Serviço de Usuários.
