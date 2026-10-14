@@ -84,3 +84,41 @@ def test_ListSelectableOmitePropriedadesInativas() -> None:
     )
 
     assert [prop.property_id for prop in repository.list_selectable()] == ["p-1"]
+
+
+def test_SaveAceitaAVersaoSeguinteDaGravada() -> None:
+    repository = InMemoryPropertyRepository([_property("p-1", "Hotel A", "11111111000111")])
+    stored = repository.get_by_id("p-1")
+
+    repository.save(stored.with_data(stored.data))
+
+    assert repository.get_by_id("p-1").version == 2
+
+
+def test_SaveRecusaVersaoJaGravadaPorOutraEscrita() -> None:
+    import pytest
+
+    from org_api.application.errors import PreconditionFailedError
+
+    repository = InMemoryPropertyRepository([_property("p-1", "Hotel A", "11111111000111")])
+    lida = repository.get_by_id("p-1")
+    repository.save(lida.with_data(lida.data))  # primeira escrita, a partir da versao 1
+
+    with pytest.raises(PreconditionFailedError):
+        repository.save(lida.with_data(lida.data))  # segunda, tambem a partir da versao 1
+
+    assert repository.get_by_id("p-1").version == 2
+
+
+def test_SaveRecusaVersaoQuePulaAGravada() -> None:
+    from dataclasses import replace
+
+    import pytest
+
+    from org_api.application.errors import PreconditionFailedError
+
+    repository = InMemoryPropertyRepository([_property("p-1", "Hotel A", "11111111000111")])
+    stored = repository.get_by_id("p-1")
+
+    with pytest.raises(PreconditionFailedError):
+        repository.save(replace(stored, version=stored.version + 2))

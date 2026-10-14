@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, String, Text
+from sqlalchemy import DateTime, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
@@ -35,6 +35,7 @@ class PropertyModel(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     photo_file_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     photo_description: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
@@ -60,6 +61,7 @@ class PropertyModel(Base):
         self.notes = data.notes
         self.photo_file_id = data.photo_file_id
         self.photo_description = data.photo_description
+        self.version = prop.version
         self.updated_at = prop.updated_at
 
     def to_domain(self) -> Property:
@@ -83,6 +85,7 @@ class PropertyModel(Base):
             ),
             created_at=_ensure_aware_utc(self.created_at),
             updated_at=_ensure_aware_utc(self.updated_at),
+            version=self.version,
         )
 
 

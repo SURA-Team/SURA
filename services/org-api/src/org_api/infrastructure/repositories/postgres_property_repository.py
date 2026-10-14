@@ -6,7 +6,10 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from org_api.application.errors import PropertyAlreadyExistsError
+from org_api.application.errors import (
+    PreconditionFailedError,
+    PropertyAlreadyExistsError,
+)
 from org_api.application.ports.property_repository import PropertyPage
 from org_api.domain.property import Property, PropertyStatus
 from org_api.infrastructure.database.models import PropertyModel
@@ -25,10 +28,14 @@ class PostgresPropertyRepository:
 
         try:
             with self._session_factory.begin() as session:
-                model = session.get(PropertyModel, prop.property_id)
+                # A linha fica bloqueada ate o fim da transacao: duas escritas a partir da
+                # mesma versao nao passam juntas pela comparacao (ADR-017).
+                model = session.get(PropertyModel, prop.property_id, with_for_update=True)
                 if model is None:
                     session.add(PropertyModel.create(prop))
                 else:
+                    if model.version != prop.version - 1:
+                        raise PreconditionFailedError
                     model.update_from_domain(prop)
         except IntegrityError as exc:
             # A restricao de CNPJ unico cobre o cadastro simultaneo do mesmo CNPJ.

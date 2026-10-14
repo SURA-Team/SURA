@@ -89,6 +89,8 @@ class Property:
     data: PropertyData
     created_at: datetime
     updated_at: datetime
+    # Versao inteira do controle otimista (ADR-017): comeca em 1 e sobe a cada escrita.
+    version: int = 1
 
     @property
     def document(self) -> str:
@@ -119,9 +121,14 @@ class Property:
         return not self.is_inactive
 
     def with_data(self, data: PropertyData, updated_at: datetime | None = None) -> Property:
-        """Retorna a propriedade com os dados editaveis substituidos."""
+        """Retorna a propriedade com os dados editaveis substituidos e a versao seguinte."""
 
-        return replace(self, data=data, updated_at=updated_at or datetime.now(UTC))
+        return replace(
+            self,
+            data=data,
+            updated_at=updated_at or datetime.now(UTC),
+            version=self.version + 1,
+        )
 
     def inactivate(self, updated_at: datetime | None = None) -> Property:
         """Retorna a propriedade inativa; recusa quando ela ja esta inativa."""
