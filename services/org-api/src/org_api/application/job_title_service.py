@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -13,7 +15,11 @@ from org_api.application.errors import (
 )
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
-from org_api.application.ports.job_title_repository import JobTitleRepository
+from org_api.application.ports.job_title_repository import (
+    JobTitleQuery,
+    JobTitleRepository,
+    JobTitleSortBy,
+)
 from org_api.application.ports.job_title_usage_inspector import (
     JobTitleUsageInspector,
     NoJobTitleUsageInspector,
@@ -22,6 +28,7 @@ from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.job_title import (
     JobTitle,
     JobTitleData,
+    JobTitleStatus,
     format_job_title_code,
     normalize_job_title_name,
 )
@@ -33,6 +40,17 @@ from org_api.domain.permissions import (
 )
 
 JOB_TITLE_RESOURCE_TYPE = "job_title"
+
+
+@dataclass(frozen=True, slots=True)
+class JobTitleListResult:
+    """Pagina de cargos no formato de `Pagination` do contrato."""
+
+    items: tuple[JobTitle, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
 
 
 def _new_job_title_id() -> str:
@@ -102,6 +120,62 @@ class JobTitleService:
         _require(principal, JOB_TITLES_READ)
 
         return self._get_existing(job_title_id)
+
+    def list(
+        self,
+        principal: Principal,
+        page: int,
+        page_size: int,
+        status: JobTitleStatus | None = None,
+        search: str | None = None,
+        sort_by: JobTitleSortBy = JobTitleSortBy.NAME,
+        descending: bool = False,
+    ) -> JobTitleListResult:
+        """Lista o catalogo, paginado e ordenado por nome, ascendente, por padrao.
+
+        Sem `status`, so os cargos ativos aparecem; com `inactive`, so os inativos
+        (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`). A busca e por trecho do nome, sem
+        diferenciar caixa. Pagina alem da ultima devolve a ultima, como o parametro
+        `page` do contrato.
+
+        PENDENTE: o filtro `sectorType` do contrato nao existe aqui. O cargo nao tem
+        tipo de setor e o contrato ainda nao define a base do filtro.
+        """
+
+        _require(principal, JOB_TITLES_READ)
+
+        query = JobTitleQuery(
+            status=status or JobTitleStatus.ACTIVE,
+            search=search.strip() if search and search.strip() else None,
+            sort_by=sort_by,
+            descending=descending,
+            offset=(page - 1) * page_size,
+            limit=page_size,
+        )
+        result = self._repository.list_page(query)
+        total_pages = math.ceil(result.total_items / page_size)
+        effective_page = page
+
+        if total_pages and page > total_pages:
+            effective_page = total_pages
+            result = self._repository.list_page(
+                JobTitleQuery(
+                    status=query.status,
+                    search=query.search,
+                    sort_by=query.sort_by,
+                    descending=query.descending,
+                    offset=(total_pages - 1) * page_size,
+                    limit=page_size,
+                )
+            )
+
+        return JobTitleListResult(
+            items=result.items,
+            page=effective_page,
+            page_size=page_size,
+            total_items=result.total_items,
+            total_pages=total_pages,
+        )
 
     def update(
         self,
