@@ -40,6 +40,35 @@ class DependencyUnavailableError(Exception):
     """Uma dependencia necessaria a operacao nao respondeu (HTTP 503, `SERVICE_UNAVAILABLE`)."""
 
 
+class JobTitleNotFoundError(Exception):
+    """Cargo inexistente (HTTP 404, `JOB_TITLE_NOT_FOUND`)."""
+
+
+class JobTitleAlreadyExistsError(Exception):
+    """Nome ja usado por outro cargo, em qualquer setor (HTTP 409,
+    `JOB_TITLE_ALREADY_EXISTS`; `RN-ORG-78` e `RN-ORG-81`)."""
+
+
+class JobTitleInUseError(Exception):
+    """O cargo consta da lista de cargos de algum setor ou tem ocupantes e nao pode ser
+    excluido (HTTP 409, `JOB_TITLE_IN_USE`); para tira-lo de uso, inativa-se o cargo."""
+
+    def __init__(self, sectors_count: int, linked_users_count: int) -> None:
+        super().__init__(sectors_count, linked_users_count)
+        self.sectors_count = sectors_count
+        self.linked_users_count = linked_users_count
+
+
+class JobTitleHasLinkedUsersError(Exception):
+    """O cargo tem ocupantes ativos ou convites pendentes e nao pode ser inativado
+    (HTTP 409, `JOB_TITLE_HAS_LINKED_USERS`; `RN-ORG-84` e `RN-ORG-100`)."""
+
+    def __init__(self, linked_users_count: int, pending_invitations_count: int) -> None:
+        super().__init__(linked_users_count, pending_invitations_count)
+        self.linked_users_count = linked_users_count
+        self.pending_invitations_count = pending_invitations_count
+
+
 class SectorAlreadyExistsError(Exception):
     """Nome de setor ja usado, ignorando caixa e acento (HTTP 409,
     `SECTOR_ALREADY_EXISTS`)."""
@@ -72,6 +101,8 @@ class PreconditionFailedError(Exception):
 class UnknownJobTitlesError(Exception):
     """Um ou mais cargos informados nao existem no catalogo (HTTP 400,
     `VALIDATION_ERROR` no campo `jobTitleIds`)."""
+
+
 class UnknownSectorsError(Exception):
     """Um ou mais setores informados nao existem (HTTP 400, `VALIDATION_ERROR` no campo
     `sectorIds`); nada e aplicado."""

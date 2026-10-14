@@ -11,6 +11,10 @@ from dataclasses import dataclass
 PROPERTIES_READ = "structures.properties.read"
 PROPERTIES_CREATE = "structures.properties.create"
 PROPERTIES_UPDATE = "structures.properties.update"
+JOB_TITLES_READ = "structures.jobTitles.read"
+JOB_TITLES_CREATE = "structures.jobTitles.create"
+JOB_TITLES_UPDATE = "structures.jobTitles.update"
+JOB_TITLES_DELETE = "structures.jobTitles.delete"
 SECTORS_READ = "structures.sectors.read"
 PROPERTY_TYPES_SECTORS_UPDATE = "structures.propertyTypes.sectors.update"
 SECTORS_CREATE = "structures.sectors.create"
@@ -20,6 +24,10 @@ PERMISSION_CATALOG: tuple[str, ...] = (
     PROPERTIES_READ,
     PROPERTIES_CREATE,
     PROPERTIES_UPDATE,
+    JOB_TITLES_READ,
+    JOB_TITLES_CREATE,
+    JOB_TITLES_UPDATE,
+    JOB_TITLES_DELETE,
     SECTORS_READ,
     PROPERTY_TYPES_SECTORS_UPDATE,
     SECTORS_CREATE,

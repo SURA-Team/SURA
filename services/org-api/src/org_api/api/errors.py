@@ -17,6 +17,10 @@ from sura_common.responses import build_error_response
 from org_api.application.errors import (
     DependencyUnavailableError,
     InvalidStatusChangeError,
+    JobTitleAlreadyExistsError,
+    JobTitleHasLinkedUsersError,
+    JobTitleInUseError,
+    JobTitleNotFoundError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
@@ -34,6 +38,10 @@ from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
+)
+from org_api.domain.job_title import (
+    JobTitleAlreadyActiveError,
+    JobTitleAlreadyInactiveError,
 )
 from org_api.domain.property import PropertyAlreadyInactiveError
 from org_api.domain.sector import SectorAlreadyInactiveError
@@ -70,6 +78,18 @@ PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_CODE = "SECTOR_HAS_LINKED_USERS"
 PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_MESSAGE = (
     "O setor possui colaboradores vinculados em propriedades do tipo."
 )
+JOB_TITLE_NOT_FOUND_CODE = "JOB_TITLE_NOT_FOUND"
+JOB_TITLE_NOT_FOUND_MESSAGE = "Cargo não encontrado."
+JOB_TITLE_ALREADY_EXISTS_CODE = "JOB_TITLE_ALREADY_EXISTS"
+JOB_TITLE_ALREADY_EXISTS_MESSAGE = "Já existe um cargo com este nome."
+JOB_TITLE_ALREADY_ACTIVE_CODE = "JOB_TITLE_ALREADY_ACTIVE"
+JOB_TITLE_ALREADY_ACTIVE_MESSAGE = "O cargo já está ativo."
+JOB_TITLE_ALREADY_INACTIVE_CODE = "JOB_TITLE_ALREADY_INACTIVE"
+JOB_TITLE_ALREADY_INACTIVE_MESSAGE = "O cargo já está inativo."
+JOB_TITLE_HAS_LINKED_USERS_CODE = "JOB_TITLE_HAS_LINKED_USERS"
+JOB_TITLE_HAS_LINKED_USERS_MESSAGE = "O cargo possui ocupantes ativos."
+JOB_TITLE_IN_USE_CODE = "JOB_TITLE_IN_USE"
+JOB_TITLE_IN_USE_MESSAGE = "O cargo está em uso e não pode ser excluído. Inative-o."
 AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE = "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
@@ -267,6 +287,70 @@ def register_error_handlers(app: FastAPI) -> None:
             exc.details,
         )
 
+    async def on_job_title_not_found(request: Request, exc: JobTitleNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            JOB_TITLE_NOT_FOUND_CODE,
+            JOB_TITLE_NOT_FOUND_MESSAGE,
+        )
+
+    async def on_job_title_already_exists(
+        request: Request, exc: JobTitleAlreadyExistsError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_ALREADY_EXISTS_CODE,
+            JOB_TITLE_ALREADY_EXISTS_MESSAGE,
+        )
+
+    async def on_job_title_already_active(
+        request: Request, exc: JobTitleAlreadyActiveError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_ALREADY_ACTIVE_CODE,
+            JOB_TITLE_ALREADY_ACTIVE_MESSAGE,
+        )
+
+    async def on_job_title_already_inactive(
+        request: Request, exc: JobTitleAlreadyInactiveError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_ALREADY_INACTIVE_CODE,
+            JOB_TITLE_ALREADY_INACTIVE_MESSAGE,
+        )
+
+    async def on_job_title_linked_users(
+        request: Request, exc: JobTitleHasLinkedUsersError
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_HAS_LINKED_USERS_CODE,
+            JOB_TITLE_HAS_LINKED_USERS_MESSAGE,
+            {
+                "linkedUsersCount": exc.linked_users_count,
+                "pendingInvitationsCount": exc.pending_invitations_count,
+            },
+        )
+
+    async def on_job_title_in_use(request: Request, exc: JobTitleInUseError) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_IN_USE_CODE,
+            JOB_TITLE_IN_USE_MESSAGE,
+            {
+                "sectorsCount": exc.sectors_count,
+                "linkedUsersCount": exc.linked_users_count,
+            },
+        )
+
     async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
         del request, exc
         return error_response(
@@ -302,6 +386,12 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PreconditionRequiredError, on_precondition_required)
     app.add_exception_handler(UnknownSectorsError, on_unknown_sectors)
     app.add_exception_handler(PropertyTypeSectorRemovalBlockedError, on_sector_removal_blocked)
+    app.add_exception_handler(JobTitleNotFoundError, on_job_title_not_found)
+    app.add_exception_handler(JobTitleAlreadyExistsError, on_job_title_already_exists)
+    app.add_exception_handler(JobTitleAlreadyActiveError, on_job_title_already_active)
+    app.add_exception_handler(JobTitleAlreadyInactiveError, on_job_title_already_inactive)
+    app.add_exception_handler(JobTitleHasLinkedUsersError, on_job_title_linked_users)
+    app.add_exception_handler(JobTitleInUseError, on_job_title_in_use)
     app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 

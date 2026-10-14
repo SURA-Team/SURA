@@ -20,11 +20,16 @@ class AuditCategory(str, Enum):
 
 
 class AuditAction(str, Enum):
-    """Acoes auditadas sobre propriedades, setores e os setores de um tipo de propriedade."""
+    """Acoes auditadas sobre propriedades, setores, cargos e os setores de um tipo de propriedade."""
 
     PROPERTY_CREATED = "PropertyCreated"
     PROPERTY_UPDATED = "PropertyUpdated"
     PROPERTY_INACTIVATED = "PropertyInactivated"
+    JOB_TITLE_CREATED = "JobTitleCreated"
+    JOB_TITLE_UPDATED = "JobTitleUpdated"
+    JOB_TITLE_ACTIVATED = "JobTitleActivated"
+    JOB_TITLE_INACTIVATED = "JobTitleInactivated"
+    JOB_TITLE_DELETED = "JobTitleDeleted"
     SECTOR_CREATED = "SectorCreated"
     SECTOR_UPDATED = "SectorUpdated"
     SECTOR_INACTIVATED = "SectorInactivated"

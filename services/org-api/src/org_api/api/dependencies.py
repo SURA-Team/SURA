@@ -15,9 +15,12 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from org_api.application.job_title_service import JobTitleService
 from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
 from org_api.application.ports.job_title_catalog import JobTitleCatalog
+from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
@@ -41,16 +44,21 @@ from org_api.infrastructure.clients import (
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from org_api.infrastructure.database import (
+    JOB_TITLE_CODE_SEQUENCE_NAME,
     create_database_engine,
     create_session_factory,
 )
 from org_api.infrastructure.repositories import (
     EmptyJobTitleCatalog,
     EmptySectorCatalog,
+    InMemoryCodeSequence,
+    InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
     NoSectorLinksInspector,
+    PostgresCodeSequence,
+    PostgresJobTitleRepository,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
     PostgresSectorRepository,
@@ -74,6 +82,15 @@ def get_property_repository() -> PropertyRepository:
 
 
 @lru_cache
+def get_job_title_repository() -> JobTitleRepository:
+    return build_job_title_repository(get_org_settings())
+
+
+@lru_cache
+def get_job_title_code_sequence() -> CodeSequence:
+    return build_job_title_code_sequence(get_org_settings())
+
+
 def get_property_type_sector_repository() -> PropertyTypeSectorRepository:
     return build_property_type_sector_repository(get_org_settings())
 
@@ -97,6 +114,24 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
         return PostgresPropertyRepository(get_session_factory())
 
     return InMemoryPropertyRepository()
+
+
+def build_job_title_repository(settings: OrgSettings) -> JobTitleRepository:
+    """Escolhe o repositorio de cargos pelo ORG_REPOSITORY_BACKEND."""
+
+    if settings.repository_backend == "postgres":
+        return PostgresJobTitleRepository(get_session_factory())
+
+    return InMemoryJobTitleRepository()
+
+
+def build_job_title_code_sequence(settings: OrgSettings) -> CodeSequence:
+    """No PostgreSQL, a sequence do banco; em memoria, um contador do processo."""
+
+    if settings.repository_backend == "postgres":
+        return PostgresCodeSequence(get_session_factory(), JOB_TITLE_CODE_SEQUENCE_NAME)
+
+    return InMemoryCodeSequence()
 
 
 def build_property_type_sector_repository(settings: OrgSettings) -> PropertyTypeSectorRepository:
@@ -201,6 +236,18 @@ def get_property_service(
     return PropertyService(
         repository=repository,
         collaborator_counter=collaborator_counter,
+        audit_trail=audit_trail,
+    )
+
+
+def get_job_title_service(
+    repository: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
+    code_sequence: Annotated[CodeSequence, Depends(get_job_title_code_sequence)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> JobTitleService:
+    return JobTitleService(
+        repository=repository,
+        code_sequence=code_sequence,
         audit_trail=audit_trail,
     )
 
