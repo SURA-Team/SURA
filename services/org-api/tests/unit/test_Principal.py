@@ -1,6 +1,10 @@
 from __future__ import annotations
 
 from org_api.domain.permissions import (
+    JOB_TITLES_CREATE,
+    JOB_TITLES_DELETE,
+    JOB_TITLES_READ,
+    JOB_TITLES_UPDATE,
     PERMISSION_CATALOG,
     PROPERTIES_CREATE,
     PROPERTIES_READ,
@@ -10,8 +14,16 @@ from org_api.domain.permissions import (
 )
 
 
-def test_CatalogoDeclaraAsPermissoesDasOperacoesDePropriedade() -> None:
-    assert PERMISSION_CATALOG == (PROPERTIES_READ, PROPERTIES_CREATE, PROPERTIES_UPDATE)
+def test_CatalogoDeclaraAsPermissoesDasOperacoesDePropriedadeECargo() -> None:
+    assert PERMISSION_CATALOG == (
+        PROPERTIES_READ,
+        PROPERTIES_CREATE,
+        PROPERTIES_UPDATE,
+        JOB_TITLES_READ,
+        JOB_TITLES_CREATE,
+        JOB_TITLES_UPDATE,
+        JOB_TITLES_DELETE,
+    )
 
 
 def test_HasUnrestrictedAceitaPermissaoSemEscopo() -> None:
