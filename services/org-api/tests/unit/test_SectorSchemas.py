@@ -70,10 +70,20 @@ def test_SectorInputRecusaCampoDesconhecido() -> None:
         SectorInput.model_validate(_body(presence=["hotels"]))
 
 
-def test_SectorListQueryUsaPadroesERecusaFiltrosDaTask011() -> None:
-    assert SectorListQuery.model_validate({}).model_dump() == {"page": 1, "pageSize": 20}
+def test_SectorListQueryUsaPadroesERecusaParametroDesconhecido() -> None:
+    defaults = SectorListQuery.model_validate({}).model_dump(mode="json")
 
-    for unsupported in ({"search": "rec"}, {"presence": "hotels"}, {"type": "support"}):
+    assert defaults == {
+        "page": 1,
+        "pageSize": 20,
+        "sortBy": "name",
+        "sortOrder": "asc",
+        "status": None,
+        "search": None,
+        "type": None,
+    }
+
+    for unsupported in ({"desconhecido": "x"}, {"presence": "hotels"}):
         with pytest.raises(ValidationError):
             SectorListQuery.model_validate(unsupported)
 

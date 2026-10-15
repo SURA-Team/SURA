@@ -4,6 +4,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
+from sector_query_support import sector_query
 
 from org_api.application.errors import PreconditionFailedError
 from org_api.domain.sector import Sector, SectorStatus, SectorType
@@ -45,7 +46,7 @@ def test_ListPageOmiteInativosEOrdenaPeloNomeNormalizado() -> None:
         ]
     )
 
-    page = repository.list_page(offset=0, limit=10)
+    page = repository.list_page(sector_query())
 
     assert [sector.sector_id for sector in page.items] == ["s-3", "s-4", "s-1"]
     assert page.total_items == 3
@@ -56,7 +57,7 @@ def test_ListPageRespeitaOffsetELimit() -> None:
         [_sector(f"s-{index}", f"Setor {index}") for index in range(5)]
     )
 
-    page = repository.list_page(offset=2, limit=2)
+    page = repository.list_page(sector_query(offset=2, limit=2))
 
     assert [sector.sector_id for sector in page.items] == ["s-2", "s-3"]
     assert page.total_items == 5

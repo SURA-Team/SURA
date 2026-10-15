@@ -12,12 +12,13 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from org_api.domain.sector import SectorType
+from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
+from org_api.application.ports.listing import ListSortBy
+from org_api.domain.sector import SectorStatus, SectorType
 from org_api.domain.sector_name import normalize_sector_name
 
 SECTOR_NAME_MAX_LENGTH = 255
 JOB_TITLE_ID_MAX_LENGTH = 64
-PAGE_SIZE_MAX = 100
 
 
 def _normalize_name(value: str) -> str:
@@ -76,15 +77,19 @@ class SectorUpdateInput(BaseModel):
 
 
 class SectorListQuery(BaseModel):
-    """Parametros de consulta aceitos pela listagem de setores nesta entrega.
+    """Parametros da listagem de setores; os desconhecidos sao recusados (ADR-011).
 
-    `search`, `presence` e `type` sao a busca e os filtros da TASK-ORG-011. Ate la, sao
-    recusados como qualquer parametro desconhecido, assim como `status`, `sortBy` e
-    `sortOrder`. `pageSize` tem padrao 20 e maximo 100, como o parametro `PageSize` do
-    contrato.
+    Sem `status`, os setores inativos nao sao devolvidos (`RN-ORG-170`). `search` procura o
+    nome sem diferenciar caixa e acento. `pageSize` tem padrao 20 e maximo 100, como o
+    parametro `PageSize` do contrato.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     page: int = Field(default=1, ge=1)
     pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
+    sortBy: ListSortBy = ListSortBy.NAME
+    sortOrder: SortOrder = SortOrder.ASC
+    status: SectorStatus | None = None
+    search: str | None = Field(default=None, max_length=SECTOR_NAME_MAX_LENGTH)
+    type: SectorType | None = None
