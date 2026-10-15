@@ -16,5 +16,11 @@
     "listen": "0.0.0.0:8668",
     "upstream": "mock-arquivos:4010",
     "enabled": true
+  },
+  {
+    "name": "mock-auth",
+    "listen": "0.0.0.0:8669",
+    "upstream": "mock-auth:4010",
+    "enabled": true
   }
 ]
