@@ -8,7 +8,7 @@ from datetime import datetime
 
 from files_api.application.file_service import utc_now
 from files_api.application.ports.file_repository import FileRepository
-from files_api.application.ports.object_storage import ObjectStorage
+from files_api.application.ports.object_storage import ContentRemover
 from files_api.domain.file import ORPHAN_WINDOW
 
 
@@ -29,6 +29,10 @@ class OrphanCleanupReport:
 class OrphanFileCleanup:
     """Remove o conteudo e marca como `removed` o arquivo sem vinculo ha mais de 24 h.
 
+    Vale para qualquer situacao, inclusive quarentena: o conteudo e removido dos dois
+    buckets. Arquivo em quarentena ha menos de 24 horas nao e alcancado, porque a
+    janela comeca na criacao do registro.
+
     A rotina e idempotente: o objeto e apagado antes de o registro mudar, e uma falha
     no meio do caminho e refeita na execucao seguinte, sem deixar registro `removed`
     com conteudo no armazenamento. Cada remocao acontece com o registro bloqueado no
@@ -38,7 +42,7 @@ class OrphanFileCleanup:
     def __init__(
         self,
         repository: FileRepository,
-        storage: ObjectStorage,
+        storage: ContentRemover,
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
         self._repository = repository
