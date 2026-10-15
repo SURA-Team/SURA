@@ -15,10 +15,10 @@ from files_api.infrastructure.database.models import FileLinkModel, FileModel
 class PostgresFileRepository:
     """Persistencia SQLAlchemy sincrona dos registros de arquivo.
 
-    Vincular, desvincular e remover orfao bloqueiam a linha do arquivo
-    (`SELECT ... FOR UPDATE`) antes de qualquer outra coisa. Assim as tres operacoes
-    se enfileiram por arquivo, sempre na mesma ordem de bloqueio, e a rotina de orfaos
-    nao cruza com um vinculo que chega no meio dela.
+    Vincular, desvincular, remover orfao e as transicoes da quarentena bloqueiam a
+    linha do arquivo (`SELECT ... FOR UPDATE`) antes de qualquer outra coisa. Assim
+    as operacoes se enfileiram por arquivo, sempre na mesma ordem de bloqueio, e a
+    rotina de orfaos nao cruza com um vinculo ou um resultado de varredura.
     """
 
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
@@ -95,6 +95,47 @@ class PostgresFileRepository:
                 .order_by(FileModel.unlinked_at)
             )
             return [model.to_domain() for model in models]
+
+    def list_awaiting_verification(self) -> list[FileRecord]:
+        with self._session_factory() as session:
+            models = session.scalars(
+                select(FileModel)
+                .where(
+                    FileModel.status == FileStatus.QUARANTINED.value,
+                    FileModel.scan_requested_at.is_(None),
+                )
+                .order_by(FileModel.uploaded_at)
+            )
+            return [model.to_domain() for model in models]
+
+    def list_scan_expired(self, requested_before: datetime) -> list[FileRecord]:
+        with self._session_factory() as session:
+            models = session.scalars(
+                select(FileModel)
+                .where(
+                    FileModel.status == FileStatus.QUARANTINED.value,
+                    FileModel.scan_requested_at < requested_before,
+                )
+                .order_by(FileModel.scan_requested_at)
+            )
+            return [model.to_domain() for model in models]
+
+    def transition(
+        self,
+        file_id: str,
+        decide: Callable[[FileRecord], FileRecord | None],
+    ) -> FileRecord | None:
+        with self._session_factory.begin() as session:
+            # A decisao parte do registro como esta no banco, com a linha bloqueada:
+            # o resultado da varredura e a rotina do prazo nao se cruzam.
+            model = _lock_file(session, file_id)
+            if model is None:
+                return None
+            updated = decide(model.to_domain())
+            if updated is None:
+                return None
+            model.update_from_domain(updated)
+            return updated
 
     def remove_orphan(
         self,
