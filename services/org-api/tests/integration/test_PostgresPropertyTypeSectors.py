@@ -1,0 +1,115 @@
+"""Vinculo atomico de setores por tipo contra um PostgreSQL de verdade (TASK-ORG-002, ADR-017).
+
+Rodam so quando ORG_TEST_POSTGRES_URL aponta para um banco vazio e descartavel.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Barrier
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import text
+
+from org_api.application.errors import PreconditionFailedError
+from org_api.domain.property import PropertyType
+from org_api.infrastructure.database import (
+    create_database_engine,
+    create_session_factory,
+)
+from org_api.infrastructure.repositories import PostgresPropertyTypeSectorRepository
+
+POSTGRES_URL = os.environ.get("ORG_TEST_POSTGRES_URL")
+SERVICE_ROOT = Path(__file__).resolve().parents[2]
+
+pytestmark = pytest.mark.skipif(
+    not POSTGRES_URL,
+    reason="Defina ORG_TEST_POSTGRES_URL para rodar contra um PostgreSQL de verdade.",
+)
+
+
+def _alembic() -> Config:
+    config = Config(str(SERVICE_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(SERVICE_ROOT / "alembic"))
+    return config
+
+
+@pytest.fixture
+def banco(monkeypatch: pytest.MonkeyPatch) -> Iterator[object]:
+    monkeypatch.setenv("DATABASE_URL", POSTGRES_URL or "")
+    command.downgrade(_alembic(), "base")
+    command.upgrade(_alembic(), "head")
+    engine = create_database_engine(POSTGRES_URL or "")
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+        command.downgrade(_alembic(), "base")
+
+
+def test_MigrationCriaUmaLinhaDeVersaoUmParaCadaTipo(banco) -> None:
+    with banco.connect() as connection:
+        rows = connection.execute(
+            text("select property_type, version from property_type_sector_versions order by 1")
+        ).all()
+
+    assert [tuple(row) for row in rows] == [("headquarters", 1), ("hotel", 1)]
+
+
+def test_SubstituirGravaESobeAVersaoNoBanco(banco) -> None:
+    repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
+
+    replaced = repository.replace(PropertyType.HOTEL, ("b", "a"), expected_version=1)
+
+    assert (replaced.sector_ids, replaced.version) == (("b", "a"), 2)
+    assert repository.get(PropertyType.HOTEL) == replaced
+    assert repository.get(PropertyType.HEADQUARTERS).version == 1
+
+
+def test_OitoSubstituicoesSimultaneasDaMesmaVersaoSoUmaPassaENadaFicaMisturado(banco) -> None:
+    repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
+    barrier = Barrier(8)
+
+    def write(number: int) -> str:
+        barrier.wait()
+        try:
+            repository.replace(
+                PropertyType.HOTEL,
+                (f"s{number}a", f"s{number}b", f"s{number}c"),
+                expected_version=1,
+            )
+        except PreconditionFailedError:
+            return "412"
+        return "ok"
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(write, range(8)))
+
+    stored = repository.get(PropertyType.HOTEL)
+    assert results.count("ok") == 1
+    assert results.count("412") == 7
+    assert stored.version == 2
+    # O estado final e a lista inteira de uma so requisicao, nunca uma mistura.
+    prefixes = {sector_id[:-1] for sector_id in stored.sector_ids}
+    assert len(stored.sector_ids) == 3
+    assert len(prefixes) == 1
+
+
+def test_DowngradeRemoveAsDuasTabelas(banco) -> None:
+    command.downgrade(_alembic(), "base")
+
+    with banco.connect() as connection:
+        tables = connection.scalar(
+            text(
+                "select count(*) from information_schema.tables where table_name in"
+                " ('property_type_sectors', 'property_type_sector_versions')"
+            )
+        )
+
+    assert tables == 0
+    command.upgrade(_alembic(), "head")

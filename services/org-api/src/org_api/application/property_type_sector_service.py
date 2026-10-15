@@ -1,0 +1,191 @@
+"""Casos de uso dos setores vinculados a um tipo de propriedade (TASK-ORG-002, ADR-017)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from org_api.application.errors import (
+    PermissionDeniedError,
+    PreconditionFailedError,
+    PreconditionRequiredError,
+    PropertyTypeSectorRemovalBlockedError,
+    UnknownSectorsError,
+)
+from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.property_type_sector_inspector import (
+    BlockedSector,
+    NoPropertyTypeSectorInspector,
+    PropertyTypeSectorInspector,
+)
+from org_api.application.ports.property_type_sector_repository import (
+    PropertyTypeSectorRepository,
+)
+from org_api.application.ports.sector_catalog import SectorCatalog, SectorRef
+from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.permissions import (
+    PROPERTY_TYPES_SECTORS_UPDATE,
+    SECTORS_READ,
+    Principal,
+)
+from org_api.domain.property import PropertyType
+from org_api.domain.property_type_sectors import PropertyTypeSectors, unique_in_order
+
+PROPERTY_TYPE_RESOURCE_TYPE = "property_type"
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyTypeSectorsView:
+    """Setores do tipo, com nome, e a versao que o cliente reenvia em `If-Match`."""
+
+    property_type: PropertyType
+    sectors: tuple[SectorRef, ...]
+    version: int
+
+
+def _new_audit_event_id() -> str:
+    return f"audit-{uuid4()}"
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class PropertyTypeSectorService:
+    """Orquestra autorizacao, validacao, substituicao atomica e auditoria dos vinculos."""
+
+    def __init__(
+        self,
+        repository: PropertyTypeSectorRepository,
+        sector_catalog: SectorCatalog,
+        audit_trail: AuditTrail,
+        inspector: PropertyTypeSectorInspector | None = None,
+        audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
+        clock: Callable[[], datetime] = _utc_now,
+    ) -> None:
+        self._repository = repository
+        self._sector_catalog = sector_catalog
+        self._audit_trail = audit_trail
+        self._inspector = inspector or NoPropertyTypeSectorInspector()
+        self._audit_event_id_factory = audit_event_id_factory
+        self._clock = clock
+
+    def get(self, principal: Principal, property_type: PropertyType) -> PropertyTypeSectorsView:
+        """Lista vigente do tipo e a versao dela; sem vinculo algum, lista vazia."""
+
+        _require(principal, SECTORS_READ)
+
+        return self._view(self._repository.get(property_type))
+
+    def replace(
+        self,
+        principal: Principal,
+        property_type: PropertyType,
+        sector_ids: list[str],
+        expected_version: int | None,
+        correlation_id: str | None = None,
+    ) -> PropertyTypeSectorsView:
+        """Substitui a lista completa de setores do tipo, ou nao muda nada.
+
+        Falha total, sem aplicacao parcial (ADR-017): sem `If-Match` (428), versao
+        desatualizada (412), setor inexistente (400) ou retirada de setor com usuarios
+        ou convites em propriedade do tipo (409). Repetidos sao tratados como conjunto.
+
+        PENDENTE: setor nao autorizado (HTTP 403) depende de a Auth API resolver o escopo
+        `sector` (TASK-AUTH-018); ate la, so a permissao irrestrita autoriza.
+        """
+
+        _require(principal, PROPERTY_TYPES_SECTORS_UPDATE)
+
+        if expected_version is None:
+            raise PreconditionRequiredError
+
+        current = self._repository.get(property_type)
+        if current.version != expected_version:
+            raise PreconditionFailedError
+
+        wanted = unique_in_order(sector_ids)
+        self._ensure_sectors_exist(wanted)
+        self._ensure_removal_allowed(property_type, current, wanted)
+
+        replaced = self._repository.replace(property_type, wanted, expected_version)
+        self._audit(property_type, principal, correlation_id)
+
+        return self._view(replaced)
+
+    def _ensure_sectors_exist(self, sector_ids: tuple[str, ...]) -> None:
+        if not sector_ids:
+            return
+
+        found = self._sector_catalog.find_by_ids(sector_ids)
+        if any(sector_id not in found for sector_id in sector_ids):
+            raise UnknownSectorsError
+
+    def _ensure_removal_allowed(
+        self,
+        property_type: PropertyType,
+        current: PropertyTypeSectors,
+        wanted: tuple[str, ...],
+    ) -> None:
+        removed = current.removed_in(wanted)
+        if not removed:
+            return
+
+        blocked = self._inspector.inspect_removal(property_type, removed)
+        if blocked:
+            raise PropertyTypeSectorRemovalBlockedError({"sectors": _blocked_details(blocked)})
+
+    def _view(self, sectors: PropertyTypeSectors) -> PropertyTypeSectorsView:
+        found = self._sector_catalog.find_by_ids(sectors.sector_ids) if sectors.sector_ids else {}
+
+        return PropertyTypeSectorsView(
+            property_type=sectors.property_type,
+            sectors=tuple(found[sector_id] for sector_id in sectors.sector_ids if sector_id in found),
+            version=sectors.version,
+        )
+
+    def _audit(
+        self,
+        property_type: PropertyType,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
+
+        self._audit_trail.record(
+            AuditEvent(
+                event_id=self._audit_event_id_factory(),
+                action=AuditAction.PROPERTY_TYPE_SECTORS_REPLACED,
+                resource_type=PROPERTY_TYPE_RESOURCE_TYPE,
+                resource_id=property_type.value,
+                user_id=principal.user_id,
+                correlation_id=correlation_id,
+                created_at=self._clock(),
+            )
+        )
+
+
+def _blocked_details(blocked: tuple[BlockedSector, ...]) -> list[dict[str, object]]:
+    return [
+        {
+            "id": sector.sector_id,
+            "name": sector.name,
+            "properties": [
+                {
+                    "id": prop.property_id,
+                    "name": prop.name,
+                    "linkedUsersCount": prop.linked_users_count,
+                    "pendingInvitationsCount": prop.pending_invitations_count,
+                }
+                for prop in sector.properties
+            ],
+        }
+        for sector in blocked
+    ]
+
+
+def _require(principal: Principal, permission: str) -> None:
+    if not principal.has_unrestricted(permission):
+        raise PermissionDeniedError(permission)

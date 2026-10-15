@@ -7,6 +7,10 @@ from org_api.infrastructure.clients.circuit_breaker import (
     CircuitBreaker,
     CircuitOpenError,
 )
+from org_api.infrastructure.clients.files_api_photo_url_resolver import (
+    FilesApiPhotoUrlResolver,
+    FilesApiReadUrlClient,
+)
 from org_api.infrastructure.clients.users_api_collaborator_counter import (
     UsersApiCollaboratorCounter,
     UsersApiLinkCountClient,
@@ -16,6 +20,8 @@ __all__ = [
     "AuthApiPermissionResolver",
     "CircuitBreaker",
     "CircuitOpenError",
+    "FilesApiPhotoUrlResolver",
+    "FilesApiReadUrlClient",
     "UsersApiCollaboratorCounter",
     "UsersApiLinkCountClient",
 ]

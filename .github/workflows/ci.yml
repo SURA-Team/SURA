@@ -22,6 +22,7 @@ jobs:
       auth_api: ${{ steps.filter.outputs.auth_api }}
       org_api: ${{ steps.filter.outputs.org_api }}
       users_api: ${{ steps.filter.outputs.users_api }}
+      files_api: ${{ steps.filter.outputs.files_api }}
       common_python: ${{ steps.filter.outputs.common_python }}
       contracts: ${{ steps.filter.outputs.contracts }}
       docker_images: ${{ steps.filter.outputs.docker_images }}
@@ -64,6 +65,7 @@ jobs:
           AUTH_API="$(changed '^(services/auth-api/|packages/python/sura-common/)')"
           ORG_API="$(changed '^(services/org-api/|packages/python/sura-common/)')"
           USERS_API="$(changed '^(services/users-api/|packages/python/sura-common/)')"
+          FILES_API="$(changed '^(services/files-api/|packages/python/sura-common/)')"
           COMMON_PYTHON="$(changed '^packages/python/sura-common/')"
           CONTRACTS="$(changed '^(services/auth-api/tests/contract/|services/auth-api/src/auth_api/api/|services/auth-api/src/auth_api/main.py|packages/python/sura-common/src/sura_common/responses/)')"
           DOCKER_IMAGES="$(changed '^(\.dockerignore|infra/|apps/web/|services/auth-api/|services/users-api/|packages/python/sura-common/)')"
@@ -74,6 +76,7 @@ jobs:
             AUTH_API="true"
             ORG_API="true"
             USERS_API="true"
+            FILES_API="true"
             COMMON_PYTHON="true"
             CONTRACTS="true"
             DOCKER_IMAGES="true"
@@ -84,6 +87,7 @@ jobs:
             echo "auth_api=$AUTH_API"
             echo "org_api=$ORG_API"
             echo "users_api=$USERS_API"
+            echo "files_api=$FILES_API"
             echo "common_python=$COMMON_PYTHON"
             echo "contracts=$CONTRACTS"
             echo "docker_images=$DOCKER_IMAGES"
@@ -223,6 +227,33 @@ jobs:
 
       - name: Rodar testes
         run: python -m pytest services/users-api
+
+  python-files-api:
+    name: Python lint/test files-api
+    needs: changes
+    if: ${{ needs.changes.outputs.files_api == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "packages/python/sura-common[dev]"
+          python -m pip install -e "services/files-api[dev]"
+
+      - name: Rodar lint
+        working-directory: services/files-api
+        run: python -m ruff check src tests alembic
+
+      - name: Rodar testes
+        run: python -m pytest services/files-api
 
   contract-tests:
     name: Testes de contrato

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -12,6 +12,8 @@ from org_api.application.errors import (
     DependencyUnavailableError,
     InvalidStatusChangeError,
     PermissionDeniedError,
+    PreconditionFailedError,
+    PreconditionRequiredError,
     PropertyAlreadyExistsError,
     PropertyHasLinkedUsersError,
     PropertyNotFoundError,
@@ -20,6 +22,10 @@ from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCounter,
     CollaboratorCountUnavailableError,
+)
+from org_api.application.ports.photo_url_resolver import (
+    PhotoUrlResolver,
+    PhotoUrlUnavailableError,
 )
 from org_api.application.ports.property_repository import PropertyRepository
 from org_api.domain.audit import AuditAction, AuditEvent
@@ -42,14 +48,16 @@ PROPERTY_RESOURCE_TYPE = "property"
 
 @dataclass(frozen=True, slots=True)
 class PropertyView:
-    """Propriedade com as contagens que vem de fora do cadastro.
+    """Propriedade com os dados que vem de fora do cadastro.
 
-    `collaborators_count` e None quando o Servico de Usuarios nao responde.
+    `collaborators_count` e None quando o Servico de Usuarios nao responde, e
+    `photo_url` e None sem foto ou quando o Servico de Arquivos nao a resolve.
     """
 
     property: Property
     collaborators_count: int | None
     job_titles_count: int = 0
+    photo_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +91,7 @@ class PropertyService:
         repository: PropertyRepository,
         collaborator_counter: CollaboratorCounter,
         audit_trail: AuditTrail,
+        photo_url_resolver: PhotoUrlResolver,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -90,6 +99,7 @@ class PropertyService:
         self._repository = repository
         self._collaborator_counter = collaborator_counter
         self._audit_trail = audit_trail
+        self._photo_url_resolver = photo_url_resolver
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -130,13 +140,18 @@ class PropertyService:
         principal: Principal,
         property_id: str,
         changes: PropertyUpdate,
+        expected_version: int | None,
         correlation_id: str | None = None,
     ) -> PropertyView:
-        """Substitui os dados editaveis de uma propriedade, preservando o tipo."""
+        """Substitui os dados editaveis de uma propriedade, preservando o tipo.
+
+        `expected_version` e a versao do `If-Match`; None quando o header nao veio
+        (HTTP 428). Se ela nao e a versao atual, a edicao e recusada (HTTP 412, ADR-017).
+        """
 
         _require(principal, PROPERTIES_UPDATE)
 
-        current = self._get_existing(property_id)
+        current = self._get_for_write(property_id, expected_version)
         data = changes.apply_to(current.data)
         _ensure_status_change_allowed(current.status, data.status)
 
@@ -154,17 +169,19 @@ class PropertyService:
         self,
         principal: Principal,
         property_id: str,
+        expected_version: int | None,
         correlation_id: str | None = None,
     ) -> PropertyView:
         """Inativa a propriedade sem usuarios de vinculo ativo (`RN-ORG-13`).
 
         Sem resposta do Servico de Usuarios, a inativacao e impedida (fail closed).
         Convites pendentes (`RN-ORG-16`) ainda nao bloqueiam: falta a contagem nos contratos.
+        Exige o `If-Match` (HTTP 428) com a versao atual (HTTP 412, ADR-017).
         """
 
         _require(principal, PROPERTIES_UPDATE)
 
-        current = self._get_existing(property_id)
+        current = self._get_for_write(property_id, expected_version)
         if current.is_inactive:
             raise PropertyAlreadyInactiveError
 
@@ -182,7 +199,11 @@ class PropertyService:
         self._repository.save(inactive)
         self._audit(AuditAction.PROPERTY_INACTIVATED, inactive, principal, correlation_id)
 
-        return PropertyView(property=inactive, collaborators_count=0)
+        return PropertyView(
+            property=inactive,
+            collaborators_count=0,
+            photo_url=self._resolve_photo_urls([inactive]).get(inactive.property_id),
+        )
 
     def get(self, principal: Principal, property_id: str) -> PropertyView:
         """Consulta uma propriedade, inclusive inativa."""
@@ -211,10 +232,15 @@ class PropertyService:
             )
 
         counts = self._count_collaborators_or_none([prop.property_id for prop in result.items])
+        photo_urls = self._resolve_photo_urls(result.items)
 
         return PropertyListResult(
             items=tuple(
-                PropertyView(property=prop, collaborators_count=counts.get(prop.property_id))
+                PropertyView(
+                    property=prop,
+                    collaborators_count=counts.get(prop.property_id),
+                    photo_url=photo_urls.get(prop.property_id),
+                )
                 for prop in result.items
             ),
             page=effective_page,
@@ -230,6 +256,18 @@ class PropertyService:
 
         return self._repository.list_selectable()
 
+    def _get_for_write(self, property_id: str, expected_version: int | None) -> Property:
+        """Exige o `If-Match` (428), a propriedade (404) e a versao lida igual a atual (412)."""
+
+        if expected_version is None:
+            raise PreconditionRequiredError
+
+        prop = self._get_existing(property_id)
+        if prop.version != expected_version:
+            raise PreconditionFailedError
+
+        return prop
+
     def _get_existing(self, property_id: str) -> Property:
         prop = self._repository.get_by_id(property_id)
 
@@ -244,6 +282,7 @@ class PropertyService:
         return PropertyView(
             property=prop,
             collaborators_count=counts.get(prop.property_id),
+            photo_url=self._resolve_photo_urls([prop]).get(prop.property_id),
         )
 
     def _count_collaborators_or_none(self, property_ids: list[str]) -> Mapping[str, int]:
@@ -260,6 +299,35 @@ class PropertyService:
             return self._collaborator_counter.count_active_collaborators(property_ids)
         except CollaboratorCountUnavailableError:
             return {}
+
+    def _resolve_photo_urls(self, props: Sequence[Property]) -> dict[str, str]:
+        """Resolve a `photoUrl` de cada propriedade com `photoFileId` (ADR-015).
+
+        A URL vale 15 minutos e nao e guardada entre requisicoes: cada leitura pede uma
+        nova. Sem resposta do Servico de Arquivos, a propriedade sai sem `photoUrl`, e
+        as demais fotos da mesma resposta nao sao pedidas, para que a indisponibilidade
+        degrade a resposta sem somar um timeout por propriedade.
+        """
+
+        urls_by_file: dict[str, str | None] = {}
+        urls: dict[str, str] = {}
+
+        for prop in props:
+            file_id = prop.data.photo_file_id
+            if not file_id:
+                continue
+
+            if file_id not in urls_by_file:
+                try:
+                    urls_by_file[file_id] = self._photo_url_resolver.resolve_read_url(file_id)
+                except PhotoUrlUnavailableError:
+                    break
+
+            url = urls_by_file[file_id]
+            if url is not None:
+                urls[prop.property_id] = url
+
+        return urls
 
     def _audit(
         self,

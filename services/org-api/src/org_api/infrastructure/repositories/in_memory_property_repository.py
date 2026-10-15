@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from org_api.application.errors import PreconditionFailedError
 from org_api.application.ports.property_repository import PropertyPage
 from org_api.domain.property import Property
 
@@ -15,6 +16,10 @@ class InMemoryPropertyRepository:
             self.save(prop)
 
     def save(self, prop: Property) -> None:
+        stored = self._properties.get(prop.property_id)
+        if stored is not None and stored.version != prop.version - 1:
+            raise PreconditionFailedError
+
         self._properties[prop.property_id] = prop
 
     def get_by_id(self, property_id: str) -> Property | None:

@@ -32,6 +32,7 @@ def present_property(view: PropertyView) -> dict[str, Any]:
         "email": data.email,
         "notes": data.notes,
         "photoFileId": data.photo_file_id,
+        "photoUrl": view.photo_url,
         "photoDescription": data.photo_description,
         "collaboratorsCount": view.collaborators_count,
     }

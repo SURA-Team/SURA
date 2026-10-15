@@ -2,13 +2,16 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+import httpx
 import pytest
 
 from org_api.api import dependencies
 from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryPropertyRepository,
+    InMemorySectorRepository,
     PostgresPropertyRepository,
+    PostgresSectorRepository,
 )
 from org_api.settings import load_org_settings
 
@@ -24,6 +27,7 @@ def test_BackendMemoryUsaRepositoriosEmMemoria() -> None:
     settings = load_org_settings({})
 
     assert isinstance(dependencies.build_property_repository(settings), InMemoryPropertyRepository)
+    assert isinstance(dependencies.build_sector_repository(settings), InMemorySectorRepository)
 
 
 def test_BackendPostgresUsaRepositoriosPostgres(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -33,6 +37,7 @@ def test_BackendPostgresUsaRepositoriosPostgres(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
 
     assert isinstance(dependencies.build_property_repository(settings), PostgresPropertyRepository)
+    assert isinstance(dependencies.build_sector_repository(settings), PostgresSectorRepository)
 
 
 def test_AuditoriaUsaLogEstruturadoEmQualquerBackend(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -74,3 +79,60 @@ def test_CorrelationIdInvalidoESubstituidoPorUmNovo(received: str) -> None:
 
 def test_CorrelationIdAusenteGeraUmNovo() -> None:
     assert dependencies.get_correlation_id(None)
+
+
+def test_BackendMemoryUsaRepositorioDeSetoresPorTipoEmMemoria() -> None:
+    from org_api.infrastructure.repositories import InMemoryPropertyTypeSectorRepository
+
+    settings = load_org_settings({})
+
+    assert isinstance(
+        dependencies.build_property_type_sector_repository(settings),
+        InMemoryPropertyTypeSectorRepository,
+    )
+
+
+def test_BackendPostgresUsaRepositorioDeSetoresPorTipoDoPostgres(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from org_api.infrastructure.repositories import PostgresPropertyTypeSectorRepository
+
+    settings = load_org_settings(
+        {"ORG_REPOSITORY_BACKEND": "postgres", "DATABASE_URL": "sqlite+pysqlite:///:memory:"}
+    )
+    monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
+
+    assert isinstance(
+        dependencies.build_property_type_sector_repository(settings),
+        PostgresPropertyTypeSectorRepository,
+    )
+
+
+def test_CatalogoDeSetoresPadraoAindaNaoConheceSetorAlgum() -> None:
+    dependencies.get_sector_catalog.cache_clear()
+
+    assert dependencies.get_sector_catalog().find_by_ids(["qualquer"]) == {}
+
+
+def test_ClienteDoServicoDeArquivosUsaTimeoutECircuitoConfigurados(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = load_org_settings(
+        {
+            "FILES_API_BASE_URL": "http://toxiproxy:8668",
+            "FILES_API_TIMEOUT_SECONDS": "0.5",
+            "FILES_API_CIRCUIT_FAILURE_THRESHOLD": "1",
+        }
+    )
+    monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
+    dependencies.get_files_api_client.cache_clear()
+
+    try:
+        client = dependencies.get_files_api_client()
+    finally:
+        dependencies.get_files_api_client.cache_clear()
+
+    http_client = client._client
+    assert str(http_client.base_url) == "http://toxiproxy:8668"
+    assert http_client.timeout == httpx.Timeout(0.5)
+    assert client._circuit_breaker._failure_threshold == 1
