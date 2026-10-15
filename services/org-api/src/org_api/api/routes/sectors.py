@@ -44,6 +44,7 @@ def list_sectors(
         page_size=query.pageSize,
         status=query.status,
         search=query.search,
+        presence=query.presence,
         sector_type=query.type,
         sort_by=query.sortBy,
         descending=query.sortOrder is SortOrder.DESC,

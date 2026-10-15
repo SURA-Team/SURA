@@ -122,15 +122,15 @@ def test_ListagemPaginadaComAtivosPrimeiro(api: ContractContext) -> None:
     assert data["pagination"] == {"page": 1, "pageSize": 2, "totalItems": 3, "totalPages": 2}
 
 
-def test_ListagemRecusaOsFiltrosAindaNaoImplementados(api: ContractContext) -> None:
+def test_ListagemRecusaParametroDesconhecido(api: ContractContext) -> None:
     response = api.client.get(
         "/api/v1/sectors",
-        params={"presence": "hotels"},
+        params={"desconhecido": "x"},
         headers=api.headers(),
     )
 
     assert response.status_code == 400
-    assert response.json()["error"]["details"] == {"field": "presence"}
+    assert response.json()["error"]["details"] == {"field": "desconhecido"}
 
 
 def test_CadastroSemPermissaoRetorna403ComAPermissaoExigida(api: ContractContext) -> None:

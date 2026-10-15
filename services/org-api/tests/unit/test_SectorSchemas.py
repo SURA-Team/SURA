@@ -80,10 +80,11 @@ def test_SectorListQueryUsaPadroesERecusaParametroDesconhecido() -> None:
         "sortOrder": "asc",
         "status": None,
         "search": None,
+        "presence": None,
         "type": None,
     }
 
-    for unsupported in ({"desconhecido": "x"}, {"presence": "hotels"}):
+    for unsupported in ({"desconhecido": "x"}, {"presence": "casas"}):
         with pytest.raises(ValidationError):
             SectorListQuery.model_validate(unsupported)
 

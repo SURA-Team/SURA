@@ -9,6 +9,8 @@ from typing import Any
 
 from property_contract_support import ContractContext
 
+from org_api.domain.property import PropertyType
+
 
 def _create(api: ContractContext, name: str, sector_type: str = "operational") -> dict[str, Any]:
     response = api.client.post(
@@ -126,3 +128,34 @@ def test_ParametroDesconhecidoOuInvalidoRetorna400ComValidationError(api: Contra
 
         assert response.status_code == 400, params
         assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_FiltroDePresencaTrazOsSetoresVinculadosAoTipoDePropriedade(
+    api: ContractContext,
+) -> None:
+    reception = _create(api, "Recepção")
+    finance = _create(api, "Financeiro", "administrative")
+    _create(api, "Cozinha")
+    api.type_sectors.replace(PropertyType.HOTEL, (reception["id"],), 1)
+    api.type_sectors.replace(PropertyType.HEADQUARTERS, (finance["id"], reception["id"]), 1)
+
+    assert _names(_list(api, presence="hotels")) == ["Recepção"]
+    assert _names(_list(api, presence="headquarters")) == ["Financeiro", "Recepção"]
+
+
+def test_FiltroDePresencaSemSetorVinculadoNaoDevolveNada(api: ContractContext) -> None:
+    _create(api, "Recepção")
+
+    data = _list(api, presence="hotels")
+
+    assert data["items"] == []
+    assert data["pagination"] == {"page": 1, "pageSize": 20, "totalItems": 0, "totalPages": 0}
+
+
+def test_FiltroDePresencaSeCombinaComBuscaETipo(api: ContractContext) -> None:
+    reception = _create(api, "Recepção")
+    finance = _create(api, "Financeiro", "administrative")
+    api.type_sectors.replace(PropertyType.HOTEL, (reception["id"], finance["id"]), 1)
+
+    assert _names(_list(api, presence="hotels", type="administrative")) == ["Financeiro"]
+    assert _names(_list(api, presence="hotels", search="recepcao")) == ["Recepção"]
