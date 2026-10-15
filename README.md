@@ -183,6 +183,8 @@ Portas locais:
 | Ponto de entrada (gateway) | `8080` (`GATEWAY_PORT`) | Veja [Ponto de entrada único](#ponto-de-entrada-único) |
 | Auth API | `8000` | `http://localhost:8000/health` |
 | Org API | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8010` |
+| Files API | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8030` |
+| Rotina da quarentena (`files-quarantine`) | sem porta | Log da passagem (`quarantine_pass_finished`) |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 | Armazenamento S3 (SeaweedFS) | `9000` | `http://localhost:9000/healthz` |
@@ -291,8 +293,10 @@ que estiver em checkout. Se ele estiver em outro lugar, ajuste `DOCS_SURA_DIR` n
 | Arquivos | `arquivos.openapi.yaml` | `http://toxiproxy:8668` | `http://localhost:8668` |
 | Autenticação e Acessos | `autenticacao-e-acessos.openapi.yaml` | `http://toxiproxy:8669` | `http://localhost:8669` |
 
-O `org-api` da composição usa os mocks de Autenticação e Acessos, de Usuários e
-de Arquivos. O de Autenticação e Acessos responde `GET /auth/me/permissions`
+O `org-api` da composição usa os mocks de Autenticação e Acessos e de Usuários,
+e o `files-api` usa o de Autenticação e Acessos. Desde a TASK-INFRA-016, o
+`org-api` chama o `files-api` real, e não o mock de Arquivos, que continua
+disponível para serviços fora do Docker. O de Autenticação e Acessos responde `GET /auth/me/permissions`
 enquanto a
 [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)
 não implementa a operação no `auth-api`.
@@ -344,6 +348,7 @@ URL base a configurar nos clientes, que acrescentam `/api/v1/...`:
 | Caminho | Destino |
 | --- | --- |
 | `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
+| `/api/v1/files` | `files-api` |
 | Qualquer outro | HTTP 404 |
 
 Limites atuais:
@@ -354,8 +359,8 @@ Limites atuais:
   As rotas de autenticação entram no gateway depois da
   [TASK-AUTH-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md).
   Até lá, o login continua em `http://localhost:8000`.
-- **Usuários e Arquivos:** passam a ser encaminhados quando os serviços reais
-  entrarem na composição. Até lá, respondem HTTP 404 no gateway.
+- **Usuários:** passa a ser encaminhado quando o serviço real entrar na
+  composição. Até lá, responde HTTP 404 no gateway.
 
 Para testar o `org-api` pelo gateway, use um access token de teste. O `org-api`
 só lê a claim `sub` e delega as permissões ao mock, que devolve os exemplos do
@@ -376,6 +381,43 @@ restabelecer:
 ```powershell
 docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toggle mock-auth
 ```
+
+#### Serviço de Arquivos e rotina da quarentena
+
+Entregue pela TASK-INFRA-016. O `files-api` sobe com o banco `sura_arquivos`,
+aplica as migrations ao subir e usa os dois buckets do S3 local e a varredura
+simulada (`FILES_SCAN_BACKEND=simulated`, com `SURA_ENV=local`). O contêiner
+`files-quarantine` usa a mesma imagem e roda
+`python -m files_api.jobs.verify_quarantine` em laço, a cada
+`FILES_QUARANTINE_INTERVAL_SECONDS` segundos (padrão `30`). Assim, um arquivo
+enviado pela URL assinada passa a `released` sozinho, em até um intervalo depois
+do envio, sem execução manual da rotina. O comportamento da rotina está em
+[`services/files-api/README.md`](services/files-api/README.md#rotina-da-quarentena).
+
+Para acompanhar as passagens:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml logs -f files-quarantine
+```
+
+Para testar a reprovação ou o prazo de 15 minutos, mude
+`FILES_SCAN_SIMULATED_RESULT` (`reject`, `no_response` ou `unavailable`) no
+`infra/compose/.env` e recrie os dois contêineres com
+`up -d files-api files-quarantine`.
+
+Limites atuais:
+
+- O exemplo de `GET /auth/me/permissions` do contrato de Autenticação e Acessos
+  não traz `files.files.create`, então `POST /api/v1/files` pelo mock responde
+  HTTP 403. Até o exemplo mudar no `docs-sura` ou a TASK-AUTH-018 entregar a
+  operação no `auth-api`, o envio só funciona com um contrato local que inclua a
+  permissão (`DOCS_SURA_DIR` apontando para uma cópia ajustada).
+- As URLs assinadas usam `S3_PUBLIC_ENDPOINT_URL` (`http://localhost:9000`). O
+  aplicativo no emulador Android ou em aparelho físico não alcança esse endereço:
+  ajuste a variável para `http://10.0.2.2:9000` ou para o IP do computador e
+  recrie o `files-api`.
+- Com `SURA_ENV=local`, as operações internas do `files-api` (`read-url` e
+  vínculos) também respondem pelo gateway.
 
 #### WSL
 
