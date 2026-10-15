@@ -5,9 +5,9 @@ identificador: TASK-UX-014
 execucao:
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-08
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+atualizado_em: 2026-10-13
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
@@ -81,7 +81,7 @@ Subsidia: [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md) e [T
 
 > **PENDENTE:** definir o responsável pela Task e a branch de trabalho. O rascunho do documento foi elaborado na branch da TASK-UX-011.
 
-> **PENDENTE:** os campos obrigatórios e os formatos de propriedade e setor ainda não foram definidos (seção 23.2 das Regras de negócio). As mensagens de validação só valem para os campos que a decisão tornar obrigatórios ou validados.
+Os campos obrigatórios de propriedade e de setor foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 (`RN-ORG-198` e `RN-ORG-200`), e estão registrados na [TASK-DOC-042](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): na propriedade, tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável; no setor, nome e tipo. As mensagens de "Campo obrigatório." valem para esses campos. O código interno não aparece nas telas e não tem mensagem.
 
 > **PENDENTE:** o texto da foto segue o ADR-015 (JPEG, PNG, WebP ou HEIC de até 10 MB), e os frames orientam "JPG ou PNG de até 5 MB". Alinhar o frame ao ADR ou rever a decisão.
 
@@ -89,4 +89,4 @@ Subsidia: [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md) e [T
 
 > **PENDENTE:** o catálogo de erros do ADR-019 não tem código para nome de cargo duplicado, para inativação de setor bloqueada nem para inativação de cargo bloqueada, e o formato de `details` de `SECTOR_HAS_LINKED_USERS` não está definido no contrato.
 
-> **PENDENTE:** a mensagem de remoção de cargo de um setor com colaboradores depende da decisão sobre o modelo do vínculo de cargos (`RN-ORG-79` e `RN-ORG-91` contra o contrato).
+> **PENDENTE:** redigir a mensagem de retirada de cargo de um setor com ocupantes ativos ou convites pendentes. O modelo do vínculo foi decidido na [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) (`RN-ORG-201`), e a retirada é recusada com `JOB_TITLE_HAS_LINKED_USERS`, código ainda provisório no contrato. A tela passa para o menu Vínculos, tratado na [TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).

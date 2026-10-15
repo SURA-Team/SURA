@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-15
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-15
+atualizado_em: 2026-10-14
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-14
 tags:
   - tipo/ux
   - status/aprovado
@@ -41,7 +41,7 @@ Esta especificação define o comportamento, os estados, as validações e as me
 | --- | --- | --- |
 | Feature Specs FEAT-ORG-001 a 005 e 007 | aprovado | Comportamento esperado e critérios |
 | [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), [ADR-018 — Exportação CSV direta e localizada](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md), [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) | aprovado | Foto, vínculo de setores, controle otimista, relatório, códigos de erro e catálogo de cargos |
-| [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) | vigente, defasado em relação ao ADR-017 e ao ADR-020 | Campos, valores e códigos de erro |
+| [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) | vigente, completado pela [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e pela [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md) | Campos, valores, operações, permissões e códigos de erro |
 | [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) | em revisão, ainda não validado | Regras citadas por identificador |
 | [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) | em revisão, ainda não validado | Quem executa cada ação |
 | [Fluxos principais do usuário de Estrutura Organizacional](../userflows/fluxos-principais-do-usuario-estrutura-organizacional.md) e [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 16 e 17 | em revisão, ainda não validado | Navegação e estados previstos |
@@ -58,8 +58,9 @@ Os frames foram consultados no Figma em 2026-10-08. Os textos entre aspas nesta 
 4. **Os setores de uma propriedade são somente leitura.** Eles vêm do tipo de propriedade e são alterados em uma operação própria, que atinge todas as propriedades do tipo (ADR-017).
 5. **Edição sobre versão desatualizada nunca sobrescreve.** Ao receber HTTP 412, o aplicativo recarrega o registro e mostra o que mudou antes de nova tentativa (ADR-017 e [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md)).
 6. **Ações sensíveis pedem confirmação.** Inativar e alterar setores do tipo exigem confirmação explícita ([Matriz de permissões](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) e seção 16 do Mapa do Módulo).
-7. **Não há exclusão.** Nenhuma tela oferece excluir propriedade, setor ou cargo (`RN-ORG-11`, `RN-ORG-72` e `RN-ORG-96`).
+7. **Não há exclusão.** Nenhuma tela oferece excluir propriedade, setor ou cargo (`RN-ORG-11` e `RN-ORG-72`). A API exclui o cargo que nunca entrou em uso (`RN-ORG-96`), mas, por decisão de Eduardo Kipper de 2026-10-13, a tela do cargo oferece somente a inativação no MVP.
 8. **Falha de serviço vizinho não derruba a tela.** Sem o Serviço de Arquivos, a propriedade aparece sem foto; sem o Serviço de Usuários, as contagens e os colaboradores não aparecem e o restante da tela funciona (FEAT-ORG-001 e FEAT-ORG-005).
+9. **Códigos internos não aparecem.** O código da propriedade (`PRO-0001`), do setor (`SET-0001`) e do cargo (`CAR-0001`) é gerado pelo sistema e não aparece em nenhuma tela (`RN-ORG-02`, `RN-ORG-66` e `RN-ORG-88`).
 
 ## 4. Padrões comuns às telas
 
@@ -87,7 +88,9 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 
 > A lista filtrada aparece em [PROP 01.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-1859), [SET 01.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2195) e [CARG 01.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2644), com chips dos filtros aplicados (por exemplo, "Tipo: Hotel" e "Região: Sul"), o link "Limpar filtros" e a contagem "Mostrando 1–3 de 3 propriedades". As opções dos filtros aparecem em [PROP 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2016), [SET 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2414) e [CARG 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2928). No PROP 01.9, o filtro escolhido ainda não foi aplicado: a lista só é filtrada ao tocar em "Aplicar filtros".
 
-> **PENDENTE:** o contrato não tem o parâmetro de situação, embora `RN-ORG-168` o exija. As opções de situação do frame não incluem "Em implantação" (`RN-ORG-169`).
+> O filtro de situação é o parâmetro `status` das listagens do contrato (`RN-ORG-168`).
+
+> **PENDENTE:** as opções de situação do frame de propriedades não incluem "Em implantação" (`RN-ORG-169`).
 
 ### 4.2 Estados dos formulários e das ações
 
@@ -97,7 +100,7 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 | Enviando | O botão de envio mostra "Enviando…" com indicador e fica bloqueado enquanto a operação está em andamento; os demais botões ficam esmaecidos | [PROP 02.6 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1529), [SET 02.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1783), [CARG 02.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2049) |
 | Alteração salva | O registro é atualizado e a tela de edição mostra o aviso "Alterações salvas" com "O histórico da propriedade foi atualizado.", "do setor" ou "do cargo" | [PROP 04.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1619), [SET 04.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1865), [CARG 04.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2112) |
 | Confirmação | Pop-up com título, texto, ação de confirmar e "Cancelar" | [SET 04 · Pop-up Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-19149) e os pop-ups de inativação (5.5, 6.5 e 7.5) e de remoção da foto (5.4) |
-| Conflito de edição concorrente | Ver 4.3 | [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689), [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942), [CARG 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) |
+| Conflito de edição concorrente | Ver 4.3. Não se aplica ao cargo | [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689), [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) |
 | Sem permissão para a ação | A ação não é oferecida a quem não tem a permissão; se o servidor recusar com `FORBIDDEN`, a tela informa que a ação não está disponível, sem mostrar a permissão técnica | [PROP 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5248), [SET 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5418), [CARG 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5569). O pop-up diz "Sem permissão para esta ação" / "Seu perfil não permite <inativar, cadastrar ou editar> <propriedades, setores ou cargos>. Fale com o administrador do SURA.", com "Entendi". Há um frame para cada ação: cadastrar em [PROP 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2268), [SET 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2290) e [CARG 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2312); editar em [PROP 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2279), [SET 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2301) e [CARG 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2323) |
 | Cancelar | "Cancelar" sai do fluxo sem salvar. Com dados preenchidos ou alterados, pede confirmação: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando" | [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232), [SET 04.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5402), [CARG 04.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5553) |
 
@@ -107,18 +110,18 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 
 ### 4.3 Conflito de edição concorrente
 
-Aplica-se à edição da propriedade, à inativação da propriedade e à alteração dos setores de um tipo de propriedade (ADR-017) e, por decisão de 2026-10-08, à edição e à inativação de setores e de cargos.
+Aplica-se à edição e à inativação da propriedade e do setor, à alteração dos setores de um tipo de propriedade e à alteração da lista de cargos de um setor, que exigem `If-Match` no contrato (ADR-017). Não se aplica ao cargo.
 
 1. O aplicativo guarda o `ETag` da leitura e o envia em `If-Match` ao salvar.
 2. Se o servidor responder HTTP 412 com `PRECONDITION_FAILED`, a alteração não é salva.
 3. O aplicativo recarrega o registro e mostra ao colaborador o que mudou, antes de permitir nova tentativa.
 4. O aplicativo não repete o envio automaticamente nem sobrescreve a alteração da outra pessoa.
 
-Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689), [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) e [CARG 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) trazem o pop-up "Edição em conflito" / "Outra pessoa atualizou <esta propriedade, este setor ou este cargo> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.", com as ações "Ver alterações" e "Recarregar versão atual".
+Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689) e [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) trazem o pop-up "Edição em conflito" / "Outra pessoa atualizou <esta propriedade ou este setor> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.", com as ações "Ver alterações" e "Recarregar versão atual". O frame [CARG 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) deixa de ser usado, porque o cargo não tem controle otimista.
 
 > **PENDENTE:** falta definir como "Ver alterações" apresenta o que mudou.
 
-> **Decisão:** por Bianca Volpato em 2026-10-08, a edição e a inativação de setores e de cargos terão o mesmo controle otimista da propriedade. **PENDENTE:** o contrato ainda não tem operação de edição nem de inativação de setor ou de cargo, e o ADR-017 e o ADR-020 só definem o controle para a propriedade e para os setores do tipo; registrar a decisão nesses documentos e no contrato.
+> **Decisão:** por Bianca Volpato em 2026-10-08, a edição e a inativação de setores teriam o mesmo controle otimista da propriedade, e o contrato as declara com `If-Match` (`updateSector` e `inactivateSector`). Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), a edição e a inativação de cargo não têm controle otimista.
 
 ## 5. Propriedades
 
@@ -157,10 +160,10 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Etapa | Campos (rótulo no frame) | Validações e regras |
 | --- | --- | --- |
-| 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ; Status | Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS` |
-| 2. Endereço | CEP; Estado; Cidade; Endereço completo | Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor |
-| 3. Contato e observações | Responsável; Telefone de contato; E-mail; Observações | E-mail em formato válido. A propriedade exige responsável desde o cadastro (`RN-ORG-31` e `RN-ORG-32`) |
-| 4. Foto | Área "Adicione uma foto" / "Toque para selecionar ou tirar uma foto"; "Selecionar foto"; Descrição da foto ("Até 500 caracteres; o texto será usado como descrição acessível.") | A foto é enviada ao Serviço de Arquivos **antes** de salvar, e o cadastro leva o `photoFileId` (ADR-015). Formatos e tamanho: ver pendência |
+| 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ; Status | Todos obrigatórios (`RN-ORG-198`). Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS`. Status: somente "Ativa", para a propriedade em funcionamento, ou "Em implantação", para a que está sendo implantada e já tem funcionários (`RN-ORG-199`) |
+| 2. Endereço | CEP; Estado; Cidade; Endereço completo | Todos obrigatórios (`RN-ORG-198`). Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor |
+| 3. Contato e observações | Responsável; Telefone de contato; E-mail; Observações | Responsável obrigatório desde o cadastro (`RN-ORG-32` e `RN-ORG-198`); telefone, e-mail e observações opcionais. E-mail em formato válido |
+| 4. Foto (opcional) | Área "Adicione uma foto" / "Toque para selecionar ou tirar uma foto"; "Selecionar foto"; Descrição da foto ("Até 500 caracteres; o texto será usado como descrição acessível.") | A foto é enviada ao Serviço de Arquivos **antes** de salvar, e o cadastro leva o `photoFileId` (ADR-015). Formatos e tamanho: ver pendência |
 
 **Resultados:**
 
@@ -171,11 +174,13 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | Campo inválido | `VALIDATION_ERROR` com o campo recusado; mensagem no campo; texto na seção 3.4 das Mensagens |
 | Falha no envio da foto | O cadastro não é enviado com uma foto que não chegou ao Serviço de Arquivos. O frame mostra "Não foi possível enviar" / "O arquivo tem mais de 10 MB." e o botão "Escolher outra foto" |
 
-> **PENDENTE:** definir os campos obrigatórios, a situação inicial e a regra do código interno da propriedade (seção 23.2 das Regras de negócio; o contrato também não distingue obrigatórios). Os frames não marcam obrigatório nem opcional, e o campo "Status" vem preenchido com "Ativa".
+> Os campos obrigatórios, a situação na criação e o código interno foram decididos por Eduardo Kipper em 2026-10-09 e 2026-10-13 (`RN-ORG-02`, `RN-ORG-198` e `RN-ORG-199`), conforme a [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O campo "Status" pode vir preenchido com "Ativa", como no frame, e oferece somente "Ativa" e "Em implantação". O código interno é gerado pelo sistema e não aparece no cadastro.
+
+> **PENDENTE:** os frames não marcam os campos obrigatórios e os opcionais (seção 11).
 
 > A orientação dos frames cita "JPG ou PNG de até 10 MB", os formatos mais comuns. O ADR-015 continua definindo os formatos aceitos (JPEG, PNG, WebP e HEIC).
 
-> **PENDENTE:** as regras preveem vários responsáveis com um principal (`RN-ORG-33` e `RN-ORG-34`); o frame e o contrato (`managerId`) têm um único responsável. Também falta definir a origem da lista do campo "Responsável" (o contrato tem `listPropertyManagers`).
+> **PENDENTE:** as regras preveem vários responsáveis com um principal (`RN-ORG-33` e `RN-ORG-34`); o frame e o contrato (`managerId`) têm um único responsável. As opções do campo "Responsável" vêm de `listPropertyManagers`.
 
 > O frame de pré-visualização da foto mostra o nome e o tamanho do arquivo, "Trocar foto" e "Remover foto".
 
@@ -227,7 +232,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, na edição o "Tipo de propriedade" é somente leitura ("O tipo não pode ser alterado depois do cadastro."), conforme o ADR-017, e o "Status" é um campo selecionável.
 
-> **PENDENTE:** as transições de situação de `RN-ORG-08`, inclusive "Temporariamente suspensa" com motivo e prazo (`RN-ORG-07`) e a reativação, não existem no contrato.
+> A suspensão temporária foi retirada por decisão de Eduardo Kipper de 2026-10-09 (`RN-ORG-03` e `RN-ORG-08`). **PENDENTE:** a reativação da propriedade (`RN-ORG-10`) não existe no contrato.
 
 > A remoção da foto pede confirmação: "Remover foto?" / "A foto deixará de aparecer nos detalhes da propriedade. Você poderá enviar outra depois.", com "Remover foto" e "Cancelar".
 
@@ -246,7 +251,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | Resultado | Comportamento |
 | --- | --- |
 | Inativada | A situação passa a inativa no detalhe; a propriedade sai da lista padrão e aparece com o filtro de situação |
-| Usuários com vínculo ativo | `PROPERTY_HAS_LINKED_USERS`; a inativação é bloqueada, e a mensagem informa a quantidade de usuários (`details.linkedUsersCount`) a transferir ou inativar antes (`RN-ORG-13`); texto na seção 4.4 das Mensagens |
+| Usuários com vínculo ativo ou convites pendentes | `PROPERTY_HAS_LINKED_USERS`; a inativação é bloqueada, e a mensagem informa a soma de `details.linkedUsersCount` e `details.pendingInvitationsCount`, os usuários a transferir ou inativar e os convites a cancelar antes (`RN-ORG-13` e `RN-ORG-16`); texto na seção 4.4 das Mensagens |
 | Já inativa | `PROPERTY_ALREADY_INACTIVE`; a tela recarrega a situação atual |
 | Versão desatualizada | Ver 4.3 |
 
@@ -254,9 +259,9 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **PENDENTE:** falta definir o destino de "Ver vínculos" (o contrato tem `listPropertyLinkedUsers`) e conciliar "deixa de aparecer nas listas" com `RN-ORG-167`, que mantém a propriedade inativa acessível pelo filtro de situação.
 
-> **PENDENTE:** conciliar quem inativa: os Casos de uso atribuem a ação só ao Administrador; a Matriz de permissões, também a Recursos Humanos. O contrato usa `structures.properties.update`.
+> A inativação usa a permissão `structures.properties.update`. Os perfis que a recebem são definidos na homologação, quando os perfis forem criados, por decisão de Eduardo Kipper registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-> **PENDENTE:** a FEAT-ORG-001 e `RN-ORG-16` bloqueiam a inativação por "pré-cadastros em andamento", conceito substituído pelo cadastro por convite. O contrato só prevê o bloqueio por usuários vinculados. O frame de bloqueio já cita "usuários ativos ou convites pendentes". Definir se convites pendentes também bloqueiam e com qual código.
+> Convites pendentes bloqueiam a inativação (`RN-ORG-16`), com o mesmo `PROPERTY_HAS_LINKED_USERS`, que informa `details.pendingInvitationsCount`. **PENDENTE:** o serviço ainda não conta os convites, porque o contrato de Usuários não tem essa operação; até lá, a soma da mensagem conta só os usuários ([TASK-ORG-008](../../09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md)).
 
 ### 5.6 Setores da propriedade e do tipo de propriedade
 
@@ -288,7 +293,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **PENDENTE:** os frames não cobrem os erros de setor inexistente e sem permissão, e falta definir onde a tela fica na navegação.
 
-> **PENDENTE:** o contrato ainda tem `PUT /properties/{id}/sectors`, que o ADR-017 substituiu por `PUT /property-types/{type}/sectors`. A TASK-ORG-012 ainda descreve "edição dos setores vinculados" na propriedade.
+> O contrato tem `GET` e `PUT /property-types/{type}/sectors` (`getPropertyTypeSectors` e `replacePropertyTypeSectors`), conforme o ADR-017. A alteração dos setores do tipo passa para o menu Vínculos, tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), que também ajusta a "edição dos setores vinculados" da TASK-ORG-012.
 
 ### 5.7 Setor na propriedade
 
@@ -323,7 +328,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 **Presença:** é uma lista derivada dos tipos de propriedade aos quais o setor está vinculado e pode estar vazia (ADR-017). "Presente em" mostra "Hotéis", "Sedes" ou "Hotéis e sedes"; um setor sem vínculo mostra presença vazia, com o texto da seção 5.1 das Mensagens.
 
-> **PENDENTE:** os filtros do frame ("Propriedade", "Tipo de setor" e "Situação") não coincidem com os do contrato (`presence` e `type`), e o contrato não descreve o comportamento do texto de busca de setores (FEAT-ORG-007).
+> **PENDENTE:** o filtro "Propriedade" do frame não existe no contrato, que filtra setores por `presence`, `type`, `status` e `search`, e o contrato não descreve o comportamento do texto de busca de setores (FEAT-ORG-007).
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o gráfico de presença não tem estado próprio de carregamento nem de erro. Ele acompanha os estados da lista (4.1) e, nos estados vazio, nenhum resultado e erro, não é exibido, como nos frames.
 
@@ -333,8 +338,8 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Etapa | Conteúdo | Validações e regras |
 | --- | --- | --- |
-| 1. Dados | Nome do setor ("Ex.: Financeiro"); Tipo do setor ("Selecione o tipo") | Nome obrigatório e único, sem diferenciar maiúsculas e acentos (`RN-ORG-67`). Tipo: operacional, administrativo ou apoio, conforme o contrato |
-| 2. Cargos | "Cargos selecionados" com "Remover"; "Adicionar cargo" com seletor "Selecione o cargo" | Apenas cargos ativos aparecem para seleção (FEAT-ORG-004). O contrato exige a lista de cargos no cadastro (`jobTitleIds`) |
+| 1. Dados | Nome do setor ("Ex.: Financeiro"); Tipo do setor ("Selecione o tipo") | Nome e tipo obrigatórios (`RN-ORG-200`). Nome único, sem diferenciar maiúsculas e acentos (`RN-ORG-67`). Tipo: operacional, administrativo ou apoio, conforme o contrato |
+| 2. Cargos | "Cargos selecionados" com "Remover"; "Adicionar cargo" com seletor "Selecione o cargo" | Opcional: o contrato aceita `jobTitleIds` vazio ou ausente. Apenas cargos ativos aparecem para seleção (FEAT-ORG-004). A etapa sai do cadastro com o menu Vínculos, tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md) |
 | 3. Revisão | Nome, tipo e cargos selecionados; "Voltar" e "Cadastrar setor" | — |
 
 | Resultado | Comportamento |
@@ -343,7 +348,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | Nome já usado | `SECTOR_ALREADY_EXISTS`; volta à etapa Dados, com o campo Nome em destaque e a mensagem "Já existe um setor com este nome." |
 | Nome, tipo ou cargos inválidos | `VALIDATION_ERROR`; mensagem no campo; texto na seção 3.4 das Mensagens |
 
-> **PENDENTE:** definir os campos obrigatórios do setor e a regra do código interno (seção 23.2 das Regras de negócio), e se a lista de cargos pode ser vazia.
+> Os campos obrigatórios e o código interno do setor foram decididos por Eduardo Kipper em 2026-10-09 (`RN-ORG-66` e `RN-ORG-200`). O código é gerado pelo sistema e não aparece no cadastro.
 
 ### 6.3 Detalhe do setor
 
@@ -355,7 +360,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **PENDENTE:** o detalhe não mostra os botões de editar e inativar, que aparecem só em SET 04.1. O rótulo "Gestão por unidade" não tem origem identificada.
 
-> **PENDENTE:** o contrato não define o detalhe do setor (FEAT-ORG-003).
+> O detalhe do setor vem de `getSector`, e os cargos do setor, de `getSectorJobTitles`.
 
 ### 6.4 Edição de setor e vínculo de cargos
 
@@ -367,9 +372,9 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 **Confirmação:** o pop-up "Antes de confirmar" / "A troca será registrada no histórico e pode alterar fluxos em andamento.", com "Confirmar mesmo assim" e "Cancelar".
 
-> **PENDENTE:** o contrato não define edição nem inativação de setor, nem vínculo de cargo a setor já existente (FEAT-ORG-003 e FEAT-ORG-004).
+> A edição do setor usa `updateSector`, e a lista de cargos do setor é substituída por inteiro em `replaceSectorJobTitles`, ambas com `If-Match` (4.3).
 
-> **PENDENTE:** conciliar o modelo do vínculo de cargos. `RN-ORG-79` e `RN-ORG-91` dizem que o cargo pertence a um único setor e não muda de setor; o contrato vincula cargos pelo cadastro do setor e filtra o catálogo por tipo de setor. Isso define se "Remover" um cargo do setor é permitido, especialmente com colaboradores, e o que acontece com o cargo removido. A TASK-ORG-013 depende dessa decisão.
+> O modelo do vínculo de cargos foi decidido por Eduardo Kipper em 2026-10-06, na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md): o cargo é do catálogo e pode constar da lista de cargos de vários setores (`RN-ORG-201`). "Remover" retira o cargo só da lista deste setor, e o cargo continua no catálogo. A retirada de cargo com ocupantes ativos ou convites pendentes no setor é recusada com `JOB_TITLE_HAS_LINKED_USERS`, código ainda provisório no contrato, e nada é alterado. A lista de cargos do setor passa para o menu Vínculos, tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 > **PENDENTE:** não está definida qual ação abre o pop-up SET 04.
 
@@ -377,14 +382,16 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 **Frames:** botão "Inativar" em [SET 04.1 · Editar — Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18413), [SET 03.1 · Inativar — Confirmação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2239-1825) e [SET 03.2 · Inativar — Bloqueio](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2239-1841). Confirmação: "Inativar setor?" / "Este setor deixa de aparecer nas listas e não recebe novos vínculos. O histórico é mantido.", com "Inativar" e "Cancelar". Bloqueio: "Não é possível inativar" / "Este setor ainda tem 21 colaboradores e 5 cargos ativos. Transfira ou inative os vínculos antes.", com "Ver vínculos" e "Entendi".
 
-**Comportamento** (FEAT-ORG-003 e `RN-ORG-61` a `RN-ORG-64`, `RN-ORG-94`):
+**Comportamento** (FEAT-ORG-003 e `RN-ORG-61` a `RN-ORG-64`):
 
 - Ação do Administrador.
-- A confirmação informa que os cargos ativos do setor também serão inativados, com o texto da seção 5.2 das Mensagens.
+- A confirmação usa o texto da seção 5.2 das Mensagens. A inativação do setor não inativa cargos, porque a `RN-ORG-94` foi descontinuada.
 - A inativação é bloqueada enquanto houver vínculos ativos com tipos de propriedade, usuários, convites pendentes ou responsabilidades; a tela informa o motivo do bloqueio, com o texto da seção 5.2 das Mensagens.
 - O setor inativo não aparece para seleção em novos vínculos (TASK-ORG-013).
 
-> **PENDENTE:** sem operação e sem código de erro no contrato para a inativação de setor. O texto de confirmação do frame não avisa que os cargos ativos do setor também serão inativados (`RN-ORG-94`), e o bloqueio não cita os vínculos com tipos de propriedade nem as responsabilidades (`RN-ORG-61` e `RN-ORG-64`).
+> A inativação usa `inactivateSector`, com `If-Match`, e o bloqueio é `SECTOR_HAS_LINKED_USERS`, com `details` dos tipos de propriedade, usuários, convites pendentes e responsabilidades que impedem a inativação.
+
+> **PENDENTE:** o bloqueio do frame não cita os vínculos com tipos de propriedade nem as responsabilidades (`RN-ORG-61` e `RN-ORG-64`), e menciona "5 cargos ativos", que não impedem a inativação.
 
 ### 6.6 Relatório de setores
 
@@ -400,7 +407,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, a tela de relatório (SET 05, SET 05.1 e SET 05.2) está desenhada, mas não entra no MVP por enquanto. Vale o "Exportar relatório" da lista, em CSV, conforme o ADR-018.
 
-> **PENDENTE:** conciliar a exportação: `RN-ORG-182` fala em "Excel e PDF", e a Matriz de permissões pede controle de exportação separado da visualização; o ADR-018 decide CSV com a permissão de leitura de setores.
+> A exportação é em CSV, no formato do ADR-018, com a permissão de leitura de setores (`RN-ORG-182`, alinhada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md)). **PENDENTE:** a Matriz de permissões (em revisão) pede controle de exportação separado da visualização.
 
 ## 7. Cargos
 
@@ -418,7 +425,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 **Termo:** o cargo é sempre tratado como `jobTitle`, nunca como `role` (ADR-020).
 
-> **PENDENTE:** o contrato está defasado em relação ao ADR-020: só tem a listagem, sem paginação, busca, permissão nem ciclo de cadastro, edição e inativação (FEAT-ORG-005).
+> O catálogo vem de `listJobTitles`, com paginação, busca, filtro de situação e a permissão `structures.jobTitles.read`; o cadastro, a edição, a ativação e a inativação têm operações próprias (ADR-020). **PENDENTE:** o filtro "Setor" do frame não existe no contrato, que filtra cargos por `sectorType`, `status` e `search`.
 
 ### 7.2 Cadastro de cargo
 
@@ -434,10 +441,8 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Resultado | Comportamento |
 | --- | --- |
-| Sucesso | O cargo aparece no catálogo, com o código gerado. O pop-up "Cargo cadastrado" / "<nome> foi criado no setor <setor>." oferece "Ver cargo" e "Voltar à lista" |
-| Nome já usado | Cadastro recusado, com o campo Nome em destaque e a mensagem "Já existe um cargo com este nome no SURA."; código de erro **PENDENTE** |
-
-> **PENDENTE:** o catálogo de erros do ADR-019 não tem código para nome de cargo duplicado.
+| Sucesso | O cargo aparece no catálogo; o código gerado não aparece. O pop-up "Cargo cadastrado" / "<nome> foi criado no setor <setor>." oferece "Ver cargo" e "Voltar à lista" |
+| Nome já usado | `JOB_TITLE_ALREADY_EXISTS`; cadastro recusado, com o campo Nome em destaque e a mensagem "Já existe um cargo com este nome no SURA." |
 
 ### 7.3 Detalhe do cargo
 
@@ -451,11 +456,13 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 ### 7.4 Edição de cargo
 
-**Frames:** [CARG 04 · Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-20601), [CARG 04.1 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2112), [CARG 04.2 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) e [CARG 04.3 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5553).
+**Frames:** [CARG 04 · Editar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-20601), [CARG 04.1 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2112), [CARG 04.3 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5553). O frame [CARG 04.2 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) não é usado (4.3).
 
 **Comportamento:** o colaborador altera o nome ou a descrição (FEAT-ORG-005). A troca de nome é permitida mesmo com ocupantes ativos, não cria novo cargo e fica no histórico com o nome anterior e o novo (`RN-ORG-89`, `RN-ORG-90`, `RN-ORG-103` e `RN-ORG-104`). "Salvar alterações" registra no histórico do cargo.
 
-> **Decisão:** por Bianca Volpato em 2026-10-08, o "Status" do cargo é selecionável na edição, como o da propriedade. **PENDENTE:** o frame CARG 04 também permite alterar o "Setor vinculado", e o cargo não muda diretamente de setor (`RN-ORG-91`).
+> **Decisão:** por Bianca Volpato em 2026-10-08, o "Status" do cargo é selecionável na edição, como o da propriedade. **PENDENTE:** o frame CARG 04 também permite alterar o "Setor vinculado", e o cargo do catálogo não tem setor: ele consta das listas de cargos dos setores (`RN-ORG-201`). O ajuste do cadastro e da edição do cargo é tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+
+A edição do cargo não tem controle otimista: não há estado de conflito de edição (4.3).
 
 ### 7.5 Inativação de cargo
 
@@ -467,7 +474,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 - Bloqueada enquanto houver ocupantes ativos ou convites pendentes com o cargo, com alerta informando o motivo, com o texto da seção 6.2 das Mensagens.
 - O cargo inativo não aparece para seleção em novos vínculos e continua no histórico.
 
-> **PENDENTE:** conciliar a exclusão de cargo: o ADR-020 e a TASK-ORG-004 preveem excluir; `RN-ORG-96` proíbe exclusão em produção. Esta especificação não oferece exclusão.
+> A API exclui só o cargo que nunca entrou em uso e recusa o cargo em uso com `JOB_TITLE_IN_USE` (`RN-ORG-96`, decisão de 2026-10-06 na TASK-DOC-038). Por decisão de Eduardo Kipper de 2026-10-13, a tela não oferece exclusão no MVP: o cargo sai de uso pela inativação.
 
 ## 8. Permissões por ação
 
@@ -475,14 +482,17 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | --- | --- | --- |
 | Listar e consultar propriedades | `structures.properties.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar propriedade | `structures.properties.create` | RH e Administrador |
-| Editar e inativar propriedade | `structures.properties.update` | RH e Administrador (ver pendência em 5.5) |
+| Editar e inativar propriedade | `structures.properties.update` | RH e Administrador; os perfis que inativam são definidos na homologação (5.5) |
 | Alterar setores do tipo de propriedade | `structures.propertyTypes.sectors.update` | Não consta da Matriz |
 | Listar, consultar setores e exportar relatório | `structures.sectors.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar setor | `structures.sectors.create` | RH e Administrador |
-| Editar setor e vincular cargos | **PENDENTE** no contrato | RH e Administrador |
-| Inativar setor | **PENDENTE** no contrato | Administrador |
+| Editar e inativar setor | `structures.sectors.update` | Editar: RH e Administrador; inativar: Administrador |
+| Alterar a lista de cargos do setor | `structures.sectors.jobTitles.update` | RH e Administrador |
 | Consultar cargos | `structures.jobTitles.read` (ADR-020) | RH e Administrador; demais conforme escopo |
-| Cadastrar, editar e inativar cargo | Permissões próprias por ação (ADR-020), nomes **PENDENTE** | Cadastrar e editar: RH e Administrador; inativar: Administrador |
+| Cadastrar cargo | `structures.jobTitles.create` | RH e Administrador |
+| Editar, ativar e inativar cargo | `structures.jobTitles.update` | Editar: RH e Administrador; inativar: Administrador |
+
+> **PENDENTE:** no contrato, usar a permissão da edição para inativar setor (`structures.sectors.update`) e para ativar e inativar cargo (`structures.jobTitles.update`) ainda é desenho provisório, e a Matriz de permissões atribui essas ações só ao Administrador.
 
 Ações sem permissão não são oferecidas. Informações restritas aparecem só para quem tem a permissão, e a tela deixa claro quando uma ação não está disponível por falta de permissão (seção 16 do Mapa do Módulo).
 
@@ -527,28 +537,31 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor |
 | Setores do tipo de propriedade | Erros de setor inexistente e sem permissão |
 | Setor | Botões de editar e inativar no detalhe |
+| Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`), e somente "Ativa" e "Em implantação" no "Status" do cadastro de propriedade |
 
 > **PENDENTE:** desenhar os itens acima no Figma antes da aprovação desta especificação, conforme a pendência da TASK-UX-011. Os frames são desenhados por Bianca Volpato (decisão de 2026-10-08).
 
-> **PENDENTE:** resolver as dependências da seção 8 do [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) (campos obrigatórios, convites pendentes nos bloqueios, códigos de erro e o formato de `details`).
+> **PENDENTE:** resolver as dependências que restam na seção 8 do [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md).
 
 ## 12. Critérios de validação
 
 - [ ] As listas de propriedades, setores e cargos ocultam os inativos por padrão e os mostram com o filtro de situação.
 - [ ] A busca de propriedades encontra por CNPJ com ou sem máscara e por nome sem diferenciar maiúsculas nem acentos.
 - [ ] Cada lista apresenta os estados vazio, nenhum resultado e erro de carregamento conforme os frames 01.2 a 01.4.
+- [ ] O cadastro de propriedade não é enviado sem tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável, e oferece somente as situações "Ativa" e "Em implantação".
+- [ ] O cadastro de setor não é enviado sem nome ou sem tipo.
 - [ ] O cadastro de propriedade envia a foto ao Serviço de Arquivos antes de salvar.
 - [ ] O cadastro com CNPJ já existente mostra a mensagem de duplicidade no campo CNPJ.
 - [ ] O tipo de uma propriedade cadastrada não pode ser alterado na edição.
-- [ ] Uma edição sobre versão desatualizada recebe HTTP 412, recarrega o registro e não sobrescreve a alteração de outra pessoa.
-- [ ] A inativação de propriedade pede confirmação e, quando bloqueada por usuários vinculados, mostra a quantidade de usuários.
+- [ ] Uma edição de propriedade ou de setor sobre versão desatualizada recebe HTTP 412, recarrega o registro e não sobrescreve a alteração de outra pessoa.
+- [ ] A inativação de propriedade pede confirmação e, quando bloqueada por usuários vinculados ou convites pendentes, mostra a quantidade.
 - [ ] Os setores da propriedade são somente leitura, e a alteração dos setores do tipo avisa que vale para todas as propriedades do tipo.
 - [ ] A alteração dos setores do tipo exige ao menos um setor marcado.
 - [ ] Uma retirada de setor bloqueada mostra as propriedades que impediram a retirada.
 - [ ] O cadastro de setor com nome já existente, mesmo com outra combinação de maiúsculas ou acentos, mostra mensagem de duplicidade.
 - [ ] O relatório de setores respeita os filtros aplicados e é baixado sem token em URL.
 - [ ] Apenas cargos ativos aparecem para seleção no setor, e apenas setores ativos no cargo.
-- [ ] O cadastro de cargo não pede código, e o cargo cadastrado aparece com o código gerado.
+- [ ] Nenhum cadastro pede código, e nenhuma tela mostra o código interno da propriedade, do setor ou do cargo.
 - [ ] Nenhuma tela oferece exclusão de propriedade, setor ou cargo.
 - [ ] Com o Serviço de Arquivos indisponível, a propriedade aparece sem foto; com o Serviço de Usuários indisponível, as contagens não aparecem e a tela continua funcionando.
 - [ ] A situação é identificável por texto, e não apenas por cor.

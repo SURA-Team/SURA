@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-042
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-09
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-09
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-DOC-042 — Conciliar as regras, o contrato e as Tasks de Estrutura Organizacional com as decisões do MVP
@@ -38,6 +39,22 @@ A revisão do PR #58 ([TASK-UX-011 — Especificar as telas de Estrutura Organiz
 | Situação "Temporariamente suspensa" | Removida do acervo. As regras que tratam dela passam a descontinuadas, sem reutilização dos identificadores |
 | Controle otimista de concorrência | Mantido na edição e na inativação de propriedade e de setor, como no contrato vigente. A edição e a inativação de cargo não têm controle otimista |
 
+### Decisões de Eduardo Kipper em 2026-10-13, durante a execução
+
+| Tema | Decisão |
+| --- | --- |
+| Situação no cadastro de propriedade | Obrigatória. Um cadastro com a situação Inativa é recusado com HTTP 400 `VALIDATION_ERROR`, para qualquer permissão |
+| Registro nas regras | Campos obrigatórios e situação na criação em regras novas, `RN-ORG-198` a `RN-ORG-200`. `RN-ORG-14` descontinuada, por depender da suspensão temporária |
+| Vínculo de cargos nas regras | `RN-ORG-79` e `RN-ORG-91` descontinuadas e substituídas pela `RN-ORG-201`. A definição 4.3 e as `RN-ORG-74` a `RN-ORG-77`, `RN-ORG-80`, `RN-ORG-105` e `RN-ORG-107` ficam para a [TASK-DOC-043](task-doc-043-documentar-o-menu-de-vinculos.md) |
+| Exclusão de cargo nas regras | `RN-ORG-96` reescrita para a exclusão só do cargo que nunca entrou em uso; `RN-ORG-97` descontinuada |
+| Exportação | `RN-ORG-182`: CSV no MVP, no formato do ADR-018; os formatos dos demais relatórios ficam pendentes |
+| Cadastro de setor no contrato | `jobTitleIds` deixa de ser obrigatório; a retirada do campo fica para a TASK-DOC-043 |
+| Exclusão de cargo na tela | A tela não oferece exclusão no MVP; o cargo sai de uso pela inativação |
+| Bloqueio de inativação de propriedade | A mensagem soma `linkedUsersCount` e `pendingInvitationsCount` |
+| Ajustes no backend já entregue | A TASK-ORG-008 está no `dev` do `SURA-Team/SURA`; os ajustes de campos obrigatórios, situação e código ficam na nova [TASK-ORG-014](../backend/task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md). O bloqueio por convites pendentes fica fora da entrega, porque o contrato de Usuários não tem operação que conte os convites de uma propriedade |
+| Repositório do backend | `SURA-Team/SURA`, com base `dev`, na TASK-ORG-008 e na TASK-ORG-009 |
+| Aprovação dos documentos de UX/UI | Eduardo Kipper aprova as novas versões da especificação de UX/UI, do Conteúdo e Mensagens e da TASK-UX-014; Bianca Volpato revisa no pull request |
+
 ### Decisões anteriores ainda não refletidas em todo o acervo
 
 | Tema | Fonte | Decisão |
@@ -52,7 +69,7 @@ A revisão do PR #58 ([TASK-UX-011 — Especificar as telas de Estrutura Organiz
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-doc-042-conciliar-estrutura-organizacional`
 - **Branch base:** `main`, depois do merge do PR #58
-- **Responsável:** PENDENTE
+- **Responsável:** Eduardo Kipper
 
 ## O que deve ser feito (escopo)
 
@@ -110,18 +127,18 @@ Desbloqueia: a execução sem pendências de campos obrigatórios e código inte
 
 ## Critérios de aceite
 
-- [ ] Uma busca por "Temporariamente suspensa" em `docs/` só encontra as regras descontinuadas `RN-ORG-06`, `RN-ORG-07` e `RN-ORG-09` e a tabela de rastreabilidade.
-- [ ] A seção 23.2 das Regras de negócio não tem mais pendência de campos obrigatórios, situação inicial ou código interno de propriedade e de setor.
-- [ ] O contrato marca como obrigatórios, no cadastro de propriedade, tipo, nome, CNPJ, CEP, UF, cidade, logradouro e responsável, e, no cadastro de setor, nome e tipo.
-- [ ] O contrato devolve o código interno de propriedade, de setor e de cargo, como somente leitura, com exemplos no formato `PRO-0001`, `SET-0001` e `CAR-0001`.
-- [ ] O cadastro de propriedade no contrato aceita somente as situações Ativa e Em implantação.
-- [ ] `PROPERTY_HAS_LINKED_USERS` informa `pendingInvitationsCount`.
-- [ ] A `RN-ORG-79`, a `RN-ORG-91`, a `RN-ORG-96` e a `RN-ORG-182` não contradizem a TASK-DOC-038 nem o ADR-018.
-- [ ] A TASK-ORG-008, a TASK-ORG-009, a TASK-ORG-012, a TASK-ORG-013 e a TASK-UX-014 não têm pendência sobre campos obrigatórios ou código interno.
-- [ ] A TASK-ORG-013 não exige que o código do cargo apareça na tela.
-- [ ] A especificação de UX/UI de Estrutura Organizacional não registra como pendência as operações e os códigos que o contrato vigente já declara.
-- [ ] O contrato passa em `npx @redocly/cli lint`.
+- [x] Uma busca por "Temporariamente suspensa" em `docs/` só encontra as regras descontinuadas `RN-ORG-06`, `RN-ORG-07`, `RN-ORG-09` e `RN-ORG-14`, a tabela de rastreabilidade e os registros históricos da TASK-DOC-038, da TASK-UX-011 e desta Task.
+- [x] A seção 23.2 das Regras de negócio não tem mais pendência de campos obrigatórios, situação inicial ou código interno de propriedade e de setor.
+- [x] O contrato marca como obrigatórios, no cadastro de propriedade, tipo, nome, CNPJ, CEP, UF, cidade, logradouro e responsável, e, no cadastro de setor, nome e tipo.
+- [x] O contrato devolve o código interno de propriedade, de setor e de cargo, como somente leitura, com exemplos no formato `PRO-0001`, `SET-0001` e `CAR-0001`.
+- [x] O cadastro de propriedade no contrato aceita somente as situações Ativa e Em implantação.
+- [x] `PROPERTY_HAS_LINKED_USERS` informa `pendingInvitationsCount`.
+- [x] A `RN-ORG-79`, a `RN-ORG-91`, a `RN-ORG-96` e a `RN-ORG-182` não contradizem a TASK-DOC-038 nem o ADR-018.
+- [x] A TASK-ORG-008, a TASK-ORG-009, a TASK-ORG-012, a TASK-ORG-013 e a TASK-UX-014 não têm pendência sobre campos obrigatórios ou código interno.
+- [x] A TASK-ORG-013 não exige que o código do cargo apareça na tela.
+- [x] A especificação de UX/UI de Estrutura Organizacional não registra como pendência as operações e os códigos que o contrato vigente já declara.
+- [x] O contrato passa em `npx @redocly/cli lint`.
 
 ## Pendências
 
-> **PENDENTE:** definir o responsável pela execução desta Task.
+Não há pendências.
