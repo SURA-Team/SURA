@@ -1,6 +1,7 @@
 """Schemas e contratos HTTP do auth-api."""
 
 from auth_api.api.schemas.auth import (
+    AuthorizationCacheInvalidationRequest,
     AuthTokenResponse,
     AuthUserResponse,
     CurrentUserResponse,
@@ -18,6 +19,7 @@ from auth_api.api.schemas.auth import (
 __all__ = [
     "AuthTokenResponse",
     "AuthUserResponse",
+    "AuthorizationCacheInvalidationRequest",
     "CurrentUserResponse",
     "CurrentUserSessionData",
     "CurrentUserUserData",
