@@ -68,12 +68,12 @@ Sem dependência bloqueante para a conclusão. As permissões por ação, inclus
 
 O código está no [SURA#54](https://github.com/SURA-Team/SURA/pull/54), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-004-catalogo-de-cargos-em-rota-propria`. Este rascunho **prepara a conclusão, mas não a registra**: a Task não recebe `execucao: concluida` porque quatro critérios ainda não podem ser cumpridos (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#54.
 
-Propostas para decisão do responsável pela Task (a P3 e a P4 foram decididas e estão aplicadas neste rascunho; a P1 e a P2 continuam sem decisão):
+Propostas para decisão do responsável pela Task (a P2, a P3 e a P4 foram decididas e estão aplicadas neste rascunho; a P1 continua sem decisão):
 
 | # | Proposta |
 | --- | --- |
 | P1 | O filtro `sectorType` passa a ter uma Task própria, depois que o contrato definir a base do filtro, e o critério sai desta Task |
-| P2 | Os critérios `/sectors/form-options` sem cargos e `jobTitleIds` no cadastro de setor passam para a [TASK-ORG-009](../../../docs/09-tasks/backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), que cria os setores |
+| P2 | **Decidida:** os critérios `/sectors/form-options` sem cargos e `jobTitleIds` no cadastro de setor passam para a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) (aprovada por Eduardo Kipper em 2026-10-14, ainda em pull request), que liga os setores aos cargos do catálogo. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
 | P3 | **Decidida:** os critérios de permissão (403 e cada ação do ciclo sob a sua permissão) passam para a [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), que resolve as permissões pela Auth API. A verificação contra a Auth API real, depois da AUTH-018, fica na tarefa de verificação do ClickUp com vencimento em 2026-10-21. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
 | P4 | **Decidida:** a contagem `jobTitlesCount` real da propriedade passa para a [TASK-ORG-010](../../../docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md). Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
 
@@ -84,9 +84,9 @@ Propostas para decisão do responsável pela Task (a P3 e a P4 foram decididas e
 - [x] A busca por trecho do nome retorna os cargos correspondentes, sem diferenciar maiúsculas de minúsculas.
 - [ ] Uma leitura sem `structures.jobTitles.read` retorna HTTP 403 com `FORBIDDEN` e `details.requiredPermission`. *Testado só contra mock da Auth API. Levado para a TASK-AUTH-018 (P3).*
 - [ ] Cadastrar, editar, ativar, inativar e excluir cargo funcionam, cada uma sob sua permissão. *O ciclo funciona; a verificação de cada permissão foi testada só contra mock da Auth API. Levada para a TASK-AUTH-018 (P3).*
-- [ ] `/sectors/form-options` não devolve cargos. *Não cumprido: a rota `/sectors/form-options` ainda não existe no `org-api`, embora os setores da TASK-ORG-009 já estejam na `dev` (P2).*
+- [ ] `/sectors/form-options` não devolve cargos. *Não cumprido: a rota `/sectors/form-options` ainda não existe no `org-api`, embora os setores da TASK-ORG-009 já estejam na `dev`. Levado para a TASK-ORG-015 (P2).*
 - [x] Nenhum campo ou rota do módulo usa `role`, `roleIds`, `roles` ou `rolesCount`. *Verdadeiro no código existente; vale para os setores quando a TASK-ORG-009 entrar.*
-- [ ] O cadastro de setor aceita `jobTitleIds` e recusa `roleIds` com HTTP 400. *Parcial: o `org-api` já recusa campo desconhecido, inclusive `roleIds`, com HTTP 400, e aceita `jobTitleIds`, mas só vazio, porque o cadastro de setores ainda usa um catálogo de cargos vazio (P2).*
+- [ ] O cadastro de setor aceita `jobTitleIds` e recusa `roleIds` com HTTP 400. *Parcial: o `org-api` já recusa campo desconhecido, inclusive `roleIds`, com HTTP 400, e aceita `jobTitleIds`, mas só vazio, porque o cadastro de setores ainda usa um catálogo de cargos vazio. Levado para a TASK-ORG-015 (P2).*
 - [ ] A propriedade devolve `jobTitlesCount`. *Parcial: o campo já é devolvido, mas fixo em `0`, sem fonte para a contagem. A contagem real foi levada para a TASK-ORG-010 (P4).*
 
 As evidências dos critérios marcados estão na descrição do [SURA#54](https://github.com/SURA-Team/SURA/pull/54).
@@ -115,6 +115,10 @@ As evidências dos critérios marcados estão na descrição do [SURA#54](https:
 
 > **PENDENTE:** histórico da renomeação (`RN-ORG-90`). A troca de nome emite o evento `JobTitleUpdated`, mas o histórico funcional do ADR-029 não faz parte desta entrega, e nenhuma Task o cobre para Estrutura Organizacional.
 > - **O que destrava:** Task que implemente o histórico funcional de Estrutura Organizacional.
+
+> **PENDENTE:** os critérios dos setores levados para a TASK-ORG-015 (decisão P2) não constam dos critérios dela. A TASK-ORG-015 aprovada trata do catálogo de setores, da presença, da inativação do setor e da exclusão de cargo em uso, mas não cita a rota `/sectors/form-options` sem cargos nem a troca do catálogo vazio de cargos do cadastro de setor (`jobTitleIds`).
+> - **O que destrava:** decisão de Eduardo Kipper para incluir esses critérios na TASK-ORG-015.
+> - **O que muda quando destravar:** o cadastro de setor passa a resolver `jobTitleIds` pelo catálogo real de cargos, com testes unitário e de contrato.
 
 > **PENDENTE:** verificação das permissões por ação contra a Auth API real. As permissões foram testadas só com permissões simuladas. Este comportamento foi levado para a TASK-AUTH-018 (decisão P3), mas a TASK-AUTH-018 aprovada ainda não tem critério para ele.
 > - **O que destrava:** a TASK-AUTH-018 concluída e a decisão de Eduardo Kipper para incluir o critério nela; a verificação fica na tarefa do ClickUp com vencimento em 2026-10-21.
