@@ -5,9 +5,9 @@ identificador: TASK-ORG-015
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-14
+atualizado_em: 2026-10-15
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-14
+aprovado_em: 2026-10-15
 tags:
   - tipo/task
   - status/aprovado
@@ -35,6 +35,9 @@ As três Tasks foram desenvolvidas em paralelo, cada uma com substitutos provis�
 | Inativação de setor vinculado a tipo de propriedade | Não é bloqueada, porque o inspetor de vínculos nunca encontra vínculo |
 | Inativação de setor | Chama a inativação dos cargos do setor, regra descontinuada |
 | Exclusão de cargo em uso | Não é bloqueada, porque o inspetor de uso de cargos responde sempre "sem uso" |
+| Cargos aceitos em `jobTitleIds` no cadastro de setor | O catálogo de cargos usado pelo cadastro de setor é vazio |
+
+Quatro critérios vêm das Tasks de origem, que não puderam cumpri-los sem o cadastro real de setores e de cargos: da TASK-ORG-002, o `sectorId` repetido aceito como conjunto e a recusa de `presence` na entrada; da TASK-ORG-004, `/sectors/form-options` sem cargos e o cadastro de setor com `jobTitleIds`. A decisão é do responsável por elas, Guilherme Fischer, em 2026-10-15 (decisão P2 dos rascunhos de conclusão das duas Tasks).
 
 Esta Task trata somente o que depende de dados do próprio serviço de Estrutura Organizacional. O que depende do Serviço de Usuários fica com a TASK-ORG-005.
 
@@ -51,7 +54,9 @@ Esta Task trata somente o que depende de dados do próprio serviço de Estrutura
 - calcular `presence` e `propertiesCount` do setor a partir de `property_type_sectors`, sem gravá-los em coluna própria, conforme o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
 - bloquear a inativação do setor vinculado a algum tipo de propriedade com HTTP 409 `SECTOR_HAS_LINKED_USERS`, informando os tipos em `details`, conforme `RN-ORG-61` e `inactivateSector`;
 - retirar da inativação do setor a inativação dos cargos do setor, porque a `RN-ORG-94` foi descontinuada: a inativação do setor não altera os cargos do catálogo nem a lista de cargos do setor;
-- recusar com HTTP 409 `JOB_TITLE_IN_USE` a exclusão de cargo que consta da lista de cargos de algum setor, conforme `RN-ORG-96` e `deleteJobTitle`.
+- recusar com HTTP 409 `JOB_TITLE_IN_USE` a exclusão de cargo que consta da lista de cargos de algum setor, conforme `RN-ORG-96` e `deleteJobTitle`;
+- substituir o catálogo vazio de cargos usado no cadastro de setor por uma consulta ao catálogo de cargos, aceitando em `jobTitleIds` somente cargos ativos, conforme `createSector`;
+- confirmar, com o cadastro real de setores e de cargos, os comportamentos levados da TASK-ORG-002 e da TASK-ORG-004: `sectorId` repetido tratado como conjunto, `presence` recusada na entrada e `getSectorFormOptions` sem cargos ([ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md)).
 
 ## O que não deve ser feito (fora do escopo)
 
@@ -64,7 +69,7 @@ Esta Task trata somente o que depende de dados do próprio serviço de Estrutura
 - Regras de negócio `RN-ORG-61`, `RN-ORG-94` (descontinuada), `RN-ORG-96` e `RN-ORG-201`, nas [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão);
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
 - [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
-- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `getPropertyTypeSectors`, `replacePropertyTypeSectors`, `getSector`, `listSectors`, `inactivateSector` e `deleteJobTitle`;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `getPropertyTypeSectors`, `replacePropertyTypeSectors`, `getSector`, `listSectors`, `createSector`, `updateSector`, `getSectorFormOptions`, `inactivateSector` e `deleteJobTitle`;
 - [TASK-ORG-002 — Controle otimista e vínculo atômico de setores](task-org-002-controle-otimista-e-vinculo-de-setores.md);
 - [TASK-ORG-004 — Catálogo de cargos em rota própria com ciclo completo](task-org-004-catalogo-de-cargos-em-rota-propria.md);
 - [TASK-ORG-009 — Implementar o cadastro e a manutenção de setores](task-org-009-implementar-cadastro-e-manutencao-de-setores.md).
@@ -94,6 +99,10 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 - [ ] A inativação de setor vinculado a algum tipo de propriedade retorna HTTP 409 com `SECTOR_HAS_LINKED_USERS` e os tipos em `details`, e o setor continua ativo.
 - [ ] A inativação de setor sem vínculos mantém a situação dos cargos que constam da lista do setor e mantém a lista.
 - [ ] A exclusão de cargo que consta da lista de cargos de algum setor retorna HTTP 409 com `JOB_TITLE_IN_USE`, e o cargo continua no catálogo.
+- [ ] Uma lista com `sectorId` repetido em `replacePropertyTypeSectors` é aceita, e o vínculo resultante contém o setor uma única vez.
+- [ ] Enviar `presence` na entrada do cadastro ou da edição de setor retorna HTTP 400.
+- [ ] `/sectors/form-options` não devolve cargos.
+- [ ] O cadastro de setor aceita `jobTitleIds` de cargos ativos do catálogo, recusa com HTTP 400 um identificador inexistente ou de cargo inativo e recusa `roleIds` com HTTP 400.
 - [ ] `alembic upgrade head` roda sem erro de múltiplas heads.
 
 ## Pendências
