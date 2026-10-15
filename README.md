@@ -180,7 +180,9 @@ Portas locais:
 | Servico | Porta | Health check |
 | --- | --- | --- |
 | Web | `5173` | `http://localhost:5173` |
+| Ponto de entrada (gateway) | `8080` (`GATEWAY_PORT`) | Veja [Ponto de entrada único](#ponto-de-entrada-único) |
 | Auth API | `8000` | `http://localhost:8000/health` |
+| Org API | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8010` |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 | Armazenamento S3 (SeaweedFS) | `9000` | `http://localhost:9000/healthz` |
@@ -188,6 +190,7 @@ Portas locais:
 | Mock de Estrutura Organizacional (via Toxiproxy) | `8666` | Prism na porta interna `4010` |
 | Mock de Usuários (via Toxiproxy) | `8667` | Prism na porta interna `4010` |
 | Mock de Arquivos (via Toxiproxy) | `8668` | Prism na porta interna `4010` |
+| Mock de Autenticação e Acessos (via Toxiproxy) | `8669` | Prism na porta interna `4010` |
 | Mailpit | `1025` (SMTP) e `8025` (interface) | `http://localhost:8025` |
 
 O ambiente segue o
@@ -284,6 +287,13 @@ que estiver em checkout. Se ele estiver em outro lugar, ajuste `DOCS_SURA_DIR` n
 | Estrutura Organizacional | `estrutura-organizacional.openapi.yaml` | `http://toxiproxy:8666` | `http://localhost:8666` |
 | Usuários | `usuarios.openapi.yaml` | `http://toxiproxy:8667` | `http://localhost:8667` |
 | Arquivos | `arquivos.openapi.yaml` | `http://toxiproxy:8668` | `http://localhost:8668` |
+| Autenticação e Acessos | `autenticacao-e-acessos.openapi.yaml` | `http://toxiproxy:8669` | `http://localhost:8669` |
+
+O `org-api` da composição usa os mocks de Autenticação e Acessos, de Usuários e
+de Arquivos. O de Autenticação e Acessos responde `GET /auth/me/permissions`
+enquanto a
+[TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)
+não implementa a operação no `auth-api`.
 
 O mock serve as rotas sem o prefixo `/api/v1` (por exemplo,
 `http://localhost:8666/job-titles`), porque o contrato declara o servidor como
@@ -310,6 +320,60 @@ com uma porta nova.
 Os mocks existem só no ambiente local. A pasta `infra/compose/` está no
 `.dockerignore`, então nenhuma configuração de mock entra nas imagens dos
 serviços que vão para homologação ou produção.
+
+#### Ponto de entrada único
+
+O contêiner `gateway` (Nginx) é o equivalente local do API Gateway
+([HLD geral, seção 5.2](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/hld/hld-geral-sura.md#52-camada-de-entrada)),
+entregue pela
+[TASK-INFRA-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md).
+Ele escuta na porta `8080` do host (`GATEWAY_PORT`) e encaminha cada
+`/api/v1/<recurso>` ao serviço dono, com o mesmo caminho e com o
+`X-Correlation-ID` recebido. As rotas ficam em `infra/compose/gateway/nginx.conf`.
+
+URL base a configurar nos clientes, que acrescentam `/api/v1/...`:
+
+| Cliente | Variável | Valor |
+| --- | --- | --- |
+| Frontend web | `VITE_API_BASE_URL` | `http://localhost:8080` |
+| Aplicativo no emulador Android | `EXPO_PUBLIC_API_BASE_URL` | `http://10.0.2.2:8080` |
+| Aplicativo em aparelho físico | `EXPO_PUBLIC_API_BASE_URL` | `http://<IP do computador na rede local>:8080` |
+
+| Caminho | Destino |
+| --- | --- |
+| `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
+| Qualquer outro | HTTP 404 |
+
+Limites atuais:
+
+- **Autenticação:** o `auth-api` ainda serve as rotas sem `/api/v1`, e o
+  gateway não reescreve caminhos
+  ([ADR-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)).
+  As rotas de autenticação entram no gateway depois da
+  [TASK-AUTH-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md).
+  Até lá, o login continua em `http://localhost:8000`.
+- **Usuários e Arquivos:** passam a ser encaminhados quando os serviços reais
+  entrarem na composição. Até lá, respondem HTTP 404 no gateway.
+
+Para testar o `org-api` pelo gateway, use um access token de teste. O `org-api`
+só lê a claim `sub` e delega as permissões ao mock, que devolve os exemplos do
+contrato (`structures.properties.read` e `structures.properties.update`). O
+token abaixo não tem assinatura válida e só serve para o ambiente local
+(`sub` = `usuario-local`):
+
+```powershell
+$token = "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c3VhcmlvLWxvY2FsIn0.teste"
+curl.exe -i http://localhost:8080/api/v1/properties -H "Authorization: Bearer $token" -H "X-Correlation-ID: teste-gateway-1"
+```
+
+Para ver a falha de resolução de permissão, derrube o mock de Autenticação e
+Acessos. A mesma requisição passa a responder HTTP 503 com
+`AUTH_PERMISSION_RESOLUTION_UNAVAILABLE`. Execute o `toggle` de novo para
+restabelecer:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toggle mock-auth
+```
 
 #### WSL
 
