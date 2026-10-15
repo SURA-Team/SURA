@@ -77,7 +77,9 @@ x-sura-adrs:
   - ADR-012 — Versionamento público em /api/v1
   - ADR-013 — Identidade e papéis na autenticação
   - ADR-014 — Recuperação de senha com código de seis dígitos
+  - ADR-016 — Mutações de colaboradores no Serviço de Usuários
   - ADR-019 — Respostas e erros de autorização
+  - ADR-025 — Dados de usuário na autenticação
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
@@ -692,6 +694,90 @@ paths:
                   code: SERVICE_UNAVAILABLE
                   message: Serviço temporariamente indisponível. Tente novamente.
 
+  /auth/users/{userId}/sessions/revoke:
+    post:
+      tags: [Interno]
+      summary: Revogar todas as sessões de um usuário na inativação
+      operationId: revokeUserSessions
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [usuarios]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é o Serviço de Usuários, que verifica
+        `users.users.inactivate` antes de chamar. PENDENTE: a autenticação do serviço
+        chamador depende do ADR de autenticação entre serviços, ainda não criado.
+      x-sura-pendencia: >-
+        Até o ADR de autenticação entre serviços, a implementação só responde em
+        `SURA_ENV` `local` e `test` e, nos demais ambientes, responde como rota
+        inexistente. A validação ainda responde HTTP 422 até a TASK-AUTH-025, como nas
+        demais operações.
+      description: |
+        Operação de consumo interno. O Serviço de Usuários a chama de forma síncrona na
+        inativação, depois de persistir a situação inativa, conforme o ADR-025 e o
+        ADR-016. Os clientes não chamam esta operação.
+
+        Revoga, em uma única transação, todas as sessões ativas e todos os refresh tokens
+        do usuário. Depois da confirmação, o access token de qualquer sessão revogada é
+        recusado com `AUTH_ACCESS_TOKEN_FAILED`, ainda que a assinatura seja válida e o
+        `exp` esteja no futuro, e a renovação com qualquer refresh token anterior é
+        recusada com `AUTH_REFRESH_FAILED` (ADR-005). Uma renovação concorrente não deixa
+        sessão nem refresh token utilizável depois da confirmação.
+
+        **Idempotente.** Repetir a solicitação, inclusive depois de um timeout, mantém o
+        usuário sem sessões ativas e devolve a mesma resposta. Revogar um usuário sem
+        sessão ativa também é sucesso. A chave `Idempotency-Key` identifica a solicitação
+        na auditoria.
+
+        O sucesso só é devolvido depois que a revogação foi persistida. Uma falha antes
+        disso devolve HTTP 503 e não pode ser tratada pelo chamador como revogação
+        concluída. A operação não recebe nem devolve token, senha ou hash de senha.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: Identificador estável do usuário.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          example: user-001
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Chave da solicitação, gerada pelo Serviço de Usuários.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          example: inativacao-user-001-0001
+      responses:
+        '200':
+          description: Sessões e refresh tokens do usuário revogados, ou nenhum a revogar.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [userId]
+                    properties:
+                      userId:
+                        type: string
+              example:
+                success: true
+                data:
+                  userId: user-001
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
 
   securitySchemes:
@@ -1140,6 +1226,20 @@ components:
             success: false
             error:
               code: AUTH_RATE_LIMIT_UNAVAILABLE
+              message: Serviço temporariamente indisponível.
+
+    ServiceUnavailable:
+      description: |
+        `SERVICE_UNAVAILABLE` — uma dependência necessária à operação está indisponível,
+        e a operação não foi concluída, conforme o ADR-025.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: SERVICE_UNAVAILABLE
               message: Serviço temporariamente indisponível.
 
 security:

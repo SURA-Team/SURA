@@ -4,21 +4,23 @@ status: aprovado
 identificador: TASK-ARQ-001
 modulo: arquivos
 area: backend
-atualizado_em: 2026-09-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+atualizado_em: 2026-10-13
+aprovado_por: Henrique Gravi
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/arquivos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-ARQ-001 — Envio e ciclo de vida no Serviço de Arquivos
 
 ## Objetivo
 
-Implementar no Serviço de Arquivos o envio em duas etapas, a conversão de HEIC na entrada, a emissão de URLs assinadas de leitura e a limpeza de arquivos órfãos.
+Implementar no Serviço de Arquivos o envio em duas etapas, a emissão de URLs assinadas de leitura e a limpeza de arquivos órfãos.
 
 ## Contexto
 
@@ -32,7 +34,6 @@ O desenvolvimento pode seguir no ambiente local do [ADR-022](../../02-arquitetur
 
 - Criar o registro do arquivo e devolver URL assinada de escrita e `fileId`;
 - validar tipo e tamanho na criação do registro;
-- converter HEIC para JPEG na entrada, armazenando apenas o convertido;
 - emitir URL assinada de leitura com validade de 15 minutos;
 - rotina diária que remove arquivos sem vínculo há mais de 24 horas;
 - manter metadados, vínculos e autorização no banco do serviço.
@@ -41,6 +42,7 @@ O desenvolvimento pode seguir no ambiente local do [ADR-022](../../02-arquitetur
 
 - Consumo pelo módulo de Estrutura Organizacional, tratado na [TASK-ORG-001](task-org-001-foto-da-propriedade-por-filed.md);
 - quarentena, verificação de conteúdo e antimalware, decididas pelo [ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) e tratadas na [TASK-ARQ-002](task-arq-002-quarentena-e-verificacao-de-conteudo.md);
+- conversão de HEIC para JPEG, que pelo [ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md) faz parte da verificação da quarentena e passou para a [TASK-ARQ-002](task-arq-002-quarentena-e-verificacao-de-conteudo.md) por decisão de Eduardo Kipper na revisão técnica desta Task;
 - envio pelo aplicativo, tratado na [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md).
 
 ## Regras e referências
@@ -73,20 +75,18 @@ Desbloqueia:
 | Janela do órfão | 24 horas |
 
 - O binário não trafega pelos contêineres do serviço: vai direto ao S3 pela URL assinada;
-- o HEIC original não é preservado;
 - a autorização do acesso ao arquivo é do Serviço de Arquivos, e não do consumidor.
 
 ## Critérios de aceite
 
-- [ ] A criação do registro devolve `fileId` e uma URL assinada de escrita.
-- [ ] Um envio de arquivo acima de 10 MB é recusado.
-- [ ] Um envio de tipo não aceito é recusado com HTTP 400 e `VALIDATION_ERROR`.
-- [ ] Um HEIC enviado é armazenado como JPEG, e o original não permanece no bucket.
-- [ ] A URL assinada de leitura deixa de funcionar após 15 minutos.
-- [ ] O bucket não permite acesso público, verificado por requisição sem assinatura.
-- [ ] Um arquivo sem vínculo há mais de 24 horas é removido pela rotina, e um vinculado não é.
-- [ ] Um arquivo criado há menos de 24 horas e ainda sem vínculo permanece.
+- [x] A criação do registro devolve `fileId` e uma URL assinada de escrita.
+- [x] Um envio de arquivo acima de 10 MB é recusado.
+- [x] Um envio de tipo não aceito é recusado com HTTP 400 e `VALIDATION_ERROR`.
+- [x] A URL assinada de leitura deixa de funcionar após 15 minutos.
+- [x] O bucket não permite acesso público, verificado por requisição sem assinatura.
+- [x] Um arquivo sem vínculo há mais de 24 horas é removido pela rotina, e um vinculado não é.
+- [x] Um arquivo criado há menos de 24 horas e ainda sem vínculo permanece.
 
 ## Pendências
 
-> **PENDENTE:** o módulo de Arquivos não possui Overview, HLD nem contrato OpenAPI em `docs/`. O escopo acima decorre inteiramente do ADR-015 e do ADR-003; as rotas concretas precisam de um contrato que ainda não existe, tratado na [TASK-DOC-033](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md).
+> **PENDENTE:** o módulo de Arquivos ainda não possui HLD próprio. O escopo acima decorre do ADR-015 e do ADR-003, e as rotas estão no [contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml), elaborado na [TASK-DOC-033](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md). O módulo já tem o [Overview de Arquivos](../../03-modulos/arquivos/README.md).

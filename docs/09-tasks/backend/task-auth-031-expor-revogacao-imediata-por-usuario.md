@@ -6,15 +6,17 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: backend
-atualizado_em: 2026-09-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+atualizado_em: 2026-10-08
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-11
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
   - modulo/usuarios
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-AUTH-031 — Expor revogação imediata por usuário
@@ -65,17 +67,17 @@ A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../.
 
 ## Critérios de aceite
 
-- [ ] Dadas duas sessões ativas do mesmo usuário, uma única solicitação de revogação encerra ambas e revoga todos os seus refresh tokens.
-- [ ] Depois da confirmação da revogação, uma requisição com access token ainda não expirado de qualquer sessão revogada retorna HTTP 401.
-- [ ] Depois da confirmação da revogação, a renovação com qualquer refresh token anterior do usuário retorna HTTP 401 com `AUTH_REFRESH_FAILED`.
-- [ ] Repetir a mesma solicitação com a mesma chave idempotente mantém o usuário sem sessões ativas e devolve o mesmo resultado funcional.
-- [ ] Revogar um usuário que já não possui sessão ativa é uma operação idempotente bem-sucedida.
-- [ ] Uma renovação concorrente com a revogação não deixa sessão nem refresh token utilizável depois que a revogação foi confirmada.
-- [ ] Uma falha de persistência não produz confirmação de sucesso.
-- [ ] Logs e auditoria não contêm o valor bruto de access token nem de refresh token.
+- [x] Dadas duas sessões ativas do mesmo usuário, uma única solicitação de revogação encerra ambas e revoga todos os seus refresh tokens.
+- [x] Depois da confirmação da revogação, uma requisição com access token ainda não expirado de qualquer sessão revogada retorna HTTP 401.
+- [x] Depois da confirmação da revogação, a renovação com qualquer refresh token anterior do usuário retorna HTTP 401 com `AUTH_REFRESH_FAILED`.
+- [x] Repetir a mesma solicitação com a mesma chave idempotente mantém o usuário sem sessões ativas e devolve o mesmo resultado funcional.
+- [x] Revogar um usuário que já não possui sessão ativa é uma operação idempotente bem-sucedida.
+- [x] Uma renovação concorrente com a revogação não deixa sessão nem refresh token utilizável depois que a revogação foi confirmada.
+- [x] Uma falha de persistência não produz confirmação de sucesso.
+- [x] Logs e auditoria não contêm o valor bruto de access token nem de refresh token.
 
 ## Pendências
 
-> **PENDENTE:** definir em contrato o caminho, o método e as respostas da operação interna de revogação.
+Resolvido em 2026-10-09, na revisão técnica: a operação interna de revogação é `POST /api/v1/auth/users/{userId}/sessions/revoke`, com o cabeçalho `Idempotency-Key`, registrada no contrato de Autenticação e Acessos como `revokeUserSessions`.
 
-> **PENDENTE:** criar e aprovar o ADR de autenticação entre serviços antes de expor a operação fora do ambiente local.
+> **PENDENTE:** criar e aprovar o ADR de autenticação entre serviços antes de expor a operação fora do ambiente local. Até lá, a implementação só responde com `SURA_ENV` `local` ou `test` e, nos demais ambientes, responde como rota inexistente.
