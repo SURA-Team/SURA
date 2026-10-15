@@ -5,9 +5,9 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-13
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+aprovado_em: 2026-10-15
 tags:
   - tipo/ux
   - status/aprovado
@@ -84,7 +84,8 @@ flowchart TD
     B -- "24 horas sem troca" --> X["Situação: convite expirado"]
     B -- "quem convidou cancela" --> Y["Situação: convite cancelado"]
     B -- "quem convidou reenvia" --> B
-    X -- "quem convidou reenvia (ver pendência)" --> B
+    X -- "quem convidou reenvia" --> B
+    X -- "quem convidou cancela" --> Y
 ```
 
 ## 4. Pré-condições
@@ -115,7 +116,7 @@ A lista mostra só os convites enviados pelo próprio colaborador, nas situaçõ
 | Situação | Ações disponíveis |
 | --- | --- |
 | Convidado | Reenviar ou cancelar |
-| Convite expirado | Reenviar (ver pendência da seção 6.3) |
+| Convite expirado | Reenviar ou cancelar |
 
 ### 5.3 Primeiro acesso e troca de senha
 
@@ -178,17 +179,17 @@ O convite não é enviado nas situações abaixo, e o aplicativo mantém o formu
 2. O sistema invalida a senha temporária anterior e gera uma nova, válida por 24 horas.
 3. O convidado recebe de novo os dois e-mails. Só a senha do e-mail mais recente funciona.
 
-> **PENDENTE:** a FEAT-USER-012, o contrato de Usuários e o modelo de dados (PR #49) permitem o reenvio nas situações convidado e convite expirado. O ADR-026 (PR #42) aceita reenvio e cancelamento só na situação convidado, embora diga, no mesmo documento, que o convite expirado pode ser reenviado. As fontes precisam ser alinhadas antes do merge. Este fluxo não escolhe uma delas.
+O reenvio vale nas situações convidado e convite expirado, e o reenvio de um convite expirado o devolve à situação convidado ([ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md)).
 
 ### 6.4 Cancelamento do convite
 
-1. Quem convidou abre um convite na situação convidado e pede o cancelamento.
+1. Quem convidou abre um convite na situação convidado ou convite expirado e pede o cancelamento.
 2. O sistema invalida a senha temporária e encerra as sessões abertas com ela.
 3. O usuário passa à situação **convite cancelado**, e o convite deixa a lista de convites pendentes.
 
-O convite expirado não pode ser cancelado (`USER_INVALID_STATE` no contrato de Usuários).
+O cancelamento vale nas situações convidado e convite expirado ([ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) e `cancelInvitation` no contrato de Usuários). Em outra situação, a resposta é `USER_INVALID_STATE`.
 
-> **PENDENTE:** as regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` (PR #48) exigem cancelar os convites pendentes, inclusive os expirados, antes de inativar propriedade, setor ou cargo. Pelo contrato, só quem enviou o convite pode cancelá-lo, e só na situação convidado. Falta definir como os convites expirados e os de outros colaboradores são cancelados nesse caso.
+> **PENDENTE:** as regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` (PR #48) exigem cancelar os convites pendentes, inclusive os expirados, antes de inativar propriedade, setor ou cargo. Pelo contrato, só quem enviou o convite pode cancelá-lo. Falta definir como os convites de outros colaboradores são cancelados nesse caso.
 
 ### 6.5 Convite expirado
 
@@ -258,9 +259,7 @@ O convite expirado não pode ser cancelado (`USER_INVALID_STATE` no contrato de 
 
 ## Pendências
 
-> **PENDENTE:** alinhar entre a FEAT-USER-012, o contrato de Usuários e o ADR-026 se o convite expirado pode ser reenviado, conforme a seção 6.3.
-
-> **PENDENTE:** definir como os convites expirados e os de outros colaboradores são cancelados para liberar a inativação de propriedade, setor ou cargo, conforme a seção 6.4.
+> **PENDENTE:** definir como os convites de outros colaboradores são cancelados para liberar a inativação de propriedade, setor ou cargo, conforme a seção 6.4.
 
 > **PENDENTE:** definir se um e-mail de convite cancelado pode receber um novo convite, conforme a seção 6.1.
 

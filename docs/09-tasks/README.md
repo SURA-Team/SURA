@@ -41,7 +41,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 
 | Task | Categoria | Entrega | Situação |
 | --- | --- | --- | --- |
-| [TASK-ARQ-001](backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) | Backend | Envio e ciclo de vida no Serviço de Arquivos | `aprovado` |
+| [TASK-ARQ-001](backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) | Backend | Envio e ciclo de vida no Serviço de Arquivos | `aprovado` · execução `concluida` |
 | [TASK-ARQ-002](backend/task-arq-002-quarentena-e-verificacao-de-conteudo.md) | Backend | Quarentena e verificação de conteúdo dos arquivos | `aprovado` |
 | [TASK-ARQ-003](backend/task-arq-003-registrar-detalhes-e-liberar-pre-visualizacao.md) | Backend | Registrar os detalhes do arquivo e liberar a pré-visualização | `aprovado` |
 | [TASK-ARQ-004](backend/task-arq-004-implementar-busca-de-arquivos.md) | Backend | Implementar a busca de arquivos | `aprovado` |
@@ -63,6 +63,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-028](backend/task-auth-028-padronizar-401-403-e-catalogo-de-erros.md) | Backend | Padronizar 401, 403 e o catálogo de códigos de erro | `aprovado` |
 | [TASK-AUTH-029](backend/task-auth-029-consumir-servico-de-usuarios-por-mock.md) | Backend | Consumir o Serviço de Usuários por mock de dependência | `aprovado` |
 | [TASK-AUTH-030](backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md) | Backend | Separar a credencial e consultar o Serviço de Usuários | `aprovado` |
+| [TASK-AUTH-031](backend/task-auth-031-expor-revogacao-imediata-por-usuario.md) | Backend | Expor revogação imediata por usuário | `aprovado` · execução `concluida` |
 | [TASK-AUTH-032](backend/task-auth-032-alterar-senha-autenticada.md) | Backend | Implementar a alteração de senha autenticada | `aprovado` |
 | [TASK-AUTH-033](frontend/task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md) | Frontend | Implementar no aplicativo a redefinição de senha em três etapas | `aprovado` |
 | [TASK-AUTH-034](backend/task-auth-034-gravar-auditoria-em-log-estruturado.md) | Backend | Gravar a auditoria em log estruturado, e não no PostgreSQL | `aprovado` |
@@ -81,7 +82,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-027](documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md) | Documentação | Revisar 44 anotações e tratar 18 pendências obsoletas | `aprovado` · execução `concluida` |
 | [TASK-DOC-028](documentacao/task-doc-028-incorporar-documentacao-do-backend-e-do-aplicativo.md) | Documentação | Incorporar a documentação do backend e do aplicativo ao `docs-sura` | `aprovado` |
 | [TASK-DOC-030](documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md) | Documentação | Elaborar o contrato OpenAPI do Serviço de Usuários | `aprovado` · execução `concluida` |
-| [TASK-DOC-031](documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) | Documentação | Registrar perfis e permissões no contrato de Usuários | `aprovado` |
+| [TASK-DOC-031](documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) | Documentação | Registrar perfis e permissões no contrato de Usuários | `aprovado` · execução `concluida` |
 | [TASK-DOC-033](documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md) | Documentação | Elaborar o contrato OpenAPI do Serviço de Arquivos | `aprovado` · execução `concluida` |
 | [TASK-DOC-034](documentacao/task-doc-034-elaborar-overview-de-estrutura-organizacional.md) | Documentação | Elaborar o Overview de Estrutura Organizacional | `aprovado` |
 | [TASK-DOC-035](documentacao/task-doc-035-elaborar-overview-de-usuarios.md) | Documentação | Elaborar o Overview de Usuários | `aprovado` |
@@ -107,6 +108,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-INFRA-012](infraestrutura/task-infra-012-contratar-contas-das-lojas-de-aplicativo.md) | Infraestrutura | Contratar as contas de desenvolvedor das lojas de aplicativo | `aprovado` |
 | [TASK-INFRA-013](infraestrutura/task-infra-013-definir-repositorio-e-ci-cd.md) | Infraestrutura | Definir e contratar a plataforma de repositórios e CI/CD | `aprovado` |
 | [TASK-INFRA-014](infraestrutura/task-infra-014-definir-plano-de-suporte-aws.md) | Infraestrutura | Definir e contratar o plano de suporte da AWS | `aprovado` |
+| [TASK-INFRA-015](infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md) | Infraestrutura | Ponto de entrada único no ambiente de desenvolvimento local | `aprovado` |
 | [TASK-ORG-001](backend/task-org-001-foto-da-propriedade-por-filed.md) | Backend | Vincular a foto da propriedade por `photoFileId` | `aprovado` |
 | [TASK-ORG-002](backend/task-org-002-controle-otimista-e-vinculo-de-setores.md) | Backend | Controle otimista e vínculo atômico de setores | `aprovado` |
 | [TASK-ORG-003](backend/task-org-003-exportacao-csv-localizada.md) | Backend | Exportação CSV localizada com auditoria | `aprovado` |
@@ -114,7 +116,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-005](backend/task-org-005-consulta-de-vinculos-e-contagens.md) | Backend | Consultar vínculos e contagens no Serviço de Usuários | `aprovado` |
 | [TASK-ORG-006](frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md) | Frontend | Ajustar o aplicativo às decisões de Estrutura Organizacional | `aprovado` |
 | [TASK-ORG-007](backend/task-org-007-expor-papeis-e-permissoes-a-auth-api.md) | Backend | Expor à Auth API os papéis e as permissões do usuário | `obsoleto` |
-| [TASK-ORG-008](backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md) | Backend | Implementar o cadastro e a manutenção de propriedades | `aprovado` |
+| [TASK-ORG-008](backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md) | Backend | Implementar o cadastro e a manutenção de propriedades | `aprovado` · execução `concluida` |
 | [TASK-ORG-009](backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md) | Backend | Implementar o cadastro e a manutenção de setores | `aprovado` |
 | [TASK-ORG-010](backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md) | Backend | Implementar o vínculo de cargos ao setor | `aprovado` |
 | [TASK-ORG-011](backend/task-org-011-implementar-busca-na-estrutura-organizacional.md) | Backend | Implementar a busca de propriedades, setores e cargos | `aprovado` |

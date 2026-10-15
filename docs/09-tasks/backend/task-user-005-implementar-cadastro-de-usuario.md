@@ -5,9 +5,9 @@ identificador: TASK-USER-005
 execucao:
 modulo: usuarios
 area: backend
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-13
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+aprovado_em: 2026-10-15
 tags:
   - tipo/task
   - status/aprovado
@@ -51,7 +51,7 @@ No ambiente local, Estrutura Organizacional e Arquivos podem ser consumidos pelo
 - enviar o e-mail com o link de download do aplicativo e só então apresentar o convite como enviado;
 - listar somente os convites enviados pelo solicitante nas situações convidado e convite expirado;
 - reenviar o convite, chamando de novo o comando de emissão e reenviando o e-mail de download;
-- cancelar o convite na situação convidado, chamando o comando de revogação da credencial temporária da Auth API e registrando a situação convite cancelado;
+- cancelar o convite nas situações convidado e convite expirado, chamando o comando de revogação da credencial temporária da Auth API e registrando a situação convite cancelado;
 - registrar a expiração do convite, que passa à situação convite expirado 24 horas depois da emissão sem troca da senha;
 - registrar no histórico e emitir evento de auditoria no envio, no reenvio, no cancelamento e na expiração, conforme o [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md).
 
@@ -121,10 +121,8 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 
 > **PENDENTE:** definir o repositório e a branch base. O Serviço de Usuários ainda não existe no repositório de backend.
 
-> **PENDENTE:** a FEAT-USER-012 e o contrato de Usuários permitem reenviar o convite expirado, mas o ADR-026 aceita o reenvio só na situação convidado. O critério de aceite do reenvio de convite expirado será incluído depois que as fontes forem alinhadas.
-
 > **PENDENTE:** definir como o Serviço de Usuários fica sabendo do vencimento da senha temporária para registrar a situação convite expirado. O ADR-026 atribui à Auth API o registro do vencimento da credencial, e ao Serviço de Usuários o registro da expiração do convite.
 
 > **PENDENTE:** definir se, além de quem convidou, outros colaboradores com `users.invitations.create` no mesmo escopo podem ver, reenviar e cancelar o convite.
 
-> **PENDENTE:** as regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` (PR #48) bloqueiam a inativação de propriedade, setor e cargo com convites pendentes e exigem cancelá-los, inclusive os expirados. Falta definir como o Serviço de Usuários informa a Estrutura Organizacional da contagem de convites pendentes e como esses convites são cancelados, já que o cancelamento só é aceito na situação convidado e para quem enviou o convite.
+> **PENDENTE:** as regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` (PR #48) bloqueiam a inativação de propriedade, setor e cargo com convites pendentes e exigem cancelá-los, inclusive os expirados. Falta definir como o Serviço de Usuários informa a Estrutura Organizacional da contagem de convites pendentes e como os convites enviados por outros colaboradores são cancelados, já que o cancelamento só é aceito para quem enviou o convite.

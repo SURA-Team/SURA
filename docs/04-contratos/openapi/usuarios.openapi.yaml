@@ -2,10 +2,10 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-07
+# atualizado_em: 2026-10-09
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-07
-# Tasks: TASK-DOC-030, TASK-DOC-039 e TASK-DOC-041 (subtask 041.4)
+# aprovado_em: 2026-10-09
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4) e TASK-DOC-031
 
 openapi: 3.0.3
 
@@ -53,14 +53,47 @@ info:
     Permissões introduzidas pelo cadastro por convite (decisões de Eduardo Kipper de
     2026-10-06 e 2026-10-07):
 
-      - `users.invitations.create` — convidar funcionários, com escopo de propriedade ou
-        de setor (ADR-007); o escopo trava os campos do vínculo no convite;
+      - `users.invitations.create` — convidar funcionários. Sem escopo, convida para
+        qualquer cargo; com escopo de propriedade ou de setor, só para cargos inferiores
+        ao seu (ADR-007 e ADR-030); o escopo trava os campos do vínculo no convite;
       - `users.personalData.read` — ver CPF, endereço e documentos de outros usuários.
         Sem ela, esses campos não aparecem nas respostas de `listUsers` e `getUser`.
 
     Situações do usuário: `invited` (convidado), `registration_pending` (cadastro
     pendente), `active` (ativo), `invitation_expired` (convite expirado),
     `invitation_cancelled` (convite cancelado), `inactive` e `blocked`.
+
+    **Perfis e permissões.** O Serviço de Usuários é o dono dos perfis (`roles`), do
+    vínculo entre perfil e permissão, dos perfis de cada cargo e do vínculo entre
+    usuário e perfil (ADR-007 e ADR-030). Os perfis de um usuário são os do vínculo
+    entre usuário e perfil. Os perfis do cargo são um modelo: o convidado recebe uma
+    cópia deles, a transferência os sugere, e mudá-los não altera quem já ocupa o cargo.
+    O perfil `admin` existe desde a instalação, recebe todas as permissões registradas,
+    sem escopo, e só chega ao usuário por `replaceUserRoles`, nunca por convite nem
+    por transferência (ADR-013 e ADR-030). O SURA mantém ao menos dois usuários ativos
+    com o `admin`; enquanto houver só um, o cliente avisa os administradores a cada
+    acesso, a partir de `listUsers` com `role=admin` e `status=active` (ADR-030). Cada
+    serviço registra o catálogo das próprias permissões em `registerPermissionCatalog`,
+    e a Auth API, única consumidora, obtém perfis e permissões em
+    `getUserAuthorization`. Permissões introduzidas por estas operações (decisões de
+    Eduardo Kipper de 2026-10-08):
+
+      - `users.roles.read` — consultar perfis, o catálogo de permissões, os perfis de um
+        cargo e os perfis de um usuário;
+      - `users.roles.create`, `users.roles.update` e `users.roles.delete` — cadastrar,
+        editar, vincular permissões e excluir perfis;
+      - `users.jobTitleRoles.update` — definir os perfis de um cargo;
+      - `users.userRoles.update` — alterar os perfis de um usuário;
+      - `users.adminRole.assign` — atribuir e remover o perfil `admin`. Reservada ao
+        `admin`: não pode ser vinculada a outro perfil.
+
+    A permissão de consulta e exportação da auditoria (ADR-008) é `auth.audit.read`,
+    declarada e registrada pela Auth API, sem escopo (ADR-030).
+
+    **Administrador inicial.** Um comando de implantação do Serviço de Usuários, e não
+    uma operação HTTP, cria o primeiro administrador a partir do e-mail configurado por
+    ambiente: na situação `invited`, com o `admin` e sem vínculo oficial (ADR-030). O
+    primeiro acesso e o autocadastro seguem o fluxo do convite.
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
 
@@ -80,6 +113,10 @@ tags:
     description: |
       Autocadastro no primeiro acesso (FEAT-USER-013), dados do próprio perfil
       (FEAT-USER-014) e consulta de endereço por CEP (ADR-027).
+  - name: Perfis e permissões
+    description: |
+      Perfis, catálogo de permissões, perfis dos cargos e perfis dos usuários (ADR-007 e
+      ADR-030).
   - name: Interno
     description: |
       Operações de consumo interno, chamadas apenas por outros serviços do SURA e nunca
@@ -88,9 +125,12 @@ tags:
 x-sura-adrs:
   - ADR-001 — Persistência por microsserviço
   - ADR-007 — Modelo de autorização
+  - ADR-008 — Retenção e integridade da auditoria
+  - ADR-009 — Redis para limite de requisições e cache
   - ADR-010 — camelCase nos contratos públicos
   - ADR-011 — Validação HTTP 400 segura e estrita
   - ADR-012 — Versionamento público em /api/v1
+  - ADR-013 — Identidade e papéis na autenticação
   - ADR-015 — Fotos pelo Serviço de Arquivos
   - ADR-016 — Mutações de colaboradores no Serviço de Usuários
   - ADR-019 — Respostas e erros de autorização
@@ -98,6 +138,7 @@ x-sura-adrs:
   - ADR-025 — Dados de usuário na autenticação
   - ADR-026 — Convite e credencial temporária (Aceito)
   - ADR-027 — Consulta de endereço por CEP com ViaCEP (Aceito)
+  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
   - >-
@@ -106,8 +147,7 @@ x-sura-pendencias:
     rede interna.
   - >-
     As consultas por e-mail e por identificador consumidas pela Auth API (ADR-025 e
-    TASK-USER-001) e as operações de perfis e permissões (TASK-DOC-031) ainda não constam
-    deste contrato.
+    TASK-USER-001) ainda não constam deste contrato.
 
   - >-
     A contagem de colaboradores por setor, usada por Estrutura Organizacional em
@@ -139,7 +179,10 @@ paths:
 
         **Busca e filtros.** `search` devolve os usuários cujo nome ou e-mail contém o
         texto. Cada filtro informado restringe o resultado ao valor escolhido, e os
-        filtros se combinam. `propertyId`, `sectorId` e `jobTitleId` usam os
+        filtros se combinam. `role` restringe aos usuários que têm o perfil informado; com
+        `role=admin` e `status=active`, `pagination.totalItems` informa quantos
+        administradores ativos existem, base do aviso do mínimo de dois administradores
+        (ADR-030). `propertyId`, `sectorId` e `jobTitleId` usam os
         identificadores guardados no vínculo oficial, sem consulta ao banco de Estrutura
         Organizacional (ADR-001). `createdFrom` e `createdTo` filtram pela data de
         cadastro (`createdAt`), inclusive nas duas pontas. Parâmetro desconhecido retorna
@@ -174,6 +217,13 @@ paths:
             Situação do usuário. Sem este filtro, os usuários inativos não são devolvidos.
           schema:
             $ref: '#/components/schemas/UserStatus'
+        - name: role
+          in: query
+          required: false
+          description: Código de um perfil que o usuário tem (ADR-030).
+          schema:
+            $ref: '#/components/schemas/RoleCode'
+          example: admin
         - name: propertyId
           in: query
           required: false
@@ -308,14 +358,30 @@ paths:
         os demais dados pessoais são informados depois pelo próprio funcionário, em
         `completeMyRegistration`. Não há aprovação prévia.
 
-        **Escopo.** `users.invitations.create` tem escopo de propriedade ou de setor
-        (ADR-007). Propriedade ou setor fora do escopo do solicitante retorna `FORBIDDEN`.
-        O cliente usa o escopo para travar os campos do vínculo no formulário.
+        **Alcance.** `users.invitations.create` aceita os escopos `property` e `sector`,
+        ou nenhum (ADR-007 e ADR-030):
+
+        | Permissão do solicitante | Pode convidar para |
+        |---|---|
+        | Sem escopo | Qualquer cargo, em qualquer propriedade e setor |
+        | `property` ou `sector` | Cargos inferiores ao cargo do solicitante na árvore de cargos de Estrutura Organizacional, dentro da própria propriedade ou do próprio setor |
+
+        Propriedade ou setor fora do escopo, cargo que não é inferior ao do solicitante, ou
+        solicitante com permissão de escopo e sem vínculo oficial retornam `FORBIDDEN`. O
+        cliente usa o escopo para travar os campos do vínculo e obtém os cargos
+        convidáveis em `listJobTitles` com `descendantOf` (contrato de Estrutura
+        Organizacional).
 
         **Vínculo oficial.** Propriedade, setor e cargo são obrigatórios e validados em
         Estrutura Organizacional, como no vínculo já existente: setor ativo na propriedade
         e cargo que pertence ao setor. Vínculo incompleto, desconhecido ou incompatível
         retorna `VALIDATION_ERROR`.
+
+        **Perfis.** O convidado recebe uma cópia dos perfis do cargo (ADR-030). Mudanças
+        posteriores nos perfis do cargo não o alcançam. Cargo sem perfil, o que só ocorre
+        quando a segunda etapa do cadastro do cargo falha, retorna
+        `JOB_TITLE_WITHOUT_ROLES`, porque o convidado não conseguiria autenticar
+        (`RN-AUTH-12`).
 
         **Data de admissão.** Obrigatória, de 2000-01-01 até a data atual; data futura ou
         anterior retorna `VALIDATION_ERROR`. A confirmação quando o ano é diferente do
@@ -408,7 +474,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          $ref: '#/components/responses/EmailConflict'
+          $ref: '#/components/responses/InvitationConflict'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1023,17 +1089,46 @@ paths:
         Serviço de Usuários, que executa a mutação. Esta operação exige
         `users.users.transfer`.
 
+        **Alcance.** `users.users.transfer` aceita os escopos `property` e `sector`, ou
+        nenhum (ADR-030). Com escopo, o cargo de destino precisa ser inferior ao cargo do
+        solicitante na árvore de cargos, dentro da própria propriedade ou do próprio
+        setor. Sem escopo, o destino pode ser qualquer cargo. A mesma operação dá vínculo
+        oficial a um usuário que ainda não tem, como o administrador inicial.
+
+        **Travas.** Valem mesmo para a permissão sem escopo (ADR-030):
+
+        1. o cargo atual do usuário transferido precisa ser inferior ao cargo do
+           solicitante na árvore de cargos. Quem tem o `admin` não está sujeito a esta
+           trava, e quem não tem vínculo oficial nem o `admin` não transfere;
+        2. um usuário com o `admin` só é transferido por quem também tem o `admin`.
+
+        Cargo de destino fora do alcance ou qualquer das travas retorna `FORBIDDEN`.
+
+        **Perfis.** Quando o cargo muda, `roles` é obrigatório e traz a lista final de
+        perfis do usuário. O cliente a preenche com a sugestão de `getJobTitleRoles` para o
+        cargo de destino, e quem transfere confirma ou ajusta. Sem mudança de cargo,
+        `roles` não é aceito e os perfis não mudam. `roles` não aceita o `admin`, e um
+        `admin` que o usuário já tenha é mantido: a transferência nunca atribui nem remove
+        o `admin`. Lista vazia retorna `USER_WITHOUT_ROLES` (`RN-AUTH-12`).
+
+        Com os perfis alterados, o Serviço de Usuários solicita à Auth API a invalidação
+        do cache de autorização do usuário (`invalidateAuthorizationCache`, contrato de
+        Autenticação e Acessos) e só devolve sucesso depois da confirmação; com a Auth API
+        indisponível, a resposta é `SERVICE_UNAVAILABLE` e nada muda. Os perfis no token
+        mudam na renovação seguinte (ADR-013).
+
         A rota não fica sob `/properties`: a mutação pertence ao dono do dado (ADR-016).
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/OfficialLink'
+              $ref: '#/components/schemas/TransferInput'
             example:
               propertyId: property-2
               sectorId: sector-reception
               jobTitleId: job-title-receptionist
+              roles: [recepcao]
       responses:
         '200':
           description: Transferência efetivada; o usuário é devolvido com o novo vínculo oficial.
@@ -1066,8 +1161,10 @@ paths:
         '400':
           description: |
             `VALIDATION_ERROR` — destino incompleto, campo desconhecido, propriedade, setor
-            ou cargo inexistente, setor não ativo na propriedade ou cargo que não pertence
-            ao setor. `details.field` identifica o campo recusado.
+            ou cargo inexistente, setor não ativo na propriedade, cargo que não pertence
+            ao setor, `roles` ausente na troca de cargo, `roles` informado sem troca de
+            cargo, perfil inexistente ou `admin` em `roles`. `details.field` identifica o
+            campo recusado.
           content:
             application/json:
               schema:
@@ -1086,7 +1183,11 @@ paths:
         '404':
           $ref: '#/components/responses/UserNotFound'
         '409':
-          description: '`USER_ALREADY_INACTIVE` — o usuário está inativo e não tem vínculo oficial a transferir.'
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `USER_ALREADY_INACTIVE` | O usuário está inativo e não tem vínculo oficial a transferir |
+            | `USER_WITHOUT_ROLES` | `roles` vazio na troca de cargo; o usuário ficaria sem perfil (`RN-AUTH-12`) |
           content:
             application/json:
               schema:
@@ -1138,6 +1239,20 @@ paths:
         **Último responsável.** A inativação que deixaria uma propriedade sem responsável
         ativo é bloqueada até que outro responsável seja definido (`RN-USER-85` e
         FEAT-USER-006), sem alterar a situação e sem solicitar revogação à Auth API.
+
+        **Travas.** Valem mesmo para a permissão sem escopo (ADR-030):
+
+        1. o cargo atual do usuário inativado precisa ser inferior ao cargo do
+           solicitante na árvore de cargos. Quem tem o `admin` não está sujeito a esta
+           trava, e quem não tem vínculo oficial nem o `admin` não inativa;
+        2. um usuário com o `admin` só é inativado por quem também tem o `admin`.
+
+        Qualquer das travas retorna `FORBIDDEN`, sem alterar a situação.
+
+        **Mínimo de dois administradores.** A inativação que deixaria menos de dois
+        usuários ativos com o perfil `admin` é recusada com `USER_ADMIN_MINIMUM`, sem
+        alterar a situação (ADR-030). Antes, o `admin` precisa ser atribuído a outra
+        pessoa.
 
         **Permissão.** A matriz de permissões de Estrutura Organizacional agrupa
         "Encerrar Vínculo Organizacional" na área de Estrutura Organizacional; conforme o
@@ -1195,6 +1310,7 @@ paths:
             |---|---|
             | `USER_ALREADY_INACTIVE` | O usuário já está inativo |
             | `USER_IS_LAST_PROPERTY_MANAGER` | A inativação deixaria uma propriedade sem responsável ativo; inclui `details.propertyIds` |
+            | `USER_ADMIN_MINIMUM` | A inativação deixaria menos de dois usuários ativos com o perfil `admin` (ADR-030) |
           content:
             application/json:
               schema:
@@ -1206,6 +1322,701 @@ paths:
                   message: O usuário é o último responsável de uma propriedade.
                   details:
                     propertyIds: [property-1]
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /roles:
+    get:
+      tags: [Perfis e permissões]
+      summary: Listar perfis
+      operationId: listRoles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.roles.read
+      description: |
+        Lista os perfis cadastrados, inclusive o `admin`, ordenados por `name`, conforme o
+        ADR-007 e o ADR-030.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Página de perfis.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items, pagination]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Role'
+                      pagination:
+                        $ref: '#/components/schemas/Pagination'
+              example:
+                success: true
+                data:
+                  items:
+                    - code: admin
+                      name: Administrador
+                      protected: true
+                      permissions: []
+                    - code: gerente-de-hotel
+                      name: Gerente de hotel
+                      description: Gestão de uma propriedade.
+                      protected: false
+                      permissions:
+                        - code: users.invitations.create
+                          scope: property
+                        - code: users.users.read
+                          scope: property
+                  pagination:
+                    page: 1
+                    pageSize: 20
+                    totalItems: 2
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    post:
+      tags: [Perfis e permissões]
+      summary: Cadastrar perfil
+      operationId: createRole
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.roles.create
+      description: |
+        Cadastra um perfil, sem permissões, conforme o ADR-007. O código é informado no
+        cadastro, é único, fica em minúsculas e não muda depois: é o valor levado em
+        `roles` no token (ADR-013). As permissões são vinculadas em
+        `replaceRolePermissions`. Gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+            example:
+              code: gerente-de-hotel
+              name: Gerente de hotel
+              description: Gestão de uma propriedade.
+      responses:
+        '201':
+          description: Perfil cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: '`ROLE_ALREADY_EXISTS` — já existe perfil com o código informado.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: ROLE_ALREADY_EXISTS
+                  message: Já existe um perfil com este código.
+
+  /roles/{code}:
+    parameters:
+      - $ref: '#/components/parameters/RoleCodePath'
+    get:
+      tags: [Perfis e permissões]
+      summary: Consultar perfil
+      operationId: getRole
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.roles.read
+      description: |
+        Devolve o perfil com as permissões vinculadas. Para o `admin`, `permissions` vem
+        vazio e `protected` é `true`: ele tem todas as permissões registradas, sem escopo
+        (ADR-030).
+      responses:
+        '200':
+          description: Perfil encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleEnvelope'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+
+    put:
+      tags: [Perfis e permissões]
+      summary: Editar perfil
+      operationId: updateRole
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.roles.update
+      description: |
+        Substitui o nome e a descrição do perfil. O código não muda. O `admin` também
+        pode ter nome e descrição editados. Gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleUpdateInput'
+            example:
+              name: Gerente de hotel
+              description: Gestão de uma propriedade e da sua equipe.
+      responses:
+        '200':
+          description: Perfil atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+
+    delete:
+      tags: [Perfis e permissões]
+      summary: Excluir perfil
+      operationId: deleteRole
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.roles.delete
+      description: |
+        Exclui um perfil que não está vinculado a cargo nem atribuído a usuário (ADR-030).
+        O `admin` não pode ser excluído. O código excluído não é reutilizado. Gera evento
+        de auditoria (ADR-008).
+      responses:
+        '204':
+          description: Perfil excluído. Sem corpo.
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `ROLE_IN_USE` | O perfil está vinculado a cargo ou atribuído a usuário; inclui `details.jobTitlesCount` e `details.usersCount` |
+            | `ROLE_IS_PROTECTED` | O perfil é o `admin` |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: ROLE_IN_USE
+                  message: O perfil está em uso e não pode ser excluído.
+                  details:
+                    jobTitlesCount: 2
+                    usersCount: 1
+
+  /roles/{code}/permissions:
+    parameters:
+      - $ref: '#/components/parameters/RoleCodePath'
+    put:
+      tags: [Perfis e permissões]
+      summary: Substituir as permissões do perfil
+      operationId: replaceRolePermissions
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.roles.update
+      description: |
+        Substitui a lista completa de permissões do perfil, cada uma com escopo opcional,
+        conforme o ADR-007. Lista vazia remove todas.
+
+        **Validação.** Cada código precisa constar do catálogo registrado e não estar
+        descontinuado. O escopo, quando informado, precisa constar dos escopos aceitos
+        pela permissão no catálogo (`allowedScopes`). Um mesmo código aparece uma vez.
+        `users.adminRole.assign` é reservada ao `admin` e não é aceita. Qualquer violação
+        retorna `VALIDATION_ERROR`, com o código recusado em `details.field`.
+
+        **Admin.** As permissões do `admin` não são editáveis: `ROLE_IS_PROTECTED`.
+
+        **Efeito.** O Serviço de Usuários solicita à Auth API a invalidação do cache de
+        autorização de todos os usuários com o perfil, pelo cargo ou por atribuição
+        direta (`invalidateAuthorizationCache`), e só devolve sucesso depois da
+        confirmação. Com a Auth API indisponível, a resposta é `SERVICE_UNAVAILABLE` e as
+        permissões não mudam (ADR-030). Gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RolePermissionsInput'
+            example:
+              permissions:
+                - code: users.invitations.create
+                  scope: property
+                - code: users.users.read
+                  scope: property
+      responses:
+        '200':
+          description: Permissões do perfil substituídas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/RoleNotFound'
+        '409':
+          $ref: '#/components/responses/RoleIsProtected'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /permissions:
+    get:
+      tags: [Perfis e permissões]
+      summary: Listar o catálogo de permissões
+      operationId: listPermissions
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.roles.read
+      description: |
+        Lista as permissões registradas pelos serviços em `registerPermissionCatalog`,
+        com os escopos que cada uma aceita, para que a tela de perfis ofereça apenas
+        combinações válidas (ADR-007 e ADR-030). Sem `includeDiscontinued`, as
+        descontinuadas não são devolvidas. Ordenação por `code`.
+      parameters:
+        - name: service
+          in: query
+          required: false
+          description: Prefixo do serviço que declarou a permissão.
+          schema:
+            $ref: '#/components/schemas/ServicePrefix'
+        - name: includeDiscontinued
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Catálogo de permissões.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CatalogPermission'
+              example:
+                success: true
+                data:
+                  items:
+                    - code: auth.audit.read
+                      service: auth
+                      description: Consultar e exportar a auditoria.
+                      allowedScopes: []
+                      status: active
+                    - code: users.invitations.create
+                      service: users
+                      description: Convidar funcionários.
+                      allowedScopes: [property, sector]
+                      status: active
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /job-title-roles/{jobTitleId}:
+    parameters:
+      - name: jobTitleId
+        in: path
+        required: true
+        description: Identificador do cargo em Estrutura Organizacional.
+        schema:
+          type: string
+          minLength: 1
+        example: job-title-receptionist
+    get:
+      tags: [Perfis e permissões]
+      summary: Consultar os perfis de um cargo
+      operationId: getJobTitleRoles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.roles.read
+      description: |
+        Devolve os perfis do cargo (ADR-030), usados como modelo no convite e como
+        sugestão na transferência. Um cargo sem perfil, o que só ocorre quando a segunda
+        etapa do cadastro do cargo falha, ou desconhecido pelo Serviço de Usuários,
+        devolve lista vazia, e não erro.
+      responses:
+        '200':
+          description: Perfis do cargo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTitleRolesEnvelope'
+              example:
+                success: true
+                data:
+                  jobTitleId: job-title-receptionist
+                  roles:
+                    - code: recepcao
+                      name: Recepção
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    put:
+      tags: [Perfis e permissões]
+      summary: Substituir os perfis de um cargo
+      operationId: replaceJobTitleRoles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.jobTitleRoles.update
+      description: |
+        Substitui a lista completa de perfis do cargo, conforme o ADR-030. É a segunda
+        etapa do cadastro do cargo, feita pelo cliente logo depois de `createJobTitle`
+        (contrato de Estrutura Organizacional), e a edição em Vínculos → Cargos.
+
+        **Modelo, e não vínculo vivo.** A mudança vale só para convites e transferências
+        futuros. Quem já ocupa o cargo mantém os perfis que tem, e o cache de autorização
+        de ninguém é invalidado.
+
+        **Validação.** O cargo precisa existir e estar ativo em Estrutura Organizacional;
+        cargo inexistente ou inativo retorna `VALIDATION_ERROR` com `details.field` igual
+        a `jobTitleId`. A lista precisa ter ao menos um perfil, porque o cargo nunca fica
+        sem perfil, e cada perfil precisa existir; lista vazia ou perfil inexistente
+        retorna `VALIDATION_ERROR` com `details.field` igual a `roles`. O `admin` não é
+        aceito: `ROLE_IS_PROTECTED`.
+
+        **Efeito.** Com Estrutura Organizacional indisponível, a resposta é
+        `SERVICE_UNAVAILABLE` e nada muda. Gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleCodesInput'
+            example:
+              roles: [recepcao]
+      responses:
+        '200':
+          description: Perfis do cargo substituídos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTitleRolesEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: '`ROLE_IS_PROTECTED` — a lista inclui o `admin`, que não pode ser vinculado a cargo.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: ROLE_IS_PROTECTED
+                  message: O perfil admin não pode ser vinculado a cargo.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/{id}/roles:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Perfis e permissões]
+      summary: Consultar os perfis de um usuário
+      operationId: getUserRoles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.roles.read
+      description: |
+        Devolve os perfis do usuário, do vínculo entre usuário e perfil (ADR-030). Eles
+        vieram do cargo no convite ou na transferência, ou foram alterados em
+        `replaceUserRoles`; a origem não é guardada.
+      responses:
+        '200':
+          description: Perfis do usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRolesEnvelope'
+              example:
+                success: true
+                data:
+                  userId: user-10
+                  roles:
+                    - code: gerente-de-hotel
+                      name: Gerente de hotel
+                    - code: auditoria
+                      name: Auditoria
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+
+    put:
+      tags: [Perfis e permissões]
+      summary: Substituir os perfis de um usuário
+      operationId: replaceUserRoles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.userRoles.update
+      description: |
+        Substitui a lista completa de perfis do usuário, na tela do usuário
+        (FEAT-USER-011 e ADR-030). Não altera os perfis do cargo.
+
+        **Admin.** Incluir ou retirar o `admin` exige também `users.adminRole.assign`,
+        que só o `admin` tem; sem ela, a resposta é `FORBIDDEN` com essa permissão em
+        `details.requiredPermission`. Um administrador pode retirar o `admin` de outro,
+        desde que continuem existindo ao menos dois usuários ativos com o `admin`; caso
+        contrário, a resposta é `USER_ADMIN_MINIMUM`.
+
+        **Usuário sem perfil.** Lista vazia retorna `USER_WITHOUT_ROLES`, porque o
+        usuário nunca fica sem perfil (`RN-AUTH-12`).
+
+        **Validação.** Perfil inexistente retorna `VALIDATION_ERROR` com `details.field`
+        igual a `roles`. Usuário inativo ou com convite cancelado retorna
+        `USER_INVALID_STATE`.
+
+        **Efeito.** O Serviço de Usuários solicita à Auth API a invalidação do cache de
+        autorização do usuário (`invalidateAuthorizationCache`) e só devolve sucesso
+        depois da confirmação; com a Auth API indisponível, a resposta é
+        `SERVICE_UNAVAILABLE` e nada muda. Os perfis no token mudam na renovação seguinte
+        (ADR-013). Cada perfil incluído ou retirado gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleCodesInput'
+            example:
+              roles: [auditoria]
+      responses:
+        '200':
+          description: Perfis do usuário substituídos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRolesEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          description: |
+            | Código | Condição |
+            |---|---|
+            | `USER_ADMIN_MINIMUM` | Retiraria o `admin` e deixaria menos de dois usuários ativos com ele |
+            | `USER_WITHOUT_ROLES` | O usuário ficaria sem nenhum perfil |
+            | `USER_INVALID_STATE` | Usuário inativo ou com convite cancelado |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: USER_ADMIN_MINIMUM
+                  message: O SURA precisa de ao menos dois administradores ativos.
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/{id}/authorization:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Interno]
+      summary: Obter os perfis e as permissões de um usuário
+      operationId: getUserAuthorization
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma permissão de usuário; restrita ao consumidor interno
+      x-sura-consumidor: autenticacao-e-acessos
+      x-sura-regras: [RN-AUTH-12]
+      description: |
+        **Consumo interno.** Chamada **apenas pela Auth API**, no login, na renovação e
+        na resolução de permissões. Os serviços de domínio nunca a chamam: eles resolvem
+        autorização pela Auth API, conforme o ADR-007. Os clientes também não a chamam.
+
+        **Perfis.** `roles` traz os códigos dos perfis do vínculo entre usuário e perfil,
+        sem repetição, em minúsculas e sem enumeração (ADR-013 e ADR-030). Nunca vem
+        vazio.
+
+        **Permissões.** União das permissões dos perfis. Cada item tem `code` e, quando
+        condicional, `scope`. Se um código é concedido sem escopo por algum perfil, ele
+        aparece só uma vez e sem escopo; senão, aparece uma vez por escopo distinto. O
+        `admin` recebe todas as permissões registradas e não descontinuadas, sem escopo.
+        Permissões descontinuadas nunca são devolvidas.
+
+        **Situação.** Para usuários em situação que não inicia sessão (`RN-AUTH-01`) —
+        `invitation_expired`, `invitation_cancelled`, `inactive` e `blocked` — a resposta
+        é `USER_INVALID_STATE`.
+
+        Somente leitura, sem efeito colateral e idempotente. A Auth API mantém o
+        resultado em cache no Redis (ADR-009) até a invalidação pedida por este serviço.
+      responses:
+        '200':
+          description: Perfis e permissões do usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAuthorizationEnvelope'
+              example:
+                success: true
+                data:
+                  userId: user-10
+                  roles: [gerente-de-hotel, auditoria]
+                  permissions:
+                    - code: auth.audit.read
+                    - code: users.invitations.create
+                      scope: property
+                    - code: users.users.read
+                      scope: property
+                    - code: users.users.read
+                      scope: sector
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+        '409':
+          $ref: '#/components/responses/InvalidState'
+
+  /permission-catalogs/{service}:
+    parameters:
+      - name: service
+        in: path
+        required: true
+        description: Prefixo do serviço que registra o catálogo.
+        schema:
+          $ref: '#/components/schemas/ServicePrefix'
+        example: auth
+    put:
+      tags: [Interno]
+      summary: Registrar o catálogo de permissões de um serviço
+      operationId: registerPermissionCatalog
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: nenhuma permissão de usuário; restrita ao consumidor interno
+      x-sura-consumidor: todos os serviços do SURA, cada um para o próprio prefixo
+      description: |
+        **Consumo interno.** Cada serviço declara em código o catálogo das próprias
+        permissões e o registra aqui na implantação, conforme o ADR-007. Os clientes não
+        chamam esta operação, e não há cadastro manual de permissão.
+
+        **Substituição.** O corpo é o catálogo completo do serviço. O registro é
+        idempotente: repetir o mesmo catálogo não muda nada.
+
+        **Formato do código.** `<serviço>.<recurso>.<ação>`, com cada parte iniciada por
+        letra minúscula e escrita em camelCase, como `users.personalData.read`. O prefixo
+        do código precisa ser igual a `{service}`; outro prefixo retorna
+        `VALIDATION_ERROR`. Um código descontinuado não pode voltar ao catálogo.
+
+        **Escopos aceitos.** `allowedScopes` lista os escopos do ADR-007 que a permissão
+        aceita; lista vazia significa que ela só é concedida sem escopo.
+
+        **Descontinuação.** Uma permissão registrada antes e ausente do novo catálogo é
+        descontinuada: sai dos perfis em que estava, deixa de ser resolvida e o código
+        não é reutilizado (ADR-030). Quando isso acontece, o Serviço de Usuários solicita
+        à Auth API a invalidação de todo o cache de autorização e só devolve sucesso
+        depois da confirmação; com a Auth API indisponível, a resposta é
+        `SERVICE_UNAVAILABLE`, nada muda e a implantação pode repetir o registro.
+
+        Gera evento de auditoria com as permissões incluídas e descontinuadas (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionCatalogInput'
+            example:
+              permissions:
+                - code: auth.audit.read
+                  description: Consultar e exportar a auditoria.
+                  allowedScopes: []
+      responses:
+        '200':
+          description: Catálogo registrado.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [service, registered, discontinued]
+                    additionalProperties: false
+                    properties:
+                      service:
+                        $ref: '#/components/schemas/ServicePrefix'
+                      registered:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                        description: Quantidade de permissões ativas do serviço depois do registro.
+                      discontinued:
+                        type: array
+                        description: Códigos descontinuados por este registro.
+                        items:
+                          $ref: '#/components/schemas/PermissionCode'
+              example:
+                success: true
+                data:
+                  service: auth
+                  registered: 1
+                  discontinued: []
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
@@ -1269,7 +2080,283 @@ components:
         type: string
       example: user-1
 
+    RoleCodePath:
+      name: code
+      in: path
+      required: true
+      description: Código do perfil.
+      schema:
+        $ref: '#/components/schemas/RoleCode'
+      example: gerente-de-hotel
+
   schemas:
+
+    RoleCode:
+      type: string
+      pattern: '^[a-z][a-z0-9-]{1,49}$'
+      description: |
+        Código estável de um perfil de autorização, em minúsculas, que é o valor levado em
+        `roles` no token. Lista aberta, sem enumeração, conforme o ADR-013; `admin` é o
+        único código garantido. Não confundir com cargo (`jobTitle`, ADR-020).
+      example: gerente-de-hotel
+
+    PermissionCode:
+      type: string
+      pattern: '^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$'
+      description: |
+        Código de permissão no formato `<serviço>.<recurso>.<ação>`, com cada parte em
+        camelCase, declarado pelo serviço que o verifica (ADR-007).
+      example: users.invitations.create
+
+    PermissionScope:
+      type: string
+      description: |
+        Escopo condicional de uma permissão, conforme o ADR-007. Enumeração fechada:
+        acrescentar um valor exige alteração de contrato e novo ADR.
+
+        | Valor | Significado |
+        |---|---|
+        | `self` | Apenas o próprio usuário |
+        | `team` | A equipe do usuário |
+        | `sector` | O setor do usuário |
+        | `property` | A propriedade do usuário |
+        | `managementChain` | A cadeia de gestão abaixo do usuário |
+      enum: [self, team, sector, property, managementChain]
+
+    ServicePrefix:
+      type: string
+      pattern: '^[a-z][a-zA-Z]*$'
+      description: Prefixo dos códigos de permissão de um serviço, como `users`, `structures` ou `auth`.
+      example: users
+
+    Permission:
+      type: object
+      description: |
+        Permissão concedida. Sem `scope`, é irrestrita; com `scope`, é condicional
+        (ADR-007). Mesmo formato de `Permission` no contrato de Autenticação e Acessos.
+      required: [code]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/PermissionCode'
+        scope:
+          $ref: '#/components/schemas/PermissionScope'
+
+    Role:
+      type: object
+      description: Perfil de autorização, com as permissões vinculadas (ADR-007 e ADR-030).
+      required: [code, name, protected, permissions]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/RoleCode'
+        name:
+          type: string
+          example: Gerente de hotel
+        description:
+          type: string
+          example: Gestão de uma propriedade.
+        protected:
+          type: boolean
+          description: |
+            `true` somente para o `admin`, que não pode ser excluído, vinculado a cargo
+            nem ter as permissões editadas, e que tem todas as permissões registradas, sem
+            escopo (ADR-030).
+        permissions:
+          type: array
+          description: Permissões vinculadas. Vazio para o `admin`, conforme `protected`.
+          items:
+            $ref: '#/components/schemas/Permission'
+
+    RoleInput:
+      type: object
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/RoleCode'
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    RoleUpdateInput:
+      type: object
+      required: [name]
+      additionalProperties: false
+      description: O código não é aceito, porque não muda depois do cadastro.
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+
+    RolePermissionsInput:
+      type: object
+      required: [permissions]
+      additionalProperties: false
+      properties:
+        permissions:
+          type: array
+          description: Lista completa das permissões do perfil. Cada código aparece uma vez.
+          items:
+            $ref: '#/components/schemas/Permission'
+
+    RoleEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/Role'
+
+    RoleRef:
+      type: object
+      required: [code, name]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/RoleCode'
+        name:
+          type: string
+          example: Gerente de hotel
+
+    RoleCodesInput:
+      type: object
+      required: [roles]
+      additionalProperties: false
+      properties:
+        roles:
+          type: array
+          uniqueItems: true
+          description: Lista completa dos códigos de perfil.
+          items:
+            $ref: '#/components/schemas/RoleCode'
+
+    JobTitleRolesEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [jobTitleId, roles]
+          additionalProperties: false
+          properties:
+            jobTitleId:
+              type: string
+              example: job-title-receptionist
+            roles:
+              type: array
+              items:
+                $ref: '#/components/schemas/RoleRef'
+
+    UserRolesEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [userId, roles]
+          additionalProperties: false
+          properties:
+            userId:
+              type: string
+              example: user-10
+            roles:
+              type: array
+              minItems: 1
+              description: Perfis do usuário, do vínculo entre usuário e perfil (ADR-030). Nunca vem vazio.
+              items:
+                $ref: '#/components/schemas/RoleRef'
+
+    CatalogPermission:
+      type: object
+      description: Permissão registrada por um serviço (ADR-007 e ADR-030).
+      required: [code, service, description, allowedScopes, status]
+      additionalProperties: false
+      properties:
+        code:
+          $ref: '#/components/schemas/PermissionCode'
+        service:
+          $ref: '#/components/schemas/ServicePrefix'
+        description:
+          type: string
+          example: Convidar funcionários.
+        allowedScopes:
+          type: array
+          uniqueItems: true
+          description: Escopos aceitos no vínculo com perfil. Vazio quando só é concedida sem escopo.
+          items:
+            $ref: '#/components/schemas/PermissionScope'
+        status:
+          type: string
+          description: '`discontinued` quando o serviço deixou de declará-la.'
+          enum: [active, discontinued]
+
+    PermissionCatalogInput:
+      type: object
+      required: [permissions]
+      additionalProperties: false
+      properties:
+        permissions:
+          type: array
+          description: Catálogo completo do serviço. Cada código aparece uma vez.
+          items:
+            type: object
+            required: [code, description, allowedScopes]
+            additionalProperties: false
+            properties:
+              code:
+                $ref: '#/components/schemas/PermissionCode'
+              description:
+                type: string
+                minLength: 1
+              allowedScopes:
+                type: array
+                uniqueItems: true
+                items:
+                  $ref: '#/components/schemas/PermissionScope'
+
+    UserAuthorizationEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          type: object
+          required: [userId, roles, permissions]
+          additionalProperties: false
+          properties:
+            userId:
+              type: string
+              example: user-10
+            roles:
+              type: array
+              minItems: 1
+              uniqueItems: true
+              description: Códigos dos perfis do usuário. Nunca vazio (`RN-AUTH-12`).
+              items:
+                $ref: '#/components/schemas/RoleCode'
+            permissions:
+              type: array
+              items:
+                $ref: '#/components/schemas/Permission'
 
     UserStatus:
       type: string
@@ -1313,6 +2400,39 @@ components:
           type: string
           minLength: 1
           example: job-title-receptionist
+
+    TransferInput:
+      type: object
+      description: |
+        Destino da transferência e, quando o cargo muda, a lista final de perfis do
+        usuário (ADR-030). Campos desconhecidos são rejeitados com `VALIDATION_ERROR`
+        (ADR-011).
+      required: [propertyId, sectorId, jobTitleId]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          minLength: 1
+          example: property-2
+        sectorId:
+          type: string
+          minLength: 1
+          example: sector-reception
+        jobTitleId:
+          type: string
+          minLength: 1
+          example: job-title-receptionist
+        roles:
+          type: array
+          uniqueItems: true
+          description: |
+            Obrigatório quando o cargo muda e não aceito quando o cargo continua o mesmo.
+            Lista final de perfis do usuário, sugerida a partir de `getJobTitleRoles` do
+            cargo de destino e confirmada por quem transfere. Não aceita o `admin`; um
+            `admin` que o usuário já tenha é mantido.
+          items:
+            $ref: '#/components/schemas/RoleCode'
+          example: [recepcao]
 
     InvitationInput:
       type: object
@@ -1528,7 +2648,8 @@ components:
             - $ref: '#/components/schemas/OfficialLinkDetail'
           description: |
             Vínculo oficial vigente. Ausente quando o usuário está inativo, porque a
-            inativação encerra o vínculo (`RN-USER-82`).
+            inativação encerra o vínculo (`RN-USER-82`), e quando um usuário com o `admin`
+            ainda não recebeu vínculo, como o administrador inicial (ADR-030).
         admissionDate:
           type: string
           format: date
@@ -1816,7 +2937,7 @@ components:
               code: USER_NOT_FOUND
               message: Usuário não encontrado.
 
-    EmailConflict:
+    InvitationConflict:
       description: |
         O e-mail do convite já está em uso (`RN-AUTH-02`), com um código para cada caso,
         conforme decisão de Eduardo Kipper de 2026-10-07:
@@ -1827,6 +2948,11 @@ components:
         - `USER_EMAIL_BELONGS_TO_INACTIVE_USER` — usuário inativo; quem tem a permissão de
           reativação verifica o motivo da inativação e reativa o usuário pelo fluxo
           próprio.
+
+        Ou o cargo do convite não tem perfil vinculado (ADR-030):
+
+        - `JOB_TITLE_WITHOUT_ROLES` — o cliente orienta a vincular perfis ao cargo antes
+          de convidar.
       content:
         application/json:
           schema:
@@ -1850,6 +2976,37 @@ components:
                 error:
                   code: USER_EMAIL_BELONGS_TO_INACTIVE_USER
                   message: Este e-mail pertence a um usuário inativo.
+            cargoSemPerfil:
+              value:
+                success: false
+                error:
+                  code: JOB_TITLE_WITHOUT_ROLES
+                  message: O cargo não tem perfil de acesso vinculado.
+
+    RoleNotFound:
+      description: '`ROLE_NOT_FOUND` — perfil inexistente.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: ROLE_NOT_FOUND
+              message: Perfil não encontrado.
+
+    RoleIsProtected:
+      description: |
+        `ROLE_IS_PROTECTED` — a operação não é permitida para o perfil `admin` (ADR-030).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: ROLE_IS_PROTECTED
+              message: O perfil de administrador não pode ser alterado desta forma.
 
     InvalidState:
       description: |

@@ -1,14 +1,14 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-10-07
+# Data: 2026-10-15
 # Responsável: Eduardo Kipper
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-07
-# Revisor: Guilherme Fischer
+# aprovado_em: 2026-10-15
+# Revisor: 
 # Status: Autorizado
-# Task: TASK-DOC-041 (subtask 041.3)
-# Branch: docs/task-doc-041-3-autenticacao-primeiro-acesso
+# Task: TASK-AUTH-018
+# Branch: docs/task-auth-018-revisao
 
 openapi: 3.0.3
 
@@ -32,6 +32,17 @@ info:
 
     O campo `x-sura-status` de cada operação indica sua situação de implementação.
     O campo `x-sura-pendencia` registra o que ainda depende de decisão e não deve ser inferido.
+    O campo `x-sura-consumidor` marca as operações de consumo interno e nomeia o serviço
+    consumidor; operações sem ele são chamadas pelos clientes.
+
+    **Permissões declaradas por este serviço.** A Auth API registra no Serviço de
+    Usuários o catálogo das próprias permissões, conforme o ADR-007:
+
+      - `auth.audit.read` — consultar e exportar a auditoria, exigida pelo ADR-008. Não
+        aceita escopo. Código decidido por Eduardo Kipper em 2026-10-08 (ADR-030).
+
+    Os perfis e as permissões de cada usuário são obtidos no Serviço de Usuários
+    (`getUserAuthorization`), único dono desses dados (ADR-007 e ADR-030).
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
 
@@ -51,6 +62,10 @@ tags:
     description: Recuperação de senha por código de seis dígitos.
   - name: Permissões
     description: Permissões efetivas do usuário autenticado.
+  - name: Interno
+    description: |
+      Operações de consumo interno, chamadas apenas por outros serviços do SURA e nunca
+      pelos clientes. Cada operação informa o serviço consumidor em `x-sura-consumidor`.
 
 x-sura-adrs:
   - ADR-005 — Ciclo de vida dos tokens e sessões
@@ -62,7 +77,10 @@ x-sura-adrs:
   - ADR-012 — Versionamento público em /api/v1
   - ADR-013 — Identidade e papéis na autenticação
   - ADR-014 — Recuperação de senha com código de seis dígitos
+  - ADR-016 — Mutações de colaboradores no Serviço de Usuários
   - ADR-019 — Respostas e erros de autorização
+  - ADR-025 — Dados de usuário na autenticação
+  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
   - >-
@@ -621,6 +639,145 @@ paths:
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
+  /auth/authorization-cache/invalidations:
+    post:
+      tags: [Interno]
+      summary: Invalidar o cache de autorização
+      operationId: invalidateAuthorizationCache
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: usuarios
+      description: |
+        **Consumo interno.** Chamada apenas pelo Serviço de Usuários depois de mudar
+        permissões de perfil, os perfis de um usuário, o catálogo de permissões ou o
+        vínculo oficial de um usuário, conforme o ADR-007, o ADR-009 e o ADR-030. Mudar os
+        perfis de um cargo não aciona esta operação, porque não altera os perfis de quem
+        já ocupa o cargo. Os clientes não chamam esta operação.
+
+        Remove do cache no Redis os perfis e as permissões dos usuários informados em
+        `userIds`, ou de todos os usuários quando `all` é `true`. A próxima resolução
+        consulta de novo o Serviço de Usuários (`getUserAuthorization`). Os perfis já
+        emitidos no access token não mudam: valem na renovação seguinte (ADR-013).
+
+        Idempotente: invalidar um usuário sem cache não é erro. O Serviço de Usuários só
+        conclui a mudança depois desta confirmação; com o Redis indisponível, a resposta
+        é HTTP 503 com `SERVICE_UNAVAILABLE`, e o Serviço de Usuários desfaz a mudança e
+        a devolve como não concluída.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizationCacheInvalidationRequest'
+            examples:
+              usuarios:
+                value:
+                  userIds: [user-1, user-2]
+              todos:
+                value:
+                  all: true
+      responses:
+        '204':
+          description: Cache invalidado. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '503':
+          description: '`SERVICE_UNAVAILABLE` — o cache não pôde ser invalidado; a chamada pode ser repetida.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível. Tente novamente.
+
+  /auth/users/{userId}/sessions/revoke:
+    post:
+      tags: [Interno]
+      summary: Revogar todas as sessões de um usuário na inativação
+      operationId: revokeUserSessions
+      security: []
+      x-sura-status: IMPLEMENTADO
+      x-sura-consumidor: [usuarios]
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é o Serviço de Usuários, que verifica
+        `users.users.inactivate` antes de chamar. PENDENTE: a autenticação do serviço
+        chamador depende do ADR de autenticação entre serviços, ainda não criado.
+      x-sura-pendencia: >-
+        Até o ADR de autenticação entre serviços, a implementação só responde em
+        `SURA_ENV` `local` e `test` e, nos demais ambientes, responde como rota
+        inexistente. A validação ainda responde HTTP 422 até a TASK-AUTH-025, como nas
+        demais operações.
+      description: |
+        Operação de consumo interno. O Serviço de Usuários a chama de forma síncrona na
+        inativação, depois de persistir a situação inativa, conforme o ADR-025 e o
+        ADR-016. Os clientes não chamam esta operação.
+
+        Revoga, em uma única transação, todas as sessões ativas e todos os refresh tokens
+        do usuário. Depois da confirmação, o access token de qualquer sessão revogada é
+        recusado com `AUTH_ACCESS_TOKEN_FAILED`, ainda que a assinatura seja válida e o
+        `exp` esteja no futuro, e a renovação com qualquer refresh token anterior é
+        recusada com `AUTH_REFRESH_FAILED` (ADR-005). Uma renovação concorrente não deixa
+        sessão nem refresh token utilizável depois da confirmação.
+
+        **Idempotente.** Repetir a solicitação, inclusive depois de um timeout, mantém o
+        usuário sem sessões ativas e devolve a mesma resposta. Revogar um usuário sem
+        sessão ativa também é sucesso. A chave `Idempotency-Key` identifica a solicitação
+        na auditoria.
+
+        O sucesso só é devolvido depois que a revogação foi persistida. Uma falha antes
+        disso devolve HTTP 503 e não pode ser tratada pelo chamador como revogação
+        concluída. A operação não recebe nem devolve token, senha ou hash de senha.
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          description: Identificador estável do usuário.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          example: user-001
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Chave da solicitação, gerada pelo Serviço de Usuários.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+          example: inativacao-user-001-0001
+      responses:
+        '200':
+          description: Sessões e refresh tokens do usuário revogados, ou nenhum a revogar.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [userId]
+                    properties:
+                      userId:
+                        type: string
+              example:
+                success: true
+                data:
+                  userId: user-001
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
 
   securitySchemes:
@@ -652,8 +809,32 @@ components:
 
     PermissionCode:
       type: string
-      description: Código de permissão validado pelo servidor.
+      description: |
+        Código de permissão validado pelo servidor, no formato `<serviço>.<recurso>.<ação>`,
+        registrado no Serviço de Usuários pelo serviço que o declara (ADR-007).
       example: structures.properties.read
+
+    AuthorizationCacheInvalidationRequest:
+      type: object
+      description: Informe `userIds` ou `all`, nunca os dois.
+      additionalProperties: false
+      properties:
+        userIds:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          uniqueItems: true
+          description: Usuários cujo cache é invalidado, até 1000 por chamada.
+          items:
+            type: string
+            minLength: 1
+        all:
+          type: boolean
+          enum: [true]
+          description: Invalida o cache de todos os usuários.
+      oneOf:
+        - required: [userIds]
+        - required: [all]
 
     Permission:
       type: object
@@ -1003,8 +1184,9 @@ components:
 
     PermissionResolutionUnavailable:
       description: |
-        `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` — a permissão não pôde ser resolvida
-        e a operação foi impedida em modo *fail closed*, conforme o ADR-007 e o ADR-019.
+        `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida, por falha do Serviço
+        de Usuários, do Redis ou da própria consulta, e a operação foi impedida em modo
+        *fail closed*, conforme o ADR-007, o ADR-019 e o ADR-025.
       content:
         application/json:
           schema:
@@ -1012,7 +1194,7 @@ components:
           example:
             success: false
             error:
-              code: AUTH_PERMISSION_RESOLUTION_UNAVAILABLE
+              code: SERVICE_UNAVAILABLE
               message: Serviço temporariamente indisponível.
 
     RateLimitExceeded:
@@ -1045,6 +1227,20 @@ components:
             success: false
             error:
               code: AUTH_RATE_LIMIT_UNAVAILABLE
+              message: Serviço temporariamente indisponível.
+
+    ServiceUnavailable:
+      description: |
+        `SERVICE_UNAVAILABLE` — uma dependência necessária à operação está indisponível,
+        e a operação não foi concluída, conforme o ADR-025.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            error:
+              code: SERVICE_UNAVAILABLE
               message: Serviço temporariamente indisponível.
 
 security:

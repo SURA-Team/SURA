@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: em-revisao
 area: contratos
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-15
 aprovado_por:
 aprovado_em:
 tags:
@@ -131,14 +131,15 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 
 | Classe | Códigos | Decisão |
 | --- | --- | --- |
-| Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428), `SERVICE_UNAVAILABLE` (503) | ADR-019; `VALIDATION_ERROR` conforme o ADR-011; `PRECONDITION_FAILED` e `PRECONDITION_REQUIRED` conforme o ADR-017; `SERVICE_UNAVAILABLE` acrescentado pelo [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) |
+| Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428), `SERVICE_UNAVAILABLE` (503) | ADR-019; `VALIDATION_ERROR` conforme o ADR-011; `PRECONDITION_FAILED` e `PRECONDITION_REQUIRED` conforme o ADR-017; `SERVICE_UNAVAILABLE` acrescentado pelo [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) e usado também na indisponibilidade da resolução de permissões, conforme o ADR-007 e a revisão de 2026-10-15 do ADR-019 |
 | Autenticação | `AUTH_LOGIN_FAILED`, `AUTH_ACCESS_TOKEN_FAILED` (401), `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` | ADR-019 |
 | Primeiro acesso | `AUTH_TEMPORARY_PASSWORD_EXPIRED` (401), `AUTH_PASSWORD_CHANGE_REQUIRED` (403) | [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito) |
 | Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) | ADR-019 e ADR-009 |
-| Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) | ADR-019 |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` | ADR-019 e [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` | ADR-019 |
 | Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE` (409), `ADDRESS_NOT_FOUND` (404) | Contrato de Usuários; códigos de convite e autocadastro decididos por Eduardo Kipper em 2026-10-07 (TASK-DOC-041) |
+| Perfis e permissões | `ROLE_NOT_FOUND` (404), `ROLE_ALREADY_EXISTS`, `ROLE_IN_USE`, `ROLE_IS_PROTECTED`, `JOB_TITLE_WITHOUT_ROLES`, `USER_ADMIN_MINIMUM`, `USER_WITHOUT_ROLES` (409) | Contrato de Usuários e [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) |
+| Árvore de cargos | `JOB_TITLE_HIERARCHY_CYCLE`, `JOB_TITLE_HAS_ACTIVE_SUBORDINATES` (409) | Contrato de Estrutura Organizacional e ADR-030 |
 
 Toda falha de validação usa `VALIDATION_ERROR`, conforme o ADR-011. As falhas específicas
 da recuperação de senha retornam HTTP 400 sem revelar se a conta existe, e o esgotamento
@@ -154,22 +155,19 @@ tratá-lo de forma diferente de `FORBIDDEN`, abrindo a troca de senha, o que ate
 de crescimento acima. A exceção foi decidida por Eduardo Kipper em 2026-10-07 e está
 registrada no ADR-026.
 
-> **PENDENTE:** Conflito de fontes sobre o código da indisponibilidade na resolução de
-> permissões. O [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)
-> atribui a ela `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE`, enquanto o
-> [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) estende
-> `SERVICE_UNAVAILABLE` a qualquer dependência indisponível, "inclusive a resolução de
-> permissões do ADR-007", e a revisão de 2026-10-02 do
-> [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) adota
-> `SERVICE_UNAVAILABLE`. Os três ADRs estão aceitos e aprovados. Definir, por revisão de
-> ADR, se `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` permanece vigente ou é descontinuado; até
-> lá, os dois códigos constam do catálogo.
+A indisponibilidade da resolução de permissões — falha do Serviço de Usuários, do Redis ou
+da própria consulta — usa `SERVICE_UNAVAILABLE` (503), e a operação é impedida em modo
+*fail closed*, conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md),
+o [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) e a
+revisão de 2026-10-15 do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md),
+decidida por Eduardo Kipper.
 
 ### Códigos descontinuados
 
 | Código | Situação | Decisão |
 | --- | --- | --- |
 | `AUTH_CONFIRM_ACTIVITY_FAILED` | Descontinuado junto da operação de confirmação de atividade da sessão, que o produzia. **Não deve ser reutilizado** | [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e ADR-019 |
+| `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` | Substituído por `SERVICE_UNAVAILABLE` na indisponibilidade da resolução de permissões. **Não deve ser reutilizado** | Revisão de 2026-10-15 do ADR-019, conforme o ADR-007 e o ADR-025 |
 
 ## Extensões utilizadas
 
@@ -202,9 +200,10 @@ Lacunas que impedem a implementação são registradas como `PENDENTE`, nas exte
 
 | Responsabilidade | Serviço |
 | --- | --- |
-| Login, sessão, tokens, recuperação de senha e permissões | Autenticação e Acessos |
-| Propriedades, setores e vínculos propriedade–setor | Estrutura Organizacional |
+| Login, sessão, tokens, recuperação de senha e resolução de permissões, com cache | Autenticação e Acessos |
+| Propriedades, setores, vínculos propriedade–setor, catálogo e árvore de cargos | Estrutura Organizacional |
 | Usuários, movimentação e inativação de colaboradores | Usuários |
+| Perfis, catálogo de permissões, perfis dos cargos e perfis dos usuários | Usuários ([ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e ADR-030) |
 | Upload, armazenamento e entrega de fotos | Arquivos |
 
 Operações de consumo interno, chamadas apenas por outros serviços do SURA, ficam no
@@ -225,23 +224,33 @@ detalhados nos HLDs e ADRs correspondentes.
 
 Os códigos de permissão seguem o padrão `<serviço>.<recurso>.<ação>`, como
 `structures.properties.read` no contrato de Estrutura Organizacional, conforme decisão de
-Eduardo Kipper em 2026-10-06 para o contrato de Usuários. Cada serviço declara e registra
-as próprias permissões, conforme o
-[ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+Eduardo Kipper em 2026-10-06 para o contrato de Usuários. Cada parte começa por letra
+minúscula e usa camelCase. Cada serviço declara as próprias permissões, com os escopos que
+cada uma aceita, e as registra no Serviço de Usuários na implantação
+(`registerPermissionCatalog`), conforme o
+[ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) e o ADR-030. Um
+serviço só registra códigos do próprio prefixo, e um código descontinuado não é
+reutilizado.
 
 | Contrato | Códigos |
 | --- | --- |
-| Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041) |
+| Usuários | `users.users.read`, `users.users.transfer`, `users.users.inactivate`, `users.links.read`, `users.invitations.create` e `users.personalData.read`. `users.users.create` foi removido com o `createUser`, em 2026-10-07 (TASK-DOC-041). Perfis e permissões: `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`, esta reservada ao `admin` (ADR-030) |
+| Autenticação e Acessos | `auth.audit.read` — consultar e exportar a auditoria exigida pelo [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md), sem escopo. Código decidido por Eduardo Kipper em 2026-10-08 (ADR-030) |
 
 O módulo de Usuários ainda não tem matriz de permissões própria: os códigos acima constam
 apenas do contrato e desta tabela.
 
 ## Cargo e papel de autorização
 
-O termo `role` designa exclusivamente **papel de autorização** em todo o SURA: `admin`,
-`hr`, `manager` e `employee`, conforme o
+O termo `role` designa exclusivamente **perfil de autorização** em todo o SURA. Os códigos
+de perfil formam uma lista aberta, em minúsculas, cadastrada no Serviço de Usuários, e
+`admin` é o único código garantido, conforme o
 [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e a
 entidade `Role` do [HLD do módulo de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/hld-do-modulo.md).
+
+Cargo e perfil continuam sendo conceitos distintos, com donos diferentes, mas o cargo
+determina perfis: o usuário recebe os perfis vinculados ao cargo do seu vínculo oficial,
+além dos atribuídos diretamente, conforme o ADR-030.
 
 O **cargo organizacional** usa o termo `jobTitle`, conforme o
 [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md). O contrato de
@@ -260,11 +269,17 @@ correspondência para quem consumia aquele documento ou os mocks do frontend.
 Uma permissão pode ser irrestrita ou condicional a um escopo, conforme a
 [matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md)
 e o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md). Por isso
-`GET /me/permissions` retorna objetos com `code` e `scope` opcional.
+`GET /auth/me/permissions` retorna objetos com `code` e `scope` opcional.
 
-> **PENDENTE:** definir o vocabulário de `scope`. A matriz cita "próprio usuário, equipe,
-> setor, propriedade e cadeia de gestão", mas mantém "Definir escopo da consulta" como
-> observação em cada ação condicional.
+O vocabulário de `scope` é a enumeração fechada do ADR-007: `self`, `team`, `sector`,
+`property` e `managementChain`. Acrescentar um valor exige alteração de contrato e novo
+ADR. O catálogo de cada serviço informa quais desses escopos cada permissão aceita, e o
+vínculo entre perfil e permissão só aceita um deles ou nenhum (ADR-030).
+
+Nas permissões de convite (`users.invitations.create`) e de transferência
+(`users.users.transfer`), o escopo `property` ou `sector` também limita o cargo: só
+alcança cargos inferiores ao de quem executa, na árvore de cargos de Estrutura
+Organizacional. Sem escopo, alcança qualquer cargo (ADR-030).
 
 ## Concorrência
 
