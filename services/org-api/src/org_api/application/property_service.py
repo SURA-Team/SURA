@@ -193,7 +193,10 @@ class PropertyService:
             raise PropertyAlreadyInactiveError
 
         try:
-            counts = self._collaborator_counter.count_active_collaborators([property_id])
+            # A inativacao decide uma escrita (RN-ORG-13), entao nao pode usar a contagem em cache.
+            counts = self._collaborator_counter.count_active_collaborators(
+                [property_id], use_cache=False
+            )
         except CollaboratorCountUnavailableError as exc:
             raise DependencyUnavailableError from exc
 

@@ -286,3 +286,15 @@ def test_FalhaDoServicoNaoEntraNoCache() -> None:
         counter.count_active_collaborators(["p-1"])
 
     assert counter.count_active_collaborators(["p-1"]) == {"p-1": 0}
+
+
+def test_ConsultaSemCachePedeAoServicoDeUsuariosEAtualizaOCache() -> None:
+    calls: list[list[str]] = []
+    clock = _Relogio()
+    counter = _counter(_client_com_cache(_handler_que_conta(calls), ttl=30, clock=clock))
+
+    counter.count_active_collaborators(["p-1"])
+    counter.count_active_collaborators(["p-1"], use_cache=False)
+    counter.count_active_collaborators(["p-1"])
+
+    assert calls == [["p-1"], ["p-1"]]

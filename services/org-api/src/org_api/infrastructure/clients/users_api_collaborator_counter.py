@@ -43,7 +43,9 @@ class UsersApiLinkCountClient:
     O cache guarda a contagem de cada propriedade por `cache_ttl_seconds` e fica so na
     memoria do processo: nada e gravado no banco de Estrutura Organizacional (ADR-001 e
     ADR-016). Com 0, o cache esta desligado. So respostas bem-sucedidas entram no cache, e
-    uma falha nunca guarda valor nenhum. PENDENTE: o prazo nao esta decidido (TASK-ORG-005).
+    uma falha nunca guarda valor nenhum. O prazo de 60 segundos foi decisao do responsavel pela
+    TASK-ORG-005 em 2026-10-15. Com `use_cache=False`, a leitura pula o cache e a resposta
+    nova o atualiza.
     """
 
     def __init__(
@@ -78,9 +80,10 @@ class UsersApiLinkCountClient:
         property_ids: Sequence[str],
         access_token: str,
         correlation_id: str | None,
+        use_cache: bool = True,
     ) -> dict[str, int]:
         unique_ids = list(dict.fromkeys(property_ids))
-        counts = self._cached_counts(unique_ids)
+        counts = self._cached_counts(unique_ids) if use_cache else {}
         missing = [property_id for property_id in unique_ids if property_id not in counts]
         fetched: dict[str, int] = {}
 
@@ -208,11 +211,15 @@ class UsersApiCollaboratorCounter:
         self._access_token = access_token
         self._correlation_id = correlation_id
 
-    def count_active_collaborators(self, property_ids: Sequence[str]) -> Mapping[str, int]:
+    def count_active_collaborators(
+        self, property_ids: Sequence[str], use_cache: bool = True
+    ) -> Mapping[str, int]:
         if not property_ids:
             return {}
 
-        return self._client.count(property_ids, self._access_token, self._correlation_id)
+        return self._client.count(
+            property_ids, self._access_token, self._correlation_id, use_cache=use_cache
+        )
 
 
 def _parse_counts(body: Any, property_ids: list[str]) -> dict[str, int]:

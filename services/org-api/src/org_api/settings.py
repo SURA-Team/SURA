@@ -22,9 +22,9 @@ DEFAULT_USERS_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_USERS_API_MAX_RETRIES = 1
 DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS = 30.0
-# PENDENTE (TASK-ORG-005): o ADR-016 exige cache de vida curta, mas nao fixa a validade, e a
-# implementacao nao escolhe esse prazo. Ate a decisao, 0 desliga o cache e toda consulta vai
-# ao Servico de Usuarios.
+# Validade do cache da contagem de colaboradores. O ADR-016 pede vida curta sem fixar o prazo;
+# 60 segundos foi decisao do responsavel pela TASK-ORG-005 em 2026-10-15. Com 0, o cache
+# fica desligado.
 DEFAULT_USERS_API_LINK_COUNT_CACHE_TTL_SECONDS = 60.0
 DEFAULT_FILES_API_BASE_URL = "http://localhost:8030/api/v1"
 DEFAULT_FILES_API_TIMEOUT_SECONDS = 2.0
