@@ -16,6 +16,14 @@ READ_URL_TTL = timedelta(minutes=15)
 # Janela do orfao do ADR-015: sem vinculo por mais que isso, o arquivo e removido.
 ORPHAN_WINDOW = timedelta(hours=24)
 
+# Largura e altura maximas da imagem, verificadas na quarentena: decisao de Eduardo
+# Kipper de 2026-10-06 registrada no contrato de Arquivos (`FileContentType`). Nao ha
+# dimensao minima.
+MAX_IMAGE_DIMENSION_PX = 8000
+
+# Sem resultado da varredura nesse prazo, o arquivo e tratado como reprovado (ADR-023).
+SCAN_RESULT_TIMEOUT = timedelta(minutes=15)
+
 
 class FileStatus(str, Enum):
     """Situacoes do arquivo do contrato (`FileStatus`), conforme o ADR-023."""
@@ -32,6 +40,25 @@ class FileContentType(str, Enum):
     PNG = "image/png"
     WEBP = "image/webp"
     HEIC = "image/heic"
+
+
+class RejectionReason(str, Enum):
+    """Motivos de remocao de um arquivo na quarentena (ADR-023).
+
+    Os quatro primeiros sao conteudo invalido, removido com erro ao consumidor. Os dois
+    ultimos vem da varredura e geram evento de seguranca.
+    """
+
+    CONTENT_MISMATCH = "content_mismatch"
+    SIZE_EXCEEDED = "size_exceeded"
+    DIMENSIONS_EXCEEDED = "dimensions_exceeded"
+    NOT_CONVERTIBLE = "not_convertible"
+    MALWARE_DETECTED = "malware_detected"
+    SCAN_TIMEOUT = "scan_timeout"
+
+    @property
+    def is_security_event(self) -> bool:
+        return self in (RejectionReason.MALWARE_DETECTED, RejectionReason.SCAN_TIMEOUT)
 
 
 class FilePurpose(str, Enum):
@@ -61,6 +88,10 @@ class FileRecord:
     `unlinked_at` marca o inicio da janela do orfao: a criacao do registro ou a
     remocao de vinculo mais recente. A rotina de orfaos so remove o arquivo que, alem
     de estar fora da janela, nao tiver nenhum vinculo no momento da verificacao.
+
+    `scan_requested_at` marca quando a varredura do ADR-023 foi pedida. Enquanto ele e
+    `None`, o arquivo em quarentena ainda aguarda o envio ou a verificacao; depois,
+    aguarda o resultado da varredura, por no maximo `SCAN_RESULT_TIMEOUT`.
     """
 
     file_id: str
@@ -74,6 +105,7 @@ class FileRecord:
     updated_at: datetime
     unlinked_at: datetime
     name: str | None = None
+    scan_requested_at: datetime | None = None
 
     @classmethod
     def create(
@@ -109,15 +141,43 @@ class FileRecord:
 
         return replace(self, status=FileStatus.REMOVED, updated_at=now)
 
-    def converted_to_jpeg(self, size_bytes: int, now: datetime) -> FileRecord:
-        """O conteudo guardado passou a ser o JPEG convertido do HEIC (ADR-015)."""
+    @property
+    def awaiting_verification(self) -> bool:
+        """Em quarentena e sem varredura pedida: aguarda o envio ou a verificacao."""
+
+        return self.status is FileStatus.QUARANTINED and self.scan_requested_at is None
+
+    @property
+    def awaiting_scan_result(self) -> bool:
+        return self.status is FileStatus.QUARANTINED and self.scan_requested_at is not None
+
+    def scan_expired(self, now: datetime) -> bool:
+        """A varredura foi pedida ha mais de 15 minutos sem resultado (ADR-023)."""
+
+        return (
+            self.scan_requested_at is not None
+            and now - self.scan_requested_at > SCAN_RESULT_TIMEOUT
+        )
+
+    def reprocessed_and_sent_to_scan(self, size_bytes: int, now: datetime) -> FileRecord:
+        """O conteudo passou a ser o JPEG reprocessado, e a varredura foi pedida.
+
+        Toda imagem e reprocessada para JPEG na quarentena (ADR-015 e ADR-023): tipo e
+        tamanho do registro passam a ser os do conteudo que sera servido.
+        """
 
         return replace(
             self,
             content_type=FileContentType.JPEG,
             size_bytes=size_bytes,
+            scan_requested_at=now,
             updated_at=now,
         )
+
+    def released(self, now: datetime) -> FileRecord:
+        """Aprovado na varredura: sai da quarentena e passa a ser servivel (ADR-023)."""
+
+        return replace(self, status=FileStatus.RELEASED, updated_at=now)
 
 
 @dataclass(frozen=True, slots=True)
