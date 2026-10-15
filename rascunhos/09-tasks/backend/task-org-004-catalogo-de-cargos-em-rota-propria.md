@@ -68,11 +68,11 @@ Sem dependência bloqueante para a conclusão. As permissões por ação, inclus
 
 O código está no [SURA#54](https://github.com/SURA-Team/SURA/pull/54), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-004-catalogo-de-cargos-em-rota-propria`. Este rascunho **prepara a conclusão, mas não a registra**: a Task não recebe `execucao: concluida` porque quatro critérios ainda não podem ser cumpridos (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#54.
 
-Propostas para decisão do responsável pela Task (a P2, a P3 e a P4 foram decididas e estão aplicadas neste rascunho; a P1 continua sem decisão):
+Propostas para decisão do responsável pela Task (P1 a P4 foram decididas e estão aplicadas neste rascunho):
 
 | # | Proposta |
 | --- | --- |
-| P1 | O filtro `sectorType` passa a ter uma Task própria, depois que o contrato definir a base do filtro, e o critério sai desta Task |
+| P1 | **Decidida:** o critério do filtro `sectorType` sai desta Task e passa para uma Task própria, a ser criada depois que o contrato definir a base do filtro. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15, comunicada a Eduardo Kipper, que pode reverter a decisão na revisão do pull request |
 | P2 | **Decidida:** os critérios `/sectors/form-options` sem cargos e `jobTitleIds` no cadastro de setor passam para a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) (aprovada por Eduardo Kipper em 2026-10-14, ainda em pull request), que liga os setores aos cargos do catálogo. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
 | P3 | **Decidida:** os critérios de permissão (403 e cada ação do ciclo sob a sua permissão) passam para a [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), que resolve as permissões pela Auth API. A verificação contra a Auth API real, depois da AUTH-018, fica na tarefa de verificação do ClickUp com vencimento em 2026-10-21. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
 | P4 | **Decidida:** a contagem `jobTitlesCount` real da propriedade passa para a [TASK-ORG-010](../../../docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md). Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
@@ -80,7 +80,7 @@ Propostas para decisão do responsável pela Task (a P2, a P3 e a P4 foram decid
 ## Critérios de aceite
 
 - [x] `GET /job-titles` responde com paginação, e `GET /roles` retorna HTTP 404.
-- [ ] O filtro `sectorType` restringe o resultado ao tipo informado. *Não cumprido: o contrato deixa a base do filtro PENDENTE; o parâmetro é aceito, mas não filtra (P1).*
+- [ ] O filtro `sectorType` restringe o resultado ao tipo informado. *Não cumprido: o contrato deixa a base do filtro PENDENTE; o parâmetro é aceito, mas não filtra. Levado para uma Task própria (P1).*
 - [x] A busca por trecho do nome retorna os cargos correspondentes, sem diferenciar maiúsculas de minúsculas.
 - [ ] Uma leitura sem `structures.jobTitles.read` retorna HTTP 403 com `FORBIDDEN` e `details.requiredPermission`. *Testado só contra mock da Auth API. Levado para a TASK-AUTH-018 (P3).*
 - [ ] Cadastrar, editar, ativar, inativar e excluir cargo funcionam, cada uma sob sua permissão. *O ciclo funciona; a verificação de cada permissão foi testada só contra mock da Auth API. Levada para a TASK-AUTH-018 (P3).*
@@ -94,7 +94,7 @@ As evidências dos critérios marcados estão na descrição do [SURA#54](https:
 ## Pendências
 
 > **PENDENTE:** base do filtro `sectorType` de `listJobTitles`. O cargo não tem tipo de setor, e o contrato registra a pendência em `createJobTitle`: acrescentar `sectorType` ao cadastro do cargo, ou fazer o filtro considerar os setores que listam o cargo.
-> - **O que destrava:** decisão de Eduardo Kipper no contrato de Estrutura Organizacional.
+> - **O que destrava:** decisão de Eduardo Kipper no contrato de Estrutura Organizacional e a criação da Task própria do filtro (decisão P1).
 > - **O que muda quando destravar:** o filtro passa a restringir o resultado, com testes unitário e de contrato; hoje o parâmetro é aceito e validado, mas não filtra.
 
 > **PENDENTE:** formato do código do cargo. O contrato usa `CAR-0001` como exemplo e marca o formato como PENDENTE (`RN-ORG-109`). A entrega gera `CAR-NNNN` por uma `SEQUENCE` do PostgreSQL.
