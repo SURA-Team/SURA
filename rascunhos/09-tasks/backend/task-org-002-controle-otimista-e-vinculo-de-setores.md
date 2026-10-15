@@ -51,9 +51,7 @@ Sem esse controle, duas telas abertas sobre a mesma propriedade descartariam sil
 
 ## Dependências
 
-Bloqueada por:
-
-- [TASK-AUTH-018 — Resolver permissões em Estrutura Organizacional com cache e fail closed](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), porque a resposta HTTP 403 para setor não autorizado depende da resolução de permissões pela Auth API, conforme o [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md).
+Sem dependência bloqueante para a conclusão. O 403 de setor não autorizado depende da resolução de permissões pela Auth API, conforme o [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), e foi levado para a [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) (decisão P3).
 
 ## Requisitos técnicos
 
@@ -62,7 +60,7 @@ Bloqueada por:
 | `If-Match` divergente da versão atual | HTTP 412 com `PRECONDITION_FAILED` |
 | `If-Match` ausente | HTTP 428 com `PRECONDITION_REQUIRED` |
 | `sectorId` inexistente | HTTP 400, nada aplicado |
-| Setor não autorizado | HTTP 403, nada aplicado |
+| Setor não autorizado | HTTP 403, nada aplicado. *Levado para a TASK-AUTH-018 (P3); esta Task só testou com permissões simuladas* |
 | `sectorIds` repetidos | Tratados como conjunto, sem erro |
 
 - a lista de setores de cada tipo tem versão própria (tabela `property_type_sector_versions`), separada da versão das propriedades;
@@ -71,17 +69,17 @@ Bloqueada por:
 
 ## Estado da entrega
 
-O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **prepara a conclusão, mas não a registra**: cinco critérios não são cumpridos por esta Task (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
+O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **prepara a conclusão, mas não a registra**: cinco critérios não são cumpridos por esta Task, e o 403 de setor não autorizado foi levado para a TASK-AUTH-018 (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
 
 **Task atualizada ao ADR-017 (decisão P1).** A Task descrevia `PUT /properties/{id}/sectors`, mas o ADR-017 revisado e o contrato aprovado vinculam os setores ao **tipo** de propriedade, por `PUT /property-types/{type}/sectors`, e dizem que a substituição de setores do tipo não altera a versão das propriedades. O escopo, a referência ao contrato e os critérios agora seguem o ADR, que pedia a revisão desta Task. A entrega já seguia o ADR e o contrato. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15, ainda sujeita à aprovação do documento.
 
-Propostas para decisão do responsável pela Task, que não foram tomadas por este rascunho (a P1, a P2 e a P4 foram decididas e estão aplicadas neste rascunho):
+Propostas para decisão do responsável pela Task, que não foram tomadas por este rascunho (P1 a P4 foram decididas e estão aplicadas neste rascunho):
 
 | # | Proposta |
 | --- | --- |
 | P1 | **Decidida e aplicada:** Task atualizada ao ADR-017 revisado, com as rotas por tipo de propriedade e sem o critério da versão da propriedade quando só os vínculos mudam |
 | P2 | **Decidida:** os critérios dependentes da lista real de setores (inexistente, repetido, presença e `presence` na entrada) passam para a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) (aprovada por Eduardo Kipper em 2026-10-14, ainda em pull request), que liga o vínculo por tipo ao cadastro de setores. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
-| P3 | O 403 de setor não autorizado fica nesta Task e só é cumprido depois da [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), ou passa para ela |
+| P3 | **Decidida:** o 403 de setor não autorizado deixa de ser requisito desta Task e passa para a [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), que resolve as permissões pela Auth API. A verificação contra a Auth API real, depois da AUTH-018, fica na tarefa de verificação do ClickUp com vencimento em 2026-10-21. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
 | P4 | **Decidida:** a retirada de setor com usuários ativos ou convites pendentes (`SECTOR_HAS_LINKED_USERS`) é levada para a [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md), que consulta o Serviço de Usuários, como a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) já estabelece para o que depende de usuários. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
 
 ## Critérios de aceite
@@ -116,8 +114,8 @@ As evidências dos critérios marcados estão na descrição do [SURA#55](https:
 > **PENDENTE:** dois critérios levados para a TASK-ORG-015 não constam dos critérios dela: o `sectorId` repetido ser aceito como conjunto (hoje coberto pelo código e por teste com catálogo de teste) e `presence` na entrada do setor retornar HTTP 400 (que depende da TASK-ORG-009).
 > - **O que destrava:** decisão de Eduardo Kipper sobre incluir esses dois critérios na TASK-ORG-015.
 
-> **PENDENTE:** setor não autorizado (HTTP 403, texto da Task). Depende de a Auth API resolver o escopo `sector`; hoje uma permissão condicional a escopo não autoriza.
-> - **O que destrava:** a [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md).
+> **PENDENTE:** setor não autorizado (HTTP 403, texto da Task). Depende de a Auth API resolver o escopo `sector`; hoje uma permissão condicional a escopo não autoriza, e o serviço só foi testado com permissões simuladas. Este comportamento foi levado para a TASK-AUTH-018 (decisão P3), mas a TASK-AUTH-018 aprovada ainda não tem critério para ele.
+> - **O que destrava:** a TASK-AUTH-018 concluída e a decisão de Eduardo Kipper para incluir o critério nela; a verificação contra a Auth API real fica na tarefa do ClickUp com vencimento em 2026-10-21.
 > - **O que muda quando destravar:** o serviço avalia o escopo por setor e responde 403 sem aplicar nada, com testes unitário e de contrato.
 
 > **PENDENTE:** retirada de setor com usuários ativos ou convites pendentes (`SECTOR_HAS_LINKED_USERS`, ADR-017). As contagens por setor e por propriedade pertencem ao Serviço de Usuários, e o contrato de Usuários ainda não as traz. O inspetor padrão informa que nenhum setor tem vínculo, e a retirada não é bloqueada por usuários. Este comportamento foi levado para a TASK-ORG-005 (decisão P4), mas a TASK-ORG-005 aprovada ainda não tem critério para ele.
