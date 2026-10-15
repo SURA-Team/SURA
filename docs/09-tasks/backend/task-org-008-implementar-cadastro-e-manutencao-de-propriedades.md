@@ -114,6 +114,54 @@ Dois critérios saíram desta Task e passaram para a [TASK-ORG-005](../../../doc
 
 ## Pendências
 
+> **PENDENTE:** o bloqueio da inativação por convites pendentes (`RN-ORG-16`) e o `details.pendingInvitationsCount` de `PROPERTY_HAS_LINKED_USERS` ficam fora desta entrega, por decisão de Eduardo Kipper de 2026-10-13: o [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) não tem operação que conte os convites pendentes de uma propriedade (`countPropertyUserLinks` conta só colaboradores). Definir a operação e a Task que a implementa.
+> - **O que destrava:** a contagem de convites pendentes por propriedade no contrato de Usuários, por exemplo `pendingInvitationsCount` em cada item de `countPropertyUserLinks`, seguida da implementação na TASK-USER-003.
+> - **O que muda quando destravar:** o cliente de `countPropertyUserLinks` lê o campo novo, a inativação passa a ser recusada quando qualquer das duas contagens for maior que zero, com testes unitário e de contrato; a Task recebe o critério de aceite correspondente, se o responsável decidir.
+
+> **PENDENTE:** Serviço de Usuários e Auth API reais. O Serviço de Usuários ainda não existe ([TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md)), e `getCurrentUserPermissions` ainda não está implementada no `auth-api` ([TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) e [TASK-AUTH-023](../../../docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md)).
+> - **O que destrava:** a entrega dessas Tasks.
+> - **O que muda quando destravar:** nenhuma mudança de código prevista; a verificação contra os serviços reais permite marcar, na TASK-ORG-005, os critérios da listagem com contagem e da inativação com usuários vinculados.
+
+> **PENDENTE:** autenticação entre serviços. O contrato de Usuários deixa PENDENTE a autenticação das operações internas, que depende de ADR ainda não criado. Esta entrega repassa o access token do usuário, e um usuário sem `users.links.read` recebe a propriedade sem a contagem e não consegue inativar.
+> - **O que destrava:** ADR de autenticação entre serviços.
+> - **O que muda quando destravar:** o cliente de `countPropertyUserLinks` troca o token do usuário pela credencial definida, e os testes do cliente acompanham.
+
+> **PENDENTE:** `collaboratorsCount` é obrigatório no schema `Property`, mas é omitido quando o Serviço de Usuários não responde, como exigem a FEAT-ORG-001 e a TASK-ORG-005.
+> - **O que destrava:** decisão no contrato de Estrutura Organizacional, tornando o campo opcional ou anulável.
+> - **O que muda quando destravar:** se anulável, o serviço passa a devolver `null` em vez de omitir; se opcional, nada muda.
+
+> **PENDENTE:** código da indisponibilidade do Serviço de Usuários na inativação. O contrato só declara o HTTP 503 da resolução de permissões, e o catálogo do ADR-019 não tem código para dependência indisponível. A entrega responde `SERVICE_UNAVAILABLE`.
+> - **O que destrava:** decisão no contrato e no ADR-019.
+> - **O que muda quando destravar:** troca da constante do código de erro e do teste correspondente.
+
+> **PENDENTE:** `AUTH_PASSWORD_CHANGE_REQUIRED` não está declarado no contrato de Estrutura Organizacional nem no catálogo do ADR-019. O contrato de Autenticação e Acessos o prevê em `getCurrentUserPermissions` e diz que as operações protegidas respondem com ele enquanto a senha temporária não é trocada; a entrega repassa esse HTTP 403 nas operações de propriedade, que hoje só declaram `FORBIDDEN`.
+> - **O que destrava:** decisão no contrato de Estrutura Organizacional e no ADR-019, declarando o código nas respostas 403.
+> - **O que muda quando destravar:** nada, se o código for declarado como está; se a decisão for outra, troca do código no tratamento do 403 da Auth API.
+
+> **PENDENTE:** `If-Match`/`ETag` em `getProperty`, `updateProperty` e `inactivateProperty` (HTTP 412 e 428), exigidos pelo contrato e pelo ADR-017, ficam com a TASK-ORG-002, bloqueada pela TASK-AUTH-018.
+> - **O que destrava:** a TASK-ORG-002.
+> - **O que muda quando destravar:** coluna de versão, cabeçalho `ETag` e validação de `If-Match` nessas operações; nada muda nesta Task.
+
+> **PENDENTE:** `jobTitlesCount` é devolvido como 0 até o vínculo de cargos ao setor da [TASK-ORG-010](../../../docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md).
+> - **O que destrava:** a TASK-ORG-010.
+> - **O que muda quando destravar:** o detalhe e a listagem passam a contar os cargos; nada muda nesta Task.
+
+> **PENDENTE:** filtro `status`, busca e ordenação (`search`, `type`, `region`, `sortBy` e `sortOrder`) respondem HTTP 400 até a TASK-ORG-011.
+> - **O que destrava:** a TASK-ORG-011.
+> - **O que muda quando destravar:** a listagem aceita os parâmetros; nada muda nesta Task.
+
+> **PENDENTE:** histórico funcional do ADR-029. O ADR exige que cada alteração grave o item do histórico na mesma transação, mas nenhuma Task cobre a gravação para a Estrutura Organizacional, e a [FEAT-ORG-006](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-006-historico-da-estrutura-organizacional.md) tem recorte posterior.
+> - **O que destrava:** Task que implemente o histórico funcional de Estrutura Organizacional.
+> - **O que muda quando destravar:** tabela de histórico, com permissão só de inclusão e leitura, gravada na mesma transação de cadastro, edição e inativação; a FEAT-ORG-001 já exige que essas ações fiquem registradas no histórico.
+
+> **PENDENTE:** separação entre auditoria e log técnico no CloudWatch Logs, a mesma pendência da TASK-AUTH-034. O evento é identificado por `eventType: audit`.
+> - **O que destrava:** definição de infraestrutura na TASK-INFRA-001.
+> - **O que muda quando destravar:** o formato do registro, se a definição exigir outro identificador ou destino.
+
 > **PENDENTE:** decisões da D7 sem fonte aprovada. O contrato mantém PENDENTE os campos obrigatórios de `PropertyUpdateInput` e o vocabulário de `region`; a avaliação de permissão condicional a `scope` não está definida para Estrutura Organizacional; o contrato não tem rota de opções de seleção de propriedade; e a FEAT-ORG-001 registra o conflito entre os Casos de uso e a Matriz de permissões sobre quem pode inativar. Os campos obrigatórios do cadastro e a situação na criação já estão decididos nas `RN-ORG-198` e `RN-ORG-199`, com o ajuste na [TASK-ORG-014](task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md).
 > - **O que destrava:** decisões no contrato de Estrutura Organizacional, na FEAT-ORG-001 e na Matriz de permissões.
 > - **O que muda quando destravar:** ajustes pontuais na validação de entrada, no cálculo de `region` ou na verificação de permissão, se a decisão divergir da D7.
+
+> **PENDENTE:** usuário da auditoria quando a claim `sub` do token não pode ser lida. O `org-api` lê a claim depois que a Auth API aceita o token; se ela faltar, a operação segue e o evento de auditoria sai sem usuário (ADR-008). Esta entrega registra o caso no log técnico (`reason: missing_subject`), sem o token. Recusar a operação (fail closed) fica para quando a Auth API real existir; o token de exemplo do mock pode não ser um JWT.
+> - **O que destrava:** a entrega da [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), com a Auth API real.
+> - **O que muda quando destravar:** recusar a operação quando o usuário não puder ser identificado, com um teste de token sem `sub`.
