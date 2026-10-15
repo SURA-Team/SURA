@@ -16,7 +16,7 @@ import logging
 
 from sura_common.logging import build_log_record
 
-from files_api.api.dependencies import build_file_repository, build_object_storage
+from files_api.api.dependencies import build_file_contents, build_file_repository
 from files_api.application.orphan_cleanup import OrphanCleanupReport, OrphanFileCleanup
 from files_api.infrastructure.json_logging import json_stdout_logger
 from files_api.settings import load_files_settings
@@ -29,7 +29,7 @@ def main() -> int:
     settings = load_files_settings()
     cleanup = OrphanFileCleanup(
         repository=build_file_repository(settings),
-        storage=build_object_storage(settings),
+        storage=build_file_contents(settings),
     )
 
     report = cleanup.run()

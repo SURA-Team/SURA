@@ -1,6 +1,6 @@
 # files-api — Arquivos
 
-Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etapas e o ciclo de vida da [TASK-ARQ-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), o [ADR-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e o [contrato OpenAPI de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml).
+Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etapas e o ciclo de vida da [TASK-ARQ-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) e a quarentena com verificação de conteúdo da [TASK-ARQ-002](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-002-quarentena-e-verificacao-de-conteudo.md) ([ADR-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md)), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), o [ADR-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e o [contrato OpenAPI de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml).
 
 ## Rotas
 
@@ -18,7 +18,7 @@ As operações internas são chamadas por outros serviços, como Estrutura Organ
 
 ## Envio do binário
 
-O binário não passa pelo serviço (ADR-015). O cliente envia o conteúdo direto ao armazenamento:
+O binário não passa pelo serviço (ADR-015). O cliente envia o conteúdo direto ao bucket de quarentena (`S3_BUCKET_QUARENTENA`):
 
 ```http
 PUT {uploadUrl}
@@ -30,13 +30,13 @@ A URL assina `Content-Type` e `Content-Length`. Um envio com outro tipo ou com t
 
 ## Leitura do conteúdo
 
-`issueFileReadUrl` devolve uma URL assinada de `GET` que vale 15 minutos (ADR-015), só para arquivo `released`. Arquivo em quarentena recebe HTTP 409 com `FILE_IN_QUARANTINE`; arquivo inexistente ou removido, HTTP 404 com `FILE_NOT_FOUND`. A liberação do arquivo é da quarentena da TASK-ARQ-002: até ela existir, nenhum arquivo chega a `released`.
+`issueFileReadUrl` devolve uma URL assinada de `GET` que vale 15 minutos (ADR-015), só para arquivo `released`, e sempre no bucket de liberados (`S3_BUCKET_ARQUIVOS`). Arquivo em quarentena recebe HTTP 409 com `FILE_IN_QUARANTINE`; arquivo inexistente ou removido, HTTP 404 com `FILE_NOT_FOUND`.
 
 ## Vínculos e rotina de órfãos
 
 O consumidor informa que passou a usar o arquivo com `linkFile` e que deixou de usar com `unlinkFile`. As duas operações respondem HTTP 204 e são idempotentes, para permitir retentativa. Arquivo inexistente responde 404; vincular arquivo removido também.
 
-A rotina de órfãos remove do armazenamento e marca como `removed` o arquivo que estiver sem vínculo há mais de 24 horas (ADR-015). A janela começa na criação do registro e recomeça a cada desvínculo. Cada execução faz uma passagem e termina; de dentro de `services/files-api`, com as mesmas variáveis do serviço:
+A rotina de órfãos remove dos dois buckets e marca como `removed` o arquivo que estiver sem vínculo há mais de 24 horas (ADR-015), em qualquer situação, inclusive em quarentena. A janela começa na criação do registro e recomeça a cada desvínculo. Cada execução faz uma passagem e termina; de dentro de `services/files-api`, com as mesmas variáveis do serviço:
 
 ```bash
 python -m files_api.jobs.remove_orphan_files
@@ -46,11 +46,51 @@ Cada remoção bloqueia a linha do arquivo (`SELECT ... FOR UPDATE`), confere de
 
 A saída é uma linha JSON por arquivo removido ou com falha e um resumo (`orphan_cleanup_finished`). O código de saída é 1 quando algum arquivo não pôde ser removido; ele volta na execução seguinte. O agendamento diário fica com o ambiente que executa o serviço.
 
-## Conversão de HEIC
+## Quarentena e verificação de conteúdo
 
-`HeicConversion` lê o HEIC recebido, grava na mesma chave o JPEG sem metadados (EXIF, geolocalização e perfil ICC), já com a orientação aplicada e com as cores convertidas para sRGB a partir do perfil embutido (fotos de iPhone vêm em Display P3), e atualiza o tipo e o tamanho do registro. O original não permanece no armazenamento. A conversão usa Pillow e pillow-heif, com qualidade JPEG 90.
+Todo arquivo nasce `quarantined` e só passa a `released` depois da verificação do ADR-023. O conteúdo fica em dois buckets:
 
-O gatilho da conversão ainda não existe. Por decisão da revisão técnica da TASK-ARQ-001, a conversão fica dentro da verificação da quarentena do ADR-023, e o critério do HEIC passou para a TASK-ARQ-002, que define como o serviço sabe que o envio terminou.
+| Bucket | Conteúdo | Quem lê |
+| --- | --- | --- |
+| `S3_BUCKET_QUARENTENA` | O envio do cliente (chave `<fileId>`) e o JPEG reprocessado (`<fileId>.reprocessado`) | Só as rotinas do serviço e a varredura |
+| `S3_BUCKET_ARQUIVOS` | Só o JPEG aprovado (chave `<fileId>`) | URLs assinadas de leitura |
+
+A separação em dois buckets é proposta da TASK-ARQ-002 e ainda não está registrada em documento aprovado do `docs-sura`. A URL de escrita só alcança a chave do envio: gravar de novo com ela, enquanto válida, não altera o que foi varrido nem o que é servido.
+
+A verificação segue a ordem do ADR-023:
+
+1. **Conteúdo real:** o tipo é identificado pelos bytes (Pillow) e precisa ser o declarado na criação.
+2. **Limites:** até 10.485.760 bytes e até 8000 px de largura e de altura (contrato de Arquivos). As dimensões vêm do cabeçalho, antes de decodificar os pixels.
+3. **Reprocessamento:** toda imagem vira JPEG (qualidade 90), sem EXIF, geolocalização nem perfil ICC, com a orientação aplicada e as cores em sRGB. O registro passa a `image/jpeg` com o novo tamanho, e o original não é preservado.
+4. **Varredura:** o JPEG reprocessado vai à varredura antimalware pela interface `MalwareScanner`.
+5. **Liberação:** só com aprovação explícita em até 15 minutos o JPEG é copiado para o bucket de liberados e o arquivo passa a `released`.
+
+| Situação | Resultado |
+| --- | --- |
+| Tipo diferente do declarado, acima dos limites ou não convertível | `removed`, com o motivo no log técnico |
+| Reprovado na varredura | `removed`, com evento de segurança |
+| Sem resultado em 15 minutos (inclusive varredura indisponível ou não configurada) | `removed`, com evento de segurança |
+
+O evento de segurança sai como uma linha JSON na saída padrão, na categoria `security` do ADR-008, com o arquivo, o usuário e o motivo, e nunca com o conteúdo, o nome ou a chave do objeto.
+
+### Varredura antimalware
+
+`FILES_SCAN_BACKEND` escolhe a implementação, sem mudança no fluxo:
+
+- vazio: nenhuma varredura configurada. Todo pedido falha como indisponível, e nenhum arquivo é liberado;
+- `simulated`: varredura simulada do ADR-021, só aceita com `SURA_ENV` `local` ou `test`. Em qualquer outro ambiente, o serviço não sobe. O resultado vem de `FILES_SCAN_SIMULATED_RESULT`: `approve`, `reject`, `no_response` ou `unavailable`.
+
+A varredura simulada não analisa nada. O serviço real é escolhido na TASK-INFRA-006, e a integração com ele é outra Task.
+
+### Rotina da quarentena
+
+O gatilho que avisa o serviço de que o envio terminou ainda é PENDENTE no `docs-sura`. Até ele existir, a rotina abaixo procura os envios concluídos a cada execução e também remove os arquivos sem resultado da varredura em 15 minutos. De dentro de `services/files-api`, com as mesmas variáveis do serviço:
+
+```bash
+python -m files_api.jobs.verify_quarantine
+```
+
+Cada execução faz uma passagem e termina. O agendamento fica com o ambiente que executa o serviço, com intervalo bem menor que 15 minutos. A saída é uma linha JSON por arquivo tratado ou com falha e um resumo (`quarantine_pass_finished`); o código de saída é 1 quando algum arquivo falhou.
 
 ## Como rodar
 
@@ -73,7 +113,7 @@ As variáveis estão em [`.env.example`](.env.example). As do armazenamento (`S3
 
 ### Testes de integração
 
-`tests/integration` verifica, contra o armazenamento local da TASK-INFRA-003, o bloqueio de acesso sem assinatura, a validade de 15 minutos da URL de leitura, a recusa de envio diferente do declarado, a conversão de HEIC e a rotina de órfãos. Os testes são pulados sem `FILES_S3_INTEGRATION=1`. Com o S3 local de pé (`docker compose up -d s3 s3-init`, em `infra/compose`) e as variáveis `S3_*` do `infra/compose/.env` exportadas, com `S3_ENDPOINT_URL=http://localhost:9000`:
+`tests/integration` verifica, contra o armazenamento local da TASK-INFRA-003, o bloqueio de acesso sem assinatura, a validade de 15 minutos da URL de leitura, a recusa de envio diferente do declarado, a separação entre os buckets de quarentena e de liberados, a liberação de HEIC como JPEG, a reprovação, o reenvio pela mesma URL e a rotina de órfãos. Os testes são pulados sem `FILES_S3_INTEGRATION=1`. Com o S3 local de pé (`docker compose up -d s3 s3-init`, em `infra/compose`) e as variáveis `S3_*` do `infra/compose/.env` exportadas, com `S3_ENDPOINT_URL=http://localhost:9000`:
 
 ```bash
 FILES_S3_INTEGRATION=1 python -m pytest services/files-api/tests/integration
@@ -99,11 +139,16 @@ FILES_POSTGRES_URL=postgresql://<usuario>:<senha>@localhost:5432/postgres python
 | Dependência | Uso | Situação |
 | --- | --- | --- |
 | Auth API | `GET /auth/me/permissions` (`getCurrentUserPermissions`), com o access token recebido, para resolver as permissões (ADR-007). Variáveis `AUTH_API_*` | Mesmo cliente do `org-api`: timeout, uma retentativa, circuit breaker e `X-Correlation-ID` (HLD geral, seção 5.4). Indisponível, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` (fail closed) |
-| Armazenamento compatível com S3 | Assinatura das URLs de escrita e de leitura, calculada localmente, sem chamada de rede; leitura, gravação e remoção de objetos pelas rotinas de conversão e de órfãos | No ambiente local, o S3 da TASK-INFRA-003 |
+| Armazenamento compatível com S3 | Assinatura das URLs de escrita e de leitura, calculada localmente, sem chamada de rede; leitura, gravação e remoção de objetos pelas rotinas da quarentena e de órfãos | No ambiente local, o S3 da TASK-INFRA-003, com os buckets de quarentena e de liberados |
+| Varredura antimalware | Pedido de varredura do JPEG reprocessado e recebimento do resultado (ADR-023), pela interface `MalwareScanner` | Serviço externo ainda não escolhido (TASK-INFRA-006). No ambiente local, a varredura simulada do ADR-021 (`FILES_SCAN_BACKEND=simulated`); fora dele, nenhuma, e nenhum arquivo é liberado |
 
 ## Limites desta versão
 
-- O gatilho da conversão de HEIC é PENDENTE (TASK-ARQ-002); o caso de uso existe, mas ninguém o chama ainda.
+- O gatilho que avisa que o envio terminou é PENDENTE; a rotina `verify_quarantine` procura os envios concluídos a cada execução.
+- Fora de `local` e `test`, nenhum arquivo é liberado até a integração com o serviço de varredura real.
+- O motivo da remoção na quarentena não chega ao consumidor: o contrato de Arquivos ainda não define como, porque a reprovação acontece depois do envio. Ele fica no log técnico.
+- PNG e WebP também são reprocessados para JPEG, e a transparência se perde: o "formato padronizado" do ADR-023 não está definido para esses tipos.
+- A política de ciclo de vida do bucket de quarentena (expirar objetos com mais de 24 horas) é da infraestrutura da AWS; o S3 local não reproduz ciclo de vida.
 - As operações internas não respondem fora de `local` e `test` até a autenticação entre serviços.
 - `resourceType` é uma lista fechada do contrato (`property` e `userProfile`); um tipo novo entra por mudança no contrato. Fora da lista, a resposta é HTTP 400 com `VALIDATION_ERROR`.
 - O contrato de Arquivos não declara HTTP 503; o serviço responde 503 quando a Auth API está indisponível, como o `org-api`.
