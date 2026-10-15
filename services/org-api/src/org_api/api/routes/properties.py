@@ -14,6 +14,7 @@ from org_api.api.dependencies import (
 )
 from org_api.api.etag import format_etag, parse_if_match
 from org_api.api.presenters import present_property, present_property_list
+from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.property import (
     PropertyInput,
     PropertyListQuery,
@@ -37,7 +38,17 @@ def list_properties(
     principal: PrincipalDep,
 ) -> SuccessResponse:
     query = PropertyListQuery.model_validate(dict(request.query_params))
-    result = service.list(principal, page=query.page, page_size=query.pageSize)
+    result = service.list(
+        principal,
+        page=query.page,
+        page_size=query.pageSize,
+        status=query.status,
+        search=query.search,
+        property_type=query.type,
+        region=query.region,
+        sort_by=query.sortBy,
+        descending=query.sortOrder is SortOrder.DESC,
+    )
 
     return build_success_response(present_property_list(result))
 
