@@ -45,8 +45,8 @@ def test_LoadOrgSettingsLeAsVariaveisDoServicoDeUsuarios() -> None:
     assert settings.users_api_circuit_reset_seconds == 5
 
 
-def test_LoadOrgSettingsDeixaOCacheDaContagemDesligadoPorPadrao() -> None:
-    assert load_org_settings({}).users_api_link_count_cache_ttl_seconds == 0
+def test_LoadOrgSettingsUsaSessentaSegundosDeCachePorPadrao() -> None:
+    assert load_org_settings({}).users_api_link_count_cache_ttl_seconds == 60
 
 
 def test_LoadOrgSettingsLeAValidadeDoCacheDaContagem() -> None:

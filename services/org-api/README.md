@@ -158,7 +158,7 @@ A contagem de colaboradores de cada propriedade vem do Serviço de Usuários, e 
 - só respostas bem-sucedidas entram no cache, e uma falha não guarda valor nenhum;
 - com o Serviço de Usuários indisponível, a consulta da propriedade responde com sucesso e sem `collaboratorsCount`.
 
-**PENDENTE:** o ADR-016 pede cache de vida curta, mas não fixa o prazo, e o serviço não escolhe um. O padrão é 0, que desliga o cache e leva toda consulta ao Serviço de Usuários, até a decisão.
+O ADR-016 pede cache de vida curta, mas não fixa o prazo. O padrão é de 60 segundos, decisão do responsável pela TASK-ORG-005 em 2026-10-15, ainda sujeita à aprovação da Task; com 0, o cache fica desligado e toda consulta vai ao Serviço de Usuários.
 
 Este serviço só consulta: nenhuma rota altera lotação ou situação de usuário. Uma tentativa de `POST`, `PUT`, `PATCH` ou `DELETE` em `/properties/{id}/linked-users` responde HTTP 404 ou 405, e `POST /users/{id}/transfer` e `POST /users/{id}/inactivate` pertencem ao Serviço de Usuários.
 
