@@ -71,7 +71,7 @@ Sem dependência bloqueante para a conclusão. O 403 de setor não autorizado de
 
 ## Estado da entrega
 
-O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **registra a conclusão**: todos os critérios que ficaram nesta Task estão marcados, e os critérios que esta Task não cumpre foram levados para outras Tasks por decisão do responsável (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md); mesmo caminho da [TASK-ORG-008](task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
+O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **registra a conclusão**: todos os critérios que ficaram nesta Task estão marcados, e os critérios que esta Task não cumpre foram levados para outras Tasks por decisão do responsável (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md); mesmo caminho da [TASK-ORG-008](../../../docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
 
 **Task atualizada ao ADR-017 (decisão P1).** A Task descrevia `PUT /properties/{id}/sectors`, mas o ADR-017 revisado e o contrato aprovado vinculam os setores ao **tipo** de propriedade, por `PUT /property-types/{type}/sectors`, e dizem que a substituição de setores do tipo não altera a versão das propriedades. O escopo, a referência ao contrato e os critérios agora seguem o ADR, que pedia a revisão desta Task. A entrega já seguia o ADR e o contrato. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15, ainda sujeita à aprovação do documento.
 
@@ -121,8 +121,8 @@ As evidências dos critérios marcados estão na descrição do [SURA#55](https:
 > - **O que destrava:** decisão de Eduardo Kipper para incluir o critério na TASK-ORG-005 e a entrega das contagens por setor no contrato de Usuários e na TASK-USER-003.
 > - **O que muda quando destravar:** um inspetor que lê as contagens substitui o padrão; o formato do 409 já segue o contrato.
 
-> **PENDENTE:** migrations em mais de uma ponta (resolvida no merge). As migrations desta Task (`20261014_org002a` e `20261014_org002b`), a da TASK-ORG-004 (`20261014_org004a`) e a da TASK-ORG-009 (`20261005_org009a`) partem da mesma `20261005_org008a`.
-> - **O que destrava:** a ordem de merge dos três PRs (SURA#53, SURA#54 e SURA#55).
+> **PENDENTE:** migrations em mais de uma ponta (coberta pela TASK-ORG-015). As migrations desta Task (`20261014_org002a` e `20261014_org002b`), a da TASK-ORG-004 (`20261014_org004a`) e a da TASK-ORG-009 (`20261005_org009a`) partem da mesma `20261005_org008a`.
+> - **O que destrava:** os três PRs de código (SURA#53, SURA#54 e SURA#55) já entraram na `dev`. Se as pontas ainda não foram unidas, a união é coberta pelo critério `alembic upgrade head` da TASK-ORG-015.
 > - **O que muda quando destravar:** uma migration de união (`alembic merge`) ou o ajuste do `down_revision` da migration que entrar depois.
 
 > **PENDENTE:** repositório e branch base. A Task ainda não registra o repositório da entrega; em 03/10, Eduardo indicou o repositório `SURA` com a branch base `dev`, e a entrega seguiu essa indicação.
