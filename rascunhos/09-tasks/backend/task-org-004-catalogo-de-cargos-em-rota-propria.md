@@ -94,8 +94,9 @@ As evidências dos critérios marcados estão na descrição do [SURA#54](https:
 ## Pendências
 
 > **PENDENTE:** base do filtro `sectorType` de `listJobTitles`. O cargo não tem tipo de setor, e o contrato registra a pendência em `createJobTitle`: acrescentar `sectorType` ao cadastro do cargo, ou fazer o filtro considerar os setores que listam o cargo.
-> - **O que destrava:** decisão de Eduardo Kipper no contrato de Estrutura Organizacional e a criação da Task própria do filtro (decisão P1).
-> - **O que muda quando destravar:** o filtro passa a restringir o resultado, com testes unitário e de contrato; hoje o parâmetro é aceito e validado, mas não filtra.
+> - **Direção escolhida:** o responsável pela Task, Guilherme Fischer, escolheu em 2026-10-15 a primeira opção do contrato: cada cargo passa a ter o seu `sectorType`, informado no cadastro, e o filtro restringe por ele. O contrato ainda não foi alterado, e a confirmação é de Eduardo Kipper.
+> - **O que destrava:** a confirmação de Eduardo Kipper, a alteração do contrato (campo `sectorType` no cargo) e a criação da Task própria do filtro (decisão P1).
+> - **O que muda quando destravar:** o cargo ganha o campo `sectorType` (com migration), o cadastro e a edição o recebem, e o filtro passa a restringir o resultado, com testes unitário e de contrato; hoje o parâmetro é aceito e validado, mas não filtra.
 
 > **PENDENTE:** formato do código do cargo. O contrato usa `CAR-0001` como exemplo e marca o formato como PENDENTE (`RN-ORG-109`). A entrega gera `CAR-NNNN` por uma `SEQUENCE` do PostgreSQL.
 > - **O que destrava:** decisão sobre o padrão de identificação do projeto.
