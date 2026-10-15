@@ -1,12 +1,12 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-08
+# Data: 2026-10-15
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-08
+# aprovado_em: 2026-10-15
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5) e TASK-DOC-031
-# Branch: docs/task-doc-031-perfis-e-permissoes
+# Task: TASK-AUTH-018
+# Branch: docs/task-auth-018-revisao
 
 openapi: 3.0.3
 
@@ -46,7 +46,7 @@ info:
         (ADR-011);
       - falta de permissão retorna HTTP 403 com `FORBIDDEN` e
         `details.requiredPermission`; a indisponibilidade da resolução de permissões
-        retorna HTTP 503 com `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (ADR-019);
+        retorna HTTP 503 com `SERVICE_UNAVAILABLE` (ADR-019 e ADR-025);
       - todos os códigos de erro pertencem ao catálogo do ADR-019.
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
@@ -84,6 +84,7 @@ x-sura-adrs:
   - ADR-018 — Exportação CSV direta e localizada
   - ADR-019 — Respostas e erros de autorização
   - ADR-020 — Catálogo de cargos em rota própria
+  - ADR-025 — Dados de usuário na autenticação
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
@@ -2633,8 +2634,8 @@ components:
 
     PermissionResolutionUnavailable:
       description: |
-        `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` — a permissão não pôde ser resolvida e a
-        operação foi impedida em modo *fail closed*, conforme o ADR-007 e o ADR-019.
+        `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida e a operação foi
+        impedida em modo *fail closed*, conforme o ADR-007, o ADR-019 e o ADR-025.
       content:
         application/json:
           schema:
@@ -2642,7 +2643,7 @@ components:
           example:
             success: false
             error:
-              code: AUTH_PERMISSION_RESOLUTION_UNAVAILABLE
+              code: SERVICE_UNAVAILABLE
               message: Serviço temporariamente indisponível.
 
 security:
