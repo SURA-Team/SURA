@@ -24,7 +24,7 @@ Expor o catálogo de cargos em `/job-titles`, com consulta, cadastro, edição, 
 
 ## Contexto
 
-Módulo de Estrutura Organizacional. O [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) tira os cargos de `/sectors/form-options` e reserva o termo `role` ao papel de autorização.
+Módulo de Estrutura Organizacional. O [ADR-020](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) tira os cargos de `/sectors/form-options` e reserva o termo `role` ao papel de autorização.
 
 A renomeação é mudança de contrato público e alcança quatro elementos: a rota, os identificadores no cadastro do setor, os cargos resolvidos e a contagem na propriedade.
 
@@ -38,16 +38,16 @@ A renomeação é mudança de contrato público e alcança quatro elementos: a r
 
 ## Fora do escopo
 
-- Papéis de autorização, que pertencem ao [ADR-013](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e usam `role`;
-- ajustes no aplicativo, tratados na [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
-- glossário, tratado na [TASK-DOC-023](../../09-tasks/documentacao/task-doc-023-criar-glossario-do-vault.md).
+- Papéis de autorização, que pertencem ao [ADR-013](../../../docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) e usam `role`;
+- ajustes no aplicativo, tratados na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
+- glossário, tratado na [TASK-DOC-023](../../../docs/09-tasks/documentacao/task-doc-023-criar-glossario-do-vault.md).
 
 ## Regras e referências
 
-- [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
-- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), que dá a propriedade do catálogo a este módulo;
-- [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão; não constitui decisão aprovada);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão), quanto à relação entre cargo e tipo de setor; usar somente como contexto não validado.
+- [ADR-020 — Catálogo de cargos em rota própria](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
+- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), que dá a propriedade do catálogo a este módulo;
+- [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão; não constitui decisão aprovada);
+- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão), quanto à relação entre cargo e tipo de setor; usar somente como contexto não validado.
 
 ## Dependências
 
@@ -68,11 +68,11 @@ Sem dependência bloqueante para a conclusão. As permissões por ação, inclus
 - O termo `role` não aparece em nenhum campo ou rota deste módulo;
 - só pode ser excluído o cargo que nunca entrou em uso: o que consta da lista de cargos de algum setor ou tem ocupantes é recusado com HTTP 409 `JOB_TITLE_IN_USE` (`RN-ORG-96`). *O bloqueio por uso foi levado para a TASK-ORG-015; hoje a exclusão funciona, sem bloquear por uso.*
 
-Formato do código e ausência de controle otimista decididos por Eduardo Kipper em 2026-10-09, registrados na [TASK-DOC-042](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+Formato do código e ausência de controle otimista decididos por Eduardo Kipper em 2026-10-09, registrados na [TASK-DOC-042](../../../docs/09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
 ## Estado da entrega
 
-O código está no [SURA#54](https://github.com/SURA-Team/SURA/pull/54), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-004-catalogo-de-cargos-em-rota-propria`. Este rascunho **registra a conclusão**: todos os critérios que ficaram nesta Task estão marcados, e os critérios que esta Task não cumpre foram levados para outras Tasks por decisão do responsável (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md); mesmo caminho da [TASK-ORG-008](task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#54. Este rascunho parte da versão da Task do pull request da TASK-DOC-042 (docs-sura#65).
+O código está no [SURA#54](https://github.com/SURA-Team/SURA/pull/54), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-004-catalogo-de-cargos-em-rota-propria`. Este rascunho **registra a conclusão**: todos os critérios que ficaram nesta Task estão marcados, e os critérios que esta Task não cumpre foram levados para outras Tasks por decisão do responsável (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md); mesmo caminho da [TASK-ORG-008](../../../docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#54. Este rascunho parte da versão da Task do pull request da TASK-DOC-042 (docs-sura#65).
 
 Decisões do responsável pela Task, aplicadas neste rascunho:
 
@@ -92,7 +92,7 @@ Decisões do responsável pela Task, aplicadas neste rascunho:
 
 As evidências dos critérios marcados estão na descrição do [SURA#54](https://github.com/SURA-Team/SURA/pull/54).
 
-Sete critérios saíram desta Task, por decisão do responsável: o filtro `sectorType` passou para uma Task própria ([TASK-ORG-016](task-org-016-filtro-sectortype-no-catalogo-de-cargos.md), em rascunho; decisão P1); a leitura sem `structures.jobTitles.read` retornar HTTP 403 e cada ação do ciclo sob a sua permissão passaram para a [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), porque só foram testadas contra mock da Auth API (decisão P3); `/sectors/form-options` sem cargos e o cadastro de setor com `jobTitleIds` passaram para a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) (decisão P2); a contagem `jobTitlesCount` real da propriedade passou para a [TASK-ORG-010](../../../docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md) (decisão P4); e a exclusão de cargo em uso retornar HTTP 409 com `JOB_TITLE_IN_USE` passou para a TASK-ORG-015, que já assume a exclusão de cargo que consta da lista de cargos de algum setor. A exclusão por ocupantes depende do Serviço de Usuários (TASK-ORG-005). O ciclo do cargo funciona, o campo `jobTitlesCount` já é devolvido, hoje fixo em `0`, e a exclusão funciona, sem bloquear por uso.
+Sete critérios saíram desta Task, por decisão do responsável: o filtro `sectorType` passou para uma Task própria ([TASK-ORG-016](../../../rascunhos/09-tasks/backend/task-org-016-filtro-sectortype-no-catalogo-de-cargos.md), em rascunho; decisão P1); a leitura sem `structures.jobTitles.read` retornar HTTP 403 e cada ação do ciclo sob a sua permissão passaram para a [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), porque só foram testadas contra mock da Auth API (decisão P3); `/sectors/form-options` sem cargos e o cadastro de setor com `jobTitleIds` passaram para a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) (decisão P2); a contagem `jobTitlesCount` real da propriedade passou para a [TASK-ORG-010](../../../docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md) (decisão P4); e a exclusão de cargo em uso retornar HTTP 409 com `JOB_TITLE_IN_USE` passou para a TASK-ORG-015, que já assume a exclusão de cargo que consta da lista de cargos de algum setor. A exclusão por ocupantes depende do Serviço de Usuários (TASK-ORG-005). O ciclo do cargo funciona, o campo `jobTitlesCount` já é devolvido, hoje fixo em `0`, e a exclusão funciona, sem bloquear por uso.
 
 ## Pendências
 
