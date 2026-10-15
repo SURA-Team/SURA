@@ -88,6 +88,7 @@ Desbloqueia: o critério do filtro `sectorType` da TASK-ORG-004 e a seleção de
 > - **O que muda quando destravar:** a pendência do contrato sai, e esta Task deixa de depender de uma decisão não registrada.
 
 > **PENDENTE:** o que acontece com o cargo que não está na lista de nenhum setor, e com o setor inativo. Com o filtro ativo, um cargo sem setor não pode ser classificado por tipo. Esta Task não decide se ele fica fora do resultado e se os setores inativos contam como base.
+> - **Decisão do responsável:** o caso do cargo sem setor fica para depois, sem bloquear esta Task (Guilherme Fischer, 2026-10-15, ainda sujeita à aprovação do documento). Observação: o cadastro de cargo do contrato (`JobTitleInput`) não traz setor, e o vínculo do cargo ao setor é da TASK-ORG-010, então um cargo novo pode existir sem setor até esse vínculo ser feito.
 > - **O que destrava:** decisão de Eduardo Kipper no contrato e nas regras de negócio.
 > - **O que muda quando destravar:** a consulta do filtro e os critérios de aceite.
 
