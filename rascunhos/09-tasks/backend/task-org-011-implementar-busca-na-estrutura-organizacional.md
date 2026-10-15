@@ -86,8 +86,9 @@ O código está no [SURA#56](https://github.com/SURA-Team/SURA/pull/56), contra 
 **Vocabulário do filtro `region` (decisão do responsável pela Task).** O filtro `region` de `listProperties` aceita as cinco regiões do IBGE em inglês (`north`, `northeast`, `center_west`, `southeast` e `south`), como a resposta as devolve, e filtra pelos estados de cada região (`states_of_region`). Decisão de Guilherme Fischer, em 2026-10-15, ainda sujeita à aprovação do documento. A entrega já segue essa decisão.
 
 > **PENDENTE:** o contrato de Estrutura Organizacional ainda não lista os valores aceitos em `region`.
-> - **O que destrava:** Eduardo Kipper registrar os cinco valores no contrato de `listProperties`.
-> - **O que muda quando destravar:** nada no código; só o contrato passa a coincidir com a entrega.
+> - **Proposta:** fechar o enum de `region` no contrato com as cinco regiões em inglês. Eduardo Kipper aceitou o vocabulário atual por ora, na revisão técnica do [SURA#56](https://github.com/SURA-Team/SURA/pull/56), em 2026-10-15.
+> - **O que destrava:** a aprovação do vocabulário e o registro do enum nos valores de `region` do contrato de `listProperties`.
+> - **O que muda quando destravar:** uma região desconhecida passa a retornar HTTP 400 `VALIDATION_ERROR`, como os demais filtros, em vez de lista vazia.
 
 > **PENDENTE:** `sector.presence` e `propertiesCount` na resposta do setor. O filtro `presence` da listagem já usa os vínculos de setores por tipo de propriedade, mas a resposta do setor ainda sai com `presence` vazia e `propertiesCount` em 0.
 > - **O que destrava:** a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md), que liga o cálculo da presença à resposta do setor.
