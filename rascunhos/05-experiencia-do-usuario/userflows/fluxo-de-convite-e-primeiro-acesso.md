@@ -6,8 +6,8 @@ modulo:
   - autenticacao-e-acessos
 area: ux-ui
 atualizado_em: 2026-10-13
-aprovado_por:
-aprovado_em:
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-15
 tags:
   - tipo/ux
   - status/rascunho
