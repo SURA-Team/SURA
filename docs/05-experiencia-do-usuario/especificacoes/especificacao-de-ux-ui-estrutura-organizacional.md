@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-15
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+aprovado_em: 2026-10-15
 tags:
   - tipo/ux
   - status/aprovado
@@ -260,7 +260,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 ### 5.6 Setores da propriedade e do tipo de propriedade
 
-**Frames:** lista de setores em [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477) e [PROP 06 · Tipo de propriedade — Editar setores](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2242-1784), [PROP 06.1 · Tipo — Aviso de alcance](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5264), [PROP 06.2 · Tipo — Setor em uso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5280), [PROP 06.3 · Tipo — Nenhum setor selecionado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2108) e [PROP 06.4 · Tipo — Erro ao salvar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2188).
+**Frames:** lista de setores em [PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477), [PROP 06.1 · Tipo — Aviso de alcance](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5264), [PROP 06.2 · Tipo — Setor em uso](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5280), [PROP 06.3 · Tipo — Nenhum setor selecionado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2108) e [PROP 06.4 · Tipo — Erro ao salvar](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2188).
 
 **Tela de alteração:** "Setores do tipo de propriedade" / "Escolha quais setores fazem parte deste tipo.", com o tipo ("Hotel") e "<n> setores disponíveis"; o bloco "Setores" ("Marque os setores que estarão disponíveis para as propriedades deste tipo.") com caixas de seleção, o contador "<n> de <total> selecionados" e o link "Limpar seleção"; "Cancelar" e "Salvar alterações"; e a nota "As alterações serão registradas no histórico do tipo de propriedade."
 
@@ -302,7 +302,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **PENDENTE:** o frame PROP 05.1 é ambíguo quanto à quantidade de responsáveis. As regras preveem vários, com um principal (`RN-ORG-42` e `RN-ORG-43`). Definir como marcar o principal e como selecionar a pessoa, que não está desenhado.
 
-> **PENDENTE:** o frame PROP 05 tem "Inativar" e "Exportar dados do Financeiro". Pelo ADR-017, o setor não sai de uma única propriedade, e a exportação definida é a de setores (ADR-018). Definir se essas ações permanecem. O "Histórico do Financeiro" e os frames [PROP 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16705) e [PROP 05.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16627) são de histórico, fora do escopo do MVP.
+> **PENDENTE:** o frame PROP 05 tem "Inativar" e "Exportar dados do Financeiro". Pelo ADR-017, o setor não sai de uma única propriedade, e a exportação definida é a de setores (ADR-018). Definir se essas ações permanecem. O "Histórico do Financeiro" e o frame [PROP 05.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-16705) são de histórico, fora do escopo do MVP.
 
 > **PENDENTE:** o frame mostra 5 colaboradores de 21, sem "ver todos" nem paginação, e não mostra os cargos do setor.
 
