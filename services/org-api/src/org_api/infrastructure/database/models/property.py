@@ -12,6 +12,7 @@ from sqlalchemy import DateTime, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
+from org_api.domain.search_text import normalize_search_text
 from org_api.infrastructure.database.base import Base
 
 
@@ -22,6 +23,8 @@ class PropertyModel(Base):
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Nome sem caixa e sem acento, para a busca por nome (TASK-ORG-011).
+    normalized_name: Mapped[str] = mapped_column(String(255), nullable=False)
     document: Mapped[str] = mapped_column(String(14), nullable=False, unique=True)
     type: Mapped[str] = mapped_column(String(32), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
@@ -48,6 +51,7 @@ class PropertyModel(Base):
     def update_from_domain(self, prop: Property) -> None:
         data = prop.data
         self.name = data.name
+        self.normalized_name = normalize_search_text(data.name)
         self.document = data.document
         self.type = data.type.value
         self.status = data.status.value

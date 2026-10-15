@@ -13,7 +13,8 @@ from org_api.api.dependencies import (
     get_principal,
 )
 from org_api.api.job_title_presenters import present_job_title, present_job_title_list
-from org_api.api.schemas.job_title import JobTitleInput, JobTitleListQuery, SortOrder
+from org_api.api.schemas.job_title import JobTitleInput, JobTitleListQuery
+from org_api.api.schemas.listing import SortOrder
 from org_api.application.job_title_service import JobTitleService
 from org_api.domain.permissions import Principal
 

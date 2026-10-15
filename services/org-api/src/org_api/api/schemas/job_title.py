@@ -10,10 +10,9 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
 from org_api.application.ports.job_title_repository import JobTitleSortBy
 from org_api.domain.job_title import JobTitleData, JobTitleStatus
-
-PAGE_SIZE_MAX = 100
 
 
 class JobTitleInput(BaseModel):
@@ -44,13 +43,6 @@ class JobTitleInput(BaseModel):
 
     def to_domain(self) -> JobTitleData:
         return JobTitleData(name=self.name, description=self.description)
-
-
-class SortOrder(str, Enum):
-    """Sentido da ordenacao (`sortOrder`)."""
-
-    ASC = "asc"
-    DESC = "desc"
 
 
 class SectorTypeFilter(str, Enum):

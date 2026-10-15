@@ -162,10 +162,21 @@ def test_PropertyInputTemOsCamposDaEdicaoMaisOTipo() -> None:
 
 
 def test_PropertyListQueryUsaPadroesERecusaParametroDesconhecido() -> None:
-    assert PropertyListQuery.model_validate({}).model_dump() == {"page": 1, "pageSize": 20}
+    defaults = PropertyListQuery.model_validate({}).model_dump(mode="json")
+
+    assert defaults == {
+        "page": 1,
+        "pageSize": 20,
+        "sortBy": "name",
+        "sortOrder": "asc",
+        "status": None,
+        "search": None,
+        "type": None,
+        "region": None,
+    }
 
     with pytest.raises(ValidationError):
-        PropertyListQuery.model_validate({"search": "curitiba"})
+        PropertyListQuery.model_validate({"desconhecido": "curitiba"})
 
     with pytest.raises(ValidationError):
         PropertyListQuery.model_validate({"page": 0})

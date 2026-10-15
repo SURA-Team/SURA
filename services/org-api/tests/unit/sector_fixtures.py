@@ -14,7 +14,10 @@ from org_api.domain.permissions import (
     Principal,
 )
 from org_api.infrastructure.audit import InMemoryAuditTrail
-from org_api.infrastructure.repositories import InMemorySectorRepository
+from org_api.infrastructure.repositories import (
+    InMemoryPropertyTypeSectorRepository,
+    InMemorySectorRepository,
+)
 
 FIXED_NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
@@ -59,6 +62,7 @@ class SectorContext:
     audit: InMemoryAuditTrail
     catalog: FakeJobTitleCatalog
     links: FakeSectorLinkInspector
+    type_sectors: InMemoryPropertyTypeSectorRepository
 
 
 def sector_principal(*codes: str, user_id: str = "user-1") -> Principal:
@@ -76,12 +80,14 @@ def build_sector_context() -> SectorContext:
     repository = InMemorySectorRepository()
     catalog = FakeJobTitleCatalog()
     links = FakeSectorLinkInspector()
+    type_sectors = InMemoryPropertyTypeSectorRepository()
     sequence = iter(range(1, 1000))
     service = SectorService(
         repository=repository,
         job_title_catalog=catalog,
         audit_trail=audit,
         link_inspector=links,
+        property_type_sectors=type_sectors,
         sector_id_factory=lambda: f"sector-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
@@ -92,4 +98,5 @@ def build_sector_context() -> SectorContext:
         audit=audit,
         catalog=catalog,
         links=links,
+        type_sectors=type_sectors,
     )

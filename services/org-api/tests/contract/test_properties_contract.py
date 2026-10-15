@@ -124,7 +124,7 @@ def test_ListagemComPageSizeAcimaDe100Retorna400(api: ContractContext) -> None:
 def test_ListagemRecusaParametroDesconhecido(api: ContractContext) -> None:
     response = api.client.get(
         "/api/v1/properties",
-        params={"status": "inactive"},
+        params={"desconhecido": "x"},
         headers=api.headers(),
     )
 
@@ -132,7 +132,7 @@ def test_ListagemRecusaParametroDesconhecido(api: ContractContext) -> None:
     assert response.json()["error"] == {
         "code": "VALIDATION_ERROR",
         "message": "Um ou mais campos são inválidos.",
-        "details": {"field": "status"},
+        "details": {"field": "desconhecido"},
     }
 
 

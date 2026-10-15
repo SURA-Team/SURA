@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 from sector_fixtures import FIXED_NOW, SECTOR_ADMIN, SectorContext, sector_principal
+from sector_query_support import sector_query
 
 from org_api.application.errors import (
     PermissionDeniedError,
@@ -63,7 +64,7 @@ def test_CreateRecusaCargoInexistenteSemGravarOSetor(sector_ctx: SectorContext) 
     with pytest.raises(UnknownJobTitlesError):
         _create(sector_ctx, job_title_ids=("job-title-receptionist", "job-title-inexistente"))
 
-    assert sector_ctx.repository.list_page(0, 10).total_items == 0
+    assert sector_ctx.repository.list_page(sector_query()).total_items == 0
     assert sector_ctx.audit.list_events() == []
 
 

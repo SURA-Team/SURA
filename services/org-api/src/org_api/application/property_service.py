@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -18,17 +17,23 @@ from org_api.application.errors import (
     PropertyHasLinkedUsersError,
     PropertyNotFoundError,
 )
+from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCounter,
     CollaboratorCountUnavailableError,
 )
+from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.photo_url_resolver import (
     PhotoUrlResolver,
     PhotoUrlUnavailableError,
 )
-from org_api.application.ports.property_repository import PropertyRepository
+from org_api.application.ports.property_repository import (
+    PropertyQuery,
+    PropertyRepository,
+)
 from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.brazilian_states import states_of_region
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
@@ -40,8 +45,10 @@ from org_api.domain.property import (
     PropertyAlreadyInactiveError,
     PropertyData,
     PropertyStatus,
+    PropertyType,
     PropertyUpdate,
 )
+from org_api.domain.search_text import document_digits, normalize_search_text
 
 PROPERTY_RESOURCE_TYPE = "property"
 
@@ -212,27 +219,50 @@ class PropertyService:
 
         return self._view(self._get_existing(property_id))
 
-    def list(self, principal: Principal, page: int, page_size: int) -> PropertyListResult:
-        """Lista as propriedades nao inativas, paginadas (`RN-ORG-169`).
+    def list(
+        self,
+        principal: Principal,
+        page: int,
+        page_size: int,
+        status: PropertyStatus | None = None,
+        search: str | None = None,
+        property_type: PropertyType | None = None,
+        region: str | None = None,
+        sort_by: ListSortBy = ListSortBy.NAME,
+        descending: bool = False,
+    ) -> PropertyListResult:
+        """Lista as propriedades, paginadas, ordenadas por nome e ascendentes por padrao.
 
-        Pagina alem da ultima devolve a ultima, como o parametro `page` do contrato.
+        Sem `status`, as propriedades inativas nao aparecem; com `inactive`, so elas
+        aparecem (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-169`). A busca procura o nome ou o
+        CNPJ, sem diferenciar caixa, acento e mascara. Pagina alem da ultima devolve a
+        ultima, como o parametro `page` do contrato.
         """
 
         _require(principal, PROPERTIES_READ)
 
-        effective_page = page
-        result = self._repository.list_page(offset=(page - 1) * page_size, limit=page_size)
-        total_pages = math.ceil(result.total_items / page_size)
+        search_text = normalize_search_text(search) if search else ""
 
-        if total_pages and page > total_pages:
-            effective_page = total_pages
+        def fetch(offset: int, limit: int) -> Slice[Property]:
             result = self._repository.list_page(
-                offset=(total_pages - 1) * page_size,
-                limit=page_size,
+                PropertyQuery(
+                    status=status,
+                    search_text=search_text or None,
+                    document_digits=document_digits(search) if search_text and search else None,
+                    property_type=property_type,
+                    state_codes=states_of_region(region) if region else None,
+                    sort_by=sort_by,
+                    descending=descending,
+                    offset=offset,
+                    limit=limit,
+                )
             )
 
-        counts = self._count_collaborators_or_none([prop.property_id for prop in result.items])
-        photo_urls = self._resolve_photo_urls(result.items)
+            return Slice(items=result.items, total_items=result.total_items)
+
+        paged = paginate(fetch, page, page_size)
+        counts = self._count_collaborators_or_none([prop.property_id for prop in paged.items])
+        photo_urls = self._resolve_photo_urls(paged.items)
 
         return PropertyListResult(
             items=tuple(
@@ -241,12 +271,12 @@ class PropertyService:
                     collaborators_count=counts.get(prop.property_id),
                     photo_url=photo_urls.get(prop.property_id),
                 )
-                for prop in result.items
+                for prop in paged.items
             ),
-            page=effective_page,
-            page_size=page_size,
-            total_items=result.total_items,
-            total_pages=total_pages,
+            page=paged.page,
+            page_size=paged.page_size,
+            total_items=paged.total_items,
+            total_pages=paged.total_pages,
         )
 
     def list_selectable(self, principal: Principal) -> tuple[Property, ...]:
