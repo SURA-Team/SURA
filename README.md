@@ -244,9 +244,11 @@ a partir do `infra/compose/.env`:
 
 - `S3_ROOT_USER`/`S3_ROOT_PASSWORD`: administrador, só para preparar o ambiente;
 - `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`: Serviço de Arquivos, com leitura,
-  escrita e listagem apenas no bucket `S3_BUCKET_ARQUIVOS`.
+  escrita e listagem apenas nos buckets `S3_BUCKET_ARQUIVOS` e `S3_BUCKET_QUARENTENA`.
 
-O contêiner `s3-init` cria esse bucket e encerra.
+O contêiner `s3-init` cria os dois buckets e encerra: `S3_BUCKET_QUARENTENA` recebe
+os envios até a verificação de conteúdo, e `S3_BUCKET_ARQUIVOS` guarda só o conteúdo
+liberado. Detalhes em [`services/files-api/README.md`](services/files-api/README.md).
 
 Os serviços acessam o armazenamento por `S3_ENDPOINT_URL` (`http://s3:9000`). As
 URLs assinadas entregues ao navegador ou ao aplicativo devem ser geradas com
