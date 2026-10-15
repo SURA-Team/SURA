@@ -90,7 +90,6 @@ JOB_TITLE_HAS_LINKED_USERS_CODE = "JOB_TITLE_HAS_LINKED_USERS"
 JOB_TITLE_HAS_LINKED_USERS_MESSAGE = "O cargo possui ocupantes ativos."
 JOB_TITLE_IN_USE_CODE = "JOB_TITLE_IN_USE"
 JOB_TITLE_IN_USE_MESSAGE = "O cargo está em uso e não pode ser excluído. Inative-o."
-AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE = "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
 
@@ -355,7 +354,7 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return error_response(
             status.HTTP_503_SERVICE_UNAVAILABLE,
-            AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE,
+            SERVICE_UNAVAILABLE_CODE,
             SERVICE_UNAVAILABLE_MESSAGE,
         )
 

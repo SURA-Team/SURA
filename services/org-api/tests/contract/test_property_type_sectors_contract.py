@@ -263,5 +263,5 @@ def test_TokenRecusadoSenhaTemporariaEAuthApiIndisponivel(pt: TypeContractContex
     )
     assert (unavailable.status_code, unavailable.json()["error"]["code"]) == (
         503,
-        "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE",
+        "SERVICE_UNAVAILABLE",
     )

@@ -168,4 +168,4 @@ def test_AuthApiIndisponivelRetorna503(api: ContractContext) -> None:
     )
 
     assert response.status_code == 503
-    assert response.json()["error"]["code"] == "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
+    assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"

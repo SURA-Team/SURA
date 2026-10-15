@@ -499,3 +499,49 @@ def _field_name_for_env(env_name: str) -> str:
             "password_reset_rate_limit_window_seconds"
         ),
     }[env_name]
+
+
+# TASK-AUTH-029: Servico de Usuarios consultado pela auth-api (ADR-025, HLD 5.4).
+
+
+def test_LoadAuthSettingsUsaPadroesDoServicoDeUsuarios() -> None:
+    settings = load_auth_settings({})
+
+    assert settings.users_api_base_url == "http://localhost:8020/api/v1"
+    assert settings.users_api_timeout_seconds == 2.0
+    assert settings.users_api_max_retries == 1
+    assert settings.users_api_circuit_failure_threshold == 5
+    assert settings.users_api_circuit_reset_seconds == 30.0
+
+
+def test_LoadAuthSettingsLeOServicoDeUsuariosDoAmbiente() -> None:
+    settings = load_auth_settings(
+        {
+            "USERS_API_BASE_URL": " http://toxiproxy:8667 ",
+            "USERS_API_TIMEOUT_SECONDS": "0.5",
+            "USERS_API_MAX_RETRIES": "0",
+            "USERS_API_CIRCUIT_FAILURE_THRESHOLD": "3",
+            "USERS_API_CIRCUIT_RESET_SECONDS": "10",
+        }
+    )
+
+    assert settings.users_api_base_url == "http://toxiproxy:8667"
+    assert settings.users_api_timeout_seconds == 0.5
+    assert settings.users_api_max_retries == 0
+    assert settings.users_api_circuit_failure_threshold == 3
+    assert settings.users_api_circuit_reset_seconds == 10.0
+
+
+@pytest.mark.parametrize(
+    ("EnvName", "EnvValue"),
+    [
+        ("USERS_API_TIMEOUT_SECONDS", "0"),
+        ("USERS_API_TIMEOUT_SECONDS", "abc"),
+        ("USERS_API_MAX_RETRIES", "-1"),
+        ("USERS_API_CIRCUIT_FAILURE_THRESHOLD", "0"),
+        ("USERS_API_CIRCUIT_RESET_SECONDS", "-5"),
+    ],
+)
+def test_LoadAuthSettingsRejeitaServicoDeUsuariosInvalido(EnvName: str, EnvValue: str) -> None:
+    with pytest.raises(ValueError, match=EnvName):
+        load_auth_settings({EnvName: EnvValue})
