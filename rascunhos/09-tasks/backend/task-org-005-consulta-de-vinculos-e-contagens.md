@@ -88,14 +88,12 @@ O último critério acima, de setor, veio da [TASK-ORG-002](../../../docs/09-tas
 
 > **PENDENTE:** o módulo de Usuários não possui contrato OpenAPI em `docs/`. Esta task depende da existência desse contrato para definir a operação consultada. A dependência é de outro módulo e não se resolve dentro desta entrega: o contrato é tratado na [TASK-DOC-030](../../../docs/09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md), e a implementação, na [TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md).
 
-> **PENDENTE:** definir a validade do cache de vínculos e contagens. O ADR-016 exige vida curta, mas não fixa um valor verificável; a implementação não deve escolher esse prazo silenciosamente.
+**Validade do cache (decisão do responsável pela Task).** A validade do cache de vínculos e contagens é de 60 segundos, decisão de Guilherme Fischer em 2026-10-15, ainda sujeita à aprovação do documento. O código usa esse valor como padrão de `USERS_API_LINK_COUNT_CACHE_TTL_SECONDS`, configurável.
 
 > **PENDENTE:** o contrato de Usuários ainda não traz a contagem de usuários e convites por setor, que o bloqueio de `SECTOR_HAS_LINKED_USERS` exige.
-> - **O que destrava:** decisão de Eduardo Kipper no contrato de Usuários e a entrega na [TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md).
+> - **Decisão registrada:** o contrato de Usuários **vai trazer** essa contagem (decisão de Guilherme Fischer em 2026-10-15, ainda sujeita à aprovação do documento).
+> - **O que destrava:** Eduardo Kipper incluir a contagem por setor no contrato de Usuários e a entrega na [TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md).
 
 > **PENDENTE:** `GET /properties/{id}/linked-users` (`listPropertyLinkedUsers`) não foi implementada. O contrato de Estrutura Organizacional traz `cpf` e `email` no colaborador, liberados por `users.personalData.read`, e o de Usuários (`listPropertyUserLinks`) devolve só `email`, liberado por `people.collaborators.personal-data.read`. Implementar seria escolher uma das versões.
 > - **O que destrava:** decisão de Eduardo Kipper para alinhar os dois contratos.
 > - **O que muda quando destravar:** a rota passa a existir, com a permissão de dado pessoal decidida e testes de contrato.
-
-> **PENDENTE:** o código usa o prazo de `USERS_API_LINK_COUNT_CACHE_TTL_SECONDS`, com padrão 0 (cache desligado), até a decisão da validade do cache.
-> - **O que destrava:** decisão de Eduardo Kipper sobre o prazo.
