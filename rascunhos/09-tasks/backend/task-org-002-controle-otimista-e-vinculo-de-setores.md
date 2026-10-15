@@ -2,14 +2,16 @@
 tipo: task
 status: rascunho
 identificador: TASK-ORG-002
+execucao: concluida
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-10-15
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-15
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/task
   - status/rascunho
+  - execucao/concluida
   - area/backend
   - modulo/estrutura-organizacional
 ---
@@ -40,7 +42,7 @@ Sem esse controle, duas telas abertas sobre a mesma propriedade descartariam sil
 ## Fora do escopo
 
 - Tratamento do `ETag` no cliente, tratado na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md);
-- contrato, tratado na [TASK-DOC-022](../../../docs/09-tasks/documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md).
+- contrato, tratado na [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features do MVP](../../../docs/09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
 
 ## Regras e referências
 
@@ -69,13 +71,13 @@ Sem dependência bloqueante para a conclusão. O 403 de setor não autorizado de
 
 ## Estado da entrega
 
-O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **prepara a conclusão, mas não a registra**: cinco critérios não são cumpridos por esta Task, e o 403 de setor não autorizado foi levado para a TASK-AUTH-018 (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
+O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **registra a conclusão**: todos os critérios que ficaram nesta Task estão marcados, e os critérios que esta Task não cumpre foram levados para outras Tasks por decisão do responsável (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md); mesmo caminho da [TASK-ORG-008](task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
 
 **Task atualizada ao ADR-017 (decisão P1).** A Task descrevia `PUT /properties/{id}/sectors`, mas o ADR-017 revisado e o contrato aprovado vinculam os setores ao **tipo** de propriedade, por `PUT /property-types/{type}/sectors`, e dizem que a substituição de setores do tipo não altera a versão das propriedades. O escopo, a referência ao contrato e os critérios agora seguem o ADR, que pedia a revisão desta Task. A entrega já seguia o ADR e o contrato. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15, ainda sujeita à aprovação do documento.
 
-Propostas para decisão do responsável pela Task, que não foram tomadas por este rascunho (P1 a P4 foram decididas e estão aplicadas neste rascunho):
+Decisões do responsável pela Task, aplicadas neste rascunho:
 
-| # | Proposta |
+| # | Decisão |
 | --- | --- |
 | P1 | **Decidida e aplicada:** Task atualizada ao ADR-017 revisado, com as rotas por tipo de propriedade e sem o critério da versão da propriedade quando só os vínculos mudam |
 | P2 | **Decidida:** os critérios dependentes da lista real de setores (inexistente, repetido, presença e `presence` na entrada) passam para a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) (aprovada por Eduardo Kipper em 2026-10-14, ainda em pull request), que liga o vínculo por tipo ao cadastro de setores. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
@@ -91,11 +93,8 @@ Propostas para decisão do responsável pela Task, que não foram tomadas por es
 - [x] `PUT /properties/{id}` e `POST /properties/{id}/inactivate` exigem `If-Match` com o mesmo comportamento.
 - [x] `GET /property-types/{type}/sectors` devolve a lista de setores do tipo e o `ETag` da versão da lista, e um tipo sem vínculo devolve a lista vazia na versão 1.
 - [x] A lista de setores de cada tipo de propriedade tem versão própria (`ETag`), independente da dos outros tipos. *Substitui o critério anterior, da versão da propriedade, que o ADR-017 revisado contradiz (P1).*
-- [ ] Uma lista com `sectorId` inexistente retorna HTTP 400 e nenhum vínculo é alterado. *Cumprido só com um catálogo de teste. Levado para a TASK-ORG-015 (P2), que liga o vínculo ao cadastro real de setores.*
-- [ ] Uma lista com `sectorId` repetido é aceita, e o vínculo resultante contém o setor uma única vez. *Cumprido só com um catálogo de teste. Levado para a TASK-ORG-015 (P2).*
-- [ ] Removido o último vínculo de um tipo, esse tipo desaparece de `sector.presence`. *Calculado e testado na camada de serviço. Levado para a TASK-ORG-015 (P2), que calcula `presence` na resposta do setor.*
-- [ ] Um setor sem vínculo algum responde com `presence` vazia, e não com erro. *Calculado e testado na camada de serviço. Levado para a TASK-ORG-015 (P2), que calcula `presence` na resposta do setor.*
-- [ ] Enviar `presence` na entrada retorna HTTP 400. *Cumprido em `PUT /property-types/{type}/sectors`. A entrada do setor é da TASK-ORG-009 e a ORG-015 não o cita; ver pendência abaixo (P2).*
+
+Cinco critérios saíram desta Task e passaram para a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md), conforme a decisão P2: `sectorId` inexistente retorna HTTP 400, `sectorId` repetido é aceito como conjunto, o último vínculo removido tira o tipo de `sector.presence`, um setor sem vínculo responde com `presence` vazia e `presence` na entrada retorna HTTP 400. A lógica existe e foi testada com um catálogo de teste, mas o cadastro real de setores só é ligado ao vínculo pela ORG-015. O 403 de setor não autorizado foi para a [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) (decisão P3), e a retirada de setor com usuários ou convites, para a [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md) (decisão P4).
 
 As evidências dos critérios marcados estão na descrição do [SURA#55](https://github.com/SURA-Team/SURA/pull/55).
 
