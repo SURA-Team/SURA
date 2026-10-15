@@ -30,6 +30,7 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `getSector` | `GET /api/v1/sectors/{id}` |
 | `updateSector` | `PUT /api/v1/sectors/{id}` |
 | `inactivateSector` | `POST /api/v1/sectors/{id}/inactivate` |
+| `exportSectorsReport` | `GET /api/v1/sectors/report` |
 | `getPropertyTypeSectors` | `GET /api/v1/property-types/{type}/sectors` |
 | `replacePropertyTypeSectors` | `PUT /api/v1/property-types/{type}/sectors` |
 | Health check | `GET /health` |
@@ -81,6 +82,15 @@ A propriedade tem uma versão inteira, que começa em 1 e sobe a cada escrita (e
 | `If-Match` diferente da versão atual, inventado ou fora do formato | HTTP 412 com `PRECONDITION_FAILED`, e nada é alterado |
 
 A permissão (403), o corpo inválido (400) e a propriedade inexistente (404) respondem antes da comparação de versão. No PostgreSQL, a linha fica bloqueada durante a gravação, então duas escritas a partir da mesma versão não passam juntas: a segunda responde 412 e a primeira permanece. Cadastro e listagem não exigem `If-Match` e não mudam a versão.
+
+### Relatório de setores em CSV
+
+`GET /sectors/report` (TASK-ORG-003, `exportSectorsReport`) exige `structures.sectors.read` e aceita `status`, `search`, `presence` e `type`, os mesmos filtros da listagem, sem paginação: o arquivo traz todas as linhas, ordenadas por nome. O CSV segue o ADR-018: baixado direto, em UTF-8 com BOM, delimitador `;`, linhas terminadas em CRLF, valor com `;`, aspas ou quebra de linha entre aspas duplas e cabeçalhos em português (`Setor;Tipo;Presença;Propriedades;Colaboradores;Status`). O nome do arquivo é `relatorio-setores-AAAA-MM-DD.csv`. Erros de validação (400) e de permissão (403) respondem em JSON, como nas demais rotas. A montagem do arquivo está em `domain/csv_report.py`.
+
+- **Fórmulas do Excel:** valores que começam com `=`, `+`, `-`, `@`, tabulação ou retorno de carro recebem um apóstrofo na frente para não serem executados como fórmula. É uma escolha desta entrega, sujeita à revisão.
+- **Auditoria:** cada exportação gera o evento `SectorsReportExported`, da categoria Segurança (retida por 5 anos, ADR-008), com o usuário, o instante, os filtros e o número de linhas em `metadata`.
+- **Colunas sem fonte ainda:** `Propriedades` e `Colaboradores` saem vazias enquanto o vínculo de setores a propriedade (TASK-ORG-002) e a contagem por setor do Serviço de Usuários (ADR-016) não alimentam o relatório. O contrato ainda não define colunas de data ou decimal, então a formatação pt-BR dessas células existe em `csv_report.py`, mas nenhuma coluna a usa.
+- **Pendência do contrato:** a autenticação do download acionado diretamente pelo navegador (sem `Authorization`) e a codificação para abertura direta no Excel continuam em aberto no contrato (`x-sura-pendencia`). A rota exige o token no cabeçalho.
 
 ## Setores por tipo de propriedade
 

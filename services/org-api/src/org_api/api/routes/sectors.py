@@ -6,6 +6,7 @@ inativacao exigem essa versao em `If-Match` (ADR-017).
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Request, Response, status
@@ -18,9 +19,15 @@ from org_api.api.dependencies import (
 )
 from org_api.api.etag import format_etag, parse_if_match
 from org_api.api.schemas.listing import SortOrder
-from org_api.api.schemas.sector import SectorInput, SectorListQuery, SectorUpdateInput
+from org_api.api.schemas.sector import (
+    SectorInput,
+    SectorListQuery,
+    SectorReportQuery,
+    SectorUpdateInput,
+)
 from org_api.api.sector_presenters import present_sector, present_sector_list
 from org_api.application.sector_service import SectorService, SectorView
+from org_api.domain.csv_report import CSV_MEDIA_TYPE
 from org_api.domain.permissions import Principal
 
 router = APIRouter(prefix="/api/v1/sectors", tags=["Setores"])
@@ -51,6 +58,33 @@ def list_sectors(
     )
 
     return build_success_response(present_sector_list(result))
+
+
+@router.get("/report", operation_id="exportSectorsReport")
+def export_sectors_report(
+    request: Request,
+    service: ServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+) -> Response:
+    """Devolve o CSV; precisa ficar antes de `/{sector_id}` para nao ser tomada como id."""
+
+    query = SectorReportQuery.model_validate(dict(request.query_params))
+    content = service.export_report(
+        principal,
+        correlation_id=correlation_id,
+        status=query.status,
+        search=query.search,
+        presence=query.presence,
+        sector_type=query.type,
+    )
+    filename = f"relatorio-setores-{datetime.now(UTC).date().isoformat()}.csv"
+
+    return Response(
+        content=content,
+        media_type=CSV_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.post("", operation_id="createSector", status_code=status.HTTP_201_CREATED)
