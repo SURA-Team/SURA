@@ -5,8 +5,8 @@ identificador: TASK-ORG-004
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-10-15
-aprovado_por:
-aprovado_em:
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-15
 tags:
   - tipo/task
   - status/rascunho
