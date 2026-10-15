@@ -83,9 +83,11 @@ O código está no [SURA#56](https://github.com/SURA-Team/SURA/pull/56), contra 
 
 ## Pendências
 
-> **PENDENTE:** o vocabulário do filtro `region` de `listProperties`. O contrato o deixa em aberto, e a entrega aceita as cinco regiões do IBGE em inglês (`north`, `northeast`, `center_west`, `southeast` e `south`), como a resposta as devolve.
-> - **O que destrava:** decisão de Eduardo Kipper no contrato de Estrutura Organizacional.
-> - **O que muda quando destravar:** os valores aceitos e os testes do filtro.
+**Vocabulário do filtro `region` (decisão do responsável pela Task).** O filtro `region` de `listProperties` aceita as cinco regiões do IBGE em inglês (`north`, `northeast`, `center_west`, `southeast` e `south`), como a resposta as devolve, e filtra pelos estados de cada região (`states_of_region`). Decisão de Guilherme Fischer, em 2026-10-15, ainda sujeita à aprovação do documento. A entrega já segue essa decisão.
+
+> **PENDENTE:** o contrato de Estrutura Organizacional ainda não lista os valores aceitos em `region`.
+> - **O que destrava:** Eduardo Kipper registrar os cinco valores no contrato de `listProperties`.
+> - **O que muda quando destravar:** nada no código; só o contrato passa a coincidir com a entrega.
 
 > **PENDENTE:** `sector.presence` e `propertiesCount` na resposta do setor. O filtro `presence` da listagem já usa os vínculos de setores por tipo de propriedade, mas a resposta do setor ainda sai com `presence` vazia e `propertiesCount` em 0.
 > - **O que destrava:** a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md), que liga o cálculo da presença à resposta do setor.
