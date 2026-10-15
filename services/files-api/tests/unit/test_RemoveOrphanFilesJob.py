@@ -76,6 +76,7 @@ def test_ResumoSemFalhaEInformativo() -> None:
 def test_ExecucaoSemOrfaosTerminaComSucesso(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FILES_REPOSITORY_BACKEND", "memory")
     monkeypatch.setenv("S3_BUCKET_ARQUIVOS", "sura-arquivos-local")
+    monkeypatch.setenv("S3_BUCKET_QUARENTENA", "sura-quarentena-local")
     monkeypatch.setenv("S3_ENDPOINT_URL", "http://localhost:9000")
 
     assert remove_orphan_files.main() == 0
@@ -83,7 +84,19 @@ def test_ExecucaoSemOrfaosTerminaComSucesso(monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_ExecucaoSemBucketFalhaAntesDeComecar(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FILES_REPOSITORY_BACKEND", "memory")
+    monkeypatch.setenv("S3_BUCKET_QUARENTENA", "sura-quarentena-local")
     monkeypatch.delenv("S3_BUCKET_ARQUIVOS", raising=False)
 
     with pytest.raises(ValueError, match="S3_BUCKET_ARQUIVOS"):
+        remove_orphan_files.main()
+
+
+def test_ExecucaoSemBucketDeQuarentenaFalhaAntesDeComecar(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("FILES_REPOSITORY_BACKEND", "memory")
+    monkeypatch.setenv("S3_BUCKET_ARQUIVOS", "sura-arquivos-local")
+    monkeypatch.delenv("S3_BUCKET_QUARENTENA", raising=False)
+
+    with pytest.raises(ValueError, match="S3_BUCKET_QUARENTENA"):
         remove_orphan_files.main()

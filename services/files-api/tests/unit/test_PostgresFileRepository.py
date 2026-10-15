@@ -99,12 +99,13 @@ def test_SalvarDeNovoGuardaAConversaoEAJanelaDoOrfao() -> None:
     repository.save(record)
     later = datetime(2026, 10, 11, 8, 0, tzinfo=UTC)
 
-    repository.save(record.converted_to_jpeg(123_456, later).unlinked(later))
+    repository.save(record.reprocessed_and_sent_to_scan(123_456, later).unlinked(later))
 
     saved = repository.get_by_id("file-1")
     assert saved.content_type is FileContentType.JPEG
     assert saved.size_bytes == 123_456
     assert saved.unlinked_at == later
+    assert saved.scan_requested_at == later
 
 
 @pytest.fixture(params=["sql", "memoria"])
@@ -186,7 +187,7 @@ def test_DesvincularGravaSoAJanelaDoOrfao(any_repository) -> None:
     converted_at = NOW + timedelta(hours=1)
     any_repository.save(
         replace(
-            stale.converted_to_jpeg(123_456, converted_at),
+            stale.reprocessed_and_sent_to_scan(123_456, converted_at),
             status=FileStatus.RELEASED,
         )
     )
@@ -263,3 +264,51 @@ def test_VincularDepoisDaRemocaoDoOrfaoERecusado(any_repository) -> None:
 
     assert any_repository.add_link(_link()) is False
     assert any_repository.has_links("file-1") is False
+
+
+# Quarentena (TASK-ARQ-002): os dois repositorios listam e mudam igual.
+
+
+def test_ListaQuemAguardaVerificacaoEQuemPassouDoPrazo(any_repository) -> None:
+    waiting = _record("file-espera")
+    scanned_old = _record("file-antigo").reprocessed_and_sent_to_scan(10, NOW)
+    scanned_new = _record("file-novo").reprocessed_and_sent_to_scan(
+        10, NOW + timedelta(minutes=10)
+    )
+    released = replace(_record("file-liberado"), status=FileStatus.RELEASED)
+    for record in (waiting, scanned_old, scanned_new, released):
+        any_repository.save(record)
+
+    assert [r.file_id for r in any_repository.list_awaiting_verification()] == ["file-espera"]
+    cutoff = NOW + timedelta(minutes=5)
+    assert [r.file_id for r in any_repository.list_scan_expired(cutoff)] == ["file-antigo"]
+
+
+def test_TransicaoParteDoRegistroAtualEGravaODecidido(any_repository) -> None:
+    any_repository.save(_record())
+    seen = []
+
+    def decide(current: FileRecord) -> FileRecord:
+        seen.append(current.status)
+        return current.reprocessed_and_sent_to_scan(42, NOW)
+
+    updated = any_repository.transition("file-1", decide)
+
+    assert seen == [FileStatus.QUARANTINED]
+    assert updated.scan_requested_at == NOW
+    assert any_repository.get_by_id("file-1").scan_requested_at == NOW
+    assert any_repository.get_by_id("file-1").size_bytes == 42
+
+
+def test_TransicaoSemDecisaoOuComFalhaNaoMudaNada(any_repository) -> None:
+    any_repository.save(_record())
+
+    assert any_repository.transition("file-1", lambda current: None) is None
+    assert any_repository.transition("file-inexistente", lambda current: current) is None
+
+    def broken(current: FileRecord) -> FileRecord:
+        raise ConnectionError("armazenamento indisponivel")
+
+    with pytest.raises(ConnectionError):
+        any_repository.transition("file-1", broken)
+    assert any_repository.get_by_id("file-1").status is FileStatus.QUARANTINED
