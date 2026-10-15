@@ -55,7 +55,7 @@ Bloqueada por:
 
 ## Estado da entrega
 
-O código está na branch `backend/task-org-003-exportacao-csv-localizada`, empilhada sobre a da [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md). PR de código: PENDENTE (ainda não aberto). Este rascunho **prepara a conclusão, mas não a registra**: ficam desmarcados o critério do Excel (conferência manual) e o das datas e decimais (sem coluna que os use).
+O código está na branch `backend/task-org-003-exportacao-csv-localizada`, empilhada sobre a da [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md). PR de código: [SURA#61](https://github.com/SURA-Team/SURA/pull/61). Este rascunho **prepara a conclusão, mas não a registra**: ficam desmarcados o critério do Excel (conferência manual) e o das datas e decimais (sem coluna que os use).
 
 ## Requisitos técnicos
 
