@@ -34,7 +34,7 @@ AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
 AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE = "Troque sua senha para continuar."
 FORBIDDEN_CODE = "FORBIDDEN"
 FORBIDDEN_MESSAGE = "Você não tem permissão para esta ação."
-AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE = "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
+SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
 FILE_NOT_FOUND_CODE = "FILE_NOT_FOUND"
 FILE_NOT_FOUND_MESSAGE = "Arquivo não encontrado."
@@ -111,7 +111,7 @@ def register_error_handlers(app: FastAPI) -> None:
         del request, exc
         return error_response(
             status.HTTP_503_SERVICE_UNAVAILABLE,
-            AUTH_PERMISSION_RESOLUTION_UNAVAILABLE_CODE,
+            SERVICE_UNAVAILABLE_CODE,
             SERVICE_UNAVAILABLE_MESSAGE,
         )
 
