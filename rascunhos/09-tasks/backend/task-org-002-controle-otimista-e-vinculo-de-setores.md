@@ -71,16 +71,16 @@ Bloqueada por:
 
 ## Estado da entrega
 
-O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **prepara a conclusão, mas não a registra**: cinco critérios ainda não podem ser cumpridos (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
+O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **prepara a conclusão, mas não a registra**: cinco critérios não são cumpridos por esta Task (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
 
 **Task atualizada ao ADR-017 (decisão P1).** A Task descrevia `PUT /properties/{id}/sectors`, mas o ADR-017 revisado e o contrato aprovado vinculam os setores ao **tipo** de propriedade, por `PUT /property-types/{type}/sectors`, e dizem que a substituição de setores do tipo não altera a versão das propriedades. O escopo, a referência ao contrato e os critérios agora seguem o ADR, que pedia a revisão desta Task. A entrega já seguia o ADR e o contrato. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15, ainda sujeita à aprovação do documento.
 
-Propostas para decisão do responsável pela Task, que não foram tomadas por este rascunho (a P1 foi decidida e está aplicada acima):
+Propostas para decisão do responsável pela Task, que não foram tomadas por este rascunho (a P1 e a P2 foram decididas e estão aplicadas neste rascunho):
 
 | # | Proposta |
 | --- | --- |
 | P1 | **Decidida e aplicada:** Task atualizada ao ADR-017 revisado, com as rotas por tipo de propriedade e sem o critério da versão da propriedade quando só os vínculos mudam |
-| P2 | Os critérios dependentes da lista real de setores (inexistente, repetido, presença e `presence` na entrada) ficam desta Task até a [TASK-ORG-009](../../../docs/09-tasks/backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md) entrar na `dev`, ou passam para ela, que cria os setores |
+| P2 | **Decidida:** os critérios dependentes da lista real de setores (inexistente, repetido, presença e `presence` na entrada) passam para a [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) (aprovada por Eduardo Kipper em 2026-10-14, ainda em pull request), que liga o vínculo por tipo ao cadastro de setores. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15 |
 | P3 | O 403 de setor não autorizado fica nesta Task e só é cumprido depois da [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), ou passa para ela |
 | P4 | A retirada de setor com usuários ativos ou convites pendentes (`SECTOR_HAS_LINKED_USERS`) depende das contagens por setor e por propriedade no contrato de Usuários; fica para a [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md) ou para uma Task própria |
 
@@ -93,11 +93,11 @@ Propostas para decisão do responsável pela Task, que não foram tomadas por es
 - [x] `PUT /properties/{id}` e `POST /properties/{id}/inactivate` exigem `If-Match` com o mesmo comportamento.
 - [x] `GET /property-types/{type}/sectors` devolve a lista de setores do tipo e o `ETag` da versão da lista, e um tipo sem vínculo devolve a lista vazia na versão 1.
 - [x] A lista de setores de cada tipo de propriedade tem versão própria (`ETag`), independente da dos outros tipos. *Substitui o critério anterior, da versão da propriedade, que o ADR-017 revisado contradiz (P1).*
-- [ ] Uma lista com `sectorId` inexistente retorna HTTP 400 e nenhum vínculo é alterado. *Cumprido com um catálogo de teste; o catálogo real depende da TASK-ORG-009 (P2).*
-- [ ] Uma lista com `sectorId` repetido é aceita, e o vínculo resultante contém o setor uma única vez. *Cumprido com um catálogo de teste; depende da TASK-ORG-009 (P2).*
-- [ ] Removido o último vínculo de um tipo, esse tipo desaparece de `sector.presence`. *Calculado e testado na camada de serviço; a resposta do setor é da TASK-ORG-009 (P2).*
-- [ ] Um setor sem vínculo algum responde com `presence` vazia, e não com erro. *Calculado e testado na camada de serviço; a resposta do setor é da TASK-ORG-009 (P2).*
-- [ ] Enviar `presence` na entrada retorna HTTP 400. *Cumprido em `PUT /property-types/{type}/sectors`; a entrada do setor é da TASK-ORG-009 (P2).*
+- [ ] Uma lista com `sectorId` inexistente retorna HTTP 400 e nenhum vínculo é alterado. *Cumprido só com um catálogo de teste. Levado para a TASK-ORG-015 (P2), que liga o vínculo ao cadastro real de setores.*
+- [ ] Uma lista com `sectorId` repetido é aceita, e o vínculo resultante contém o setor uma única vez. *Cumprido só com um catálogo de teste. Levado para a TASK-ORG-015 (P2).*
+- [ ] Removido o último vínculo de um tipo, esse tipo desaparece de `sector.presence`. *Calculado e testado na camada de serviço. Levado para a TASK-ORG-015 (P2), que calcula `presence` na resposta do setor.*
+- [ ] Um setor sem vínculo algum responde com `presence` vazia, e não com erro. *Calculado e testado na camada de serviço. Levado para a TASK-ORG-015 (P2), que calcula `presence` na resposta do setor.*
+- [ ] Enviar `presence` na entrada retorna HTTP 400. *Cumprido em `PUT /property-types/{type}/sectors`. A entrada do setor é da TASK-ORG-009 e a ORG-015 não o cita; ver pendência abaixo (P2).*
 
 As evidências dos critérios marcados estão na descrição do [SURA#55](https://github.com/SURA-Team/SURA/pull/55).
 
@@ -109,9 +109,12 @@ As evidências dos critérios marcados estão na descrição do [SURA#55](https:
 > **PENDENTE:** a substituição dos setores de um tipo não alterar a versão das propriedades é verdadeira por construção (a lista e a versão do tipo ficam em tabelas próprias), mas não há teste dedicado que prove isso.
 > - **O que destrava:** um teste na TASK-ORG-015 ou em ajuste posterior do `org-api`.
 
-> **PENDENTE:** catálogo de setores. O cadastro de setores da TASK-ORG-009 (SURA#53) já está na `dev`, mas ainda não está ligado a este vínculo. Até a integração, o serviço usa um catálogo vazio: só a lista vazia é aceita em `PUT /property-types/{type}/sectors`, e qualquer setor informado responde HTTP 400.
-> - **O que destrava:** a integração do catálogo real de setores (proposta P2).
+> **PENDENTE:** catálogo de setores. Os critérios que dependem da lista real de setores passaram para a TASK-ORG-015 (decisão P2), ainda em pull request (docs-sura#69), que só deve ser aprovada depois da TASK-DOC-042 (docs-sura#65). Até a integração, o serviço usa um catálogo vazio: só a lista vazia é aceita em `PUT /property-types/{type}/sectors`, e qualquer setor informado responde HTTP 400.
+> - **O que destrava:** a implementação da TASK-ORG-015.
 > - **O que muda quando destravar:** um adaptador sobre o repositório de setores substitui o catálogo vazio, e a `presence` passa a sair na resposta do setor, com testes de contrato.
+
+> **PENDENTE:** dois critérios levados para a TASK-ORG-015 não constam dos critérios dela: o `sectorId` repetido ser aceito como conjunto (hoje coberto pelo código e por teste com catálogo de teste) e `presence` na entrada do setor retornar HTTP 400 (que depende da TASK-ORG-009).
+> - **O que destrava:** decisão de Eduardo Kipper sobre incluir esses dois critérios na TASK-ORG-015.
 
 > **PENDENTE:** setor não autorizado (HTTP 403, texto da Task). Depende de a Auth API resolver o escopo `sector`; hoje uma permissão condicional a escopo não autoriza.
 > - **O que destrava:** a [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md).
