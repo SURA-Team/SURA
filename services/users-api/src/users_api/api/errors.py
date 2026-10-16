@@ -14,12 +14,25 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sura_common.responses import build_error_response
 
-from users_api.application.errors import UserNotFoundError
+from users_api.application.errors import PermissionDeniedError, UserNotFoundError
+from users_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PasswordChangeRequiredError,
+    PermissionResolutionUnavailableError,
+)
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
 USER_NOT_FOUND_CODE = "USER_NOT_FOUND"
 USER_NOT_FOUND_MESSAGE = "Usuário não encontrado."
+AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
+AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Sessão inválida ou expirada."
+AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
+AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE = "Troque sua senha para continuar."
+FORBIDDEN_CODE = "FORBIDDEN"
+FORBIDDEN_MESSAGE = "Você não tem permissão para realizar esta ação."
+SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
+SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
 
 
 def error_response(
@@ -68,9 +81,51 @@ def register_error_handlers(app: FastAPI) -> None:
             USER_NOT_FOUND_MESSAGE,
         )
 
+    async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_401_UNAUTHORIZED,
+            AUTH_ACCESS_TOKEN_FAILED_CODE,
+            AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+        )
+
+    async def on_password_change_required(
+        request: Request, exc: PasswordChangeRequiredError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            AUTH_PASSWORD_CHANGE_REQUIRED_CODE,
+            AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE,
+        )
+
+    async def on_forbidden(request: Request, exc: PermissionDeniedError) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            FORBIDDEN_CODE,
+            FORBIDDEN_MESSAGE,
+            {"requiredPermission": exc.required_permission},
+        )
+
+    async def on_permission_unavailable(
+        request: Request, exc: PermissionResolutionUnavailableError
+    ) -> JSONResponse:
+        # Fail closed: sem a Auth API, a operacao nao e feita (ADR-007).
+        del request, exc
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            SERVICE_UNAVAILABLE_CODE,
+            SERVICE_UNAVAILABLE_MESSAGE,
+        )
+
     app.add_exception_handler(RequestValidationError, on_request_validation)
     app.add_exception_handler(ValidationError, on_validation)
     app.add_exception_handler(UserNotFoundError, on_not_found)
+    app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
+    app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
+    app.add_exception_handler(PermissionDeniedError, on_forbidden)
+    app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 
 
 def _first_field(errors: list[Any]) -> str | None:

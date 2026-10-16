@@ -1,0 +1,159 @@
+"""Resolucao de permissoes pela Auth API (`getCurrentUserPermissions`, ADR-007).
+
+Mesmo desenho do org-api: timeout, retentativa so de leitura e circuit breaker (HLD
+5.4), e fail closed quando a Auth API nao responde. Qualquer erro do httpx conta como
+falha, para o circuito nao travar no meio aberto (revisao do SURA#49).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import sys
+from typing import Any, NoReturn
+
+import httpx
+from sura_common.logging import build_log_record
+from sura_common.tracing import CORRELATION_ID_HEADER
+
+from users_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PasswordChangeRequiredError,
+    PermissionResolutionUnavailableError,
+)
+from users_api.domain.permissions import GrantedPermission, Principal
+from users_api.infrastructure.clients.circuit_breaker import (
+    CircuitBreaker,
+    CircuitOpenError,
+)
+
+PERMISSIONS_PATH = "auth/me/permissions"
+DEPENDENCY_LOGGER_NAME = "users_api.dependencies"
+
+
+class AuthApiPermissionResolver:
+    """Cliente HTTP sincrono da consulta de permissoes, compartilhado pelo servico."""
+
+    def __init__(
+        self,
+        client: httpx.Client,
+        circuit_breaker: CircuitBreaker,
+        max_retries: int = 1,
+        env: str = "local",
+        logger: logging.Logger | None = None,
+    ) -> None:
+        self._client = client
+        self._circuit_breaker = circuit_breaker
+        self._max_retries = max_retries
+        self._env = env
+        self._logger = logger or _json_stdout_logger(DEPENDENCY_LOGGER_NAME)
+
+    def resolve(self, access_token: str, correlation_id: str | None) -> Principal:
+        try:
+            self._circuit_breaker.before_call()
+        except CircuitOpenError as exc:
+            self._log_failure("circuit_open", correlation_id)
+            raise PermissionResolutionUnavailableError from exc
+
+        response = self._get_with_retry(access_token, correlation_id)
+
+        if response.status_code == httpx.codes.UNAUTHORIZED:
+            self._circuit_breaker.record_success()
+            raise AccessTokenRejectedError
+
+        if response.status_code == httpx.codes.FORBIDDEN:
+            # Senha temporaria (ADR-026): a Auth respondeu, nao e indisponibilidade.
+            self._circuit_breaker.record_success()
+            raise PasswordChangeRequiredError
+
+        if response.status_code != httpx.codes.OK:
+            if response.status_code >= 500:
+                self._circuit_breaker.record_failure()
+            else:
+                self._circuit_breaker.record_success()
+            self._log_failure("http_status", correlation_id, statusCode=response.status_code)
+            raise PermissionResolutionUnavailableError
+
+        try:
+            permissions = _parse_permissions(response.json())
+        except (ValueError, KeyError, TypeError) as exc:
+            self._circuit_breaker.record_failure()
+            self._log_failure("invalid_response", correlation_id, errorType=type(exc).__name__)
+            raise PermissionResolutionUnavailableError from exc
+
+        self._circuit_breaker.record_success()
+
+        return Principal(permissions=permissions)
+
+    def _get_with_retry(self, access_token: str, correlation_id: str | None) -> httpx.Response:
+        headers = {"Authorization": f"Bearer {access_token}"}
+        if correlation_id:
+            headers[CORRELATION_ID_HEADER] = correlation_id
+
+        for attempt in range(self._max_retries + 1):
+            try:
+                response = self._client.get(PERMISSIONS_PATH, headers=headers)
+            except httpx.TransportError as exc:
+                if attempt < self._max_retries:
+                    continue
+                self._fail(correlation_id, "network_error", exc)
+            except httpx.HTTPError as exc:
+                self._fail(correlation_id, "http_error", exc)
+
+            if response.status_code >= 500 and attempt < self._max_retries:
+                continue
+
+            return response
+
+        raise AssertionError("inalcancavel")  # pragma: no cover
+
+    def _fail(self, correlation_id: str | None, reason: str, exc: Exception) -> NoReturn:
+        self._circuit_breaker.record_failure()
+        self._log_failure(reason, correlation_id, errorType=type(exc).__name__)
+        raise PermissionResolutionUnavailableError from exc
+
+    def _log_failure(self, reason: str, correlation_id: str | None, **fields: Any) -> None:
+        """Log JSON em camelCase (ADR-010), com a correlacao e sem o token."""
+
+        record = build_log_record(
+            level="WARNING",
+            service="users-api",
+            env=self._env,
+            message="Falha na chamada a dependencia",
+            eventType="dependency_failure",
+            dependency="auth-api",
+            reason=reason,
+            correlationId=correlation_id,
+            **fields,
+        )
+        self._logger.warning(json.dumps(record, ensure_ascii=False))
+
+
+def _parse_permissions(body: Any) -> tuple[GrantedPermission, ...]:
+    items = body["data"]["permissions"]
+    if not isinstance(items, list):
+        raise TypeError("permissions deve ser uma lista.")
+
+    permissions: list[GrantedPermission] = []
+    for item in items:
+        code = item["code"]
+        scope = item.get("scope")
+        if not isinstance(code, str) or (scope is not None and not isinstance(scope, str)):
+            raise TypeError("Permissao em formato invalido.")
+        permissions.append(GrantedPermission(code=code, scope=scope))
+
+    return tuple(permissions)
+
+
+def _json_stdout_logger(name: str) -> logging.Logger:
+    """Uma linha JSON por registro na saida padrao, independente do logger raiz."""
+
+    logger = logging.getLogger(name)
+    if not logger.handlers:
+        handler = logging.StreamHandler(sys.stdout)
+        handler.setFormatter(logging.Formatter("%(message)s"))
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+
+    return logger

@@ -2,20 +2,40 @@
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import Depends
+import httpx
+from fastapi import Depends, Header
 from sqlalchemy.orm import Session, sessionmaker
+from sura_common.tracing import (
+    CORRELATION_ID_HEADER,
+    generate_correlation_id,
+    get_or_create_correlation_id,
+)
 
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PermissionResolver,
+)
 from users_api.application.ports.user_repository import UserRepository
+from users_api.domain.permissions import Principal
+from users_api.infrastructure.clients.auth_api_permission_resolver import (
+    AuthApiPermissionResolver,
+)
+from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
 from users_api.infrastructure.postgres_user_repository import PostgresUserRepository
 from users_api.settings import UsersSettings, load_users_settings
+
+# Mesmas regras do org-api para aceitar o X-Correlation-ID recebido.
+CORRELATION_ID_MAX_LENGTH = 128
+_CORRELATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]+$")
 
 
 @lru_cache
@@ -36,3 +56,57 @@ def get_identity_queries(
     repository: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> IdentityQueries:
     return IdentityQueries(repository)
+
+
+@lru_cache
+def get_permission_resolver() -> PermissionResolver:
+    settings = get_users_settings()
+
+    return AuthApiPermissionResolver(
+        client=httpx.Client(
+            base_url=settings.auth_api_base_url,
+            timeout=settings.auth_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.auth_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.auth_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.auth_api_max_retries,
+        env=settings.sura_env,
+    )
+
+
+def get_correlation_id(
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+) -> str:
+    """Usa o X-Correlation-ID recebido quando valido; senao, gera um novo."""
+
+    normalized = get_or_create_correlation_id(correlation_id)
+    if len(normalized) > CORRELATION_ID_MAX_LENGTH or not _CORRELATION_ID_PATTERN.fullmatch(
+        normalized
+    ):
+        return generate_correlation_id()
+
+    return normalized
+
+
+def get_access_token(
+    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+) -> str:
+    """Bearer token da requisicao; sem ele, responde 401 sem consultar a Auth API."""
+
+    scheme, _, token = (authorization or "").strip().partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        raise AccessTokenRejectedError
+
+    return token.strip()
+
+
+def get_principal(
+    resolver: Annotated[PermissionResolver, Depends(get_permission_resolver)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> Principal:
+    """Permissoes de quem chama, resolvidas pela Auth API (ADR-007)."""
+
+    return resolver.resolve(access_token, correlation_id)
