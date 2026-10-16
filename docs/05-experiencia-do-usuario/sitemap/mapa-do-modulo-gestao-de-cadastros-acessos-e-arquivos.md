@@ -9,9 +9,9 @@ modulo:
   - usuarios
   - arquivos
 area: ux-ui
-atualizado_em: 2026-10-07
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-10-13
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-15
 tags:
   - tipo/ux
   - status/em-revisao
@@ -323,11 +323,9 @@ Antes de ficar ativo, o usuário convidado passa pelas situações abaixo. O cic
 | Convite expirado | A senha temporária venceu, 24 horas depois do envio, sem ter sido trocada (`RN-AUTH-39`). |
 | Convite cancelado | Quem convidou cancelou o convite. |
 
-Convidado e convite expirado formam os **convites pendentes**. Quem convidou pode reenviar ou cancelar o convite nas situações convidado e convite expirado, conforme a FEAT-USER-012 e o contrato de Usuários. O usuário passa de convidado a cadastro pendente na primeira requisição autenticada que o Serviço de Usuários recebe dele, o que só é possível depois da troca de senha (ADR-026). Quando o usuário conclui o autocadastro, ele passa à situação Ativo, descrita na seção 8.
+Convidado e convite expirado formam os **convites pendentes**. Quem convidou pode reenviar ou cancelar o convite nas situações convidado e convite expirado, conforme a FEAT-USER-012, o ADR-026 e o contrato de Usuários. O usuário passa de convidado a cadastro pendente na primeira requisição autenticada que o Serviço de Usuários recebe dele, o que só é possível depois da troca de senha (ADR-026). Quando o usuário conclui o autocadastro, ele passa à situação Ativo, descrita na seção 8.
 
-> **PENDENTE:** o ADR-026 (PR #42) aceita o reenvio só na situação convidado, enquanto a FEAT-USER-012, o contrato de Usuários e o modelo de dados aceitam também o convite expirado. As fontes precisam ser alinhadas antes do merge.
-
-> **PENDENTE:** as regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` (PR #48) exigem cancelar os convites pendentes, inclusive os expirados, antes de inativar propriedade, setor ou cargo. O contrato de Usuários só permite cancelar convites na situação convidado, e só a quem os enviou. Falta definir como os convites expirados e os enviados por outros colaboradores são cancelados nesse caso.
+> **PENDENTE:** as regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` (PR #48) exigem cancelar os convites pendentes, inclusive os expirados, antes de inativar propriedade, setor ou cargo. O contrato de Usuários só permite cancelar convites a quem os enviou. Falta definir como os convites enviados por outros colaboradores são cancelados nesse caso.
 
 ## 8. Status do usuário
 
@@ -667,7 +665,7 @@ Não existem perfis padrão, exceto o `admin`. Perfis como RH ou Gerente são co
 |---|---|
 | Convite de funcionário | Colaborador com a permissão de convite e propriedade, setor e cargo cadastrados. |
 | Envio do convite | E-mail, propriedade, setor, cargo e data de admissão preenchidos. |
-| Reenvio e cancelamento do convite | Convite enviado pelo mesmo colaborador, na situação convidado ou, só para o reenvio, convite expirado. |
+| Reenvio e cancelamento do convite | Convite enviado pelo mesmo colaborador, na situação convidado ou convite expirado. |
 | Primeiro acesso | Senha temporária válida, recebida no e-mail de primeiro acesso. |
 | Autocadastro | Troca de senha concluída no primeiro acesso. |
 | Endereço automático | Consulta do CEP ao ViaCEP pelo Serviço de Usuários, com preenchimento manual em caso de falha (ADR-027). |

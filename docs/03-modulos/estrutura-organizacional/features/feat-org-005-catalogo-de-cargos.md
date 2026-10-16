@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-005
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+aprovado_em: 2026-10-13
 tags:
   - tipo/feature
   - status/aprovado
@@ -37,7 +37,10 @@ Permitir listar, cadastrar, consultar, editar e inativar os cargos da Rede Andra
 2. Para cadastrar, o colaborador informa o nome, o setor e, se quiser, a descrição; o código é gerado pelo sistema.
 3. Para editar, o colaborador altera o nome ou a descrição, e a troca de nome fica registrada no histórico.
 4. Para inativar, o colaborador confirma, e o sistema verifica se o cargo não tem ocupantes ativos nem convites pendentes.
-5. No detalhe do cargo, o colaborador vê os colaboradores que o ocupam.
+5. Para excluir, o cargo precisa nunca ter entrado em uso: não constar da lista de cargos de nenhum setor e não ter ocupantes. O cargo em uso é inativado, e não excluído.
+6. No detalhe do cargo, o colaborador vê os colaboradores que o ocupam.
+
+A edição e a inativação de cargo não têm controle otimista de concorrência, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
 ## Fluxos alternativos e exceções
 
@@ -47,6 +50,7 @@ Permitir listar, cadastrar, consultar, editar e inativar os cargos da Rede Andra
 | Inativação com ocupantes ativos | A inativação é bloqueada |
 | Inativação com convites pendentes | A inativação é bloqueada, com alerta |
 | Cargo inativo | Não aparece para seleção em novos vínculos e continua no histórico |
+| Exclusão de cargo que consta da lista de algum setor ou tem ocupantes | A exclusão é recusada; para tirar o cargo de uso, inativa-se |
 | Serviço de Usuários indisponível | Os ocupantes não são exibidos, e o restante do detalhe aparece normalmente |
 
 ## Regras relacionadas
@@ -57,8 +61,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | --- | --- |
 | `RN-ORG-78` e `RN-ORG-81` | Nome único em todo o SURA |
 | ` | Situação ativo ou inativo; ocupantes ativos bloqueiam a inativação; reativação não restaura ocupantes |
-| ` | Código único e permanente; troca de nome com histórico |
-| ` | Sem exclusão em produção; efeitos do cargo inativo; convites pendentes bloqueiam a inativação |
+| `RN-ORG-88`, `RN-ORG-89` e `RN-ORG-90` | Código único e permanente, no formato `CAR-0001`, não exibido nas telas; troca de nome com histórico |
+| `RN-ORG-96`, `RN-ORG-98`, `RN-ORG-99` e `RN-ORG-100` | Exclusão só do cargo que nunca entrou em uso; efeitos do cargo inativo; convites pendentes bloqueiam a inativação |
 | ` | Nasce ativo; campos obrigatórios; código automático e nunca reutilizado |
 | `RN-ORG-165` | Consulta dos ocupantes |
 
@@ -66,7 +70,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 | Elemento | Comportamento |
 | --- | --- |
-| Código | Gerado pelo sistema, único e nunca reutilizado |
+| Código | Gerado pelo sistema no formato `CAR-0001`, único, permanente e nunca reutilizado; não é exibido nas telas |
+| Edição e inativação concorrentes | Sem controle otimista de concorrência |
 | Obrigatórios | Código, nome e setor; descrição opcional |
 | Busca | Por trecho do nome, sem diferenciar maiúsculas, conforme o ADR-020 |
 | Termo | O cargo usa `jobTitle`; o termo `role` é reservado ao perfil de autorização, conforme o ADR-020 |
@@ -74,16 +79,17 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 ## Critérios de aceite
 
 - [ ] O catálogo é paginado e ordenado por nome.
-- [ ] Um cargo com nome inédito é cadastrado ativo, com código gerado pelo sistema.
+- [ ] Um cargo com nome inédito é cadastrado ativo, com código gerado pelo sistema no formato `CAR-0001`, que não aparece nas telas.
 - [ ] Um cargo com nome já existente é recusado.
 - [ ] A troca de nome de um cargo fica registrada no histórico.
 - [ ] A inativação de cargo com ocupantes ativos é bloqueada.
 - [ ] Um cargo inativo não aparece para seleção em novos vínculos.
+- [ ] A exclusão de um cargo que consta da lista de algum setor ou tem ocupantes é recusada.
 - [ ] O detalhe do cargo mostra os colaboradores que o ocupam.
 
 ## Referências
 
-- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `listJobTitles`
+- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listJobTitles`, `createJobTitle`, `getJobTitle`, `updateJobTitle`, `deleteJobTitle`, `activateJobTitle` e `inactivateJobTitle`
 - [Casos de uso de Estrutura Organizacional](../casos-de-uso.md), seção 6 (status: em revisão)
 - [ADR-020 — Catálogo de cargos em rota própria](../../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md)
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)
@@ -91,8 +97,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 ## Pendências
 
-> **PENDENTE:** o contrato está defasado em relação ao ADR-020: tem só a listagem, sem cadastro, edição, ativação, inativação, permissão, paginação e busca, e o esquema do cargo tem apenas identificador e nome.
+O ciclo completo do catálogo está no contrato desde a [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A exclusão só do cargo que nunca entrou em uso foi decidida por Eduardo Kipper em 2026-10-06, na TASK-DOC-038, e aplicada à `RN-ORG-96` na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-> **PENDENTE:** conciliar a exclusão de cargo. O ADR-020 e a TASK-ORG-004 preveem excluir; `RN-ORG-96` proíbe exclusão em produção.
+> **PENDENTE:** o cadastro ainda pede o setor do cargo, e o contrato não tem setor no cargo. O cargo sem setor é tratado na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 > **PENDENTE:** o Serviço de Usuários não tem operação para listar os ocupantes de um cargo. A TASK-USER-003 consulta vínculos por propriedade.

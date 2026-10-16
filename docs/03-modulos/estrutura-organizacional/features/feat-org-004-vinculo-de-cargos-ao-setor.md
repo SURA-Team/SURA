@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-004
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-13
 tags:
   - tipo/feature
   - status/aprovado
@@ -31,8 +31,8 @@ Permitir definir quais cargos pertencem a cada setor e consultar o detalhe de um
 
 ## Fluxo principal
 
-1. O colaborador abre o setor e escolhe os cargos que pertencem a ele.
-2. O sistema registra o vínculo.
+1. O colaborador abre a lista de cargos do setor e escolhe, entre os cargos ativos do catálogo, os que constam dela. Um mesmo cargo pode constar da lista de vários setores.
+2. O sistema substitui a lista de cargos do setor pela lista escolhida.
 3. O colaborador abre um cargo vinculado e vê o setor e os ocupantes do cargo.
 
 ## Fluxos alternativos e exceções
@@ -41,7 +41,9 @@ Permitir definir quais cargos pertencem a cada setor e consultar o detalhe de um
 | --- | --- |
 | Setor inativo | Não é possível vincular cargos |
 | Cargo inativo | O cargo não aparece para seleção |
-| Cargo já pertence a outro setor | Ver pendência |
+| Cargo que já consta da lista de outro setor | O cargo pode constar também deste setor (`RN-ORG-201`) |
+| Retirada de cargo com ocupantes ativos ou convites pendentes no setor | A retirada é bloqueada, e nada é alterado |
+| Lista alterada por outra pessoa durante a edição | A alteração não é salva; o colaborador recarrega a lista e vê o que mudou |
 
 ## Regras relacionadas
 
@@ -50,8 +52,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | Regra | Aplicação nesta feature |
 | --- | --- |
 | `RN-ORG-74` e `RN-ORG-75` | Todo cargo exige um setor |
-| `RN-ORG-79` | O cargo pertence a um único setor |
-| `RN-ORG-91` | O cargo não muda diretamente de setor |
+| `RN-ORG-201` | O cargo é do catálogo e pode constar da lista de cargos de vários setores; substitui `RN-ORG-79` e `RN-ORG-91`, descontinuadas |
 | `RN-ORG-105` | O cargo só é criado em setor ativo |
 | `RN-ORG-76` e `RN-ORG-80` | O usuário só ocupa cargo do setor em que está lotado |
 | `RN-ORG-165` | Consulta dos ocupantes do cargo |
@@ -68,17 +69,21 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] Um cargo vinculado aparece no detalhe do setor.
 - [ ] Um setor inativo não aceita novos cargos.
 - [ ] Um cargo inativo não aparece para seleção.
+- [ ] Um mesmo cargo pode constar da lista de cargos de mais de um setor.
+- [ ] A retirada de um cargo com ocupantes ativos ou convites pendentes no setor é bloqueada, sem alterar a lista.
 - [ ] O detalhe do cargo no setor mostra os ocupantes do cargo.
 
 ## Referências
 
-- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `createSector`, campo `jobTitleIds`
+- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `getSectorJobTitles` e `replaceSectorJobTitles`
 - [Casos de uso de Estrutura Organizacional](../casos-de-uso.md), "Vincular Cargo ao Setor" e "Consultar Cargo" (status: em revisão)
 - [ADR-020 — Catálogo de cargos em rota própria](../../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md)
 - [FEAT-ORG-005 — Catálogo de cargos e colaboradores do cargo](feat-org-005-catalogo-de-cargos.md)
 
 ## Pendências
 
-> **PENDENTE:** conciliar o modelo do vínculo. As regras dizem que o cargo pertence a um único setor e não muda de setor (`RN-ORG-79` e `RN-ORG-91`); o contrato vincula cargos pelo cadastro do setor (`jobTitleIds`) e filtra o catálogo por tipo de setor; e os Fluxos principais do usuário de Estrutura Organizacional preveem "Alterar o setor vinculado" do cargo.
+O modelo do vínculo foi decidido por Eduardo Kipper em 2026-10-06, na [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md): catálogo de cargos e lista de cargos no setor (`RN-ORG-201`).
 
-> **PENDENTE:** o contrato não tem operação de vínculo de cargo a um setor já existente nem de detalhe do cargo no setor.
+> **PENDENTE:** as `RN-ORG-74`, `RN-ORG-75`, `RN-ORG-76`, `RN-ORG-80` e `RN-ORG-105` ainda tratam o cargo como pertencente a um setor, e os Fluxos principais do usuário de Estrutura Organizacional preveem "Alterar o setor vinculado" do cargo. O alinhamento ao catálogo e a passagem da lista de cargos para o menu Vínculos são feitos na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+
+> **PENDENTE:** o contrato não tem operação de detalhe do cargo no setor.
