@@ -150,10 +150,23 @@ Exemplo de evento:
 
 As três chamadas têm timeout, uma retentativa por serem leituras idempotentes, circuit breaker e propagação do `X-Correlation-ID` (HLD geral, seção 5.4). Cada falha (rede, circuito aberto, status inesperado ou resposta fora do contrato) gera uma linha JSON de nível WARNING no logger `org_api.dependencies`, com `dependency`, `reason`, `statusCode` ou `errorType` e `correlationId`, sem o token. A recusa do token (401) e a senha temporária (403 `AUTH_PASSWORD_CHANGE_REQUIRED`) da Auth API não são falhas e não são registradas. As URLs base incluem o prefixo `/api/v1`; o mock de dependência do ADR-021 serve as rotas sem o prefixo, então, com ele, a URL base é só o endereço do Toxiproxy.
 
+### Contagem de colaboradores: cache e fronteira com o Serviço de Usuários
+
+A contagem de colaboradores de cada propriedade vem do Serviço de Usuários, e Estrutura Organizacional não grava nem copia dado de usuário no próprio banco (ADR-001 e ADR-016). Para não chamar o serviço a cada listagem, o cliente guarda a contagem de cada propriedade **em memória**, no processo, por `USERS_API_LINK_COUNT_CACHE_TTL_SECONDS` segundos:
+
+- uma segunda consulta dentro da validade não chama o Serviço de Usuários, e só as propriedades fora do cache são pedidas;
+- só respostas bem-sucedidas entram no cache, e uma falha não guarda valor nenhum;
+- com o Serviço de Usuários indisponível, a consulta da propriedade responde com sucesso e sem `collaboratorsCount`.
+
+O ADR-016 pede cache de vida curta, mas não fixa o prazo. O padrão é de 60 segundos, decisão do responsável pela TASK-ORG-005 em 2026-10-15, ainda sujeita à aprovação da Task; com 0, o cache fica desligado e toda consulta vai ao Serviço de Usuários. O cache serve só para a contagem exibida: a inativação de propriedade (`RN-ORG-13`) consulta o Serviço de Usuários na hora, sem ler o cache.
+
+Este serviço só consulta: nenhuma rota altera lotação ou situação de usuário. Uma tentativa de `POST`, `PUT`, `PATCH` ou `DELETE` em `/properties/{id}/linked-users` responde HTTP 404 ou 405, e `POST /users/{id}/transfer` e `POST /users/{id}/inactivate` pertencem ao Serviço de Usuários.
+
 ## Limites desta versão
 
 - Uma permissão condicional a escopo (`scope`) ainda não autoriza a operação: só a permissão irrestrita autoriza.
-- Cache da contagem e lista de colaboradores ficam nas TASK-ORG-005 e TASK-ORG-010.
+- `GET /properties/{id}/linked-users` (`listPropertyLinkedUsers`) ainda não existe neste serviço. Os contratos de Usuários e de Estrutura Organizacional divergem no objeto do colaborador (CPF, e a permissão que libera o e-mail), e essa divergência precisa ser decidida antes de implementar a rota. O bloqueio da retirada de setor por usuários e convites (`SECTOR_HAS_LINKED_USERS`) também depende de uma contagem por setor que o contrato de Usuários ainda não traz.
+- A lista de colaboradores (`listPropertyLinkedUsers`) fica na TASK-ORG-010.
 - `photoFileId` e `photoDescription` são guardados como recebidos: o contrato de Estrutura Organizacional não tem código de erro para `photoFileId` de arquivo inexistente.
 - O `org-api` ainda não chama o `linkFile` do Serviço de Arquivos ao salvar o `photoFileId`. Sem o vínculo, a rotina de órfãos do ADR-015 apaga a foto 24 horas depois do envio. A chamada fica para uma Task própria.
 - A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
