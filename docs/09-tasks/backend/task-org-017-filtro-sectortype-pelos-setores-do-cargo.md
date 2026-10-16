@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-017
 execucao:
 modulo: estrutura-organizacional
@@ -10,7 +10,7 @@ aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-16
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - modulo/estrutura-organizacional
   - area/backend
 ---
@@ -25,11 +25,11 @@ Fazer o filtro `sectorType` de `GET /job-titles` devolver os cargos que estão n
 
 Categoria: backend. Módulo: Estrutura Organizacional.
 
-O filtro `sectorType` de `listJobTitles` é critério da [TASK-ORG-004](../../../docs/09-tasks/backend/task-org-004-catalogo-de-cargos-em-rota-propria.md). O código da ORG-004 já aceita e valida o parâmetro, mas **não filtra**: o cargo não tem tipo de setor, e o [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) deixa a base do filtro PENDENTE (pendência de `createJobTitle`). O contrato registra duas alternativas: acrescentar `sectorType` ao cadastro do cargo, ou fazer o filtro considerar os setores que listam o cargo.
+O filtro `sectorType` de `listJobTitles` é critério da [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md). O código da ORG-004 já aceita e valida o parâmetro, mas **não filtra**: o cargo não tem tipo de setor, e o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) deixa a base do filtro PENDENTE (pendência de `createJobTitle`). O contrato registra duas alternativas: acrescentar `sectorType` ao cadastro do cargo, ou fazer o filtro considerar os setores que listam o cargo.
 
 Eduardo Kipper escolheu a segunda alternativa, conforme informado pelo responsável pela TASK-ORG-004, Guilherme Fischer, em 2026-10-15: o cargo **não** ganha tipo próprio e herda o tipo dos setores em que aparece. Por exemplo, um cargo listado no setor Recepção, que é do tipo Operacional, aparece no filtro `sectorType=operational`. O critério saiu da TASK-ORG-004 para esta Task, para que a ORG-004 possa ser concluída sem esperar o filtro. **O contrato ainda não registra essa base.**
 
-A lista de cargos de cada setor é entregue pela [TASK-ORG-010](../../../docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), que esta Task usa como fonte.
+A lista de cargos de cada setor é entregue pela [TASK-ORG-010](task-org-010-implementar-vinculo-de-cargos-ao-setor.md), que esta Task usa como fonte.
 
 ## Repositório e branch
 
@@ -47,15 +47,15 @@ A lista de cargos de cada setor é entregue pela [TASK-ORG-010](../../../docs/09
 
 - Acrescentar `sectorType` ao cargo ou criar migration para isso: a base do filtro são os setores, e não um campo do cargo;
 - a lista de cargos do setor (`getSectorJobTitles` e `replaceSectorJobTitles`), tratada na TASK-ORG-010;
-- ajustes no aplicativo, tratados na [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md) e nas telas da [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md).
+- ajustes no aplicativo, tratados na [TASK-ORG-006](../frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md) e nas telas da [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.md).
 
 ## Regras e referências
 
-- [TASK-ORG-004 — Catálogo de cargos em rota própria com ciclo completo](../../../docs/09-tasks/backend/task-org-004-catalogo-de-cargos-em-rota-propria.md);
-- [TASK-ORG-010 — Implementar o vínculo de cargos ao setor](../../../docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md);
-- [ADR-020 — Catálogo de cargos em rota própria](../../../docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
-- [ADR-010 — `camelCase` nos contratos públicos](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) e [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listJobTitles` e `createJobTitle`.
+- [TASK-ORG-004 — Catálogo de cargos em rota própria com ciclo completo](task-org-004-catalogo-de-cargos-em-rota-propria.md);
+- [TASK-ORG-010 — Implementar o vínculo de cargos ao setor](task-org-010-implementar-vinculo-de-cargos-ao-setor.md);
+- [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
+- [ADR-010 — `camelCase` nos contratos públicos](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) e [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listJobTitles` e `createJobTitle`.
 
 ## Requisitos técnicos
 
@@ -68,8 +68,8 @@ A lista de cargos de cada setor é entregue pela [TASK-ORG-010](../../../docs/09
 Bloqueada por:
 
 - registro da base do filtro no contrato de Estrutura Organizacional (`listJobTitles` e `createJobTitle`), por Eduardo Kipper;
-- [TASK-ORG-010](../../../docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), que entrega os vínculos entre cargos e setores;
-- [TASK-ORG-004](../../../docs/09-tasks/backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), com o pull request na `dev` (já mesclado em 2026-10-14).
+- [TASK-ORG-010](task-org-010-implementar-vinculo-de-cargos-ao-setor.md), que entrega os vínculos entre cargos e setores;
+- [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md), com o pull request na `dev` (já mesclado em 2026-10-14).
 
 Desbloqueia: o critério do filtro `sectorType` da TASK-ORG-004 e a seleção de cargos por tipo de setor nas telas da TASK-ORG-013.
 
