@@ -350,10 +350,13 @@ services:
 
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.
+  # Como as demais portas, só escuta em 127.0.0.1 por padrão: os serviços
+  # aceitam token de teste sem assinatura. GATEWAY_BIND=0.0.0.0 libera a rede
+  # local para quem testa em aparelho físico.
   gateway:
     image: nginx:1.27-alpine
     ports:
-      - "${GATEWAY_PORT:-8080}:8080"
+      - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_PORT:-8080}:8080"
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:

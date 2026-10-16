@@ -345,6 +345,11 @@ URL base a configurar nos clientes, que acrescentam `/api/v1/...`:
 | Aplicativo no emulador Android | `EXPO_PUBLIC_API_BASE_URL` | `http://10.0.2.2:8080` |
 | Aplicativo em aparelho físico | `EXPO_PUBLIC_API_BASE_URL` | `http://<IP do computador na rede local>:8080` |
 
+Por padrão o gateway só escuta em `127.0.0.1` (`GATEWAY_BIND`), o que atende o
+frontend web e o emulador Android. Para o aparelho físico, defina
+`GATEWAY_BIND=0.0.0.0` no `.env`. Isso expõe na rede local serviços que aceitam
+token de teste sem assinatura: use só em rede confiável e volte ao padrão depois.
+
 | Caminho | Destino |
 | --- | --- |
 | `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
