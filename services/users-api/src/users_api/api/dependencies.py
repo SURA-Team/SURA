@@ -20,7 +20,9 @@ from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from users_api.application.ports.user_link_repository import UserLinkRepository
 from users_api.application.ports.user_repository import UserRepository
+from users_api.application.user_link_queries import UserLinkQueries
 from users_api.domain.permissions import Principal
 from users_api.infrastructure.clients.auth_api_permission_resolver import (
     AuthApiPermissionResolver,
@@ -29,6 +31,9 @@ from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
+)
+from users_api.infrastructure.postgres_user_link_repository import (
+    PostgresUserLinkRepository,
 )
 from users_api.infrastructure.postgres_user_repository import PostgresUserRepository
 from users_api.settings import UsersSettings, load_users_settings
@@ -56,6 +61,16 @@ def get_identity_queries(
     repository: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> IdentityQueries:
     return IdentityQueries(repository)
+
+
+def get_user_link_repository() -> UserLinkRepository:
+    return PostgresUserLinkRepository(get_session_factory())
+
+
+def get_user_link_queries(
+    repository: Annotated[UserLinkRepository, Depends(get_user_link_repository)],
+) -> UserLinkQueries:
+    return UserLinkQueries(repository)
 
 
 @lru_cache
