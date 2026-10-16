@@ -86,7 +86,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-032](documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md) | Documentação | Definir as funcionalidades de Usuários, Estrutura Organizacional e Arquivos, incluindo a busca | `aprovado` · execução `concluida` |
 | [TASK-DOC-033](documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md) | Documentação | Elaborar o contrato OpenAPI do Serviço de Arquivos | `aprovado` · execução `concluida` |
 | [TASK-DOC-034](documentacao/task-doc-034-elaborar-overview-de-estrutura-organizacional.md) | Documentação | Elaborar o Overview de Estrutura Organizacional | `aprovado` |
-| [TASK-DOC-035](documentacao/task-doc-035-elaborar-overview-de-usuarios.md) | Documentação | Elaborar o Overview de Usuários | `aprovado` |
+| [TASK-DOC-035](documentacao/task-doc-035-elaborar-overview-de-usuarios.md) | Documentação | Elaborar o Overview de Usuários | `aprovado` · execução `concluida` |
 | [TASK-DOC-036](documentacao/task-doc-036-elaborar-overview-de-arquivos.md) | Documentação | Elaborar o Overview de Arquivos | `aprovado` · execução `concluida` |
 | [TASK-DOC-037](documentacao/task-doc-037-propagar-perfis-no-modulo-de-usuarios.md) | Documentação | Registrar no acervo o que as revisões do ADR-007 e do ADR-013 alteram | `aprovado` |
 | [TASK-DOC-038](documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) | Documentação | Atualizar e completar o contrato de Estrutura Organizacional para as features do MVP | `aprovado` · execução `concluida` |
