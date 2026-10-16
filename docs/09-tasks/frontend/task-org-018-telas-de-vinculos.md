@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-018
 execucao:
 modulo:
@@ -8,11 +8,11 @@ modulo:
   - usuarios
 area: frontend
 atualizado_em: 2026-10-16
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/estrutura-organizacional
   - modulo/usuarios

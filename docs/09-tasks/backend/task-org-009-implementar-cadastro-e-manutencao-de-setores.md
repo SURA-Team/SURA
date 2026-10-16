@@ -5,9 +5,9 @@ identificador: TASK-ORG-009
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-14
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-14
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
@@ -36,7 +36,7 @@ A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](..
 ## O que deve ser feito (escopo)
 
 - Implementar `createSector` e `listSectors` e as operações de detalhe, edição e inativação de setor definidas pela TASK-DOC-038;
-- exigir no cadastro somente o nome e o tipo do setor (`RN-ORG-200`). `jobTitleIds` é opcional; a retirada do campo do cadastro é tratada na [TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md);
+- exigir no cadastro somente o nome e o tipo do setor (`RN-ORG-200`). O cadastro não aceita cargos: `jobTitleIds`, como qualquer campo desconhecido, retorna HTTP 400 com `VALIDATION_ERROR`, e o setor nasce sem cargos. A lista de cargos do setor é mantida só por `PUT /sectors/{id}/job-titles`, em Vínculos → Setores, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md);
 - gerar o código interno `code` no cadastro, no formato `SET-` seguido de quatro dígitos, sequencial entre os setores, único, permanente e nunca reutilizado. Acima de 9999, a numeração continua sem alterar os códigos anteriores (`RN-ORG-66`). O código é somente leitura, devolvido em todas as respostas que trazem o setor e recusado na entrada com HTTP 400;
 - validar a unicidade do nome sem diferenciar maiúsculas e acentos;
 - criar o setor ativo, com presença vazia;
@@ -74,7 +74,8 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 ## Critérios de aceite
 
 - [ ] Um setor com nome inédito é criado ativo, com presença vazia.
-- [ ] `createSector` sem `name` ou sem `type` retorna HTTP 400 com `VALIDATION_ERROR`, e sem `jobTitleIds` cria o setor.
+- [ ] `createSector` sem `name` ou sem `type` retorna HTTP 400 com `VALIDATION_ERROR`.
+- [ ] `createSector` com `jobTitleIds` retorna HTTP 400 com `VALIDATION_ERROR`, e o setor criado não tem cargos.
 - [ ] O setor criado recebe `code` no formato `SET-0001`, e o criado em seguida recebe o próximo número da sequência.
 - [ ] `code` enviado na entrada do cadastro ou da edição retorna HTTP 400 com `VALIDATION_ERROR`.
 - [ ] Um setor com nome já existente, com outra combinação de maiúsculas ou acentos, retorna HTTP 409 com `SECTOR_ALREADY_EXISTS`.
@@ -86,6 +87,6 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 
 ## Pendências
 
-Os campos obrigatórios e o código interno do setor foram decididos por Eduardo Kipper em 2026-10-09 e estão registrados na [TASK-DOC-042](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+Os campos obrigatórios e o código interno do setor foram decididos por Eduardo Kipper em 2026-10-09 e estão registrados na [TASK-DOC-042](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). A retirada de `jobTitleIds` do cadastro foi decidida em 2026-10-09 e registrada na TASK-DOC-043.
 
 Não há pendências.

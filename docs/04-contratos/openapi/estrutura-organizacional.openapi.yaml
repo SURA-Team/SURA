@@ -1,12 +1,12 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-13
+# Data: 2026-10-16
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-13
+# aprovado_em: 2026-10-16
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5) e TASK-DOC-042
-# Branch: docs/task-doc-042-conciliar-estrutura-organizacional
+# Task: TASK-DOC-043
+# Branch: docs/task-doc-043-menu-de-vinculos
 
 openapi: 3.0.3
 
@@ -763,10 +763,6 @@ paths:
       operationId: createSector
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.sectors.create
-      x-sura-pendencia: >-
-        A resposta de criação inclui `jobTitles` resolvidos, campo que não consta do objeto
-        `sector` das demais rotas. Confirmar se pertence ao objeto `sector` em todas as
-        respostas ou somente nesta.
       requestBody:
         required: true
         content:
@@ -778,33 +774,26 @@ paths:
               description: |
                 Nome e tipo são obrigatórios (RN-ORG-200). O código interno é gerado pelo
                 sistema e não é aceito na entrada (RN-ORG-66).
+
+                O cadastro do setor não aceita cargos: `jobTitleIds`, como qualquer campo
+                desconhecido, retorna `VALIDATION_ERROR`. A lista de cargos do setor é
+                mantida só por `PUT /sectors/{id}/job-titles`, em Vínculos → Setores
+                (FEAT-ORG-008), por decisão de Eduardo Kipper de 2026-10-09, registrada na
+                TASK-DOC-043.
               properties:
                 name:
                   type: string
                   minLength: 1
                 type:
                   $ref: '#/components/schemas/SectorType'
-                jobTitleIds:
-                  type: array
-                  description: |
-                    Opcional. Identificadores de cargos ativos do catálogo de
-                    `GET /job-titles`. Um identificador inexistente ou de cargo inativo é
-                    recusado com HTTP 400. Depois do cadastro, a lista é mantida por
-                    `PUT /sectors/{id}/job-titles`.
-
-                    O cadastro do setor não pede cargos (RN-ORG-200). A retirada deste
-                    campo do cadastro é tratada na TASK-DOC-043.
-                  items:
-                    type: string
             example:
               name: Recepção
               type: operational
-              jobTitleIds: [job-title-receptionist, job-title-concierge]
       responses:
         '201':
           description: |
-            Setor criado, com `status: active`, `presence: []`, contagens em zero e
-            `jobTitles` resolvidos.
+            Setor criado, com `status: active`, `presence: []` e contagens em zero. O
+            setor nasce sem cargos.
           content:
             application/json:
               schema:
@@ -818,7 +807,7 @@ paths:
                   data:
                     $ref: '#/components/schemas/Sector'
         '400':
-          description: '`VALIDATION_ERROR` — nome, tipo ou cargos inválidos.'
+          description: '`VALIDATION_ERROR` — nome ou tipo inválidos, ou campo desconhecido.'
           content:
             application/json:
               schema:
@@ -1500,8 +1489,8 @@ paths:
         de setor, e o filtro `sectorType` de `listJobTitles` fica sem base definida no
         cargo. Alternativas: acrescentar `sectorType` obrigatório ao cadastro do cargo,
         como base do filtro; ou fazer o filtro considerar os setores que listam o cargo. O
-        modelo decidido em 2026-10-06 tira o setor do cadastro do cargo, que a FEAT-ORG-005
-        ainda prevê. Aguarda decisão do responsável.
+        modelo decidido em 2026-10-06 tira o setor do cadastro do cargo, como registrado na
+        FEAT-ORG-005 pela TASK-DOC-043. Aguarda decisão do responsável.
       description: |
         Cadastra um cargo no catálogo, com `status: active` e código gerado pelo sistema
         (RN-ORG-106 e RN-ORG-109). O nome é único em todo o SURA (RN-ORG-78 e RN-ORG-81).
@@ -2337,13 +2326,6 @@ components:
           format: int32
         status:
           $ref: '#/components/schemas/SectorStatus'
-        jobTitles:
-          type: array
-          description: |
-            Cargos do setor. Presente na resposta de cadastro.
-            PENDENTE: confirmar se integra o objeto `sector` nas demais rotas.
-          items:
-            $ref: '#/components/schemas/JobTitle'
 
     SectorEnvelope:
       type: object

@@ -1,16 +1,16 @@
 ---
 tipo: ux
-status: rascunho
+status: aprovado
 modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
 atualizado_em: 2026-10-16
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-16
 tags:
   - tipo/ux
-  - status/rascunho
+  - status/aprovado
   - modulo/estrutura-organizacional
   - modulo/usuarios
   - area/ux-ui

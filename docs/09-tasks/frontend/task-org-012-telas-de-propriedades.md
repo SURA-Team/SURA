@@ -5,9 +5,9 @@ identificador: TASK-ORG-012
 execucao:
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-13
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-13
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
@@ -19,7 +19,7 @@ tags:
 
 ## Objetivo
 
-Implementar no aplicativo as telas de lista com busca, cadastro, detalhe, edição e inativação de propriedades, e o vínculo de setores, conforme a FEAT-ORG-001, a FEAT-ORG-002 e a FEAT-ORG-007.
+Implementar no aplicativo as telas de lista com busca, cadastro, detalhe, edição e inativação de propriedades, com os setores da propriedade somente para leitura, conforme a FEAT-ORG-001, a FEAT-ORG-002 e a FEAT-ORG-007. A alteração dos setores do tipo de propriedade fica em Vínculos → Propriedades, na [TASK-ORG-018 — Implementar as telas de Vínculos](task-org-018-telas-de-vinculos.md).
 
 ## Contexto
 
@@ -40,14 +40,14 @@ As telas de Estrutura Organizacional existem no aplicativo React Native sobre um
 - no cadastro, exigir tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável, e deixar opcionais telefone, e-mail, observações e foto (`RN-ORG-198`);
 - no cadastro, oferecer somente as situações Ativa e Em implantação (`RN-ORG-199`);
 - não exibir o código interno da propriedade em nenhuma tela (`RN-ORG-02`);
-- detalhe da propriedade, com situação, responsáveis, setores vinculados e quantidade de colaboradores;
+- detalhe da propriedade, com situação, responsáveis, setores vinculados, somente para leitura, e quantidade de colaboradores;
 - inativação com confirmação e mensagem de bloqueio quando há usuários vinculados;
-- edição dos setores vinculados, enviando a lista completa;
 - estados de carregando, vazio, nenhum resultado, erro, sem permissão e conflito de edição.
 
 ## O que não deve ser feito (fora do escopo)
 
 - Ajustes de foto, presença, `ETag` e relatório, tratados na TASK-ORG-006;
+- alteração dos setores do tipo de propriedade, feita em Vínculos → Propriedades e implementada na [TASK-ORG-018](task-org-018-telas-de-vinculos.md), por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md);
 - histórico e transferência ou inativação de usuários pela propriedade, cujo recorte é `posterior`.
 
 ## Regras e referências
@@ -77,7 +77,7 @@ Bloqueada por: [TASK-UX-011](../ux-ui/task-ux-011-especificar-telas-de-estrutura
 - [ ] A situação do cadastro oferece somente Ativa e Em implantação.
 - [ ] O código interno da propriedade não aparece em nenhuma tela.
 - [ ] A inativação pede confirmação e, quando bloqueada, mostra a quantidade de usuários vinculados.
-- [ ] A edição dos setores vinculados envia a lista completa.
+- [ ] Os setores da propriedade aparecem no detalhe somente para leitura, sem opção de alterá-los nas telas de propriedade.
 - [ ] Cada estado especificado na TASK-UX-011 aparece na situação correspondente.
 
 ## Pendências
