@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+aprovado_em: 2026-10-16
 tags:
   - tipo/overview
   - status/aprovado
@@ -27,8 +27,8 @@ O módulo de Usuários mantém o cadastro das pessoas que usam o SURA: dados cad
 ### Responsabilidades do módulo
 
 - registrar o convite de funcionário, com vínculo oficial e data de admissão, e o autocadastro feito pelo próprio funcionário, com dados pessoais e documentos opcionais, sem participação do RH, conforme a decisão de Eduardo Kipper de 2026-10-06;
-- solicitar à Auth API a emissão e a revogação da senha temporária do convite e enviar o e-mail com o link de download do aplicativo, conforme o [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto);
-- consultar o endereço pelo CEP no ViaCEP, conforme o [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) (status: Proposto);
+- solicitar à Auth API a emissão e a revogação da senha temporária do convite e enviar o e-mail com o link de download do aplicativo, conforme o [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md);
+- consultar o endereço pelo CEP no ViaCEP, conforme o [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md);
 - manter o e-mail e a situação do usuário, consultados pela Auth API no login e na renovação, conforme o [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md);
 - transferir e inativar colaboradores, conforme o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md). A inativação só é concluída depois que a Auth API confirma a revogação das sessões, conforme o ADR-025;
 - fornecer a Estrutura Organizacional os vínculos e as contagens de colaboradores, conforme o ADR-016;
@@ -53,7 +53,7 @@ O módulo de Usuários mantém o cadastro das pessoas que usam o SURA: dados cad
 | Convite | Registro do novo funcionário feito por quem tem a permissão de convite, com e-mail, propriedade, setor, cargo e data de admissão, sem aprovação | Decisão de Eduardo Kipper de 2026-10-06; [FEAT-USER-012](features/feat-user-012-convite-de-funcionario.md). Substitui o pré-cadastro da FEAT-USER-001, obsoleta |
 | Autocadastro | Dados pessoais informados pelo próprio funcionário depois do primeiro acesso: nome, sobrenome, CPF, telefone, endereço e foto opcional | Decisão de Eduardo Kipper de 2026-10-06; [FEAT-USER-013](features/feat-user-013-autocadastro-no-primeiro-acesso.md) |
 | Data de admissão | Data de contratação informada no convite, de 01/01/2000 até hoje; só registrada, sem definir o início do vínculo | Decisão de Eduardo Kipper de 2026-10-06; FEAT-USER-012 |
-| Vínculo oficial | Uma propriedade, um setor e um cargo, sempre completos e compatíveis | ` das [Regras de negócio de Estrutura Organizacional](../estrutura-organizacional/regras-de-negocio.md) (em revisão) |
+| Vínculo oficial | Uma propriedade, um setor e um cargo, sempre completos e compatíveis | `RN-USER-01` a `RN-USER-14` das [Regras de negócio de Estrutura Organizacional](../estrutura-organizacional/regras-de-negocio.md) (em revisão) |
 | Gestor | Derivado da estrutura organizacional, e não cadastrado | `RN-ORG-113` (em revisão) |
 | Perfil de acesso (`role`) | Conjunto de permissões atribuído ao usuário; sem limite de quantidade, com `admin` garantido | ADR-007 e [ADR-013 — Identidade e papéis na autenticação](../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) |
 | Permissão e escopo | Ação permitida, irrestrita ou condicional a `self`, `team`, `sector`, `property` ou `managementChain` | ADR-007 |
@@ -65,8 +65,8 @@ O módulo não tem requisitos funcionais próprios. As funcionalidades vêm da l
 
 | Grupo | Funcionalidades | Recorte |
 | --- | --- | --- |
-| Cadastro | Convidar funcionário, primeiro acesso e autocadastro | Ver pendência |
-| Cadastro | Editar os dados do próprio perfil e anexar documentos | Ver pendência |
+| Cadastro | Convidar funcionário, primeiro acesso e autocadastro | MVP |
+| Cadastro | Editar os dados do próprio perfil e anexar documentos | MVP |
 | Consulta | Listar, detalhar e buscar usuários | MVP |
 | Manutenção | Inativar com motivo e lista restritiva | MVP |
 | Manutenção | Editar dados, transferir, inativar pela propriedade e histórico | Posterior |
@@ -79,7 +79,7 @@ A busca é feita dentro de cada módulo, conforme o recorte do MVP feito por Bia
 | Feature | Situação da implementação | Documento |
 | --- | --- | --- |
 | ~~Pré-cadastro de usuário~~ | Obsoleta em 2026-10-06; substituída pela FEAT-USER-012 | [FEAT-USER-001](features/feat-user-001-pre-cadastro-de-usuario.md) |
-| ~~Cadastro de usuário com documentos~~ | Obsoleta em 2026-10-06; substituída pela FEAT-USER-012, pela FEAT-USER-013 e pela FEAT-USER-014. A [TASK-USER-005](../../09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md) será revista na subtask 041.7 da TASK-DOC-041 | [FEAT-USER-002](features/feat-user-002-cadastro-de-usuario-com-documentos.md) |
+| ~~Cadastro de usuário com documentos~~ | Obsoleta em 2026-10-06; substituída pela FEAT-USER-012, pela FEAT-USER-013 e pela FEAT-USER-014. A [TASK-USER-005](../../09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md) foi revista na subtask 041.7 da TASK-DOC-041 | [FEAT-USER-002](features/feat-user-002-cadastro-de-usuario-com-documentos.md) |
 | ~~Link de acesso para o novo usuário~~ | Obsoleta em 2026-10-06; substituída pela FEAT-USER-012 e pela [FEAT-AUTH-009](../autenticacao-e-acessos/features/feat-auth-009-primeiro-acesso-com-senha-temporaria.md) | [FEAT-USER-003](features/feat-user-003-link-de-acesso.md) |
 | Consulta e edição de usuários | Não implementada; listagem e detalhe previstos na [TASK-USER-006](../../09-tasks/backend/task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md) | [FEAT-USER-004](features/feat-user-004-consulta-e-edicao-de-usuarios.md) |
 | Transferência de usuário | Fora do MVP | [FEAT-USER-005](features/feat-user-005-transferencia-de-usuario.md) |
@@ -99,8 +99,8 @@ A busca é feita dentro de cada módulo, conforme o recorte do MVP feito por Bia
 | --- | --- | --- |
 | Autenticação e Acessos | Fornecer e-mail e situação à Auth API, solicitar a revogação na inativação e fornecer perfis e permissões | Consultas na [TASK-USER-001](../../09-tasks/backend/task-user-001-expor-consulta-de-usuario-para-a-auth-api.md); revogação na [TASK-AUTH-031](../../09-tasks/backend/task-auth-031-expor-revogacao-imediata-por-usuario.md); perfis na TASK-USER-004 |
 | Estrutura Organizacional | Validar propriedade, setor e cargo do vínculo oficial e fornecer vínculos e contagens | Fornecimento na [TASK-USER-003](../../09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md); contrato de Estrutura Organizacional publicado |
-| Autenticação e Acessos — credencial temporária | Emitir e revogar a senha temporária do convite | Definido no [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Proposto); contrato tratado na subtask 041.3 da TASK-DOC-041 |
-| ViaCEP | Preencher o endereço pelo CEP no autocadastro e no perfil | Definido no [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) (status: Proposto) |
+| Autenticação e Acessos — credencial temporária | Emitir e revogar a senha temporária do convite | Definido no [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md); contrato tratado na subtask 041.3 da TASK-DOC-041 |
+| ViaCEP | Preencher o endereço pelo CEP no autocadastro e no perfil | Definido no [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) |
 | Arquivos | Guardar os documentos e a foto de perfil do usuário | Contrato em elaboração na [TASK-DOC-033](../../09-tasks/documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md) |
 | Contrato público do módulo | Expor as operações aos clientes e aos serviços | Inexistente; elaborado pela [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md) e completado pela [TASK-DOC-031](../../09-tasks/documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) e pela [TASK-DOC-039](../../09-tasks/documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md) |
 
@@ -116,8 +116,6 @@ As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)
 
 ## Pendências
-
-> **PENDENTE:** confirmar o recorte do convite, do primeiro acesso, do autocadastro e do perfil próprio. O [Inventário de funcionalidades](../../01-produto/visao-e-estrategia/inventario-de-funcionalidades-de-cadastros-acessos-e-arquivos.md) ainda registra o cadastro pelo RH e o pré-cadastro, e será revisto na subtask 041.6 da TASK-DOC-041.
 
 > **PENDENTE:** especificar a reativação de usuário inativo, já que o convite não reativa usuários, conforme a [FEAT-USER-012](features/feat-user-012-convite-de-funcionario.md).
 

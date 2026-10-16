@@ -6,7 +6,7 @@ execucao: concluida
 modulo: estrutura-organizacional
 area: ux-ui
 atualizado_em: 2026-10-16
-aprovado_por: Bianca Volpato
+aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-16
 tags:
   - tipo/task
@@ -86,7 +86,7 @@ Os campos obrigatórios de propriedade e de setor foram decididos por Eduardo Ki
 
 > **PENDENTE:** o texto da foto segue o ADR-015 (JPEG, PNG, WebP ou HEIC de até 10 MB), e os frames orientam "JPG ou PNG de até 5 MB". Alinhar o frame ao ADR ou rever a decisão.
 
-> **PENDENTE:** definir se convites pendentes bloqueiam a inativação de propriedade, de setor e de cargo, e com qual código de erro. A FEAT-ORG-001, a FEAT-ORG-002, a FEAT-ORG-005 e as regras ainda falam em "pré-cadastros em andamento".
+> **PENDENTE:** definir o código de erro da inativação de cargo bloqueada por convites pendentes: o contrato de Estrutura Organizacional usa `JOB_TITLE_HAS_LINKED_USERS` como desenho provisório. O bloqueio em si já está decidido: convites pendentes impedem a inativação de propriedade, de setor e de cargo (`RN-ORG-16`, `RN-ORG-63` e `RN-ORG-100`, decisão de Eduardo Kipper de 2026-10-07 na subtask 041.5 da [TASK-DOC-041](../documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md)), e o contrato usa `PROPERTY_HAS_LINKED_USERS` e `SECTOR_HAS_LINKED_USERS`.
 
 > **PENDENTE:** o catálogo de erros do ADR-019 não tem código para nome de cargo duplicado, para inativação de setor bloqueada nem para inativação de cargo bloqueada, e o formato de `details` de `SECTOR_HAS_LINKED_USERS` não está definido no contrato.
 
