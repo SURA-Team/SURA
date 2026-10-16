@@ -10,6 +10,7 @@
 
 import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { marked } from "marked";
 
@@ -58,21 +59,30 @@ function frontmatter(text) {
   return { props, body: text.slice(m[0].length) };
 }
 
-/** Identificadores listados logo abaixo de "Bloqueada por" na seção de dependências. */
+/**
+ * Identificadores do rótulo "Bloqueada por:" — tanto na própria linha do rótulo quanto nos
+ * itens de lista logo abaixo. Só o rótulo no início da linha conta, para que frases como
+ * "tentativa bloqueada por regra" nos critérios de aceite não virem dependência.
+ */
 function blockers(body, self) {
   const lines = body.split(/\r?\n/);
   const ids = new Set();
+  const collect = (text) => {
+    for (const id of text.match(/TASK-[A-Z]+-\d+/g) ?? []) if (id !== self) ids.add(id);
+  };
   let on = false;
   for (const line of lines) {
     if (/^##\s/.test(line) && on) break;
-    if (/bloquead[ao] por/i.test(line)) {
+    const head = line.match(/^\s*bloquead[ao] por:(.*)$/i);
+    if (head) {
       on = true;
+      collect(head[1]);
       continue;
     }
     if (!on) continue;
     if (!line.trim()) continue;
     if (!/^\s*[-*]\s/.test(line)) break;
-    for (const id of line.match(/TASK-[A-Z]+-\d+/g) ?? []) if (id !== self) ids.add(id);
+    collect(line);
   }
   return [...ids];
 }
@@ -129,8 +139,10 @@ async function main() {
 
   console.log(`${items.length} tasks encontradas em ${TASKS_DIR}.`);
   if (DRY_RUN) {
-    await writeFile("suricato-sync-preview.json", JSON.stringify(items, null, 2));
-    console.log("DRY_RUN: nada foi enviado; prévia em suricato-sync-preview.json.");
+    // Fora do repositório, para a prévia nunca entrar num commit.
+    const preview = path.join(tmpdir(), "suricato-sync-preview.json");
+    await writeFile(preview, JSON.stringify(items, null, 2));
+    console.log(`DRY_RUN: nada foi enviado; prévia em ${preview}.`);
     return;
   }
 
