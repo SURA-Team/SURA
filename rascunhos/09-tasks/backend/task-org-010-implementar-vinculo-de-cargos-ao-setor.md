@@ -40,7 +40,7 @@ A [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-orga
 - devolver, no detalhe do setor, os cargos vinculados;
 - emitir evento de auditoria na alteração do vínculo, conforme o [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
 - verificar a permissão por meio da Auth API;
-- calcular o `jobTitlesCount` da propriedade a partir dos cargos vinculados, em vez de devolvê-lo fixo em `0`. (Vindo da [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md).)
+- calcular o `jobTitlesCount` da propriedade como a quantidade de cargos distintos de quem tem vínculo oficial nela, em vez de devolvê-lo fixo em `0`. (Vindo da [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md).)
 
 ## O que não deve ser feito (fora do escopo)
 
@@ -73,7 +73,7 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 - [ ] O vínculo a um setor inativo é recusado.
 - [ ] O vínculo de um cargo inativo é recusado.
 - [ ] A alteração do vínculo gera evento de auditoria.
-- [ ] A propriedade devolve `jobTitlesCount` calculado a partir dos cargos vinculados, e não fixo em `0`. (Vindo da TASK-ORG-004, decisão P4 de 2026-10-15.)
+- [ ] A propriedade devolve `jobTitlesCount` com a quantidade de cargos distintos de quem tem vínculo oficial nela, contando uma vez o cargo repetido e deixando de fora os cargos e os setores inativos, e não fixo em `0`. (Vindo da TASK-ORG-004, decisão P4 de 2026-10-15.)
 
 ## Pendências
 
@@ -81,6 +81,11 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 
 **Modelo do vínculo (decidido).** Um cargo do catálogo pode constar da lista de cargos de vários setores, conforme a `RN-ORG-201`, que substitui a `RN-ORG-79` e a `RN-ORG-91` (descontinuadas por decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../../../docs/09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md)). O texto antigo desta Task, de 2026-10-03, ainda tratava o modelo como pendente.
 
-> **PENDENTE:** o contrato descreve `jobTitlesCount` apenas como "Quantidade de cargos", sem dizer o que é contado: os cargos dos setores da propriedade, os cargos do tipo da propriedade ou outra base. Esta Task não escolhe a definição por conta própria.
-> - **O que destrava:** decisão de Eduardo Kipper no contrato de Estrutura Organizacional.
-> - **O que muda quando destravar:** o cálculo do `jobTitlesCount` segue a definição escolhida, com testes unitário e de contrato.
+**Base do `jobTitlesCount` (decisão de Eduardo Kipper, informada por Guilherme Fischer em 2026-10-16, ainda sujeita à aprovação do documento).**
+- **Base:** os cargos de quem tem vínculo oficial na propriedade, isto é, os cargos de quem está lotado nela, e não os cargos dos setores do tipo da propriedade.
+- **Cargo repetido:** conta uma vez, ainda que várias pessoas ou vários setores o tenham.
+- **Inativos:** cargos inativos e setores inativos ficam de fora da contagem.
+
+> **PENDENTE:** o contrato de Usuários traz a contagem de colaboradores por propriedade, mas não a de cargos distintos. Como o vínculo oficial pertence ao Serviço de Usuários (ADR-016), o cálculo precisa de uma operação desse serviço, e o contrato de Estrutura Organizacional ainda descreve `jobTitlesCount` apenas como "Quantidade de cargos".
+> - **O que destrava:** Eduardo Kipper incluir no contrato de Usuários a quantidade de cargos distintos por propriedade (com a regra dos inativos) e a entrega na [TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md) ou em Task própria; e registrar a definição do campo no contrato de Estrutura Organizacional.
+> - **O que muda quando destravar:** o cálculo do `jobTitlesCount` passa a consultar o Serviço de Usuários, com cache e degradação como a contagem de colaboradores (TASK-ORG-005), e testes unitário e de contrato.
