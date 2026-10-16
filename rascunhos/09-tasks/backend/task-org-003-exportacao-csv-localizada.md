@@ -55,7 +55,7 @@ Bloqueada por:
 
 ## Estado da entrega
 
-O código está na branch `backend/task-org-003-exportacao-csv-localizada`, empilhada sobre a da [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md). PR de código: [SURA#61](https://github.com/SURA-Team/SURA/pull/61). Este rascunho **prepara a conclusão, mas não a registra**: ficam desmarcados o critério do Excel (conferência manual) e o das datas e decimais (sem coluna que os use).
+O código está na branch `backend/task-org-003-exportacao-csv-localizada`, empilhada sobre a da [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md). PR de código: [SURA#61](https://github.com/SURA-Team/SURA/pull/61). Este rascunho **prepara a conclusão, mas não a registra**: fica desmarcado o critério das datas e decimais (sem coluna que os use). O critério do Excel foi conferido manualmente.
 
 ## Requisitos técnicos
 
@@ -74,7 +74,7 @@ O evento de auditoria entra na categoria de segurança do ADR-008 e é retido po
 
 - [x] A resposta de sucesso tem `Content-Type: text/csv; charset=utf-8` e `Content-Disposition` com nome de arquivo.
 - [x] Os três primeiros bytes do corpo são a marca de ordem de byte de UTF-8.
-- [ ] O arquivo baixado abre no Excel em português com colunas separadas e acentos corretos. *Não verificado: precisa de conferência manual no Excel.*
+- [x] O arquivo baixado abre no Excel em português com colunas separadas e acentos corretos. *Conferido manualmente em 2026-10-16 por Guilherme Fischer, com arquivo gerado pelo ambiente simulado dos testes de contrato (duplo clique, seis colunas, acentos corretos e nome com `;` e aspas inteiro na célula). Não foi feito contra o `org-api` com a Auth API real.*
 - [x] Um valor contendo ponto e vírgula é entregue entre aspas duplas, sem quebrar a coluna.
 - [x] Um valor contendo aspas duplas tem as aspas duplicadas.
 - [ ] As datas aparecem em `dd/MM/aaaa` e os decimais com vírgula. *Não cumprido: o relatório de setores não tem coluna de data nem decimal; o formato existe em `csv_report.py`, coberto por teste unitário, e nenhuma coluna o usa.*
@@ -91,6 +91,6 @@ As pendências abaixo foram encontradas na implementação. Para cada uma, a col
 | Coluna **Colaboradores** sai vazia: a contagem de colaboradores por setor não existe no contrato de Usuários | Contagem por setor no contrato de Usuários e entrega na [TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md); o consumo fica na [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md) | **Aceita para esta entrega:** Eduardo aceitou a coluna vazia. Depende da contagem por setor no Serviço de Usuários, que continua sem Task que a inclua. |
 | Coluna **Propriedades** sai vazia, e a listagem de setores devolve `propertiesCount: 0` | Task própria que derive a quantidade no `org-api` (as propriedades do setor são as dos tipos em `presence`) e trate listagem e relatório juntos | **Task própria, ainda a criar** (decisão de Eduardo). Hoje a listagem mostra 0 e o relatório mostra vazio. |
 | **Autenticação do download** direto pelo navegador | — | **Resolvida:** o contrato diz que o aplicativo faz a requisição com `Authorization`, sem navegação direta; exigir o token no cabeçalho está correto (Eduardo). A pendência `x-sura-pendencia` do contrato pode ser revista. |
-| **Codificação para abrir direto no Excel** | Conferência manual no Excel | UTF-8 com BOM e `;` são o que o ADR-018 e o contrato pedem (Eduardo). A conferência manual fica para a validação, antes de concluir a Task; por isso o critério do Excel continua desmarcado. |
+| **Codificação para abrir direto no Excel** | Conferência manual no Excel | **Resolvida:** UTF-8 com BOM e `;` são o que o ADR-018 e o contrato pedem (Eduardo), e a conferência manual no Excel foi feita em 2026-10-16, com o critério marcado acima. |
 | **Neutralização de fórmulas** (apóstrofo antes de `=`, `+`, `-`, `@`) | Registro no [ADR-018](../../../docs/02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md) | **Aprovada** por Eduardo. O registro no ADR-018 fica para depois, neste PR irmão ou numa Task de documentação. |
 | Permissão `structures.sectors.read` verificada contra resolução real | [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) | **Sim:** a TASK-AUTH-018 é a dependência declarada; o 403 foi testado contra resolvedor simulado. |
