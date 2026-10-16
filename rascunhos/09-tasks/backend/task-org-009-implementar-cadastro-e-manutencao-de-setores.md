@@ -74,7 +74,7 @@ Desbloqueia: [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-d
 ## Critérios de aceite
 
 - [x] Um setor com nome inédito é criado ativo, com presença vazia.
-- [x] `createSector` sem `name` ou sem `type` retorna HTTP 400 com `VALIDATION_ERROR`, e sem `jobTitleIds` cria o setor.
+- [ ] `createSector` sem `name` ou sem `type` retorna HTTP 400 com `VALIDATION_ERROR`, e sem `jobTitleIds` cria o setor.
 - [ ] O setor criado recebe `code` no formato `SET-0001`, e o criado em seguida recebe o próximo número da sequência.
 - [ ] `code` enviado na entrada do cadastro ou da edição retorna HTTP 400 com `VALIDATION_ERROR`.
 - [x] Um setor com nome já existente, com outra combinação de maiúsculas ou acentos, retorna HTTP 409 com `SECTOR_ALREADY_EXISTS`.
@@ -92,7 +92,7 @@ Não há pendências na especificação da Task. As pendências da entrega estã
 
 ## Estado da entrega
 
-Código: [SURA#53](https://github.com/SURA-Team/SURA/pull/53), mesclado na `dev`. Marcados acima apenas os critérios com teste que os comprova no código atual da `dev`:
+Código: [SURA#53](https://github.com/SURA-Team/SURA/pull/53), mesclado na `dev`. Marcados acima apenas os critérios integralmente cobertos por teste que os comprova no código atual da `dev`:
 
 | Critério | Situação | Evidência ou lacuna |
 |---|---|---|
