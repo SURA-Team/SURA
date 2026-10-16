@@ -6,7 +6,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-14
 aprovado_por:
 aprovado_em:
 tags:
@@ -133,14 +133,17 @@ O sistema deve permitir o cadastro de propriedades que representem hotéis, sede
 
 Toda propriedade deve possuir um código interno único.
 
+O código é gerado pelo SURA no formato `PRO-` seguido de quatro dígitos, como `PRO-0001`. É sequencial entre as propriedades, único, permanente e nunca reutilizado. Acima de 9999, a numeração continua sem alterar os códigos anteriores. O código não aparece em nenhuma tela. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
 ### RN-ORG-03 — Status da propriedade
 
 A propriedade deve possuir um dos seguintes status:
 
 - Em implantação;
 - Ativa;
-- Temporariamente suspensa;
 - Inativa.
+
+A situação de suspensão temporária (`RN-ORG-06`) foi retirada por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). A situação na criação segue a `RN-ORG-199`.
 
 ### RN-ORG-04 — Propriedade em implantação
 
@@ -157,9 +160,11 @@ Uma propriedade com status Em implantação pode receber normalmente:
 
 Uma propriedade com status Ativa pode operar normalmente e receber todos os vínculos organizacionais permitidos.
 
-### RN-ORG-06 — Propriedade temporariamente suspensa
+### ~~RN-ORG-06 — Propriedade temporariamente suspensa~~ (descontinuada)
 
-Uma propriedade com status Temporariamente suspensa pode permanecer com funcionários ativos e continuar recebendo:
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): a propriedade não tem mais a situação de suspensão temporária, e as situações são as da `RN-ORG-03`. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: uma propriedade com status Temporariamente suspensa pode permanecer com funcionários ativos e continuar recebendo:
 
 - novos convites;
 - novos funcionários;
@@ -169,9 +174,11 @@ Uma propriedade com status Temporariamente suspensa pode permanecer com funcion�
 - alterações de responsáveis;
 - demais vínculos organizacionais permitidos.
 
-### RN-ORG-07 — Dados obrigatórios da suspensão
+### ~~RN-ORG-07 — Dados obrigatórios da suspensão~~ (descontinuada)
 
-Ao alterar uma propriedade para Temporariamente suspensa, o sistema deve exigir:
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): sem a situação de suspensão temporária, não há dados de suspensão a exigir. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: ao alterar uma propriedade para Temporariamente suspensa, o sistema deve exigir:
 
 - motivo;
 - data de início;
@@ -183,15 +190,16 @@ Ao alterar uma propriedade para Temporariamente suspensa, o sistema deve exigir:
 O sistema deve permitir, no mínimo, as seguintes transições:
 
 - Em implantação → Ativa;
-- Ativa → Temporariamente suspensa;
-- Temporariamente suspensa → Ativa;
-- Temporariamente suspensa → Inativa;
 - Ativa → Inativa;
 - Inativa → Ativa.
 
-### RN-ORG-09 — Suspensão sem prazo
+As transições que envolviam a suspensão temporária foram retiradas por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-Uma propriedade pode permanecer com status Temporariamente suspensa por prazo indeterminado.
+### ~~RN-ORG-09 — Suspensão sem prazo~~ (descontinuada)
+
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): sem a situação de suspensão temporária, não há prazo de suspensão. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: uma propriedade pode permanecer com status Temporariamente suspensa por prazo indeterminado.
 
 ### RN-ORG-10 — Reativação da propriedade
 
@@ -209,6 +217,28 @@ Em ambiente de produção, o sistema não deve disponibilizar exclusão definiti
 
 A exclusão definitiva de propriedade pode existir exclusivamente em ambientes de desenvolvimento e teste, restrita a administradores técnicos.
 
+### RN-ORG-198 — Campos obrigatórios da propriedade
+
+O cadastro da propriedade deve possuir, obrigatoriamente:
+
+- tipo;
+- nome;
+- CNPJ;
+- situação, conforme a `RN-ORG-199`;
+- endereço: CEP, UF, cidade e logradouro;
+- responsável (`RN-ORG-32`).
+
+Telefone, e-mail, observações e foto são opcionais. O código interno é gerado pelo SURA (`RN-ORG-02`) e não é informado no cadastro. Fonte: decisões de Eduardo Kipper de 2026-10-09 e, quanto à situação, de 2026-10-13, registradas na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
+### RN-ORG-199 — Situação na criação da propriedade
+
+Na criação, quem cadastra escolhe a situação da propriedade entre:
+
+- Ativa, para a propriedade em funcionamento;
+- Em implantação, para a propriedade que está sendo implantada e já tem funcionários.
+
+A propriedade não é criada Inativa. Inativa é a propriedade que deixou de fazer parte da rede. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
 ### 5.1 Inativação de propriedade
 
 ### RN-ORG-13 — Restrição por usuários ativos
@@ -218,9 +248,11 @@ Uma propriedade não deve ser alterada para Inativa enquanto possuir usuários c
 - transferidos para outra propriedade; ou
 - inativados.
 
-### RN-ORG-14 — Suspensão não exige remoção de usuários
+### ~~RN-ORG-14 — Suspensão não exige remoção de usuários~~ (descontinuada)
 
-A existência de usuários ativos não deve impedir a alteração da propriedade para Temporariamente suspensa.
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-13, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): sem a situação de suspensão temporária (`RN-ORG-06`), a regra perde o objeto. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: a existência de usuários ativos não deve impedir a alteração da propriedade para Temporariamente suspensa.
 
 ### RN-ORG-15 — Preservação do histórico dos usuários
 
@@ -313,7 +345,7 @@ O histórico anterior à inativação deve permanecer preservado e consultável 
 
 ### RN-ORG-31 — Responsável obrigatório da propriedade
 
-Toda propriedade com status Em implantação, Ativa ou Temporariamente suspensa deve possuir pelo menos um responsável ativo.
+Toda propriedade com status Em implantação ou Ativa deve possuir pelo menos um responsável ativo.
 
 ### RN-ORG-32 — Responsável na criação
 
@@ -345,7 +377,7 @@ Quando a responsabilidade principal for encerrada e permanecerem outros respons�
 
 ### RN-ORG-39 — Último responsável
 
-O sistema não deve permitir que uma propriedade Em implantação, Ativa ou Temporariamente suspensa fique sem responsável ativo. Se a operação remover o último responsável, outro deve ser definido antes da conclusão, salvo quando a própria propriedade estiver sendo inativada.
+O sistema não deve permitir que uma propriedade Em implantação ou Ativa fique sem responsável ativo. Se a operação remover o último responsável, outro deve ser definido antes da conclusão, salvo quando a própria propriedade estiver sendo inativada.
 
 ### RN-ORG-40 — Propriedade inativa
 
@@ -462,9 +494,20 @@ A inativação global do setor deve preservar todo o histórico de vínculos ant
 
 Todo setor deve possuir um código interno único e permanente.
 
+O código é gerado pelo SURA no formato `SET-` seguido de quatro dígitos, como `SET-0001`. É sequencial entre os setores, único, permanente e nunca reutilizado. Acima de 9999, a numeração continua sem alterar os códigos anteriores. O código não aparece em nenhuma tela. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
 ### RN-ORG-67 — Nome único do setor
 
 O sistema não deve permitir o cadastro de dois setores com o mesmo nome.
+
+### RN-ORG-200 — Campos obrigatórios do setor
+
+O cadastro do setor deve possuir, obrigatoriamente:
+
+- nome (`RN-ORG-67`);
+- tipo do setor.
+
+O código interno é gerado pelo SURA (`RN-ORG-66`) e não é informado no cadastro. O cadastro do setor não pede cargos: os cargos do setor são escolhidos no menu Vínculos, tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
 ### RN-ORG-68 — Renomeação do setor
 
@@ -517,9 +560,11 @@ A disponibilidade de um cargo em uma propriedade depende da existência de vínc
 
 Cada cargo deve possuir nome único em todo o SURA.
 
-### RN-ORG-79 — Cargo pertence a um único setor
+### ~~RN-ORG-79 — Cargo pertence a um único setor~~ (descontinuada)
 
-Cada cargo deve estar vinculado a um único setor.
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e aplicada às regras na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): o cargo é do catálogo e pode constar da lista de cargos de vários setores, conforme a `RN-ORG-201`. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: cada cargo deve estar vinculado a um único setor.
 
 ### RN-ORG-80 — Cargo compatível com o setor
 
@@ -557,6 +602,8 @@ A reativação de um cargo não deve restaurar automaticamente vínculos anterio
 
 Cada cargo deve possuir um código interno único e permanente.
 
+O código é gerado pelo SURA no formato `CAR-` seguido de quatro dígitos, como `CAR-0001`. É sequencial entre os cargos, único, permanente e nunca reutilizado (`RN-ORG-109` e `RN-ORG-110`). Acima de 9999, a numeração continua sem alterar os códigos anteriores. O código não aparece em nenhuma tela. Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
 ### RN-ORG-89 — Renomeação do cargo
 
 O nome do cargo pode ser alterado.
@@ -570,9 +617,17 @@ A alteração do nome do cargo deve registrar, no mínimo:
 - data;
 - usuário responsável.
 
-### RN-ORG-91 — Cargo não muda diretamente de setor
+### ~~RN-ORG-91 — Cargo não muda diretamente de setor~~ (descontinuada)
 
-Um cargo não deve ser transferido diretamente de um setor para outro.
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e aplicada às regras na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): o cargo não pertence a um setor, e a presença dele em cada setor é definida pela lista de cargos do setor, conforme a `RN-ORG-201`. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: um cargo não deve ser transferido diretamente de um setor para outro.
+
+### RN-ORG-201 — Cargo do catálogo nas listas de cargos dos setores
+
+O cargo é cadastrado no catálogo de cargos e pode constar da lista de cargos de vários setores. A lista de cargos de cada setor é mantida pelo próprio setor, que inclui ou retira cargos ativos do catálogo, conforme o [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) e o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml). Fonte: decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
+
+> **PENDENTE:** a definição 4.3 e as `RN-ORG-74` a `RN-ORG-77`, `RN-ORG-80`, `RN-ORG-105` e `RN-ORG-107` ainda tratam o cargo como pertencente a um setor. O alinhamento delas ao catálogo, com o cargo sem setor, é feito na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 ### RN-ORG-92 — Novo cargo em transferência de setor
 
@@ -582,21 +637,29 @@ Quando um usuário for transferido para outro setor, deve ser selecionado um car
 
 A transferência de setor e cargo deve preservar o histórico do vínculo anterior.
 
-### RN-ORG-94 — Inativação automática por setor
+### ~~RN-ORG-94 — Inativação automática por setor~~ (descontinuada)
 
-Quando um setor global for inativado, os cargos ativos pertencentes a ele devem ser inativados automaticamente, depois de atendidas todas as regras que impedem vínculos ativos ou pendentes.
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-14, aplicada às regras na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): o cargo não pertence a um setor (`RN-ORG-201`), e inativar um cargo do catálogo o tiraria de todos os setores que o listam. A inativação do setor não inativa cargos nem altera a lista de cargos do setor. O identificador não deve ser reutilizado.
 
-### RN-ORG-95 — Histórico da inativação automática
+Texto original, mantido por histórico: quando um setor global for inativado, os cargos ativos pertencentes a ele devem ser inativados automaticamente, depois de atendidas todas as regras que impedem vínculos ativos ou pendentes.
 
-A inativação automática dos cargos decorrente da inativação do setor deve preservar o histórico dos cargos e de seus antigos ocupantes.
+### ~~RN-ORG-95 — Histórico da inativação automática~~ (descontinuada)
+
+> **Descontinuada** junto com a `RN-ORG-94`, por decisão de Eduardo Kipper de 2026-10-14, aplicada às regras na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): sem inativação automática de cargos, não há histórico dela a registrar. O histórico da inativação do setor segue a `RN-ORG-65`. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: a inativação automática dos cargos decorrente da inativação do setor deve preservar o histórico dos cargos e de seus antigos ocupantes.
 
 ### RN-ORG-96 — Exclusão de cargo em produção
 
-Em produção, cargos não devem possuir opção de exclusão definitiva.
+Só pode ser excluído definitivamente o cargo que nunca entrou em uso: o que não consta da lista de cargos de nenhum setor e não tem ocupantes. O cargo em uso não é excluído; para tirá-lo de uso, inativa-se o cargo. Fonte: decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e aplicada às regras na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-### RN-ORG-97 — Exclusão de cargo em teste
+Texto anterior, mantido por histórico: em produção, cargos não devem possuir opção de exclusão definitiva.
 
-A exclusão definitiva de cargos pode existir exclusivamente em ambientes de desenvolvimento e teste, restrita aos administradores técnicos.
+### ~~RN-ORG-97 — Exclusão de cargo em teste~~ (descontinuada)
+
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-13, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): a exclusão de cargo segue a `RN-ORG-96` em todos os ambientes. O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: a exclusão definitiva de cargos pode existir exclusivamente em ambientes de desenvolvimento e teste, restrita aos administradores técnicos.
 
 ### RN-ORG-98 — Cargo inativo não pode ser usado
 
@@ -1069,7 +1132,7 @@ A inativação do usuário deve encerrar suas responsabilidades organizacionais 
 
 ### RN-USER-85 — Proteção do último responsável obrigatório
 
-Quando a inativação do usuário deixaria uma propriedade Em implantação, Ativa ou Temporariamente suspensa sem responsável ativo, a inativação deve ser bloqueada até que outro responsável seja definido.
+Quando a inativação do usuário deixaria uma propriedade Em implantação ou Ativa sem responsável ativo, a inativação deve ser bloqueada até que outro responsável seja definido.
 
 ### RN-USER-86 — Reativação não restaura vínculo
 
@@ -1173,7 +1236,7 @@ Um vínculo organizacional somente deve ser considerado válido quando a combina
 
 ### RN-USER-89 — Status válido da propriedade
 
-A propriedade deve estar com status Em implantação, Ativa ou Temporariamente suspensa.
+A propriedade deve estar com status Em implantação ou Ativa.
 
 ### RN-USER-90 — Propriedade inativa
 
@@ -1412,7 +1475,7 @@ As listagens devem permitir filtrar registros por status, inclusive para localiz
 
 ### RN-ORG-169 — Propriedades operacionais por padrão
 
-Na listagem de propriedades devem ser priorizadas Em implantação, Ativas e Temporariamente suspensas. As Inativas devem aparecer mediante filtro.
+Na listagem de propriedades devem ser priorizadas Em implantação e Ativas. As Inativas devem aparecer mediante filtro.
 
 ### RN-ORG-170 — Setores e cargos operacionais por padrão
 
@@ -1466,7 +1529,11 @@ Relatórios operacionais devem considerar prioritariamente registros e vínculos
 
 ### RN-ORG-182 — Exportação
 
-Os resultados devem poder ser exportados nos formatos disponibilizados pelo padrão do SURA, incluindo Excel e PDF, quando aplicável.
+Os resultados devem poder ser exportados. No MVP, a exportação é em CSV, no formato do [ADR-018 — Exportação CSV direta e localizada](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md), e existe somente no relatório de setores. Fonte: ADR-018, aplicado às regras por decisão de Eduardo Kipper de 2026-10-13, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
+
+Texto anterior, mantido por histórico: os resultados devem poder ser exportados nos formatos disponibilizados pelo padrão do SURA, incluindo Excel e PDF, quando aplicável.
+
+> **PENDENTE:** definir os formatos de exportação dos demais relatórios, inclusive Excel e PDF, previstos no texto anterior desta regra.
 
 ### RN-ORG-183 — Respeito às autorizações
 
@@ -1591,16 +1658,11 @@ Ainda falta definir:
 
 ### 23.2 Cadastros — campos e padrões ainda não fechados
 
-Ainda precisam ser confirmados, quando aplicável:
+Os campos obrigatórios, a situação na criação e o código interno da propriedade e do setor estão decididos na `RN-ORG-02`, na `RN-ORG-66` e nas `RN-ORG-198` a `RN-ORG-200`, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O cargo já possui decisão de código automático, único e permanente (`RN-ORG-88`), nome, setor e descrição opcional.
 
-- campos mínimos obrigatórios do cadastro de propriedade além dos já decididos;
-- status inicial padrão de uma nova propriedade;
-- regra de geração do código interno da propriedade;
-- campos mínimos obrigatórios do cadastro de setor;
-- regra de geração do código interno do setor;
+Ainda precisa ser confirmada, quando aplicável:
+
 - eventual necessidade de descrições, classificações ou outros metadados de propriedade e setor.
-
-O cargo já possui decisão de código automático, único, permanente, nome, setor e descrição opcional.
 
 ### 23.3 Situações de status do usuário
 

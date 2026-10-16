@@ -5,7 +5,7 @@ identificador: TASK-ORG-008
 execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-09
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-14
 tags:
@@ -30,6 +30,8 @@ A [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../../docs/03-mo
 
 No ambiente local, as dependências de outros serviços usam o mock de dependência do [ADR-021](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
 
+A implementação desta Task está no `dev` do `SURA-Team/SURA`, pelo PR #46 daquele repositório. As decisões de 2026-10-09 e 2026-10-13, registradas na [TASK-DOC-042](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md), vieram depois dessa entrega; os ajustes que elas exigem estão na [TASK-ORG-014 — Ajustar o cadastro de propriedades às decisões do MVP](task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md).
+
 ## Repositório e branch
 
 - **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/org-api`
@@ -48,8 +50,10 @@ No ambiente local, as dependências de outros serviços usam o mock de dependên
 ## O que não deve ser feito (fora do escopo)
 
 - Foto, controle de concorrência, vínculo de setores e contagem de colaboradores, tratados nas TASK-ORG-001, TASK-ORG-002 e TASK-ORG-005;
-- situação "Temporariamente suspensa", código interno, vários responsáveis e reativação, que dependem de decisão registrada na FEAT-ORG-001;
-- busca e filtros, tratados na [TASK-ORG-011](../../../docs/09-tasks/backend/task-org-011-implementar-busca-na-estrutura-organizacional.md);
+- campos obrigatórios do responsável e da situação, situação aceita na criação e código interno, tratados na [TASK-ORG-014](task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md);
+- vários responsáveis e reativação, que dependem de decisão registrada na FEAT-ORG-001;
+- bloqueio da inativação por convites pendentes, ver Pendências;
+- busca e filtros, tratados na [TASK-ORG-011](task-org-011-implementar-busca-na-estrutura-organizacional.md);
 - histórico exibido em tela, cujo recorte é `posterior`.
 
 ## Regras e referências
@@ -81,7 +85,7 @@ Decisões do responsável pela Task para esta entrega. Nenhuma altera ADR, contr
 | D4 | Sem o filtro `status`, a listagem não devolve propriedades inativas. O parâmetro `status` fica para a TASK-ORG-011 e responde HTTP 400 até lá |
 | D5 | A verificação local usa a composição da TASK-INFRA-003 e um override fora do repositório com os mocks de Autenticação e de Usuários; nada disso é versionado |
 | D6 | Dockerfile e serviço do `org-api` no Compose ficam fora desta entrega; localmente, o serviço roda com uvicorn, apontando para as portas do Toxiproxy |
-| D7 | Campos obrigatórios do cadastro: `name`, `document`, `type`, `zipCode`, `stateCode`, `city` e `addressLine`; `status` é opcional, com padrão `active`. `region` usa as cinco regiões do IBGE. `pageSize` tem padrão 20 e máximo 100, como o parâmetro `PageSize` do contrato. A edição só alterna entre `active` e `implementation`; sem `status`, mantém a situação atual, porque o `status` de `PropertyUpdateInput` não tem padrão no contrato. Cadastrar já inativa exige também `structures.properties.update`. Permissão condicional a `scope` não autoriza. O usuário da auditoria vem da claim `sub` do token |
+| D7 | Campos obrigatórios do cadastro: `name`, `document`, `type`, `zipCode`, `stateCode`, `city` e `addressLine`; `status` é opcional, com padrão `active`. `region` usa as cinco regiões do IBGE. `pageSize` tem padrão 20 e máximo 100, como o parâmetro `PageSize` do contrato. A edição só alterna entre `active` e `implementation`; sem `status`, mantém a situação atual, porque o `status` de `PropertyUpdateInput` não tem padrão no contrato. Cadastrar já inativa exige também `structures.properties.update`. Permissão condicional a `scope` não autoriza. O usuário da auditoria vem da claim `sub` do token. Depois desta entrega, os campos obrigatórios do cadastro e a situação na criação foram decididos nas `RN-ORG-198` e `RN-ORG-199`, e o ajuste está na [TASK-ORG-014](task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md). |
 | D8 | Opção A, com a concordância de Eduardo Kipper: os dois critérios que dependem do Serviço de Usuários (listagem com a quantidade de colaboradores; inativação com vínculo ativo retornando HTTP 409 `PROPERTY_HAS_LINKED_USERS` com a quantidade) passam para a TASK-ORG-005, e esta Task é concluída sem eles. A listagem, sem a contagem, continua nos critérios desta Task |
 
 ## Dependências
@@ -110,8 +114,8 @@ Dois critérios saíram desta Task e passaram para a [TASK-ORG-005](../../../doc
 
 ## Pendências
 
-> **PENDENTE:** bloqueio da inativação por convites pendentes (`RN-ORG-16`, em revisão). O contrato de Estrutura Organizacional não tem código nem detalhe para esse caso em `inactivateProperty`, e o contrato de Usuários não tem contagem de convites por propriedade, por setor nem por cargo.
-> - **O que destrava:** decisão de Eduardo Kipper nos dois contratos, que está sendo tratada por ele, por exemplo acrescentando `pendingInvitationsCount` a cada item de `countPropertyUserLinks` e `details.pendingInvitationsCount` ao `PROPERTY_HAS_LINKED_USERS` de `inactivateProperty`, seguida da implementação na TASK-USER-003.
+> **PENDENTE:** o bloqueio da inativação por convites pendentes (`RN-ORG-16`) e o `details.pendingInvitationsCount` de `PROPERTY_HAS_LINKED_USERS` ficam fora desta entrega, por decisão de Eduardo Kipper de 2026-10-13: o [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) não tem operação que conte os convites pendentes de uma propriedade (`countPropertyUserLinks` conta só colaboradores). Definir a operação e a Task que a implementa.
+> - **O que destrava:** a contagem de convites pendentes por propriedade no contrato de Usuários, por exemplo `pendingInvitationsCount` em cada item de `countPropertyUserLinks`, seguida da implementação na TASK-USER-003.
 > - **O que muda quando destravar:** o cliente de `countPropertyUserLinks` lê o campo novo, a inativação passa a ser recusada quando qualquer das duas contagens for maior que zero, com testes unitário e de contrato; a Task recebe o critério de aceite correspondente, se o responsável decidir.
 
 > **PENDENTE:** Serviço de Usuários e Auth API reais. O Serviço de Usuários ainda não existe ([TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md)), e `getCurrentUserPermissions` ainda não está implementada no `auth-api` ([TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) e [TASK-AUTH-023](../../../docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md)).
@@ -154,7 +158,7 @@ Dois critérios saíram desta Task e passaram para a [TASK-ORG-005](../../../doc
 > - **O que destrava:** definição de infraestrutura na TASK-INFRA-001.
 > - **O que muda quando destravar:** o formato do registro, se a definição exigir outro identificador ou destino.
 
-> **PENDENTE:** decisões da D7 sem fonte aprovada. O contrato mantém PENDENTE os campos obrigatórios de `PropertyInput` e `PropertyUpdateInput`, o vocabulário de `region` e quem pode cadastrar propriedade já inativa; a avaliação de permissão condicional a `scope` não está definida para Estrutura Organizacional; o contrato não tem rota de opções de seleção de propriedade; e a FEAT-ORG-001 registra o conflito entre os Casos de uso e a Matriz de permissões sobre quem pode inativar.
+> **PENDENTE:** decisões da D7 sem fonte aprovada. O contrato mantém PENDENTE os campos obrigatórios de `PropertyUpdateInput` e o vocabulário de `region`; a avaliação de permissão condicional a `scope` não está definida para Estrutura Organizacional; o contrato não tem rota de opções de seleção de propriedade; e a FEAT-ORG-001 registra o conflito entre os Casos de uso e a Matriz de permissões sobre quem pode inativar. Os campos obrigatórios do cadastro e a situação na criação já estão decididos nas `RN-ORG-198` e `RN-ORG-199`, com o ajuste na [TASK-ORG-014](task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md).
 > - **O que destrava:** decisões no contrato de Estrutura Organizacional, na FEAT-ORG-001 e na Matriz de permissões.
 > - **O que muda quando destravar:** ajustes pontuais na validação de entrada, no cálculo de `region` ou na verificação de permissão, se a decisão divergir da D7.
 
