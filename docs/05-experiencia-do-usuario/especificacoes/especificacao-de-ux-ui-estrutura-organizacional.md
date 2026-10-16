@@ -192,7 +192,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Bloco | Conteúdo | Comportamento |
 | --- | --- | --- |
-| Resumo | Foto, nome, situação, "Tipo • Cidade, Estado", CNPJ | Sem foto ou com o Serviço de Arquivos indisponível, o resumo aparece sem a foto e sem erro, com o texto da seção 4.2 das Mensagens. A foto vem de `photoUrl`, que é temporária e não deve ser guardada além da validade (TASK-ORG-006) |
+| Resumo | Foto, nome, situação, "Tipo • Cidade, Estado", CNPJ | Sem foto, o resumo aparece sem a foto e sem erro. Com o Serviço de Arquivos indisponível, o resumo aparece sem a foto, com o texto da seção 4.2 das Mensagens. A foto vem de `photoUrl`, que é temporária e não deve ser guardada além da validade (TASK-ORG-006) |
 | Informações cadastrais | CNPJ, Tipo de propriedade, Endereço completo, Cidade e estado, Responsável, Telefone de contato, E-mail | — |
 | Setores vinculados | "<n> setores associados a esta propriedade" e os nomes dos setores | Somente leitura: são os setores do tipo da propriedade (ADR-017). Ver 5.6 |
 | Resumo organizacional | Colaboradores, Cargos, Setores, Situação | Colaboradores omitido se o Serviço de Usuários estiver indisponível |
