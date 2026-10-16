@@ -2,7 +2,7 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-041
-execucao:
+execucao: concluida
 modulo: usuarios
 area: documentacao
 atualizado_em: 2026-10-16
@@ -16,6 +16,7 @@ tags:
   - modulo/estrutura-organizacional
   - modulo/arquivos
   - area/documentacao
+  - execucao/concluida
 ---
 
 # TASK-DOC-041 — Atualizar o acervo para o cadastro de funcionários por convite
@@ -223,20 +224,20 @@ Branch: `docs/task-doc-041-7-ux-e-tasks`
 - [x] A FEAT-USER-013 lista Nome, Sobrenome, CPF, Telefone e CEP como obrigatórios e a foto como opcional, e registra o bloqueio do aplicativo até a conclusão.
 - [x] A FEAT-USER-014 registra quais dados o próprio usuário edita e o anexo opcional de documentos.
 - [x] A FEAT-USER-001, a FEAT-USER-002 e a FEAT-USER-003 estão com `status: obsoleto`, a tag `status/obsoleto` e um link para as features que as substituem.
-- [ ] Nenhum documento de `docs/` fora das features obsoletas descreve o RH como responsável pelo cadastro ou pelo envio de acesso.
+- [x] Nenhum documento de `docs/` fora das features obsoletas descreve o RH como responsável pelo cadastro ou pelo envio de acesso.
 - [x] Cada regra `RN-ORG` citada nesta Task está alterada ou obsoleta, conforme a decisão do responsável.
 - [x] O contrato de Usuários (PR #39) contém as operações de convite, autocadastro e perfil próprio, e não cita o RH.
 - [x] O contrato de Estrutura (PR #37) não usa mais `preRegistrationsCount`.
 - [x] A TASK-AUTH-020 e a TASK-AUTH-033 (PR #34) apontam para a FEAT-AUTH-009, e não para a FEAT-USER-003.
-- [ ] Uma busca por "pré-cadastro" em `docs/` só encontra as features obsoletas e as referências históricas.
-- [ ] Cada subtask foi entregue em pull request próprio, com os links relativos verificados.
+- [x] Uma busca por "pré-cadastro" em `docs/` só encontra as features obsoletas e as referências históricas.
+- [x] Cada subtask foi entregue em pull request próprio, com os links relativos verificados.
 
 ### Tratamento das pendências desta Task
 
 - [x] A P-07 e a P-09 foram resolvidas antes do início da 041.1, com a decisão registrada nesta Task.
 - [x] As decisões da P-01, da P-02, da P-08 e da P-10 estão aplicadas nos documentos de destino, com o decisor e a data.
 - [x] As pendências de P-03 a P-06 foram tratadas na subtask indicada: resolvidas, com a decisão e o decisor registrados no documento de destino, ou transferidas a esse documento como `PENDENTE`, com o mesmo conteúdo.
-- [ ] Nenhuma pendência de P-01 a P-10 permanece só nesta Task: cada uma aponta, na versão concluída, para a decisão tomada ou para o documento que a herdou.
+- [x] Nenhuma pendência de P-01 a P-10 permanece só nesta Task: cada uma aponta, na versão concluída, para a decisão tomada ou para o documento que a herdou.
 
 ## Pendências
 
