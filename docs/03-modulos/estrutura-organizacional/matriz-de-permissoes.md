@@ -5,7 +5,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-16
 aprovado_por:
 aprovado_em:
 tags:
@@ -183,6 +183,29 @@ A tabela registra os códigos de permissão das ações de setores e cargos que 
 | Cargos | Vincular Cargo ao Setor | `structures.sectors.jobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06 |
 
 Observação: na seção 4, "Ativar/Inativar Setor" e "Ativar/Inativar Cargo" marcam apenas o Administrador, enquanto "Editar Setor" e "Editar Cargo" marcam também Recursos Humanos. Com a mesma permissão para editar e inativar, essa distinção entre perfis não pode ser expressa pelo código da permissão.
+
+## 6. Menu Vínculos
+
+Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043 — Documentar o menu de Vínculos e tirar os vínculos dos cadastros](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), os vínculos de Estrutura Organizacional e de perfis são mantidos no menu **Vínculos**, descrito na [FEAT-ORG-008 — Vínculos](features/feat-org-008-vinculos.md). O menu aparece para quem tem ao menos uma das permissões da tabela abaixo, e só mostra os tipos de vínculo que a pessoa pode ver ou editar.
+
+As permissões são as das operações dos contratos; o menu não cria permissões novas. Os perfis que recebem cada uma são configuráveis, como nas demais ações (ADR-007), e não constam do material de origem da seção 4.
+
+| Tipo de vínculo | Ação | Código da permissão | Operação |
+| --- | --- | --- | --- |
+| Propriedades | Ver os setores do tipo de propriedade | `structures.sectors.read` | `getPropertyTypeSectors` |
+| Propriedades | Alterar os setores do tipo de propriedade | `structures.propertyTypes.sectors.update` | `replacePropertyTypeSectors` |
+| Setores | Ver os cargos do setor | `structures.sectors.read` (desenho provisório no contrato) | `getSectorJobTitles` |
+| Setores | Alterar os cargos do setor | `structures.sectors.jobTitles.update` | `replaceSectorJobTitles` |
+| Cargos | Ver os cargos e o cargo superior | `structures.jobTitles.read` | `listJobTitles` e `getJobTitle` |
+| Cargos | Ver os perfis do cargo | `users.roles.read` | `getJobTitleRoles`, do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) |
+| Cargos | Alterar os perfis do cargo | `users.jobTitleRoles.update` | `replaceJobTitleRoles`, do Contrato OpenAPI de Usuários |
+| Cargos | Alterar o cargo superior na árvore de cargos | `structures.jobTitles.update` | `updateJobTitle`, conforme o [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) |
+| Perfis | Ver os perfis e as permissões do perfil | `users.roles.read` | `listRoles`, `getRole` e `listPermissions`, do Contrato OpenAPI de Usuários |
+| Perfis | Alterar as permissões do perfil | `users.roles.update` | `replaceRolePermissions`, do Contrato OpenAPI de Usuários |
+
+O botão "adicionar" de cada tipo leva ao cadastro de setor, de cargo ou de perfil, que exige a permissão de cadastro correspondente: `structures.sectors.create`, `structures.jobTitles.create` ou `users.roles.create`. O cadastro do cargo grava os perfis na segunda etapa por `replaceJobTitleRoles` e, portanto, também depende de `users.jobTitleRoles.update` (ADR-030).
+
+> **PENDENTE:** definir o que Vínculos → Cargos mostra a quem tem só uma das leituras do tipo, `structures.jobTitles.read` ou `users.roles.read`.
 
 ## Referências
 
