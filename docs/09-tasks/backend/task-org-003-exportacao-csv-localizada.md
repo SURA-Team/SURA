@@ -4,7 +4,7 @@ status: aprovado
 identificador: TASK-ORG-003
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-15
+atualizado_em: 2026-10-16
 aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-16
 tags:
@@ -55,7 +55,7 @@ Bloqueada por:
 
 ## Estado da entrega
 
-O código está na branch `backend/task-org-003-exportacao-csv-localizada`, empilhada sobre a da [TASK-ORG-005](task-org-005-consulta-de-vinculos-e-contagens.md). PR de código: [SURA#61](https://github.com/SURA-Team/SURA/pull/61). Este rascunho **prepara a conclusão, mas não a registra**: fica desmarcado o critério das datas e decimais (sem coluna que os use). O critério do Excel foi conferido manualmente.
+O código está na branch `backend/task-org-003-exportacao-csv-localizada`, empilhada sobre a da [TASK-ORG-005](task-org-005-consulta-de-vinculos-e-contagens.md). PR de código: [SURA#61](https://github.com/SURA-Team/SURA/pull/61). Esta versão registra uma **conclusão parcial**: fica desmarcado o critério das datas e decimais (sem coluna que os use), e por isso a Task não recebe `execucao: concluida`. O critério do Excel foi conferido manualmente.
 
 ## Requisitos técnicos
 
