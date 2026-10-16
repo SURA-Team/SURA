@@ -71,11 +71,11 @@ Sem dependência bloqueante para a conclusão. O 403 de setor não autorizado de
 
 ## Estado da entrega
 
-O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Este rascunho **registra a conclusão**: todos os critérios que ficaram nesta Task estão marcados, e os critérios que esta Task não cumpre foram levados para outras Tasks por decisão do responsável (seção 8 do [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md); mesmo caminho da [TASK-ORG-008](task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
+O código está no [SURA#55](https://github.com/SURA-Team/SURA/pull/55), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-002-controle-otimista-e-vinculo-de-setores`. Esta versão **registra a conclusão**: todos os critérios que ficaram nesta Task estão marcados, e os critérios que esta Task não cumpre foram levados para outras Tasks por decisão do responsável (seção 8 do [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md); mesmo caminho da [TASK-ORG-008](task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#55.
 
 **Task atualizada ao ADR-017 (decisão P1).** A Task descrevia `PUT /properties/{id}/sectors`, mas o ADR-017 revisado e o contrato aprovado vinculam os setores ao **tipo** de propriedade, por `PUT /property-types/{type}/sectors`, e dizem que a substituição de setores do tipo não altera a versão das propriedades. O escopo, a referência ao contrato e os critérios agora seguem o ADR, que pedia a revisão desta Task. A entrega já seguia o ADR e o contrato. Decisão do responsável pela Task, Guilherme Fischer, em 2026-10-15, ainda sujeita à aprovação do documento.
 
-Decisões do responsável pela Task, aplicadas neste rascunho:
+Decisões do responsável pela Task, aplicadas nesta versão:
 
 | # | Decisão |
 | --- | --- |
