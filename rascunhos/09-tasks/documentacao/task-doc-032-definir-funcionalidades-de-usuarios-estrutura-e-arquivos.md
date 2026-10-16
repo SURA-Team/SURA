@@ -108,7 +108,7 @@ Inventário de funcionalidades em `rascunhos/01-produto/visao-e-estrategia/inven
 
 - [x] Toda funcionalidade da seção 13 do Mapa do Módulo para Usuários, Estrutura Organizacional, Perfis e Permissões, Arquivos e Consultas aparece no inventário ou é registrada como descartada, com o motivo.
 - [x] Cada funcionalidade tem um único módulo dono, coerente com o ADR-007, o ADR-015 e o ADR-016.
-- [ ] Cada funcionalidade tem recorte e cobertura preenchidos com um dos valores definidos no escopo.
+- [x] Cada funcionalidade tem recorte e cobertura preenchidos com um dos valores definidos no escopo.
 - [x] Cada funcionalidade com cobertura `coberta por Task existente` cita o identificador da Task.
 - [x] Cada funcionalidade cita ao menos uma fonte, por link relativo e identificador quando houver.
 - [x] A seção de busca preenche, para cada um dos três módulos, entidades, campos, filtros, ordenação, paginação e permissão, ou marca o item como `PENDENTE`.
@@ -117,7 +117,7 @@ Inventário de funcionalidades em `rascunhos/01-produto/visao-e-estrategia/inven
   - os múltiplos vínculos e o gestor derivado, da seção 23.4 das Regras de negócio de Estrutura Organizacional;
   - o termo "cargo" e o termo `role`, do ADR-020.
 - [x] Toda funcionalidade com recorte `entrega de 23/10` e cobertura `precisa de Feature Spec` aparece na lista de Feature Specs a criar, com identificador proposto, título e módulo.
-- [ ] O recorte foi validado pelo solicitante, com nome e data registrados no inventário.
+- [x] O recorte foi validado pelo solicitante, com nome e data registrados no inventário.
 - [x] Nenhum documento fora de `rascunhos/` e do índice das Tasks foi alterado.
 
 ## Pendências
