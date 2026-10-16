@@ -5,9 +5,9 @@ identificador: TASK-DOC-035
 execucao:
 modulo: usuarios
 area: documentacao
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
@@ -56,7 +56,7 @@ A lista de funcionalidades vem do inventário produzido pela [TASK-DOC-032](../.
 - criar requisitos funcionais ou regras de negócio do módulo;
 - escrever Feature Specs, que dependem de Tasks próprias listadas no inventário;
 - escrever o contrato OpenAPI do Serviço de Usuários, tratado na TASK-DOC-030;
-- definir as etapas de pré-cadastro, aprovação pelo RH e cadastro efetivo além do que o inventário registrar;
+- definir as etapas de pré-cadastro, aprovação pelo RH e cadastro efetivo além do que o inventário registrar (referência histórica: essas etapas foram substituídas pelo cadastro por convite da [TASK-DOC-041](task-doc-041-atualizar-acervo-para-cadastro-por-convite.md));
 - alterar Tasks aprovadas ou o [Overview de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/README.md).
 
 ## Regras e referências
