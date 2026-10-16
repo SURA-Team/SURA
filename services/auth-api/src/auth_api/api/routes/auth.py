@@ -6,7 +6,16 @@ import hashlib
 from collections.abc import Callable
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Path, Request, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Path,
+    Request,
+    Response,
+    status,
+)
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sura_common.responses import (
@@ -15,20 +24,36 @@ from sura_common.responses import (
     build_error_response,
     build_success_response,
 )
+from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from auth_api.api.dependencies import (
     get_auth_service,
     get_auth_settings,
+    get_authorization_service,
+    get_current_access_token,
     get_current_auth_context,
     get_rate_limiter,
 )
 from auth_api.api.schemas import (
+    AuthorizationCacheInvalidationRequest,
     LoginRequest,
     PasswordForgotRequest,
     PasswordResetRequest,
     RefreshTokenRequest,
 )
-from auth_api.application.auth_service import AuthenticatedContext, AuthService
+from auth_api.application.auth_service import (
+    AUTH_ACCESS_TOKEN_FAILED_CODE,
+    AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+    AuthenticatedContext,
+    AuthService,
+)
+from auth_api.application.authorization_service import AuthorizationService
+from auth_api.application.ports.authorization import (
+    AuthorizationCacheUnavailableError,
+    AuthorizationUnavailableError,
+    Permission,
+    UserNotAuthorizableError,
+)
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.settings import AuthSettings
 
@@ -169,6 +194,43 @@ def me(
     return build_success_response(_to_current_user_payload(auth_context))
 
 
+@router.get("/me/permissions", response_model=None)
+def my_permissions(
+    auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
+    access_token: Annotated[str | None, Depends(get_current_access_token)],
+    authorization_service: Annotated[AuthorizationService, Depends(get_authorization_service)],
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+) -> SuccessResponse | JSONResponse:
+    """`getCurrentUserPermissions`: permissoes efetivas do usuario (TASK-AUTH-018, ADR-019).
+
+    Sem a resolucao, a resposta e HTTP 503, nunca uma lista concedida por omissao (ADR-007).
+    """
+
+    try:
+        authorization = authorization_service.resolve(
+            auth_context.user_id,
+            correlation_id=get_or_create_correlation_id(correlation_id),
+            access_token=access_token,
+        )
+    except AuthorizationUnavailableError:
+        return _service_unavailable_response()
+    except UserNotAuthorizableError:
+        # O usuario nao existe mais ou nao tem acesso: a credencial deixa de valer.
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content=jsonable_encoder(
+                build_error_response(
+                    code=AUTH_ACCESS_TOKEN_FAILED_CODE,
+                    message=AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+                )
+            ),
+        )
+
+    return build_success_response(
+        {"permissions": [_to_permission_payload(permission) for permission in authorization.permissions]}
+    )
+
+
 @router.post("/logout", response_model=None)
 def logout(
     auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
@@ -210,17 +272,49 @@ def revoke_user_sessions(
         auth_service.revoke_user_on_inactivation(user_id, idempotency_key=idempotency_key)
     # A falha ja foi auditada; o chamador nunca recebe uma confirmacao que nao ocorreu.
     except Exception:  # noqa: BLE001
-        return JSONResponse(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content=jsonable_encoder(
-                build_error_response(
-                    code=SERVICE_UNAVAILABLE_CODE,
-                    message=SERVICE_UNAVAILABLE_MESSAGE,
-                )
-            ),
-        )
+        return _service_unavailable_response()
 
     return build_success_response({"userId": user_id})
+
+
+@router.post(
+    "/authorization-cache/invalidations",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    dependencies=[Depends(_require_internal_operation_environment)],
+)
+def invalidate_authorization_cache(
+    request: AuthorizationCacheInvalidationRequest,
+    authorization_service: Annotated[AuthorizationService, Depends(get_authorization_service)],
+) -> Response:
+    """Operacao interna `invalidateAuthorizationCache` (TASK-AUTH-018, ADR-007, ADR-009).
+
+    Chamada apenas pelo Servico de Usuarios depois de uma mudanca de perfis ou permissoes.
+    Idempotente: invalidar um usuario sem cache nao e erro. Sem o Redis, responde HTTP 503,
+    e o Servico de Usuarios nao conclui a mudanca.
+    """
+
+    try:
+        if request.all:
+            authorization_service.invalidate_all()
+        else:
+            authorization_service.invalidate_users(tuple(request.userIds or ()))
+    except AuthorizationCacheUnavailableError:
+        return _service_unavailable_response()
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _service_unavailable_response() -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content=jsonable_encoder(
+            build_error_response(
+                code=SERVICE_UNAVAILABLE_CODE,
+                message=SERVICE_UNAVAILABLE_MESSAGE,
+            )
+        ),
+    )
 
 
 def _auth_http_response(
@@ -462,6 +556,15 @@ def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, An
             "sessionAbsoluteTimeout": auth_context.session_absolute_timeout_seconds,
         },
     }
+
+
+def _to_permission_payload(permission: Permission) -> dict[str, str]:
+    """`Permission` do contrato: `scope` so aparece na permissao condicional."""
+
+    if permission.scope is None:
+        return {"code": permission.code}
+
+    return {"code": permission.code, "scope": permission.scope}
 
 
 def _to_logout_payload(data: dict[str, Any]) -> dict[str, Any]:

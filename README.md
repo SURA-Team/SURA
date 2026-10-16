@@ -126,6 +126,23 @@ a persistência somente do hash e o tratamento do reuso de um token já rotacion
 como suspeita de comprometimento. O frontend pode exibir cronômetro de sessão
 apenas como UX; o backend é a fonte de verdade sobre a validade da sessão.
 
+#### Permissões no `auth-api`
+
+A [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)
+implementa no `auth-api`:
+
+- `GET /auth/me/permissions`: consulta `getUserAuthorization` no Serviço de Usuários,
+  guarda o resultado no Redis (`AUTHORIZATION_CACHE_BACKEND`, com o mesmo `REDIS_URL` do
+  rate limit) e responde HTTP 503 com `SERVICE_UNAVAILABLE` quando o Serviço de Usuários
+  ou o Redis não respondem;
+- `POST /auth/authorization-cache/invalidations`: operação interna, chamada pelo
+  Serviço de Usuários com `userIds` ou `all`. Como a revogação de sessões, só responde
+  com `SURA_ENV` `local` ou `test` até o ADR de autenticação entre serviços.
+
+A entrada de cache vale até ser invalidada. Os `roles` do access token ainda vêm da
+tabela local de usuários; a troca pelo Serviço de Usuários no login e na renovação
+fica para depois da TASK-AUTH-030.
+
 Comandos úteis do backend:
 
 ```bash

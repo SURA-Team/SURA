@@ -26,6 +26,8 @@ DEFAULT_REFRESH_TOKEN_REPOSITORY_BACKEND = "memory"
 DEFAULT_AUDIT_REPOSITORY_BACKEND = "memory"
 DEFAULT_PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND = "memory"
 DEFAULT_RATE_LIMIT_BACKEND = "redis"
+# Cache de autorizacao (TASK-AUTH-018, ADR-009); usa o mesmo REDIS_URL do rate limit.
+DEFAULT_AUTHORIZATION_CACHE_BACKEND = "redis"
 DEFAULT_REDIS_URL = "redis://localhost:6379/0"
 DEFAULT_AUTH_DEV_USER_ENABLED = False
 DEFAULT_AUTH_DEV_USER_ID = "dev-user"
@@ -84,6 +86,7 @@ class AuthSettings:
     jwt_algorithm: str = DEFAULT_JWT_ALGORITHM
     refresh_rotation_enabled: bool = DEFAULT_REFRESH_ROTATION_ENABLED
     rate_limit_backend: str = DEFAULT_RATE_LIMIT_BACKEND
+    authorization_cache_backend: str = DEFAULT_AUTHORIZATION_CACHE_BACKEND
     redis_url: str = DEFAULT_REDIS_URL
     auth_dev_user_enabled: bool = DEFAULT_AUTH_DEV_USER_ENABLED
     auth_dev_user_id: str = DEFAULT_AUTH_DEV_USER_ID
@@ -257,6 +260,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             DEFAULT_REFRESH_ROTATION_ENABLED,
         ),
         rate_limit_backend=_read_rate_limit_backend(source),
+        authorization_cache_backend=_read_authorization_cache_backend(source),
         redis_url=_read_string(source, "REDIS_URL", DEFAULT_REDIS_URL),
         auth_dev_user_enabled=auth_dev_user_enabled,
         auth_dev_user_id=_read_string(
@@ -467,6 +471,19 @@ def _read_rate_limit_backend(source: Mapping[str, str]) -> str:
         return backend
 
     raise ValueError("RATE_LIMIT_BACKEND deve ser 'memory' ou 'redis'.")
+
+
+def _read_authorization_cache_backend(source: Mapping[str, str]) -> str:
+    backend = _read_string(
+        source,
+        "AUTHORIZATION_CACHE_BACKEND",
+        DEFAULT_AUTHORIZATION_CACHE_BACKEND,
+    ).lower()
+
+    if backend in {"memory", "redis"}:
+        return backend
+
+    raise ValueError("AUTHORIZATION_CACHE_BACKEND deve ser 'memory' ou 'redis'.")
 
 
 def _read_user_repository_backend(source: Mapping[str, str]) -> str:
