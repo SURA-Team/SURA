@@ -5,9 +5,9 @@ identificador: ADR-019
 decisao: aceito
 modulo: autenticacao-e-acessos
 area: arquitetura
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-15
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+aprovado_em: 2026-10-15
 tags:
   - tipo/adr
   - status/aprovado
@@ -21,9 +21,9 @@ tags:
 | Campo | Valor |
 |---|---|
 | Status | Aceito |
-| Data | 2026-10-06 |
+| Data | 2026-10-15 |
 | Decisores | Eduardo Kipper, João Emanuel |
-| Revisão | Acrescenta ao catálogo de Estrutura Organizacional `SECTOR_NOT_FOUND` (404), `SECTOR_ALREADY_INACTIVE` (409), `JOB_TITLE_NOT_FOUND` (404), `JOB_TITLE_ALREADY_EXISTS` (409), `JOB_TITLE_ALREADY_ACTIVE` (409), `JOB_TITLE_ALREADY_INACTIVE` (409), `JOB_TITLE_HAS_LINKED_USERS` (409) e `JOB_TITLE_IN_USE` (409), decorrentes das operações de setor e de cargo declaradas no contrato de Estrutura Organizacional pela [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e das decisões de Eduardo Kipper de 2026-10-06; acrescenta a classe Usuários, com `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409) e `USER_IS_LAST_PROPERTY_MANAGER` (409), decorrente do contrato do Serviço de Usuários elaborado pela [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md); em 2026-10-06, acrescenta a classe Arquivos, com `FILE_NOT_FOUND` (404) e `FILE_IN_QUARANTINE` (409), decorrente do [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml) elaborado pela TASK-DOC-033 e pela TASK-DOC-040; a revisão de 2026-10-05 acrescentou `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
+| Revisão | Em 2026-10-15, por decisão de Eduardo Kipper, a indisponibilidade da resolução de permissões passa a usar o código transversal `SERVICE_UNAVAILABLE` (503), conforme o [ADR-007](ADR-007-modelo-de-autorizacao.md) e o [ADR-025](ADR-025-dados-de-usuario-na-autenticacao.md); `SERVICE_UNAVAILABLE` entra na classe Transversais, a classe Autorização deixa o catálogo e `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` fica descontinuado. A revisão de 2026-10-06 acrescentou ao catálogo de Estrutura Organizacional `SECTOR_NOT_FOUND` (404), `SECTOR_ALREADY_INACTIVE` (409), `JOB_TITLE_NOT_FOUND` (404), `JOB_TITLE_ALREADY_EXISTS` (409), `JOB_TITLE_ALREADY_ACTIVE` (409), `JOB_TITLE_ALREADY_INACTIVE` (409), `JOB_TITLE_HAS_LINKED_USERS` (409) e `JOB_TITLE_IN_USE` (409), decorrentes das operações de setor e de cargo declaradas no contrato de Estrutura Organizacional pela [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e das decisões de Eduardo Kipper de 2026-10-06; acrescenta a classe Usuários, com `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409) e `USER_IS_LAST_PROPERTY_MANAGER` (409), decorrente do contrato do Serviço de Usuários elaborado pela [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md); em 2026-10-06, acrescenta a classe Arquivos, com `FILE_NOT_FOUND` (404) e `FILE_IN_QUARANTINE` (409), decorrente do [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml) elaborado pela TASK-DOC-033 e pela TASK-DOC-040; a revisão de 2026-10-05 acrescentou `SECTOR_HAS_LINKED_USERS` ao catálogo de Estrutura Organizacional, decorrente da revisão de 2026-10-05 do [ADR-017](ADR-017-presenca-e-vinculo-setores.md); o restante da versão aceita em 2026-09-28 permanece |
 
 ## Contexto
 
@@ -45,7 +45,7 @@ Cada item é um objeto com `code` e `scope` opcional, e não um código simples:
 |---|---|---|
 | Sem credencial, credencial inválida ou expirada, sessão encerrada | 401 | `AUTH_ACCESS_TOKEN_FAILED` |
 | Credencial válida, permissão ausente | 403 | `FORBIDDEN` |
-| Permissão não pôde ser resolvida por indisponibilidade de dependência, cache ou consulta | 503 | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` |
+| Permissão não pôde ser resolvida por indisponibilidade de dependência, cache ou consulta | 503 | `SERVICE_UNAVAILABLE` |
 
 É a leitura padrão do HTTP, e a distinção entre 401 e 403 dá à auditoria dois eventos naturalmente distintos, como `RN-AUTH-29` exige. É também o que permite ao aplicativo saber quando acionar a renovação do [ADR-005](ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md): 401 pede renovação, 403 não.
 
@@ -69,10 +69,9 @@ Catálogo vigente, consolidado a partir dos contratos:
 
 | Classe | Códigos |
 |---|---|
-| Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428) |
+| Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428), `SERVICE_UNAVAILABLE` (503) |
 | Autenticação | `AUTH_LOGIN_FAILED`, `AUTH_ACCESS_TOKEN_FAILED`, `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` |
 | Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) |
-| Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` |
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS`, `SECTOR_HAS_LINKED_USERS` (409), `SECTOR_NOT_FOUND` (404), `SECTOR_ALREADY_INACTIVE` (409), `JOB_TITLE_NOT_FOUND` (404), `JOB_TITLE_ALREADY_EXISTS` (409), `JOB_TITLE_ALREADY_ACTIVE` (409), `JOB_TITLE_ALREADY_INACTIVE` (409), `JOB_TITLE_HAS_LINKED_USERS` (409), `JOB_TITLE_IN_USE` (409) |
 | Usuários | `USER_NOT_FOUND` (404), `USER_ALREADY_INACTIVE` (409), `USER_IS_LAST_PROPERTY_MANAGER` (409) |
@@ -97,7 +96,10 @@ Os códigos de Arquivos seguem a regra de crescimento acima:
 - `FILE_NOT_FOUND` identifica arquivo inexistente e, nas operações que entregam conteúdo, arquivo removido. Para o consumidor, os dois casos têm o mesmo tratamento — não há conteúdo a servir, de forma definitiva —, e a situação `removed` continua visível na consulta do arquivo;
 - `FILE_IN_QUARANTINE` identifica o arquivo ainda em verificação, para o qual nenhum acesso de leitura é emitido, conforme o [ADR-023](ADR-023-verificacao-de-conteudo-e-antimalware.md). A situação é temporária, e o consumidor precisa distingui-la da inexistência para informar que o arquivo está em verificação;
 - tipo não aceito e tamanho acima do máximo do [ADR-015](ADR-015-fotos-pelo-servico-de-arquivos.md) são falhas de validação e usam `VALIDATION_ERROR`. As dimensões e o conteúdo real são verificados na quarentena, depois do envio, e não produzem código de erro síncrono: o arquivo reprovado passa à situação removida.
-`AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` identifica exclusivamente a indisponibilidade da resolução de permissões. A operação é impedida em modo *fail closed*, conforme o ADR-007. Esse código não substitui `AUTH_RATE_LIMIT_UNAVAILABLE`, que permanece restrito à indisponibilidade do limitador de requisições.
+
+`SERVICE_UNAVAILABLE` identifica qualquer dependência indisponível, inclusive a resolução de permissões, conforme o ADR-025: o cliente trata todas da mesma forma, informando a indisponibilidade e permitindo tentar de novo depois. Na resolução de permissões, a operação é impedida em modo *fail closed*, conforme o ADR-007. Esse código não substitui `AUTH_RATE_LIMIT_UNAVAILABLE`, que permanece restrito à indisponibilidade do limitador de requisições.
+
+`AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` fica **descontinuado** pela revisão de 2026-10-15, substituído por `SERVICE_UNAVAILABLE`, e não deve ser reutilizado.
 
 `AUTH_CONFIRM_ACTIVITY_FAILED` fica **descontinuado** pelo ADR-005, junto da operação que o produzia, e não deve ser reutilizado.
 
@@ -105,7 +107,7 @@ Toda falha de validação usa `VALIDATION_ERROR`, conforme o [ADR-011](ADR-011-v
 
 ## Consequências
 
-- A indisponibilidade da resolução de permissões passa a ter código próprio e pode ser tratada de forma distinta da indisponibilidade do limitador de requisições;
+- A indisponibilidade da resolução de permissões usa o código transversal `SERVICE_UNAVAILABLE`, tratado pelo cliente como qualquer outra indisponibilidade, e continua distinta da indisponibilidade do limitador de requisições;
 - O cliente ganha tratamento genérico para falta de permissão, sem precisar conhecer um código por operação;
 - a permissão exigida passa a fazer parte do contrato público: renomear uma permissão vira mudança de contrato;
 - o catálogo deixa de crescer por operação e passa a crescer por motivo, o que é verificável em revisão de contrato;
@@ -132,6 +134,10 @@ Sobre a lista de permissões:
 
 - **Devolver apenas códigos, sem `scope`:** rejeitada por fazer o aplicativo descobrir restrição somente ao receber HTTP 403.
 
+Sobre a indisponibilidade da resolução de permissões:
+
+- **Código próprio, `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE`:** adotado na versão de 2026-09-28 e descontinuado na revisão de 2026-10-15, porque o cliente não trata essa falha de forma diferente das demais indisponibilidades, o que contraria a regra de crescimento do catálogo, conforme o ADR-025.
+
 ## Critérios de revisão
 
 Reavaliar a exposição de `details.requiredPermission` se o SURA passar a ter usuários externos à Rede Andrade. Reavaliar a regra do catálogo se o número de códigos crescer a ponto de o cliente precisar de agrupamento.
@@ -152,6 +158,7 @@ Reavaliar a exposição de `details.requiredPermission` se o SURA passar a ter u
 - [ADR-007 — Modelo de autorização](ADR-007-modelo-de-autorizacao.md);
 - [ADR-011 — Validação HTTP 400 segura e estrita](ADR-011-validacao-http-400-segura-e-estrita.md);
 - [ADR-013 — Identidade e papéis na autenticação](ADR-013-identidade-e-papeis-na-autenticacao.md);
+- [ADR-025 — Dados de usuário na autenticação](ADR-025-dados-de-usuario-na-autenticacao.md), origem de `SERVICE_UNAVAILABLE`;
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](ADR-017-presenca-e-vinculo-setores.md), origem de `PRECONDITION_FAILED`, `PRECONDITION_REQUIRED` e `SECTOR_HAS_LINKED_USERS`;
 - [ADR-020 — Catálogo de cargos em rota própria](ADR-020-catalogo-cargos-rota-propria.md), que expõe o ciclo completo de cargos;
 - [TASK-DOC-038 — Atualizar e completar o contrato de Estrutura Organizacional para as features do MVP](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md), origem dos códigos de setor e de cargo acrescentados em 2026-10-06.
