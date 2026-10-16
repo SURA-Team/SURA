@@ -330,7 +330,10 @@ services:
   # passagem e termina, então o laço a repete a cada FILES_QUARANTINE_INTERVAL_SECONDS,
   # bem abaixo do prazo de 15 minutos da varredura. Uma passagem com falha não
   # interrompe o laço: o arquivo volta na passagem seguinte.
+  # init: true põe um init como PID 1 para repassar o SIGTERM ao laço; sem ele,
+  # stop/down/recriação esperam o timeout e terminam com SIGKILL.
   files-quarantine:
+    init: true
     build:
       context: ../..
       dockerfile: infra/docker/files-api.Dockerfile
