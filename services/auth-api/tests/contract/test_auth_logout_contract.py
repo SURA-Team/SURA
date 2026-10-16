@@ -38,7 +38,7 @@ def test_auth_logout_valido_revoga_sessao_atual_e_refresh_tokens(
     assert refresh_record_before.status == RefreshTokenStatus.ACTIVE
 
     response = auth_http_context.Client.post(
-        "/auth/logout",
+        "/api/v1/auth/logout",
         headers=_bearer(login_data["accessToken"]),
     )
 
@@ -51,8 +51,8 @@ def test_auth_logout_valido_revoga_sessao_atual_e_refresh_tokens(
 
     assert response.status_code == 200
     assert body["success"] is True
-    assert data["LoggedOut"] is True
-    assert data["SessionId"] == session_id
+    assert data["loggedOut"] is True
+    assert data["sessionId"] == session_id
     assert session_after_logout is not None
     assert session_after_logout.status == SessionStatus.LOGGED_OUT
     assert refresh_record_after is not None
@@ -62,7 +62,7 @@ def test_auth_logout_valido_revoga_sessao_atual_e_refresh_tokens(
 
 
 def test_auth_logout_sem_authorization_retorna_401(auth_http_context) -> None:
-    response = auth_http_context.Client.post("/auth/logout")
+    response = auth_http_context.Client.post("/api/v1/auth/logout")
     body = response.json()
 
     assert response.status_code == 401
@@ -75,7 +75,7 @@ def test_auth_logout_com_access_token_expirado_retorna_401(auth_http_context) ->
     auth_http_context.Clock.CurrentTime += timedelta(seconds=901)
 
     response = auth_http_context.Client.post(
-        "/auth/logout",
+        "/api/v1/auth/logout",
         headers=_bearer(login_data["accessToken"]),
     )
     body = response.json()
@@ -91,15 +91,15 @@ def test_auth_logout_faz_auth_me_e_refresh_falharem(
     login_data = auth_http_context.login()
 
     logout_response = auth_http_context.Client.post(
-        "/auth/logout",
+        "/api/v1/auth/logout",
         headers=_bearer(login_data["accessToken"]),
     )
     me_response = auth_http_context.Client.get(
-        "/auth/me",
+        "/api/v1/auth/me",
         headers=_bearer(login_data["accessToken"]),
     )
     refresh_response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -120,7 +120,7 @@ def test_auth_logout_bem_sucedido_nao_revive_a_sessao_pela_atividade(
     auth_http_context.Clock.CurrentTime += timedelta(minutes=5)
 
     logout_response = auth_http_context.Client.post(
-        "/auth/logout",
+        "/api/v1/auth/logout",
         headers=_bearer(login_data["accessToken"]),
     )
     sessao = auth_http_context.SessionRepository.get_by_id(session_id)
@@ -145,15 +145,15 @@ def test_auth_logout_nao_encerra_outra_sessao_do_mesmo_usuario(
     )
 
     response = auth_http_context.Client.post(
-        "/auth/logout",
+        "/api/v1/auth/logout",
         headers=_bearer(primeiro_login["accessToken"]),
     )
     me_segunda_sessao_response = auth_http_context.Client.get(
-        "/auth/me",
+        "/api/v1/auth/me",
         headers=_bearer(segundo_login["accessToken"]),
     )
     refresh_segunda_sessao_response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": segundo_login["refreshToken"]},
     )
     primeira_sessao = auth_http_context.SessionRepository.get_by_id(primeiro_session_id)

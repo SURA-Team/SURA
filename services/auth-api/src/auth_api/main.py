@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.background import BackgroundTask, BackgroundTasks
 from starlette.responses import Response
@@ -64,10 +64,13 @@ async def record_session_activity(request: Request, call_next) -> Response:
     return response
 
 
-app.include_router(auth_router)
+# Toda rota fica sob /api/v1, sem rota sem prefixo nem redirecionamento (ADR-012, TASK-AUTH-023).
+API_V1_PREFIX = "/api/v1"
+
+health_router = APIRouter()
 
 
-@app.get("/health", tags=["health"])
+@health_router.get("/health", tags=["health"])
 def health_check() -> SuccessResponse:
     """Retorna o estado basico do servico para health checks locais."""
 
@@ -77,3 +80,7 @@ def health_check() -> SuccessResponse:
             "status": "ok",
         }
     )
+
+
+app.include_router(health_router, prefix=API_V1_PREFIX)
+app.include_router(auth_router, prefix=API_V1_PREFIX)

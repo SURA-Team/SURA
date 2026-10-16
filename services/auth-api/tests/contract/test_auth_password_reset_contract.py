@@ -12,8 +12,8 @@ from auth_api.settings import AuthSettings
 
 def _forgot_and_get_raw_token(auth_http_context) -> str:
     response = auth_http_context.Client.post(
-        "/auth/password/forgot",
-        json={"Email": auth_http_context.User.email},
+        "/api/v1/auth/password/forgot",
+        json={"email": auth_http_context.User.email},
     )
     assert response.status_code == 200
     return auth_http_context.PasswordResetEmailSender.Emails[-1].RawToken
@@ -29,37 +29,37 @@ def test_auth_password_reset_com_token_valido_retorna_200(auth_http_context) -> 
     raw_token = _forgot_and_get_raw_token(auth_http_context)
 
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": raw_token, "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
     )
     body = response.json()
 
     assert response.status_code == 200
     assert body["success"] is True
-    assert body["data"]["Message"] == AUTH_PASSWORD_RESET_MESSAGE
+    assert body["data"]["message"] == AUTH_PASSWORD_RESET_MESSAGE
 
 
 def test_auth_password_reset_nao_exige_authorization(auth_http_context) -> None:
     raw_token = _forgot_and_get_raw_token(auth_http_context)
 
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": raw_token, "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
     )
 
     assert response.status_code == 200
 
 
 def test_auth_password_reset_payload_invalido_retorna_422(auth_http_context) -> None:
-    response = auth_http_context.Client.post("/auth/password/reset", json={})
+    response = auth_http_context.Client.post("/api/v1/auth/password/reset", json={})
 
     assert response.status_code == 422
 
 
 def test_auth_password_reset_senha_curta_retorna_422(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": "qualquer-token", "NewPassword": "curta"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": "qualquer-token", "newPassword": "curta"},
     )
 
     assert response.status_code == 422
@@ -67,8 +67,8 @@ def test_auth_password_reset_senha_curta_retorna_422(auth_http_context) -> None:
 
 def test_auth_password_reset_senha_muito_longa_retorna_422(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": "qualquer-token", "NewPassword": "a" * 129},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": "qualquer-token", "newPassword": "a" * 129},
     )
 
     assert response.status_code == 422
@@ -76,8 +76,8 @@ def test_auth_password_reset_senha_muito_longa_retorna_422(auth_http_context) ->
 
 def test_auth_password_reset_token_muito_longo_retorna_422(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": "a" * 257, "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": "a" * 257, "newPassword": "NovaSenha@123"},
     )
 
     assert response.status_code == 422
@@ -85,8 +85,8 @@ def test_auth_password_reset_token_muito_longo_retorna_422(auth_http_context) ->
 
 def test_auth_password_reset_token_invalido_retorna_erro_seguro(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": "token-invalido-inexistente", "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": "token-invalido-inexistente", "newPassword": "NovaSenha@123"},
     )
     body = response.json()
 
@@ -99,8 +99,8 @@ def test_auth_password_reset_resposta_nao_contem_token_bruto(auth_http_context) 
     raw_token = _forgot_and_get_raw_token(auth_http_context)
 
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": raw_token, "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
     )
 
     assert raw_token not in response.text
@@ -111,8 +111,8 @@ def test_auth_password_reset_resposta_nao_contem_token_hash(auth_http_context) -
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": raw_token, "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
     )
 
     assert token_hash not in response.text
@@ -126,8 +126,8 @@ def test_auth_password_reset_rate_limit_por_ip(auth_http_context) -> None:
 
     responses = [
         auth_http_context.Client.post(
-            "/auth/password/reset",
-            json={"ResetToken": token, "NewPassword": "NovaSenha@123"},
+            "/api/v1/auth/password/reset",
+            json={"resetToken": token, "newPassword": "NovaSenha@123"},
         )
         for token in tokens
     ]
@@ -148,12 +148,12 @@ def test_auth_password_reset_rate_limit_por_fingerprint_do_token(auth_http_conte
     raw_token = _forgot_and_get_raw_token(auth_http_context)
 
     primeira = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": raw_token, "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
     )
     segunda = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": raw_token, "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
     )
 
     assert primeira.status_code in {200, 400}
@@ -175,8 +175,8 @@ def test_auth_password_reset_falha_do_rate_limiter_retorna_503_e_nao_executa_res
     ))
 
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": raw_token, "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
     )
     body = response.json()
 

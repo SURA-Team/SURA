@@ -24,8 +24,8 @@ from auth_api.application.ports.authorization import (
 from auth_api.infrastructure.repositories import InMemoryAuthorizationCache
 from auth_api.main import app
 
-PERMISSIONS_PATH = "/auth/me/permissions"
-INVALIDATIONS_PATH = "/auth/authorization-cache/invalidations"
+PERMISSIONS_PATH = "/api/v1/auth/me/permissions"
+INVALIDATIONS_PATH = "/api/v1/auth/authorization-cache/invalidations"
 
 
 class ContractAuthorizationSource:
