@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-AUTH-034
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-AUTH-034 — Gravar a auditoria em log estruturado, e não no PostgreSQL
@@ -81,14 +83,14 @@ Relacionadas:
 
 ## Critérios de aceite
 
-- [ ] Não existe mais `PostgresAuditRepository` nem modelo de banco de auditoria na Auth API.
-- [ ] `AUDIT_REPOSITORY_BACKEND=postgres` é recusado na inicialização com mensagem de configuração inválida.
-- [ ] Uma nova migração Alembic remove a tabela de auditoria, e a migração `20260529_14g_create_audit_events` permanece inalterada.
-- [ ] Um login bem-sucedido executado localmente produz uma linha JSON de auditoria na saída padrão, sem gravação no PostgreSQL.
-- [ ] Um teste unitário verifica que o registro emitido é JSON válido e identificado como auditoria.
-- [ ] Um teste verifica que nenhum registro emitido contém senha, token bruto, código de recuperação ou `resetToken`.
-- [ ] `infra/compose/.env.example` não oferece mais a opção `postgres` para a auditoria.
-- [ ] `ruff check` e `pytest` da Auth API passam.
+- [x] Não existe mais `PostgresAuditRepository` nem modelo de banco de auditoria na Auth API.
+- [x] `AUDIT_REPOSITORY_BACKEND=postgres` é recusado na inicialização com mensagem de configuração inválida.
+- [x] Uma nova migração Alembic remove a tabela de auditoria, e a migração `20260529_14g_create_audit_events` permanece inalterada.
+- [x] Um login bem-sucedido executado localmente produz uma linha JSON de auditoria na saída padrão, sem gravação no PostgreSQL.
+- [x] Um teste unitário verifica que o registro emitido é JSON válido e identificado como auditoria.
+- [x] Um teste verifica que nenhum registro emitido contém senha, token bruto, código de recuperação ou `resetToken`.
+- [x] `infra/compose/.env.example` não oferece mais a opção `postgres` para a auditoria.
+- [x] `ruff check` e `pytest` da Auth API passam.
 
 ## Pendências
 
@@ -96,4 +98,4 @@ Relacionadas:
 
 > **PENDENTE:** definir de onde a consulta protegida da TASK-AUTH-021 lê a auditoria depois que ela sai do PostgreSQL, por exemplo, CloudWatch Logs Insights. O ADR-008 não define o mecanismo de leitura.
 
-> **PENDENTE:** confirmar que nenhum ambiente hospedado guarda, na tabela de auditoria, eventos que precisem ser preservados antes da remoção.
+> **RESOLVIDA (2026-10-16):** confirmar que nenhum ambiente hospedado guarda, na tabela de auditoria, eventos que precisem ser preservados antes da remoção. O responsável confirmou que a tabela só foi usada no ambiente local em Docker e que ainda não há ambiente hospedado.
