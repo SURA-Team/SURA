@@ -7,11 +7,13 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
-# Limites do contrato de Usuarios (`PageSize` e `countPropertyUserLinks`).
+# Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`).
+MAX_PAGE = 2_147_483_647
 MAX_PAGE_SIZE = 100
 MAX_PROPERTY_IDS = 100
 
-PropertyId = Annotated[str, StringConstraints(min_length=1)]
+# Sem caracteres de controle: o PostgreSQL recusa NUL em texto.
+PropertyId = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00-\x1f\x7f]+$")]
 
 
 class UserLinksQuery(BaseModel):
@@ -20,7 +22,7 @@ class UserLinksQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     propertyId: PropertyId
-    page: Annotated[int, Field(ge=1)] = 1
+    page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
     pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
 
 

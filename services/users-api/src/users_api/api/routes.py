@@ -49,7 +49,7 @@ def list_property_user_links(
     principal: PrincipalDep,
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
-    query = UserLinksQuery.model_validate(dict(request.query_params))
+    query = UserLinksQuery.model_validate(_single_valued(request))
     result = queries.list_links(principal, query.propertyId, query.page, query.pageSize)
 
     return build_success_response(
@@ -94,6 +94,17 @@ def get_user_identity(
     NoQuery.model_validate(dict(request.query_params))
 
     return build_success_response(_present(queries.get_by_id(user_id)))
+
+
+def _single_valued(request: Request) -> dict[str, str | list[str]]:
+    """Parametro repetido vira lista, que o modelo escalar recusa com 400 (ADR-011)."""
+
+    params: dict[str, str | list[str]] = {}
+    for name in request.query_params:
+        values = request.query_params.getlist(name)
+        params[name] = values[0] if len(values) == 1 else values
+
+    return params
 
 
 def _present(identity: UserIdentity) -> dict[str, str]:

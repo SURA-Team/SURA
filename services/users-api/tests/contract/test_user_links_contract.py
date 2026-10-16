@@ -198,9 +198,13 @@ def test_pagina_alem_da_ultima_devolve_a_ultima(api) -> None:
         (LINKS_PATH, {"propertyId": "property-1", "pageSize": 101}, "pageSize"),
         (LINKS_PATH, {"propertyId": "property-1", "page": 0}, "page"),
         (LINKS_PATH, {"propertyId": "property-1", "status": "active"}, "status"),
+        (LINKS_PATH, {"propertyId": ["property-1", "property-2"]}, "propertyId"),
+        (LINKS_PATH, {"propertyId": "property-1", "page": 2**31}, "page"),
+        (LINKS_PATH, {"propertyId": "property\x00-1"}, "propertyId"),
         (COUNTS_PATH, {}, "propertyId"),
         (COUNTS_PATH, {"propertyId": [f"p-{i}" for i in range(101)]}, "propertyId"),
         (COUNTS_PATH, {"propertyId": ["property-1", ""]}, "propertyId"),
+        (COUNTS_PATH, {"propertyId": ["property-1", "\x01"]}, "propertyId"),
     ],
 )
 def test_parametro_invalido_ou_desconhecido_devolve_400(api, path, params, field) -> None:
@@ -213,7 +217,11 @@ def test_parametro_invalido_ou_desconhecido_devolve_400(api, path, params, field
 
 
 @pytest.mark.parametrize("path", [LINKS_PATH, COUNTS_PATH])
-@pytest.mark.parametrize("authorization", [None, "Basic dXNlcjpzZW5oYQ==", "Bearer "])
+@pytest.mark.parametrize(
+    "authorization",
+    # Nao ASCII: o servidor decodifica o header como latin-1.
+    [None, "Basic dXNlcjpzZW5oYQ==", "Bearer ", "Bearer café".encode("latin-1")],
+)
 def test_sem_bearer_devolve_401_sem_consultar_a_auth_api(api, path, authorization) -> None:
     headers = {"Authorization": authorization} if authorization else {}
 

@@ -41,6 +41,9 @@ from users_api.settings import UsersSettings, load_users_settings
 # Mesmas regras do org-api para aceitar o X-Correlation-ID recebido.
 CORRELATION_ID_MAX_LENGTH = 128
 _CORRELATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]+$")
+# Sintaxe do Bearer (RFC 6750). Fora dela, 401 sem chamar a Auth API: um caractere nao
+# ASCII nem chegaria a virar header da chamada.
+_BEARER_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9._~+/-]+=*$")
 
 
 @lru_cache
@@ -111,10 +114,11 @@ def get_access_token(
     """Bearer token da requisicao; sem ele, responde 401 sem consultar a Auth API."""
 
     scheme, _, token = (authorization or "").strip().partition(" ")
-    if scheme.lower() != "bearer" or not token.strip():
+    token = token.strip()
+    if scheme.lower() != "bearer" or not _BEARER_TOKEN_PATTERN.fullmatch(token):
         raise AccessTokenRejectedError
 
-    return token.strip()
+    return token
 
 
 def get_principal(
