@@ -72,7 +72,7 @@ Formato do código e ausência de controle otimista decididos por Eduardo Kipper
 
 ## Estado da entrega
 
-O código está no [SURA#54](https://github.com/SURA-Team/SURA/pull/54), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-004-catalogo-de-cargos-em-rota-propria`. Esta versão **registra a conclusão**: todos os critérios que ficaram nesta Task estão marcados, e os critérios que esta Task não cumpre foram levados para outras Tasks por decisão do responsável (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md); mesmo caminho da [TASK-ORG-008](../../../docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#54. Este rascunho parte da versão da Task do pull request da TASK-DOC-042 (docs-sura#65).
+O código está no [SURA#54](https://github.com/SURA-Team/SURA/pull/54), mesclado na `dev` em 2026-10-14, na branch `backend/task-org-004-catalogo-de-cargos-em-rota-propria`. Esta versão **registra a conclusão**: todos os critérios que ficaram nesta Task estão marcados, e os critérios que esta Task não cumpre foram levados para outras Tasks por decisão do responsável (seção 8 do [Guia de execução de tasks](../../../docs/00-governanca/guia-de-execucao-de-tasks.md); mesmo caminho da [TASK-ORG-008](../../../docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md)). Os critérios marcados abaixo têm a evidência na descrição do SURA#54. Esta versão parte da versão da Task que o docs-sura#65 (TASK-DOC-042) deixou na `main`.
 
 Decisões do responsável pela Task, aplicadas nesta versão:
 
@@ -115,6 +115,7 @@ Sete critérios saíram desta Task, por decisão do responsável: o filtro `sect
 
 > **PENDENTE:** histórico da renomeação (`RN-ORG-90`). A troca de nome emite o evento `JobTitleUpdated`, mas o histórico funcional do ADR-029 não faz parte desta entrega, e nenhuma Task o cobre para Estrutura Organizacional.
 > - **O que destrava:** Task que implemente o histórico funcional de Estrutura Organizacional.
+
 > **PENDENTE:** verificação das permissões por ação contra a Auth API real. As permissões foram testadas só com permissões simuladas. Este comportamento foi levado para a TASK-AUTH-018 (decisão P3), mas a TASK-AUTH-018 aprovada ainda não tem critério para ele.
 > - **O que destrava:** a TASK-AUTH-018 concluída e a decisão de Eduardo Kipper para incluir o critério nela; a verificação fica na tarefa do ClickUp com vencimento em 2026-10-21.
 
