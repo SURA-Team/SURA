@@ -53,7 +53,6 @@ from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
-    PostgresAuditRepository,
     PostgresDeviceRepository,
     PostgresPasswordResetTokenRepository,
     PostgresRefreshTokenRepository,
@@ -61,6 +60,7 @@ from auth_api.infrastructure.repositories import (
     PostgresUserRepository,
     RedisAuthorizationCache,
     RedisRateLimiter,
+    StdoutAuditRepository,
     build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings, load_auth_settings
@@ -168,10 +168,11 @@ def _build_password_reset_email_sender(settings: AuthSettings) -> PasswordResetE
 def _get_or_create_audit_repository(settings: AuthSettings) -> AuditRepository:
     global _audit_repository, _audit_repository_config
 
-    config = (settings.audit_repository_backend, settings.database_url)
+    config = (settings.audit_repository_backend, settings.sura_env)
 
     with _audit_repository_lock:
         if _audit_repository is None or _audit_repository_config != config:
+            _close_audit_repository(_audit_repository)
             _audit_repository = _build_audit_repository(settings)
             _audit_repository_config = config
 
@@ -179,14 +180,19 @@ def _get_or_create_audit_repository(settings: AuthSettings) -> AuditRepository:
 
 
 def _build_audit_repository(settings: AuthSettings) -> AuditRepository:
-    if settings.audit_repository_backend == "postgres":
-        engine = create_database_engine(settings.database_url)
-        return PostgresAuditRepository(create_session_factory(engine))
+    # A auditoria vai para a saida padrao, e nao para o PostgreSQL (ADR-008, TASK-AUTH-034).
+    if settings.audit_repository_backend == "stdout":
+        return StdoutAuditRepository(env=settings.sura_env)
 
     if settings.audit_repository_backend != "memory":
-        raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+        raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'stdout' ou 'memory'.")
 
     return InMemoryAuditRepository()
+
+
+def _close_audit_repository(repository: AuditRepository | None) -> None:
+    if isinstance(repository, StdoutAuditRepository):
+        repository.close()
 
 
 def _get_or_create_password_reset_token_repository(

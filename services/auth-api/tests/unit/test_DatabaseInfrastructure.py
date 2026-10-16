@@ -18,7 +18,6 @@ def test_BaseMetadataPossuiTabelasAteTaskAuth016() -> None:
         "devices",
         "sessions",
         "refresh_tokens",
-        "audit_events",
         "password_reset_tokens",
     }
 

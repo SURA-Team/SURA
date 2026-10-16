@@ -23,7 +23,7 @@ DEFAULT_DATABASE_URL = ""
 DEFAULT_USER_REPOSITORY_BACKEND = "memory"
 DEFAULT_SESSION_REPOSITORY_BACKEND = "memory"
 DEFAULT_REFRESH_TOKEN_REPOSITORY_BACKEND = "memory"
-DEFAULT_AUDIT_REPOSITORY_BACKEND = "memory"
+DEFAULT_AUDIT_REPOSITORY_BACKEND = "stdout"
 DEFAULT_PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND = "memory"
 DEFAULT_RATE_LIMIT_BACKEND = "redis"
 # Cache de autorizacao (TASK-AUTH-018, ADR-009); usa o mesmo REDIS_URL do rate limit.
@@ -193,10 +193,6 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
     _validate_session_and_refresh_token_backends_match(
         session_backend=session_repository_backend,
         refresh_token_backend=refresh_token_repository_backend,
-    )
-    _validate_audit_repository_settings(
-        backend=audit_repository_backend,
-        database_url=database_url,
     )
     _validate_password_reset_token_repository_settings(
         backend=password_reset_token_repository_backend,
@@ -532,10 +528,11 @@ def _read_audit_repository_backend(source: Mapping[str, str]) -> str:
         DEFAULT_AUDIT_REPOSITORY_BACKEND,
     ).lower()
 
-    if backend in {"memory", "postgres"}:
+    # A auditoria nao e gravada no PostgreSQL (ADR-008, TASK-AUTH-034).
+    if backend in {"stdout", "memory"}:
         return backend
 
-    raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+    raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'stdout' ou 'memory'.")
 
 
 def _read_password_reset_token_repository_backend(source: Mapping[str, str]) -> str:
@@ -649,14 +646,6 @@ def _validate_refresh_token_repository_settings(*, backend: str, database_url: s
         raise ValueError(
             "DATABASE_URL deve ser informado quando REFRESH_TOKEN_REPOSITORY_BACKEND=postgres."
         )
-
-
-def _validate_audit_repository_settings(*, backend: str, database_url: str) -> None:
-    if backend != "postgres":
-        return
-
-    if not database_url:
-        raise ValueError("DATABASE_URL deve ser informado quando AUDIT_REPOSITORY_BACKEND=postgres.")
 
 
 def _validate_password_reset_token_repository_settings(

@@ -47,7 +47,7 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         user_repository_backend="memory",
         session_repository_backend="memory",
         refresh_token_repository_backend="memory",
-        audit_repository_backend="memory",
+        audit_repository_backend="stdout",
         password_reset_token_repository_backend="memory",
         jwt_algorithm="HS256",
         refresh_rotation_enabled=True,
@@ -88,7 +88,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "USER_REPOSITORY_BACKEND": "postgres",
             "SESSION_REPOSITORY_BACKEND": "postgres",
             "REFRESH_TOKEN_REPOSITORY_BACKEND": "postgres",
-            "AUDIT_REPOSITORY_BACKEND": "postgres",
+            "AUDIT_REPOSITORY_BACKEND": "memory",
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
             "JWT_ALGORITHM": "HS256",
             "REFRESH_ROTATION_ENABLED": "false",
@@ -125,7 +125,7 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.user_repository_backend == "postgres"
     assert settings.session_repository_backend == "postgres"
     assert settings.refresh_token_repository_backend == "postgres"
-    assert settings.audit_repository_backend == "postgres"
+    assert settings.audit_repository_backend == "memory"
     assert settings.password_reset_token_repository_backend == "postgres"
     assert settings.jwt_algorithm == "HS256"
     assert settings.refresh_rotation_enabled is False
@@ -251,9 +251,15 @@ def test_LoadAuthSettingsRejeitaBackendDeRefreshTokenPostgresSemDatabaseUrl() ->
         load_auth_settings({"REFRESH_TOKEN_REPOSITORY_BACKEND": "postgres"})
 
 
-def test_LoadAuthSettingsRejeitaBackendDeAuditoriaPostgresSemDatabaseUrl() -> None:
-    with pytest.raises(ValueError, match="DATABASE_URL"):
-        load_auth_settings({"AUDIT_REPOSITORY_BACKEND": "postgres"})
+def test_LoadAuthSettingsRejeitaBackendDeAuditoriaPostgres() -> None:
+    # TASK-AUTH-034: a auditoria nao e mais gravada no PostgreSQL (ADR-008).
+    with pytest.raises(ValueError, match="AUDIT_REPOSITORY_BACKEND deve ser 'stdout' ou 'memory'"):
+        load_auth_settings(
+            {
+                "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
+                "AUDIT_REPOSITORY_BACKEND": "postgres",
+            }
+        )
 
 
 def test_LoadAuthSettingsRejeitaBackendDePasswordResetTokenPostgresSemDatabaseUrl() -> None:
