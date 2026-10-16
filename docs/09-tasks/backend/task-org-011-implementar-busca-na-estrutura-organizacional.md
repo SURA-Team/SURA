@@ -2,15 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-011
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-03
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-15
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/backend
   - modulo/estrutura-organizacional
 ---
@@ -29,9 +30,9 @@ A [FEAT-ORG-007 — Busca de propriedades, setores e cargos](../../03-modulos/es
 
 ## Repositório e branch
 
-- **Repositório:** PENDENTE
+- **Repositório:** `SURA-Team/SURA`
 - **Branch de trabalho:** `feature/task-org-011-busca-na-estrutura-organizacional`
-- **Branch base:** PENDENTE
+- **Branch base:** `dev`
 
 ## O que deve ser feito (escopo)
 
@@ -66,18 +67,31 @@ Bloqueada por:
 
 Desbloqueia: [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md) e [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.md).
 
+## Estado da entrega
+
+O código está no [SURA#56](https://github.com/SURA-Team/SURA/pull/56), contra a `dev`, na branch `feature/task-org-011-busca-na-estrutura-organizacional`. As evidências dos critérios estão na descrição desse pull request. Este rascunho **registra a conclusão**: todos os critérios da Task estão cumpridos.
+
 ## Critérios de aceite
 
-- [ ] A busca de propriedades por CNPJ encontra a propriedade com e sem a máscara.
-- [ ] A busca de propriedades por nome não diferencia maiúsculas nem acentos.
-- [ ] Sem o filtro de situação, propriedades, setores e cargos inativos não são devolvidos.
-- [ ] Com o filtro de situação inativa, os registros inativos são devolvidos.
-- [ ] A resposta informa página, tamanho de página, total de itens e total de páginas.
-- [ ] Uma página além da última devolve a última página.
-- [ ] Um parâmetro desconhecido retorna HTTP 400 com `VALIDATION_ERROR`.
+- [x] A busca de propriedades por CNPJ encontra a propriedade com e sem a máscara.
+- [x] A busca de propriedades por nome não diferencia maiúsculas nem acentos.
+- [x] Sem o filtro de situação, propriedades, setores e cargos inativos não são devolvidos.
+- [x] Com o filtro de situação inativa, os registros inativos são devolvidos.
+- [x] A resposta informa página, tamanho de página, total de itens e total de páginas.
+- [x] Uma página além da última devolve a última página.
+- [x] Um parâmetro desconhecido retorna HTTP 400 com `VALIDATION_ERROR`.
 
 ## Pendências
 
-> **PENDENTE:** definir o repositório e a branch base. O serviço de Estrutura Organizacional ainda não existe no repositório de backend.
+**Vocabulário do filtro `region` (decisão do responsável pela Task).** O filtro `region` de `listProperties` aceita as cinco regiões do IBGE em inglês (`north`, `northeast`, `center_west`, `southeast` e `south`), como a resposta as devolve, e filtra pelos estados de cada região (`states_of_region`). Decisão de Guilherme Fischer, em 2026-10-15, ainda sujeita à aprovação do documento. A entrega já segue essa decisão.
 
-> **PENDENTE:** definir o comportamento do texto de busca de setores e os campos de ordenação, que a TASK-DOC-038 registra no contrato.
+> **PENDENTE:** o contrato de Estrutura Organizacional ainda não lista os valores aceitos em `region`.
+> - **Proposta:** fechar o enum de `region` no contrato com as cinco regiões em inglês. Eduardo Kipper aceitou o vocabulário atual por ora, na revisão técnica do [SURA#56](https://github.com/SURA-Team/SURA/pull/56), em 2026-10-15.
+> - **O que destrava:** a aprovação do vocabulário e o registro do enum nos valores de `region` do contrato de `listProperties`.
+> - **O que muda quando destravar:** uma região desconhecida passa a retornar HTTP 400 `VALIDATION_ERROR`, como os demais filtros, em vez de lista vazia.
+
+> **PENDENTE:** `sector.presence` e `propertiesCount` na resposta do setor. O filtro `presence` da listagem já usa os vínculos de setores por tipo de propriedade, mas a resposta do setor ainda sai com `presence` vazia e `propertiesCount` em 0.
+> - **O que destrava:** a [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md), que liga o cálculo da presença à resposta do setor.
+
+> **PENDENTE:** o repositório e a branch base não constam do texto da Task. Em 03/10, Eduardo indicou o repositório `SURA` com a branch base `dev`, e a entrega seguiu essa indicação.
+> - **O que destrava:** registro da definição na Task.
