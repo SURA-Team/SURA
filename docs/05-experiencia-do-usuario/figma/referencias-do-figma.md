@@ -2,9 +2,9 @@
 tipo: ux
 status: aprovado
 area: ux-ui
-atualizado_em: 2026-10-08
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+atualizado_em: 2026-10-16
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-16
 tags:
   - tipo/ux
   - status/aprovado
@@ -67,7 +67,7 @@ Página [Page 1](https://www.figma.com/design/duLRDp9KE44Pj9z7mVqbxp/IDENTIDADE-
 
 **Decisão informada pelo usuário em 2026-10-01:** a entrega usa somente links do Figma, sem exportações em PNG ou SVG, incluindo telas, logotipos e marcas. Os links permitem visualização por qualquer pessoa que os possua e apontam para o conteúdo atual.
 
-A mudança está registrada na [revisão da TASK-UX-010 — Disponibilizar no repositório as referências do Figma e os wireframes](../../../rascunhos/09-tasks/ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md), em rascunho. A versão aprovada em `docs/` ainda descreve exportações e aguarda substituição pelo fluxo de aprovação e promoção.
+A mudança está registrada na [TASK-UX-010 — Disponibilizar no repositório as referências do Figma e os wireframes](../../09-tasks/ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md), aprovada em 2026-10-01 com a revisão de escopo.
 
 ## Pendências de execução e de documentação
 
@@ -77,7 +77,7 @@ A mudança está registrada na [revisão da TASK-UX-010 — Disponibilizar no re
 - **PENDENTE:** completar o mapa da área UX/UI, referenciado no rodapé; o arquivo existe nesta branch, mas contém somente um título. Também não foram encontrados nesta branch os mapas de Autenticação e Acessos e Estrutura Organizacional, nem o Overview de Estrutura Organizacional; são lacunas do acervo, sem exigência de criação de índices por módulo nesta entrega.
 - **PENDENTE:** reconciliar a orientação recebida, que descreve as Convenções do vault como aprovadas, com o arquivo desta branch, cujo cabeçalho ainda registra `status: em-revisao`. O README e o Guia para agentes de IA também estão em revisão, ainda não validados. Nenhum desses status foi alterado.
 
-A TASK-UX-010 e o índice de Tasks permanecem sem marcação de conclusão. A conclusão depende da entrega completa e da verificação dos critérios; novos documentos e alterações de documentos aprovados seguem a validação humana e a promoção previstas no repositório antes do pull request.
+A conclusão da TASK-UX-010 é registrada na própria Task e no índice de Tasks, depois da verificação dos critérios; novos documentos e alterações de documentos aprovados seguem a validação humana e a promoção previstas no repositório antes do pull request.
 
 ## Referências documentais
 
