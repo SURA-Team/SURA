@@ -5,9 +5,9 @@ identificador: TASK-ORG-010
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-15
+atualizado_em: 2026-10-16
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-15
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/rascunho
