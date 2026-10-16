@@ -5,9 +5,9 @@ identificador: TASK-ORG-012
 execucao:
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
@@ -37,6 +37,9 @@ As telas de Estrutura Organizacional existem no aplicativo React Native sobre um
 
 - Lista de propriedades com busca por nome ou CNPJ, filtros de tipo, região e situação, e paginação;
 - cadastro e edição de propriedade, com a foto enviada antes de salvar;
+- no cadastro, exigir tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável, e deixar opcionais telefone, e-mail, observações e foto (`RN-ORG-198`);
+- no cadastro, oferecer somente as situações Ativa e Em implantação (`RN-ORG-199`);
+- não exibir o código interno da propriedade em nenhuma tela (`RN-ORG-02`);
 - detalhe da propriedade, com situação, responsáveis, setores vinculados e quantidade de colaboradores;
 - inativação com confirmação e mensagem de bloqueio quando há usuários vinculados;
 - edição dos setores vinculados, enviando a lista completa;
@@ -51,7 +54,8 @@ As telas de Estrutura Organizacional existem no aplicativo React Native sobre um
 
 - [FEAT-ORG-001](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md), [FEAT-ORG-002](../../03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md) e [FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md);
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
-- especificação de UX/UI produzida pela TASK-UX-011.
+- especificação de UX/UI produzida pela TASK-UX-011;
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-02`, `RN-ORG-198` e `RN-ORG-199` (status: em revisão), com as decisões registradas na [TASK-DOC-042](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
 ## Requisitos técnicos
 
@@ -61,7 +65,7 @@ As telas de Estrutura Organizacional existem no aplicativo React Native sobre um
 
 ## Dependências
 
-Bloqueada por: [TASK-UX-011](../ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md), [TASK-ORG-008](../backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), [TASK-ORG-011](../backend/task-org-011-implementar-busca-na-estrutura-organizacional.md) e [TASK-ORG-006](task-org-006-ajustes-do-aplicativo-de-estrutura.md).
+Bloqueada por: [TASK-UX-011](../ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md), [TASK-ORG-008](../backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), [TASK-ORG-014](../backend/task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md), [TASK-ORG-011](../backend/task-org-011-implementar-busca-na-estrutura-organizacional.md) e [TASK-ORG-006](task-org-006-ajustes-do-aplicativo-de-estrutura.md).
 
 ## Critérios de aceite
 
@@ -69,6 +73,9 @@ Bloqueada por: [TASK-UX-011](../ux-ui/task-ux-011-especificar-telas-de-estrutura
 - [ ] O filtro de situação inativa mostra as propriedades inativas.
 - [ ] Uma propriedade cadastrada aparece na lista e no detalhe.
 - [ ] O cadastro com CNPJ duplicado mostra a mensagem de duplicidade.
+- [ ] O cadastro não é enviado sem algum dos campos obrigatórios, e o campo ausente é indicado.
+- [ ] A situação do cadastro oferece somente Ativa e Em implantação.
+- [ ] O código interno da propriedade não aparece em nenhuma tela.
 - [ ] A inativação pede confirmação e, quando bloqueada, mostra a quantidade de usuários vinculados.
 - [ ] A edição dos setores vinculados envia a lista completa.
 - [ ] Cada estado especificado na TASK-UX-011 aparece na situação correspondente.

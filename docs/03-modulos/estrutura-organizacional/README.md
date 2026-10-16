@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-13
 tags:
   - tipo/overview
   - status/aprovado
@@ -51,7 +51,8 @@ As regras de negócio, os casos de uso e a matriz de permissões do módulo est�
 | Propriedade | Unidade da Rede Andrade, como hotel ou sede, com situação própria | ` das [Regras de negócio de Estrutura Organizacional](regras-de-negocio.md) (em revisão) |
 | Setor | Área global, disponível numa propriedade pelo vínculo Setor × Propriedade | Seção 4.2 das Regras de negócio (em revisão); ADR-017 |
 | Presença | Lista derivada dos vínculos do setor, em hotéis ou na sede | ADR-017 |
-| Cargo (`jobTitle`) | Posição organizacional, ligada a um setor. Não é perfil de acesso e não se chama `role` | ADR-020 |
+| Cargo (`jobTitle`) | Posição organizacional do catálogo de cargos, que pode constar da lista de cargos de vários setores. Não é perfil de acesso e não se chama `role` | ADR-020; `RN-ORG-201` (em revisão) |
+| Código interno | Identificador gerado pelo sistema para propriedade (`PRO-0001`), setor (`SET-0001`) e cargo (`CAR-0001`), único, permanente e não exibido nas telas | `RN-ORG-02`, `RN-ORG-66` e `RN-ORG-88` (em revisão) |
 | Vínculo oficial | Propriedade, setor e cargo do colaborador, sempre um único e completo | ` (em revisão). O dado pertence ao módulo de Usuários |
 | Responsável | Pessoa responsável por uma propriedade ou por um setor numa propriedade, com um principal | `RN-ORG-31` e `RN-ORG-41` (em revisão) |
 | Gestor | Derivado do responsável principal, e não cadastrado | `RN-ORG-113` (em revisão) |
@@ -112,11 +113,9 @@ As referências abaixo afetam o módulo e não aparecem em nenhuma outra seção
 
 ## Pendências
 
-> **PENDENTE:** conciliar as regras com o contrato: situação "Temporariamente suspensa", código interno, vários responsáveis com um principal, motivo na inativação e reativação existem nas regras e não no contrato. As operações de setor e o filtro de situação estão encaminhados na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
+A situação da propriedade (sem a suspensão temporária), os campos obrigatórios, a situação na criação, o código interno, o modelo do vínculo de cargos e a exclusão de cargo estão decididos e registrados na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
-> **PENDENTE:** decidir o modelo do vínculo de cargos ao setor. As regras dizem que o cargo pertence a um único setor; o contrato vincula cargos pelo cadastro do setor.
-
-> **PENDENTE:** definir campos obrigatórios e regras de código de propriedade e setor, conforme a seção 23.2 das Regras de negócio.
+> **PENDENTE:** conciliar as regras com o contrato: vários responsáveis com um principal, motivo na inativação e reativação existem nas regras e não no contrato.
 
 > **PENDENTE:** concluir as regras de hierarquia, conforme a seção 23.1 das Regras de negócio, e revisar os casos de uso de múltiplos vínculos e de gestor, conforme a seção 23.4. É o conflito C3 do inventário da TASK-DOC-032.
 

@@ -1,0 +1,41 @@
+# Envia as Tasks de docs/09-tasks para o Suricato (gestor de tarefas do time).
+# Roda a cada push na main que altere as Tasks e também manualmente, pela aba Actions.
+# Requer o segredo SURICATO_SYNC_KEY, gerado em Suricato → Configurações do workspace → Integrações.
+# A URL e a chave publicável abaixo são públicas (as mesmas do aplicativo web do Suricato).
+name: Sincronizar tasks com o Suricato
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/09-tasks/**"
+      - "scripts/suricato-sync.mjs"
+      - ".github/workflows/suricato-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: suricato-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Só as Tasks da main (aprovadas) vão para o Suricato, mesmo ao rodar manualmente.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar dependência
+        run: npm install --no-save --no-package-lock --no-audit --no-fund marked@14.1.4
+      - name: Enviar tasks
+        run: node scripts/suricato-sync.mjs
+        env:
+          SURICATO_URL: https://thnropaactfnztuzmkcc.supabase.co
+          SURICATO_PUBLISHABLE_KEY: sb_publishable_0CcGJcXy5VUkqiqjUUmWNw_nWZEBI6r
+          SURICATO_SYNC_KEY: ${{ secrets.SURICATO_SYNC_KEY }}

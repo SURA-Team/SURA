@@ -5,9 +5,9 @@ identificador: TASK-USER-008
 execucao:
 modulo: usuarios
 area: frontend
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-13
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+aprovado_em: 2026-10-15
 tags:
   - tipo/task
   - status/aprovado
@@ -66,7 +66,7 @@ Fazem parte do recorte do MVP: a FEAT-USER-012; a listagem e o detalhe da [FEAT-
 - O convite não envia gestor nem senha;
 - propriedades, setores e cargos inativos não aparecem para seleção;
 - a data de admissão só é aceita de 01/01/2000 até a data atual;
-- o reenvio aparece no convite na situação convidado, e o cancelamento só nessa situação;
+- o reenvio e o cancelamento aparecem no convite nas situações convidado e convite expirado, conforme o [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md);
 - o convite só é mostrado como enviado depois da resposta de sucesso; em falha da Auth API ou do envio de e-mail, o aplicativo informa que ele não foi enviado e permite repetir;
 - a inativação só é mostrada como concluída depois da resposta de sucesso; em indisponibilidade, o aplicativo informa que ela não foi concluída e permite repetir.
 
@@ -84,7 +84,6 @@ Bloqueada por: [TASK-UX-012](../ux-ui/task-ux-012-especificar-telas-de-usuarios.
 - [ ] Um e-mail de usuário existente, de convite pendente ou de usuário inativo mostra a mensagem correspondente a cada caso, e o convite não é enviado.
 - [ ] Em falha no envio, o convite não aparece como enviado e pode ser enviado de novo.
 - [ ] A lista de convites pendentes mostra só as situações convidado e convite expirado, com as ações de reenviar e cancelar nas duas.
-- [ ] A ação de cancelar não aparece em convite expirado.
 - [ ] Um convite cancelado deixa de aparecer na lista de convites pendentes.
 - [ ] A busca por nome e os filtros restringem a lista de usuários.
 - [ ] Usuários inativos só aparecem com o filtro de situação.
@@ -96,8 +95,6 @@ Bloqueada por: [TASK-UX-012](../ux-ui/task-ux-012-especificar-telas-de-usuarios.
 ## Pendências
 
 > **PENDENTE:** definir o repositório e a branch base. O convite é enviado pelo aplicativo, conforme a decisão de 2026-10-06; falta definir se as demais telas de Usuários ficam no aplicativo React Native, no frontend React ou em ambos.
-
-> **PENDENTE:** a FEAT-USER-012 e o contrato de Usuários permitem reenviar o convite expirado, mas o ADR-026 aceita o reenvio só na situação convidado. A ação de reenviar no convite expirado depende do alinhamento das fontes.
 
 > **PENDENTE:** definir se, além de quem convidou, outros colaboradores com `users.invitations.create` no mesmo escopo podem ver, reenviar e cancelar o convite.
 
