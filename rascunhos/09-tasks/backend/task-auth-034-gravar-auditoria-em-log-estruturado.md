@@ -5,8 +5,8 @@ identificador: TASK-AUTH-034
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-10-16
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/rascunho
