@@ -1,14 +1,14 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-10-09
+# Data: 2026-10-15
 # Responsável: Eduardo Kipper
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-09
-# Revisor: Guilherme Fischer
+# aprovado_em: 2026-10-15
+# Revisor: 
 # Status: Autorizado
-# Task: TASK-DOC-041 (subtask 041.3) e TASK-DOC-031
-# Branch: docs/task-doc-031-perfis-e-permissoes
+# Task: TASK-AUTH-018
+# Branch: docs/task-auth-018-revisao
 
 openapi: 3.0.3
 
@@ -1184,8 +1184,9 @@ components:
 
     PermissionResolutionUnavailable:
       description: |
-        `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` — a permissão não pôde ser resolvida
-        e a operação foi impedida em modo *fail closed*, conforme o ADR-007 e o ADR-019.
+        `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida, por falha do Serviço
+        de Usuários, do Redis ou da própria consulta, e a operação foi impedida em modo
+        *fail closed*, conforme o ADR-007, o ADR-019 e o ADR-025.
       content:
         application/json:
           schema:
@@ -1193,7 +1194,7 @@ components:
           example:
             success: false
             error:
-              code: AUTH_PERMISSION_RESOLUTION_UNAVAILABLE
+              code: SERVICE_UNAVAILABLE
               message: Serviço temporariamente indisponível.
 
     RateLimitExceeded:
