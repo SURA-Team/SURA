@@ -92,7 +92,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-038](documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) | Documentação | Atualizar e completar o contrato de Estrutura Organizacional para as features do MVP | `aprovado` · execução `concluida` |
 | [TASK-DOC-039](documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md) | Documentação | Completar o contrato de Usuários para as features do MVP | `aprovado` · execução `concluida` |
 | [TASK-DOC-040](documentacao/task-doc-040-completar-contrato-de-arquivos-para-as-features.md) | Documentação | Completar o contrato de Arquivos para as features do MVP | `aprovado` · execução `concluida` |
-| [TASK-DOC-041](documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md) | Documentação | Atualizar o acervo para o cadastro de funcionários por convite | `aprovado` |
+| [TASK-DOC-041](documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md) | Documentação | Atualizar o acervo para o cadastro de funcionários por convite | `aprovado` · execução `concluida` |
 | [TASK-DOC-042](documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md) | Documentação | Conciliar as regras, o contrato e as Tasks de Estrutura Organizacional com as decisões do MVP | `aprovado` · execução `concluida` |
 | [TASK-DOC-043](documentacao/task-doc-043-documentar-o-menu-de-vinculos.md) | Documentação | Documentar o menu de Vínculos e tirar os vínculos dos cadastros | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |
