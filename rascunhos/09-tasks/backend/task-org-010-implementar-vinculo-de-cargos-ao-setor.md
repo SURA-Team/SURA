@@ -50,7 +50,7 @@ A [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-orga
 ## Regras e referências
 
 - [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `, `RN-ORG-91` e `RN-ORG-105` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-201` e `RN-ORG-105` (status: em revisão);
 - [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
 
 ## Requisitos técnicos
@@ -79,7 +79,7 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 
 > **PENDENTE:** definir o repositório e a branch base. O serviço de Estrutura Organizacional ainda não existe no repositório de backend.
 
-> **PENDENTE:** decidir o modelo do vínculo: se um cargo pertence a um único setor, como dizem `RN-ORG-79` e `RN-ORG-91`, ou se pode ser vinculado a vários setores pelo cadastro do setor, como faz o contrato. Esta Task não pode ser executada sem essa decisão.
+**Modelo do vínculo (decidido).** Um cargo do catálogo pode constar da lista de cargos de vários setores, conforme a `RN-ORG-201`, que substitui a `RN-ORG-79` e a `RN-ORG-91` (descontinuadas por decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../../../docs/09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md)). O texto antigo desta Task, de 2026-10-03, ainda tratava o modelo como pendente.
 
 > **PENDENTE:** o contrato descreve `jobTitlesCount` apenas como "Quantidade de cargos", sem dizer o que é contado: os cargos dos setores da propriedade, os cargos do tipo da propriedade ou outra base. Esta Task não escolhe a definição por conta própria.
 > - **O que destrava:** decisão de Eduardo Kipper no contrato de Estrutura Organizacional.
