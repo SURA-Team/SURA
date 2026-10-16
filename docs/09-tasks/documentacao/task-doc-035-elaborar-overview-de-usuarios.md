@@ -2,7 +2,7 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-035
-execucao:
+execucao: concluida
 modulo: usuarios
 area: documentacao
 atualizado_em: 2026-10-16
@@ -13,6 +13,7 @@ tags:
   - status/aprovado
   - area/documentacao
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-DOC-035 — Elaborar o Overview de Usuários
@@ -82,21 +83,21 @@ Overview em `rascunhos/03-modulos/usuarios/README.md`, com destino em `docs/03-m
 
 ## Critérios de aceite
 
-- [ ] O Overview tem as seções do Template — Overview do módulo, na mesma ordem.
-- [ ] O bloco de propriedades tem `tipo: overview`, `modulo: usuarios`, `area: produto`, as tags correspondentes e `aliases` cujo primeiro valor é igual ao título H1.
-- [ ] Toda funcionalidade do inventário com módulo dono Usuários e recorte `entrega de 23/10` ou `posterior` aparece na seção de funcionalidades; nenhuma com recorte `fora do produto` aparece.
-- [ ] A movimentação e a inativação de colaboradores aparecem como responsabilidade do módulo, com citação do ADR-016.
-- [ ] O e-mail e a situação do usuário aparecem como dados do módulo, e a credencial aparece fora dos limites, como responsabilidade de Autenticação e Acessos, com citação do ADR-025.
-- [ ] Perfis, vínculos entre perfil e permissão e vínculos entre usuário e perfil aparecem como responsabilidade do módulo, no braço de Perfis e Permissões, com citação do ADR-007.
-- [ ] A definição das permissões aparece fora dos limites, como responsabilidade de cada serviço que as registra, com citação do ADR-007.
-- [ ] Cada conceito principal cita um identificador de fonte ou está marcado como `PENDENTE`.
-- [ ] Toda afirmação apoiada apenas em fonte `em-revisao` informa esse status.
-- [ ] A tabela de Feature Specs lista as previstas pelo inventário para o módulo, com identificador e título; enquanto o arquivo não existir, a linha não tem link.
-- [ ] A seção de integrações lista Autenticação e Acessos, Estrutura Organizacional e Arquivos, cada um com a situação do contrato e o identificador da Task que o trata.
-- [ ] As pendências do inventário sobre as etapas de Gestão de Usuários aparecem como `PENDENTE`, quando não tiverem sido decididas.
-- [ ] O Overview não tem link para `docs/00-governanca/areas/` nem rodapé de área ou módulo.
-- [ ] Todos os links relativos do Overview apontam para arquivos existentes.
-- [ ] Nenhum documento fora de `rascunhos/`, do caminho de destino do Overview e do índice das Tasks foi alterado.
+- [x] O Overview tem as seções do Template — Overview do módulo, na mesma ordem.
+- [x] O bloco de propriedades tem `tipo: overview`, `modulo: usuarios`, `area: produto`, as tags correspondentes e `aliases` cujo primeiro valor é igual ao título H1.
+- [x] Toda funcionalidade do inventário com módulo dono Usuários e recorte `entrega de 23/10` ou `posterior` aparece na seção de funcionalidades; nenhuma com recorte `fora do produto` aparece.
+- [x] A movimentação e a inativação de colaboradores aparecem como responsabilidade do módulo, com citação do ADR-016.
+- [x] O e-mail e a situação do usuário aparecem como dados do módulo, e a credencial aparece fora dos limites, como responsabilidade de Autenticação e Acessos, com citação do ADR-025.
+- [x] Perfis, vínculos entre perfil e permissão e vínculos entre usuário e perfil aparecem como responsabilidade do módulo, no braço de Perfis e Permissões, com citação do ADR-007.
+- [x] A definição das permissões aparece fora dos limites, como responsabilidade de cada serviço que as registra, com citação do ADR-007.
+- [x] Cada conceito principal cita um identificador de fonte ou está marcado como `PENDENTE`.
+- [x] Toda afirmação apoiada apenas em fonte `em-revisao` informa esse status.
+- [x] A tabela de Feature Specs lista as previstas pelo inventário para o módulo, com identificador e título; enquanto o arquivo não existir, a linha não tem link.
+- [x] A seção de integrações lista Autenticação e Acessos, Estrutura Organizacional e Arquivos, cada um com a situação do contrato e o identificador da Task que o trata.
+- [x] As pendências do inventário sobre as etapas de Gestão de Usuários aparecem como `PENDENTE`, quando não tiverem sido decididas.
+- [x] O Overview não tem link para `docs/00-governanca/areas/` nem rodapé de área ou módulo.
+- [x] Todos os links relativos do Overview apontam para arquivos existentes.
+- [x] Nenhum documento fora de `rascunhos/`, do caminho de destino do Overview e do índice das Tasks foi alterado.
 
 ## Pendências
 
