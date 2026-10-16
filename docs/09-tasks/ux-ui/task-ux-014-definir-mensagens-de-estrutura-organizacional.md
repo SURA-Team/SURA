@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-014
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-13
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-13
+atualizado_em: 2026-10-16
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
   - area/ux-ui
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-UX-014 — Definir o conteúdo e as mensagens das telas de Estrutura Organizacional
@@ -30,7 +31,7 @@ A [TASK-UX-011 — Especificar as telas de Estrutura Organizacional do MVP](task
 ## Repositório e branch
 
 - **Repositório:** `SURA-Team/docs-sura`
-- **Branch de trabalho:** PENDENTE
+- **Branch de trabalho:** `docs/concluir-task-ux-014`
 - **Branch base:** `main`
 
 ## O que deve ser feito (escopo)
@@ -69,13 +70,13 @@ Subsidia: [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md) e [T
 
 ## Critérios de aceite
 
-- [ ] O documento define as mensagens de sucesso, validação, duplicidade, bloqueio de inativação, conflito de edição, falta de permissão e indisponibilidade de serviço das telas de propriedades, setores e cargos.
-- [ ] Nenhuma mensagem repete o valor digitado pelo colaborador.
-- [ ] Nenhuma mensagem mostra o nome da permissão exigida.
-- [ ] A mensagem de bloqueio da inativação de propriedade informa a quantidade de colaboradores vinculados, no singular e no plural.
-- [ ] A mensagem de retirada bloqueada de setor lista as propriedades que impediram a retirada.
-- [ ] Cada mensagem é citada pela especificação de UX/UI de Estrutura Organizacional pela seção correspondente.
-- [ ] Os textos que dependem de decisão em aberto estão registrados como `PENDENTE`, sem texto inventado.
+- [x] O documento define as mensagens de sucesso, validação, duplicidade, bloqueio de inativação, conflito de edição, falta de permissão e indisponibilidade de serviço das telas de propriedades, setores e cargos.
+- [x] Nenhuma mensagem repete o valor digitado pelo colaborador.
+- [x] Nenhuma mensagem mostra o nome da permissão exigida.
+- [x] A mensagem de bloqueio da inativação de propriedade informa a quantidade de colaboradores vinculados, no singular e no plural.
+- [x] A mensagem de retirada bloqueada de setor lista as propriedades que impediram a retirada.
+- [x] Cada mensagem é citada pela especificação de UX/UI de Estrutura Organizacional pela seção correspondente.
+- [x] Os textos que dependem de decisão em aberto estão registrados como `PENDENTE`, sem texto inventado.
 
 ## Pendências
 

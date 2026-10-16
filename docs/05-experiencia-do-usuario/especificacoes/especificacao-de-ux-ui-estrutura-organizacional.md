@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-14
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-14
+atualizado_em: 2026-10-16
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-16
 tags:
   - tipo/ux
   - status/aprovado
@@ -97,12 +97,12 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 | Estado | Comportamento | Frames |
 | --- | --- | --- |
 | Validação de campo | Mensagem associada ao campo recusado; o envio fica bloqueado enquanto houver erro. O erro do servidor identifica o campo, mas nunca devolve o valor (`VALIDATION_ERROR`). Os frames mostram o aviso "Corrija os campos destacados para continuar." acima do formulário e, nos campos recusados, "Campo obrigatório." ou "Selecione uma opção válida." | [PROP 02.5 · Erros de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1435), [SET 02.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1705), [CARG 02.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1958) |
-| Enviando | O botão de envio mostra "Enviando…" com indicador e fica bloqueado enquanto a operação está em andamento; os demais botões ficam esmaecidos | [PROP 02.6 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1529), [SET 02.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1783), [CARG 02.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2049) |
-| Alteração salva | O registro é atualizado e a tela de edição mostra o aviso "Alterações salvas" com "O histórico da propriedade foi atualizado.", "do setor" ou "do cargo" | [PROP 04.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1619), [SET 04.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1865), [CARG 04.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2112) |
-| Confirmação | Pop-up com título, texto, ação de confirmar e "Cancelar" | [SET 04 · Pop-up Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-19149) e os pop-ups de inativação (5.5, 6.5 e 7.5) e de remoção da foto (5.4) |
+| Enviando | O botão de envio mostra "Enviando…" com indicador e fica bloqueado enquanto a operação está em andamento; os demais botões ficam esmaecidos; texto na seção 3.2 das Mensagens | [PROP 02.6 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1529), [SET 02.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1783), [CARG 02.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2049) |
+| Alteração salva | O registro é atualizado e a tela de edição mostra o aviso "Alterações salvas" com "O histórico da propriedade foi atualizado.", "do setor" ou "do cargo"; texto na seção 3.3 das Mensagens | [PROP 04.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1619), [SET 04.5](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1865), [CARG 04.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2112) |
+| Confirmação | Pop-up com título, texto, ação de confirmar e "Cancelar"; textos nas seções 4.3, 4.4, 5.2 e 6.2 das Mensagens | [SET 04 · Pop-up Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-19149) e os pop-ups de inativação (5.5, 6.5 e 7.5) e de remoção da foto (5.4) |
 | Conflito de edição concorrente | Ver 4.3. Não se aplica ao cargo | [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689), [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) |
-| Sem permissão para a ação | A ação não é oferecida a quem não tem a permissão; se o servidor recusar com `FORBIDDEN`, a tela informa que a ação não está disponível, sem mostrar a permissão técnica | [PROP 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5248), [SET 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5418), [CARG 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5569). O pop-up diz "Sem permissão para esta ação" / "Seu perfil não permite <inativar, cadastrar ou editar> <propriedades, setores ou cargos>. Fale com o administrador do SURA.", com "Entendi". Há um frame para cada ação: cadastrar em [PROP 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2268), [SET 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2290) e [CARG 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2312); editar em [PROP 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2279), [SET 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2301) e [CARG 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2323) |
-| Cancelar | "Cancelar" sai do fluxo sem salvar. Com dados preenchidos ou alterados, pede confirmação: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando" | [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232), [SET 04.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5402), [CARG 04.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5553) |
+| Sem permissão para a ação | A ação não é oferecida a quem não tem a permissão; se o servidor recusar com `FORBIDDEN`, a tela informa que a ação não está disponível, sem mostrar a permissão técnica; textos na seção 3.1 das Mensagens, que cobre também a lista sem permissão de leitura | [PROP 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5248), [SET 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5418), [CARG 07](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5569). O pop-up diz "Sem permissão para esta ação" / "Seu perfil não permite <inativar, cadastrar ou editar> <propriedades, setores ou cargos>. Fale com o administrador do SURA.", com "Entendi". Há um frame para cada ação: cadastrar em [PROP 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2268), [SET 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2290) e [CARG 07.1](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2312); editar em [PROP 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2279), [SET 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2301) e [CARG 07.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2323) |
+| Cancelar | "Cancelar" sai do fluxo sem salvar. Com dados preenchidos ou alterados, pede confirmação: "Descartar alterações?" / "Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas.", com "Descartar" e "Continuar editando"; texto na seção 3.6 das Mensagens | [PROP 04.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5232), [SET 04.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5402), [CARG 04.3](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5553) |
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, nos cadastros em etapas o link "Voltar" retorna à etapa anterior, e o botão "Cancelar" sai do fluxo sem salvar.
 
@@ -117,7 +117,7 @@ Aplica-se à edição e à inativação da propriedade e do setor, à alteraçã
 3. O aplicativo recarrega o registro e mostra ao colaborador o que mudou, antes de permitir nova tentativa.
 4. O aplicativo não repete o envio automaticamente nem sobrescreve a alteração da outra pessoa.
 
-Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689) e [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) trazem o pop-up "Edição em conflito" / "Outra pessoa atualizou <esta propriedade ou este setor> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.", com as ações "Ver alterações" e "Recarregar versão atual". O frame [CARG 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) deixa de ser usado, porque o cargo não tem controle otimista.
+Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1689) e [SET 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) trazem o pop-up "Edição em conflito" / "Outra pessoa atualizou <esta propriedade ou este setor> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.", com as ações "Ver alterações" e "Recarregar versão atual". O texto está na seção 3.5 das Mensagens. O frame [CARG 04.2](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-2188) deixa de ser usado, porque o cargo não tem controle otimista.
 
 > **PENDENTE:** falta definir como "Ver alterações" apresenta o que mudou.
 
@@ -144,7 +144,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | --- | --- | --- |
 | Nome e "CNPJ: <CNPJ com máscara>" | `name` e `document` | O contrato guarda o CNPJ só com dígitos; a máscara é da interface |
 | Situação | `status` | Texto e indicação visual que não dependem só de cor |
-| Colaboradores | `collaboratorsCount` | "<n> colaboradores" ou "Nenhum colaborador"; omitido se o Serviço de Usuários estiver indisponível |
+| Colaboradores | `collaboratorsCount` | "<n> colaboradores" ou "Nenhum colaborador"; omitido se o Serviço de Usuários estiver indisponível, com o texto da seção 4.2 das Mensagens |
 
 **Permissão:** `structures.properties.read` para a lista; `structures.properties.create` para "Adicionar propriedade".
 
@@ -169,7 +169,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Situação | Comportamento |
 | --- | --- |
-| Sucesso | A propriedade é criada e aparece na lista e no detalhe. O pop-up "Propriedade cadastrada" / "<nome> foi cadastrada e já aparece na lista de propriedades." oferece "Ver propriedade" |
+| Sucesso | A propriedade é criada e aparece na lista e no detalhe. O pop-up "Propriedade cadastrada" / "<nome> foi cadastrada e já aparece na lista de propriedades." oferece "Ver propriedade"; texto na seção 3.3 das Mensagens |
 | CNPJ já cadastrado | O cadastro é recusado e o colaborador volta ao campo CNPJ, que fica em destaque com "Este CNPJ já está cadastrado em outra propriedade." e o aviso "Corrija o campo destacado para continuar." |
 | Campo inválido | `VALIDATION_ERROR` com o campo recusado; mensagem no campo; texto na seção 3.4 das Mensagens |
 | Falha no envio da foto | O cadastro não é enviado com uma foto que não chegou ao Serviço de Arquivos. O frame mostra "Não foi possível enviar" / "O arquivo tem mais de 10 MB." e o botão "Escolher outra foto" |
@@ -192,7 +192,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Bloco | Conteúdo | Comportamento |
 | --- | --- | --- |
-| Resumo | Foto, nome, situação, "Tipo • Cidade, Estado", CNPJ | Sem foto ou com o Serviço de Arquivos indisponível, o resumo aparece sem a foto e sem erro. A foto vem de `photoUrl`, que é temporária e não deve ser guardada além da validade (TASK-ORG-006) |
+| Resumo | Foto, nome, situação, "Tipo • Cidade, Estado", CNPJ | Sem foto ou com o Serviço de Arquivos indisponível, o resumo aparece sem a foto e sem erro, com o texto da seção 4.2 das Mensagens. A foto vem de `photoUrl`, que é temporária e não deve ser guardada além da validade (TASK-ORG-006) |
 | Informações cadastrais | CNPJ, Tipo de propriedade, Endereço completo, Cidade e estado, Responsável, Telefone de contato, E-mail | — |
 | Setores vinculados | "<n> setores associados a esta propriedade" e os nomes dos setores | Somente leitura: são os setores do tipo da propriedade (ADR-017). Ver 5.6 |
 | Resumo organizacional | Colaboradores, Cargos, Setores, Situação | Colaboradores omitido se o Serviço de Usuários estiver indisponível |
@@ -226,7 +226,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Situação | Comportamento |
 | --- | --- |
-| Sucesso | A tela de edição mostra o aviso "Alterações salvas" / "O histórico da propriedade foi atualizado." |
+| Sucesso | A tela de edição mostra o aviso "Alterações salvas" / "O histórico da propriedade foi atualizado."; texto na seção 3.3 das Mensagens |
 | CNPJ de outra propriedade | `PROPERTY_ALREADY_EXISTS`; mensagem de duplicidade no campo; texto na seção 4.1 das Mensagens |
 | Versão desatualizada | Ver 4.3 |
 
@@ -234,9 +234,9 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > A suspensão temporária foi retirada por decisão de Eduardo Kipper de 2026-10-09 (`RN-ORG-03` e `RN-ORG-08`). **PENDENTE:** a reativação da propriedade (`RN-ORG-10`) não existe no contrato.
 
-> A remoção da foto pede confirmação: "Remover foto?" / "A foto deixará de aparecer nos detalhes da propriedade. Você poderá enviar outra depois.", com "Remover foto" e "Cancelar".
+> A remoção da foto pede confirmação: "Remover foto?" / "A foto deixará de aparecer nos detalhes da propriedade. Você poderá enviar outra depois.", com "Remover foto" e "Cancelar". O texto está na seção 4.3 das Mensagens.
 
-> Sem foto atual, a seção Foto mostra "Esta propriedade ainda não tem foto." e "Nenhuma foto adicionada", com o botão "Adicionar foto"; "Salvar alterações" aparece esmaecido ([PROP 04.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2025)).
+> Sem foto atual, a seção Foto mostra "Esta propriedade ainda não tem foto." e "Nenhuma foto adicionada", com o botão "Adicionar foto", conforme a seção 4.2 das Mensagens; "Salvar alterações" aparece esmaecido ([PROP 04.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2262-2025)).
 
 ### 5.5 Inativação de propriedade
 
@@ -344,7 +344,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Resultado | Comportamento |
 | --- | --- |
-| Sucesso | O setor é criado ativo, com presença vazia e contagens em zero (FEAT-ORG-003). O pop-up "Setor cadastrado" / "<nome> foi criado e já aparece na lista de setores." oferece "Ver setor" e "Voltar à lista" |
+| Sucesso | O setor é criado ativo, com presença vazia e contagens em zero (FEAT-ORG-003). O pop-up "Setor cadastrado" / "<nome> foi criado e já aparece na lista de setores." oferece "Ver setor" e "Voltar à lista"; texto na seção 3.3 das Mensagens |
 | Nome já usado | `SECTOR_ALREADY_EXISTS`; volta à etapa Dados, com o campo Nome em destaque e a mensagem "Já existe um setor com este nome." |
 | Nome, tipo ou cargos inválidos | `VALIDATION_ERROR`; mensagem no campo; texto na seção 3.4 das Mensagens |
 
@@ -403,7 +403,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 - O arquivo é CSV, com as colunas Setor, Tipo, Presença, Propriedades, Colaboradores e Status, e abre no Excel em português do Brasil.
 - O download é feito com o cabeçalho `Authorization` e salvo a partir da resposta, sem token em URL (TASK-ORG-006).
 - Quem não tem `structures.sectors.read` não vê a ação.
-- Enquanto o arquivo é gerado, a ação fica bloqueada; em falha, a tela informa o erro e permite tentar de novo. Textos nos frames SET 05.1 e SET 05.2.
+- Enquanto o arquivo é gerado, a ação fica bloqueada; em falha, a tela informa o erro e permite tentar de novo. Textos nos frames SET 05.1 e SET 05.2, reunidos na seção 5.3 das Mensagens.
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, a tela de relatório (SET 05, SET 05.1 e SET 05.2) está desenhada, mas não entra no MVP por enquanto. Vale o "Exportar relatório" da lista, em CSV, conforme o ADR-018.
 
@@ -433,7 +433,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Etapa | Campos | Validações e regras |
 | --- | --- | --- |
-| 1. Dados | Nome do cargo; Setor vinculado; Descrição do cargo | Nome obrigatório e único em todo o SURA, mesmo em outro setor (`RN-ORG-78` e `RN-ORG-81`). Setor obrigatório, só entre setores ativos (`RN-ORG-75` e `RN-ORG-105`). Descrição opcional (`RN-ORG-108`) |
+| 1. Dados | Nome do cargo; Setor vinculado; Descrição do cargo | Nome obrigatório e único em todo o SURA, mesmo em outro setor (`RN-ORG-78` e `RN-ORG-81`). Setor obrigatório, só entre setores ativos (`RN-ORG-75` e `RN-ORG-105`; texto da recusa na seção 6.1 das Mensagens). Descrição opcional (`RN-ORG-108`) |
 | 2. Revisão | Nome, setor, situação "Ativo" e descrição; "Voltar" e "Cadastrar cargo" | — |
 
 - O código é gerado pelo sistema, único e nunca reutilizado, e não aparece como campo nem em outra tela (`RN-ORG-109` e `RN-ORG-110`).
@@ -441,14 +441,14 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Resultado | Comportamento |
 | --- | --- |
-| Sucesso | O cargo aparece no catálogo; o código gerado não aparece. O pop-up "Cargo cadastrado" / "<nome> foi criado no setor <setor>." oferece "Ver cargo" e "Voltar à lista" |
-| Nome já usado | `JOB_TITLE_ALREADY_EXISTS`; cadastro recusado, com o campo Nome em destaque e a mensagem "Já existe um cargo com este nome no SURA." |
+| Sucesso | O cargo aparece no catálogo; o código gerado não aparece. O pop-up "Cargo cadastrado" / "<nome> foi criado no setor <setor>." oferece "Ver cargo" e "Voltar à lista"; texto na seção 3.3 das Mensagens |
+| Nome já usado | `JOB_TITLE_ALREADY_EXISTS`; cadastro recusado, com o campo Nome em destaque e a mensagem "Já existe um cargo com este nome no SURA."; texto na seção 6.1 das Mensagens |
 
 ### 7.3 Detalhe do cargo
 
 **Frame:** [CARG 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-20747).
 
-**Conteúdo:** "Detalhes do cargo", com nome, situação, setor, descrição ("Sobre o cargo") e data da última atualização (`RN-ORG-165`). Ações "Editar" e "Inativar cargo".
+**Conteúdo:** "Detalhes do cargo", com nome, situação, setor, descrição ("Sobre o cargo") e data da última atualização (`RN-ORG-165`). Ações "Editar" e "Inativar cargo". Com o Serviço de Usuários indisponível, o restante do detalhe aparece normalmente, com o texto da seção 6.3 das Mensagens no lugar dos colaboradores.
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o código do cargo, gerado pelo sistema, não aparece nas telas.
 
