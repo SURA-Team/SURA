@@ -5,7 +5,7 @@ aliases:
   - Convenções dos contratos OpenAPI
 status: em-revisao
 area: contratos
-atualizado_em: 2026-10-09
+atualizado_em: 2026-10-15
 aprovado_por:
 aprovado_em:
 tags:
@@ -131,11 +131,10 @@ mantidos porque descrevem falhas de domínio com tratamentos distintos no client
 
 | Classe | Códigos | Decisão |
 | --- | --- | --- |
-| Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428), `SERVICE_UNAVAILABLE` (503) | ADR-019; `VALIDATION_ERROR` conforme o ADR-011; `PRECONDITION_FAILED` e `PRECONDITION_REQUIRED` conforme o ADR-017; `SERVICE_UNAVAILABLE` acrescentado pelo [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) |
+| Transversais | `VALIDATION_ERROR` (400), `FORBIDDEN` (403), `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428), `SERVICE_UNAVAILABLE` (503) | ADR-019; `VALIDATION_ERROR` conforme o ADR-011; `PRECONDITION_FAILED` e `PRECONDITION_REQUIRED` conforme o ADR-017; `SERVICE_UNAVAILABLE` acrescentado pelo [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) e usado também na indisponibilidade da resolução de permissões, conforme o ADR-007 e a revisão de 2026-10-15 do ADR-019 |
 | Autenticação | `AUTH_LOGIN_FAILED`, `AUTH_ACCESS_TOKEN_FAILED` (401), `AUTH_REFRESH_FAILED`, `AUTH_LOGOUT_FAILED` | ADR-019 |
 | Primeiro acesso | `AUTH_TEMPORARY_PASSWORD_EXPIRED` (401), `AUTH_PASSWORD_CHANGE_REQUIRED` (403) | [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (status: Aceito) |
 | Limite de requisições | `AUTH_RATE_LIMIT_EXCEEDED` (429), `AUTH_RATE_LIMIT_UNAVAILABLE` (503) | ADR-019 e ADR-009 |
-| Autorização | `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (503) | ADR-019 |
 | Recuperação de senha | `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED`, `PASSWORD_CODE_ATTEMPTS_EXCEEDED`, `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED`, `PASSWORD_RESET_TOKEN_ALREADY_USED` | ADR-019 e [ADR-014](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md) |
 | Estrutura Organizacional | `PROPERTY_NOT_FOUND`, `PROPERTY_ALREADY_EXISTS`, `PROPERTY_ALREADY_INACTIVE`, `PROPERTY_HAS_LINKED_USERS`, `SECTOR_ALREADY_EXISTS` | ADR-019 |
 | Usuários | `USER_NOT_FOUND` (404), `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `USER_CPF_ALREADY_IN_USE`, `USER_INVALID_STATE` (409), `ADDRESS_NOT_FOUND` (404) | Contrato de Usuários; códigos de convite e autocadastro decididos por Eduardo Kipper em 2026-10-07 (TASK-DOC-041) |
@@ -156,22 +155,19 @@ tratá-lo de forma diferente de `FORBIDDEN`, abrindo a troca de senha, o que ate
 de crescimento acima. A exceção foi decidida por Eduardo Kipper em 2026-10-07 e está
 registrada no ADR-026.
 
-> **PENDENTE:** Conflito de fontes sobre o código da indisponibilidade na resolução de
-> permissões. O [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)
-> atribui a ela `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE`, enquanto o
-> [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) estende
-> `SERVICE_UNAVAILABLE` a qualquer dependência indisponível, "inclusive a resolução de
-> permissões do ADR-007", e a revisão de 2026-10-02 do
-> [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) adota
-> `SERVICE_UNAVAILABLE`. Os três ADRs estão aceitos e aprovados. Definir, por revisão de
-> ADR, se `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` permanece vigente ou é descontinuado; até
-> lá, os dois códigos constam do catálogo.
+A indisponibilidade da resolução de permissões — falha do Serviço de Usuários, do Redis ou
+da própria consulta — usa `SERVICE_UNAVAILABLE` (503), e a operação é impedida em modo
+*fail closed*, conforme o [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md),
+o [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md) e a
+revisão de 2026-10-15 do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md),
+decidida por Eduardo Kipper.
 
 ### Códigos descontinuados
 
 | Código | Situação | Decisão |
 | --- | --- | --- |
 | `AUTH_CONFIRM_ACTIVITY_FAILED` | Descontinuado junto da operação de confirmação de atividade da sessão, que o produzia. **Não deve ser reutilizado** | [ADR-005](../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e ADR-019 |
+| `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` | Substituído por `SERVICE_UNAVAILABLE` na indisponibilidade da resolução de permissões. **Não deve ser reutilizado** | Revisão de 2026-10-15 do ADR-019, conforme o ADR-007 e o ADR-025 |
 
 ## Extensões utilizadas
 

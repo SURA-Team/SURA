@@ -1,12 +1,12 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-08
+# Data: 2026-10-13
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-08
+# aprovado_em: 2026-10-13
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5) e TASK-DOC-031
-# Branch: docs/task-doc-031-perfis-e-permissoes
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5) e TASK-DOC-042
+# Branch: docs/task-doc-042-conciliar-estrutura-organizacional
 
 openapi: 3.0.3
 
@@ -46,7 +46,7 @@ info:
         (ADR-011);
       - falta de permissão retorna HTTP 403 com `FORBIDDEN` e
         `details.requiredPermission`; a indisponibilidade da resolução de permissões
-        retorna HTTP 503 com `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` (ADR-019);
+        retorna HTTP 503 com `SERVICE_UNAVAILABLE` (ADR-019 e ADR-025);
       - todos os códigos de erro pertencem ao catálogo do ADR-019.
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
@@ -84,6 +84,7 @@ x-sura-adrs:
   - ADR-018 — Exportação CSV direta e localizada
   - ADR-019 — Respostas e erros de autorização
   - ADR-020 — Catálogo de cargos em rota própria
+  - ADR-025 — Dados de usuário na autenticação
   - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
@@ -216,8 +217,7 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           description: |
-            `FORBIDDEN` — sem `structures.properties.create` ou tentativa não autorizada
-            de cadastrar propriedade inativa.
+            `FORBIDDEN` — sem `structures.properties.create`.
           content:
             application/json:
               schema:
@@ -487,7 +487,7 @@ paths:
             | Código | Condição |
             |---|---|
             | `PROPERTY_ALREADY_INACTIVE` | Já inativa |
-            | `PROPERTY_HAS_LINKED_USERS` | Possui colaboradores; inclui `details.linkedUsersCount` |
+            | `PROPERTY_HAS_LINKED_USERS` | Possui colaboradores com vínculo ativo ou convites pendentes (RN-ORG-13 e RN-ORG-16); inclui `details.linkedUsersCount` e `details.pendingInvitationsCount` |
           content:
             application/json:
               schema:
@@ -496,9 +496,10 @@ paths:
                 success: false
                 error:
                   code: PROPERTY_HAS_LINKED_USERS
-                  message: A propriedade possui colaboradores vinculados.
+                  message: A propriedade possui colaboradores vinculados ou convites pendentes.
                   details:
                     linkedUsersCount: 120
+                    pendingInvitationsCount: 2
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
@@ -772,8 +773,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [name, type, jobTitleIds]
+              required: [name, type]
               additionalProperties: false
+              description: |
+                Nome e tipo são obrigatórios (RN-ORG-200). O código interno é gerado pelo
+                sistema e não é aceito na entrada (RN-ORG-66).
               properties:
                 name:
                   type: string
@@ -783,9 +787,13 @@ paths:
                 jobTitleIds:
                   type: array
                   description: |
-                    Identificadores de cargos ativos do catálogo de `GET /job-titles`. Um
-                    identificador inexistente ou de cargo inativo é recusado com HTTP 400.
-                    Depois do cadastro, a lista é mantida por `PUT /sectors/{id}/job-titles`.
+                    Opcional. Identificadores de cargos ativos do catálogo de
+                    `GET /job-titles`. Um identificador inexistente ou de cargo inativo é
+                    recusado com HTTP 400. Depois do cadastro, a lista é mantida por
+                    `PUT /sectors/{id}/job-titles`.
+
+                    O cadastro do setor não pede cargos (RN-ORG-200). A retirada deste
+                    campo do cadastro é tratada na TASK-DOC-043.
                   items:
                     type: string
             example:
@@ -1085,6 +1093,7 @@ paths:
                 success: true
                 data:
                   id: sector-reception
+                  code: SET-0001
                   name: Recepção
                   type: operational
                   presence: [hotels, headquarters]
@@ -1997,6 +2006,7 @@ components:
       type: object
       required:
         - id
+        - code
         - name
         - document
         - status
@@ -2013,6 +2023,15 @@ components:
         id:
           type: string
           example: property-1
+        code:
+          type: string
+          readOnly: true
+          description: |
+            Código interno gerado pelo sistema, no formato `PRO-` seguido de quatro
+            dígitos, sequencial, único, permanente e nunca reutilizado. Acima de 9999, a
+            numeração continua sem alterar os códigos anteriores. Não é aceito na entrada
+            e não é exibido nas telas (RN-ORG-02).
+          example: PRO-0001
         name:
           type: string
           example: Sede Curitiba
@@ -2108,24 +2127,32 @@ components:
     PropertyInput:
       type: object
       additionalProperties: false
-      required: [type]
+      required: [type, name, document, status, zipCode, stateCode, city, addressLine, managerId]
       description: |
-        Entrada do cadastro de propriedade. `type` é obrigatório e não poderá ser alterado
-        depois (ADR-017). A foto é informada por `photoFileId`; `photoUrl` não é aceita
-        (ADR-015).
-
-        PENDENTE: o contrato de origem não distingue os demais campos obrigatórios dos
-        opcionais no cadastro e na edição. Definir antes de implementar.
+        Entrada do cadastro de propriedade. São obrigatórios o tipo, o nome, o CNPJ, a
+        situação, o endereço (CEP, UF, cidade e logradouro) e o responsável; telefone,
+        e-mail, observações e foto são opcionais (RN-ORG-198). `type` não poderá ser
+        alterado depois (ADR-017). O código interno é gerado pelo sistema e não é aceito
+        na entrada (RN-ORG-02). A foto é informada por `photoFileId`; `photoUrl` não é
+        aceita (ADR-015).
       properties:
         name:
           type: string
+          minLength: 1
         document:
           type: string
+          minLength: 1
           description: CNPJ, somente dígitos.
         type:
           $ref: '#/components/schemas/PropertyType'
         status:
-          $ref: '#/components/schemas/PropertyStatus'
+          type: string
+          enum: [active, implementation]
+          description: |
+            Situação escolhida por quem cadastra: `active`, para a propriedade em
+            funcionamento, ou `implementation`, para a propriedade que está sendo
+            implantada e já tem funcionários. A propriedade não é criada inativa; outro
+            valor é recusado com `VALIDATION_ERROR` (RN-ORG-199).
         zipCode:
           type: string
         stateCode:
@@ -2274,11 +2301,20 @@ components:
 
     Sector:
       type: object
-      required: [id, name, type, presence, propertiesCount, collaboratorsCount, status]
+      required: [id, code, name, type, presence, propertiesCount, collaboratorsCount, status]
       properties:
         id:
           type: string
           example: sector-reception
+        code:
+          type: string
+          readOnly: true
+          description: |
+            Código interno gerado pelo sistema, no formato `SET-` seguido de quatro
+            dígitos, sequencial, único, permanente e nunca reutilizado. Acima de 9999, a
+            numeração continua sem alterar os códigos anteriores. Não é aceito na entrada
+            e não é exibido nas telas (RN-ORG-66).
+          example: SET-0001
         name:
           type: string
           example: Recepção
@@ -2353,9 +2389,10 @@ components:
           type: string
           readOnly: true
           description: |
-            Código interno único e permanente, gerado pelo sistema e nunca reutilizado
-            (RN-ORG-88, RN-ORG-109 e RN-ORG-110).
-            PENDENTE: definir o formato do código; o exemplo é ilustrativo.
+            Código interno gerado pelo sistema, no formato `CAR-` seguido de quatro
+            dígitos, sequencial, único, permanente e nunca reutilizado. Acima de 9999, a
+            numeração continua sem alterar os códigos anteriores. Não é aceito na entrada
+            e não é exibido nas telas (RN-ORG-88, RN-ORG-109 e RN-ORG-110).
           example: CAR-0001
         name:
           type: string
@@ -2633,8 +2670,8 @@ components:
 
     PermissionResolutionUnavailable:
       description: |
-        `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` — a permissão não pôde ser resolvida e a
-        operação foi impedida em modo *fail closed*, conforme o ADR-007 e o ADR-019.
+        `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida e a operação foi
+        impedida em modo *fail closed*, conforme o ADR-007, o ADR-019 e o ADR-025.
       content:
         application/json:
           schema:
@@ -2642,7 +2679,7 @@ components:
           example:
             success: false
             error:
-              code: AUTH_PERMISSION_RESOLUTION_UNAVAILABLE
+              code: SERVICE_UNAVAILABLE
               message: Serviço temporariamente indisponível.
 
 security:
