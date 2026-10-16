@@ -7,7 +7,7 @@ modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-10-15
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-15-10
+aprovado_em: 2026-10-15
 tags:
   - tipo/task
   - status/rascunho
