@@ -125,5 +125,7 @@ Inventário de funcionalidades em `rascunhos/01-produto/visao-e-estrategia/inven
 > **PENDENTE:** definir se a busca é feita dentro de cada módulo ou se existe uma consulta global entre módulos, como prevê a área Consultas do Mapa do Módulo. Pelo ADR-001, cada serviço tem banco próprio, e uma consulta global exigiria agregação entre serviços ou um índice compartilhado. Essa decisão é de arquitetura e, se adotada, precisa de ADR próprio.
 
 > **PENDENTE:** definir quais etapas de Gestão de Usuários entram na entrega de 23/10. O Mapa do Módulo prevê pré-cadastro, aprovação pelo RH e cadastro efetivo, e nenhum documento aprovado detalha essas etapas.
+>
+> Referência histórica: essas etapas foram substituídas pelo cadastro de funcionários por convite, decidido por Eduardo Kipper em 2026-10-06 e aplicado pela [TASK-DOC-041](task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). O recorte atual está no Inventário de funcionalidades.
 
 > **PENDENTE:** as principais fontes desta Task estão `em-revisao`. O inventário pode usá-las como contexto, mas cada funcionalidade do recorte de 23/10 precisa de validação humana antes de virar Feature Spec.
