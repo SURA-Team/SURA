@@ -5,9 +5,9 @@ identificador: TASK-ORG-013
 execucao:
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-13
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-13
 tags:
   - tipo/task
   - status/aprovado
@@ -36,7 +36,7 @@ As telas de setores e cargos existem no aplicativo React Native sobre um mock, a
 ## O que deve ser feito (escopo)
 
 - Lista de setores com busca, filtros de presença, tipo e situação, e paginação;
-- cadastro, detalhe, edição e inativação de setor, com confirmação;
+- cadastro, detalhe, edição e inativação de setor, com confirmação. O cadastro exige o nome e o tipo do setor (`RN-ORG-200`);
 - vínculo de cargos ao setor;
 - catálogo de cargos com busca por nome, cadastro, detalhe, edição e inativação;
 - estados de carregando, vazio, nenhum resultado, erro, sem permissão e conflito de edição.
@@ -50,12 +50,16 @@ As telas de setores e cargos existem no aplicativo React Native sobre um mock, a
 
 - [FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md), [FEAT-ORG-004](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md), [FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md) e [FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md);
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
-- especificação de UX/UI produzida pela TASK-UX-011.
+- especificação de UX/UI produzida pela TASK-UX-011;
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-66`, `RN-ORG-88`, `RN-ORG-200` e `RN-ORG-201` (status: em revisão), com as decisões registradas na [TASK-DOC-042](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
 
 ## Requisitos técnicos
 
 - O cargo é tratado como `jobTitle`, nunca como `role`, conforme o [ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
-- cargos e setores inativos não aparecem para seleção em novos vínculos.
+- cargos e setores inativos não aparecem para seleção em novos vínculos;
+- o código interno do setor e o do cargo não aparecem em nenhuma tela (`RN-ORG-66` e `RN-ORG-88`);
+- a edição e a inativação de cargo não têm controle otimista; o estado de conflito de edição vale para o setor e para a lista de cargos do setor;
+- um mesmo cargo do catálogo pode constar da lista de cargos de vários setores (`RN-ORG-201`).
 
 ## Dependências
 
@@ -65,14 +69,15 @@ Bloqueada por: [TASK-UX-011](../ux-ui/task-ux-011-especificar-telas-de-estrutura
 
 - [ ] Um setor cadastrado aparece na lista e no detalhe, com as propriedades em que está ativo.
 - [ ] O cadastro de setor com nome duplicado mostra a mensagem de duplicidade.
+- [ ] O cadastro de setor não é enviado sem o nome ou sem o tipo.
 - [ ] A inativação de setor pede confirmação e mostra o bloqueio quando há vínculos ativos.
 - [ ] Um cargo vinculado aparece no detalhe do setor.
 - [ ] O catálogo de cargos permite buscar por trecho do nome.
-- [ ] Um cargo cadastrado aparece no catálogo com o código gerado pelo sistema.
+- [ ] Um cargo cadastrado aparece no catálogo, e nenhuma tela mostra o código interno do setor ou do cargo.
 - [ ] Cada estado especificado na TASK-UX-011 aparece na situação correspondente.
 
 ## Pendências
 
 > **PENDENTE:** definir o repositório e a branch base do aplicativo.
 
-> **PENDENTE:** a tela de vínculo de cargos depende da decisão sobre o modelo do vínculo, registrada na TASK-ORG-010.
+O modelo do vínculo de cargos foi decidido por Eduardo Kipper em 2026-10-06, na [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md): catálogo de cargos e lista de cargos no setor (`RN-ORG-201`). A passagem do vínculo de cargos para o menu Vínculos é tratada na [TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).

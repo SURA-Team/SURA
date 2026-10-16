@@ -1,14 +1,14 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-10-08
-# Responsável: João Emanuel Danielski
-# aprovado_por: João Emanuel Danielski
-# aprovado_em: 2026-10-11
-# Revisor: Eduardo Kipper
+# Data: 2026-10-15
+# Responsável: Eduardo Kipper
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-10-15
+# Revisor: 
 # Status: Autorizado
-# Task: TASK-AUTH-031
-# Branch: backend/task-auth-031-expor-revogacao-imediata-por-usuario
+# Task: TASK-AUTH-018
+# Branch: docs/task-auth-018-revisao
 
 openapi: 3.0.3
 
@@ -32,6 +32,17 @@ info:
 
     O campo `x-sura-status` de cada operação indica sua situação de implementação.
     O campo `x-sura-pendencia` registra o que ainda depende de decisão e não deve ser inferido.
+    O campo `x-sura-consumidor` marca as operações de consumo interno e nomeia o serviço
+    consumidor; operações sem ele são chamadas pelos clientes.
+
+    **Permissões declaradas por este serviço.** A Auth API registra no Serviço de
+    Usuários o catálogo das próprias permissões, conforme o ADR-007:
+
+      - `auth.audit.read` — consultar e exportar a auditoria, exigida pelo ADR-008. Não
+        aceita escopo. Código decidido por Eduardo Kipper em 2026-10-08 (ADR-030).
+
+    Os perfis e as permissões de cada usuário são obtidos no Serviço de Usuários
+    (`getUserAuthorization`), único dono desses dados (ADR-007 e ADR-030).
   contact:
     name: PENDENTE — definir a pessoa ou equipe responsável pelo contrato
 
@@ -69,6 +80,7 @@ x-sura-adrs:
   - ADR-016 — Mutações de colaboradores no Serviço de Usuários
   - ADR-019 — Respostas e erros de autorização
   - ADR-025 — Dados de usuário na autenticação
+  - ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial (Aceito)
 
 x-sura-pendencias:
   - >-
@@ -627,6 +639,61 @@ paths:
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
+  /auth/authorization-cache/invalidations:
+    post:
+      tags: [Interno]
+      summary: Invalidar o cache de autorização
+      operationId: invalidateAuthorizationCache
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: usuarios
+      description: |
+        **Consumo interno.** Chamada apenas pelo Serviço de Usuários depois de mudar
+        permissões de perfil, os perfis de um usuário, o catálogo de permissões ou o
+        vínculo oficial de um usuário, conforme o ADR-007, o ADR-009 e o ADR-030. Mudar os
+        perfis de um cargo não aciona esta operação, porque não altera os perfis de quem
+        já ocupa o cargo. Os clientes não chamam esta operação.
+
+        Remove do cache no Redis os perfis e as permissões dos usuários informados em
+        `userIds`, ou de todos os usuários quando `all` é `true`. A próxima resolução
+        consulta de novo o Serviço de Usuários (`getUserAuthorization`). Os perfis já
+        emitidos no access token não mudam: valem na renovação seguinte (ADR-013).
+
+        Idempotente: invalidar um usuário sem cache não é erro. O Serviço de Usuários só
+        conclui a mudança depois desta confirmação; com o Redis indisponível, a resposta
+        é HTTP 503 com `SERVICE_UNAVAILABLE`, e o Serviço de Usuários desfaz a mudança e
+        a devolve como não concluída.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorizationCacheInvalidationRequest'
+            examples:
+              usuarios:
+                value:
+                  userIds: [user-1, user-2]
+              todos:
+                value:
+                  all: true
+      responses:
+        '204':
+          description: Cache invalidado. Sem corpo.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '503':
+          description: '`SERVICE_UNAVAILABLE` — o cache não pôde ser invalidado; a chamada pode ser repetida.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível. Tente novamente.
+
   /auth/users/{userId}/sessions/revoke:
     post:
       tags: [Interno]
@@ -742,8 +809,32 @@ components:
 
     PermissionCode:
       type: string
-      description: Código de permissão validado pelo servidor.
+      description: |
+        Código de permissão validado pelo servidor, no formato `<serviço>.<recurso>.<ação>`,
+        registrado no Serviço de Usuários pelo serviço que o declara (ADR-007).
       example: structures.properties.read
+
+    AuthorizationCacheInvalidationRequest:
+      type: object
+      description: Informe `userIds` ou `all`, nunca os dois.
+      additionalProperties: false
+      properties:
+        userIds:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          uniqueItems: true
+          description: Usuários cujo cache é invalidado, até 1000 por chamada.
+          items:
+            type: string
+            minLength: 1
+        all:
+          type: boolean
+          enum: [true]
+          description: Invalida o cache de todos os usuários.
+      oneOf:
+        - required: [userIds]
+        - required: [all]
 
     Permission:
       type: object
@@ -1093,8 +1184,9 @@ components:
 
     PermissionResolutionUnavailable:
       description: |
-        `AUTH_PERMISSION_RESOLUTION_UNAVAILABLE` — a permissão não pôde ser resolvida
-        e a operação foi impedida em modo *fail closed*, conforme o ADR-007 e o ADR-019.
+        `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida, por falha do Serviço
+        de Usuários, do Redis ou da própria consulta, e a operação foi impedida em modo
+        *fail closed*, conforme o ADR-007, o ADR-019 e o ADR-025.
       content:
         application/json:
           schema:
@@ -1102,7 +1194,7 @@ components:
           example:
             success: false
             error:
-              code: AUTH_PERMISSION_RESOLUTION_UNAVAILABLE
+              code: SERVICE_UNAVAILABLE
               message: Serviço temporariamente indisponível.
 
     RateLimitExceeded:
