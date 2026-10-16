@@ -2,7 +2,7 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-032
-execucao:
+execucao: concluida
 modulo:
   - usuarios
   - estrutura-organizacional
@@ -18,6 +18,7 @@ tags:
   - modulo/usuarios
   - modulo/estrutura-organizacional
   - modulo/arquivos
+  - execucao/concluida
 ---
 
 # TASK-DOC-032 — Definir as funcionalidades de Usuários, Estrutura Organizacional e Arquivos, incluindo a busca
@@ -105,19 +106,19 @@ Inventário de funcionalidades em `rascunhos/01-produto/visao-e-estrategia/inven
 
 ## Critérios de aceite
 
-- [ ] Toda funcionalidade da seção 13 do Mapa do Módulo para Usuários, Estrutura Organizacional, Perfis e Permissões, Arquivos e Consultas aparece no inventário ou é registrada como descartada, com o motivo.
-- [ ] Cada funcionalidade tem um único módulo dono, coerente com o ADR-007, o ADR-015 e o ADR-016.
-- [ ] Cada funcionalidade tem recorte e cobertura preenchidos com um dos valores definidos no escopo.
-- [ ] Cada funcionalidade com cobertura `coberta por Task existente` cita o identificador da Task.
-- [ ] Cada funcionalidade cita ao menos uma fonte, por link relativo e identificador quando houver.
-- [ ] A seção de busca preenche, para cada um dos três módulos, entidades, campos, filtros, ordenação, paginação e permissão, ou marca o item como `PENDENTE`.
-- [ ] A decisão entre busca por módulo e consulta global está registrada com quem decidiu e quando, ou consta como `PENDENTE`.
-- [ ] Os conflitos entre o Mapa do Módulo e as decisões vigentes estão listados, incluindo ao menos:
+- [x] Toda funcionalidade da seção 13 do Mapa do Módulo para Usuários, Estrutura Organizacional, Perfis e Permissões, Arquivos e Consultas aparece no inventário ou é registrada como descartada, com o motivo.
+- [x] Cada funcionalidade tem um único módulo dono, coerente com o ADR-007, o ADR-015 e o ADR-016.
+- [x] Cada funcionalidade tem recorte e cobertura preenchidos com um dos valores definidos no escopo.
+- [x] Cada funcionalidade com cobertura `coberta por Task existente` cita o identificador da Task.
+- [x] Cada funcionalidade cita ao menos uma fonte, por link relativo e identificador quando houver.
+- [x] A seção de busca preenche, para cada um dos três módulos, entidades, campos, filtros, ordenação, paginação e permissão, ou marca o item como `PENDENTE`.
+- [x] A decisão entre busca por módulo e consulta global está registrada com quem decidiu e quando, ou consta como `PENDENTE`.
+- [x] Os conflitos entre o Mapa do Módulo e as decisões vigentes estão listados, incluindo ao menos:
   - os múltiplos vínculos e o gestor derivado, da seção 23.4 das Regras de negócio de Estrutura Organizacional;
   - o termo "cargo" e o termo `role`, do ADR-020.
-- [ ] Toda funcionalidade com recorte `entrega de 23/10` e cobertura `precisa de Feature Spec` aparece na lista de Feature Specs a criar, com identificador proposto, título e módulo.
-- [ ] O recorte foi validado pelo solicitante, com nome e data registrados no inventário.
-- [ ] Nenhum documento fora de `rascunhos/` e do índice das Tasks foi alterado.
+- [x] Toda funcionalidade com recorte `entrega de 23/10` e cobertura `precisa de Feature Spec` aparece na lista de Feature Specs a criar, com identificador proposto, título e módulo.
+- [x] O recorte foi validado pelo solicitante, com nome e data registrados no inventário.
+- [x] Nenhum documento fora de `rascunhos/` e do índice das Tasks foi alterado.
 
 ## Pendências
 
