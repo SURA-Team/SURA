@@ -55,6 +55,18 @@ def test_VinculosCoerentesComOsExemplosDoContrato(factory) -> None:
     assert LOCAL_LINKS[0] == ("user-1", "property-1", "sector-reception", "job-title-receptionist")
 
 
+def test_PreencheONomeDeUsuarioDaCargaAnterior(factory) -> None:
+    # Banco criado pela carga da TASK-USER-001, sem nome.
+    with factory.begin() as session:
+        session.add(UserModel(id="user-1", email="adriana.almeida@exemplo.com", status="active"))
+
+    assert seed_local_users(LOCAL, factory) == len(LOCAL_USERS) - 1
+
+    with factory() as session:
+        user = session.get(UserModel, "user-1")
+        assert (user.first_name, user.last_name) == ("Adriana", "Almeida")
+
+
 def test_SoQuemConcluiuOAutocadastroTemNome() -> None:
     named = {status for user_id, _, status in LOCAL_USERS if user_id in LOCAL_NAMES}
 

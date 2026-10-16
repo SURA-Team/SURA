@@ -63,18 +63,24 @@ def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Sess
 
     with session_factory.begin() as session:
         for user_id, email, status in LOCAL_USERS:
-            if session.get(UserModel, user_id) is None:
-                first_name, last_name = LOCAL_NAMES.get(user_id, (None, None))
-                session.add(
-                    UserModel(
-                        id=user_id,
-                        email=email,
-                        status=status.value,
-                        first_name=first_name,
-                        last_name=last_name,
-                    )
+            first_name, last_name = LOCAL_NAMES.get(user_id, (None, None))
+            user = session.get(UserModel, user_id)
+            if user is not None:
+                # Banco criado pela carga da TASK-USER-001, anterior ao nome.
+                if user.first_name is None and first_name:
+                    user.first_name, user.last_name = first_name, last_name
+                continue
+
+            session.add(
+                UserModel(
+                    id=user_id,
+                    email=email,
+                    status=status.value,
+                    first_name=first_name,
+                    last_name=last_name,
                 )
-                inserted += 1
+            )
+            inserted += 1
 
         # O vinculo referencia o usuario: grava os usuarios antes.
         session.flush()
