@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 LINKS_READ = "users.links.read"
+USERS_INACTIVATE = "users.users.inactivate"
 
 
 @dataclass(frozen=True, slots=True)
