@@ -2,13 +2,13 @@
 tipo: task
 status: aprovado
 identificador: TASK-USER-004
-execucao:
+execucao: concluida
 modulo:
   - usuarios
   - autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-10-18
-aprovado_por: Guilherme Fischer
+aprovado_por: João Emanuel
 aprovado_em: 2026-10-18
 tags:
   - tipo/task
@@ -16,6 +16,7 @@ tags:
   - area/backend
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-USER-004 — Manter perfis e expô-los à Auth API
@@ -48,8 +49,7 @@ Com o ADR-007, este serviço passa a estar no caminho da emissão do token e de 
 - Persistir, no banco do Serviço de Usuários, perfis, permissões registradas com os escopos que cada uma aceita (`allowedScopes`) e a marca de descontinuação, vínculos entre perfil e permissão, com `scope` opcional, e vínculos entre usuário e perfil;
 - criar o perfil `admin`, com código `admin`, na instalação do serviço, sem depender de cadastro;
 - implementar `registerPermissionCatalog` (`PUT /permission-catalogs/{service}`), do [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml): substituição completa e idempotente do catálogo do serviço, validação do prefixo e do formato dos códigos, descontinuação das permissões ausentes, invalidação de todo o cache de autorização na Auth API quando houver descontinuação e evento de auditoria;
-- implementar `getUserAuthorization` (`GET /users/{id}/authorization`), do mesmo contrato: os códigos dos perfis (`roles`) e as permissões de um usuário, cada permissão com `code` e `scope` opcional, com as regras de união, do `admin` e da situação do usuário descritas no contrato;
-- restringir o acesso às duas operações aos consumidores previstos no contrato.
+- implementar `getUserAuthorization` (`GET /users/{id}/authorization`), do mesmo contrato: os códigos dos perfis (`roles`) e as permissões de um usuário, cada permissão com `code` e `scope` opcional, com as regras de união, do `admin` e da situação do usuário descritas no contrato.
 
 ## Fora do escopo
 
@@ -59,7 +59,8 @@ Com o ADR-007, este serviço passa a estar no caminho da emissão do token e de 
 - cache, invalidação e *fail closed* dentro da Auth API, que ficam na TASK-AUTH-018;
 - o registro do catálogo de permissões dentro de cada serviço de domínio, que pertence a cada serviço;
 - a resolução de quais registros pertencem à cadeia de gestão de um usuário (`managementChain`), que o ADR-007 mantém em Estrutura Organizacional;
-- a avaliação do escopo condicional dentro de cada serviço de domínio.
+- a avaliação do escopo condicional dentro de cada serviço de domínio;
+- a recusa de consumidor não previsto no contrato em `getUserAuthorization` e `registerPermissionCatalog`, que, por decisão de Eduardo Kipper em 2026-10-18, registrada no [docs-sura#107](https://github.com/SURA-Team/docs-sura/pull/107), passa para a Task que implementar o ADR de autenticação entre serviços (ver Pendências).
 
 ## Regras e referências
 
@@ -119,11 +120,28 @@ Desbloqueia:
 - [x] Nenhuma permissão descontinuada é devolvida.
 - [x] A consulta de usuário inexistente retorna HTTP 404 com `USER_NOT_FOUND`.
 - [x] A consulta de usuário em `invitation_expired`, `invitation_cancelled`, `inactive` ou `blocked` retorna HTTP 409 com `USER_INVALID_STATE`.
-- [ ] Uma chamada de consumidor não previsto no contrato é recusada.
+
+## Estado da entrega
+
+Código: [SURA#68](https://github.com/SURA-Team/SURA/pull/68), de Guilherme Fischer, mesclado na `dev` em 2026-10-18. Os 148 testes do `users-api` passam na `dev` (`a575617`).
+
+| Critério | Situação | Evidência |
+|---|---|---|
+| `admin` existe num banco novo | Atendido | teste de migração `test_BancoRecemCriadoJaTemOPerfilAdmin` |
+| Registro do catálogo com escopos; mesmo catálogo duas vezes sem duplicar nem invalidar | Atendido | testes de contrato do registro |
+| Prefixo divergente → 400 `VALIDATION_ERROR`, nada muda | Atendido | teste de contrato |
+| Descontinuação, saída dos perfis e `discontinued` na resposta | Atendido | teste de contrato |
+| Código descontinuado recusado | Atendido | teste de contrato: HTTP 400 `VALIDATION_ERROR` com `field: code` (ver Pendências) |
+| Invalidação com `all: true` e correlação, 200 só depois da confirmação | Atendido | testes do cliente de invalidação e de contrato |
+| Auth API fora → 503 `SERVICE_UNAVAILABLE`, nada muda | Atendido | teste de contrato |
+| Auditoria com incluídas e descontinuadas | Atendido | teste de contrato |
+| `getUserAuthorization`: envelope, perfis, escopos, união, `admin`, descontinuadas, 404 e 409 | Atendido | testes de contrato da consulta |
+
+A recusa de consumidor não previsto saiu desta Task, como registrado em "Fora do escopo". Usuário sem perfil responde, provisoriamente, HTTP 409 `USER_INVALID_STATE` (*fail closed*), enquanto a pendência correspondente não é decidida.
 
 ## Pendências
 
-> **PENDENTE:** definir como a chamada entre serviços é identificada e autorizada. Nenhum documento aprovado define a autenticação serviço a serviço; a mesma pendência consta da TASK-USER-001, da TASK-AUTH-018 e da TASK-ORG-007. Registrar a decisão, preferencialmente em ADR, antes de implementar o critério de recusa e a chamada autenticada à Auth API.
+> **PENDENTE:** definir como a chamada entre serviços é identificada e autorizada. Nenhum documento aprovado define a autenticação serviço a serviço; a mesma pendência consta da TASK-USER-001, da TASK-AUTH-018 e da TASK-ORG-007. Registrar a decisão, preferencialmente em ADR. A Task que implementar esse ADR recebe a recusa de consumidor não previsto nas duas operações desta Task, por decisão de Eduardo Kipper em 2026-10-18, registrada no [docs-sura#107](https://github.com/SURA-Team/docs-sura/pull/107), e a chamada autenticada à Auth API. Essa Task ainda não foi criada.
 
 > **PENDENTE:** definir a resposta de `getUserAuthorization` para um usuário em situação que inicia sessão, mas sem nenhum perfil. O contrato diz que `roles` nunca vem vazio e a `RN-AUTH-12` exige ao menos um perfil, mas nenhuma fonte define o que a consulta devolve se o dado estiver inconsistente. A versão anterior desta Task previa listas vazias, o que contradiz o contrato.
 
