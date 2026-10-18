@@ -1,7 +1,7 @@
 """create roles, permissions and their links
 
 Revision ID: 20261018_user004a
-Revises: 20261011_user001a
+Revises: 20261015_user003a
 Create Date: 2026-10-18 00:00:00.000000
 """
 
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261018_user004a"
-down_revision: str | None = "20261011_user001a"
+down_revision: str | None = "20261015_user003a"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

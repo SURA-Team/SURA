@@ -16,8 +16,14 @@ from sura_common.responses import build_error_response
 from users_api.application.errors import (
     AuthorizationCacheUnavailableError,
     InvalidCatalogError,
+    PermissionDeniedError,
     UserInvalidStateError,
     UserNotFoundError,
+)
+from users_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PasswordChangeRequiredError,
+    PermissionResolutionUnavailableError,
 )
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
@@ -26,6 +32,12 @@ USER_NOT_FOUND_CODE = "USER_NOT_FOUND"
 USER_NOT_FOUND_MESSAGE = "Usuário não encontrado."
 USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
 USER_INVALID_STATE_MESSAGE = "Esta ação não está disponível para a situação atual do usuário."
+AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
+AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Sessão inválida ou expirada."
+AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
+AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE = "Troque sua senha para continuar."
+FORBIDDEN_CODE = "FORBIDDEN"
+FORBIDDEN_MESSAGE = "Você não tem permissão para realizar esta ação."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
 
@@ -89,8 +101,38 @@ def register_error_handlers(app: FastAPI) -> None:
             {"field": exc.field},
         )
 
-    async def on_unavailable(
-        request: Request, exc: AuthorizationCacheUnavailableError
+    async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_401_UNAUTHORIZED,
+            AUTH_ACCESS_TOKEN_FAILED_CODE,
+            AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+        )
+
+    async def on_password_change_required(
+        request: Request, exc: PasswordChangeRequiredError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            AUTH_PASSWORD_CHANGE_REQUIRED_CODE,
+            AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE,
+        )
+
+    async def on_forbidden(request: Request, exc: PermissionDeniedError) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            FORBIDDEN_CODE,
+            FORBIDDEN_MESSAGE,
+            {"requiredPermission": exc.required_permission},
+        )
+
+    # Fail closed: sem a Auth API (permissao) ou sem a confirmacao da invalidacao do cache,
+    # a operacao nao e feita (ADR-007, ADR-030).
+    async def on_service_unavailable(
+        request: Request,
+        exc: AuthorizationCacheUnavailableError | PermissionResolutionUnavailableError,
     ) -> JSONResponse:
         del request, exc
         return error_response(
@@ -103,7 +145,11 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(UserNotFoundError, on_not_found)
     app.add_exception_handler(UserInvalidStateError, on_invalid_state)
     app.add_exception_handler(InvalidCatalogError, on_invalid_catalog)
-    app.add_exception_handler(AuthorizationCacheUnavailableError, on_unavailable)
+    app.add_exception_handler(AuthorizationCacheUnavailableError, on_service_unavailable)
+    app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
+    app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
+    app.add_exception_handler(PermissionDeniedError, on_forbidden)
+    app.add_exception_handler(PermissionResolutionUnavailableError, on_service_unavailable)
 
 
 def _first_field(errors: list[Any]) -> str | None:

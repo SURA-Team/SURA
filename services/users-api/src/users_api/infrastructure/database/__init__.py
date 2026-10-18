@@ -6,6 +6,7 @@ from users_api.infrastructure.database.models import (
     RoleModel,
     RolePermissionModel,
     UserModel,
+    UserOfficialLinkModel,
     UserRoleModel,
 )
 from users_api.infrastructure.database.session import (
@@ -19,6 +20,7 @@ __all__ = [
     "RoleModel",
     "RolePermissionModel",
     "UserModel",
+    "UserOfficialLinkModel",
     "UserRoleModel",
     "create_database_engine",
     "create_session_factory",

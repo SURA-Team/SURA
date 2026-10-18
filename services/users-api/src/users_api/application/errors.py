@@ -21,3 +21,11 @@ class InvalidCatalogError(Exception):
 
 class AuthorizationCacheUnavailableError(Exception):
     """A Auth API nao confirmou a invalidacao do cache de autorizacao."""
+
+
+class PermissionDeniedError(Exception):
+    """Quem chama nao tem a permissao exigida pela operacao (ADR-019)."""
+
+    def __init__(self, required_permission: str) -> None:
+        super().__init__(required_permission)
+        self.required_permission = required_permission
