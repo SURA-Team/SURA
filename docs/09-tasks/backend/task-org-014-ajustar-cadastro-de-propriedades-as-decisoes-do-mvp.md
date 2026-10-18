@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-014
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-13
+atualizado_em: 2026-10-18
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-13
+aprovado_em: 2026-10-18
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-ORG-014 — Ajustar o cadastro de propriedades às decisões do MVP
@@ -41,7 +42,7 @@ Os demais campos obrigatórios e opcionais do cadastro já seguem o contrato.
 - **Repositório:** `SURA-Team/SURA`
 - **Branch de trabalho:** `feature/task-org-014-ajustar-cadastro-de-propriedades`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** Eduardo Kipper
 
 ## O que deve ser feito (escopo)
 
@@ -79,16 +80,16 @@ Desbloqueia: [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md), 
 
 ## Critérios de aceite
 
-- [ ] `createProperty` sem `managerId` retorna HTTP 400 com `VALIDATION_ERROR`.
-- [ ] `createProperty` sem `status` retorna HTTP 400 com `VALIDATION_ERROR`.
-- [ ] `createProperty` com `status: inactive` retorna HTTP 400 com `VALIDATION_ERROR`, mesmo para quem tem `structures.properties.update`.
-- [ ] `createProperty` com `status: active` ou `status: implementation` cria a propriedade com a situação informada.
-- [ ] A propriedade criada recebe `code` no formato `PRO-0001`, e a criada em seguida recebe o próximo número da sequência.
-- [ ] `createProperty` ou `updateProperty` com `code` na entrada retorna HTTP 400 com `VALIDATION_ERROR`.
-- [ ] `getProperty` e `listProperties` devolvem `code`.
-- [ ] O `code` de uma propriedade não muda na edição nem na inativação.
-- [ ] Depois do ajuste, todas as propriedades já cadastradas têm `code`, sem repetição.
+- [x] `createProperty` sem `managerId` retorna HTTP 400 com `VALIDATION_ERROR`.
+- [x] `createProperty` sem `status` retorna HTTP 400 com `VALIDATION_ERROR`.
+- [x] `createProperty` com `status: inactive` retorna HTTP 400 com `VALIDATION_ERROR`, mesmo para quem tem `structures.properties.update`.
+- [x] `createProperty` com `status: active` ou `status: implementation` cria a propriedade com a situação informada.
+- [x] A propriedade criada recebe `code` no formato `PRO-0001`, e a criada em seguida recebe o próximo número da sequência.
+- [x] `createProperty` ou `updateProperty` com `code` na entrada retorna HTTP 400 com `VALIDATION_ERROR`.
+- [x] `getProperty` e `listProperties` devolvem `code`.
+- [x] O `code` de uma propriedade não muda na edição nem na inativação.
+- [x] Depois do ajuste, todas as propriedades já cadastradas têm `code`, sem repetição.
 
 ## Pendências
 
-> **PENDENTE:** definir o responsável pela execução desta Task.
+Nenhuma pendência em aberto. Os critérios são verificados pelos testes `test_properties_mvp_contract.py`, `test_PropertyServiceCreateAndGet.py`, `test_PropertyDomain.py` e `test_AlembicMigrations.py` do `org-api`, na branch `feature/task-org-014-ajustar-cadastro-de-propriedades` do `SURA-Team/SURA`.
