@@ -222,6 +222,9 @@ services:
       # invalida o cache de autorizacao no registro do catalogo (TASK-USER-004, ADR-030).
       # Sem /api/v1 ate a TASK-AUTH-023: hoje a auth-api responde em /auth.
       AUTH_API_BASE_URL: http://auth-api:8000
+      # Estrutura Organizacional: confirma o cargo nos perfis do cargo (TASK-USER-010). Mock
+      # pelo Toxiproxy (ADR-021), que serve as rotas sem /api/v1.
+      ORG_API_BASE_URL: http://toxiproxy:8666
     depends_on:
       postgres:
         condition: service_healthy
