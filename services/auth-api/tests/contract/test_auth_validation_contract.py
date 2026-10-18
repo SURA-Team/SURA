@@ -270,3 +270,12 @@ def test_rota_recriada_com_a_verificacao_nao_a_duplica() -> None:
     )
 
     assert sum(d.dependency is reject_unknown_query_params for d in route.dependencies) == 1
+
+
+def test_nome_de_campo_desconhecido_longo_e_truncado(auth_http_context) -> None:
+    nome_longo = "x" * 1000
+
+    response = auth_http_context.Client.get(f"/health?{nome_longo}=1")
+
+    _assert_validation_error(response, field="x" * 128)
+    assert nome_longo not in response.text

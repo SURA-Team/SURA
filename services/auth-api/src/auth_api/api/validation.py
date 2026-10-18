@@ -25,6 +25,8 @@ VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
 UNKNOWN_FIELD_ERROR_TYPE = "extra_forbidden"
 
 _LOCATION_PREFIXES = frozenset({"body", "query", "path", "header", "cookie"})
+# O nome do campo pode vir do cliente (chave desconhecida); a resposta nao o reflete inteiro.
+_FIELD_MAX_LENGTH = 128
 
 
 def validation_error_response(errors: Sequence[Any]) -> JSONResponse:
@@ -46,7 +48,7 @@ def validation_error_response(errors: Sequence[Any]) -> JSONResponse:
             build_error_response(
                 VALIDATION_ERROR_CODE,
                 VALIDATION_ERROR_MESSAGE,
-                {"field": field} if field else None,
+                {"field": field[:_FIELD_MAX_LENGTH]} if field else None,
             )
         ),
     )
@@ -104,7 +106,8 @@ class StrictQueryRoute(APIRoute):
     def __init__(self, path: str, endpoint: Any, **kwargs: Any) -> None:
         dependencies = list(kwargs.pop("dependencies", None) or ())
 
-        # Versoes anteriores do FastAPI recriam a rota no include_router, ja com a dependencia.
+        # Versoes do FastAPI como a 0.115 recriam a rota no include_router, ja com a
+        # dependencia; a 0.144 nao recria, mas o pyproject aceita as duas.
         if not any(_is_query_check(dependency) for dependency in dependencies):
             dependencies.append(Depends(reject_unknown_query_params))
 
@@ -127,6 +130,7 @@ def _declared_query_params(dependant: Dependant) -> Iterator[str]:
         annotation = param.field_info.annotation
 
         # Modelo Pydantic declarado como Query(): os parametros sao os campos do modelo.
+        # O FastAPI recusa na criacao da rota um modelo de consulta opcional.
         if isinstance(annotation, type) and issubclass(annotation, BaseModel):
             for name, field in annotation.model_fields.items():
                 yield field.alias or name
