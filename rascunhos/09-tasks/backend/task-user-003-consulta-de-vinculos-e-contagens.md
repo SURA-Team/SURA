@@ -66,7 +66,7 @@ Desbloqueia:
 
 ## Critérios de aceite
 
-- [ ] A consulta devolve os vínculos e a contagem de colaboradores de uma propriedade conforme o contrato da TASK-DOC-030.
+- [x] A consulta devolve os vínculos e a contagem de colaboradores de uma propriedade conforme o contrato da TASK-DOC-030.
 - [x] Uma propriedade sem colaboradores devolve contagem zero, e não erro.
 - [x] A contagem devolvida é igual ao número de vínculos da propriedade na base do Serviço de Usuários, segundo o critério de contagem definido no contrato.
 - [ ] Uma chamada sem a permissão exigida retorna HTTP 403 com `FORBIDDEN`.
@@ -82,14 +82,15 @@ Código: [SURA#64](https://github.com/SURA-Team/SURA/pull/64), aprovado por Edua
 
 | Critério | Situação | Evidência ou lacuna |
 |---|---|---|
-| Vínculos e contagem conforme o contrato | Parcial | `listPropertyUserLinks` e `countPropertyUserLinks` seguem o contrato nos testes de contrato e na verificação com PostgreSQL 16. O contrato passou a exigir `pendingInvitationsCount` em cada item de `countPropertyUserLinks` (docs-sura#80), e o código ainda não o devolve: é o escopo da TASK-USER-009 (docs-sura#98, em rascunho) |
+| Vínculos e contagem conforme o contrato | Atendido | `listPropertyUserLinks` e `countPropertyUserLinks` seguem o contrato nos testes de contrato e na verificação com PostgreSQL 16. O `pendingInvitationsCount`, que o docs-sura#80 acrescentou depois ao contrato, fica fora desta Task, na TASK-USER-009, conforme a decisão de Eduardo Kipper registrada na descrição do SURA#64 |
 | Propriedade sem colaboradores devolve zero | Atendido | `property-2` e propriedade desconhecida: página vazia e contagem 0, em teste de contrato e com PostgreSQL |
 | Contagem igual ao número de vínculos | Atendido | teste compara `totalItems` de `listPropertyUserLinks` com `collaboratorsCount` em três propriedades; critério de colaborador `active`, `registration_pending` e `blocked` |
 | Sem a permissão: HTTP 403 `FORBIDDEN` | Parcial | testes de contrato e verificação com a Auth API real e as permissões **simuladas**; pela seção 5.4 do HLD geral, isso não fecha o critério. Falta a verificação com as permissões reais, que dependem da [TASK-USER-004](../../../docs/09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) |
 | A operação não altera nenhum registro | Atendido | teste e verificação real comparam as tabelas antes e depois |
 
-### Propostas de destino (a decidir; nada abaixo está aprovado)
+### Decisões e pendências
 
-- **P1.** `pendingInvitationsCount`: tratar na TASK-USER-009, que depende do docs-sura#80 e da TASK-USER-005 (vínculo do convite).
-- **P2.** Critério do 403: repetir a verificação ponta a ponta com a Auth API real depois da TASK-USER-004, e só então marcá-lo.
-- **P3.** Como há critérios abertos, este rascunho não traz `execucao: concluida`. Decidir se a conclusão aguarda P1 e P2 ou se a Task é concluída com o `pendingInvitationsCount` registrado como pendência da TASK-USER-009.
+- **Decidido (registrado na descrição do SURA#64, a confirmar por Eduardo Kipper neste PR):** `pendingInvitationsCount` fica fora da TASK-USER-003 e é entregue pela TASK-USER-009, que depende desta Task. O critério 1 foi marcado em vista disso.
+- **Aberto:** o critério do 403 `FORBIDDEN` só se prova com as permissões reais, que dependem da TASK-USER-004. Enquanto ele estiver desmarcado, a Task não recebe `execucao: concluida`, pela seção 5.4 do HLD geral. Decidir uma das duas saídas:
+  - **S1.** Concluir a Task só depois de repetir a verificação ponta a ponta com a Auth API real, depois da TASK-USER-004;
+  - **S2.** Eduardo Kipper registrar, neste PR, que a Task pode ser concluída com esse critério verificado na TASK-USER-004, com o critério mantido como pendência rastreada lá. Essa decisão é dele; nenhuma fonte aprovada a autoriza hoje.
