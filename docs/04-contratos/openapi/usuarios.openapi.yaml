@@ -3,8 +3,8 @@
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
 # atualizado_em: 2026-10-11
-# aprovado_por: João Emanuel Danielski
-# aprovado_em: 2026-10-11
+# aprovado_por: Guilherme Fischer
+# aprovado_em: 2026-10-18
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031 e TASK-AUTH-029
 
 openapi: 3.0.3
