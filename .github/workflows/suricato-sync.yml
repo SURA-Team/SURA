@@ -1,8 +1,9 @@
 # Envia as Tasks de docs/09-tasks para o Suricato (gestor de tarefas do time).
 # - push na main que altere as Tasks (ou manualmente, pela aba Actions): sincroniza todas.
 # - pull request para a main que cite uma Task (título, branch ou arquivo de Task alterado):
-#   vincula o PR à tarefa e, quando ele está aberto e pronto para revisão, move a tarefa
-#   para o status de revisão.
+#   vincula o PR à tarefa e, quando ele está aberto, pronto para revisão e com todos os
+#   critérios de aceite marcados, move a tarefa para o status de revisão. A tarefa só é
+#   concluída depois do merge.
 # Requer o segredo SURICATO_SYNC_KEY, gerado em Suricato → Configurações do workspace → Integrações.
 # A URL e a chave publicável abaixo são públicas (as mesmas do aplicativo web do Suricato).
 name: Sincronizar tasks com o Suricato
@@ -59,10 +60,13 @@ jobs:
       cancel-in-progress: false
     steps:
       # O script vem da main, nunca da branch do PR, porque ele recebe a chave do Suricato.
+      # As Tasks da main servem para ler os critérios de aceite das que o PR não altera.
       - uses: actions/checkout@v4
         with:
           ref: main
-          sparse-checkout: scripts/suricato-pr.mjs
+          sparse-checkout: |
+            scripts/suricato-pr.mjs
+            docs/09-tasks
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
