@@ -51,20 +51,24 @@ def test_auth_password_forgot_email_inexistente_retorna_mesma_resposta_generica(
 def test_auth_password_forgot_payload_invalido_retorna_validacao(auth_http_context) -> None:
     response = auth_http_context.Client.post("/auth/password/forgot", json={})
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
-def test_auth_password_forgot_email_com_formato_invalido_retorna_422(auth_http_context) -> None:
+def test_auth_password_forgot_email_com_formato_invalido_retorna_400(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/auth/password/forgot",
         json={"Email": "isto-nao-e-um-email"},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert auth_http_context.PasswordResetEmailSender.Emails == []
 
 
-def test_auth_password_forgot_email_acima_de_254_caracteres_retorna_422(auth_http_context) -> None:
+def test_auth_password_forgot_email_acima_de_254_caracteres_retorna_400(auth_http_context) -> None:
     email_muito_longo = f"{'a' * 250}@example.com"
     assert len(email_muito_longo) > 254
 
@@ -73,7 +77,9 @@ def test_auth_password_forgot_email_acima_de_254_caracteres_retorna_422(auth_htt
         json={"Email": email_muito_longo},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert auth_http_context.PasswordResetEmailSender.Emails == []
 
 

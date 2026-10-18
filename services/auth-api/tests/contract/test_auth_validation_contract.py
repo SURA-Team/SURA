@@ -1,0 +1,210 @@
+"""Validacao HTTP 400 segura e estrita (ADR-011, TASK-AUTH-025)."""
+
+from __future__ import annotations
+
+import logging
+import re
+from dataclasses import replace
+
+import pytest
+from fastapi import FastAPI, Query
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import PlainTextResponse
+from fastapi.testclient import TestClient
+
+from auth_api.api.dependencies import get_auth_settings
+from auth_api.api.routes import auth_router
+from auth_api.api.validation import (
+    StrictQueryRoute,
+    register_validation_error_handler,
+    request_validation_exception_handler,
+)
+from auth_api.main import app
+
+SENHA_SECRETA = "Senha-Secreta-Que-Nao-Pode-Vazar-123"
+PARAMETRO_DESCONHECIDO = "parametroDesconhecido"
+
+
+def _assert_validation_error(response, field: str | None = None) -> dict:
+    assert response.status_code == 400
+    assert response.headers["content-type"].startswith("application/json")
+    body = response.json()
+    assert body["success"] is False
+    assert body["error"]["code"] == "VALIDATION_ERROR"
+    assert body["error"]["message"] == "Um ou mais campos são inválidos."
+
+    if field is not None:
+        assert body["error"]["details"]["field"] == field
+
+    return body
+
+
+def _operacoes_do_servico() -> list[tuple[str, str]]:
+    operacoes = []
+
+    for path, metodos in app.openapi()["paths"].items():
+        for metodo in metodos:
+            operacoes.append((metodo.upper(), re.sub(r"\{[^}]+\}", "user-001", path)))
+
+    return operacoes
+
+
+def test_corpo_invalido_retorna_400_com_validation_error_e_nao_422(auth_http_context) -> None:
+    response = auth_http_context.Client.post("/auth/login", json={"email": "a@b.com"})
+
+    body = _assert_validation_error(response)
+    assert response.status_code != 422
+    assert body["error"]["details"]["reason"] == "missing"
+
+
+def test_resposta_identifica_o_campo_e_a_razao_sem_devolver_o_valor(auth_http_context) -> None:
+    email_invalido = "valor-recebido-sem-arroba"
+
+    response = auth_http_context.Client.post(
+        "/auth/password/forgot",
+        json={"Email": email_invalido},
+    )
+
+    body = _assert_validation_error(response, field="Email")
+    assert body["error"]["details"]["reason"] == "value_error"
+    assert email_invalido not in response.text
+    assert "input" not in response.text
+    assert auth_http_context.PasswordResetEmailSender.Emails == []
+
+
+@pytest.mark.parametrize(
+    "corpo",
+    [
+        # Sem deviceIdentifier: o 422 do FastAPI repetiria o corpo inteiro em `input`.
+        {"email": "pessoa@example.com", "password": SENHA_SECRETA},
+        {"email": "pessoa@example.com", "password": [SENHA_SECRETA], "deviceIdentifier": "d-1"},
+        {"email": "pessoa@example.com", "password": {"valor": SENHA_SECRETA}, "deviceIdentifier": "d-1"},
+    ],
+    ids=["sem-dispositivo", "senha-em-lista", "senha-em-objeto"],
+)
+def test_login_com_senha_invalida_nao_devolve_a_senha_na_resposta_nem_no_log(
+    auth_http_context, caplog, corpo: dict
+) -> None:
+    caplog.set_level(logging.DEBUG)
+
+    response = auth_http_context.Client.post("/auth/login", json=corpo)
+
+    _assert_validation_error(response)
+    assert SENHA_SECRETA not in response.text
+    assert SENHA_SECRETA not in caplog.text
+    assert SENHA_SECRETA not in repr(auth_http_context.AuditRepository.list_events())
+    assert auth_http_context.PasswordService.VerificationCalls == 0
+
+
+def test_campo_desconhecido_no_corpo_retorna_400_e_nao_processa(auth_http_context) -> None:
+    response = auth_http_context.Client.post(
+        "/auth/login",
+        json={
+            "email": auth_http_context.User.email,
+            "password": "senha-segura",
+            "deviceIdentifier": "dispositivo-teste",
+            "campoDesconhecido": "qualquer",
+        },
+    )
+
+    body = _assert_validation_error(response, field="campoDesconhecido")
+    assert body["error"]["details"]["reason"] == "extra_forbidden"
+    assert "qualquer" not in response.text
+    assert auth_http_context.PasswordService.VerificationCalls == 0
+    assert auth_http_context.AuditRepository.list_events() == []
+
+
+def test_parametro_de_consulta_desconhecido_retorna_400_e_nao_processa(auth_http_context) -> None:
+    response = auth_http_context.Client.post(
+        f"/auth/login?{PARAMETRO_DESCONHECIDO}=valor-da-consulta",
+        json={
+            "email": auth_http_context.User.email,
+            "password": "senha-segura",
+            "deviceIdentifier": "dispositivo-teste",
+        },
+    )
+
+    body = _assert_validation_error(response, field=PARAMETRO_DESCONHECIDO)
+    assert body["error"]["details"]["reason"] == "extra_forbidden"
+    assert "valor-da-consulta" not in response.text
+    assert auth_http_context.PasswordService.VerificationCalls == 0
+    assert auth_http_context.AuditRepository.list_events() == []
+
+
+def test_erro_de_operacao_que_devolve_csv_usa_o_envelope_json() -> None:
+    # O auth-api nao tem rota CSV; a rota abaixo exercita o mesmo handler e a mesma rota.
+    app_csv = FastAPI()
+    app_csv.router.route_class = StrictQueryRoute
+    register_validation_error_handler(app_csv)
+
+    @app_csv.get("/exportacao", response_class=PlainTextResponse)
+    def exportar(limite: int = Query()) -> PlainTextResponse:
+        return PlainTextResponse(f"linha\n{limite}\n", media_type="text/csv")
+
+    client = TestClient(app_csv)
+
+    assert client.get("/exportacao?limite=1").headers["content-type"].startswith("text/csv")
+    _assert_validation_error(client.get("/exportacao?limite=texto"), field="limite")
+    _assert_validation_error(client.get("/exportacao"), field="limite")
+    _assert_validation_error(
+        client.get(f"/exportacao?limite=1&{PARAMETRO_DESCONHECIDO}=1"),
+        field=PARAMETRO_DESCONHECIDO,
+    )
+
+
+def test_handler_global_esta_registrado_no_app() -> None:
+    assert app.exception_handlers[RequestValidationError] is request_validation_exception_handler
+
+
+def test_toda_rota_do_servico_recusa_parametro_de_consulta_desconhecido_pela_rota() -> None:
+    rotas_do_app = [route for route in app.router.routes if hasattr(route, "methods")]
+    rotas_de_api = [*auth_router.routes, *(r for r in rotas_do_app if r.path == "/health")]
+
+    assert rotas_de_api
+    assert all(isinstance(route, StrictQueryRoute) for route in rotas_de_api)
+    assert len(_operacoes_do_servico()) == sum(len(route.methods) for route in rotas_de_api)
+
+
+@pytest.mark.parametrize(("metodo", "caminho"), _operacoes_do_servico())
+def test_nenhum_endpoint_escapa_do_handler_global(auth_http_context, metodo: str, caminho: str) -> None:
+    response = auth_http_context.Client.request(
+        metodo,
+        caminho,
+        params={PARAMETRO_DESCONHECIDO: "1"},
+        headers={"Idempotency-Key": "chave-001"},
+    )
+
+    _assert_validation_error(response, field=PARAMETRO_DESCONHECIDO)
+
+
+def test_todo_corpo_de_requisicao_do_contrato_recusa_campo_desconhecido() -> None:
+    openapi = app.openapi()
+    schemas = openapi["components"]["schemas"]
+    corpos = [
+        operacao["requestBody"]["content"]["application/json"]["schema"]["$ref"].rsplit("/", 1)[-1]
+        for metodos in openapi["paths"].values()
+        for operacao in metodos.values()
+        if "requestBody" in operacao
+    ]
+
+    assert corpos
+    assert all(schemas[nome].get("additionalProperties") is False for nome in corpos)
+
+
+@pytest.mark.parametrize("ambiente", ["development", "production"])
+def test_operacao_interna_continua_inexistente_fora_de_local_com_consulta_desconhecida(
+    auth_http_context, ambiente: str
+) -> None:
+    settings = app.dependency_overrides[get_auth_settings]()
+    app.dependency_overrides[get_auth_settings] = lambda: replace(settings, sura_env=ambiente)
+
+    revogacao = auth_http_context.Client.post(
+        f"/auth/users/user-001/sessions/revoke?{PARAMETRO_DESCONHECIDO}=1",
+        headers={"Idempotency-Key": "chave-001"},
+    )
+    invalidacao = auth_http_context.Client.post(
+        f"/auth/authorization-cache/invalidations?{PARAMETRO_DESCONHECIDO}=1",
+        json={"campoDesconhecido": True},
+    )
+
+    assert revogacao.status_code == invalidacao.status_code == 404

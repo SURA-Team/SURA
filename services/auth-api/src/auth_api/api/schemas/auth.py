@@ -24,18 +24,22 @@ def _normalize_and_validate_email(value: str) -> str:
     return normalized
 
 
-class LoginRequest(BaseModel):
+class StrictRequestModel(BaseModel):
+    """Base dos corpos de requisicao: campo desconhecido e recusado (ADR-011, TASK-AUTH-025).
+
+    A falha de validacao responde HTTP 400 com VALIDATION_ERROR pelo handler global de
+    `auth_api.api.validation`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class LoginRequest(StrictRequestModel):
     """Payload de login no contrato HTTP.
 
     Os campos seguem o camelCase do contrato (ADR-010), antecipado nesta rota pela
     TASK-AUTH-016. deviceIdentifier e obrigatorio e opaco (ADR-005); o limite de
     tamanho e tecnico, porque o contrato ainda nao define maxLength.
-
-    Quando deviceIdentifier falta ou e invalido, a resposta ainda e HTTP 422, o padrao do
-    FastAPI. O ADR-011 exige HTTP 400 com VALIDATION_ERROR, mas essa conversao e feita por
-    um tratamento global de validacao, que vale para todas as rotas e e escopo da
-    TASK-AUTH-025. Ela nao foi antecipada aqui para nao deixar o login com um formato de
-    erro diferente das demais rotas.
     """
 
     email: str = Field(min_length=1)
@@ -43,7 +47,7 @@ class LoginRequest(BaseModel):
     deviceIdentifier: str = Field(min_length=1, max_length=DEVICE_IDENTIFIER_MAX_LENGTH)
 
 
-class RefreshTokenRequest(BaseModel):
+class RefreshTokenRequest(StrictRequestModel):
     """Payload de renovacao no contrato HTTP (RefreshTokenRequest, em camelCase).
 
     TASK-AUTH-016 antecipa o camelCase deste corpo, conforme o ADR-010.
@@ -52,7 +56,7 @@ class RefreshTokenRequest(BaseModel):
     refreshToken: str = Field(min_length=1)
 
 
-class PasswordForgotRequest(BaseModel):
+class PasswordForgotRequest(StrictRequestModel):
     """Payload para solicitar reset de senha sem autenticacao."""
 
     Email: str = Field(min_length=1, max_length=_EMAIL_MAX_LENGTH)
@@ -118,7 +122,7 @@ class PasswordForgotResponse(BaseModel):
     Message: str
 
 
-class PasswordResetRequest(BaseModel):
+class PasswordResetRequest(StrictRequestModel):
     """Payload para confirmar reset de senha com token recebido por e-mail."""
 
     ResetToken: str = Field(min_length=1, max_length=256)
@@ -130,14 +134,11 @@ class PasswordResetResponse(BaseModel):
 
     Message: str
 
-class AuthorizationCacheInvalidationRequest(BaseModel):
+class AuthorizationCacheInvalidationRequest(StrictRequestModel):
     """Corpo de `invalidateAuthorizationCache` (TASK-AUTH-018).
 
-    Informa `userIds` ou `all`, nunca os dois. Campos desconhecidos sao recusados. Como
-    nas demais rotas, a falha de validacao ainda responde HTTP 422 ate a TASK-AUTH-025.
+    Informa `userIds` ou `all`, nunca os dois. Campos desconhecidos sao recusados.
     """
-
-    model_config = ConfigDict(extra="forbid")
 
     userIds: list[str] | None = Field(default=None, min_length=1, max_length=1000)
     all: Literal[True] | None = None
