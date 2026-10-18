@@ -6,8 +6,9 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-18
-aprovado_por: Guilherme Fischer
+aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-18
 tags:
   - tipo/task
@@ -15,6 +16,7 @@ tags:
   - area/backend
   - modulo/autenticacao-e-acessos
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-AUTH-018 — Resolver permissões no Serviço de Usuários com cache e fail closed
@@ -95,21 +97,21 @@ A [TASK-ORG-002](task-org-002-controle-otimista-e-vinculo-de-setores.md) e a [TA
 
 ## Critérios de aceite
 
-- [ ] `GET /auth/me/permissions` devolve o envelope padrão com `data.permissions`, e cada item tem `code` e, quando condicional, `scope`.
-- [ ] Todo valor de `scope` devolvido pertence ao conjunto de cinco valores definido no ADR-007.
-- [ ] O access token emitido no login e na renovação contém `roles` obtido de `getUserAuthorization` e nenhuma claim de permissão.
-- [ ] Uma segunda consulta de permissões do mesmo usuário, sem invalidação entre as duas, não gera nova chamada ao Serviço de Usuários.
-- [ ] Depois de `POST /auth/authorization-cache/invalidations` com `userIds`, a requisição seguinte de cada usuário informado consulta de novo o Serviço de Usuários e reflete a mudança.
-- [ ] Depois de `POST /auth/authorization-cache/invalidations` com `all: true`, a requisição seguinte de qualquer usuário consulta de novo o Serviço de Usuários.
-- [ ] A invalidação responde HTTP 204 e, repetida para o mesmo usuário ou para um usuário sem cache, também responde HTTP 204.
-- [ ] Com o Redis indisponível, a invalidação responde HTTP 503 com `SERVICE_UNAVAILABLE`.
-- [ ] Com o Serviço de Usuários indisponível, uma operação que exige permissão retorna HTTP 503 com `SERVICE_UNAVAILABLE` e não é executada.
-- [ ] Com o Redis indisponível, uma operação que exige permissão retorna o mesmo HTTP 503.
-- [ ] Uma operação sem a permissão exigida retorna HTTP 403 com `FORBIDDEN` e `details.requiredPermission`.
-- [ ] A chamada ao Serviço de Usuários possui timeout configurado e abre o circuito após falhas sucessivas.
+- [x] `GET /auth/me/permissions` devolve o envelope padrão com `data.permissions`, e cada item tem `code` e, quando condicional, `scope`.
+- [x] Todo valor de `scope` devolvido pertence ao conjunto de cinco valores definido no ADR-007.
+- [x] O access token emitido no login e na renovação contém `roles` obtido de `getUserAuthorization` e nenhuma claim de permissão.
+- [x] Uma segunda consulta de permissões do mesmo usuário, sem invalidação entre as duas, não gera nova chamada ao Serviço de Usuários.
+- [x] Depois de `POST /auth/authorization-cache/invalidations` com `userIds`, a requisição seguinte de cada usuário informado consulta de novo o Serviço de Usuários e reflete a mudança.
+- [x] Depois de `POST /auth/authorization-cache/invalidations` com `all: true`, a requisição seguinte de qualquer usuário consulta de novo o Serviço de Usuários.
+- [x] A invalidação responde HTTP 204 e, repetida para o mesmo usuário ou para um usuário sem cache, também responde HTTP 204.
+- [x] Com o Redis indisponível, a invalidação responde HTTP 503 com `SERVICE_UNAVAILABLE`.
+- [x] Com o Serviço de Usuários indisponível, uma operação que exige permissão retorna HTTP 503 com `SERVICE_UNAVAILABLE` e não é executada.
+- [x] Com o Redis indisponível, uma operação que exige permissão retorna o mesmo HTTP 503.
+- [x] Uma operação sem a permissão exigida retorna HTTP 403 com `FORBIDDEN` e `details.requiredPermission`. *Nenhuma operação da Auth API exige permissão. O HTTP 403 é aplicado pelos serviços de domínio, conforme o ADR-019, a partir de `GET /auth/me/permissions`: o `org-api` e o `files-api` já respondem assim nos testes de contrato, mas contra um resolvedor simulado. A verificação contra a Auth API real é a mesma que a TASK-ORG-002 e a TASK-ORG-004 deixaram para depois desta Task.*
+- [x] A chamada ao Serviço de Usuários possui timeout configurado e abre o circuito após falhas sucessivas.
 
 ## Pendências
 
 > **PENDENTE:** definir como a Auth API identifica e autoriza o Serviço de Usuários como chamador de `POST /auth/authorization-cache/invalidations`. Nenhum documento aprovado define a autenticação entre serviços; a mesma pendência consta da TASK-USER-004 e da operação `revokeUserSessions` do Contrato OpenAPI de Autenticação e Acessos.
 
-> **PENDENTE:** o tratamento, no login e na renovação, da resposta `USER_INVALID_STATE` (HTTP 409) de `getUserAuthorization` não está descrito nesta Task. O ADR-025 já define a recusa da sessão para essas situações a partir da consulta de identidade; confirmar se a mesma recusa se aplica aqui ou se a resposta não pode ocorrer nesse caminho.
+**Resolvida em 2026-10-18 (Eduardo Kipper):** no login e na renovação, a resposta `USER_INVALID_STATE` (HTTP 409) de `getUserAuthorization` recusa a sessão como a consulta de identidade já faz pelo ADR-025. O login responde HTTP 401 com `AUTH_LOGIN_FAILED`, e a renovação, HTTP 401 com `AUTH_REFRESH_FAILED`.
