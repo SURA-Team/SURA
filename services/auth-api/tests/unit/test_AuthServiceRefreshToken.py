@@ -18,10 +18,16 @@ class CapturingUserRepository:
     UserByEmail: dict[str, User] = field(default_factory=dict)
     # Registra os e-mails consultados para verificar se o fluxo buscou usuario quando esperado.
     RequestedEmails: list[str] = field(default_factory=list)
+    # Registra os identificadores consultados: a renovacao confere a situacao atual (RN-AUTH-03).
+    RequestedIds: list[str] = field(default_factory=list)
 
     def get_by_email(self, email: str) -> User | None:
         self.RequestedEmails.append(email)
         return self.UserByEmail.get(email)
+
+    def get_by_id(self, user_id: str) -> User | None:
+        self.RequestedIds.append(user_id)
+        return next((user for user in self.UserByEmail.values() if user.user_id == user_id), None)
 
 
 @dataclass
@@ -143,7 +149,7 @@ def test_LoginRetornaRefreshTokenDiferenteDoAccessToken() -> None:
 def test_RenovacaoComRefreshTokenValidoNaoExigeCredenciaisDoUsuarioNovamente() -> None:
     # Garante que a renovacao depende apenas do refresh token valido.
     usuario = CriarUsuario()
-    repositorio = CapturingUserRepository()
+    repositorio = CapturingUserRepository(UserByEmail={usuario.email: usuario})
     servico_de_senha = CapturingPasswordService(VerificationResult=True)
     servico_de_token = StubTokenService(
         AccessTokenToReturn="novo-access-token",
@@ -171,7 +177,7 @@ def test_RenovacaoComRefreshTokenValidoRetornaRefreshTokenGeradoPeloServico() ->
         UsersByRefreshToken={"refresh-token-valido": usuario},
     )
     auth_service = AuthService(
-        CapturingUserRepository(),
+        CapturingUserRepository(UserByEmail={usuario.email: usuario}),
         CapturingPasswordService(),
         servico_de_token,
     )
@@ -192,7 +198,7 @@ def test_RenovacaoComRefreshTokenValidoGeraNovoAccessTokenCorretamente() -> None
         UsersByRefreshToken={"refresh-token-valido": usuario},
     )
     auth_service = AuthService(
-        CapturingUserRepository(),
+        CapturingUserRepository(UserByEmail={usuario.email: usuario}),
         CapturingPasswordService(),
         servico_de_token,
     )
@@ -239,12 +245,13 @@ def test_RenovacaoRejeitaRefreshTokenInvalidoExpiradoRevogadoOuMalformado(
 
 
 @pytest.mark.parametrize("Status", [UserStatus.INACTIVE, UserStatus.BLOCKED])
-def test_RenovacaoFalhaQuandoUsuarioDoRefreshTokenNaoEstaAtivo(Status: UserStatus) -> None:
-    # Garante que usuarios inativos ou bloqueados nao renovam sessao.
-    usuario = CriarUsuario(Status=Status)
-    servico_de_token = StubTokenService(UsersByRefreshToken={"refresh-token-valido": usuario})
+def test_RenovacaoFalhaQuandoASituacaoAtualDoUsuarioNaoEstaAtiva(Status: UserStatus) -> None:
+    # A situacao vem da consulta atual, nao do token, que ainda diz ativo (RN-AUTH-03).
+    usuario_no_token = CriarUsuario()
+    usuario_atual = CriarUsuario(Status=Status)
+    servico_de_token = StubTokenService(UsersByRefreshToken={"refresh-token-valido": usuario_no_token})
     auth_service = AuthService(
-        CapturingUserRepository(),
+        CapturingUserRepository(UserByEmail={usuario_atual.email: usuario_atual}),
         CapturingPasswordService(),
         servico_de_token,
     )
@@ -266,7 +273,7 @@ def test_RenovacaoPermiteUsuarioAtivoVinculadoAoRefreshTokenValido() -> None:
         UsersByRefreshToken={"refresh-token-valido": usuario},
     )
     auth_service = AuthService(
-        CapturingUserRepository(),
+        CapturingUserRepository(UserByEmail={usuario.email: usuario}),
         CapturingPasswordService(),
         servico_de_token,
     )

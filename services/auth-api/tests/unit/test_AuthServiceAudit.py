@@ -28,6 +28,9 @@ class CapturingUserRepository:
     def get_by_email(self, email: str) -> User | None:
         return self.UserByEmail.get(email)
 
+    def get_by_id(self, user_id: str) -> User | None:
+        return next((user for user in self.UserByEmail.values() if user.user_id == user_id), None)
+
 
 @dataclass
 class CapturingPasswordService:

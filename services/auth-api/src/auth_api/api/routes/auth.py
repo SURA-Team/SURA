@@ -56,6 +56,7 @@ from auth_api.application.ports.authorization import (
     UserNotAuthorizableError,
 )
 from auth_api.application.ports.rate_limiter import RateLimiter
+from auth_api.application.ports.user_directory import UserDirectoryUnavailableError
 from auth_api.settings import AuthSettings
 
 router = APIRouter(prefix="/auth", tags=["auth"], route_class=StrictQueryRoute)
@@ -90,11 +91,15 @@ def login(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.login(
-        request.email,
-        request.password,
-        device_identifier=request.deviceIdentifier,
-    )
+    try:
+        response = auth_service.login(
+            request.email,
+            request.password,
+            device_identifier=request.deviceIdentifier,
+        )
+    # Sem o Servico de Usuarios, nenhum token e emitido (ADR-025, TASK-AUTH-030).
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
 
     return _auth_http_response(response, _to_auth_token_payload)
 
@@ -120,7 +125,11 @@ def forgot_password(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.request_password_reset(request.email)
+    try:
+        response = auth_service.request_password_reset(request.email)
+    # Sem o Servico de Usuarios, nenhum codigo e enviado.
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
 
     return build_success_response(_to_password_forgot_payload(response["data"]))
 
@@ -146,7 +155,11 @@ def reset_password(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.confirm_password_reset(request.resetToken, request.newPassword)
+    try:
+        response = auth_service.confirm_password_reset(request.resetToken, request.newPassword)
+    # A situacao atual tambem e conferida na confirmacao; sem ela, a senha nao muda.
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
 
     if response["success"]:
         return build_success_response(_to_password_reset_payload(response["data"]))
@@ -181,7 +194,10 @@ def refresh(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.refresh(request.refreshToken)
+    try:
+        response = auth_service.refresh(request.refreshToken)
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
 
     return _auth_http_response(response, _to_auth_token_payload)
 
