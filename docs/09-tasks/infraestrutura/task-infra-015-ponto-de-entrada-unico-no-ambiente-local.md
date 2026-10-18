@@ -3,13 +3,15 @@ tipo: task
 status: aprovado
 identificador: TASK-INFRA-015
 area: infraestrutura
-atualizado_em: 2026-10-14
+atualizado_em: 2026-10-18
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-14
+aprovado_em: 2026-10-18
 tags:
   - tipo/task
   - status/aprovado
   - area/infraestrutura
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-INFRA-015 — Ponto de entrada único no ambiente de desenvolvimento local
@@ -68,22 +70,20 @@ Não há bloqueio para a parte de Estrutura Organizacional. O roteamento das rot
 
 ## Critérios de aceite
 
-- [ ] Um único comando sobe a composição com o ponto de entrada, o `org-api` e o mock de Autenticação e Acessos.
-- [ ] Uma requisição a `/api/v1/properties` pelo ponto de entrada chega ao `org-api` com o mesmo caminho.
-- [ ] Uma requisição a `/api/v1/sectors`, `/api/v1/job-titles` e `/api/v1/property-types/{type}/sectors` pelo ponto de entrada chega ao `org-api`.
-- [ ] Com o mock de Autenticação e Acessos de pé, uma requisição autenticada a `/api/v1/properties` pelo ponto de entrada retorna a resposta do `org-api`, e não erro de resolução de permissão.
-- [ ] Com o mock de Autenticação e Acessos derrubado pelo Toxiproxy, a mesma requisição recebe a resposta de indisponibilidade prevista no contrato de Estrutura Organizacional.
-- [ ] Uma requisição a caminho sem serviço dono retorna HTTP 404.
-- [ ] O identificador de correlação enviado pelo cliente chega ao serviço de destino.
-- [ ] O arquivo de exemplo da composição lista as chaves novas, sem valor real.
-- [ ] O `README.md` do `SURA` informa a porta do ponto de entrada e a URL base a usar no aplicativo e no frontend web.
+- [x] Um único comando sobe a composição com o ponto de entrada, o `org-api` e o mock de Autenticação e Acessos.
+- [x] Uma requisição a `/api/v1/properties` pelo ponto de entrada chega ao `org-api` com o mesmo caminho.
+- [x] Uma requisição a `/api/v1/sectors`, `/api/v1/job-titles` e `/api/v1/property-types/{type}/sectors` pelo ponto de entrada chega ao `org-api`.
+- [x] Com o mock de Autenticação e Acessos de pé, uma requisição autenticada a `/api/v1/properties` pelo ponto de entrada retorna a resposta do `org-api`, e não erro de resolução de permissão.
+- [x] Com o mock de Autenticação e Acessos derrubado pelo Toxiproxy, a mesma requisição recebe a resposta de indisponibilidade prevista no contrato de Estrutura Organizacional.
+- [x] Uma requisição a caminho sem serviço dono retorna HTTP 404.
+- [x] O identificador de correlação enviado pelo cliente chega ao serviço de destino.
+- [x] O arquivo de exemplo da composição lista as chaves novas, sem valor real.
+- [x] O `README.md` do `SURA` informa a porta do ponto de entrada e a URL base a usar no aplicativo e no frontend web.
 
 ## Pendências
 
-> **PENDENTE:** escolher a ferramenta do ponto de entrada e a porta publicada. Nenhum documento aprovado define uma ferramenta para o ambiente local, e o ADR-022 não fixa ferramenta para os demais componentes.
-
-> **PENDENTE — conflito de prefixo.** O ADR-012 proíbe reescrita de caminho no gateway, mas dois destinos locais servem as rotas sem `/api/v1`: o `auth-api`, até a TASK-AUTH-023, e os mocks do Prism, conforme a pendência registrada na TASK-INFRA-003. Encaminhar para eles exige remover o prefixo. É preciso decidir entre: (a) admitir a remoção do prefixo apenas no ambiente local e apenas para esses destinos, registrando a exceção ao ADR-012; (b) alterar o `servers` dos contratos para que o Prism sirva com o prefixo; ou (c) aguardar a TASK-AUTH-023 para as rotas de autenticação.
-
-> **PENDENTE:** definir se as rotas de Usuários e de Arquivos passam pelo ponto de entrada já nesta Task, encaminhadas aos mocks, ou só quando os serviços reais existirem. O ADR-021 trata o mock de dependência, consumido por outro serviço, e não prevê o mock consumido diretamente por cliente. Encaminhar o aplicativo para um mock precisa ser decidido explicitamente.
-
-> **PENDENTE:** definir de onde vem o token aceito pelo `org-api` no teste de ponta a ponta. Com o mock de Autenticação e Acessos, as permissões devolvidas são os exemplos do contrato, e o login pelo `auth-api` real depende da pendência de prefixo acima.
+- **Registro — ferramenta e porta.** Por decisão de Eduardo Kipper em 2026-10-15, o ponto de entrada é o Nginx, publicado na porta `8080` (`GATEWAY_PORT`), com as rotas em `infra/compose/gateway/nginx.conf`, entregue no [SURA-Team/SURA#58](https://github.com/SURA-Team/SURA/pull/58).
+- **Registro — conflito de prefixo.** Por decisão de Eduardo Kipper em 2026-10-15, adotou-se a opção (c): nesta entrega, só as rotas do `org-api`, que já serve sob `/api/v1`, passam pelo ponto de entrada, sem reescrita de caminho e sem exceção ao [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md). As rotas de autenticação entram depois da [TASK-AUTH-023](../backend/task-auth-023-migrar-para-camelcase-e-api-v1.md); até lá, o login continua no `auth-api`, na porta `8000`.
+- **Registro — Usuários e Arquivos.** Por decisão de Eduardo Kipper em 2026-10-15, essas rotas só passam pelo ponto de entrada quando os serviços reais entrarem na composição. Até lá, respondem HTTP 404 no ponto de entrada, e nenhum cliente consome mock diretamente.
+- **Registro — token do teste de ponta a ponta.** Por decisão de Eduardo Kipper em 2026-10-15, o teste usa um access token de teste sem assinatura válida, documentado no `README.md` do `SURA`: o `org-api` lê apenas a claim `sub`, e as permissões vêm dos exemplos do contrato devolvidos pelo mock.
+- **Registro — CORS.** O `org-api` não declara CORS, e por isso o frontend web servido em `localhost:5173` deve ser bloqueado pelo navegador ao chamar o ponto de entrada. O comportamento não foi testado nesta entrega e fica para uma Task própria.
