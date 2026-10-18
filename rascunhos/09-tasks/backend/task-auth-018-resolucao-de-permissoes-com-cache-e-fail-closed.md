@@ -7,8 +7,8 @@ modulo:
   - usuarios
 area: backend
 atualizado_em: 2026-10-18
-aprovado_por:
-aprovado_em:
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-18
 tags:
   - tipo/task
   - status/rascunho
