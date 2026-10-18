@@ -5,7 +5,8 @@
 # atualizado_em: 2026-10-11
 # aprovado_por: Guilherme Fischer
 # aprovado_em: 2026-10-18
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031 e TASK-AUTH-029
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029 e TASK-USER-003
+# Origem da alteração: decisão de Eduardo Kipper de 2026-10-15 sobre a contagem de colaboradores (TASK-USER-003)
 
 openapi: 3.0.3
 
@@ -847,19 +848,30 @@ paths:
         e mantê-la em cache de vida curta. Nada é replicado no banco do consumidor.
 
         **Critério de vínculo.** Um usuário é colaborador da propriedade quando o seu
-        vínculo oficial vigente — propriedade, setor e cargo — está nessa propriedade. A
-        inativação encerra o vínculo oficial (`RN-USER-82`), e o usuário inativo deixa de
-        contar como ocupante (`RN-USER-84`). O total de itens da paginação é igual à
-        contagem devolvida por `countPropertyUserLinks` para a mesma propriedade.
+        vínculo oficial vigente — propriedade, setor e cargo — está nessa propriedade e a
+        sua situação (`UserStatus`) é `active`, `registration_pending` ou `blocked`. Não
+        são colaboradores os usuários em `inactive`, `invited`, `invitation_expired` ou
+        `invitation_cancelled`: a inativação encerra o vínculo oficial (`RN-USER-82`), o
+        usuário inativo deixa de contar como ocupante (`RN-USER-84`), e um convite ainda
+        não é colaborador, conforme a decisão de Eduardo Kipper de 2026-10-15.
 
-        A ordenação é por `name`, crescente. Uma propriedade sem colaboradores, ou
-        desconhecida pelo Serviço de Usuários, devolve página vazia, e não erro: o Serviço
-        de Usuários não valida a existência da propriedade, que pertence a Estrutura
-        Organizacional.
+        O mesmo critério vale para esta operação e para `countPropertyUserLinks`: o total
+        de itens da paginação é igual ao `collaboratorsCount` devolvido por
+        `countPropertyUserLinks` para a mesma propriedade.
+
+        A ordenação é por `name`, crescente. Os colaboradores ainda sem nome, que não
+        concluíram o autocadastro, vêm depois dos demais, ordenados por `id`. Uma
+        propriedade sem colaboradores, ou desconhecida pelo Serviço de Usuários, devolve
+        página vazia, e não erro: o Serviço de Usuários não valida a existência da
+        propriedade, que pertence a Estrutura Organizacional.
 
         `email` é devolvido ao consumidor, que o remove da resposta quando o solicitante
         não possuir `people.collaborators.personal-data.read`, conforme o contrato de
         Estrutura Organizacional. O consumidor não persiste os dados recebidos.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
         - $ref: '#/components/parameters/PropertyIdQuery'
         - $ref: '#/components/parameters/Page'
@@ -908,6 +920,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users/link-counts:
     get:
@@ -924,14 +938,28 @@ paths:
         não chamam esta operação.
 
         Somente leitura, sem efeito colateral e idempotente, com o mesmo critério de
-        vínculo de `listPropertyUserLinks`: conta os usuários cujo vínculo oficial vigente
-        está na propriedade.
+        vínculo de `listPropertyUserLinks`: `collaboratorsCount` conta os usuários cujo
+        vínculo oficial vigente está na propriedade e cuja situação é `active`,
+        `registration_pending` ou `blocked`. Para a mesma propriedade, o valor é igual ao
+        total de itens da paginação de `listPropertyUserLinks`.
+
+        `pendingInvitationsCount` conta os convites pendentes da propriedade: os usuários
+        em `invited` ou `invitation_expired` cujo vínculo indicado no convite está nessa
+        propriedade, no mesmo sentido de convite pendente de `inviteUser` e de
+        `listInvitations`. Convites em `invitation_cancelled` não entram em nenhuma das
+        duas contagens (`RN-ORG-16`). Estrutura Organizacional usa os dois valores para
+        recusar a inativação da propriedade com `PROPERTY_HAS_LINKED_USERS` (`RN-ORG-13`
+        e `RN-ORG-16`).
 
         Aceita até 100 propriedades por chamada, para que uma página da listagem de
         propriedades seja resolvida em uma única consulta. Devolve um item para cada
         `propertyId` distinto informado, na ordem recebida; uma propriedade sem
-        colaboradores, ou desconhecida pelo Serviço de Usuários, devolve
-        `collaboratorsCount: 0`, e não erro.
+        colaboradores nem convites pendentes, ou desconhecida pelo Serviço de Usuários,
+        devolve `collaboratorsCount: 0` e `pendingInvitationsCount: 0`, e não erro.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
         - name: propertyId
           in: query
@@ -977,14 +1005,18 @@ paths:
                   items:
                     - propertyId: property-1
                       collaboratorsCount: 120
+                      pendingInvitationsCount: 2
                     - propertyId: property-2
                       collaboratorsCount: 0
+                      pendingInvitationsCount: 0
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users/identity:
     get:
@@ -2910,7 +2942,7 @@ components:
       description: |
         Vínculo oficial vigente de um colaborador na propriedade consultada. Os nomes do
         setor e do cargo pertencem a Estrutura Organizacional, que os resolve.
-      required: [id, name, email, sectorId, jobTitleId]
+      required: [id, email, sectorId, jobTitleId]
       additionalProperties: false
       properties:
         id:
@@ -2919,6 +2951,10 @@ components:
           example: user-1
         name:
           type: string
+          description: |
+            Nome completo, formado por `firstName` e `lastName`. Ausente enquanto o
+            usuário não concluiu o autocadastro, como em `User.name`: é o caso do
+            colaborador em `registration_pending`.
           example: Adriana Almeida
         email:
           type: string
@@ -2936,7 +2972,7 @@ components:
 
     PropertyUserLinkCount:
       type: object
-      required: [propertyId, collaboratorsCount]
+      required: [propertyId, collaboratorsCount, pendingInvitationsCount]
       additionalProperties: false
       properties:
         propertyId:
@@ -2946,7 +2982,18 @@ components:
           type: integer
           format: int32
           minimum: 0
+          description: |
+            Usuários com vínculo oficial vigente na propriedade e situação `active`,
+            `registration_pending` ou `blocked`.
           example: 120
+        pendingInvitationsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Convites pendentes: usuários em `invited` ou `invitation_expired` cujo vínculo
+            indicado no convite está na propriedade. Não entram em `collaboratorsCount`.
+          example: 2
 
     UserIdentity:
       type: object
