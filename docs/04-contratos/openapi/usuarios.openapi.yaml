@@ -999,9 +999,9 @@ paths:
         sessão. PENDENTE: a autenticação do serviço chamador depende do ADR de
         autenticação entre serviços, ainda não criado.
       x-sura-pendencia: >-
-        Rota de consumo interno da Auth API, sem credencial até o ADR de autenticação entre
-        serviços: não deve passar pelo API Gateway, porque a consulta revelaria se um
-        e-mail existe e devolveria `id` e `status`.
+        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
+        Enquanto a rota não exigir credencial, expô-la revelaria se um e-mail existe e
+        devolveria `id` e `status`.
       description: |
         **Consumo interno.** Chamada apenas pela Auth API, no login e na solicitação de
         redefinição de senha, para localizar o usuário pelo e-mail e verificar a situação
@@ -1060,9 +1060,9 @@ paths:
         do serviço chamador depende do ADR de autenticação entre serviços, ainda não
         criado.
       x-sura-pendencia: >-
-        Rota de consumo interno da Auth API, sem credencial até o ADR de autenticação entre
-        serviços: não deve passar pelo API Gateway, porque a consulta revelaria se um
-        e-mail existe e devolveria `id` e `status`.
+        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
+        Enquanto a rota não exigir credencial, expô-la revelaria se um e-mail existe e
+        devolveria `id` e `status`.
       description: |
         **Consumo interno.** Chamada apenas pela Auth API, na renovação, para verificar a
         situação atual do usuário (ADR-025). Os clientes não chamam esta operação; o
