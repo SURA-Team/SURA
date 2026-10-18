@@ -18,6 +18,7 @@ def _property(
 ) -> Property:
     return Property(
         property_id=property_id,
+        code=f"PRO-{property_id}",
         data=PropertyData(
             name=name,
             document=document,

@@ -57,6 +57,7 @@ def banco(monkeypatch: pytest.MonkeyPatch) -> Iterator[object]:
 def _property(name: str) -> Property:
     return Property(
         property_id="p-1",
+        code="PRO-0001",
         data=PropertyData(
             name=name,
             document="11111111000111",

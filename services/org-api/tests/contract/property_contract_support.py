@@ -13,6 +13,7 @@ from org_api.api.dependencies import (
     get_job_title_catalog,
     get_permission_resolver,
     get_photo_url_resolver,
+    get_property_code_sequence,
     get_property_repository,
     get_property_type_sector_repository,
     get_sector_link_inspector,
@@ -41,6 +42,7 @@ from org_api.domain.permissions import (
 )
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
+    InMemoryCodeSequence,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
@@ -259,6 +261,9 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_collaborator_counter] = lambda: counter
     app.dependency_overrides[get_photo_url_resolver] = lambda: files
     app.dependency_overrides[get_property_repository] = lambda: repository
+    # Uma sequencia por teste, para que o primeiro cadastro de cada um seja PRO-0001.
+    code_sequence = InMemoryCodeSequence()
+    app.dependency_overrides[get_property_code_sequence] = lambda: code_sequence
     app.dependency_overrides[get_audit_trail] = lambda: audit
     app.dependency_overrides[get_sector_repository] = lambda: sector_repository
     app.dependency_overrides[get_property_type_sector_repository] = lambda: type_sectors
