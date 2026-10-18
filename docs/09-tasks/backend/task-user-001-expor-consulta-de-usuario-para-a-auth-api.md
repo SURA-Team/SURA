@@ -2,19 +2,21 @@
 tipo: task
 status: aprovado
 identificador: TASK-USER-001
+execucao: concluida
 modulo:
   - usuarios
   - autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
+atualizado_em: 2026-10-18
+aprovado_por: João Emanuel
+aprovado_em: 2026-10-18
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-USER-001 — Expor a consulta de usuário para a Auth API
@@ -61,13 +63,27 @@ O serviço ainda não existe no repositório de backend, e o módulo não possui
 
 ## Critérios de aceite
 
-- [ ] O serviço sobe na composição local com banco lógico próprio, e o usuário de banco de outro serviço não consegue ler esse banco.
-- [ ] A consulta por e-mail de usuário existente devolve identificador, e-mail e situação conforme o contrato.
-- [ ] A consulta por identificador de usuário existente devolve identificador, e-mail e situação conforme o contrato.
-- [ ] A consulta de usuário inexistente devolve a resposta de não encontrado declarada no contrato.
-- [ ] Uma consulta com parâmetro inválido ou desconhecido devolve HTTP 400 com `VALIDATION_ERROR`.
-- [ ] O `auth-api` configurado para o serviço real, e não para o mock, conclui login e renovação na composição local.
-- [ ] O banco do serviço não possui coluna de senha nem de hash de senha.
+- [x] O serviço sobe na composição local com banco lógico próprio, e o usuário de banco de outro serviço não consegue ler esse banco.
+- [x] A consulta por e-mail de usuário existente devolve identificador, e-mail e situação conforme o contrato.
+- [x] A consulta por identificador de usuário existente devolve identificador, e-mail e situação conforme o contrato.
+- [x] A consulta de usuário inexistente devolve a resposta de não encontrado declarada no contrato.
+- [x] Uma consulta com parâmetro inválido ou desconhecido devolve HTTP 400 com `VALIDATION_ERROR`.
+- [x] O `auth-api` configurado para o serviço real, e não para o mock, conclui login e renovação na composição local.
+- [x] O banco do serviço não possui coluna de senha nem de hash de senha.
+
+## Estado da entrega
+
+Código: [SURA#50](https://github.com/SURA-Team/SURA/pull/50), mesclado na `dev` em 2026-10-18. O critério da auth-api real dependia da [TASK-AUTH-030](task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md), entregue no [SURA#69](https://github.com/SURA-Team/SURA/pull/69); este registro só recebe merge depois do merge do SURA#69 na `dev`.
+
+| Critério | Situação | Evidência |
+|---|---|---|
+| Sobe com banco próprio; outro serviço não lê o banco | Atendido | Compose isolado de 2026-10-12: `users-api` saudável com `sura_usuarios`; `psql -U sura_auth -d sura_usuarios` → `permission denied for database "sura_usuarios"` |
+| Consulta por e-mail conforme o contrato | Atendido | teste de contrato e contêiner: 200 com `user-1`, `adriana.almeida@exemplo.com`, `active` |
+| Consulta por identificador conforme o contrato | Atendido | teste de contrato e contêiner: 200 com `user-2`, `inactive` |
+| Inexistente → não encontrado do contrato | Atendido | teste de contrato e contêiner: 404 `USER_NOT_FOUND` |
+| Parâmetro inválido ou desconhecido → 400 `VALIDATION_ERROR` | Atendido | teste de contrato com 6 casos e contêiner |
+| auth-api no serviço real conclui login e renovação | Atendido | Compose isolado de 2026-10-18 com o SURA#69: `AUTH_USERS_API_BASE_URL=http://users-api:8020/api/v1`, login de `admin@sura.local` (`dev-user-local`) e duas renovações com HTTP 200 |
+| Banco sem coluna de senha nem de hash | Atendido | teste de migração e `information_schema` |
 
 ## Pendências
 
