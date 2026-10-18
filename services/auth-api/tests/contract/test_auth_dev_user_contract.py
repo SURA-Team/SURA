@@ -8,6 +8,9 @@ pytest.importorskip("fastapi.testclient")
 
 from fastapi.testclient import TestClient
 
+from auth_api.api import dependencies
+from auth_api.application.ports.user_directory import UserIdentity
+from auth_api.infrastructure.clients import InMemoryUserDirectory
 from auth_api.main import app
 
 
@@ -101,8 +104,10 @@ def test_auth_login_dev_user_desabilitado_continua_sem_usuario_runtime(monkeypat
 
     monkeypatch.setenv("RATE_LIMIT_BACKEND", "memory")
     monkeypatch.setenv("AUTH_DEV_USER_ENABLED", "false")
-    monkeypatch.setenv("AUTH_DEV_USER_EMAIL", email)
+    monkeypatch.setenv("AUTH_DEV_USER_ID", "dev-admin")
     monkeypatch.setenv("AUTH_DEV_USER_PASSWORD", "Admin@123456")
+    # O usuario existe no Servico de Usuarios, mas sem credencial na Auth API.
+    _use_user_directory(monkeypatch, UserIdentity("dev-admin", email, "active"))
 
     try:
         with TestClient(app) as client:
@@ -125,7 +130,14 @@ def _configure_dev_user_env(monkeypatch, *, email: str, password: str) -> None:
     monkeypatch.setenv("RATE_LIMIT_BACKEND", "memory")
     monkeypatch.setenv("AUTH_DEV_USER_ENABLED", "true")
     monkeypatch.setenv("AUTH_DEV_USER_ID", "dev-admin")
-    monkeypatch.setenv("AUTH_DEV_USER_EMAIL", email)
     monkeypatch.setenv("AUTH_DEV_USER_PASSWORD", password)
     monkeypatch.setenv("AUTH_DEV_USER_ROLES", "admin,operador")
-    monkeypatch.setenv("AUTH_DEV_USER_STATUS", "ACTIVE")
+    _use_user_directory(monkeypatch, UserIdentity("dev-admin", email, "active"))
+
+
+def _use_user_directory(monkeypatch, identity: UserIdentity) -> None:
+    """E-mail e situacao vem do Servico de Usuarios, aqui em memoria (TASK-AUTH-030)."""
+
+    directory = InMemoryUserDirectory([identity])
+    monkeypatch.setattr(dependencies, "build_users_api_user_directory", lambda settings: directory)
+    monkeypatch.setattr(dependencies, "_user_repository", None)

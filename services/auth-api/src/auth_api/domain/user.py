@@ -16,10 +16,27 @@ class UserStatus(str, Enum):
 
 @dataclass(frozen=True, slots=True)
 class User:
-    """Representa o usuario minimo necessario para o fluxo de autenticacao."""
+    """Representa o usuario minimo necessario para o fluxo de autenticacao.
+
+    E-mail e situacao vem do Servico de Usuarios; hash e papeis, da credencial local
+    (ADR-025, TASK-AUTH-030).
+    """
 
     user_id: str
     email: str
     password_hash: str
     status: UserStatus = UserStatus.ACTIVE
+    roles: tuple[str, ...] = field(default_factory=tuple)
+
+
+@dataclass(frozen=True, slots=True)
+class UserCredential:
+    """O que a Auth API guarda do usuario: o hash da senha e, temporariamente, os papeis.
+
+    Os papeis ficam ate a entrega que os substituir pela resolucao no Servico de Usuarios
+    (ADR-007, TASK-AUTH-030).
+    """
+
+    user_id: str
+    password_hash: str
     roles: tuple[str, ...] = field(default_factory=tuple)

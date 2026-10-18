@@ -10,7 +10,7 @@ from sqlalchemy.pool import StaticPool
 
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session
-from auth_api.domain.user import User, UserStatus
+from auth_api.domain.user import UserCredential
 from auth_api.infrastructure.database import (
     Base,
     create_database_engine,
@@ -18,9 +18,9 @@ from auth_api.infrastructure.database import (
 )
 from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
+    PostgresCredentialRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
-    PostgresUserRepository,
 )
 
 AGORA = datetime.now(UTC)
@@ -44,8 +44,8 @@ def _build_postgres() -> PostgresRefreshTokenRepository:
 
     Base.metadata.create_all(engine)
     factory = create_session_factory(engine)
-    PostgresUserRepository(factory).save(
-        User(user_id="user-001", email="a@sura.local", password_hash="h", status=UserStatus.ACTIVE, roles=())
+    PostgresCredentialRepository(factory).save(
+        UserCredential(user_id="user-001", password_hash="h", roles=())
     )
 
     for session_id in SESSOES:

@@ -8,7 +8,7 @@ from auth_api.domain.password_reset_token import (
     PasswordResetToken,
     PasswordResetTokenStatus,
 )
-from auth_api.domain.user import User, UserStatus
+from auth_api.domain.user import UserCredential
 from auth_api.infrastructure.database import (
     Base,
     create_database_engine,
@@ -16,8 +16,8 @@ from auth_api.infrastructure.database import (
 )
 from auth_api.infrastructure.database.models import PasswordResetTokenModel
 from auth_api.infrastructure.repositories import (
+    PostgresCredentialRepository,
     PostgresPasswordResetTokenRepository,
-    PostgresUserRepository,
 )
 
 
@@ -308,19 +308,17 @@ def _build_repository() -> PostgresPasswordResetTokenRepository:
     )
     Base.metadata.create_all(engine)
     session_factory = create_session_factory(engine)
-    user_repository = PostgresUserRepository(session_factory)
+    user_repository = PostgresCredentialRepository(session_factory)
     user_repository.save(_create_user("user-001"))
     user_repository.save(_create_user("user-002"))
 
     return PostgresPasswordResetTokenRepository(session_factory)
 
 
-def _create_user(user_id: str) -> User:
-    return User(
+def _create_user(user_id: str) -> UserCredential:
+    return UserCredential(
         user_id=user_id,
-        email=f"{user_id}@sura.local",
         password_hash="hash-seguro",
-        status=UserStatus.ACTIVE,
         roles=("admin",),
     )
 
