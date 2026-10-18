@@ -1,7 +1,7 @@
 """Validacao HTTP estrita do auth-api, conforme o ADR-011 (TASK-AUTH-025).
 
 Toda falha de validacao responde HTTP 400 no envelope padrao, com `VALIDATION_ERROR`,
-identificando o campo recusado e a razao, sem devolver o valor recebido. Campos
+identificando o campo recusado, sem devolver o valor recebido. Campos
 desconhecidos no corpo sao recusados pelos schemas (`StrictRequestModel`), e parametros
 de consulta desconhecidos, pela rota (`StrictQueryRoute`).
 """
@@ -22,37 +22,32 @@ from sura_common.responses import build_error_response
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
-UNKNOWN_FIELD_REASON = "extra_forbidden"
+UNKNOWN_FIELD_ERROR_TYPE = "extra_forbidden"
 
 _LOCATION_PREFIXES = frozenset({"body", "query", "path", "header", "cookie"})
 
 
 def validation_error_response(errors: Sequence[Any]) -> JSONResponse:
-    """HTTP 400 `VALIDATION_ERROR` com o campo e a razao do primeiro erro, nunca o valor.
+    """HTTP 400 `VALIDATION_ERROR` com o primeiro campo recusado, nunca o valor.
 
-    Somente `loc` e `type` de cada erro sao lidos; `input`, `msg` e `ctx` podem conter o
-    valor recebido e sao descartados.
+    Somente `loc` de cada erro e lido; `input`, `msg` e `ctx` podem conter o valor recebido
+    e sao descartados. O tipo do erro do Pydantic tambem fica fora da resposta, por ser
+    detalhe tecnico, como no contrato e nos demais servicos.
     """
 
-    details: dict[str, str] = {}
-
-    for error in errors:
-        field = _field_name(error.get("loc", ()))
-        reason = error.get("type")
-
-        if field:
-            details["field"] = field
-
-        if isinstance(reason, str) and reason:
-            details["reason"] = reason
-
-        if details:
-            break
+    field = next(
+        (name for error in errors if (name := _field_name(error.get("loc", ())))),
+        None,
+    )
 
     return JSONResponse(
         status_code=status.HTTP_400_BAD_REQUEST,
         content=jsonable_encoder(
-            build_error_response(VALIDATION_ERROR_CODE, VALIDATION_ERROR_MESSAGE, details or None)
+            build_error_response(
+                VALIDATION_ERROR_CODE,
+                VALIDATION_ERROR_MESSAGE,
+                {"field": field} if field else None,
+            )
         ),
     )
 
@@ -91,7 +86,7 @@ def reject_unknown_query_params(request: Request) -> None:
             raise RequestValidationError(
                 [
                     {
-                        "type": UNKNOWN_FIELD_REASON,
+                        "type": UNKNOWN_FIELD_ERROR_TYPE,
                         "loc": ("query", name),
                         "msg": "Parametro de consulta desconhecido.",
                     }

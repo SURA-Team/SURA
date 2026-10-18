@@ -58,10 +58,10 @@ def test_corpo_invalido_retorna_400_com_validation_error_e_nao_422(auth_http_con
 
     body = _assert_validation_error(response)
     assert response.status_code != 422
-    assert body["error"]["details"]["reason"] == "missing"
+    assert body["error"]["details"] == {"field": "password"}
 
 
-def test_resposta_identifica_o_campo_e_a_razao_sem_devolver_o_valor(auth_http_context) -> None:
+def test_resposta_identifica_o_campo_sem_devolver_o_valor(auth_http_context) -> None:
     email_invalido = "valor-recebido-sem-arroba"
 
     response = auth_http_context.Client.post(
@@ -70,7 +70,7 @@ def test_resposta_identifica_o_campo_e_a_razao_sem_devolver_o_valor(auth_http_co
     )
 
     body = _assert_validation_error(response, field="Email")
-    assert body["error"]["details"]["reason"] == "value_error"
+    assert body["error"]["details"] == {"field": "Email"}
     assert email_invalido not in response.text
     assert "input" not in response.text
     assert auth_http_context.PasswordResetEmailSender.Emails == []
@@ -112,7 +112,7 @@ def test_campo_desconhecido_no_corpo_retorna_400_e_nao_processa(auth_http_contex
     )
 
     body = _assert_validation_error(response, field="campoDesconhecido")
-    assert body["error"]["details"]["reason"] == "extra_forbidden"
+    assert "reason" not in body["error"]["details"]
     assert "qualquer" not in response.text
     assert auth_http_context.PasswordService.VerificationCalls == 0
     assert auth_http_context.AuditRepository.list_events() == []
@@ -129,7 +129,7 @@ def test_parametro_de_consulta_desconhecido_retorna_400_e_nao_processa(auth_http
     )
 
     body = _assert_validation_error(response, field=PARAMETRO_DESCONHECIDO)
-    assert body["error"]["details"]["reason"] == "extra_forbidden"
+    assert "reason" not in body["error"]["details"]
     assert "valor-da-consulta" not in response.text
     assert auth_http_context.PasswordService.VerificationCalls == 0
     assert auth_http_context.AuditRepository.list_events() == []
