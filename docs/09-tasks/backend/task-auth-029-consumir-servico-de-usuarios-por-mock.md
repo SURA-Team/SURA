@@ -6,15 +6,17 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: backend
-atualizado_em: 2026-09-28
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-28
+atualizado_em: 2026-10-11
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-11
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
   - modulo/usuarios
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-AUTH-029 — Consumir o Serviço de Usuários por mock de dependência
@@ -65,14 +67,14 @@ Hoje o `auth-api` não possui cliente HTTP entre serviços: não há timeout, re
 
 ## Critérios de aceite
 
-- [ ] O contrato de rascunho do Serviço de Usuários existe em `rascunhos/04-contratos/openapi/`, é válido segundo a especificação OpenAPI e declara as duas consultas.
-- [ ] As duas consultas devolvem identificador, e-mail e situação, em `camelCase`, sob o prefixo `/api/v1`.
-- [ ] O Prism responde às duas consultas com os exemplos do contrato no ambiente local.
-- [ ] Com o Toxiproxy aplicando latência acima do timeout, o cliente encerra a chamada no tempo configurado.
-- [ ] Após falhas sucessivas, o circuito abre e novas chamadas falham sem alcançar o mock.
-- [ ] Uma consulta que falha por queda de conexão é repetida, e nenhuma operação de escrita é repetida.
-- [ ] O endereço do Serviço de Usuários vem de variável de ambiente, listada no arquivo de exemplo sem valor real.
-- [ ] Nenhum arquivo de configuração de homologação ou produção referencia o mock.
+- [x] O contrato de rascunho do Serviço de Usuários existe em `rascunhos/04-contratos/openapi/`, é válido segundo a especificação OpenAPI e declara as duas consultas.
+- [x] As duas consultas devolvem identificador, e-mail e situação, em `camelCase`, sob o prefixo `/api/v1`.
+- [x] O Prism responde às duas consultas com os exemplos do contrato no ambiente local.
+- [x] Com o Toxiproxy aplicando latência acima do timeout, o cliente encerra a chamada no tempo configurado.
+- [x] Após falhas sucessivas, o circuito abre e novas chamadas falham sem alcançar o mock.
+- [x] Uma consulta que falha por queda de conexão é repetida, e nenhuma operação de escrita é repetida.
+- [x] O endereço do Serviço de Usuários vem de variável de ambiente, listada no arquivo de exemplo sem valor real.
+- [x] Nenhum arquivo de configuração de homologação ou produção referencia o mock.
 
 ## Pendências
 
