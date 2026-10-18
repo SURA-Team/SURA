@@ -218,6 +218,41 @@ def test_chave_em_pascal_case_junto_da_camel_case_tambem_e_recusada(
     assert auth_http_context.PasswordResetEmailSender.Emails == []
 
 
+@pytest.mark.parametrize(
+    ("path", "corpo", "segredo"),
+    [
+        (
+            "/api/v1/auth/login",
+            {
+                "email": "alice@example.com",
+                "password": "senha-segura",
+                "deviceIdentifier": "d",
+                "Password": "MinhaSenha#9",
+            },
+            "MinhaSenha#9",
+        ),
+        (
+            "/api/v1/auth/password/reset",
+            {"resetToken": "token", "newPassword": "Nova@123", "NewPassword": "OutraSenha#7"},
+            "OutraSenha#7",
+        ),
+        ("/api/v1/auth/refresh", {"refreshToken": "a", "RefreshToken": "token-secreto"}, "token-secreto"),
+    ],
+)
+def test_recusa_de_chave_em_pascal_case_nao_devolve_o_valor_recebido(
+    auth_http_context,
+    path: str,
+    corpo: dict[str, Any],
+    segredo: str,
+) -> None:
+    response = auth_http_context.Client.post(path, json=corpo)
+
+    assert response.status_code == 422
+    assert segredo not in response.text
+    # O campo recusado continua identificado, sem o valor.
+    assert any(error["type"] == "extra_forbidden" for error in response.json()["detail"])
+
+
 # Criterio 4 ---------------------------------------------------------------------------
 
 
