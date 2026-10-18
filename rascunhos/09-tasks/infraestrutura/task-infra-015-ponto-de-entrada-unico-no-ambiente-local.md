@@ -4,8 +4,8 @@ status: rascunho
 identificador: TASK-INFRA-015
 area: infraestrutura
 atualizado_em: 2026-10-18
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-18
 tags:
   - tipo/task
   - status/rascunho
