@@ -139,9 +139,12 @@ implementa no `auth-api`:
   Serviço de Usuários com `userIds` ou `all`. Como a revogação de sessões, só responde
   com `SURA_ENV` `local` ou `test` até o ADR de autenticação entre serviços.
 
-A entrada de cache vale até ser invalidada. Os `roles` do access token ainda vêm da
-tabela local de usuários; a troca pelo Serviço de Usuários no login e na renovação
-fica para depois da TASK-AUTH-030.
+A entrada de cache vale até ser invalidada. Os `roles` do access token também vêm de
+`getUserAuthorization`, pelo mesmo cache, no login e em cada renovação. Sem resposta do
+Serviço de Usuários ou do Redis, nenhum token é emitido e a resposta é HTTP 503 com
+`SERVICE_UNAVAILABLE`. Um usuário inexistente ou em `USER_INVALID_STATE` recebe HTTP 401,
+como na consulta de identidade. As colunas locais de papéis ainda existem, mas não chegam
+mais ao token.
 
 Comandos úteis do backend:
 

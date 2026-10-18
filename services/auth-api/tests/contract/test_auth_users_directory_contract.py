@@ -117,7 +117,7 @@ def test_LoginDeSituacaoQueIniciaSessaoEmiteTokens(harness: Harness, status: str
     assert response.status_code == 200
     data = response.json()["data"]
     assert data["user"] == {"id": USER_ID, "email": EMAIL}
-    # Os papeis da credencial local continuam no access token.
+    # Sem resolvedor de perfis, os papeis da credencial local vao para o token (ver TASK-AUTH-018).
     me = harness.client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {data['accessToken']}"})
     assert me.json()["data"]["user"]["roles"] == ["admin"]
 

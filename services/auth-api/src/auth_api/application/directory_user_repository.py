@@ -1,9 +1,10 @@
 """Usuario autenticavel montado a partir do Servico de Usuarios e da credencial local.
 
 E-mail e situacao vem do Servico de Usuarios a cada consulta, sem copia local e sem cache;
-hash e papeis vem da credencial guardada na Auth API (ADR-025, TASK-AUTH-030). Quando o
-Servico de Usuarios nao responde, `UserDirectoryUnavailableError` sobe ate a rota, que
-responde HTTP 503.
+hash e papeis vem da credencial guardada na Auth API (ADR-025, TASK-AUTH-030). Os papeis
+locais nao vao para o token: o `AuthService` os troca pelos de `getUserAuthorization`
+(TASK-AUTH-018). Quando o Servico de Usuarios nao responde, `UserDirectoryUnavailableError`
+sobe ate a rota, que responde HTTP 503.
 """
 
 from __future__ import annotations
