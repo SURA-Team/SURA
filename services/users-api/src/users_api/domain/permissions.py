@@ -9,6 +9,8 @@ from dataclasses import dataclass
 
 LINKS_READ = "users.links.read"
 USERS_INACTIVATE = "users.users.inactivate"
+ROLES_READ = "users.roles.read"
+JOB_TITLE_ROLES_UPDATE = "users.jobTitleRoles.update"
 
 
 @dataclass(frozen=True, slots=True)

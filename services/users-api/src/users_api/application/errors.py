@@ -23,6 +23,18 @@ class SessionRevocationUnavailableError(Exception):
     """A Auth API nao confirmou a revogacao das sessoes; o resultado e desconhecido."""
 
 
+class RoleIsProtectedError(Exception):
+    """O `admin` nao pode ser vinculado a cargo (ADR-030)."""
+
+
+class InvalidFieldError(Exception):
+    """Um campo da entrada nao passa na validacao de negocio; responde VALIDATION_ERROR."""
+
+    def __init__(self, field: str) -> None:
+        super().__init__(field)
+        self.field = field
+
+
 class InvalidCatalogError(Exception):
     """O catalogo de permissoes recebido e invalido."""
 

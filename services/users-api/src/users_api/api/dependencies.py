@@ -17,6 +17,7 @@ from sura_common.tracing import (
 
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.authorization_cache_invalidator import (
@@ -29,6 +30,10 @@ from users_api.application.ports.authorization_repository import (
 from users_api.application.ports.inactivation import (
     InactivationRepository,
     SessionRevoker,
+)
+from users_api.application.ports.job_title_roles import (
+    JobTitleDirectory,
+    JobTitleRolesRepository,
 )
 from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -50,6 +55,9 @@ from users_api.infrastructure.clients.auth_api_session_revoker import (
     AuthApiSessionRevoker,
 )
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
+from users_api.infrastructure.clients.org_api_job_title_directory import (
+    OrgApiJobTitleDirectory,
+)
 from users_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
@@ -59,6 +67,9 @@ from users_api.infrastructure.postgres_authorization_repository import (
 )
 from users_api.infrastructure.postgres_inactivation_repository import (
     PostgresInactivationRepository,
+)
+from users_api.infrastructure.postgres_job_title_roles_repository import (
+    PostgresJobTitleRolesRepository,
 )
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
@@ -184,6 +195,36 @@ def get_user_inactivation_service(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> UserInactivationService:
     return UserInactivationService(repository, revoker, audit_trail)
+
+
+def get_job_title_roles_repository() -> JobTitleRolesRepository:
+    return PostgresJobTitleRolesRepository(get_session_factory())
+
+
+@lru_cache
+def get_job_title_directory() -> JobTitleDirectory:
+    settings = get_users_settings()
+
+    return OrgApiJobTitleDirectory(
+        client=httpx.Client(
+            base_url=settings.org_api_base_url,
+            timeout=settings.org_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.org_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.org_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.org_api_max_retries,
+        env=settings.sura_env,
+    )
+
+
+def get_job_title_roles_service(
+    repository: Annotated[JobTitleRolesRepository, Depends(get_job_title_roles_repository)],
+    directory: Annotated[JobTitleDirectory, Depends(get_job_title_directory)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> JobTitleRolesService:
+    return JobTitleRolesService(repository, directory, audit_trail)
 
 
 def get_correlation_id(

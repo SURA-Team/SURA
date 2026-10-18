@@ -17,11 +17,16 @@ from users_api.application.errors import (
     AdminMinimumError,
     AuthorizationCacheUnavailableError,
     InvalidCatalogError,
+    InvalidFieldError,
     PermissionDeniedError,
+    RoleIsProtectedError,
     SessionRevocationUnavailableError,
     UserAlreadyInactiveError,
     UserInvalidStateError,
     UserNotFoundError,
+)
+from users_api.application.ports.job_title_roles import (
+    JobTitleDirectoryUnavailableError,
 )
 from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -39,6 +44,8 @@ USER_ALREADY_INACTIVE_CODE = "USER_ALREADY_INACTIVE"
 USER_ALREADY_INACTIVE_MESSAGE = "O usuário já está inativo."
 USER_ADMIN_MINIMUM_CODE = "USER_ADMIN_MINIMUM"
 USER_ADMIN_MINIMUM_MESSAGE = "O sistema precisa manter ao menos dois administradores ativos."
+ROLE_IS_PROTECTED_CODE = "ROLE_IS_PROTECTED"
+ROLE_IS_PROTECTED_MESSAGE = "O perfil admin não pode ser vinculado a cargo."
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Sessão inválida ou expirada."
 AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
@@ -115,7 +122,17 @@ def register_error_handlers(app: FastAPI) -> None:
             USER_ADMIN_MINIMUM_MESSAGE,
         )
 
-    async def on_invalid_catalog(request: Request, exc: InvalidCatalogError) -> JSONResponse:
+    async def on_role_is_protected(request: Request, exc: RoleIsProtectedError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            ROLE_IS_PROTECTED_CODE,
+            ROLE_IS_PROTECTED_MESSAGE,
+        )
+
+    async def on_invalid_catalog(
+        request: Request, exc: InvalidCatalogError | InvalidFieldError
+    ) -> JSONResponse:
         del request
         return error_response(
             status.HTTP_400_BAD_REQUEST,
@@ -157,7 +174,8 @@ def register_error_handlers(app: FastAPI) -> None:
         request: Request,
         exc: AuthorizationCacheUnavailableError
         | PermissionResolutionUnavailableError
-        | SessionRevocationUnavailableError,
+        | SessionRevocationUnavailableError
+        | JobTitleDirectoryUnavailableError,
     ) -> JSONResponse:
         del request, exc
         return error_response(
@@ -178,6 +196,9 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(UserAlreadyInactiveError, on_already_inactive)
     app.add_exception_handler(AdminMinimumError, on_admin_minimum)
     app.add_exception_handler(SessionRevocationUnavailableError, on_service_unavailable)
+    app.add_exception_handler(InvalidFieldError, on_invalid_catalog)
+    app.add_exception_handler(RoleIsProtectedError, on_role_is_protected)
+    app.add_exception_handler(JobTitleDirectoryUnavailableError, on_service_unavailable)
 
 
 def _first_field(errors: list[Any]) -> str | None:
