@@ -1,14 +1,14 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-INFRA-017
 area: infraestrutura
-atualizado_em: 2026-10-16
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-10-18
+aprovado_por:  Eduardo Kipper
+aprovado_em: 2026-10-18
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/infraestrutura
 ---
 
@@ -61,7 +61,7 @@ No `SURA`, a branch `dev` mantém o frontend web nos seguintes pontos:
 
 ## Dependências
 
-Não há bloqueio. A remoção pode ser feita antes ou depois do merge da TASK-AUTH-023, porque o frontend web já não funciona contra a `dev`.
+Não há bloqueio. A TASK-AUTH-023 já recebeu merge na `dev` pelo [SURA-Team/SURA#65](https://github.com/SURA-Team/SURA/pull/65), e o frontend web não funciona contra ela.
 
 A [TASK-INFRA-015 — Ponto de entrada único no ambiente de desenvolvimento local](../../../docs/09-tasks/infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md) cita o frontend web no objetivo e em um critério de aceite. Se esta Task for concluída antes, a TASK-INFRA-015 precisa ser revista, conforme a pendência abaixo.
 
