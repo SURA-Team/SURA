@@ -4,19 +4,30 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.pool import StaticPool
 
+from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.user import COLLABORATOR_STATUSES, UserStatus
 from users_api.infrastructure.database import (
     Base,
+    JobTitleRoleModel,
     UserModel,
     UserOfficialLinkModel,
     UserRoleModel,
     create_database_engine,
     create_session_factory,
 )
+from users_api.infrastructure.postgres_job_title_roles_repository import (
+    PostgresJobTitleRolesRepository,
+)
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
 )
-from users_api.seed_local import LOCAL_LINKS, LOCAL_NAMES, LOCAL_USERS, seed_local_users
+from users_api.seed_local import (
+    LOCAL_JOB_TITLE_ROLES,
+    LOCAL_LINKS,
+    LOCAL_NAMES,
+    LOCAL_USERS,
+    seed_local_users,
+)
 from users_api.settings import UsersSettings
 
 LOCAL = UsersSettings(sura_env="local")
@@ -112,3 +123,18 @@ def test_UsuarioDeDesenvolvimentoRecebeOAdminSemDuplicar(factory) -> None:
         links = session.execute(select(UserRoleModel.user_id, UserRoleModel.role_code)).all()
 
     assert links == [("dev-user-local", "admin")]
+
+
+def test_CargosDosVinculosFicticiosTemPerfisSemDuplicar(factory) -> None:
+    seed_local_users(LOCAL, factory)
+    seed_local_users(LOCAL, factory)
+
+    repository = PostgresJobTitleRolesRepository(factory)
+    job_titles = {job_title_id for *_, job_title_id in LOCAL_LINKS}
+
+    # Todo cargo usado nos vinculos tem perfil, para o convite copiar (ADR-030).
+    assert {jt: repository.list_roles(jt) for jt in sorted(job_titles)} == {
+        "job-title-cook": (RoleRef("cozinha", "Cozinha"),),
+        "job-title-receptionist": (RoleRef("recepcao", "Recepção"),),
+    }
+    assert _count(factory, JobTitleRoleModel) == len(LOCAL_JOB_TITLE_ROLES)
