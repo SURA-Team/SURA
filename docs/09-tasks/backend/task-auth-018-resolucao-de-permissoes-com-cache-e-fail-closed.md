@@ -107,7 +107,7 @@ A [TASK-ORG-002](task-org-002-controle-otimista-e-vinculo-de-setores.md) e a [TA
 - [x] Com o Redis indisponível, a invalidação responde HTTP 503 com `SERVICE_UNAVAILABLE`.
 - [x] Com o Serviço de Usuários indisponível, uma operação que exige permissão retorna HTTP 503 com `SERVICE_UNAVAILABLE` e não é executada.
 - [x] Com o Redis indisponível, uma operação que exige permissão retorna o mesmo HTTP 503.
-- [x] Uma operação sem a permissão exigida retorna HTTP 403 com `FORBIDDEN` e `details.requiredPermission`. *Nenhuma operação da Auth API exige permissão. O HTTP 403 é aplicado pelos serviços de domínio, conforme o ADR-019, a partir de `GET /auth/me/permissions`: o `org-api` e o `files-api` já respondem assim nos testes de contrato, mas contra um resolvedor simulado. A verificação contra a Auth API real é a mesma que a TASK-ORG-002 e a TASK-ORG-004 deixaram para depois desta Task.*
+- [x] Uma operação sem a permissão exigida retorna HTTP 403 com `FORBIDDEN` e `details.requiredPermission`. *Nenhuma operação da Auth API exige permissão. O HTTP 403 é aplicado pelos serviços de domínio, conforme o ADR-019, a partir das permissões resolvidas pela Auth API. A conclusão da [TASK-USER-003](task-user-003-consulta-de-vinculos-e-contagens.md) registra a verificação ponta a ponta de 2026-10-18 sobre a `dev` (commit `2577894`), com a Auth API e o Serviço de Usuários reais: um perfil sem `users.links.read` recebeu HTTP 403 com `FORBIDDEN` e `requiredPermission: users.links.read`, com as permissões resolvidas por `getUserAuthorization`.*
 - [x] A chamada ao Serviço de Usuários possui timeout configurado e abre o circuito após falhas sucessivas.
 
 ## Pendências
