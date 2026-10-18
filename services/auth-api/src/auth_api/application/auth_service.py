@@ -584,7 +584,7 @@ class AuthService:
         if user is None:
             return self._deny_refresh("invalid_refresh_token")
 
-        if user.status != UserStatus.ACTIVE:
+        if not self._current_status_allows_session(user.user_id):
             return self._deny_refresh("inactive_user", user_id=user.user_id)
 
         response = self._build_success_token_response(user)
@@ -891,7 +891,8 @@ class AuthService:
 
         user = self._read_user_from_refresh_token(refresh_token, refresh_token_record, now)
 
-        if user.status != UserStatus.ACTIVE:
+        # Fora da unidade de refresh: a consulta vai a rede e nao pode acontecer sob lock.
+        if not self._current_status_allows_session(refresh_token_record.user_id):
             return self._deny_refresh(
                 "inactive_user",
                 user_id=refresh_token_record.user_id,
@@ -1005,6 +1006,16 @@ class AuthService:
             refresh_token=new_refresh_token,
             user=None,
         )
+
+    def _current_status_allows_session(self, user_id: str) -> bool:
+        """Consulta a situacao atual a cada renovacao, nunca a gravada no token (RN-AUTH-03).
+
+        Sem resposta do Servico de Usuarios, UserDirectoryUnavailableError sobe ate a rota.
+        """
+
+        current_user = self._user_repository.get_by_id(user_id)
+
+        return current_user is not None and current_user.status == UserStatus.ACTIVE
 
     def _issue_replacement_refresh_token(
         self,

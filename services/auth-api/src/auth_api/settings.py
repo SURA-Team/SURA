@@ -20,6 +20,8 @@ DEFAULT_JWT_SECRET = "dev-only-jwt-secret"
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
 DEFAULT_REFRESH_TOKEN_PEPPER = "dev-only-refresh-token-pepper"
 DEFAULT_DATABASE_URL = ""
+# Seleciona so onde fica a credencial local; e-mail e situacao vem sempre do Servico de
+# Usuarios (ADR-025, TASK-AUTH-030).
 DEFAULT_USER_REPOSITORY_BACKEND = "memory"
 DEFAULT_SESSION_REPOSITORY_BACKEND = "memory"
 DEFAULT_REFRESH_TOKEN_REPOSITORY_BACKEND = "memory"
@@ -30,11 +32,10 @@ DEFAULT_RATE_LIMIT_BACKEND = "redis"
 DEFAULT_AUTHORIZATION_CACHE_BACKEND = "redis"
 DEFAULT_REDIS_URL = "redis://localhost:6379/0"
 DEFAULT_AUTH_DEV_USER_ENABLED = False
-DEFAULT_AUTH_DEV_USER_ID = "dev-user"
-DEFAULT_AUTH_DEV_USER_EMAIL = ""
+# Identificador dos exemplos do contrato de Usuarios, devolvido pelo mock (TASK-AUTH-030).
+DEFAULT_AUTH_DEV_USER_ID = "user-1"
 DEFAULT_AUTH_DEV_USER_PASSWORD = ""
 DEFAULT_AUTH_DEV_USER_ROLES: tuple[str, ...] = ()
-DEFAULT_AUTH_DEV_USER_STATUS = "ACTIVE"
 DEFAULT_LOGIN_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS = 10
@@ -90,13 +91,11 @@ class AuthSettings:
     redis_url: str = DEFAULT_REDIS_URL
     auth_dev_user_enabled: bool = DEFAULT_AUTH_DEV_USER_ENABLED
     auth_dev_user_id: str = DEFAULT_AUTH_DEV_USER_ID
-    auth_dev_user_email: str = DEFAULT_AUTH_DEV_USER_EMAIL
     auth_dev_user_password: str = field(
         default=DEFAULT_AUTH_DEV_USER_PASSWORD,
         repr=False,
     )
     auth_dev_user_roles: tuple[str, ...] = DEFAULT_AUTH_DEV_USER_ROLES
-    auth_dev_user_status: str = DEFAULT_AUTH_DEV_USER_STATUS
     login_rate_limit_max_requests: int = DEFAULT_LOGIN_RATE_LIMIT_MAX_REQUESTS
     login_rate_limit_window_seconds: int = DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS
     refresh_rate_limit_max_requests: int = DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS
@@ -139,11 +138,6 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         "AUTH_DEV_USER_ENABLED",
         DEFAULT_AUTH_DEV_USER_ENABLED,
     )
-    auth_dev_user_email = _read_string(
-        source,
-        "AUTH_DEV_USER_EMAIL",
-        DEFAULT_AUTH_DEV_USER_EMAIL,
-    )
     auth_dev_user_password = _read_string(
         source,
         "AUTH_DEV_USER_PASSWORD",
@@ -175,7 +169,6 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
 
     _validate_auth_dev_user_settings(
         enabled=auth_dev_user_enabled,
-        email=auth_dev_user_email,
         password=auth_dev_user_password,
     )
     _validate_user_repository_settings(
@@ -264,14 +257,12 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "AUTH_DEV_USER_ID",
             DEFAULT_AUTH_DEV_USER_ID,
         ),
-        auth_dev_user_email=auth_dev_user_email,
         auth_dev_user_password=auth_dev_user_password,
         auth_dev_user_roles=_read_csv_tuple(
             source,
             "AUTH_DEV_USER_ROLES",
             DEFAULT_AUTH_DEV_USER_ROLES,
         ),
-        auth_dev_user_status=_read_auth_dev_user_status(source),
         login_rate_limit_max_requests=_read_positive_int(
             source,
             "LOGIN_RATE_LIMIT_MAX_REQUESTS",
@@ -576,30 +567,13 @@ def _read_csv_tuple(
     return tuple(part.strip() for part in raw_value.split(",") if part.strip())
 
 
-def _read_auth_dev_user_status(source: Mapping[str, str]) -> str:
-    status = _read_string(
-        source,
-        "AUTH_DEV_USER_STATUS",
-        DEFAULT_AUTH_DEV_USER_STATUS,
-    ).upper()
-
-    if status in {"ACTIVE", "INACTIVE", "BLOCKED"}:
-        return status
-
-    raise ValueError("AUTH_DEV_USER_STATUS deve ser ACTIVE, INACTIVE ou BLOCKED.")
-
-
 def _validate_auth_dev_user_settings(
     *,
     enabled: bool,
-    email: str,
     password: str,
 ) -> None:
     if not enabled:
         return
-
-    if not email:
-        raise ValueError("AUTH_DEV_USER_EMAIL deve ser informado quando AUTH_DEV_USER_ENABLED=true.")
 
     if not password:
         raise ValueError(

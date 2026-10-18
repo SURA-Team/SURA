@@ -21,7 +21,7 @@ from auth_api.application.ports.session_refresh_unit import (
 )
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
-from auth_api.domain.user import User, UserStatus
+from auth_api.domain.user import UserCredential
 from auth_api.infrastructure.database import (
     Base,
     create_database_engine,
@@ -30,9 +30,9 @@ from auth_api.infrastructure.database import (
 from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    PostgresCredentialRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
-    PostgresUserRepository,
     build_session_refresh_unit,
 )
 
@@ -85,12 +85,10 @@ def build_harness(name: str, clock: Callable[[], datetime]) -> Harness:
 
     Base.metadata.create_all(engine)
     factory = create_session_factory(engine)
-    PostgresUserRepository(factory).save(
-        User(
+    PostgresCredentialRepository(factory).save(
+        UserCredential(
             user_id=USER_ID,
-            email="a@sura.local",
             password_hash="hash",
-            status=UserStatus.ACTIVE,
             roles=("admin",),
         )
     )

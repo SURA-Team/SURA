@@ -24,12 +24,12 @@ def main() -> int:
         engine, selected_database_url = create_engine_with_host_fallback(settings.database_url)
 
         try:
-            user_repository = auth_modules.PostgresUserRepository(
+            credential_repository = auth_modules.PostgresCredentialRepository(
                 auth_modules.create_session_factory(engine)
             )
             result = auth_modules.ensure_admin_user(
                 settings,
-                user_repository,
+                credential_repository,
                 auth_modules.PasswordService(),
             )
         finally:
@@ -49,17 +49,15 @@ def main() -> int:
 
     if result.created:
         print(
-            "Usuario administrador criado com sucesso: "
-            f"{result.user.email} "
-            f"(id={result.user.user_id}, roles={','.join(result.user.roles)}, "
+            "Credencial do administrador criada com sucesso "
+            f"(id={result.credential.user_id}, roles={','.join(result.credential.roles)}, "
             f"database_host={_database_host_label(selected_database_url)})"
         )
         return 0
 
     print(
-        "Usuario administrador ja existe para o e-mail informado: "
-        f"{result.user.email} "
-        f"(id={result.user.user_id}, roles={','.join(result.user.roles)}, "
+        "Credencial do administrador ja existe para o identificador informado "
+        f"(id={result.credential.user_id}, roles={','.join(result.credential.roles)}, "
         f"database_host={_database_host_label(selected_database_url)})"
     )
     return 0
@@ -150,7 +148,7 @@ class AuthApiModules:
         check_database_connection: object,
         create_database_engine: object,
         create_session_factory: object,
-        PostgresUserRepository: object,
+        PostgresCredentialRepository: object,
         load_auth_settings: object,
     ) -> None:
         self.ensure_admin_user = ensure_admin_user
@@ -158,7 +156,7 @@ class AuthApiModules:
         self.check_database_connection = check_database_connection
         self.create_database_engine = create_database_engine
         self.create_session_factory = create_session_factory
-        self.PostgresUserRepository = PostgresUserRepository
+        self.PostgresCredentialRepository = PostgresCredentialRepository
         self.load_auth_settings = load_auth_settings
 
 
@@ -173,7 +171,7 @@ def load_auth_api_modules() -> AuthApiModules:
         create_database_engine,
         create_session_factory,
     )
-    from auth_api.infrastructure.repositories import PostgresUserRepository
+    from auth_api.infrastructure.repositories import PostgresCredentialRepository
     from auth_api.settings import load_auth_settings
 
     return AuthApiModules(
@@ -182,7 +180,7 @@ def load_auth_api_modules() -> AuthApiModules:
         check_database_connection=check_database_connection,
         create_database_engine=create_database_engine,
         create_session_factory=create_session_factory,
-        PostgresUserRepository=PostgresUserRepository,
+        PostgresCredentialRepository=PostgresCredentialRepository,
         load_auth_settings=load_auth_settings,
     )
 

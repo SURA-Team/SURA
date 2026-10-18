@@ -6,6 +6,9 @@ from auth_api.infrastructure.repositories.in_memory_audit_repository import (
 from auth_api.infrastructure.repositories.in_memory_authorization_cache import (
     InMemoryAuthorizationCache,
 )
+from auth_api.infrastructure.repositories.in_memory_credential_repository import (
+    InMemoryCredentialRepository,
+)
 from auth_api.infrastructure.repositories.in_memory_device_repository import (
     InMemoryDeviceRepository,
 )
@@ -27,6 +30,9 @@ from auth_api.infrastructure.repositories.in_memory_session_repository import (
 from auth_api.infrastructure.repositories.in_memory_user_repository import (
     InMemoryUserRepository,
 )
+from auth_api.infrastructure.repositories.postgres_credential_repository import (
+    PostgresCredentialRepository,
+)
 from auth_api.infrastructure.repositories.postgres_device_repository import (
     PostgresDeviceRepository,
 )
@@ -42,9 +48,6 @@ from auth_api.infrastructure.repositories.postgres_session_refresh_unit import (
 from auth_api.infrastructure.repositories.postgres_session_repository import (
     PostgresSessionRepository,
 )
-from auth_api.infrastructure.repositories.postgres_user_repository import (
-    PostgresUserRepository,
-)
 from auth_api.infrastructure.repositories.redis_authorization_cache import (
     RedisAuthorizationCache,
 )
@@ -59,6 +62,7 @@ from auth_api.infrastructure.repositories.stdout_audit_repository import (
 __all__ = [
     "InMemoryAuditRepository",
     "InMemoryAuthorizationCache",
+    "InMemoryCredentialRepository",
     "InMemoryDeviceRepository",
     "InMemoryPasswordResetTokenRepository",
     "InMemoryRateLimiter",
@@ -66,12 +70,12 @@ __all__ = [
     "InMemorySessionRefreshUnit",
     "InMemorySessionRepository",
     "InMemoryUserRepository",
+    "PostgresCredentialRepository",
     "PostgresDeviceRepository",
     "PostgresPasswordResetTokenRepository",
     "PostgresRefreshTokenRepository",
     "PostgresSessionRefreshUnit",
     "PostgresSessionRepository",
-    "PostgresUserRepository",
     "RedisAuthorizationCache",
     "RedisRateLimiter",
     "StdoutAuditRepository",
