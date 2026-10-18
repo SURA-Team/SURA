@@ -80,3 +80,14 @@ def test_parametro_invalido_ou_desconhecido_devolve_400(
     assert response.status_code == 400
     assert response.json() == _validation_error(field)
     assert "nao-e-email" not in response.text
+
+
+def test_parametro_repetido_devolve_400(client: TestClient) -> None:
+    response = client.get(
+        "/api/v1/users/identity",
+        params=[("email", "adriana.almeida@exemplo.com"), ("email", "bruno.carvalho@exemplo.com")],
+    )
+
+    assert response.status_code == 400
+    assert response.json() == _validation_error("email")
+    assert "adriana" not in response.text
