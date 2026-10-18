@@ -260,8 +260,9 @@ services:
       RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
       AUTHORIZATION_CACHE_BACKEND: ${AUTHORIZATION_CACHE_BACKEND:-redis}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      # Mock do Serviço de Usuários, sempre pelo Toxiproxy (ADR-021, TASK-AUTH-029).
-      USERS_API_BASE_URL: http://toxiproxy:8667
+      # E-mail e situação vêm do Serviço de Usuários (ADR-025, TASK-AUTH-030). Padrão: o mock
+      # pelo Toxiproxy (ADR-021); para o serviço real, AUTH_USERS_API_BASE_URL no .env.
+      USERS_API_BASE_URL: ${AUTH_USERS_API_BASE_URL:-http://toxiproxy:8667}
       PASSWORD_RESET_EMAIL_SENDER_BACKEND: ${PASSWORD_RESET_EMAIL_SENDER_BACKEND:-smtp}
       PASSWORD_RESET_EMAIL_FROM: ${PASSWORD_RESET_EMAIL_FROM:-no-reply@sura.local}
       PASSWORD_RESET_URL_BASE: ${PASSWORD_RESET_URL_BASE:-http://localhost:5173/reset-password}
