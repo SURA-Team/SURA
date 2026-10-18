@@ -77,4 +77,4 @@ A entrega está no [SURA-Team/SURA#65](https://github.com/SURA-Team/SURA/pull/65
 > **PENDENTE:** fazer o contrato OpenAPI vigente e a implementação coincidirem (critério 7). O teste de contrato confirma que nenhuma chave implementada está fora do contrato, mas três campos obrigatórios do contrato ainda não são devolvidos, e o teste os lista em `LACUNAS_FORA_DO_ESCOPO`:
 >
 > - `user.roles` no login e `user.email` em `/auth/me`, tratados na [TASK-AUTH-026](task-auth-026-unificar-usuario-autenticado-e-papeis.md);
-> - `passwordChangeRequired` no login e no refresh, previsto no [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), que ainda não tem Task no acervo.
+> - `passwordChangeRequired` no login e no refresh, previsto no [ADR-026](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) e tratado na [TASK-AUTH-036](task-auth-036-devolver-password-change-required-no-login-e-no-refresh.md).
