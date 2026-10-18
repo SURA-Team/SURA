@@ -1,17 +1,17 @@
 ---
 tipo: task
-status: aprovado
+status: rascunho
 identificador: TASK-AUTH-018
 modulo:
   - autenticacao-e-acessos
   - usuarios
 area: backend
-atualizado_em: 2026-10-15
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-15
+atualizado_em: 2026-10-18
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-18
 tags:
   - tipo/task
-  - status/aprovado
+  - status/rascunho
   - area/backend
   - modulo/autenticacao-e-acessos
   - modulo/usuarios
@@ -78,7 +78,9 @@ Bloqueada por:
 Desbloqueia:
 
 - [TASK-AUTH-021 — Emitir os eventos de auditoria e proteger a consulta](task-auth-021-eventos-de-auditoria-e-consulta-protegida.md), que resolve a permissão de auditoria como as demais;
-- [TASK-ORG-002](task-org-002-controle-otimista-e-vinculo-de-setores.md), [TASK-ORG-003](task-org-003-exportacao-csv-localizada.md) e [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md), que verificam permissões por meio da Auth API.
+- [TASK-ORG-003](task-org-003-exportacao-csv-localizada.md), que verifica `structures.sectors.read` por meio da Auth API.
+
+A [TASK-ORG-002](task-org-002-controle-otimista-e-vinculo-de-setores.md) e a [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md) foram concluídas sem esperar esta Task e passaram para ela, pela decisão P3 de cada uma, os critérios de permissão testados só contra resolvedor simulado: o HTTP 403 de setor não autorizado (TASK-ORG-002) e a leitura sem `structures.jobTitles.read` com HTTP 403 e cada ação do ciclo do cargo sob a sua permissão (TASK-ORG-004). A verificação desses critérios contra a Auth API real acontece depois da entrega desta Task.
 
 ## Requisitos técnicos
 

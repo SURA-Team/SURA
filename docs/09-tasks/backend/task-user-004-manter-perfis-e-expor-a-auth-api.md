@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: aprovado
+status: rascunho
 identificador: TASK-USER-004
 execucao:
 modulo:
@@ -12,7 +12,7 @@ aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-18
 tags:
   - tipo/task
-  - status/aprovado
+  - status/rascunho
   - area/backend
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
@@ -108,7 +108,7 @@ Desbloqueia:
 - [ ] Um catálogo com código de prefixo diferente de `{service}` retorna HTTP 400 com `VALIDATION_ERROR`, e nada muda.
 - [ ] Uma permissão registrada antes e ausente do novo catálogo é descontinuada, sai dos perfis em que estava e consta de `discontinued` na resposta.
 - [ ] Um catálogo que inclui um código descontinuado é recusado, e nada muda.
-- [ ] Quando o registro descontinua permissão, o serviço chama `POST /auth/authorization-cache/invalidations` com `all: true` e só responde HTTP 200 depois da confirmação.
+- [ ] Quando o registro descontinua permissão, o serviço chama `POST /auth/authorization-cache/invalidations` com `all: true`, propagando o identificador de correlação recebido, e só responde HTTP 200 depois da confirmação.
 - [ ] Com a Auth API indisponível nesse caso, a resposta é HTTP 503 com `SERVICE_UNAVAILABLE`, e nada muda.
 - [ ] Todo registro de catálogo gera evento de auditoria com as permissões incluídas e descontinuadas.
 - [ ] A consulta da Auth API devolve os códigos dos perfis do usuário e as permissões desses perfis no formato `UserAuthorizationEnvelope` do contrato.
