@@ -36,22 +36,24 @@ Duas entregas já concluídas servem de base:
 - a [TASK-AUTH-030](task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md), em que a Auth API guarda só a credencial e consulta e-mail e situação no Serviço de Usuários. Desde ela, `invited` já é uma situação que inicia sessão, conforme a `RN-AUTH-01`;
 - a [TASK-AUTH-031](task-auth-031-expor-revogacao-imediata-por-usuario.md), que expõe a revogação de sessões por usuário. O ADR-026 manda usar esse mesmo mecanismo no cancelamento.
 
-A [TASK-AUTH-036](task-auth-036-devolver-password-change-required-no-login-e-no-refresh.md) devolve `passwordChangeRequired` e registra na sessão a marcação de sessão restrita. A primeira pendência dela decide quem preenche essa marcação. Pela alternativa (a), que é a assumida pelos critérios da AUTH-036, o preenchimento no login com a senha temporária fica com a Task da `RF-AUTH-27`, ou seja, com esta.
+A [TASK-AUTH-036](task-auth-036-devolver-password-change-required-no-login-e-no-refresh.md) devolve `passwordChangeRequired` e cria na sessão a marcação de sessão restrita. Em 2026-10-18, Eduardo Kipper decidiu a primeira pendência dela pela alternativa (a): quem preenche a marcação é o login com a senha temporária, nesta Task.
+
+Também em 2026-10-18, ele decidiu como o Serviço de Usuários fica sabendo do vencimento: a emissão devolve a validade (`expiresAt`), o Serviço de Usuários a guarda e trata o convite como expirado quando ela passa. A Auth API não precisa avisar ninguém.
 
 ## Repositório e branch
 
 - **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/auth-api`
 - **Branch base:** `dev`
 - **Branch de trabalho:** `backend/task-auth-037-emitir-e-revogar-credencial-temporaria`
-- **Responsável:** PENDENTE
+- **Responsável:** João Emanuel Danielski
 
 ## Escopo
 
-- Registrar as duas operações internas no [Contrato OpenAPI — Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), com consumidor `usuarios`, no padrão de `revokeUserSessions`;
-- **emissão:** receber o identificador do usuário, consultar o e-mail no Serviço de Usuários pela consulta do ADR-025, gerar a senha temporária, gravar somente o hash e a validade de 24 horas, enviar o e-mail de primeiro acesso e só então confirmar;
+- Registrar as duas operações internas no [Contrato OpenAPI — Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), com consumidor `usuarios`, seguindo o padrão de `revokeUserSessions` no nome, no caminho e nos códigos de erro, conforme a decisão de Eduardo Kipper de 2026-10-18;
+- **emissão:** receber o identificador do usuário, consultar o e-mail no Serviço de Usuários pela consulta do ADR-025, gerar a senha temporária, gravar somente o hash e a validade de 24 horas, enviar o e-mail de primeiro acesso e só então confirmar, devolvendo a validade em `expiresAt`;
 - **reemissão:** uma nova emissão para o mesmo usuário invalida a senha temporária anterior e gera outra, com nova validade;
 - **revogação:** invalidar a senha temporária e revogar as sessões abertas com ela, pelo mecanismo da TASK-AUTH-031;
-- **login:** aceitar a senha temporária dentro da validade e recusar a senha temporária correta, mas vencida, com HTTP 401 e `AUTH_TEMPORARY_PASSWORD_EXPIRED`;
+- **login:** aceitar a senha temporária dentro da validade, marcando a sessão como restrita na marcação criada pela TASK-AUTH-036, e recusar a senha temporária correta, mas vencida, com HTTP 401 e `AUTH_TEMPORARY_PASSWORD_EXPIRED`;
 - registrar auditoria da emissão, da reemissão, da revogação e do login recusado por vencimento, sem a senha;
 - usar no ambiente local o mesmo envio de e-mail da redefinição de senha (SMTP para o Mailpit), e em testes um emissor que não envia nada.
 
@@ -59,9 +61,9 @@ A [TASK-AUTH-036](task-auth-036-devolver-password-change-required-no-login-e-no-
 
 - O registro do convite, do vínculo, da situação e do e-mail com o link de download, que ficam no Serviço de Usuários, na TASK-USER-005;
 - a negação das rotas protegidas com HTTP 403 e `AUTH_PASSWORD_CHANGE_REQUIRED` na sessão restrita (`RN-AUTH-38`), que depende da segunda pendência da TASK-AUTH-036;
-- o campo `passwordChangeRequired`, entregue pela TASK-AUTH-036;
+- a criação da marcação de sessão restrita e do campo `passwordChangeRequired`, entregues pela TASK-AUTH-036;
 - a troca de senha pela `changePassword` e seus efeitos sobre a senha temporária e as demais sessões, tratados na [TASK-AUTH-032](task-auth-032-alterar-senha-autenticada.md) e no ADR-026;
-- a passagem do convite para `convite expirado` no Serviço de Usuários (ver Pendências);
+- a passagem do convite para `convite expirado` no Serviço de Usuários, que usa o `expiresAt` devolvido pela emissão, na TASK-USER-005;
 - a definição da autenticação entre serviços, que depende de ADR próprio ainda não criado.
 
 ## Regras e referências
@@ -77,9 +79,7 @@ A [TASK-AUTH-036](task-auth-036-devolver-password-change-required-no-login-e-no-
 
 ## Dependências
 
-Bloqueada por: nenhuma Task aberta. As bases (TASK-AUTH-030 e TASK-AUTH-031) estão concluídas.
-
-Depende, sem bloquear: da decisão da primeira pendência da TASK-AUTH-036 sobre a marcação de sessão restrita.
+Bloqueada por: [TASK-AUTH-036](task-auth-036-devolver-password-change-required-no-login-e-no-refresh.md), somente quanto à marcação de sessão restrita, que ela cria e esta Task preenche. Os demais critérios não dependem dela. As bases (TASK-AUTH-030 e TASK-AUTH-031) estão concluídas.
 
 Desbloqueia: [TASK-USER-005 — Implementar o convite de funcionário com vínculo oficial](task-user-005-implementar-cadastro-de-usuario.md).
 
@@ -90,15 +90,15 @@ Desbloqueia: [TASK-USER-005 — Implementar o convite de funcionário com víncu
 - os dois comandos são idempotentes: repetir a emissão com a mesma chave idempotente não gera uma segunda senha válida nem um segundo e-mail, e repetir a revogação não é erro;
 - a emissão só é confirmada depois de persistir o hash e de o envio do e-mail ser aceito; sem isso, nenhuma senha temporária nova fica válida;
 - a indisponibilidade do Serviço de Usuários ou do envio de e-mail resulta em HTTP 503 com `SERVICE_UNAVAILABLE`;
-- como `revokeUserSessions`, as duas operações só respondem nos ambientes `local` e `test` enquanto a autenticação entre serviços não for definida.
+- como `revokeUserSessions`, as duas operações só respondem nos ambientes `local` e `test` enquanto a autenticação entre serviços não for definida, conforme confirmado por Eduardo Kipper em 2026-10-18.
 
 ## Critérios de aceite
 
-- [ ] A emissão para um usuário convidado grava somente o hash de uma senha que atende à política do ADR-006, com validade de 24 horas, envia o e-mail de primeiro acesso ao e-mail informado pelo Serviço de Usuários e só então confirma.
+- [ ] A emissão para um usuário convidado grava somente o hash de uma senha que atende à política do ADR-006, com validade de 24 horas, envia o e-mail de primeiro acesso ao e-mail informado pelo Serviço de Usuários e só então confirma, devolvendo em `expiresAt` a mesma validade gravada.
 - [ ] Repetir a emissão com a mesma chave idempotente não gera uma segunda senha válida nem envia outro e-mail.
 - [ ] Uma nova emissão para o mesmo usuário invalida a senha temporária anterior: o login com a anterior falha, e o login com a nova funciona.
 - [ ] Com o envio de e-mail ou o Serviço de Usuários indisponível, a emissão retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e nenhuma senha temporária nova fica válida.
-- [ ] O login com a senha temporária dentro da validade abre a sessão do convidado.
+- [ ] O login com a senha temporária dentro da validade abre a sessão do convidado marcada como restrita, e o login e a renovação dessa sessão devolvem `passwordChangeRequired: true`.
 - [ ] O login com a senha temporária correta, mas vencida, retorna HTTP 401 com `AUTH_TEMPORARY_PASSWORD_EXPIRED`; com senha incorreta, retorna a resposta neutra `AUTH_LOGIN_FAILED`.
 - [ ] A revogação invalida a senha temporária e revoga as sessões abertas com ela; repeti-la não é erro e não muda mais nada.
 - [ ] A emissão, a reemissão, a revogação e o login recusado por vencimento geram eventos de auditoria, e nenhum evento, log ou resposta contém a senha temporária.
@@ -106,10 +106,11 @@ Desbloqueia: [TASK-USER-005 — Implementar o convite de funcionário com víncu
 
 ## Pendências
 
-> **PENDENTE:** definir no contrato o caminho, os nomes e os códigos de erro das duas operações, inclusive a resposta para usuário inexistente e para usuário fora das situações `invited` e `invitation_expired`. A proposta deve seguir o padrão de `revokeUserSessions` e ser aprovada pelo responsável pelo módulo de Autenticação e Acessos.
-
-> **PENDENTE:** a primeira pendência da TASK-AUTH-036 define quem preenche a marcação de sessão restrita. Se a decisão for a alternativa (a), esta Task preenche a marcação no login com a senha temporária; se for a (b), a própria AUTH-036 guarda na credencial se ela é temporária, e esta Task usa esse registro.
-
-> **PENDENTE:** definir como o Serviço de Usuários fica sabendo do vencimento da senha temporária para registrar `convite expirado`, como já registra a TASK-USER-005. Esta Task registra o vencimento na Auth API, mas não decide se ela avisa o Serviço de Usuários ou se ele calcula o vencimento pela data da emissão.
-
 > **PENDENTE:** criar e aprovar o ADR de autenticação entre serviços antes de habilitar as duas operações fora do ambiente local.
+
+Resolvidas por Eduardo Kipper em 2026-10-18:
+
+- **Contrato:** as duas operações seguem o padrão de `revokeUserSessions` no nome, no caminho e nos códigos de erro;
+- **Sessão restrita:** alternativa (a) da TASK-AUTH-036, em que o login com a senha temporária, nesta Task, preenche a marcação;
+- **Convite expirado:** a emissão devolve `expiresAt`, e o Serviço de Usuários trata o convite como expirado quando a validade passa, sem aviso da Auth API;
+- **Ambientes:** só `local` e `test` até o ADR de autenticação entre serviços.
