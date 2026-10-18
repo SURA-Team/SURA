@@ -3,7 +3,7 @@ tipo: task
 status: rascunho
 identificador: TASK-INFRA-015
 area: infraestrutura
-atualizado_em: 2026-10-15
+atualizado_em: 2026-10-18
 aprovado_por:
 aprovado_em:
 tags:
