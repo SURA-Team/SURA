@@ -8,7 +8,7 @@ de consulta desconhecidos, pela rota (`StrictQueryRoute`).
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from typing import Any
 
 from fastapi import Depends, FastAPI, Request, status
@@ -17,6 +17,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from pydantic import BaseModel
 from sura_common.responses import build_error_response
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
@@ -80,11 +81,10 @@ def reject_unknown_query_params(request: Request) -> None:
     """Recusa parametro de consulta que a rota nao declara, antes de processar a requisicao."""
 
     route = request.scope.get("route")
+    declared = getattr(route, "declared_query_params", None)
 
-    if not isinstance(route, APIRoute):
+    if declared is None:
         return
-
-    declared = set(_declared_query_params(route.dependant))
 
     for name in request.query_params:
         if name not in declared:
@@ -108,29 +108,53 @@ class StrictQueryRoute(APIRoute):
 
     def __init__(self, path: str, endpoint: Any, **kwargs: Any) -> None:
         dependencies = list(kwargs.pop("dependencies", None) or ())
-        dependencies.append(Depends(reject_unknown_query_params))
+
+        # Versoes anteriores do FastAPI recriam a rota no include_router, ja com a dependencia.
+        if not any(_is_query_check(dependency) for dependency in dependencies):
+            dependencies.append(Depends(reject_unknown_query_params))
+
         super().__init__(path, endpoint, dependencies=dependencies, **kwargs)
+        self.declared_query_params = frozenset(_declared_query_params(self.dependant))
 
 
 def has_strict_query_validation(route: APIRoute) -> bool:
     """Informa se a rota passa pela recusa de parametros de consulta desconhecidos."""
 
-    return any(
-        dependency.dependency is reject_unknown_query_params for dependency in route.dependencies
-    )
+    return any(_is_query_check(dependency) for dependency in route.dependencies)
+
+
+def _is_query_check(dependency: Any) -> bool:
+    return getattr(dependency, "dependency", None) is reject_unknown_query_params
 
 
 def _declared_query_params(dependant: Dependant) -> Iterator[str]:
     for param in dependant.query_params:
-        yield param.alias
+        annotation = param.field_info.annotation
+
+        # Modelo Pydantic declarado como Query(): os parametros sao os campos do modelo.
+        if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+            for name, field in annotation.model_fields.items():
+                yield field.alias or name
+        else:
+            yield param.alias
 
     for sub_dependant in dependant.dependencies:
         yield from _declared_query_params(sub_dependant)
 
 
-def _field_name(location: Iterable[Any]) -> str | None:
-    names = [
-        part for part in location if isinstance(part, str) and part not in _LOCATION_PREFIXES
-    ]
+def _field_name(location: Sequence[Any]) -> str | None:
+    """Campo de nivel superior recusado.
 
-    return names[-1] if names else None
+    Os elementos seguintes de `loc` podem ser indice de lista, chave de dicionario ou o
+    nome do tipo de uma uniao, e nao identificam o campo.
+    """
+
+    parts = list(location)
+
+    if parts and parts[0] in _LOCATION_PREFIXES:
+        parts = parts[1:]
+
+    if parts and isinstance(parts[0], str):
+        return parts[0]
+
+    return None

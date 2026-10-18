@@ -5,18 +5,22 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import replace
+from typing import Annotated
 
 import pytest
-from fastapi import FastAPI, Query
+from fastapi import Depends, FastAPI, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import PlainTextResponse
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
 
 from auth_api.api.dependencies import get_auth_settings
 from auth_api.api.routes import auth_router
 from auth_api.api.validation import (
     StrictQueryRoute,
+    has_strict_query_validation,
     register_validation_error_handler,
+    reject_unknown_query_params,
     request_validation_exception_handler,
 )
 from auth_api.main import app
@@ -162,6 +166,7 @@ def test_toda_rota_do_servico_recusa_parametro_de_consulta_desconhecido_pela_rot
 
     assert rotas_de_api
     assert all(isinstance(route, StrictQueryRoute) for route in rotas_de_api)
+    assert all(has_strict_query_validation(route) for route in rotas_de_api)
     assert len(_operacoes_do_servico()) == sum(len(route.methods) for route in rotas_de_api)
 
 
@@ -208,3 +213,60 @@ def test_operacao_interna_continua_inexistente_fora_de_local_com_consulta_descon
     )
 
     assert revogacao.status_code == invalidacao.status_code == 404
+
+
+class CorpoDeTeste(BaseModel):
+    valor: int | str
+    itens: list[int]
+
+
+class FiltroDeTeste(BaseModel):
+    limite: int
+
+
+def _app_estrito() -> FastAPI:
+    app_estrito = FastAPI()
+    app_estrito.router.route_class = StrictQueryRoute
+    register_validation_error_handler(app_estrito)
+
+    return app_estrito
+
+
+def test_campo_de_uniao_ou_lista_e_identificado_pelo_nome_do_campo() -> None:
+    app_estrito = _app_estrito()
+
+    @app_estrito.post("/corpo")
+    def receber(corpo: CorpoDeTeste) -> dict:
+        return {}
+
+    client = TestClient(app_estrito)
+
+    _assert_validation_error(client.post("/corpo", json={"valor": [1], "itens": [1]}), field="valor")
+    _assert_validation_error(client.post("/corpo", json={"valor": 1, "itens": ["x"]}), field="itens")
+
+
+def test_modelo_de_consulta_aceita_os_campos_declarados_e_recusa_os_demais() -> None:
+    app_estrito = _app_estrito()
+
+    @app_estrito.get("/lista")
+    def listar(filtro: Annotated[FiltroDeTeste, Query()]) -> dict:
+        return {"limite": filtro.limite}
+
+    client = TestClient(app_estrito)
+
+    assert client.get("/lista?limite=3").status_code == 200
+    _assert_validation_error(
+        client.get(f"/lista?limite=3&{PARAMETRO_DESCONHECIDO}=1"),
+        field=PARAMETRO_DESCONHECIDO,
+    )
+
+
+def test_rota_recriada_com_a_verificacao_nao_a_duplica() -> None:
+    def endpoint() -> dict:
+        return {}
+
+    route = StrictQueryRoute(
+        "/x", endpoint, dependencies=[Depends(reject_unknown_query_params)]
+    )
+
+    assert sum(d.dependency is reject_unknown_query_params for d in route.dependencies) == 1
