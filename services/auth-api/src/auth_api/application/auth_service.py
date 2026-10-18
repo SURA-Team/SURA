@@ -40,7 +40,11 @@ from auth_api.application.ports.session_refresh_unit import (
     SessionRefreshUnit,
 )
 from auth_api.application.ports.session_repository import SessionRepository
-from auth_api.domain.audit import AuditEvent, AuditEventType
+from auth_api.domain.audit import (
+    SENSITIVE_AUDIT_METADATA_KEYS,
+    AuditEvent,
+    AuditEventType,
+)
 from auth_api.domain.device import Device
 from auth_api.domain.password_reset_token import PasswordResetToken
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
@@ -65,31 +69,6 @@ AUTH_PASSWORD_FORGOT_MESSAGE = (
 AUTH_PASSWORD_RESET_FAILED_CODE = "AUTH_PASSWORD_RESET_FAILED"
 AUTH_PASSWORD_RESET_FAILED_MESSAGE = "Nao foi possivel redefinir a senha."
 AUTH_PASSWORD_RESET_MESSAGE = "Senha redefinida com sucesso."
-_SENSITIVE_AUDIT_METADATA_KEYS = {
-    "accesstoken",
-    "access_token",
-    "authorization",
-    "cookie",
-    "cookies",
-    "database_url",
-    "headers",
-    "jwt_secret",
-    "password",
-    "passwordhash",
-    "password_hash",
-    "redis_key",
-    "redis_url",
-    "refresh_secret",
-    "refreshtoken",
-    "refresh_token",
-    "reset_token",
-    "resettoken",
-    "reset_token_hash",
-    "resettokenhash",
-    "token",
-    "tokenhash",
-    "token_hash",
-}
 
 
 class UserRepository(Protocol):
@@ -1431,7 +1410,7 @@ class AuthService:
         return {
             key: value
             for key, value in metadata.items()
-            if key.lower() not in _SENSITIVE_AUDIT_METADATA_KEYS
+            if key.lower() not in SENSITIVE_AUDIT_METADATA_KEYS
         }
 
     def _generate_password_reset_token(self) -> str:

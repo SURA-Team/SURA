@@ -65,6 +65,17 @@ def test_StdoutAuditRepositoryRejeitaTipoRemovidoDoCatalogo() -> None:
     assert stream.getvalue() == ""
 
 
+def test_StdoutAuditRepositoryEscreveEventoRecebidoDepoisDoClose() -> None:
+    stream = io.StringIO()
+    repository = StdoutAuditRepository(env="test", stream=stream)
+
+    repository.close()
+    repository.record(AuditEvent(event_id="evento-tardio", event_type=AuditEventType.LOGIN_FAILED))
+
+    lines = stream.getvalue().splitlines()
+    assert [json.loads(line)["audit"]["event_id"] for line in lines] == ["evento-tardio"]
+
+
 def test_StdoutAuditRepositoryEmiteUmaLinhaPorEvento() -> None:
     lines = _record_events(
         AuditEvent(event_id="evento-1", event_type=AuditEventType.LOGIN_FAILED),

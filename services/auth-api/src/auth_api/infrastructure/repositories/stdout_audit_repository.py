@@ -12,40 +12,16 @@ from typing import Any, TextIO
 
 from sura_common.logging import build_log_record
 
-from auth_api.domain.audit import AuditEvent, AuditEventType
+from auth_api.domain.audit import (
+    SENSITIVE_AUDIT_METADATA_KEYS,
+    AuditEvent,
+    AuditEventType,
+)
 
 # Marca o registro como auditoria, para a infraestrutura distingui-lo do log tecnico.
 AUDIT_LOG_EVENT_TYPE = "audit"
 AUDIT_LOG_MESSAGE = "Evento de auditoria"
 AUDIT_LOG_SERVICE = "auth-api"
-
-_SENSITIVE_METADATA_KEYS = {
-    "accesstoken",
-    "access_token",
-    "authorization",
-    "cookie",
-    "cookies",
-    "database_url",
-    "headers",
-    "jwt_secret",
-    "password",
-    "passwordhash",
-    "password_hash",
-    "recoverycode",
-    "recovery_code",
-    "redis_key",
-    "redis_url",
-    "refresh_secret",
-    "refreshtoken",
-    "refresh_token",
-    "reset_token",
-    "resettoken",
-    "reset_token_hash",
-    "resettokenhash",
-    "token",
-    "tokenhash",
-    "token_hash",
-}
 
 
 class StdoutAuditRepository:
@@ -61,15 +37,16 @@ class StdoutAuditRepository:
         self._env = env
         self._queue: SimpleQueue[logging.LogRecord] = SimpleQueue()
 
-        output = logging.StreamHandler(stream if stream is not None else sys.stdout)
-        output.setFormatter(logging.Formatter("%(message)s"))
+        self._output = logging.StreamHandler(stream if stream is not None else sys.stdout)
+        self._output.setFormatter(logging.Formatter("%(message)s"))
+        self._queue_handler = QueueHandler(self._queue)
 
         self._logger = logging.getLogger(f"{__name__}.{id(self)}")
         self._logger.setLevel(logging.INFO)
         self._logger.propagate = False
-        self._logger.addHandler(QueueHandler(self._queue))
+        self._logger.addHandler(self._queue_handler)
 
-        self._listener = QueueListener(self._queue, output)
+        self._listener = QueueListener(self._queue, self._output)
         self._listener.start()
         self._closed = False
         atexit.register(self.close)
@@ -81,13 +58,19 @@ class StdoutAuditRepository:
         self._logger.info(line)
 
     def close(self) -> None:
-        """Escreve os eventos pendentes e encerra a thread de escrita."""
+        """Escreve os eventos pendentes e encerra a thread de escrita.
+
+        Depois do fechamento, um evento ainda recebido e escrito direto na
+        saida, para nao ser descartado em silencio.
+        """
 
         if self._closed:
             return
 
         self._closed = True
+        self._logger.removeHandler(self._queue_handler)
         self._listener.stop()
+        self._logger.addHandler(self._output)
         atexit.unregister(self.close)
 
     def _build_record(self, event: AuditEvent) -> dict[str, Any]:
@@ -122,7 +105,7 @@ def _filter_sensitive_metadata(metadata: dict[str, Any]) -> dict[str, Any]:
     return {
         key: _filter_sensitive_value(value)
         for key, value in metadata.items()
-        if key.lower() not in _SENSITIVE_METADATA_KEYS
+        if key.lower() not in SENSITIVE_AUDIT_METADATA_KEYS
     }
 
 
