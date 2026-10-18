@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("fastapi.testclient")
 
-CAMINHO_DESCONTINUADO = "/auth/session/confirm-activity"
+CAMINHO_DESCONTINUADO = "/api/v1/auth/session/confirm-activity"
 
 
 def test_auth_session_confirm_activity_nao_existe_mais(auth_http_context) -> None:

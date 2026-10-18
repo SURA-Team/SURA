@@ -182,6 +182,43 @@ services:
       retries: 5
       start_period: 5s
 
+  # Migrations e carga inicial ficticia do Serviço de Usuários; roda uma vez e encerra.
+  users-api-init:
+    build: &users-api-build
+      context: ../..
+      dockerfile: infra/docker/users-api.Dockerfile
+    command: ["sh", "-c", "alembic upgrade head && python -m users_api.seed_local"]
+    environment: &users-api-env
+      SURA_ENV: local
+      DATABASE_URL: postgresql+psycopg://sura_usuarios:${USUARIOS_DB_PASSWORD:?Defina USUARIOS_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_usuarios
+      # Auth API real: resolve as permissoes de quem chama as consultas de vinculos (ADR-007) e
+      # invalida o cache de autorizacao no registro do catalogo (TASK-USER-004, ADR-030).
+      # Sem /api/v1 ate a TASK-AUTH-023: hoje a auth-api responde em /auth.
+      AUTH_API_BASE_URL: http://auth-api:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  users-api:
+    build: *users-api-build
+    environment: *users-api-env
+    ports:
+      - "127.0.0.1:8020:8020"
+    depends_on:
+      users-api-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8020/health', timeout=2).read()\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   auth-api:
     build:
       context: ../..
@@ -221,7 +258,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()\""
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).read()\""
         ]
       interval: 10s
       timeout: 5s

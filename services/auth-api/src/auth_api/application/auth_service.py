@@ -273,7 +273,7 @@ class AuthService:
                 user_id=user.user_id,
                 reason="email_send_failed",
                 success=False,
-                metadata={"reset_token_id": reset_token.reset_token_id},
+                metadata={"resetTokenId": reset_token.reset_token_id},
             )
             return self._build_password_forgot_response()
 
@@ -283,8 +283,8 @@ class AuthService:
             reason="password_reset_token_created",
             success=True,
             metadata={
-                "reset_token_id": reset_token.reset_token_id,
-                "revoked_previous_reset_tokens": revoked_previous_tokens,
+                "resetTokenId": reset_token.reset_token_id,
+                "revokedPreviousResetTokens": revoked_previous_tokens,
             },
         )
 
@@ -341,10 +341,10 @@ class AuthService:
             reason="password_reset_completed",
             success=True,
             metadata={
-                "reset_token_id": reset_token.reset_token_id,
-                "sessions_revoked": revocation.sessions_revoked,
-                "refresh_tokens_revoked": revocation.refresh_tokens_revoked,
-                "reset_tokens_revoked": revoked_reset_tokens,
+                "resetTokenId": reset_token.reset_token_id,
+                "sessionsRevoked": revocation.sessions_revoked,
+                "refreshTokensRevoked": revocation.refresh_tokens_revoked,
+                "resetTokensRevoked": revoked_reset_tokens,
             },
         )
 
@@ -377,7 +377,7 @@ class AuthService:
             session_id=session_id,
             reason=reason,
             success=True,
-            metadata={"revoked_refresh_tokens": refresh_tokens_revoked},
+            metadata={"revokedRefreshTokens": refresh_tokens_revoked},
         )
 
         return RevocationResult(
@@ -430,9 +430,9 @@ class AuthService:
             reason=reason,
             success=True,
             metadata={
-                "device_id": device.device_id,
-                "sessions_revoked": sessions_revoked,
-                "refresh_tokens_revoked": refresh_tokens_revoked,
+                "deviceId": device.device_id,
+                "sessionsRevoked": sessions_revoked,
+                "refreshTokensRevoked": refresh_tokens_revoked,
             },
         )
 
@@ -450,7 +450,7 @@ class AuthService:
         sobe como excecao, para nunca ser confirmada como revogacao concluida.
         """
 
-        request_metadata = {"idempotency_key": idempotency_key, "requested_by": "usuarios"}
+        request_metadata = {"idempotencyKey": idempotency_key, "requestedBy": "usuarios"}
 
         try:
             return self.revoke_user(
@@ -510,8 +510,8 @@ class AuthService:
             success=True,
             metadata={
                 **(audit_metadata or {}),
-                "sessions_revoked": sessions_revoked,
-                "refresh_tokens_revoked": refresh_tokens_revoked,
+                "sessionsRevoked": sessions_revoked,
+                "refreshTokensRevoked": refresh_tokens_revoked,
             },
         )
 
@@ -728,7 +728,7 @@ class AuthService:
             session_id=session.session_id,
             reason="logout",
             success=True,
-            metadata={"revoked_refresh_tokens": revoked_refresh_tokens},
+            metadata={"revokedRefreshTokens": revoked_refresh_tokens},
         )
         self._record_audit_event(
             AuditEventType.LOGOUT_SUCCEEDED,
@@ -782,7 +782,7 @@ class AuthService:
             user_id=user.user_id,
             session_id=session.session_id,
             success=True,
-            metadata={"device_id": device_id} if device_id is not None else None,
+            metadata={"deviceId": device_id} if device_id is not None else None,
         )
         self._record_audit_event(
             AuditEventType.LOGIN_SUCCEEDED,
@@ -975,11 +975,11 @@ class AuthService:
                 session_id=target_session.session_id,
                 success=True,
                 metadata={
-                    "device_id": target_session.device_id,
-                    "replaced_session_id": session.session_id,
+                    "deviceId": target_session.device_id,
+                    "replacedSessionId": session.session_id,
                 }
                 if target_session.device_id is not None
-                else {"replaced_session_id": session.session_id},
+                else {"replacedSessionId": session.session_id},
             )
 
         self._record_audit_event(
@@ -989,7 +989,7 @@ class AuthService:
             refresh_token_id=refresh_token_record.refresh_token_id,
             success=True,
             metadata={
-                "replaced_by_refresh_token_id": new_refresh_token_record.refresh_token_id,
+                "replacedByRefreshTokenId": new_refresh_token_record.refresh_token_id,
             },
         )
         self._record_audit_event(
@@ -1282,7 +1282,7 @@ class AuthService:
             refresh_token_id=refresh_token_record.refresh_token_id,
             reason="refresh_token_reuse_detected",
             success=False,
-            metadata={"compromised_sessions": len(affected_session_ids)},
+            metadata={"compromisedSessions": len(affected_session_ids)},
         )
 
         for affected_session_id in affected_session_ids:
@@ -1434,7 +1434,7 @@ class AuthService:
 
         metadata: dict[str, Any] = {}
         if reset_token_id is not None:
-            metadata["reset_token_id"] = reset_token_id
+            metadata["resetTokenId"] = reset_token_id
 
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_DENIED,

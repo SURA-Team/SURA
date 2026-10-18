@@ -131,11 +131,11 @@ apenas como UX; o backend é a fonte de verdade sobre a validade da sessão.
 A [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)
 implementa no `auth-api`:
 
-- `GET /auth/me/permissions`: consulta `getUserAuthorization` no Serviço de Usuários,
+- `GET /api/v1/auth/me/permissions`: consulta `getUserAuthorization` no Serviço de Usuários,
   guarda o resultado no Redis (`AUTHORIZATION_CACHE_BACKEND`, com o mesmo `REDIS_URL` do
   rate limit) e responde HTTP 503 com `SERVICE_UNAVAILABLE` quando o Serviço de Usuários
   ou o Redis não respondem;
-- `POST /auth/authorization-cache/invalidations`: operação interna, chamada pelo
+- `POST /api/v1/auth/authorization-cache/invalidations`: operação interna, chamada pelo
   Serviço de Usuários com `userIds` ou `all`. Como a revogação de sessões, só responde
   com `SURA_ENV` `local` ou `test` até o ADR de autenticação entre serviços.
 
@@ -197,7 +197,8 @@ Portas locais:
 | Servico | Porta | Health check |
 | --- | --- | --- |
 | Web | `5173` | `http://localhost:5173` |
-| Auth API | `8000` | `http://localhost:8000/health` |
+| Auth API | `8000` | `http://localhost:8000/api/v1/health` |
+| Serviço de Usuários (`users-api`) | `8020` | `http://localhost:8020/health` |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 | Armazenamento S3 (SeaweedFS) | `9000` | `http://localhost:9000/healthz` |
@@ -351,6 +352,8 @@ Jobs principais:
 - `Python lint/test sura-common`: roda quando `packages/python/sura-common/`
   muda.
 - `Python lint/test auth-api`: roda quando `services/auth-api/` ou
+  `packages/python/sura-common/` muda.
+- `Python lint/test users-api`: roda quando `services/users-api/` ou
   `packages/python/sura-common/` muda.
 - `Testes de contrato`: roda quando contratos, rotas HTTP ou envelopes de
   resposta mudam.

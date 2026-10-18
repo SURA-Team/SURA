@@ -24,7 +24,7 @@ def test_auth_refresh_valido_retorna_novos_tokens_sem_authorization(auth_http_co
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
 
     response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -60,7 +60,7 @@ def test_auth_refresh_de_sessao_ativa_nao_desloca_o_teto_e_renova_a_inatividade(
     auth_http_context.Clock.CurrentTime += timedelta(minutes=20)
 
     response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -88,7 +88,7 @@ def test_auth_refresh_com_falha_de_infraestrutura_retorna_500_e_preserva_o_refre
 
     monkeypatch.setattr(auth_http_context.RefreshTokenRepository, "rotate_active_by_hash", banco_indisponivel)
     response = TestClient(app, raise_server_exceptions=False).post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -98,7 +98,7 @@ def test_auth_refresh_com_falha_de_infraestrutura_retorna_500_e_preserva_o_refre
 
     monkeypatch.undo()
     repeticao = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -109,7 +109,7 @@ def test_auth_refresh_token_antigo_rotacionado_retorna_erro_seguro(auth_http_con
     login_data = auth_http_context.login()
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
     primeiro_refresh = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -117,7 +117,7 @@ def test_auth_refresh_token_antigo_rotacionado_retorna_erro_seguro(auth_http_con
 
     auth_http_context.Clock.CurrentTime += timedelta(minutes=1)
     segundo_refresh = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
     body = segundo_refresh.json()
@@ -134,7 +134,7 @@ def test_auth_refresh_sobre_sessao_encerrada_cria_nova_sessao(auth_http_context)
     auth_http_context.Clock.CurrentTime += timedelta(seconds=1800)
 
     response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
     data = response.json()["data"]
@@ -163,7 +163,7 @@ def test_auth_refresh_sobre_sessao_revogada_retorna_erro_seguro(auth_http_contex
     auth_http_context.Clock.CurrentTime += timedelta(seconds=1801)
 
     response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
     body = response.json()
@@ -178,7 +178,7 @@ def test_auth_refresh_sobre_sessao_revogada_retorna_erro_seguro(auth_http_contex
 
 def test_auth_refresh_invalido_retorna_erro_seguro(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": "refresh-token-invalido"},
     )
     body = response.json()
@@ -189,7 +189,7 @@ def test_auth_refresh_invalido_retorna_erro_seguro(auth_http_context) -> None:
 
 
 def _post_refresh(auth_http_context, refresh_token: str):
-    return auth_http_context.Client.post("/auth/refresh", json={"refreshToken": refresh_token})
+    return auth_http_context.Client.post("/api/v1/auth/refresh", json={"refreshToken": refresh_token})
 
 
 def _revoke_device(auth_http_context, device_identifier: str) -> None:
@@ -203,16 +203,18 @@ def _revoke_device(auth_http_context, device_identifier: str) -> None:
 
 
 def test_auth_refresh_com_campo_pascal_case_retorna_validacao(auth_http_context) -> None:
-    # TASK-AUTH-016 antecipa o camelCase do corpo de renovacao (ADR-010). O HTTP 400 do
-    # ADR-011 depende da TASK-AUTH-025.
+    # TASK-AUTH-016 antecipa o camelCase do corpo de renovacao (ADR-010); o campo em
+    # PascalCase e desconhecido e recusado com HTTP 400 (ADR-011, TASK-AUTH-025).
     login_data = auth_http_context.login()
 
     response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"RefreshToken": login_data["refreshToken"]},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_auth_refresh_mantem_o_dispositivo_no_token_rotacionado(auth_http_context) -> None:

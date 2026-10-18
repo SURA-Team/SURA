@@ -127,7 +127,7 @@ class AuthHttpContext:
         device_identifier: str = "dispositivo-teste",
     ) -> dict[str, Any]:
         response = self.Client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={
                 "email": email or self.User.email,
                 "password": password,

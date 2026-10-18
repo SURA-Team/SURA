@@ -1,0 +1,47 @@
+"""Usuario: identidade consultada pela Auth API (ADR-025) e vinculo oficial (ADR-016)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+
+class UserStatus(StrEnum):
+    """`UserStatus` do contrato de Usuarios."""
+
+    INVITED = "invited"
+    REGISTRATION_PENDING = "registration_pending"
+    ACTIVE = "active"
+    INVITATION_EXPIRED = "invitation_expired"
+    INVITATION_CANCELLED = "invitation_cancelled"
+    INACTIVE = "inactive"
+    BLOCKED = "blocked"
+
+
+# Contam como colaborador da propriedade (listPropertyUserLinks e countPropertyUserLinks).
+# Convite ainda nao e colaborador, e a inativacao encerra o vinculo (RN-USER-82 e
+# RN-USER-84). Decisao de Eduardo Kipper de 2026-10-15.
+COLLABORATOR_STATUSES = frozenset(
+    {UserStatus.ACTIVE, UserStatus.REGISTRATION_PENDING, UserStatus.BLOCKED}
+)
+
+
+@dataclass(frozen=True, slots=True)
+class UserLink:
+    """Vinculo oficial vigente de um colaborador na propriedade (`UserLink`)."""
+
+    user_id: str
+    # Ausente enquanto o autocadastro nao e concluido (`registration_pending`).
+    name: str | None
+    email: str
+    sector_id: str
+    job_title_id: str
+
+
+@dataclass(frozen=True, slots=True)
+class UserIdentity:
+    """Identificador, e-mail e situacao. Nunca inclui senha ou hash (ADR-025)."""
+
+    user_id: str
+    email: str
+    status: UserStatus

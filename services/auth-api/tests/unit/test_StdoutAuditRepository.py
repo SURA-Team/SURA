@@ -41,12 +41,12 @@ def test_StdoutAuditRepositoryEmiteUmaLinhaJsonIdentificadaComoAuditoria() -> No
     assert record["env"] == "test"
     assert record["level"] == "INFO"
     assert record["audit"] == {
-        "event_id": "evento-1",
-        "event_type": "LoginSucceeded",
-        "created_at": "2026-10-16T12:00:00+00:00",
-        "user_id": "usuario-1",
-        "session_id": "sessao-1",
-        "refresh_token_id": None,
+        "eventId": "evento-1",
+        "eventType": "loginSucceeded",
+        "createdAt": "2026-10-16T12:00:00+00:00",
+        "userId": "usuario-1",
+        "sessionId": "sessao-1",
+        "refreshTokenId": None,
         "reason": None,
         "success": True,
         "metadata": {"ip": "127.0.0.1"},
@@ -73,7 +73,7 @@ def test_StdoutAuditRepositoryEscreveEventoRecebidoDepoisDoClose() -> None:
     repository.record(AuditEvent(event_id="evento-tardio", event_type=AuditEventType.LOGIN_FAILED))
 
     lines = stream.getvalue().splitlines()
-    assert [json.loads(line)["audit"]["event_id"] for line in lines] == ["evento-tardio"]
+    assert [json.loads(line)["audit"]["eventId"] for line in lines] == ["evento-tardio"]
 
 
 def test_StdoutAuditRepositoryEmiteUmaLinhaPorEvento() -> None:
@@ -82,7 +82,7 @@ def test_StdoutAuditRepositoryEmiteUmaLinhaPorEvento() -> None:
         AuditEvent(event_id="evento-2", event_type=AuditEventType.LOGOUT_SUCCEEDED),
     )
 
-    assert [json.loads(line)["audit"]["event_id"] for line in lines] == ["evento-1", "evento-2"]
+    assert [json.loads(line)["audit"]["eventId"] for line in lines] == ["evento-1", "evento-2"]
 
 
 def test_StdoutAuditRepositoryNaoEmiteSenhaTokenCodigoDeRecuperacaoNemResetToken() -> None:
