@@ -153,6 +153,39 @@ def test_ListEventsLeEventoHistoricoDeTipoRemovidoSemReativarSuaEmissao() -> Non
     assert "SessionActivityConfirmationRequested" not in {tipo.value for tipo in AuditEventType}
 
 
+def test_ListEventsPreservaEventoGravadoAntesDoCamelCase() -> None:
+    # TASK-AUTH-023: eventos anteriores a migracao nao sao reescritos; a trilha historica
+    # passa a ter as duas convencoes (ADR-010).
+    repository, session_factory = _build_repository_with_factory()
+    gravado_em = datetime(2026, 9, 1, 10, 0, tzinfo=UTC)
+
+    with session_factory.begin() as db_session:
+        db_session.add(
+            AuditEventModel(
+                event_id="audit-pre-migracao",
+                event_type="LoginSucceeded",
+                user_id="user-001",
+                session_id="session-001",
+                refresh_token_id=None,
+                reason=None,
+                success=True,
+                event_metadata={"device_id": "device-001", "sessions_revoked": 0},
+                created_at=gravado_em,
+            )
+        )
+
+    repository.record(_create_event(EventId="audit-pos-migracao"))
+    eventos = {evento.event_id: evento for evento in repository.list_events()}
+
+    antigo = eventos["audit-pre-migracao"]
+    assert antigo.event_type == "LoginSucceeded"
+    assert not isinstance(antigo.event_type, AuditEventType)
+    assert antigo.metadata == {"device_id": "device-001", "sessions_revoked": 0}
+    assert antigo.created_at == gravado_em
+    assert eventos["audit-pos-migracao"].event_type is AuditEventType.LOGIN_SUCCEEDED
+    assert AuditEventType.LOGIN_SUCCEEDED.value == "loginSucceeded"
+
+
 def test_RecordRejeitaNovaEscritaDeTipoRemovidoDoCatalogo() -> None:
     repository = _build_repository()
 

@@ -24,8 +24,8 @@ from auth_api.application.ports.authorization import (
 from auth_api.infrastructure.repositories import InMemoryAuthorizationCache
 from auth_api.main import app
 
-PERMISSIONS_PATH = "/auth/me/permissions"
-INVALIDATIONS_PATH = "/auth/authorization-cache/invalidations"
+PERMISSIONS_PATH = "/api/v1/auth/me/permissions"
+INVALIDATIONS_PATH = "/api/v1/auth/authorization-cache/invalidations"
 
 
 class ContractAuthorizationSource:
@@ -186,8 +186,9 @@ def test_InvalidacaoEhIdempotente(auth_http_context, authz) -> None:
 def test_CorpoInvalidoDaInvalidacaoERecusado(auth_http_context, authz, body: dict) -> None:
     response = auth_http_context.Client.post(INVALIDATIONS_PATH, json=body)
 
-    # HTTP 422 ate a TASK-AUTH-025, como nas demais rotas.
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_ServicoDeUsuariosIndisponivelRetorna503(auth_http_context, authz) -> None:

@@ -76,7 +76,7 @@ def test_LoginEMeFuncionamComUsuarioPersistidoEmRepositorioPostgres() -> None:
         client = TestClient(app)
 
         login_response = client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={
                 "email": "ADMIN@SURA.LOCAL",
                 "password": "Admin@123456",
@@ -89,11 +89,11 @@ def test_LoginEMeFuncionamComUsuarioPersistidoEmRepositorioPostgres() -> None:
         assert login_data["user"]["email"] == "admin@sura.local"
 
         me_response = client.get(
-            "/auth/me",
+            "/api/v1/auth/me",
             headers={"Authorization": f"Bearer {login_data['accessToken']}"},
         )
         assert me_response.status_code == 200
-        assert me_response.json()["data"]["User"]["Roles"] == ["admin", "operador"]
+        assert me_response.json()["data"]["user"]["roles"] == ["admin", "operador"]
     finally:
         app.dependency_overrides.clear()
 
@@ -142,7 +142,7 @@ def test_LoginComUsuarioPersistidoInativoFalhaComErroSeguro() -> None:
         client = TestClient(app)
 
         response = client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={
                 "email": "inativo@sura.local",
                 "password": "Admin@123456",

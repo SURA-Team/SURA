@@ -13,7 +13,7 @@ def test_LoginPreflightPermiteOrigemDoFrontendLocal() -> None:
     client = TestClient(app)
 
     response = client.options(
-        "/auth/login",
+        "/api/v1/auth/login",
         headers={
             "Origin": "http://localhost:5173",
             "Access-Control-Request-Method": "POST",
