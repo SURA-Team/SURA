@@ -15,6 +15,7 @@ tags:
   - area/backend
   - modulo/usuarios
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-USER-003 — Expor a consulta de vínculos e contagens no Serviço de Usuários
@@ -69,7 +70,7 @@ Desbloqueia:
 - [x] A consulta devolve os vínculos e a contagem de colaboradores de uma propriedade conforme o contrato da TASK-DOC-030.
 - [x] Uma propriedade sem colaboradores devolve contagem zero, e não erro.
 - [x] A contagem devolvida é igual ao número de vínculos da propriedade na base do Serviço de Usuários, segundo o critério de contagem definido no contrato.
-- [ ] Uma chamada sem a permissão exigida retorna HTTP 403 com `FORBIDDEN`.
+- [x] Uma chamada sem a permissão exigida retorna HTTP 403 com `FORBIDDEN`.
 - [x] A operação não altera nenhum registro.
 
 ## Pendências
@@ -85,12 +86,11 @@ Código: [SURA#64](https://github.com/SURA-Team/SURA/pull/64), aprovado por Edua
 | Vínculos e contagem conforme o contrato | Atendido | `listPropertyUserLinks` e `countPropertyUserLinks` seguem o contrato nos testes de contrato e na verificação com PostgreSQL 16. O `pendingInvitationsCount`, que o docs-sura#80 acrescentou depois ao contrato, fica fora desta Task, na TASK-USER-009, conforme a decisão de Eduardo Kipper registrada na descrição do SURA#64 |
 | Propriedade sem colaboradores devolve zero | Atendido | `property-2` e propriedade desconhecida: página vazia e contagem 0, em teste de contrato e com PostgreSQL |
 | Contagem igual ao número de vínculos | Atendido | teste compara `totalItems` de `listPropertyUserLinks` com `collaboratorsCount` em três propriedades; critério de colaborador `active`, `registration_pending` e `blocked` |
-| Sem a permissão: HTTP 403 `FORBIDDEN` | Parcial | testes de contrato e verificação com a Auth API real e as permissões **simuladas**; pela seção 5.4 do HLD geral, isso não fecha o critério. Falta a verificação com as permissões reais, que dependem da [TASK-USER-004](../../../docs/09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) |
+| Sem a permissão: HTTP 403 `FORBIDDEN` | Atendido | verificação ponta a ponta de 2026-10-18 com a **Auth API real** (`dev`) e o **Serviço de Usuários real**, sobre PostgreSQL 16, sem simulação: o `users-api` da branch do SURA#68 (TASK-USER-004, commit `1a003c0`) respondeu `getUserAuthorization` e o catálogo `users` foi registrado por `registerPermissionCatalog`. Perfil com `users.links.read` → 200 na lista e na contagem; perfil só com `users.users.read` → 403 `FORBIDDEN` com `requiredPermission: users.links.read`; token inválido → 401; Auth API sem alcançar a fonte de permissões e Auth API fora do ar → 503 `SERVICE_UNAVAILABLE` |
 | A operação não altera nenhum registro | Atendido | teste e verificação real comparam as tabelas antes e depois |
 
 ### Decisões e pendências
 
-- **Decidido (registrado na descrição do SURA#64, a confirmar por Eduardo Kipper neste PR):** `pendingInvitationsCount` fica fora da TASK-USER-003 e é entregue pela TASK-USER-009, que depende desta Task. O critério 1 foi marcado em vista disso.
-- **Aberto:** o critério do 403 `FORBIDDEN` só se prova com as permissões reais, que dependem da TASK-USER-004. Enquanto ele estiver desmarcado, a Task não recebe `execucao: concluida`, pela seção 5.4 do HLD geral. Decidir uma das duas saídas:
-  - **S1.** Concluir a Task só depois de repetir a verificação ponta a ponta com a Auth API real, depois da TASK-USER-004;
-  - **S2.** Eduardo Kipper registrar, neste PR, que a Task pode ser concluída com esse critério verificado na TASK-USER-004, com o critério mantido como pendência rastreada lá. Essa decisão é dele; nenhuma fonte aprovada a autoriza hoje.
+- **Decidido (registrado na descrição do SURA#64, a confirmar por Eduardo Kipper neste PR):** `pendingInvitationsCount` fica fora da TASK-USER-003 e é entregue pela TASK-USER-009, que depende desta Task.
+- **Verificação do 403 com o serviço real:** feita em 2026-10-18 contra o `users-api` da branch do SURA#68, ainda sem merge. Antes do merge deste PR, repetir a verificação com a `dev` depois do merge do SURA#68, para a evidência valer sobre o código mesclado.
+- **Limites da verificação:** o 403 de senha temporária (`AUTH_PASSWORD_CHANGE_REQUIRED`) não foi exercitado com a Auth API real, que ainda não o emite; ele tem teste automatizado e verificação com a Auth API simulada (SURA#64). A autenticação entre serviços segue sem ADR, e as rotas de Usuários não têm credencial de serviço.
