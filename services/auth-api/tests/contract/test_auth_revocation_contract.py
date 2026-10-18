@@ -257,8 +257,8 @@ def test_rota_interna_sem_chave_idempotente_e_recusada(auth_http_context) -> Non
         REVOKE_PATH.format(user_id=auth_http_context.User.user_id),
     )
 
-    # A validacao ainda responde 422 ate a TASK-AUTH-025, como nas demais rotas.
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert _events(auth_http_context, AuditEventType.USER_SESSIONS_REVOKED) == []
 
 

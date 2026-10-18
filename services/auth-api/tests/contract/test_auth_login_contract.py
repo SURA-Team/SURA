@@ -44,20 +44,22 @@ def test_auth_login_invalido_retorna_erro_seguro(auth_http_context) -> None:
 def test_auth_login_sem_campos_obrigatorios_retorna_validacao(auth_http_context) -> None:
     response = auth_http_context.Client.post("/auth/login", json={"email": auth_http_context.User.email})
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_auth_login_sem_identificador_de_dispositivo_retorna_validacao(auth_http_context) -> None:
-    # TASK-AUTH-016: deviceIdentifier e obrigatorio. O criterio da Task pede HTTP 400 com
-    # VALIDATION_ERROR (ADR-011), mas essa resposta depende do tratamento global de validacao,
-    # escopo da TASK-AUTH-025. Ate la, o FastAPI responde 422; quando a TASK-AUTH-025 for
-    # entregue, este teste deve passar a esperar 400 e VALIDATION_ERROR.
+    # TASK-AUTH-016: deviceIdentifier e obrigatorio; a falha e HTTP 400 com VALIDATION_ERROR
+    # (ADR-011, TASK-AUTH-025).
     response = auth_http_context.Client.post(
         "/auth/login",
         json={"email": auth_http_context.User.email, "password": "senha-segura"},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert auth_http_context.PasswordService.VerificationCalls == 0
 
 
@@ -71,7 +73,9 @@ def test_auth_login_com_campos_pascal_case_retorna_validacao(auth_http_context) 
         },
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_auth_login_vincula_sessao_e_refresh_token_ao_dispositivo(auth_http_context) -> None:

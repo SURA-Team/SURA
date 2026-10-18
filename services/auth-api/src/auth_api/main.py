@@ -15,10 +15,13 @@ from auth_api.api.dependencies import (
     authentication_required_exception_handler,
 )
 from auth_api.api.routes import auth_router
+from auth_api.api.validation import StrictQueryRoute, register_validation_error_handler
 from auth_api.settings import load_auth_settings
 
 settings = load_auth_settings()
 app = FastAPI(title="S.U.R.A. Auth API", version="0.0.1")
+# Rotas declaradas direto no app tambem recusam parametros de consulta desconhecidos (ADR-011).
+app.router.route_class = StrictQueryRoute
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_allowed_origins),
@@ -27,6 +30,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 app.add_exception_handler(AuthenticationRequiredError, authentication_required_exception_handler)
+register_validation_error_handler(app)
 
 
 def _append_background_task(existing, task: BackgroundTask) -> BackgroundTask:
