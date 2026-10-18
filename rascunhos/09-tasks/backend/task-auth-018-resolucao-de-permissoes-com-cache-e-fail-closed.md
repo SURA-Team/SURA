@@ -8,8 +8,8 @@ modulo:
 area: backend
 execucao: concluida
 atualizado_em: 2026-10-18
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-18
 tags:
   - tipo/task
   - status/rascunho
