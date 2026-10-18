@@ -1,7 +1,7 @@
-"""Carga inicial do ambiente local, com dados ficticios (TASK-USER-001).
+"""Carga inicial do ambiente local, com dados ficticios (TASK-USER-001 e TASK-USER-003).
 
 Uso: `python -m users_api.seed_local`. Recusa rodar fora de SURA_ENV=local, e nao fica
-nas migrations, para nao chegar a outros ambientes. Repetir nao duplica usuarios.
+nas migrations, para nao chegar a outros ambientes. Repetir nao duplica registros.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from users_api.domain.user import UserStatus
 from users_api.infrastructure.database import (
     UserModel,
+    UserOfficialLinkModel,
     create_database_engine,
     create_session_factory,
 )
@@ -30,9 +31,33 @@ LOCAL_USERS: tuple[tuple[str, str, UserStatus], ...] = (
     ("dev-user-local", "admin@sura.local", UserStatus.ACTIVE),
 )
 
+# Nome do autocadastro: so quem ja o concluiu tem nome.
+LOCAL_NAMES: dict[str, tuple[str, str]] = {
+    "user-1": ("Adriana", "Almeida"),
+    "user-2": ("Bruno", "Carvalho"),
+    "user-7": ("Gabriela", "Heck"),
+    "dev-user-local": ("Administrador", "Local"),
+}
+
+# Vinculo oficial (usuario, propriedade, setor, cargo). Na `property-1` sao colaboradores
+# a user-1, a user-4 e a user-7; a `property-2` so tem convites e conta zero, como no
+# exemplo de countPropertyUserLinks.
+LOCAL_LINKS: tuple[tuple[str, str, str, str], ...] = (
+    ("user-1", "property-1", "sector-reception", "job-title-receptionist"),
+    ("user-2", "property-1", "sector-reception", "job-title-receptionist"),
+    ("user-3", "property-1", "sector-kitchen", "job-title-cook"),
+    ("user-4", "property-1", "sector-kitchen", "job-title-cook"),
+    ("user-7", "property-1", "sector-reception", "job-title-receptionist"),
+    ("user-5", "property-2", "sector-reception", "job-title-receptionist"),
+    ("user-6", "property-2", "sector-kitchen", "job-title-cook"),
+)
+
 
 def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Session]) -> int:
-    """Insere os usuarios cujo id e e-mail ainda nao existem e devolve quantos foram inseridos."""
+    """Insere os usuarios cujo id e e-mail ainda nao existem, e os vinculos deles.
+
+    Devolve quantos usuarios foram inseridos.
+    """
 
     if settings.sura_env != "local":
         raise RuntimeError("A carga inicial so roda com SURA_ENV=local.")
@@ -41,13 +66,46 @@ def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Sess
 
     with session_factory.begin() as session:
         for user_id, email, status in LOCAL_USERS:
-            already_seeded = (
-                session.get(UserModel, user_id) is not None
-                or session.query(UserModel).filter_by(email=email).first() is not None
+            first_name, last_name = LOCAL_NAMES.get(user_id, (None, None))
+            user = session.get(UserModel, user_id)
+            if user is not None:
+                # Banco criado pela carga da TASK-USER-001, anterior ao nome.
+                if user.first_name is None and first_name:
+                    user.first_name, user.last_name = first_name, last_name
+                continue
+
+            # E-mail ja usado por outro id (ex.: criado pela TASK-USER-005): nao derruba a carga.
+            if session.query(UserModel).filter_by(email=email).first() is not None:
+                continue
+
+            session.add(
+                UserModel(
+                    id=user_id,
+                    email=email,
+                    status=status.value,
+                    first_name=first_name,
+                    last_name=last_name,
+                )
             )
-            if not already_seeded:
-                session.add(UserModel(id=user_id, email=email, status=status.value))
-                inserted += 1
+            inserted += 1
+
+        # O vinculo referencia o usuario: grava os usuarios antes.
+        session.flush()
+
+        for user_id, property_id, sector_id, job_title_id in LOCAL_LINKS:
+            # So para usuario da carga que existe; o vinculo referencia o usuario.
+            if (
+                session.get(UserModel, user_id) is not None
+                and session.get(UserOfficialLinkModel, user_id) is None
+            ):
+                session.add(
+                    UserOfficialLinkModel(
+                        user_id=user_id,
+                        property_id=property_id,
+                        sector_id=sector_id,
+                        job_title_id=job_title_id,
+                    )
+                )
 
     return inserted
 

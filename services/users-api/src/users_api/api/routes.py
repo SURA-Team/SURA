@@ -1,26 +1,41 @@
-"""Consultas internas da Auth API, sob o prefixo /api/v1 do ADR-012.
+"""Consultas internas do Servico de Usuarios, sob o prefixo /api/v1 do ADR-012.
 
-Sem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao
-criado, e as rotas nao podem ser expostas fora do ambiente local ate la.
+As consultas de identidade da Auth API nao tem credencial: a autenticacao entre
+servicos depende de ADR proprio, ainda nao criado, e as rotas nao podem ser expostas
+fora do ambiente local ate la. As de vinculos, consumidas por Estrutura
+Organizacional, exigem o Bearer de quem chama e a permissao `users.links.read`.
 """
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
-from users_api.api.dependencies import get_identity_queries
-from users_api.api.schemas import IdentityByEmailQuery, NoQuery
+from users_api.api.dependencies import (
+    get_identity_queries,
+    get_principal,
+    get_user_link_queries,
+)
+from users_api.api.schemas import (
+    IdentityByEmailQuery,
+    NoQuery,
+    UserLinkCountsQuery,
+    UserLinksQuery,
+)
 from users_api.application.identity_queries import IdentityQueries
-from users_api.domain.user import UserIdentity
+from users_api.application.user_link_queries import UserLinkQueries
+from users_api.domain.permissions import Principal
+from users_api.domain.user import UserIdentity, UserLink
 
 router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
 
 QueriesDep = Annotated[IdentityQueries, Depends(get_identity_queries)]
+LinkQueriesDep = Annotated[UserLinkQueries, Depends(get_user_link_queries)]
+PrincipalDep = Annotated[Principal, Depends(get_principal)]
 
 
 @router.get("/identity", operation_id="findUserIdentityByEmail")
@@ -28,6 +43,52 @@ def find_user_identity_by_email(request: Request, queries: QueriesDep) -> Succes
     query = _validate_query(IdentityByEmailQuery, request)
 
     return build_success_response(_present(queries.find_by_email(query.email)))
+
+
+@router.get("/links", operation_id="listPropertyUserLinks")
+def list_property_user_links(
+    request: Request,
+    principal: PrincipalDep,
+    queries: LinkQueriesDep,
+) -> SuccessResponse:
+    query = _validate_query(UserLinksQuery, request)
+    result = queries.list_links(principal, query.propertyId, query.page, query.pageSize)
+
+    return build_success_response(
+        {
+            "items": [_present_link(link) for link in result.items],
+            "pagination": {
+                "page": result.page,
+                "pageSize": result.page_size,
+                "totalItems": result.total_items,
+                "totalPages": result.total_pages,
+            },
+        }
+    )
+
+
+@router.get("/link-counts", operation_id="countPropertyUserLinks")
+def count_property_user_links(
+    request: Request,
+    principal: PrincipalDep,
+    queries: LinkQueriesDep,
+) -> SuccessResponse:
+    # `propertyId` se repete por contrato; os demais parametros sao recusados pelo modelo.
+    params = {name: request.query_params.getlist(name) for name in request.query_params}
+    try:
+        query = UserLinkCountsQuery.model_validate(params)
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
+    counts = queries.count_links(principal, query.propertyId)
+
+    return build_success_response(
+        {
+            "items": [
+                {"propertyId": property_id, "collaboratorsCount": count}
+                for property_id, count in counts.items()
+            ]
+        }
+    )
 
 
 @router.get("/{id}/identity", operation_id="getUserIdentity")
@@ -45,6 +106,16 @@ def _present(identity: UserIdentity) -> dict[str, str]:
     """Somente os campos do `UserIdentity` do contrato."""
 
     return {"id": identity.user_id, "email": identity.email, "status": identity.status.value}
+
+
+def _present_link(link: UserLink) -> dict[str, Any]:
+    """`UserLink` do contrato; sem `name` enquanto o autocadastro nao e concluido."""
+
+    item: dict[str, Any] = {"id": link.user_id}
+    if link.name is not None:
+        item["name"] = link.name
+
+    return item | {"email": link.email, "sectorId": link.sector_id, "jobTitleId": link.job_title_id}
 
 
 def _validate_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:

@@ -4,14 +4,18 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.pool import StaticPool
 
-from users_api.domain.user import UserStatus
+from users_api.domain.user import COLLABORATOR_STATUSES, UserStatus
 from users_api.infrastructure.database import (
     Base,
     UserModel,
+    UserOfficialLinkModel,
     create_database_engine,
     create_session_factory,
 )
-from users_api.seed_local import LOCAL_USERS, seed_local_users
+from users_api.infrastructure.postgres_user_link_repository import (
+    PostgresUserLinkRepository,
+)
+from users_api.seed_local import LOCAL_LINKS, LOCAL_NAMES, LOCAL_USERS, seed_local_users
 from users_api.settings import UsersSettings
 
 LOCAL = UsersSettings(sura_env="local")
@@ -29,15 +33,46 @@ def factory():
     return create_session_factory(engine)
 
 
-def _count(factory) -> int:
+def _count(factory, model=UserModel) -> int:
     with factory() as session:
-        return session.scalar(select(func.count()).select_from(UserModel))
+        return session.scalar(select(func.count()).select_from(model))
 
 
 def test_CargaERepetivelSemDuplicar(factory) -> None:
     assert seed_local_users(LOCAL, factory) == len(LOCAL_USERS)
     assert seed_local_users(LOCAL, factory) == 0
     assert _count(factory) == len(LOCAL_USERS)
+    assert _count(factory, UserOfficialLinkModel) == len(LOCAL_LINKS)
+
+
+def test_VinculosCoerentesComOsExemplosDoContrato(factory) -> None:
+    seed_local_users(LOCAL, factory)
+
+    counts = PostgresUserLinkRepository(factory).count_by_properties(["property-1", "property-2"])
+
+    # user-1, user-4 e user-7; a property-2 so tem convites.
+    assert counts == {"property-1": 3, "property-2": 0}
+    assert LOCAL_LINKS[0] == ("user-1", "property-1", "sector-reception", "job-title-receptionist")
+
+
+def test_PreencheONomeDeUsuarioDaCargaAnterior(factory) -> None:
+    # Banco criado pela carga da TASK-USER-001, sem nome.
+    with factory.begin() as session:
+        session.add(UserModel(id="user-1", email="adriana.almeida@exemplo.com", status="active"))
+
+    assert seed_local_users(LOCAL, factory) == len(LOCAL_USERS) - 1
+
+    with factory() as session:
+        user = session.get(UserModel, "user-1")
+        assert (user.first_name, user.last_name) == ("Adriana", "Almeida")
+
+
+def test_SoQuemConcluiuOAutocadastroTemNome() -> None:
+    named = {status for user_id, _, status in LOCAL_USERS if user_id in LOCAL_NAMES}
+
+    assert named == {UserStatus.ACTIVE, UserStatus.INACTIVE, UserStatus.BLOCKED}
+    # O colaborador em cadastro pendente fica sem nome, como no contrato.
+    assert UserStatus.REGISTRATION_PENDING in COLLABORATOR_STATUSES - named
 
 
 def test_EmailJaExistenteComOutroIdNaoDerrubaACarga(factory) -> None:
