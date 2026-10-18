@@ -61,6 +61,7 @@ def banco(monkeypatch: pytest.MonkeyPatch) -> Iterator[object]:
 def _property() -> Property:
     return Property(
         property_id="p-1",
+        code="PRO-0001",
         data=PropertyData(
             name="Hotel A",
             document="11111111000111",

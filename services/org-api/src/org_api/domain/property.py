@@ -8,6 +8,18 @@ from enum import Enum
 
 from org_api.domain.brazilian_states import find_state
 
+PROPERTY_CODE_PREFIX = "PRO"
+
+
+def format_property_code(number: int) -> str:
+    """Monta o codigo interno a partir do numero da sequencia, como `PRO-0001`.
+
+    Acima de 9999 a numeracao continua com mais digitos, sem alterar os codigos
+    anteriores (`RN-ORG-02`).
+    """
+
+    return f"{PROPERTY_CODE_PREFIX}-{number:04d}"
+
 
 class PropertyType(str, Enum):
     """Tipos de propriedade do contrato (`PropertyType`)."""
@@ -86,6 +98,8 @@ class Property:
     """
 
     property_id: str
+    # Codigo interno gerado no cadastro; nao muda na edicao nem na inativacao (`RN-ORG-02`).
+    code: str
     data: PropertyData
     created_at: datetime
     updated_at: datetime

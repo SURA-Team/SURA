@@ -14,6 +14,7 @@ def present_property(view: PropertyView) -> dict[str, Any]:
     data = prop.data
     body: dict[str, Any] = {
         "id": prop.property_id,
+        "code": prop.code,
         "name": data.name,
         "document": data.document,
         "status": data.status.value,

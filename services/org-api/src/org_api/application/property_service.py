@@ -19,6 +19,7 @@ from org_api.application.errors import (
 )
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCounter,
     CollaboratorCountUnavailableError,
@@ -47,6 +48,7 @@ from org_api.domain.property import (
     PropertyStatus,
     PropertyType,
     PropertyUpdate,
+    format_property_code,
 )
 from org_api.domain.search_text import document_digits, normalize_search_text
 
@@ -96,6 +98,7 @@ class PropertyService:
     def __init__(
         self,
         repository: PropertyRepository,
+        code_sequence: CodeSequence,
         collaborator_counter: CollaboratorCounter,
         audit_trail: AuditTrail,
         photo_url_resolver: PhotoUrlResolver,
@@ -104,6 +107,7 @@ class PropertyService:
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._repository = repository
+        self._code_sequence = code_sequence
         self._collaborator_counter = collaborator_counter
         self._audit_trail = audit_trail
         self._photo_url_resolver = photo_url_resolver
@@ -117,15 +121,12 @@ class PropertyService:
         data: PropertyData,
         correlation_id: str | None = None,
     ) -> PropertyView:
-        """Cadastra uma propriedade com CNPJ inedito."""
+        """Cadastra uma propriedade com CNPJ inedito e codigo interno gerado (`RN-ORG-02`).
+
+        A situacao `inactive` e recusada antes, na validacao da entrada (`RN-ORG-199`).
+        """
 
         _require(principal, PROPERTIES_CREATE)
-
-        if data.status is PropertyStatus.INACTIVE:
-            # O contrato preve HTTP 403 para a tentativa nao autorizada de cadastrar
-            # propriedade inativa, sem dizer quem pode. Ate a decisao, cadastrar ja
-            # inativa exige tambem a permissao da inativacao.
-            _require(principal, PROPERTIES_UPDATE)
 
         if self._repository.get_by_document(data.document) is not None:
             raise PropertyAlreadyExistsError
@@ -133,6 +134,7 @@ class PropertyService:
         now = self._clock()
         prop = Property(
             property_id=self._property_id_factory(),
+            code=format_property_code(self._code_sequence.next_value()),
             data=data,
             created_at=now,
             updated_at=now,

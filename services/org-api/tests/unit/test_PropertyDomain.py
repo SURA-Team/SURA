@@ -12,6 +12,7 @@ from org_api.domain.property import (
     PropertyStatus,
     PropertyType,
     PropertyUpdate,
+    format_property_code,
 )
 
 CREATED_AT = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
@@ -20,6 +21,7 @@ CREATED_AT = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 def _property(status: PropertyStatus = PropertyStatus.ACTIVE) -> Property:
     return Property(
         property_id="property-1",
+        code="PRO-0001",
         data=PropertyData(
             name="Sede Curitiba",
             document="46905193000120",
@@ -118,6 +120,25 @@ def test_WithDataSobeAVersaoEmUm() -> None:
 
 def test_InactivateSobeAVersaoEmUm() -> None:
     assert _property().inactivate().version == 2
+
+
+@pytest.mark.parametrize(
+    ("number", "code"),
+    [(1, "PRO-0001"), (42, "PRO-0042"), (9999, "PRO-9999"), (10000, "PRO-10000")],
+)
+def test_FormatPropertyCodeUsaQuatroDigitosEContinuaAcimaDe9999(number: int, code: str) -> None:
+    """Acima de 9999 a numeracao continua sem alterar os codigos anteriores (`RN-ORG-02`)."""
+
+    assert format_property_code(number) == code
+
+
+def test_WithDataEInactivatePreservamOCodigo() -> None:
+    prop = _property()
+
+    edited = prop.with_data(replace(prop.data, city="Londrina"))
+
+    assert edited.code == "PRO-0001"
+    assert edited.inactivate().code == "PRO-0001"
 
 
 def test_VersaoSobeACadaEscritaSeguinte() -> None:

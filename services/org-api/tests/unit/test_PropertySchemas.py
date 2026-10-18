@@ -29,33 +29,51 @@ def _body(**overrides: Any) -> dict[str, Any]:
         "name": "Rede Andrade Curitiba",
         "document": "46905193000120",
         "type": "hotel",
+        "status": "active",
         "zipCode": "80000100",
         "stateCode": "pr",
         "city": "Curitiba",
         "addressLine": "Avenida Central, 120 — Centro",
+        "managerId": "user-10",
     }
     body.update(overrides)
     return body
 
 
-def test_PropertyInputConverteParaODominioComSituacaoAtivaPorPadrao() -> None:
-    data = PropertyInput.model_validate(_body()).to_domain()
+@pytest.mark.parametrize("status", [PropertyStatus.ACTIVE, PropertyStatus.IMPLEMENTATION])
+def test_PropertyInputConverteParaODominioComASituacaoInformada(status: PropertyStatus) -> None:
+    data = PropertyInput.model_validate(_body(status=status.value)).to_domain()
 
     assert data.type is PropertyType.HOTEL
-    assert data.status is PropertyStatus.ACTIVE
+    assert data.status is status
     assert data.state_code == "PR"
+    assert data.manager_id == "user-10"
 
 
 @pytest.mark.parametrize(
     "field",
-    ["name", "document", "type", "zipCode", "stateCode", "city", "addressLine"],
+    [
+        "name",
+        "document",
+        "type",
+        "status",
+        "zipCode",
+        "stateCode",
+        "city",
+        "addressLine",
+        "managerId",
+    ],
 )
 def test_PropertyInputExigeOsCamposObrigatorios(field: str) -> None:
+    """Situacao e responsavel tambem sao obrigatorios no cadastro (`RN-ORG-198`)."""
+
     body = _body()
     del body[field]
 
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as error:
         PropertyInput.model_validate(body)
+
+    assert [item["loc"] for item in error.value.errors()] == [(field,)]
 
 
 @pytest.mark.parametrize(
@@ -66,6 +84,8 @@ def test_PropertyInputExigeOsCamposObrigatorios(field: str) -> None:
         ("stateCode", "XX"),
         ("type", "hostel"),
         ("status", "suspended"),
+        ("status", "inactive"),
+        ("managerId", ""),
         ("email", "sem-arroba"),
         ("name", "   "),
     ],
@@ -125,7 +145,7 @@ def test_LimitesDoSchemaAcompanhamAsColunasDaTabela() -> None:
 
 def test_PropertyInputRecusaCampoDesconhecido() -> None:
     with pytest.raises(ValidationError):
-        PropertyInput.model_validate(_body(code="INT-01"))
+        PropertyInput.model_validate(_body(code="PRO-0001"))
 
 
 def test_PropertyUpdateInputRecusaType() -> None:
@@ -151,6 +171,7 @@ def test_PropertyUpdateInputConverteParaOsDadosDeEdicaoSemTipo() -> None:
 def test_PropertyUpdateInputSemSituacaoDeixaAOmissaoParaOServico() -> None:
     body = _body()
     del body["type"]
+    del body["status"]
 
     changes = PropertyUpdateInput.model_validate(body).to_domain()
 
@@ -190,9 +211,11 @@ def test_PropertyListQueryAceitaPageSizeAte100ERecusaAcima() -> None:
 
 
 def test_PresentPropertyMontaOSchemaPropertyEOmiteOpcionaisVazios() -> None:
-    data = PropertyInput.model_validate(_body(managerId="user-10")).to_domain()
+    data = PropertyInput.model_validate(_body()).to_domain()
     view = PropertyView(
-        property=Property(property_id="p-1", data=data, created_at=NOW, updated_at=NOW),
+        property=Property(
+            property_id="p-1", code="PRO-0001", data=data, created_at=NOW, updated_at=NOW
+        ),
         collaborators_count=None,
     )
 
@@ -200,6 +223,7 @@ def test_PresentPropertyMontaOSchemaPropertyEOmiteOpcionaisVazios() -> None:
 
     assert body == {
         "id": "p-1",
+        "code": "PRO-0001",
         "name": "Rede Andrade Curitiba",
         "document": "46905193000120",
         "status": "active",
@@ -218,7 +242,9 @@ def test_PresentPropertyMontaOSchemaPropertyEOmiteOpcionaisVazios() -> None:
 def test_PresentPropertyIncluiAContagemQuandoConhecida() -> None:
     data = PropertyInput.model_validate(_body()).to_domain()
     view = PropertyView(
-        property=Property(property_id="p-1", data=data, created_at=NOW, updated_at=NOW),
+        property=Property(
+            property_id="p-1", code="PRO-0001", data=data, created_at=NOW, updated_at=NOW
+        ),
         collaborators_count=3,
     )
 

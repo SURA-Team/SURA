@@ -91,10 +91,23 @@ class PropertyUpdateInput(BaseModel):
 
 class PropertyInput(PropertyUpdateInput):
     """Corpo do cadastro de propriedade (`PropertyInput`), unico momento em que o tipo
-    e informado."""
+    e informado.
+
+    A situacao e o responsavel sao obrigatorios (`RN-ORG-198`), e a propriedade nao
+    nasce inativa (`RN-ORG-199`). O `code` e gerado pelo sistema e, como qualquer campo
+    desconhecido, e recusado na entrada (`RN-ORG-02`).
+    """
 
     type: PropertyType
-    status: PropertyStatus = PropertyStatus.ACTIVE
+    status: PropertyStatus
+    managerId: str = Field(min_length=1, max_length=64)
+
+    @field_validator("status")
+    @classmethod
+    def _recusar_cadastro_inativo(cls, value: PropertyStatus) -> PropertyStatus:
+        if value is PropertyStatus.INACTIVE:
+            raise ValueError("status deve ser active ou implementation no cadastro.")
+        return value
 
     def to_domain(self) -> PropertyData:  # type: ignore[override]
         return PropertyData(type=self.type, **asdict(super().to_domain()))
