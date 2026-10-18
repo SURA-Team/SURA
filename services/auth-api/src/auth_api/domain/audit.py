@@ -7,6 +7,38 @@ from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
+# Chaves de metadados que nunca entram em um evento de auditoria (ADR-008),
+# comparadas em minusculas.
+SENSITIVE_AUDIT_METADATA_KEYS = frozenset(
+    {
+        "accesstoken",
+        "access_token",
+        "authorization",
+        "cookie",
+        "cookies",
+        "database_url",
+        "headers",
+        "jwt_secret",
+        "password",
+        "passwordhash",
+        "password_hash",
+        "recoverycode",
+        "recovery_code",
+        "redis_key",
+        "redis_url",
+        "refresh_secret",
+        "refreshtoken",
+        "refresh_token",
+        "reset_token",
+        "resettoken",
+        "reset_token_hash",
+        "resettokenhash",
+        "token",
+        "tokenhash",
+        "token_hash",
+    }
+)
+
 
 class AuditEventType(str, Enum):
     """Tipos de eventos de seguranca/autenticacao emitidos pelo auth-api.
