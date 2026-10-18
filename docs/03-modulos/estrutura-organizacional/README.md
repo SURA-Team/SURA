@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-13
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-13
+atualizado_em: 2026-10-16
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-16
 tags:
   - tipo/overview
   - status/aprovado
@@ -48,12 +48,12 @@ As regras de negócio, os casos de uso e a matriz de permissões do módulo est�
 
 | Conceito | Uso no módulo | Fonte ou pendência |
 | --- | --- | --- |
-| Propriedade | Unidade da Rede Andrade, como hotel ou sede, com situação própria | ` das [Regras de negócio de Estrutura Organizacional](regras-de-negocio.md) (em revisão) |
+| Propriedade | Unidade da Rede Andrade, como hotel ou sede, com situação própria | `RN-ORG-01` e `RN-ORG-03` das [Regras de negócio de Estrutura Organizacional](regras-de-negocio.md) (em revisão) |
 | Setor | Área global, disponível numa propriedade pelo vínculo Setor × Propriedade | Seção 4.2 das Regras de negócio (em revisão); ADR-017 |
 | Presença | Lista derivada dos vínculos do setor, em hotéis ou na sede | ADR-017 |
 | Cargo (`jobTitle`) | Posição organizacional do catálogo de cargos, que pode constar da lista de cargos de vários setores. Não é perfil de acesso e não se chama `role` | ADR-020; `RN-ORG-201` (em revisão) |
 | Código interno | Identificador gerado pelo sistema para propriedade (`PRO-0001`), setor (`SET-0001`) e cargo (`CAR-0001`), único, permanente e não exibido nas telas | `RN-ORG-02`, `RN-ORG-66` e `RN-ORG-88` (em revisão) |
-| Vínculo oficial | Propriedade, setor e cargo do colaborador, sempre um único e completo | ` (em revisão). O dado pertence ao módulo de Usuários |
+| Vínculo oficial | Propriedade, setor e cargo do colaborador, sempre um único e completo | `RN-USER-01`, `RN-USER-07`, `RN-USER-10` e `RN-USER-11` das Regras de negócio (em revisão). O dado pertence ao módulo de Usuários |
 | Responsável | Pessoa responsável por uma propriedade ou por um setor numa propriedade, com um principal | `RN-ORG-31` e `RN-ORG-41` (em revisão) |
 | Gestor | Derivado do responsável principal, e não cadastrado | `RN-ORG-113` (em revisão) |
 | Cadeia de gestão | Registros abaixo de um usuário na hierarquia, usada no escopo `managementChain` | ADR-007 |
@@ -93,10 +93,10 @@ As telas existem no aplicativo React Native sobre um mock e são ajustadas pela 
 
 | Dependência | Finalidade | Situação |
 | --- | --- | --- |
-| Módulo de Usuários | Obter vínculos e contagens de colaboradores por consulta síncrona, conforme o ADR-016 | Contrato em elaboração na [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md); consumo na [TASK-ORG-005](../../09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md) |
-| Módulo de Arquivos | Guardar e servir a foto da propriedade, conforme o ADR-015 | Contrato em elaboração na [TASK-DOC-033](../../09-tasks/documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md); vínculo na [TASK-ORG-001](../../09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md) |
-| Autenticação e Acessos | Verificar as permissões de cada operação pela Auth API, conforme o ADR-007 | Resolução de permissões na [TASK-AUTH-018](../../09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) |
-| Contrato público do módulo | Expor as operações aos clientes | [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), atualizado pela [TASK-DOC-022](../../09-tasks/documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md) |
+| Módulo de Usuários | Obter vínculos e contagens de colaboradores por consulta síncrona, conforme o ADR-016 | [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) aprovado, elaborado na [TASK-DOC-030](../../09-tasks/documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md); consumo na [TASK-ORG-005](../../09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md) |
+| Módulo de Arquivos | Guardar e servir a foto da propriedade, conforme o ADR-015 | [Contrato OpenAPI de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml) aprovado, elaborado na [TASK-DOC-033](../../09-tasks/documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md); vínculo na [TASK-ORG-001](../../09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md) |
+| Autenticação e Acessos | Verificar as permissões de cada operação pela Auth API, conforme o ADR-007 | [Contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml) com status "Autorizado"; resolução de permissões na [TASK-AUTH-018](../../09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) |
+| Contrato público do módulo | Expor as operações aos clientes | [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) aprovado, completado na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md); a TASK-DOC-022 está obsoleta |
 
 No ambiente local, as dependências ainda não implementadas são consumidas pelo mock de dependência do [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
 
@@ -120,9 +120,5 @@ A situação da propriedade (sem a suspensão temporária), os campos obrigatór
 > **PENDENTE:** concluir as regras de hierarquia, conforme a seção 23.1 das Regras de negócio, e revisar os casos de uso de múltiplos vínculos e de gestor, conforme a seção 23.4. É o conflito C3 do inventário da TASK-DOC-032.
 
 > **PENDENTE:** definir se o histórico exibido é a trilha de auditoria do ADR-008 ou um registro próprio do módulo. É o conflito C7 do inventário da TASK-DOC-032.
-
-
-
-
 
 > **PENDENTE:** o serviço de Estrutura Organizacional ainda não existe no repositório de backend, e as Tasks não informam o repositório.

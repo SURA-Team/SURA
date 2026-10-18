@@ -41,7 +41,7 @@ Os textos dos estados que o Figma desenha foram transcritos dos frames em 2026-1
 
 ## 2. Princípios obrigatórios
 
-1. Mensagens de erro descrevem a regra não atendida e nunca repetem o valor digitado, conforme o [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md). O único valor que as telas repetem é o termo de busca nos estados de nenhum resultado, que já estão nos frames.
+1. Mensagens de erro descrevem a regra não atendida e nunca repetem o valor digitado, conforme o [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md). O único valor que as telas repetem é o termo de busca nos estados de nenhum resultado, que já estão nos frames. As mensagens de sucesso dos cadastros citam o nome do registro criado, como nos frames PROP 02.8, SET 02.8 e CARG 02.8, e não são mensagens de erro.
 2. A falta de permissão não revela o nome da permissão exigida. A tela mostra uma mensagem genérica, mesmo que o servidor informe `details.requiredPermission` ([ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)).
 3. Bloqueios dizem o que impede a ação e o que fazer em seguida.
 4. Mensagens de bloqueio informam quantidades quando o servidor as devolve, em `details.linkedUsersCount` e em `details`.
@@ -223,9 +223,10 @@ As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O val
 | --- | --- |
 | Título | **Não é possível remover** |
 | Mensagem | **<Setor> tem usuários ativos ou convites pendentes em propriedades do tipo {Hotel ou Sede}. Resolva esses vínculos antes de remover o setor do tipo.** |
+| Lista de bloqueios | **Propriedades que impediram a retirada: {lista das propriedades, cada uma com a quantidade de usuários ativos e de convites pendentes}.** |
 | Ação | **Entendi** |
 
-Nenhuma alteração é feita quando a retirada é bloqueada. O frame não lista as propriedades que impediram a retirada, embora o ADR-017 devolva essa informação em `details`; a lista está na seção 8.
+Nenhuma alteração é feita quando a retirada é bloqueada. O frame PROP 06.2 não desenha a lista, mas o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) define que `details` identifica as propriedades e as contagens que bloquearam, e a especificação de UX/UI determina que a tela as liste. A lista é montada a partir de `details`, que o contrato devolve com as propriedades e as contagens.
 
 ## 5. Setores
 
@@ -325,7 +326,7 @@ Decididos desde a versão anterior, e registrados na [TASK-DOC-042](../../09-tas
 
 A lista de cargos do setor passou para o menu Vínculos, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A mensagem de retirada de cargo de um setor com ocupantes ativos ou convites pendentes (`JOB_TITLE_HAS_LINKED_USERS`) é redigida na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
 
-> **PENDENTE:** o contrato devolve em `details` de `SECTOR_HAS_LINKED_USERS` as propriedades e as contagens que impediram a retirada do setor do tipo. O frame PROP 06.2 não lista essas propriedades, e o ADR-017 prevê que a interface as mostre; definir se a lista entra na mensagem.
+> **PENDENTE:** o frame PROP 06.2 não desenha a lista de propriedades que impediram a retirada do setor do tipo, que a seção 4.5 inclui na mensagem conforme o ADR-017 e o contrato. Atualizar o frame e definir a redação de cada item da lista.
 
 > **PENDENTE:** falta definir como "Ver alterações", no conflito de edição, apresenta o que mudou.
 

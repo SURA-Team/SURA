@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-034
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-02
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+atualizado_em: 2026-10-16
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-DOC-034 — Elaborar o Overview de Estrutura Organizacional
@@ -79,21 +80,21 @@ Overview em `rascunhos/03-modulos/estrutura-organizacional/README.md`, com desti
 
 ## Critérios de aceite
 
-- [ ] O Overview tem as seções do Template — Overview do módulo, na mesma ordem.
-- [ ] O bloco de propriedades tem `tipo: overview`, `modulo: estrutura-organizacional`, `area: produto`, as tags correspondentes e `aliases` cujo primeiro valor é igual ao título H1.
-- [ ] Toda funcionalidade do inventário com módulo dono Estrutura Organizacional e recorte `entrega de 23/10` ou `posterior` aparece na seção de funcionalidades; nenhuma com recorte `fora do produto` aparece.
-- [ ] Perfis e permissões aparecem fora dos limites, como responsabilidade do módulo de Usuários, com citação do ADR-007.
-- [ ] A resolução da cadeia de gestão (managementChain) aparece como responsabilidade do módulo, com citação do ADR-007.
-- [ ] Cada item de "Fora dos limites do módulo" nomeia o módulo dono, coerente com o ADR-007, o ADR-015, o ADR-016 e o ADR-020.
-- [ ] Cada conceito principal cita um identificador de fonte ou está marcado como `PENDENTE`.
-- [ ] Toda afirmação apoiada apenas em fonte `em-revisao` informa esse status.
-- [ ] A tabela de Feature Specs lista as previstas pelo inventário para o módulo, com identificador e título; enquanto o arquivo não existir, a linha não tem link.
-- [ ] A seção de integrações lista Usuários, Arquivos e Autenticação e Acessos, cada um com a situação do contrato e o identificador da Task que o trata.
-- [ ] Os conflitos do inventário que envolvem o módulo aparecem como `PENDENTE`, com o identificador da fonte.
-- [ ] O Overview não tem link para `docs/00-governanca/areas/` nem rodapé de área ou módulo.
-- [ ] Todos os links relativos do Overview apontam para arquivos existentes.
-- [ ] Nenhum documento fora de `rascunhos/`, do caminho de destino do Overview e do índice das Tasks foi alterado.
+- [x] O Overview tem as seções do Template — Overview do módulo, na mesma ordem.
+- [x] O bloco de propriedades tem `tipo: overview`, `modulo: estrutura-organizacional`, `area: produto`, as tags correspondentes e `aliases` cujo primeiro valor é igual ao título H1.
+- [x] Toda funcionalidade do inventário com módulo dono Estrutura Organizacional e recorte `entrega de 23/10` ou `posterior` aparece na seção de funcionalidades; nenhuma com recorte `fora do produto` aparece.
+- [x] Perfis e permissões aparecem fora dos limites, como responsabilidade do módulo de Usuários, com citação do ADR-007.
+- [x] A resolução da cadeia de gestão (managementChain) aparece como responsabilidade do módulo, com citação do ADR-007.
+- [x] Cada item de "Fora dos limites do módulo" nomeia o módulo dono, coerente com o ADR-007, o ADR-015, o ADR-016 e o ADR-020.
+- [x] Cada conceito principal cita um identificador de fonte ou está marcado como `PENDENTE`.
+- [x] Toda afirmação apoiada apenas em fonte `em-revisao` informa esse status.
+- [x] A tabela de Feature Specs lista as previstas pelo inventário para o módulo, com identificador e título; enquanto o arquivo não existir, a linha não tem link.
+- [x] A seção de integrações lista Usuários, Arquivos e Autenticação e Acessos, cada um com a situação do contrato e o identificador da Task que o trata.
+- [x] Os conflitos do inventário que envolvem o módulo aparecem como `PENDENTE`, com o identificador da fonte.
+- [x] O Overview não tem link para `docs/00-governanca/areas/` nem rodapé de área ou módulo.
+- [x] Todos os links relativos do Overview apontam para arquivos existentes.
+- [x] Nenhum documento fora de `rascunhos/`, do caminho de destino do Overview e do índice das Tasks foi alterado.
 
 ## Pendências
 
-> **PENDENTE:** o [Template — Overview do módulo](../../../templates/overview-do-modulo.md) indica `status: em-revisao` para o Overview, enquanto o [Fluxo de alteração do acervo](../../00-governanca/fluxo-de-alteracao-do-acervo.md) prevê criação com `status: rascunho` e promoção com `status: aprovado`. Esta Task segue o fluxo; o template precisa ser conciliado em Task própria.
+> **PENDENTE:** o [Template — Overview do módulo](../../../templates/overview-do-modulo.md) indica `status: em-revisao` para o Overview, enquanto o [Fluxo de alteração do acervo](../../00-governanca/fluxo-de-alteracao-do-acervo.md) prevê criação com `status: aprovado` e promoção com `status: aprovado`. Esta Task segue o fluxo; o template precisa ser conciliado em Task própria.

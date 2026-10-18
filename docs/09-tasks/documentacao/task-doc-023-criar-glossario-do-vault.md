@@ -2,13 +2,15 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-023
+execucao: concluida
 area: documentacao
-atualizado_em: 2026-10-03
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-16
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
 ---
 
@@ -53,7 +55,7 @@ O glossário registra **apenas** termos já definidos por documento aprovado, ap
 
 ## Entregáveis
 
-`rascunhos/00-governanca/glossario.md`, com bloco de propriedades completo e rodapé para o mapa de Governança, além do registro do documento no [Mapa das áreas](../../00-governanca/areas/README.md).
+`rascunhos/00-governanca/glossario.md`, com bloco de propriedades completo.
 
 ## Critérios de aceite
 
@@ -62,17 +64,13 @@ O glossário registra **apenas** termos já definidos por documento aprovado, ap
 - [x] `role` e `jobTitle` aparecem lado a lado, com a distinção explícita e a menção de que têm o mesmo dono.
 - [x] Nenhum termo é definido pelo próprio glossário sem fonte aprovada.
 - [x] Termos cuja fonte ainda está em elaboração são identificados como tal.
-- [ ] O glossário é citado no [Mapa das áreas](../../00-governanca/areas/README.md).
 - [x] Os links relativos resolvem a partir de `docs/00-governanca/`.
 
 ## Pendências
 
-> **PENDENTE:** o critério "O glossário é citado no Mapa das áreas" e o rodapé para o mapa de Governança, pedido em Entregáveis, contrariam a [seção 5.2 das Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md#52-navegação-por-área-e-por-módulo), que descontinuou os mapas de área e de módulo e proíbe criar ou restaurar esses links. O critério permanece desmarcado e a Task não recebe `execucao: concluida` até a decisão de quem aprovou a Task, Eduardo Kipper: revisar a Task para retirar o critério ou mantê-lo.
+O critério que pedia a citação do glossário no Mapa das áreas e o rodapé para o mapa de Governança foram retirados por decisão de Eduardo Kipper, em 2026-10-16: a [seção 5.2 das Convenções do vault Obsidian](../../00-governanca/convencoes-do-vault-obsidian.md#52-navegação-por-área-e-por-módulo) descontinuou os mapas de área e de módulo.
 
-> **PENDENTE:** o primeiro critério exige o glossário em `rascunhos/00-governanca/glossario.md`, enquanto a [seção 11 do Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md#11-tasks-aprovadas-antes-deste-guia) prevê a promoção para `docs/` antes do pull request. Por decisão do responsável, Guilherme Fischer, em 2026-10-03, o glossário foi elaborado em `rascunhos/` e a promoção para `docs/00-governanca/glossario.md` fica a cargo dele, após a aprovação.
+O primeiro critério exige o glossário em `rascunhos/00-governanca/glossario.md`, enquanto a [seção 11 do Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md#11-tasks-aprovadas-antes-deste-guia) prevê a promoção para `docs/` antes do pull request. Por decisão do responsável, Guilherme Fischer, em 2026-10-03, o glossário foi elaborado em `rascunhos/` e depois promovido para `docs/00-governanca/glossario.md`, aprovado por Eduardo Kipper em 2026-10-03.
 
 > **PENDENTE:** propriedade, setor e a definição complementar de cargo usam como fonte as Regras de negócio de Estrutura Organizacional, em revisão, e estão marcados no glossário como fonte em revisão, conforme o critério sobre fontes em elaboração.
 
----
-
-**Área:** [Governança](../../00-governanca/areas/area-governanca.md)

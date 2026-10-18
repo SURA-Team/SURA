@@ -151,8 +151,6 @@ O SURA usa dois termos distintos para "mock", porque são coisas diferentes. Os 
 
 ## Pendências
 
-> **PENDENTE:** a TASK-DOC-023 pede que o glossário seja citado no Mapa das áreas e tenha rodapé para o mapa de Governança. A [seção 5.2 das Convenções do vault Obsidian](convencoes-do-vault-obsidian.md#52-navegação-por-área-e-por-módulo) descontinuou os mapas de área e de módulo e proíbe criar ou restaurar esses rodapés e links. Por isso, este glossário não tem rodapé de área nem foi registrado em mapa. Responsável pela decisão: quem aprovou a Task, Eduardo Kipper.
-
 > **PENDENTE:** as definições de propriedade, de setor e a definição complementar de cargo vêm das Regras de negócio de Estrutura Organizacional, em revisão. Quando esse documento for aprovado, reconferir as definições e retirar a marcação de fonte em revisão.
 
 ## Referências
