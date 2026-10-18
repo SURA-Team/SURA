@@ -12,7 +12,7 @@ from typing import Any, TextIO
 
 from sura_common.logging import build_log_record
 
-from auth_api.domain.audit import AuditEvent
+from auth_api.domain.audit import AuditEvent, AuditEventType
 
 # Marca o registro como auditoria, para a infraestrutura distingui-lo do log tecnico.
 AUDIT_LOG_EVENT_TYPE = "audit"
@@ -112,7 +112,10 @@ class StdoutAuditRepository:
 
 
 def _event_type_value(event_type: object) -> str:
-    return str(getattr(event_type, "value", event_type))
+    """So tipos do catalogo atual: um tipo removido (TASK-AUTH-015) levanta ValueError,
+    como fazia o repositorio PostgreSQL."""
+
+    return AuditEventType(getattr(event_type, "value", event_type)).value
 
 
 def _filter_sensitive_metadata(metadata: dict[str, Any]) -> dict[str, Any]:

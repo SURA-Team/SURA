@@ -4,6 +4,8 @@ import io
 import json
 from datetime import UTC, datetime
 
+import pytest
+
 from auth_api.domain.audit import AuditEvent, AuditEventType
 from auth_api.infrastructure.repositories import StdoutAuditRepository
 
@@ -49,6 +51,18 @@ def test_StdoutAuditRepositoryEmiteUmaLinhaJsonIdentificadaComoAuditoria() -> No
         "success": True,
         "metadata": {"ip": "127.0.0.1"},
     }
+
+
+def test_StdoutAuditRepositoryRejeitaTipoRemovidoDoCatalogo() -> None:
+    stream = io.StringIO()
+    repository = StdoutAuditRepository(env="test", stream=stream)
+
+    for tipo in ("SessionActivityConfirmed", "SessionActivityConfirmationRequested"):
+        with pytest.raises(ValueError):
+            repository.record(AuditEvent(event_id="audit-removido", event_type=tipo))
+
+    repository.close()
+    assert stream.getvalue() == ""
 
 
 def test_StdoutAuditRepositoryEmiteUmaLinhaPorEvento() -> None:
