@@ -1079,12 +1079,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserIdentityEnvelope'
-              example:
-                success: true
-                data:
-                  id: user-1
-                  email: adriana.almeida@exemplo.com
-                  status: inactive
+              examples:
+                ativo:
+                  summary: Usuário ativo
+                  value:
+                    success: true
+                    data:
+                      id: user-1
+                      email: adriana.almeida@exemplo.com
+                      status: active
+                inativo:
+                  summary: Usuário inativo, devolvido com a situação; a decisão de negar o acesso é da Auth API
+                  value:
+                    success: true
+                    data:
+                      id: user-2
+                      email: bruno.carvalho@exemplo.com
+                      status: inactive
         '400':
           $ref: '#/components/responses/ValidationError'
         '404':
