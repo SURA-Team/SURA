@@ -5,9 +5,9 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-16
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+atualizado_em: 2026-10-18
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-18
 tags:
   - tipo/indice
   - status/aprovado
@@ -181,7 +181,7 @@ A `TASK-INFRA-005` contrata a AWS e cria as contas; sem ela, nenhuma task que pr
 As Tasks `TASK-DOC-030`, `TASK-DOC-031`, `TASK-DOC-033`, `TASK-ORG-007`, `TASK-USER-003` e `TASK-INFRA-008` a `TASK-INFRA-014` foram criadas para resolver dependências de outras tasks. Cada task registra, na seção `Dependências`, o que a bloqueia e o que ela desbloqueia. As principais cadeias são:
 
 - **contratos:** a `TASK-DOC-033` (Arquivos) desbloqueia a `TASK-ARQ-001`, a `TASK-ARQ-002` e a `TASK-ORG-001`; a `TASK-DOC-030` (Usuários) desbloqueia a `TASK-USER-003` e a `TASK-ORG-005`; e desbloqueia também a `TASK-DOC-031` (perfis e permissões), que desbloqueia a `TASK-USER-004`, a `TASK-AUTH-018` e a `TASK-AUTH-021`;
-- **autorização:** a `TASK-AUTH-018` depende da `TASK-USER-004` e, por verificar permissões pela Auth API, bloqueia a `TASK-AUTH-021` e as `TASK-ORG-002` a `TASK-ORG-004`;
+- **autorização:** a `TASK-AUTH-018` depende da `TASK-USER-004` e, por verificar permissões pela Auth API, bloqueia a `TASK-AUTH-021` e a `TASK-ORG-003`. A `TASK-ORG-002` e a `TASK-ORG-004` foram concluídas sem essa dependência: os critérios de permissão delas passaram para a `TASK-AUTH-018`;
 - **infraestrutura AWS:** a `TASK-INFRA-008` (rede) desbloqueia a `TASK-INFRA-002` e a `TASK-INFRA-009`; a `TASK-INFRA-009` (API Gateway) desbloqueia a `TASK-AUTH-022`; e a `TASK-INFRA-010` (buckets de arquivos) desbloqueia a `TASK-ARQ-001` e a `TASK-INFRA-006`;
 - **contratações ainda não pagas:** a `TASK-INFRA-011` (domínio e DNS) desbloqueia a `TASK-INFRA-009` e a `TASK-INFRA-007`; a `TASK-INFRA-013` (repositórios e CI/CD) desbloqueia a `TASK-INFRA-004`; a `TASK-INFRA-012` (lojas de aplicativo) e a `TASK-INFRA-014` (suporte da AWS) não bloqueiam nenhuma task existente.
 
