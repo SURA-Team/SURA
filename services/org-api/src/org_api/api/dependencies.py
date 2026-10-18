@@ -289,12 +289,16 @@ def get_sector_service(
     job_title_catalog: Annotated[JobTitleCatalog, Depends(get_job_title_catalog)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     link_inspector: Annotated[SectorLinkInspector, Depends(get_sector_link_inspector)],
+    property_type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
 ) -> SectorService:
     return SectorService(
         repository=repository,
         job_title_catalog=job_title_catalog,
         audit_trail=audit_trail,
         link_inspector=link_inspector,
+        property_type_sectors=property_type_sectors,
     )
 
 

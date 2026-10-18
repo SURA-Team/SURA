@@ -20,8 +20,10 @@ from auth_api.application.auth_service import (
     AuthService,
     UserRepository,
 )
+from auth_api.application.authorization_service import AuthorizationService
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.authorization import AuthorizationCache
 from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
@@ -33,6 +35,7 @@ from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.token_service import JwtTokenService
+from auth_api.infrastructure.clients import build_users_api_user_directory
 from auth_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
@@ -43,6 +46,7 @@ from auth_api.infrastructure.email_senders import (
 )
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
+    InMemoryAuthorizationCache,
     InMemoryDeviceRepository,
     InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
@@ -55,6 +59,7 @@ from auth_api.infrastructure.repositories import (
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresUserRepository,
+    RedisAuthorizationCache,
     RedisRateLimiter,
     build_session_refresh_unit,
 )
@@ -81,6 +86,10 @@ _user_repository_lock = RLock()
 _rate_limiter: RateLimiter | None = None
 _rate_limiter_config: tuple[str, str] | None = None
 _rate_limiter_lock = RLock()
+# Um so cliente do Servico de Usuarios, para um so circuit breaker (HLD 5.4).
+_authorization_service: AuthorizationService | None = None
+_authorization_service_config: tuple[object, ...] | None = None
+_authorization_service_lock = RLock()
 # Sessoes e refresh tokens compartilham o sessionmaker para o refresh caber em uma transacao.
 _session_refresh_session_factory: sessionmaker[OrmSession] | None = None
 _session_refresh_session_factory_url: str | None = None
@@ -390,6 +399,51 @@ def _build_rate_limiter(settings: AuthSettings) -> RateLimiter:
         return RedisRateLimiter.from_url(settings.redis_url)
 
     raise ValueError("RATE_LIMIT_BACKEND deve ser 'memory' ou 'redis'.")
+
+
+def get_authorization_service() -> AuthorizationService:
+    """Resolucao de permissoes compartilhada pelas rotas (TASK-AUTH-018)."""
+
+    settings = get_auth_settings()
+    config = (
+        settings.authorization_cache_backend,
+        settings.redis_url,
+        settings.users_api_base_url,
+        settings.users_api_timeout_seconds,
+        settings.users_api_max_retries,
+        settings.users_api_circuit_failure_threshold,
+        settings.users_api_circuit_reset_seconds,
+    )
+
+    global _authorization_service, _authorization_service_config
+
+    with _authorization_service_lock:
+        if _authorization_service is None or _authorization_service_config != config:
+            _authorization_service = AuthorizationService(
+                source=build_users_api_user_directory(settings),
+                cache=_build_authorization_cache(settings),
+            )
+            _authorization_service_config = config
+
+        return _authorization_service
+
+
+def _build_authorization_cache(settings: AuthSettings) -> AuthorizationCache:
+    if settings.authorization_cache_backend == "memory":
+        return InMemoryAuthorizationCache()
+
+    if settings.authorization_cache_backend == "redis":
+        return RedisAuthorizationCache.from_url(settings.redis_url)
+
+    raise ValueError("AUTHORIZATION_CACHE_BACKEND deve ser 'memory' ou 'redis'.")
+
+
+def get_current_access_token(
+    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+) -> str | None:
+    """Access token Bearer da requisicao, ja validado por get_current_auth_context."""
+
+    return _extract_bearer_token(authorization)
 
 
 class AuthenticationRequiredError(Exception):

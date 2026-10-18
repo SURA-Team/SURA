@@ -182,7 +182,7 @@ def test_AuthIndisponivelRetorna503(api: ContractContext) -> None:
     response = api.create(token=UNAVAILABLE_TOKEN)
 
     assert response.status_code == 503
-    assert _error(response)["code"] == "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE"
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
 
 
 def test_CorrelacaoRecebidaChegaAAuth(api: ContractContext) -> None:

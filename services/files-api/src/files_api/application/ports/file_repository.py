@@ -50,6 +50,31 @@ class FileRepository(Protocol):
         """
         ...
 
+    def list_awaiting_verification(self) -> list[FileRecord]:
+        """Arquivos em quarentena ainda sem varredura pedida (ADR-023)."""
+        ...
+
+    def list_scan_expired(self, requested_before: datetime) -> list[FileRecord]:
+        """Arquivos em quarentena com varredura pedida antes do instante dado.
+
+        O limite e exclusivo, como na rotina de orfaos.
+        """
+        ...
+
+    def transition(
+        self,
+        file_id: str,
+        decide: Callable[[FileRecord], FileRecord | None],
+    ) -> FileRecord | None:
+        """Muda o registro com ele bloqueado, a partir da situacao atual no banco.
+
+        `decide` recebe o registro como esta agora e devolve o novo registro, ou `None`
+        para nao mudar nada. Efeitos no armazenamento feitos dentro de `decide`
+        acontecem com o registro bloqueado; se `decide` levantar, o registro nao muda.
+        Devolve o registro gravado, ou `None` se nada mudou ou o arquivo nao existe.
+        """
+        ...
+
     def remove_orphan(
         self,
         file_id: str,

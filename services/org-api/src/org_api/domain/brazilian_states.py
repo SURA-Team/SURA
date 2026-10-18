@@ -66,3 +66,15 @@ def list_states() -> tuple[BrazilianState, ...]:
     """Retorna as 27 unidades federativas em ordem alfabetica de nome."""
 
     return _STATES
+
+
+def states_of_region(region: str) -> tuple[str, ...]:
+    """Devolve as siglas das unidades federativas da regiao informada, sem diferenciar caixa.
+
+    Uma regiao desconhecida devolve uma tupla vazia, e a listagem por ela nao encontra
+    nenhuma propriedade.
+    """
+
+    wanted = region.strip().casefold()
+
+    return tuple(state.code for state in _STATES if state.region == wanted)

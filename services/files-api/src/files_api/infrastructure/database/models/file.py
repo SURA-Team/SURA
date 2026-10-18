@@ -41,6 +41,11 @@ class FileModel(Base):
         nullable=False,
         index=True,
     )
+    scan_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        index=True,
+    )
 
     @classmethod
     def create(cls, record: FileRecord) -> FileModel:
@@ -56,13 +61,14 @@ class FileModel(Base):
 
     def update_from_domain(self, record: FileRecord) -> None:
         # Finalidade, chave e responsavel sao imutaveis depois da criacao. Tipo e
-        # tamanho mudam so na conversao de HEIC para JPEG (ADR-015).
+        # tamanho mudam so no reprocessamento da quarentena (ADR-023).
         self.name = record.name
         self.content_type = record.content_type.value
         self.size_bytes = record.size_bytes
         self.status = record.status.value
         self.updated_at = record.updated_at
         self.unlinked_at = record.unlinked_at
+        self.scan_requested_at = record.scan_requested_at
 
     def to_domain(self) -> FileRecord:
         return FileRecord(
@@ -77,6 +83,11 @@ class FileModel(Base):
             updated_at=_ensure_aware_utc(self.updated_at),
             unlinked_at=_ensure_aware_utc(self.unlinked_at),
             name=self.name,
+            scan_requested_at=(
+                _ensure_aware_utc(self.scan_requested_at)
+                if self.scan_requested_at is not None
+                else None
+            ),
         )
 
 

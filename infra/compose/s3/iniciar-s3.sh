@@ -23,7 +23,11 @@ cat > "${config}" <<JSON
         "Read:${S3_BUCKET_ARQUIVOS}",
         "Write:${S3_BUCKET_ARQUIVOS}",
         "List:${S3_BUCKET_ARQUIVOS}",
-        "Tagging:${S3_BUCKET_ARQUIVOS}"
+        "Tagging:${S3_BUCKET_ARQUIVOS}",
+        "Read:${S3_BUCKET_QUARENTENA}",
+        "Write:${S3_BUCKET_QUARENTENA}",
+        "List:${S3_BUCKET_QUARENTENA}",
+        "Tagging:${S3_BUCKET_QUARENTENA}"
       ]
     }
   ]

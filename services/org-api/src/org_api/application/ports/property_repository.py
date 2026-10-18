@@ -5,7 +5,29 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-from org_api.domain.property import Property
+from org_api.application.ports.listing import ListSortBy
+from org_api.domain.property import Property, PropertyStatus, PropertyType
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyQuery:
+    """Filtros, ordenacao e fatia da listagem de propriedades (FEAT-ORG-007).
+
+    Sem `status`, a listagem traz as propriedades ativas e em implantacao; com `inactive`,
+    so as inativas (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-169`). `search_text` ja chega
+    normalizado (sem caixa e sem acento) e `document_digits` so quando o texto parece um
+    CNPJ. `state_codes` e a regiao ja convertida nas siglas dos estados.
+    """
+
+    status: PropertyStatus | None
+    search_text: str | None
+    document_digits: str | None
+    property_type: PropertyType | None
+    state_codes: tuple[str, ...] | None
+    sort_by: ListSortBy
+    descending: bool
+    offset: int
+    limit: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +54,6 @@ class PropertyRepository(Protocol):
 
     def get_by_document(self, document: str) -> Property | None: ...
 
-    def list_page(self, offset: int, limit: int) -> PropertyPage: ...
+    def list_page(self, query: PropertyQuery) -> PropertyPage: ...
 
     def list_selectable(self) -> tuple[Property, ...]: ...

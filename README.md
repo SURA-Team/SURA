@@ -126,6 +126,23 @@ a persistência somente do hash e o tratamento do reuso de um token já rotacion
 como suspeita de comprometimento. O frontend pode exibir cronômetro de sessão
 apenas como UX; o backend é a fonte de verdade sobre a validade da sessão.
 
+#### Permissões no `auth-api`
+
+A [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)
+implementa no `auth-api`:
+
+- `GET /auth/me/permissions`: consulta `getUserAuthorization` no Serviço de Usuários,
+  guarda o resultado no Redis (`AUTHORIZATION_CACHE_BACKEND`, com o mesmo `REDIS_URL` do
+  rate limit) e responde HTTP 503 com `SERVICE_UNAVAILABLE` quando o Serviço de Usuários
+  ou o Redis não respondem;
+- `POST /auth/authorization-cache/invalidations`: operação interna, chamada pelo
+  Serviço de Usuários com `userIds` ou `all`. Como a revogação de sessões, só responde
+  com `SURA_ENV` `local` ou `test` até o ADR de autenticação entre serviços.
+
+A entrada de cache vale até ser invalidada. Os `roles` do access token ainda vêm da
+tabela local de usuários; a troca pelo Serviço de Usuários no login e na renovação
+fica para depois da TASK-AUTH-030.
+
 Comandos úteis do backend:
 
 ```bash
@@ -183,6 +200,7 @@ Portas locais:
 | Ponto de entrada (gateway) | `8080` (`GATEWAY_PORT`) | Veja [Ponto de entrada único](#ponto-de-entrada-único) |
 | Auth API | `8000` | `http://localhost:8000/health` |
 | Org API | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8010` |
+| Serviço de Usuários (`users-api`) | `8020` | `http://localhost:8020/health` |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
 | Armazenamento S3 (SeaweedFS) | `9000` | `http://localhost:9000/healthz` |
@@ -247,9 +265,11 @@ a partir do `infra/compose/.env`:
 
 - `S3_ROOT_USER`/`S3_ROOT_PASSWORD`: administrador, só para preparar o ambiente;
 - `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`: Serviço de Arquivos, com leitura,
-  escrita e listagem apenas no bucket `S3_BUCKET_ARQUIVOS`.
+  escrita e listagem apenas nos buckets `S3_BUCKET_ARQUIVOS` e `S3_BUCKET_QUARENTENA`.
 
-O contêiner `s3-init` cria esse bucket e encerra.
+O contêiner `s3-init` cria os dois buckets e encerra: `S3_BUCKET_QUARENTENA` recebe
+os envios até a verificação de conteúdo, e `S3_BUCKET_ARQUIVOS` guarda só o conteúdo
+liberado. Detalhes em [`services/files-api/README.md`](services/files-api/README.md).
 
 Os serviços acessam o armazenamento por `S3_ENDPOINT_URL` (`http://s3:9000`). As
 URLs assinadas entregues ao navegador ou ao aplicativo devem ser geradas com
@@ -401,6 +421,8 @@ Jobs principais:
 - `Python lint/test sura-common`: roda quando `packages/python/sura-common/`
   muda.
 - `Python lint/test auth-api`: roda quando `services/auth-api/` ou
+  `packages/python/sura-common/` muda.
+- `Python lint/test users-api`: roda quando `services/users-api/` ou
   `packages/python/sura-common/` muda.
 - `Testes de contrato`: roda quando contratos, rotas HTTP ou envelopes de
   resposta mudam.

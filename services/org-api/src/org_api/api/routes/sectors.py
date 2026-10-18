@@ -17,6 +17,7 @@ from org_api.api.dependencies import (
     get_sector_service,
 )
 from org_api.api.etag import format_etag, parse_if_match
+from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.sector import SectorInput, SectorListQuery, SectorUpdateInput
 from org_api.api.sector_presenters import present_sector, present_sector_list
 from org_api.application.sector_service import SectorService, SectorView
@@ -37,7 +38,17 @@ def list_sectors(
     principal: PrincipalDep,
 ) -> SuccessResponse:
     query = SectorListQuery.model_validate(dict(request.query_params))
-    result = service.list(principal, page=query.page, page_size=query.pageSize)
+    result = service.list(
+        principal,
+        page=query.page,
+        page_size=query.pageSize,
+        status=query.status,
+        search=query.search,
+        presence=query.presence,
+        sector_type=query.type,
+        sort_by=query.sortBy,
+        descending=query.sortOrder is SortOrder.DESC,
+    )
 
     return build_success_response(present_sector_list(result))
 

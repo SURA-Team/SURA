@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import re
+from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from auth_api.domain.device import DEVICE_IDENTIFIER_MAX_LENGTH
 
@@ -128,3 +129,36 @@ class PasswordResetResponse(BaseModel):
     """Resposta HTTP de POST /auth/password/reset."""
 
     Message: str
+
+class AuthorizationCacheInvalidationRequest(BaseModel):
+    """Corpo de `invalidateAuthorizationCache` (TASK-AUTH-018).
+
+    Informa `userIds` ou `all`, nunca os dois. Campos desconhecidos sao recusados. Como
+    nas demais rotas, a falha de validacao ainda responde HTTP 422 ate a TASK-AUTH-025.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    userIds: list[str] | None = Field(default=None, min_length=1, max_length=1000)
+    all: Literal[True] | None = None
+
+    @field_validator("userIds")
+    @classmethod
+    def _validate_user_ids(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+
+        if any(not user_id for user_id in value):
+            raise ValueError("userIds nao aceita identificador vazio.")
+
+        if len(set(value)) != len(value):
+            raise ValueError("userIds nao aceita identificador repetido.")
+
+        return value
+
+    @model_validator(mode="after")
+    def _exactly_one_target(self) -> AuthorizationCacheInvalidationRequest:
+        if (self.userIds is None) == (self.all is None):
+            raise ValueError("Informe userIds ou all, nunca os dois.")
+
+        return self

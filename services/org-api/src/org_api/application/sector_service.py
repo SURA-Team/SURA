@@ -8,7 +8,6 @@ as contagens por setor do Servico de Usuarios e o catalogo de cargos (TASK-ORG-0
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -23,13 +22,18 @@ from org_api.application.errors import (
     SectorNotFoundError,
     UnknownJobTitlesError,
 )
+from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.job_title_catalog import JobTitleCatalog
+from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.property_type_sector_repository import (
+    PropertyTypeSectorRepository,
+)
 from org_api.application.ports.sector_link_inspector import (
     SectorBlockingLinks,
     SectorLinkInspector,
 )
-from org_api.application.ports.sector_repository import SectorRepository
+from org_api.application.ports.sector_repository import SectorQuery, SectorRepository
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
@@ -38,7 +42,9 @@ from org_api.domain.permissions import (
     SECTORS_UPDATE,
     Principal,
 )
-from org_api.domain.sector import Sector, SectorType
+from org_api.domain.property import PropertyType
+from org_api.domain.search_text import normalize_search_text
+from org_api.domain.sector import Sector, SectorPresence, SectorStatus, SectorType
 from org_api.domain.sector_name import normalize_sector_name
 
 SECTOR_RESOURCE_TYPE = "sector"
@@ -92,6 +98,7 @@ class SectorService:
         job_title_catalog: JobTitleCatalog,
         audit_trail: AuditTrail,
         link_inspector: SectorLinkInspector,
+        property_type_sectors: PropertyTypeSectorRepository,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -100,6 +107,7 @@ class SectorService:
         self._job_title_catalog = job_title_catalog
         self._audit_trail = audit_trail
         self._link_inspector = link_inspector
+        self._property_type_sectors = property_type_sectors
         self._sector_id_factory = sector_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -201,33 +209,67 @@ class SectorService:
 
         return SectorView(sector=inactive)
 
-    def list(self, principal: Principal, page: int, page_size: int) -> SectorListResult:
-        """Lista os setores ativos paginados, em ordem de nome (`listSectors`).
+    def list(
+        self,
+        principal: Principal,
+        page: int,
+        page_size: int,
+        status: SectorStatus | None = None,
+        search: str | None = None,
+        presence: SectorPresence | None = None,
+        sector_type: SectorType | None = None,
+        sort_by: ListSortBy = ListSortBy.NAME,
+        descending: bool = False,
+    ) -> SectorListResult:
+        """Lista os setores paginados, ordenados por nome e ascendentes por padrao.
 
-        Quando a pagina pedida passa da ultima e ha resultados, devolve a ultima pagina
-        e o numero dela, como descreve o parametro `page` do contrato.
+        Sem `status`, so os ativos aparecem; com `inactive`, so os inativos
+        (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`). A busca procura o nome sem
+        diferenciar caixa e acento. `presence` seleciona os setores vinculados ao tipo de
+        propriedade correspondente (`hotels` e `headquarters`, ADR-017). Quando a pagina pedida passa da ultima e ha
+        resultados, devolve a ultima pagina e o numero dela, como descreve o parametro
+        `page` do contrato.
         """
 
         _require(principal, SECTORS_READ)
 
-        effective_page = page
-        result = self._repository.list_page(offset=(page - 1) * page_size, limit=page_size)
-        total_pages = math.ceil(result.total_items / page_size)
+        search_text = normalize_search_text(search) if search else ""
+        presence_ids = self._sector_ids_of(presence) if presence is not None else None
 
-        if total_pages and page > total_pages:
-            effective_page = total_pages
+        def fetch(offset: int, limit: int) -> Slice[Sector]:
             result = self._repository.list_page(
-                offset=(total_pages - 1) * page_size,
-                limit=page_size,
+                SectorQuery(
+                    status=status,
+                    search_text=search_text or None,
+                    sector_type=sector_type,
+                    sector_ids=presence_ids,
+                    sort_by=sort_by,
+                    descending=descending,
+                    offset=offset,
+                    limit=limit,
+                )
             )
 
+            return Slice(items=result.items, total_items=result.total_items)
+
+        paged = paginate(fetch, page, page_size)
+
         return SectorListResult(
-            items=tuple(SectorView(sector=sector) for sector in result.items),
-            page=effective_page,
-            page_size=page_size,
-            total_items=result.total_items,
-            total_pages=total_pages,
+            items=tuple(SectorView(sector=sector) for sector in paged.items),
+            page=paged.page,
+            page_size=paged.page_size,
+            total_items=paged.total_items,
+            total_pages=paged.total_pages,
         )
+
+    def _sector_ids_of(self, presence: SectorPresence) -> tuple[str, ...]:
+        """Setores vinculados ao tipo de propriedade que a presenca indica."""
+
+        property_type = (
+            PropertyType.HOTEL if presence is SectorPresence.HOTELS else PropertyType.HEADQUARTERS
+        )
+
+        return self._property_type_sectors.get(property_type).sector_ids
 
     def _get_existing(self, sector_id: str) -> Sector:
         sector = self._repository.get_by_id(sector_id)

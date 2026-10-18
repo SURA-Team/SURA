@@ -63,6 +63,32 @@ class InMemoryFileRepository:
             if self._is_orphan(record, unlinked_before)
         ]
 
+    def list_awaiting_verification(self) -> list[FileRecord]:
+        return [record for record in self._records.values() if record.awaiting_verification]
+
+    def list_scan_expired(self, requested_before: datetime) -> list[FileRecord]:
+        return [
+            record
+            for record in self._records.values()
+            if record.awaiting_scan_result
+            and record.scan_requested_at is not None
+            and record.scan_requested_at < requested_before
+        ]
+
+    def transition(
+        self,
+        file_id: str,
+        decide: Callable[[FileRecord], FileRecord | None],
+    ) -> FileRecord | None:
+        record = self._records.get(file_id)
+        if record is None:
+            return None
+        updated = decide(record)
+        if updated is None:
+            return None
+        self._records[file_id] = updated
+        return updated
+
     def remove_orphan(
         self,
         file_id: str,

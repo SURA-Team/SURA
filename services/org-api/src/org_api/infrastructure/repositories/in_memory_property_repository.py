@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from org_api.application.errors import PreconditionFailedError
-from org_api.application.ports.property_repository import PropertyPage
+from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
 from org_api.domain.property import Property
+from org_api.domain.search_text import normalize_search_text
 
 
 class InMemoryPropertyRepository:
@@ -32,12 +34,13 @@ class InMemoryPropertyRepository:
 
         return None
 
-    def list_page(self, offset: int, limit: int) -> PropertyPage:
-        ordered = list(self.list_selectable())
+    def list_page(self, query: PropertyQuery) -> PropertyPage:
+        matching = [prop for prop in self._properties.values() if _matches(prop, query)]
+        matching.sort(key=_sort_key(query.sort_by), reverse=query.descending)
 
         return PropertyPage(
-            items=tuple(ordered[offset : offset + limit]),
-            total_items=len(ordered),
+            items=tuple(matching[query.offset : query.offset + query.limit]),
+            total_items=len(matching),
         )
 
     def list_selectable(self) -> tuple[Property, ...]:
@@ -50,3 +53,36 @@ class InMemoryPropertyRepository:
 
 def _listing_order(prop: Property) -> tuple[str, str]:
     return (prop.data.name.casefold(), prop.property_id)
+
+
+def _matches(prop: Property, query: PropertyQuery) -> bool:
+    if query.status is None:
+        if prop.is_inactive:
+            return False
+    elif prop.status is not query.status:
+        return False
+
+    if query.property_type is not None and prop.data.type is not query.property_type:
+        return False
+
+    if query.state_codes is not None and prop.data.state_code not in query.state_codes:
+        return False
+
+    return _matches_search(prop, query)
+
+
+def _matches_search(prop: Property, query: PropertyQuery) -> bool:
+    if query.search_text is None:
+        return True
+
+    if query.search_text in normalize_search_text(prop.data.name):
+        return True
+
+    return query.document_digits is not None and query.document_digits in prop.document
+
+
+def _sort_key(sort_by: ListSortBy):
+    if sort_by is ListSortBy.CREATED_AT:
+        return lambda prop: (prop.created_at, prop.property_id)
+
+    return _listing_order

@@ -5,7 +5,29 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-from org_api.domain.sector import Sector
+from org_api.application.ports.listing import ListSortBy
+from org_api.domain.sector import Sector, SectorStatus, SectorType
+
+
+@dataclass(frozen=True, slots=True)
+class SectorQuery:
+    """Filtros, ordenacao e fatia da listagem de setores (FEAT-ORG-007).
+
+    Sem `status`, so os setores ativos; com `inactive`, so os inativos (`RN-ORG-167`,
+    `RN-ORG-168` e `RN-ORG-170`). `search_text` ja chega normalizado (sem caixa e sem
+    acento). `sector_ids` restringe a listagem aos setores indicados, e e como o filtro de
+    presenca chega ao repositorio: o servico resolve os setores vinculados ao tipo de
+    propriedade e passa os identificadores.
+    """
+
+    status: SectorStatus | None
+    search_text: str | None
+    sector_type: SectorType | None
+    sector_ids: tuple[str, ...] | None
+    sort_by: ListSortBy
+    descending: bool
+    offset: int
+    limit: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,9 +41,8 @@ class SectorPage:
 class SectorRepository(Protocol):
     """Contrato de persistencia dos setores.
 
-    A listagem devolve so os setores ativos, em ordem de nome: sem o filtro `status`,
-    os inativos nao sao devolvidos (`listSectors`, `RN-ORG-167` e `RN-ORG-168`). O
-    filtro e a TASK-ORG-011.
+    A listagem filtra, ordena e pagina conforme `SectorQuery`: sem o filtro `status`, os
+    inativos nao sao devolvidos (`listSectors`, `RN-ORG-167` e `RN-ORG-168`).
     """
 
     def save(self, sector: Sector) -> None:
@@ -39,4 +60,4 @@ class SectorRepository(Protocol):
         """Procura o setor pelo nome sem caixa e sem acento (`RN-ORG-67`)."""
         ...
 
-    def list_page(self, offset: int, limit: int) -> SectorPage: ...
+    def list_page(self, query: SectorQuery) -> SectorPage: ...

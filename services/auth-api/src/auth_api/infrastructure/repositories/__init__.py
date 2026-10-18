@@ -3,6 +3,9 @@
 from auth_api.infrastructure.repositories.in_memory_audit_repository import (
     InMemoryAuditRepository,
 )
+from auth_api.infrastructure.repositories.in_memory_authorization_cache import (
+    InMemoryAuthorizationCache,
+)
 from auth_api.infrastructure.repositories.in_memory_device_repository import (
     InMemoryDeviceRepository,
 )
@@ -45,6 +48,9 @@ from auth_api.infrastructure.repositories.postgres_session_repository import (
 from auth_api.infrastructure.repositories.postgres_user_repository import (
     PostgresUserRepository,
 )
+from auth_api.infrastructure.repositories.redis_authorization_cache import (
+    RedisAuthorizationCache,
+)
 from auth_api.infrastructure.repositories.redis_rate_limiter import RedisRateLimiter
 from auth_api.infrastructure.repositories.session_refresh_unit_factory import (
     build_session_refresh_unit,
@@ -52,6 +58,7 @@ from auth_api.infrastructure.repositories.session_refresh_unit_factory import (
 
 __all__ = [
     "InMemoryAuditRepository",
+    "InMemoryAuthorizationCache",
     "InMemoryDeviceRepository",
     "InMemoryPasswordResetTokenRepository",
     "InMemoryRateLimiter",
@@ -66,6 +73,7 @@ __all__ = [
     "PostgresSessionRefreshUnit",
     "PostgresSessionRepository",
     "PostgresUserRepository",
+    "RedisAuthorizationCache",
     "RedisRateLimiter",
     "build_session_refresh_unit",
 ]
