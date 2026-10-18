@@ -1,0 +1,153 @@
+---
+tipo: feature
+status: rascunho
+identificador: FEAT-ORG-008
+modulo:
+  - estrutura-organizacional
+  - usuarios
+area: produto
+atualizado_em: 2026-10-18
+aprovado_por:
+aprovado_em:
+tags:
+  - tipo/feature
+  - status/rascunho
+  - modulo/estrutura-organizacional
+  - modulo/usuarios
+  - area/produto
+---
+
+# FEAT-ORG-008 — Vínculos
+
+## Objetivo
+
+Reunir num único menu, **Vínculos**, a manutenção das relações entre os cadastros: os setores de cada tipo de propriedade, os cargos de cada setor, os perfis e o cargo superior de cada cargo, e as permissões de cada perfil. Os cadastros de propriedade, setor, cargo e perfil deixam de manter essas relações, conforme a decisão de Eduardo Kipper com Produto e UX/UI de 2026-10-09, registrada na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+
+## Atores
+
+- Colaborador com ao menos uma permissão de vínculo, conforme a seção 6 da [Matriz de permissões de Estrutura Organizacional](../matriz-de-permissoes.md) (status: em revisão).
+- Serviço de Estrutura Organizacional, dono dos setores do tipo, dos cargos do setor e da árvore de cargos.
+- Serviço de Usuários, dono dos perfis do cargo e das permissões do perfil, conforme o [ADR-030](../../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md).
+
+## Pré-condições
+
+- O colaborador está autenticado e tem ao menos uma das permissões do menu.
+
+## Fluxo principal
+
+### Entrada no menu
+
+1. O colaborador abre **Vínculos** no menu do aplicativo. O item só aparece para quem tem ao menos uma permissão de vínculo.
+2. O sistema mostra os tipos de vínculo que o colaborador pode ver ou editar, entre Propriedades, Setores, Cargos e Perfis.
+3. O colaborador escolhe um tipo, abre a tela de lista e, nela, um item, que abre a tela de seleção.
+
+### Tipos de vínculo
+
+| Tipo | Tela de lista | Tela de seleção | Botão "adicionar" |
+| --- | --- | --- | --- |
+| Propriedades | Tipo de propriedade: Sede ou Hotéis | Setores do tipo | Na seleção, leva ao cadastro de setor |
+| Setores | Setores, com filtro | Cargos do setor | Na lista, leva ao cadastro de setor; na seleção, ao cadastro de cargo |
+| Cargos | Cargos, com filtro | Perfis do cargo e cargo superior na árvore de cargos | Na lista, leva ao cadastro de cargo; na seleção, ao cadastro de perfil |
+| Perfis | Perfis, com filtro | Permissões do perfil, com o escopo de cada uma | Na lista, leva ao cadastro de perfil |
+
+O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil que já existem. A divisão do botão entre lista e seleção segue os esboços de 2026-10-09, resumidos na [TASK-UX-015](../../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md).
+
+### Propriedades
+
+1. O colaborador escolhe Sede ou Hotéis e vê os setores do tipo.
+2. Para editar, marca e desmarca setores ativos e confirma, ciente de que a lista vale para todas as propriedades do tipo.
+3. O sistema substitui de uma vez a lista de setores do tipo, conforme a [FEAT-ORG-002](feat-org-002-vinculo-de-setores-a-propriedade.md) e o [ADR-017](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
+
+### Setores
+
+1. O colaborador filtra a lista de setores e abre um setor.
+2. Para editar, marca e desmarca cargos ativos do catálogo e confirma.
+3. O sistema substitui a lista de cargos do setor, conforme a [FEAT-ORG-004](feat-org-004-vinculo-de-cargos-ao-setor.md).
+
+### Cargos
+
+1. O colaborador filtra a lista de cargos e abre um cargo.
+2. Para editar os perfis, marca e desmarca perfis, mantendo ao menos um. O perfil `admin` não é oferecido.
+3. Para editar o cargo superior, escolhe um cargo ativo ou deixa o cargo no topo da árvore.
+4. Os perfis e o cargo superior são salvos separadamente, cada um com a própria ação de salvar: os perfis do cargo no Serviço de Usuários e o cargo superior em Estrutura Organizacional, conforme o ADR-030 e a [FEAT-ORG-005](feat-org-005-catalogo-de-cargos.md). Uma gravação não depende da outra, por decisão de Eduardo Kipper de 2026-10-18, registrada na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+5. Os perfis do cargo valem só para convites e transferências futuros: quem já ocupa o cargo mantém os perfis que tem.
+
+### Perfis
+
+1. O colaborador filtra a lista de perfis e abre um perfil.
+2. Para editar, marca as permissões e define, para cada uma, se é irrestrita ou um dos escopos que ela aceita.
+3. O sistema substitui as permissões do perfil, conforme a [FEAT-USER-010](../../usuarios/features/feat-user-010-vinculo-de-permissoes-ao-perfil.md), e as permissões passam a valer na requisição seguinte dos usuários do perfil.
+
+## Fluxos alternativos e exceções
+
+| Situação | Resultado esperado |
+| --- | --- |
+| Colaborador sem nenhuma permissão de vínculo | O item Vínculos não aparece no menu |
+| Colaborador que só pode ver um tipo de vínculo | O tipo aparece sem as ações de edição |
+| Retirada de setor com usuários ativos ou convites pendentes em alguma propriedade do tipo | Nada é alterado, e o colaborador vê quais propriedades impediram a retirada |
+| Retirada de cargo com ocupantes ativos ou convites pendentes no setor | Nada é alterado, e o colaborador vê quais cargos impediram a retirada |
+| Setor inativo | Não recebe cargos |
+| Setores do tipo ou cargos do setor alterados por outra pessoa durante a edição | A edição não é salva; o colaborador recarrega e vê o que mudou |
+| Cargo sem nenhum perfil na seleção | Não é possível salvar; o cargo nunca fica sem perfil |
+| Cargo superior que é o próprio cargo, está abaixo dele na árvore ou está inativo | A alteração é recusada, e nada muda |
+| Perfil `admin` | Não é oferecido aos cargos, e as permissões dele não são editáveis |
+| Permissão com escopo que ela não aceita | Não é oferecida para seleção |
+| Serviço indisponível na gravação | A gravação que falhou não é aplicada, e o colaborador pode tentar de novo. Em Cargos, a falha de uma das duas gravações não desfaz a outra |
+| Cargo que ficou sem perfil porque a segunda etapa do cadastro falhou | É concluído em Vínculos → Cargos; enquanto não tiver perfil, não recebe convite |
+
+## Regras relacionadas
+
+| Regra | Aplicação nesta feature |
+| --- | --- |
+| ADR-017 | Setores vinculados ao tipo de propriedade, de uma vez e com controle otimista de concorrência |
+| `RN-ORG-201` (em revisão) | O cargo é do catálogo e pode constar da lista de cargos de vários setores |
+| `RN-ORG-200` e `RN-ORG-107` (em revisão) | Os cadastros de setor e de cargo não mantêm vínculos |
+| `RN-ORG-55` a `RN-ORG-58` (em revisão) | Usuários ativos e convites pendentes bloqueiam a retirada do setor do tipo |
+| ADR-030 | Perfis do cargo como modelo, cargo com ao menos um perfil, `admin` fora dos cargos e árvore de cargos sem ciclo |
+| ADR-007 | Permissões do perfil com escopo opcional, entre os aceitos pela permissão |
+
+## Estados e validações
+
+| Elemento | Comportamento |
+| --- | --- |
+| Menu | Visível com ao menos uma permissão de vínculo |
+| Tipos de vínculo | Só os que o colaborador pode ver ou editar |
+| Alterações | Cada gravação é feita por inteiro: ou a seleção completa é aplicada, ou nada muda. Em Cargos, os perfis e o cargo superior são duas gravações independentes |
+| Itens selecionáveis | Só setores, cargos e cargos superiores ativos |
+| Estados de tela | Carregando, vazio, nenhum resultado, erro, sem permissão, alterações salvas e descartar alterações; nos setores do tipo e nos cargos do setor, também conflito de edição |
+
+## Critérios de aceite
+
+- [ ] O item Vínculos não aparece para quem não tem nenhuma das permissões da seção 6 da Matriz de permissões.
+- [ ] O menu mostra só os tipos de vínculo que o colaborador pode ver ou editar.
+- [ ] Quem só pode ver um tipo de vínculo não vê as ações de edição dele.
+- [ ] Em Propriedades, a confirmação dos setores de Sede ou Hotéis vale para todas as propriedades do tipo.
+- [ ] Em Setores, um cargo marcado passa a constar da lista de cargos do setor.
+- [ ] Em Cargos, não é possível salvar um cargo sem nenhum perfil, e o `admin` não é oferecido.
+- [ ] Em Cargos, um cargo superior que forma ciclo, é o próprio cargo ou está inativo é recusado.
+- [ ] Em Cargos, salvar os perfis não altera o cargo superior, e salvar o cargo superior não altera os perfis.
+- [ ] Mudar os perfis de um cargo não altera os perfis de quem já o ocupa.
+- [ ] Em Perfis, as permissões do `admin` não são editáveis, e cada permissão só oferece os escopos que aceita.
+- [ ] A retirada de setor com usuários ativos ou convites pendentes nas propriedades do tipo é bloqueada, e o colaborador vê as propriedades que a impediram.
+- [ ] A retirada de cargo com ocupantes ativos ou convites pendentes no setor é bloqueada, sem alterar a lista.
+- [ ] Uma edição dos setores do tipo ou dos cargos do setor feita sobre uma versão desatualizada é recusada.
+- [ ] O botão "adicionar" de cada tela leva ao cadastro de setor, de cargo ou de perfil correspondente.
+
+## Referências
+
+- [Fluxo do Usuário — Vínculos](../../../05-experiencia-do-usuario/userflows/fluxo-de-vinculos.md)
+- [Matriz de permissões de Estrutura Organizacional](../matriz-de-permissoes.md), seção 6 (status: em revisão)
+- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `getPropertyTypeSectors`, `replacePropertyTypeSectors`, `getSectorJobTitles`, `replaceSectorJobTitles`, `listJobTitles`, `getJobTitle` e `updateJobTitleParent`
+- [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml), operações `getJobTitleRoles`, `replaceJobTitleRoles`, `listRoles`, `getRole`, `listPermissions` e `replaceRolePermissions`
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)
+- [TASK-UX-015 — Criar as telas de Vínculos em alta fidelidade](../../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md)
+- [TASK-UX-016 — Especificar as telas de Vínculos](../../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md)
+- [TASK-ORG-018 — Telas de Vínculos](../../../09-tasks/frontend/task-org-018-telas-de-vinculos.md)
+
+## Pendências
+
+> **PENDENTE:** definir os filtros das listas de setores, de cargos e de perfis. Os esboços de 2026-10-09 mostram filtro nas três listas, sem dizer por quais campos.
+
+> **PENDENTE:** definir o que Vínculos → Cargos mostra a quem tem só uma das leituras do tipo, `structures.jobTitles.read` ou `users.roles.read`, como registrado na Matriz de permissões.
+
+> **PENDENTE:** os frames de Vínculos do arquivo WIREFRAME do Figma (seção VÍNCULOS, `2392:3135`), conferidos em 2026-10-18, não têm o tipo Perfis (VINC 02 mostra só Propriedades, Setores e Cargos), nem os perfis do cargo em Vínculos → Cargos (VINC 05.2 mostra só o cargo superior), nem a escolha de perfis no cadastro do cargo (VINC 07.3). A [TASK-UX-015](../../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md), concluída, registra esses frames como feitos. Confirmar com Bianca Volpato se eles estão em outro arquivo ou se ainda faltam; esta Feature Spec mantém os quatro tipos e os perfis do cargo, exigidos pelo ADR-030.

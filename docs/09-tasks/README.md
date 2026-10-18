@@ -128,6 +128,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-014](backend/task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md) | Backend | Ajustar o cadastro de propriedades às decisões do MVP | `aprovado` |
 | [TASK-ORG-015](backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) | Backend | Integrar setores, tipos de propriedade e cargos no serviço de Estrutura Organizacional | `aprovado` |
 | [TASK-ORG-017](backend/task-org-017-filtro-sectortype-pelos-setores-do-cargo.md) | Backend | Filtro `sectorType` do catálogo de cargos pelos setores que listam o cargo | `aprovado` |
+| [TASK-ORG-018](frontend/task-org-018-telas-de-vinculos.md) | Frontend | Implementar as telas de Vínculos | `aprovado` |
 | [TASK-USER-003](backend/task-user-003-consulta-de-vinculos-e-contagens.md) | Backend | Expor a consulta de vínculos e contagens no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-004](backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) | Backend | Manter perfis e expô-los à Auth API | `aprovado` |
 | [TASK-USER-005](backend/task-user-005-implementar-cadastro-de-usuario.md) | Backend | Implementar o convite de funcionário com vínculo oficial | `aprovado` |
@@ -141,6 +142,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-UX-013](ux-ui/task-ux-013-especificar-telas-de-arquivos.md) | UX/UI | Especificar as telas de Arquivos do MVP | `aprovado` |
 | [TASK-UX-014](ux-ui/task-ux-014-definir-mensagens-de-estrutura-organizacional.md) | UX/UI | Definir o conteúdo e as mensagens das telas de Estrutura Organizacional | `aprovado` |
 | [TASK-UX-015](ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md) | UX/UI | Criar as telas de Vínculos em alta fidelidade | `aprovado` |
+| [TASK-UX-016](ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md) | UX/UI | Especificar as telas de Vínculos | `aprovado` |
 
 As Tasks com `status: rascunho` estão em elaboração em `rascunhos/` e não valem como requisito ou decisão até sua validação humana e promoção ao acervo. Os links apontam para o caminho de destino em `docs/09-tasks/`, que passa a existir na promoção.
 

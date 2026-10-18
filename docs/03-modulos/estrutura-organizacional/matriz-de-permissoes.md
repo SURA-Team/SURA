@@ -5,7 +5,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-18
 aprovado_por:
 aprovado_em:
 tags:
@@ -199,11 +199,11 @@ As permissões são as das operações dos contratos; o menu não cria permissõ
 | Cargos | Ver os cargos e o cargo superior | `structures.jobTitles.read` | `listJobTitles` e `getJobTitle` |
 | Cargos | Ver os perfis do cargo | `users.roles.read` | `getJobTitleRoles`, do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) |
 | Cargos | Alterar os perfis do cargo | `users.jobTitleRoles.update` | `replaceJobTitleRoles`, do Contrato OpenAPI de Usuários |
-| Cargos | Alterar o cargo superior na árvore de cargos | `structures.jobTitles.update` | `updateJobTitle`, conforme o [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) |
+| Cargos | Alterar o cargo superior na árvore de cargos | `structures.jobTitles.update` | `updateJobTitleParent`, conforme o [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) |
 | Perfis | Ver os perfis e as permissões do perfil | `users.roles.read` | `listRoles`, `getRole` e `listPermissions`, do Contrato OpenAPI de Usuários |
 | Perfis | Alterar as permissões do perfil | `users.roles.update` | `replaceRolePermissions`, do Contrato OpenAPI de Usuários |
 
-O botão "adicionar" de cada tipo leva ao cadastro de setor, de cargo ou de perfil, que exige a permissão de cadastro correspondente: `structures.sectors.create`, `structures.jobTitles.create` ou `users.roles.create`. O cadastro do cargo grava os perfis na segunda etapa por `replaceJobTitleRoles` e, portanto, também depende de `users.jobTitleRoles.update` (ADR-030).
+O botão "adicionar" de cada tipo leva ao cadastro de setor, de cargo ou de perfil, que exige a permissão de cadastro correspondente: `structures.sectors.create`, `structures.jobTitles.create` ou `users.roles.create`. O cadastro do cargo lista os perfis por `listRoles` e grava os perfis na segunda etapa por `replaceJobTitleRoles` e, portanto, também depende de `users.roles.read` e de `users.jobTitleRoles.update` (ADR-030).
 
 > **PENDENTE:** definir o que Vínculos → Cargos mostra a quem tem só uma das leituras do tipo, `structures.jobTitles.read` ou `users.roles.read`.
 
