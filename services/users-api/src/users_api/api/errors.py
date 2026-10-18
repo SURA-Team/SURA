@@ -13,12 +13,21 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sura_common.responses import build_error_response
 
-from users_api.application.errors import UserNotFoundError
+from users_api.application.errors import (
+    AuthorizationCacheUnavailableError,
+    InvalidCatalogError,
+    UserInvalidStateError,
+    UserNotFoundError,
+)
 
 VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
 VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
 USER_NOT_FOUND_CODE = "USER_NOT_FOUND"
 USER_NOT_FOUND_MESSAGE = "Usuário não encontrado."
+USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
+USER_INVALID_STATE_MESSAGE = "Esta ação não está disponível para a situação atual do usuário."
+SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
+SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
 
 
 def error_response(
@@ -63,8 +72,38 @@ def register_error_handlers(app: FastAPI) -> None:
             USER_NOT_FOUND_MESSAGE,
         )
 
+    async def on_invalid_state(request: Request, exc: UserInvalidStateError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            USER_INVALID_STATE_CODE,
+            USER_INVALID_STATE_MESSAGE,
+        )
+
+    async def on_invalid_catalog(request: Request, exc: InvalidCatalogError) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_400_BAD_REQUEST,
+            VALIDATION_ERROR_CODE,
+            VALIDATION_ERROR_MESSAGE,
+            {"field": exc.field},
+        )
+
+    async def on_unavailable(
+        request: Request, exc: AuthorizationCacheUnavailableError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            SERVICE_UNAVAILABLE_CODE,
+            SERVICE_UNAVAILABLE_MESSAGE,
+        )
+
     app.add_exception_handler(RequestValidationError, on_request_validation)
     app.add_exception_handler(UserNotFoundError, on_not_found)
+    app.add_exception_handler(UserInvalidStateError, on_invalid_state)
+    app.add_exception_handler(InvalidCatalogError, on_invalid_catalog)
+    app.add_exception_handler(AuthorizationCacheUnavailableError, on_unavailable)
 
 
 def _first_field(errors: list[Any]) -> str | None:
