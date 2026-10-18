@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from org_api.application.errors import PreconditionFailedError
-from org_api.application.ports.sector_repository import SectorPage
-from org_api.domain.sector import Sector
+from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.sector_repository import SectorPage, SectorQuery
+from org_api.domain.sector import Sector, SectorStatus
 
 
 class InMemorySectorRepository:
@@ -32,17 +33,36 @@ class InMemorySectorRepository:
 
         return None
 
-    def list_page(self, offset: int, limit: int) -> SectorPage:
-        ordered = sorted(
-            (sector for sector in self._sectors.values() if sector.is_active),
-            key=_listing_order,
-        )
+    def list_page(self, query: SectorQuery) -> SectorPage:
+        matching = [sector for sector in self._sectors.values() if _matches(sector, query)]
+        matching.sort(key=_sort_key(query.sort_by), reverse=query.descending)
 
         return SectorPage(
-            items=tuple(ordered[offset : offset + limit]),
-            total_items=len(ordered),
+            items=tuple(matching[query.offset : query.offset + query.limit]),
+            total_items=len(matching),
         )
-
 
 def _listing_order(sector: Sector) -> tuple[str, str]:
     return (sector.normalized_name, sector.sector_id)
+
+
+def _matches(sector: Sector, query: SectorQuery) -> bool:
+    wanted = query.status or SectorStatus.ACTIVE
+
+    if sector.status is not wanted:
+        return False
+
+    if query.sector_type is not None and sector.type is not query.sector_type:
+        return False
+
+    if query.sector_ids is not None and sector.sector_id not in query.sector_ids:
+        return False
+
+    return query.search_text is None or query.search_text in sector.normalized_name
+
+
+def _sort_key(sort_by: ListSortBy):
+    if sort_by is ListSortBy.CREATED_AT:
+        return lambda sector: (sector.created_at, sector.sector_id)
+
+    return _listing_order

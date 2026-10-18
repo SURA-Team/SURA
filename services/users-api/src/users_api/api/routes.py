@@ -11,6 +11,8 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Request
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
 from users_api.api.dependencies import (
@@ -38,7 +40,7 @@ PrincipalDep = Annotated[Principal, Depends(get_principal)]
 
 @router.get("/identity", operation_id="findUserIdentityByEmail")
 def find_user_identity_by_email(request: Request, queries: QueriesDep) -> SuccessResponse:
-    query = IdentityByEmailQuery.model_validate(dict(request.query_params))
+    query = _validate_query(IdentityByEmailQuery, request)
 
     return build_success_response(_present(queries.find_by_email(query.email)))
 
@@ -49,7 +51,7 @@ def list_property_user_links(
     principal: PrincipalDep,
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
-    query = UserLinksQuery.model_validate(_single_valued(request))
+    query = _validate_query(UserLinksQuery, request)
     result = queries.list_links(principal, query.propertyId, query.page, query.pageSize)
 
     return build_success_response(
@@ -71,8 +73,12 @@ def count_property_user_links(
     principal: PrincipalDep,
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
+    # `propertyId` se repete por contrato; os demais parametros sao recusados pelo modelo.
     params = {name: request.query_params.getlist(name) for name in request.query_params}
-    query = UserLinkCountsQuery.model_validate(params)
+    try:
+        query = UserLinkCountsQuery.model_validate(params)
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
     counts = queries.count_links(principal, query.propertyId)
 
     return build_success_response(
@@ -91,20 +97,9 @@ def get_user_identity(
     user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
     queries: QueriesDep,
 ) -> SuccessResponse:
-    NoQuery.model_validate(dict(request.query_params))
+    _validate_query(NoQuery, request)
 
     return build_success_response(_present(queries.get_by_id(user_id)))
-
-
-def _single_valued(request: Request) -> dict[str, str | list[str]]:
-    """Parametro repetido vira lista, que o modelo escalar recusa com 400 (ADR-011)."""
-
-    params: dict[str, str | list[str]] = {}
-    for name in request.query_params:
-        values = request.query_params.getlist(name)
-        params[name] = values[0] if len(values) == 1 else values
-
-    return params
 
 
 def _present(identity: UserIdentity) -> dict[str, str]:
@@ -121,3 +116,24 @@ def _present_link(link: UserLink) -> dict[str, Any]:
         item["name"] = link.name
 
     return item | {"email": link.email, "sectorId": link.sector_id, "jobTitleId": link.job_title_id}
+
+
+def _validate_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:
+    """Valida os parametros de consulta de forma estrita (ADR-011).
+
+    Parametro repetido e recusado, em vez de valer so o ultimo valor. Um erro de validacao
+    vira `RequestValidationError`, tratado como 400; qualquer outro `ValidationError`,
+    levantado fora da entrada, continua sendo erro interno.
+    """
+
+    names = [name for name, _ in request.query_params.multi_items()]
+    for name in names:
+        if names.count(name) > 1:
+            raise RequestValidationError(
+                [{"loc": ("query", name), "msg": "Parametro repetido.", "type": "value_error"}]
+            )
+
+    try:
+        return model.model_validate(dict(request.query_params))
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc

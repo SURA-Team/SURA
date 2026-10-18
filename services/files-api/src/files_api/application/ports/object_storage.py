@@ -2,7 +2,7 @@
 
 As requisicoes dos clientes nunca passam por aqui: o envio e a leitura do binario vao
 direto ao armazenamento pelas URLs assinadas (ADR-015). Este acesso serve as rotinas
-internas, como a conversao de HEIC e a limpeza de orfaos.
+internas, como a verificacao da quarentena e a limpeza de orfaos.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from typing import Protocol
 
 
 class ObjectStorage(Protocol):
-    """Leitura, gravacao e remocao de objetos no bucket de arquivos."""
+    """Leitura, gravacao e remocao de objetos em um bucket."""
 
     def read(self, storage_key: str) -> bytes | None:
         """Conteudo do objeto, ou `None` quando ele nao existe."""
@@ -24,3 +24,9 @@ class ObjectStorage(Protocol):
     def delete(self, storage_key: str) -> None:
         """Remove o objeto; remover um objeto inexistente nao e erro."""
         ...
+
+
+class ContentRemover(Protocol):
+    """Remove todo o conteudo de um arquivo, onde quer que ele esteja guardado."""
+
+    def delete(self, storage_key: str) -> None: ...

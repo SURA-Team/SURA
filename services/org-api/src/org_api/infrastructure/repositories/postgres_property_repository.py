@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -10,7 +10,8 @@ from org_api.application.errors import (
     PreconditionFailedError,
     PropertyAlreadyExistsError,
 )
-from org_api.application.ports.property_repository import PropertyPage
+from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
 from org_api.domain.property import Property, PropertyStatus
 from org_api.infrastructure.database.models import PropertyModel
 
@@ -53,20 +54,20 @@ class PostgresPropertyRepository:
             ).first()
             return model.to_domain() if model is not None else None
 
-    def list_page(self, offset: int, limit: int) -> PropertyPage:
+    def list_page(self, query: PropertyQuery) -> PropertyPage:
+        conditions = _conditions(query)
+
         with self._session_factory() as session:
             total_items = (
-                session.scalar(
-                    select(func.count()).select_from(PropertyModel).where(_NOT_INACTIVE)
-                )
+                session.scalar(select(func.count()).select_from(PropertyModel).where(*conditions))
                 or 0
             )
             models = session.scalars(
                 select(PropertyModel)
-                .where(_NOT_INACTIVE)
-                .order_by(*_LISTING_ORDER)
-                .offset(offset)
-                .limit(limit)
+                .where(*conditions)
+                .order_by(*_order_by(query))
+                .offset(query.offset)
+                .limit(query.limit)
             ).all()
 
             return PropertyPage(
@@ -81,3 +82,48 @@ class PostgresPropertyRepository:
             ).all()
 
             return tuple(model.to_domain() for model in models)
+
+
+def _escape_like(text: str) -> str:
+    """Escapa % e _ para que a busca trate o texto digitado como texto, nao como padrao."""
+
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _conditions(query: PropertyQuery) -> list:
+    conditions = []
+
+    if query.status is None:
+        conditions.append(_NOT_INACTIVE)
+    else:
+        conditions.append(PropertyModel.status == query.status.value)
+
+    if query.property_type is not None:
+        conditions.append(PropertyModel.type == query.property_type.value)
+
+    if query.state_codes is not None:
+        conditions.append(PropertyModel.state_code.in_(query.state_codes))
+
+    if query.search_text is not None:
+        matches = [
+            PropertyModel.normalized_name.like(f"%{_escape_like(query.search_text)}%", escape="\\")
+        ]
+        if query.document_digits is not None:
+            matches.append(
+                PropertyModel.document.like(f"%{_escape_like(query.document_digits)}%", escape="\\")
+            )
+        conditions.append(or_(*matches))
+
+    return conditions
+
+
+def _order_by(query: PropertyQuery):
+    if query.sort_by is ListSortBy.CREATED_AT:
+        column = PropertyModel.created_at
+    else:
+        column = func.lower(PropertyModel.name)
+
+    primary = column.desc() if query.descending else column.asc()
+    tie_breaker = PropertyModel.id.desc() if query.descending else PropertyModel.id.asc()
+
+    return (primary, tie_breaker)

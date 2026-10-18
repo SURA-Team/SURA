@@ -54,7 +54,10 @@ LOCAL_LINKS: tuple[tuple[str, str, str, str], ...] = (
 
 
 def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Session]) -> int:
-    """Insere os usuarios e vinculos que ainda nao existem; devolve os usuarios inseridos."""
+    """Insere os usuarios cujo id e e-mail ainda nao existem, e os vinculos deles.
+
+    Devolve quantos usuarios foram inseridos.
+    """
 
     if settings.sura_env != "local":
         raise RuntimeError("A carga inicial so roda com SURA_ENV=local.")
@@ -69,6 +72,10 @@ def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Sess
                 # Banco criado pela carga da TASK-USER-001, anterior ao nome.
                 if user.first_name is None and first_name:
                     user.first_name, user.last_name = first_name, last_name
+                continue
+
+            # E-mail ja usado por outro id (ex.: criado pela TASK-USER-005): nao derruba a carga.
+            if session.query(UserModel).filter_by(email=email).first() is not None:
                 continue
 
             session.add(
@@ -86,7 +93,11 @@ def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Sess
         session.flush()
 
         for user_id, property_id, sector_id, job_title_id in LOCAL_LINKS:
-            if session.get(UserOfficialLinkModel, user_id) is None:
+            # So para usuario da carga que existe; o vinculo referencia o usuario.
+            if (
+                session.get(UserModel, user_id) is not None
+                and session.get(UserOfficialLinkModel, user_id) is None
+            ):
                 session.add(
                     UserOfficialLinkModel(
                         user_id=user_id,

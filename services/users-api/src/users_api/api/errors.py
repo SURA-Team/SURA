@@ -11,7 +11,6 @@ from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 from sura_common.responses import build_error_response
 
 from users_api.application.errors import PermissionDeniedError, UserNotFoundError
@@ -69,10 +68,6 @@ def register_error_handlers(app: FastAPI) -> None:
         del request
         return validation_error_response(list(exc.errors()))
 
-    async def on_validation(request: Request, exc: ValidationError) -> JSONResponse:
-        del request
-        return validation_error_response(list(exc.errors()))
-
     async def on_not_found(request: Request, exc: UserNotFoundError) -> JSONResponse:
         del request, exc
         return error_response(
@@ -120,7 +115,6 @@ def register_error_handlers(app: FastAPI) -> None:
         )
 
     app.add_exception_handler(RequestValidationError, on_request_validation)
-    app.add_exception_handler(ValidationError, on_validation)
     app.add_exception_handler(UserNotFoundError, on_not_found)
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)

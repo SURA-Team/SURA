@@ -7,6 +7,13 @@ Os valores de timeout, retentativa e circuit breaker sao padroes de desenvolvime
 o HLD geral exige esses mecanismos, mas nao fixa os numeros. A validade da URL de
 escrita e PENDENTE no contrato de Arquivos; o padrao de 10 minutos segue o exemplo
 do `createFile` e pode ser ajustado sem mudar o codigo.
+
+`S3_BUCKET_QUARENTENA` recebe os envios ate a verificacao do ADR-023, e
+`S3_BUCKET_ARQUIVOS` guarda so o conteudo liberado. Os dois precisam ser diferentes.
+
+`FILES_SCAN_BACKEND` escolhe a implementacao da varredura antimalware (ADR-021). Vazio,
+nenhuma varredura esta configurada e nenhum arquivo e liberado. `simulated` so e aceito
+com `SURA_ENV` `local` ou `test`: em qualquer outro ambiente, a configuracao e recusada.
 """
 
 from __future__ import annotations
@@ -16,6 +23,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 REPOSITORY_BACKENDS = ("memory", "postgres")
+
+SCAN_BACKEND_NONE = ""
+SCAN_BACKEND_SIMULATED = "simulated"
+SCAN_BACKENDS = (SCAN_BACKEND_NONE, SCAN_BACKEND_SIMULATED)
+SIMULATED_SCAN_RESULTS = ("approve", "reject", "no_response", "unavailable")
+# A varredura simulada e exclusiva do ambiente local de desenvolvimento (ADR-021,
+# limite de uso 1), como as operacoes internas do files-api.
+SIMULATED_SCAN_ENVIRONMENTS = frozenset({"local", "test"})
 
 DEFAULT_AUTH_API_BASE_URL = "http://localhost:8000/api/v1"
 DEFAULT_AUTH_API_TIMEOUT_SECONDS = 2.0
@@ -27,6 +42,7 @@ DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
 DEFAULT_S3_REGION = "us-east-1"
 DEFAULT_UPLOAD_URL_TTL_SECONDS = 600
+DEFAULT_SIMULATED_SCAN_RESULT = "approve"
 
 
 @dataclass(frozen=True)
@@ -45,9 +61,12 @@ class FilesSettings:
     s3_endpoint_url: str = ""
     s3_region: str = DEFAULT_S3_REGION
     s3_bucket: str = ""
+    s3_quarantine_bucket: str = ""
     s3_access_key_id: str = field(default="", repr=False)
     s3_secret_access_key: str = field(default="", repr=False)
     upload_url_ttl_seconds: int = DEFAULT_UPLOAD_URL_TTL_SECONDS
+    scan_backend: str = SCAN_BACKEND_NONE
+    simulated_scan_result: str = DEFAULT_SIMULATED_SCAN_RESULT
 
 
 def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
@@ -68,6 +87,30 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
     )
     if repository_backend == "postgres" and not database_url:
         raise ValueError("DATABASE_URL deve ser informado quando o backend for postgres.")
+
+    sura_env = _read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower()
+    s3_bucket = _read_string(source, "S3_BUCKET_ARQUIVOS", "")
+    s3_quarantine_bucket = _read_string(source, "S3_BUCKET_QUARENTENA", "")
+    if s3_bucket and s3_bucket == s3_quarantine_bucket:
+        raise ValueError("S3_BUCKET_QUARENTENA deve ser diferente de S3_BUCKET_ARQUIVOS.")
+
+    scan_backend = _read_string(source, "FILES_SCAN_BACKEND", SCAN_BACKEND_NONE).lower()
+    if scan_backend not in SCAN_BACKENDS:
+        raise ValueError("FILES_SCAN_BACKEND deve ser vazio ou simulated.")
+    if scan_backend == SCAN_BACKEND_SIMULATED and sura_env not in SIMULATED_SCAN_ENVIRONMENTS:
+        raise ValueError(
+            "FILES_SCAN_BACKEND=simulated so pode ser usado com SURA_ENV local ou test."
+        )
+
+    simulated_scan_result = _read_string(
+        source,
+        "FILES_SCAN_SIMULATED_RESULT",
+        DEFAULT_SIMULATED_SCAN_RESULT,
+    ).lower()
+    if simulated_scan_result not in SIMULATED_SCAN_RESULTS:
+        raise ValueError(
+            "FILES_SCAN_SIMULATED_RESULT deve ser approve, reject, no_response ou unavailable."
+        )
 
     return FilesSettings(
         auth_api_base_url=_read_string(source, "AUTH_API_BASE_URL", DEFAULT_AUTH_API_BASE_URL),
@@ -93,11 +136,12 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
         ),
         repository_backend=repository_backend,
         database_url=database_url,
-        sura_env=_read_string(source, "SURA_ENV", DEFAULT_SURA_ENV).lower(),
+        sura_env=sura_env,
         s3_public_endpoint_url=_read_string(source, "S3_PUBLIC_ENDPOINT_URL", ""),
         s3_endpoint_url=_read_string(source, "S3_ENDPOINT_URL", ""),
         s3_region=_read_string(source, "S3_REGION", DEFAULT_S3_REGION),
-        s3_bucket=_read_string(source, "S3_BUCKET_ARQUIVOS", ""),
+        s3_bucket=s3_bucket,
+        s3_quarantine_bucket=s3_quarantine_bucket,
         s3_access_key_id=_read_string(source, "S3_ACCESS_KEY_ID", ""),
         s3_secret_access_key=_read_string(source, "S3_SECRET_ACCESS_KEY", ""),
         upload_url_ttl_seconds=_read_positive_int(
@@ -105,6 +149,8 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
             "FILES_UPLOAD_URL_TTL_SECONDS",
             DEFAULT_UPLOAD_URL_TTL_SECONDS,
         ),
+        scan_backend=scan_backend,
+        simulated_scan_result=simulated_scan_result,
     )
 
 

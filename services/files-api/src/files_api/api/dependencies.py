@@ -15,27 +15,38 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from files_api.application.file_contents import FileContents
 from files_api.application.file_link_service import FileLinkService
 from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_service import FileService
 from files_api.application.ports.file_repository import FileRepository
+from files_api.application.ports.malware_scanner import MalwareScanner
 from files_api.application.ports.object_storage import ObjectStorage
 from files_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
 from files_api.application.ports.read_url_signer import ReadUrlSigner
+from files_api.application.ports.security_event_log import SecurityEventLog
 from files_api.application.ports.upload_url_signer import UploadUrlSigner
+from files_api.application.quarantine import QuarantineVerification
 from files_api.domain.permissions import Principal
+from files_api.infrastructure.audit import StructuredLogSecurityEventLog
 from files_api.infrastructure.clients import AuthApiPermissionResolver, CircuitBreaker
 from files_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from files_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
+from files_api.infrastructure.images import PillowContentInspector, PillowJpegConverter
 from files_api.infrastructure.repositories import (
     InMemoryFileRepository,
     PostgresFileRepository,
+)
+from files_api.infrastructure.scanning import (
+    SimulatedMalwareScanner,
+    SimulatedScanResult,
+    UnconfiguredMalwareScanner,
 )
 from files_api.infrastructure.storage import (
     S3ObjectStorage,
@@ -43,7 +54,11 @@ from files_api.infrastructure.storage import (
     S3UploadUrlSigner,
     create_s3_client,
 )
-from files_api.settings import FilesSettings, load_files_settings
+from files_api.settings import (
+    SCAN_BACKEND_SIMULATED,
+    FilesSettings,
+    load_files_settings,
+)
 
 
 @lru_cache
@@ -76,14 +91,18 @@ def get_upload_url_signer() -> UploadUrlSigner:
 
 
 def build_upload_url_signer(settings: FilesSettings) -> UploadUrlSigner:
-    """Assinador da URL de escrita, com o endereco que o cliente vai abrir."""
+    """Assinador da URL de escrita, com o endereco que o cliente vai abrir.
 
-    if not settings.s3_bucket:
-        raise ValueError("S3_BUCKET_ARQUIVOS deve ser informado para emitir URLs de escrita.")
+    O envio cai no bucket de quarentena: so o conteudo aprovado chega ao bucket de
+    arquivos liberados (ADR-023).
+    """
+
+    if not settings.s3_quarantine_bucket:
+        raise ValueError("S3_BUCKET_QUARENTENA deve ser informado para emitir URLs de escrita.")
 
     return S3UploadUrlSigner(
         s3_client=_s3_client(settings, settings.s3_public_endpoint_url),
-        bucket=settings.s3_bucket,
+        bucket=settings.s3_quarantine_bucket,
         expires_in_seconds=settings.upload_url_ttl_seconds,
     )
 
@@ -105,8 +124,8 @@ def build_read_url_signer(settings: FilesSettings) -> ReadUrlSigner:
     )
 
 
-def build_object_storage(settings: FilesSettings) -> ObjectStorage:
-    """Acesso aos objetos pelo endereco interno, usado pelas rotinas do servico."""
+def build_released_storage(settings: FilesSettings) -> ObjectStorage:
+    """Bucket dos arquivos liberados, pelo endereco interno das rotinas do servico."""
 
     if not settings.s3_bucket:
         raise ValueError("S3_BUCKET_ARQUIVOS deve ser informado para acessar o armazenamento.")
@@ -114,6 +133,57 @@ def build_object_storage(settings: FilesSettings) -> ObjectStorage:
     return S3ObjectStorage(
         s3_client=_s3_client(settings, settings.s3_endpoint_url),
         bucket=settings.s3_bucket,
+    )
+
+
+def build_quarantine_storage(settings: FilesSettings) -> ObjectStorage:
+    """Bucket de quarentena, pelo endereco interno das rotinas do servico."""
+
+    if not settings.s3_quarantine_bucket:
+        raise ValueError("S3_BUCKET_QUARENTENA deve ser informado para acessar a quarentena.")
+
+    return S3ObjectStorage(
+        s3_client=_s3_client(settings, settings.s3_endpoint_url),
+        bucket=settings.s3_quarantine_bucket,
+    )
+
+
+def build_file_contents(settings: FilesSettings) -> FileContents:
+    """Conteudo dos arquivos nos dois buckets, para as rotinas do servico."""
+
+    return FileContents(
+        quarantine=build_quarantine_storage(settings),
+        released=build_released_storage(settings),
+    )
+
+
+def build_malware_scanner(settings: FilesSettings) -> MalwareScanner:
+    """Implementacao da varredura escolhida por FILES_SCAN_BACKEND (ADR-021).
+
+    A configuracao ja recusa a simulada fora de `local` e `test`. Sem implementacao
+    configurada, nenhum arquivo e liberado (ADR-023).
+    """
+
+    if settings.scan_backend == SCAN_BACKEND_SIMULATED:
+        return SimulatedMalwareScanner(SimulatedScanResult(settings.simulated_scan_result))
+    return UnconfiguredMalwareScanner()
+
+
+def build_security_event_log(settings: FilesSettings) -> SecurityEventLog:
+    return StructuredLogSecurityEventLog(env=settings.sura_env)
+
+
+def build_quarantine_verification(
+    settings: FilesSettings,
+    repository: FileRepository,
+) -> QuarantineVerification:
+    return QuarantineVerification(
+        repository=repository,
+        contents=build_file_contents(settings),
+        inspector=PillowContentInspector(),
+        converter=PillowJpegConverter(),
+        scanner=build_malware_scanner(settings),
+        security_events=build_security_event_log(settings),
     )
 
 

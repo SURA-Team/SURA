@@ -10,6 +10,8 @@ from dataclasses import asdict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
+from org_api.application.ports.listing import ListSortBy
 from org_api.domain.brazilian_states import find_state
 from org_api.domain.property import (
     PropertyData,
@@ -98,13 +100,22 @@ class PropertyInput(PropertyUpdateInput):
         return PropertyData(type=self.type, **asdict(super().to_domain()))
 
 
-PAGE_SIZE_MAX = 100
-
-
 class PropertyListQuery(BaseModel):
-    """Parametros aceitos pela listagem; os demais do contrato chegam na TASK-ORG-011."""
+    """Parametros da listagem de propriedades; os desconhecidos sao recusados (ADR-011).
+
+    `search` procura o nome ou o CNPJ, sem diferenciar caixa, acento e mascara. Sem
+    `status`, as propriedades inativas nao sao devolvidas (`RN-ORG-169`). O vocabulario de
+    `region` esta PENDENTE no contrato; aceita as cinco regioes do IBGE em ingles
+    (`north`, `northeast`, `center_west`, `southeast` e `south`), como a resposta as devolve.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     page: int = Field(default=1, ge=1)
     pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
+    sortBy: ListSortBy = ListSortBy.NAME
+    sortOrder: SortOrder = SortOrder.ASC
+    status: PropertyStatus | None = None
+    search: str | None = Field(default=None, max_length=255)
+    type: PropertyType | None = None
+    region: str | None = Field(default=None, max_length=32)

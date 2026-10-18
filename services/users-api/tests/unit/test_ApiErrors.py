@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import json
 
+from pydantic import ValidationError
+
 from users_api.api.errors import validation_error_response
+from users_api.main import app
 
 
 def test_ValidationErrorInformaOCampoSemOValorRecebido() -> None:
@@ -20,3 +23,9 @@ def test_ValidationErrorInformaOCampoSemOValorRecebido() -> None:
         },
     }
     assert "nao-e-email" not in response.body.decode()
+
+
+def test_ValidationErrorInternoNaoViraHttp400() -> None:
+    # So o erro de validacao da entrada (RequestValidationError) e tratado como 400; um
+    # ValidationError levantado fora dela, por exemplo ao montar a resposta, e erro interno.
+    assert ValidationError not in app.exception_handlers

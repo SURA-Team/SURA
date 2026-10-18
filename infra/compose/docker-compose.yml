@@ -44,6 +44,7 @@ services:
       S3_ROOT_USER: ${S3_ROOT_USER:?Defina S3_ROOT_USER em infra/compose/.env}
       S3_ROOT_PASSWORD: ${S3_ROOT_PASSWORD:?Defina S3_ROOT_PASSWORD em infra/compose/.env}
       S3_BUCKET_ARQUIVOS: ${S3_BUCKET_ARQUIVOS:?Defina S3_BUCKET_ARQUIVOS em infra/compose/.env}
+      S3_BUCKET_QUARENTENA: ${S3_BUCKET_QUARENTENA:?Defina S3_BUCKET_QUARENTENA em infra/compose/.env}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Defina S3_ACCESS_KEY_ID em infra/compose/.env}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Defina S3_SECRET_ACCESS_KEY em infra/compose/.env}
     ports:
@@ -58,12 +59,13 @@ services:
       retries: 5
       start_period: 10s
 
-  # Cria o bucket do Serviço de Arquivos e encerra.
+  # Cria os buckets do Serviço de Arquivos (quarentena e liberados) e encerra.
   s3-init:
     image: ${S3_IMAGE:-chrislusf/seaweedfs:4.48}
     entrypoint: ["/bin/sh", "/init/criar-bucket.sh"]
     environment:
       S3_BUCKET_ARQUIVOS: ${S3_BUCKET_ARQUIVOS:?Defina S3_BUCKET_ARQUIVOS em infra/compose/.env}
+      S3_BUCKET_QUARENTENA: ${S3_BUCKET_QUARENTENA:?Defina S3_BUCKET_QUARENTENA em infra/compose/.env}
     volumes:
       - ./s3/criar-bucket.sh:/init/criar-bucket.sh:ro
     depends_on:
@@ -226,7 +228,10 @@ services:
       SURA_CORRELATION_ID_HEADER: ${SURA_CORRELATION_ID_HEADER:-X-Correlation-ID}
       DATABASE_URL: postgresql+psycopg://sura_auth:${AUTH_DB_PASSWORD:?Defina AUTH_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_auth
       RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
+      AUTHORIZATION_CACHE_BACKEND: ${AUTHORIZATION_CACHE_BACKEND:-redis}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      # Mock do Serviço de Usuários, sempre pelo Toxiproxy (ADR-021, TASK-AUTH-029).
+      USERS_API_BASE_URL: http://toxiproxy:8667
       PASSWORD_RESET_EMAIL_SENDER_BACKEND: ${PASSWORD_RESET_EMAIL_SENDER_BACKEND:-smtp}
       PASSWORD_RESET_EMAIL_FROM: ${PASSWORD_RESET_EMAIL_FROM:-no-reply@sura.local}
       PASSWORD_RESET_URL_BASE: ${PASSWORD_RESET_URL_BASE:-http://localhost:5173/reset-password}

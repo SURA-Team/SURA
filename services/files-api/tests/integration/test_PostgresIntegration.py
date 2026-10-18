@@ -12,6 +12,7 @@ proprio banco.
 
 from __future__ import annotations
 
+import io
 import os
 import threading
 import time
@@ -24,10 +25,14 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from PIL import Image
 from sqlalchemy import Engine, inspect, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
+from files_api.application.file_contents import FileContents, reprocessed_key
+from files_api.application.ports.malware_scanner import ScanResult, ScanVerdict
+from files_api.application.quarantine import QuarantineVerification
 from files_api.domain.file import (
     FileContentType,
     FileLink,
@@ -42,6 +47,7 @@ from files_api.infrastructure.database import (
     create_session_factory,
 )
 from files_api.infrastructure.database.models import FileLinkModel, FileModel
+from files_api.infrastructure.images import PillowContentInspector, PillowJpegConverter
 from files_api.infrastructure.repositories import PostgresFileRepository
 
 ADMIN_URL = os.environ.get("FILES_POSTGRES_URL", "")
@@ -350,3 +356,151 @@ def test_RotinaEDesvinculoEmSequenciaRapidaNaoApagamArquivoEmUso(database: Datab
 
     assert deleted == []
     assert repository.get_by_id("file-1").status is FileStatus.QUARANTINED
+
+
+# Quarentena (TASK-ARQ-002): resultado da varredura e prazo de 15 minutos nao se cruzam.
+
+
+class _MemoryStorage:
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+
+    def read(self, storage_key: str) -> bytes | None:
+        return self.objects.get(storage_key)
+
+    def write(self, storage_key: str, content: bytes, content_type: str) -> None:
+        self.objects[storage_key] = content
+
+    def delete(self, storage_key: str) -> None:
+        self.objects.pop(storage_key, None)
+
+
+def _quarantine(repository: PostgresFileRepository, scanner, clock):
+    """Quarentena com o repositorio PostgreSQL e os buckets em memoria."""
+
+    quarantine, released, events = _MemoryStorage(), _MemoryStorage(), []
+
+    class Events:
+        def record(self, event) -> None:
+            events.append(event)
+
+    verification = QuarantineVerification(
+        repository=repository,
+        contents=FileContents(quarantine=quarantine, released=released),
+        inspector=PillowContentInspector(),
+        converter=PillowJpegConverter(),
+        scanner=scanner,
+        security_events=Events(),
+        clock=clock,
+    )
+    return verification, quarantine, released, events
+
+
+class _NoResponse:
+    def __init__(self) -> None:
+        self.requests: list[str] = []
+
+    def request_scan(self, request, on_result) -> None:
+        self.requests.append(request.file_id)
+
+
+def _jpeg() -> bytes:
+    output = io.BytesIO()
+    Image.new("RGB", (16, 16), (30, 30, 200)).save(output, format="JPEG")
+    return output.getvalue()
+
+
+def test_VarreduraPedidaEPersistidaComAMigrationDaQuarentena(database: Database) -> None:
+    columns = {c["name"] for c in inspect(database.engine).get_columns("files")}
+    assert "scan_requested_at" in columns
+
+    scanner = _NoResponse()
+    verification, quarantine, _, _ = _quarantine(database.repository, scanner, lambda: NOW)
+    database.repository.save(_record())
+    quarantine.write("file-1", _jpeg(), "image/jpeg")
+
+    verification.verify("file-1")
+
+    saved = database.repository.get_by_id("file-1")
+    assert saved.scan_requested_at == NOW
+    assert saved.status is FileStatus.QUARANTINED
+    assert [r.file_id for r in database.repository.list_awaiting_verification()] == []
+
+
+def test_AprovacaoQueChegaDuranteARemocaoPorPrazoNaoLibera(database: Database) -> None:
+    from files_api.application.ports.malware_scanner import ScanResult, ScanVerdict
+
+    now = [NOW]
+    verification, quarantine, released, _ = _quarantine(
+        database.repository, _NoResponse(), lambda: now[0]
+    )
+    database.repository.save(_record())
+    quarantine.write("file-1", _jpeg(), "image/jpeg")
+    verification.verify("file-1")
+    assert reprocessed_key("file-1") in quarantine.objects
+
+    # A rotina do prazo bloqueou a linha e esta removendo, ainda sem commit, quando
+    # a aprovacao chega dentro do prazo. A aprovacao espera e encontra o arquivo
+    # ja removido: nada e publicado.
+    with database.session_factory.begin() as session:
+        model = session.scalar(select(FileModel).where(FileModel.id == "file-1").with_for_update())
+        model.status = FileStatus.REMOVED.value
+
+        approval = _Background(
+            lambda: verification.apply_scan_result(ScanResult("file-1", ScanVerdict.APPROVED))
+        )
+        assert approval.is_waiting()
+
+    assert approval.wait() is None
+    assert released.objects == {}
+    assert database.repository.get_by_id("file-1").status is FileStatus.REMOVED
+
+
+def test_PrazoQueVenceDuranteALiberacaoNaoRemoveOLiberado(database: Database) -> None:
+    now = [NOW]
+    verification, quarantine, _, events = _quarantine(
+        database.repository, _NoResponse(), lambda: now[0]
+    )
+    database.repository.save(_record())
+    quarantine.write("file-1", _jpeg(), "image/jpeg")
+    verification.verify("file-1")
+    now[0] = NOW + timedelta(minutes=10)
+
+    # A liberacao bloqueou a linha; o relogio passa dos 15 minutos e a rotina do prazo
+    # roda enquanto isso. Ela espera, ve o arquivo ja liberado e nao o remove.
+    with database.session_factory.begin() as session:
+        session.scalar(select(FileModel).where(FileModel.id == "file-1").with_for_update())
+        session.execute(
+            text("UPDATE files SET status = 'released', updated_at = :now WHERE id = 'file-1'"),
+            {"now": now[0]},
+        )
+        now[0] = NOW + timedelta(minutes=16)
+        expiry = _Background(verification.expire_pending_scans)
+        assert expiry.is_waiting()
+
+    assert expiry.wait() == []
+    assert database.repository.get_by_id("file-1").status is FileStatus.RELEASED
+    assert events == []
+
+    # Um resultado atrasado para o arquivo ja liberado tambem e ignorado.
+    late = verification.apply_scan_result(ScanResult("file-1", ScanVerdict.REJECTED))
+    assert late is None
+
+
+def test_VerificacoesSimultaneasPedemUmaSoVarredura(database: Database) -> None:
+    scanner = _NoResponse()
+    verification, quarantine, _, _ = _quarantine(database.repository, scanner, lambda: NOW)
+    database.repository.save(_record())
+    quarantine.write("file-1", _jpeg(), "image/jpeg")
+    start = threading.Barrier(6)
+
+    def verify():
+        start.wait(TIMEOUT)
+        return verification.verify("file-1").outcome.value
+
+    calls = [_Background(verify) for _ in range(6)]
+    outcomes = sorted(call.wait() for call in calls)
+
+    assert outcomes.count("scan_requested") == 1
+    assert outcomes.count("already_handled") == 5
+    assert scanner.requests == ["file-1"]

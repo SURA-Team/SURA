@@ -75,6 +75,16 @@ def test_SoQuemConcluiuOAutocadastroTemNome() -> None:
     assert UserStatus.REGISTRATION_PENDING in COLLABORATOR_STATUSES - named
 
 
+def test_EmailJaExistenteComOutroIdNaoDerrubaACarga(factory) -> None:
+    # Ex.: um usuario criado depois pela TASK-USER-005 com o e-mail de um da carga.
+    email = LOCAL_USERS[0][1]
+    with factory.begin() as session:
+        session.add(UserModel(id="id-criado-depois", email=email, status=UserStatus.ACTIVE.value))
+
+    assert seed_local_users(LOCAL, factory) == len(LOCAL_USERS) - 1
+    assert _count(factory) == len(LOCAL_USERS)
+
+
 @pytest.mark.parametrize("ambiente", ["test", "development", "production"])
 def test_RecusaRodarForaDoAmbienteLocal(factory, ambiente: str) -> None:
     with pytest.raises(RuntimeError, match="SURA_ENV=local"):
