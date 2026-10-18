@@ -102,23 +102,23 @@ Desbloqueia:
 
 ## Critérios de aceite
 
-- [ ] Em um banco recém-criado, o perfil com código `admin` existe sem nenhum cadastro manual.
-- [ ] Um serviço registra o próprio catálogo, e as permissões passam a constar no Serviço de Usuários com os escopos aceitos informados.
-- [ ] Registrar o mesmo catálogo duas vezes não duplica permissões, não descontinua nenhuma e não chama a invalidação.
-- [ ] Um catálogo com código de prefixo diferente de `{service}` retorna HTTP 400 com `VALIDATION_ERROR`, e nada muda.
-- [ ] Uma permissão registrada antes e ausente do novo catálogo é descontinuada, sai dos perfis em que estava e consta de `discontinued` na resposta.
-- [ ] Um catálogo que inclui um código descontinuado é recusado, e nada muda.
-- [ ] Quando o registro descontinua permissão, o serviço chama `POST /auth/authorization-cache/invalidations` com `all: true`, propagando o identificador de correlação recebido, e só responde HTTP 200 depois da confirmação.
-- [ ] Com a Auth API indisponível nesse caso, a resposta é HTTP 503 com `SERVICE_UNAVAILABLE`, e nada muda.
-- [ ] Todo registro de catálogo gera evento de auditoria com as permissões incluídas e descontinuadas.
-- [ ] A consulta da Auth API devolve os códigos dos perfis do usuário e as permissões desses perfis no formato `UserAuthorizationEnvelope` do contrato.
-- [ ] Todo código de perfil devolvido está em minúsculas e aparece uma única vez.
-- [ ] Todo valor de `scope` devolvido pertence ao conjunto de cinco valores do ADR-007.
-- [ ] Um código concedido sem escopo por algum perfil aparece uma única vez, sem `scope`; senão, aparece uma vez por escopo distinto.
-- [ ] Um usuário com o `admin` recebe todas as permissões registradas e não descontinuadas, sem `scope`.
-- [ ] Nenhuma permissão descontinuada é devolvida.
-- [ ] A consulta de usuário inexistente retorna HTTP 404 com `USER_NOT_FOUND`.
-- [ ] A consulta de usuário em `invitation_expired`, `invitation_cancelled`, `inactive` ou `blocked` retorna HTTP 409 com `USER_INVALID_STATE`.
+- [x] Em um banco recém-criado, o perfil com código `admin` existe sem nenhum cadastro manual.
+- [x] Um serviço registra o próprio catálogo, e as permissões passam a constar no Serviço de Usuários com os escopos aceitos informados.
+- [x] Registrar o mesmo catálogo duas vezes não duplica permissões, não descontinua nenhuma e não chama a invalidação.
+- [x] Um catálogo com código de prefixo diferente de `{service}` retorna HTTP 400 com `VALIDATION_ERROR`, e nada muda.
+- [x] Uma permissão registrada antes e ausente do novo catálogo é descontinuada, sai dos perfis em que estava e consta de `discontinued` na resposta.
+- [x] Um catálogo que inclui um código descontinuado é recusado, e nada muda.
+- [x] Quando o registro descontinua permissão, o serviço chama `POST /auth/authorization-cache/invalidations` com `all: true`, propagando o identificador de correlação recebido, e só responde HTTP 200 depois da confirmação.
+- [x] Com a Auth API indisponível nesse caso, a resposta é HTTP 503 com `SERVICE_UNAVAILABLE`, e nada muda.
+- [x] Todo registro de catálogo gera evento de auditoria com as permissões incluídas e descontinuadas.
+- [x] A consulta da Auth API devolve os códigos dos perfis do usuário e as permissões desses perfis no formato `UserAuthorizationEnvelope` do contrato.
+- [x] Todo código de perfil devolvido está em minúsculas e aparece uma única vez.
+- [x] Todo valor de `scope` devolvido pertence ao conjunto de cinco valores do ADR-007.
+- [x] Um código concedido sem escopo por algum perfil aparece uma única vez, sem `scope`; senão, aparece uma vez por escopo distinto.
+- [x] Um usuário com o `admin` recebe todas as permissões registradas e não descontinuadas, sem `scope`.
+- [x] Nenhuma permissão descontinuada é devolvida.
+- [x] A consulta de usuário inexistente retorna HTTP 404 com `USER_NOT_FOUND`.
+- [x] A consulta de usuário em `invitation_expired`, `invitation_cancelled`, `inactive` ou `blocked` retorna HTTP 409 com `USER_INVALID_STATE`.
 - [ ] Uma chamada de consumidor não previsto no contrato é recusada.
 
 ## Pendências
