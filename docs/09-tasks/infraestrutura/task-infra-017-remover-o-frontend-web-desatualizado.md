@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-INFRA-017
 area: infraestrutura
 atualizado_em: 2026-10-18
@@ -8,7 +8,7 @@ aprovado_por:  Eduardo Kipper
 aprovado_em: 2026-10-18
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/infraestrutura
 ---
 
