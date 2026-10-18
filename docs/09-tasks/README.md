@@ -42,7 +42,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | Task | Categoria | Entrega | Situação |
 | --- | --- | --- | --- |
 | [TASK-ARQ-001](backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) | Backend | Envio e ciclo de vida no Serviço de Arquivos | `aprovado` · execução `concluida` |
-| [TASK-ARQ-002](backend/task-arq-002-quarentena-e-verificacao-de-conteudo.md) | Backend | Quarentena e verificação de conteúdo dos arquivos | `aprovado` |
+| [TASK-ARQ-002](backend/task-arq-002-quarentena-e-verificacao-de-conteudo.md) | Backend | Quarentena e verificação de conteúdo dos arquivos | `aprovado` · execução `concluida` |
 | [TASK-ARQ-003](backend/task-arq-003-registrar-detalhes-e-liberar-pre-visualizacao.md) | Backend | Registrar os detalhes do arquivo e liberar a pré-visualização | `aprovado` |
 | [TASK-ARQ-004](backend/task-arq-004-implementar-busca-de-arquivos.md) | Backend | Implementar a busca de arquivos | `aprovado` |
 | [TASK-ARQ-005](frontend/task-arq-005-telas-de-arquivos.md) | Frontend | Implementar as telas de arquivos | `aprovado` |
