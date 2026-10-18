@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-004
 execucao:
 modulo:
@@ -12,7 +12,7 @@ aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-18
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
   - modulo/autenticacao-e-acessos

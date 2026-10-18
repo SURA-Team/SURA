@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-018
 modulo:
   - autenticacao-e-acessos
@@ -11,7 +11,7 @@ aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-18
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
   - modulo/usuarios
