@@ -6,7 +6,7 @@ execucao: concluida
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-10-18
-aprovado_por: João Emanuel
+aprovado_por: João Emanuel Danielski
 aprovado_em: 2026-10-18
 tags:
   - tipo/task
