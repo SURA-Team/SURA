@@ -2,6 +2,7 @@
 tipo: task
 status: rascunho
 identificador: TASK-USER-003
+execucao: concluida
 modulo:
   - usuarios
   - estrutura-organizacional
