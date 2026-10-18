@@ -11,8 +11,9 @@ SURA_ENVS = ("local", "test", "development", "production")
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
 # Auth API, que resolve as permissoes de quem chama (ADR-007). Mesmos nomes e padroes
-# do org-api; a base ja inclui /api/v1.
-DEFAULT_AUTH_API_BASE_URL = "http://localhost:8000/api/v1"
+# do org-api. Sem /api/v1 ate a TASK-AUTH-023: hoje a auth-api responde em /auth. Tambem
+# invalida o cache de autorizacao no registro do catalogo (ADR-030).
+DEFAULT_AUTH_API_BASE_URL = "http://localhost:8000"
 DEFAULT_AUTH_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_AUTH_API_MAX_RETRIES = 1
 DEFAULT_AUTH_API_CIRCUIT_FAILURE_THRESHOLD = 5

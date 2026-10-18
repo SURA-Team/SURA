@@ -9,6 +9,7 @@ from users_api.infrastructure.database import (
     Base,
     UserModel,
     UserOfficialLinkModel,
+    UserRoleModel,
     create_database_engine,
     create_session_factory,
 )
@@ -101,3 +102,13 @@ def test_DadosSaoFicticiosECobremTodasAsSituacoes() -> None:
     assert {status for _, _, status in LOCAL_USERS} == set(UserStatus)
     # Coerente com o exemplo de findUserIdentityByEmail no contrato.
     assert ("user-1", "adriana.almeida@exemplo.com", UserStatus.ACTIVE) in LOCAL_USERS
+
+
+def test_UsuarioDeDesenvolvimentoRecebeOAdminSemDuplicar(factory) -> None:
+    seed_local_users(LOCAL, factory)
+    seed_local_users(LOCAL, factory)
+
+    with factory() as session:
+        links = session.execute(select(UserRoleModel.user_id, UserRoleModel.role_code)).all()
+
+    assert links == [("dev-user-local", "admin")]

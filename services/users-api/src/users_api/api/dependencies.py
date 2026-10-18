@@ -15,7 +15,17 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.permission_catalog_service import PermissionCatalogService
+from users_api.application.ports.audit_trail import AuditTrail
+from users_api.application.ports.authorization_cache_invalidator import (
+    AuthorizationCacheInvalidator,
+)
+from users_api.application.ports.authorization_repository import (
+    AuthorizationRepository,
+    PermissionCatalogRepository,
+)
 from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
@@ -24,6 +34,10 @@ from users_api.application.ports.user_link_repository import UserLinkRepository
 from users_api.application.ports.user_repository import UserRepository
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.domain.permissions import Principal
+from users_api.infrastructure.audit_trail import StructuredLogAuditTrail
+from users_api.infrastructure.auth_api_cache_invalidator import (
+    AuthApiAuthorizationCacheInvalidator,
+)
 from users_api.infrastructure.clients.auth_api_permission_resolver import (
     AuthApiPermissionResolver,
 )
@@ -31,6 +45,9 @@ from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
+)
+from users_api.infrastructure.postgres_authorization_repository import (
+    PostgresAuthorizationRepository,
 )
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
@@ -76,6 +93,30 @@ def get_user_link_queries(
     return UserLinkQueries(repository)
 
 
+def get_authorization_repository() -> PostgresAuthorizationRepository:
+    return PostgresAuthorizationRepository(get_session_factory())
+
+
+def get_authorization_queries(
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+    authorization: Annotated[AuthorizationRepository, Depends(get_authorization_repository)],
+) -> AuthorizationQueries:
+    return AuthorizationQueries(users, authorization)
+
+
+@lru_cache
+def get_authorization_cache_invalidator() -> AuthorizationCacheInvalidator:
+    settings = get_users_settings()
+
+    return AuthApiAuthorizationCacheInvalidator(
+        client=httpx.Client(
+            base_url=settings.auth_api_base_url,
+            timeout=settings.auth_api_timeout_seconds,
+        ),
+        max_retries=settings.auth_api_max_retries,
+    )
+
+
 @lru_cache
 def get_permission_resolver() -> PermissionResolver:
     settings = get_users_settings()
@@ -92,6 +133,20 @@ def get_permission_resolver() -> PermissionResolver:
         max_retries=settings.auth_api_max_retries,
         env=settings.sura_env,
     )
+
+
+def get_audit_trail() -> AuditTrail:
+    return StructuredLogAuditTrail(env=get_users_settings().sura_env)
+
+
+def get_permission_catalog_service(
+    repository: Annotated[PermissionCatalogRepository, Depends(get_authorization_repository)],
+    invalidator: Annotated[
+        AuthorizationCacheInvalidator, Depends(get_authorization_cache_invalidator)
+    ],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> PermissionCatalogService:
+    return PermissionCatalogService(repository, invalidator, audit_trail)
 
 
 def get_correlation_id(

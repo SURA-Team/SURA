@@ -1,39 +1,53 @@
-"""Consultas internas do Servico de Usuarios, sob o prefixo /api/v1 do ADR-012.
+"""Operacoes internas do Servico de Usuarios, sob o prefixo /api/v1 do ADR-012.
 
-As consultas de identidade da Auth API nao tem credencial: a autenticacao entre
-servicos depende de ADR proprio, ainda nao criado, e as rotas nao podem ser expostas
-fora do ambiente local ate la. As de vinculos, consumidas por Estrutura
-Organizacional, exigem o Bearer de quem chama e a permissao `users.links.read`.
+As consultas de identidade da Auth API e as da autorizacao e do catalogo de permissoes nao
+tem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao criado, e
+as rotas nao podem ser expostas fora do ambiente local ate la. Por isso, a recusa de
+consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). As de vinculos,
+consumidas por Estrutura Organizacional, exigem o Bearer de quem chama e a permissao
+`users.links.read`.
 """
 
 from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Path, Request
+from fastapi import APIRouter, Body, Depends, Path, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
 from users_api.api.dependencies import (
+    get_authorization_queries,
+    get_correlation_id,
     get_identity_queries,
+    get_permission_catalog_service,
     get_principal,
     get_user_link_queries,
 )
 from users_api.api.schemas import (
+    SERVICE_PREFIX_PATTERN,
     IdentityByEmailQuery,
     NoQuery,
+    PermissionCatalogInput,
     UserLinkCountsQuery,
     UserLinksQuery,
 )
+from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.user_link_queries import UserLinkQueries
+from users_api.domain.authorization import PermissionDefinition, UserAuthorization
 from users_api.domain.permissions import Principal
 from users_api.domain.user import UserIdentity, UserLink
 
 router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
+catalog_router = APIRouter(prefix="/api/v1/permission-catalogs", tags=["Interno"])
 
 QueriesDep = Annotated[IdentityQueries, Depends(get_identity_queries)]
+AuthorizationQueriesDep = Annotated[AuthorizationQueries, Depends(get_authorization_queries)]
+CatalogServiceDep = Annotated[PermissionCatalogService, Depends(get_permission_catalog_service)]
+CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
 LinkQueriesDep = Annotated[UserLinkQueries, Depends(get_user_link_queries)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 
@@ -100,6 +114,63 @@ def get_user_identity(
     _validate_query(NoQuery, request)
 
     return build_success_response(_present(queries.get_by_id(user_id)))
+
+
+@router.get("/{id}/authorization", operation_id="getUserAuthorization")
+def get_user_authorization(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    queries: AuthorizationQueriesDep,
+) -> SuccessResponse:
+    """Perfis e permissoes do usuario. Somente leitura e idempotente (ADR-007, ADR-030)."""
+
+    _validate_query(NoQuery, request)
+
+    return build_success_response(_present_authorization(queries.get(user_id)))
+
+
+@catalog_router.put("/{service}", operation_id="registerPermissionCatalog")
+def register_permission_catalog(
+    request: Request,
+    service: Annotated[str, Path(min_length=1, max_length=50, pattern=SERVICE_PREFIX_PATTERN)],
+    catalog: Annotated[PermissionCatalogInput, Body()],
+    catalog_service: CatalogServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Substitui o catalogo de permissoes do servico (ADR-007, ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    change = catalog_service.register(
+        service,
+        [
+            PermissionDefinition(item.code, item.description, tuple(item.allowedScopes))
+            for item in catalog.permissions
+        ],
+        correlation_id,
+    )
+
+    return build_success_response(
+        {
+            "service": change.service,
+            "registered": change.registered,
+            "discontinued": list(change.discontinued),
+        }
+    )
+
+
+def _present_authorization(authorization: UserAuthorization) -> dict[str, object]:
+    """`UserAuthorizationEnvelope`: permissao irrestrita sai sem `scope`."""
+
+    return {
+        "userId": authorization.user_id,
+        "roles": list(authorization.roles),
+        "permissions": [
+            {"code": grant.code, "scope": grant.scope.value}
+            if grant.scope is not None
+            else {"code": grant.code}
+            for grant in authorization.permissions
+        ],
+    }
 
 
 def _present(identity: UserIdentity) -> dict[str, str]:
