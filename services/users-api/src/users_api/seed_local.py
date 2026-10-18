@@ -32,7 +32,7 @@ LOCAL_USERS: tuple[tuple[str, str, UserStatus], ...] = (
 
 
 def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Session]) -> int:
-    """Insere os usuarios que ainda nao existem e devolve quantos foram inseridos."""
+    """Insere os usuarios cujo id e e-mail ainda nao existem e devolve quantos foram inseridos."""
 
     if settings.sura_env != "local":
         raise RuntimeError("A carga inicial so roda com SURA_ENV=local.")
@@ -41,7 +41,11 @@ def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Sess
 
     with session_factory.begin() as session:
         for user_id, email, status in LOCAL_USERS:
-            if session.get(UserModel, user_id) is None:
+            already_seeded = (
+                session.get(UserModel, user_id) is not None
+                or session.query(UserModel).filter_by(email=email).first() is not None
+            )
+            if not already_seeded:
                 session.add(UserModel(id=user_id, email=email, status=status.value))
                 inserted += 1
 
