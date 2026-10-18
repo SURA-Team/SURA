@@ -6,8 +6,8 @@ aliases:
 status: rascunho
 area: governanca
 atualizado_em: 2026-10-18
-aprovado_por:
-aprovado_em:
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-18
 tags:
   - tipo/indice
   - status/rascunho
