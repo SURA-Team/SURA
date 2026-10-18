@@ -26,7 +26,7 @@ def test_auth_login_valido_retorna_tokens_em_camel_case(auth_http_context) -> No
 
 def test_auth_login_invalido_retorna_erro_seguro(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={
             "email": "nao-existe@example.com",
             "password": "senha-segura",
@@ -42,7 +42,7 @@ def test_auth_login_invalido_retorna_erro_seguro(auth_http_context) -> None:
 
 
 def test_auth_login_sem_campos_obrigatorios_retorna_validacao(auth_http_context) -> None:
-    response = auth_http_context.Client.post("/auth/login", json={"email": auth_http_context.User.email})
+    response = auth_http_context.Client.post("/api/v1/auth/login", json={"email": auth_http_context.User.email})
 
     assert response.status_code == 400
 
@@ -53,7 +53,7 @@ def test_auth_login_sem_identificador_de_dispositivo_retorna_validacao(auth_http
     # TASK-AUTH-016: deviceIdentifier e obrigatorio; a falha e HTTP 400 com VALIDATION_ERROR
     # (ADR-011, TASK-AUTH-025).
     response = auth_http_context.Client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={"email": auth_http_context.User.email, "password": "senha-segura"},
     )
 
@@ -65,7 +65,7 @@ def test_auth_login_sem_identificador_de_dispositivo_retorna_validacao(auth_http
 
 def test_auth_login_com_campos_pascal_case_retorna_validacao(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={
             "Email": auth_http_context.User.email,
             "Password": "senha-segura",
@@ -119,14 +119,14 @@ def test_auth_routes_estao_registradas_e_health_continua_funcionando(auth_http_c
     # Le as rotas pelo schema OpenAPI, que nao depende da estrutura interna de app.routes
     # (a partir do FastAPI 0.14x, routers incluidos aparecem como _IncludedRouter).
     paths = set(auth_http_context.Client.app.openapi()["paths"])
-    health_response = auth_http_context.Client.get("/health")
+    health_response = auth_http_context.Client.get("/api/v1/health")
 
-    assert "/health" in paths
-    assert "/auth/login" in paths
-    assert "/auth/password/forgot" in paths
-    assert "/auth/refresh" in paths
-    assert "/auth/me" in paths
-    assert "/auth/logout" in paths
+    assert "/api/v1/health" in paths
+    assert "/api/v1/auth/login" in paths
+    assert "/api/v1/auth/password/forgot" in paths
+    assert "/api/v1/auth/refresh" in paths
+    assert "/api/v1/auth/me" in paths
+    assert "/api/v1/auth/logout" in paths
     # A confirmacao de atividade foi descontinuada pela TASK-AUTH-015.
-    assert "/auth/session/confirm-activity" not in paths
+    assert "/api/v1/auth/session/confirm-activity" not in paths
     assert health_response.status_code == 200

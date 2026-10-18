@@ -112,7 +112,7 @@ def forgot_password(
     rate_limit_response = _enforce_password_forgot_rate_limits(
         rate_limiter,
         http_request=http_request,
-        email=request.Email,
+        email=request.email,
         max_requests=settings.password_forgot_rate_limit_max_requests,
         window_seconds=settings.password_forgot_rate_limit_window_seconds,
     )
@@ -120,7 +120,7 @@ def forgot_password(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.request_password_reset(request.Email)
+    response = auth_service.request_password_reset(request.email)
 
     return build_success_response(_to_password_forgot_payload(response["data"]))
 
@@ -138,7 +138,7 @@ def reset_password(
     rate_limit_response = _enforce_password_reset_rate_limits(
         rate_limiter,
         http_request=http_request,
-        reset_token=request.ResetToken,
+        reset_token=request.resetToken,
         max_requests=settings.password_reset_rate_limit_max_requests,
         window_seconds=settings.password_reset_rate_limit_window_seconds,
     )
@@ -146,7 +146,7 @@ def reset_password(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.confirm_password_reset(request.ResetToken, request.NewPassword)
+    response = auth_service.confirm_password_reset(request.resetToken, request.newPassword)
 
     if response["success"]:
         return build_success_response(_to_password_reset_payload(response["data"]))
@@ -254,12 +254,12 @@ def _require_internal_operation_environment(
 
 
 @router.post(
-    "/users/{user_id}/sessions/revoke",
+    "/users/{userId}/sessions/revoke",
     response_model=None,
     dependencies=[Depends(_require_internal_operation_environment)],
 )
 def revoke_user_sessions(
-    user_id: Annotated[str, Path(min_length=1, max_length=255)],
+    user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> SuccessResponse | JSONResponse:
@@ -322,7 +322,7 @@ def _auth_http_response(
     response: SuccessResponse | ErrorResponse,
     mapper: Callable[[dict[str, Any]], dict[str, Any]],
 ) -> SuccessResponse | JSONResponse:
-    """Converte resposta interna em contrato HTTP PascalCase."""
+    """Converte resposta interna no contrato HTTP."""
 
     if response["success"]:
         return build_success_response(mapper(response["data"]))
@@ -518,11 +518,7 @@ def _safe_token_fingerprint(token: str) -> str:
 
 
 def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de tokens para o formato publico.
-
-    Os campos de token seguem o camelCase do contrato (TASK-AUTH-016); os campos de
-    janela de sessao continuam em PascalCase ate a TASK-AUTH-015.
-    """
+    """Converte payload interno de tokens para o formato publico."""
 
     payload = {
         "accessToken": data["access_token"],
@@ -544,15 +540,15 @@ def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, Any]:
-    """Converte o contexto no payload de /auth/me; o que nao e janela de sessao segue em PascalCase ate a TASK-AUTH-023."""
+    """Converte o contexto no payload de /api/v1/auth/me."""
 
     return {
-        "User": {
-            "Id": auth_context.user_id,
-            "Roles": list(auth_context.roles),
+        "user": {
+            "id": auth_context.user_id,
+            "roles": list(auth_context.roles),
         },
-        "Session": {
-            "SessionId": auth_context.session_id,
+        "session": {
+            "sessionId": auth_context.session_id,
             "sessionInactivityTimeout": auth_context.session_inactivity_timeout_seconds,
             "sessionAbsoluteTimeout": auth_context.session_absolute_timeout_seconds,
         },
@@ -569,21 +565,21 @@ def _to_permission_payload(permission: Permission) -> dict[str, str]:
 
 
 def _to_logout_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de logout para PascalCase."""
+    """Converte payload interno de logout para o formato publico."""
 
     return {
-        "LoggedOut": data["logged_out"],
-        "SessionId": data["session_id"],
+        "loggedOut": data["logged_out"],
+        "sessionId": data["session_id"],
     }
 
 
 def _to_password_forgot_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de forgot password para PascalCase."""
+    """Converte payload interno de forgot password para o formato publico."""
 
-    return {"Message": data["message"]}
+    return {"message": data["message"]}
 
 
 def _to_password_reset_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de reset de senha para PascalCase."""
+    """Converte payload interno de reset de senha para o formato publico."""
 
-    return {"Message": data["message"]}
+    return {"message": data["message"]}

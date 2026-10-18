@@ -25,10 +25,12 @@ def _normalize_and_validate_email(value: str) -> str:
 
 
 class StrictRequestModel(BaseModel):
-    """Base dos corpos de requisicao: campo desconhecido e recusado (ADR-011, TASK-AUTH-025).
+    """Base dos corpos de requisicao: so as chaves camelCase do contrato (ADR-010).
 
-    A falha de validacao responde HTTP 400 com VALIDATION_ERROR pelo handler global de
-    `auth_api.api.validation`.
+    Os campos ja sao declarados em camelCase, e qualquer chave nao declarada e recusada
+    (ADR-011), para que uma chave no formato antigo (`Email`, `ResetToken`) nunca seja
+    aceita em silencio (TASK-AUTH-023). A falha de validacao responde HTTP 400 com
+    VALIDATION_ERROR pelo handler global de `auth_api.api.validation` (TASK-AUTH-025).
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -37,9 +39,8 @@ class StrictRequestModel(BaseModel):
 class LoginRequest(StrictRequestModel):
     """Payload de login no contrato HTTP.
 
-    Os campos seguem o camelCase do contrato (ADR-010), antecipado nesta rota pela
-    TASK-AUTH-016. deviceIdentifier e obrigatorio e opaco (ADR-005); o limite de
-    tamanho e tecnico, porque o contrato ainda nao define maxLength.
+    deviceIdentifier e obrigatorio e opaco (ADR-005); o limite de tamanho e tecnico,
+    porque o contrato ainda nao define maxLength.
     """
 
     email: str = Field(min_length=1)
@@ -48,20 +49,17 @@ class LoginRequest(StrictRequestModel):
 
 
 class RefreshTokenRequest(StrictRequestModel):
-    """Payload de renovacao no contrato HTTP (RefreshTokenRequest, em camelCase).
-
-    TASK-AUTH-016 antecipa o camelCase deste corpo, conforme o ADR-010.
-    """
+    """Payload de renovacao no contrato HTTP (RefreshTokenRequest)."""
 
     refreshToken: str = Field(min_length=1)
 
 
 class PasswordForgotRequest(StrictRequestModel):
-    """Payload para solicitar reset de senha sem autenticacao."""
+    """Payload para solicitar reset de senha sem autenticacao (ForgotPasswordRequest)."""
 
-    Email: str = Field(min_length=1, max_length=_EMAIL_MAX_LENGTH)
+    email: str = Field(min_length=1, max_length=_EMAIL_MAX_LENGTH)
 
-    @field_validator("Email")
+    @field_validator("email")
     @classmethod
     def _validar_email(cls, value: str) -> str:
         return _normalize_and_validate_email(value)
@@ -75,7 +73,7 @@ class AuthUserResponse(BaseModel):
 
 
 class AuthTokenResponse(BaseModel):
-    """Resposta HTTP de login e refresh, em camelCase (TASK-AUTH-015 e TASK-AUTH-016)."""
+    """Resposta HTTP de login e refresh."""
 
     accessToken: str
     refreshToken: str
@@ -88,51 +86,51 @@ class AuthTokenResponse(BaseModel):
 
 
 class CurrentUserUserData(BaseModel):
-    """Usuario autenticado exposto por GET /auth/me."""
+    """Usuario autenticado exposto por GET /api/v1/auth/me."""
 
-    Id: str
-    Roles: list[str]
+    id: str
+    roles: list[str]
 
 
 class CurrentUserSessionData(BaseModel):
-    """Dados publicos da sessao; `SessionId` segue em PascalCase ate a TASK-AUTH-023."""
+    """Dados publicos da sessao."""
 
-    SessionId: str
+    sessionId: str
     sessionInactivityTimeout: int
     sessionAbsoluteTimeout: int
 
 
 class CurrentUserResponse(BaseModel):
-    """Resposta HTTP de GET /auth/me."""
+    """Resposta HTTP de GET /api/v1/auth/me."""
 
-    User: CurrentUserUserData
-    Session: CurrentUserSessionData
+    user: CurrentUserUserData
+    session: CurrentUserSessionData
 
 
 class LogoutResponse(BaseModel):
-    """Resposta HTTP de POST /auth/logout."""
+    """Resposta HTTP de POST /api/v1/auth/logout."""
 
-    LoggedOut: bool
-    SessionId: str
+    loggedOut: bool
+    sessionId: str
 
 
 class PasswordForgotResponse(BaseModel):
-    """Resposta HTTP generica de POST /auth/password/forgot."""
+    """Resposta HTTP generica de POST /api/v1/auth/password/forgot."""
 
-    Message: str
+    message: str
 
 
 class PasswordResetRequest(StrictRequestModel):
-    """Payload para confirmar reset de senha com token recebido por e-mail."""
+    """Payload para confirmar reset de senha com token recebido por e-mail (ResetPasswordRequest)."""
 
-    ResetToken: str = Field(min_length=1, max_length=256)
-    NewPassword: str = Field(min_length=8, max_length=128)
+    resetToken: str = Field(min_length=1, max_length=256)
+    newPassword: str = Field(min_length=8, max_length=128)
 
 
 class PasswordResetResponse(BaseModel):
-    """Resposta HTTP de POST /auth/password/reset."""
+    """Resposta HTTP de POST /api/v1/auth/password/reset."""
 
-    Message: str
+    message: str
 
 class AuthorizationCacheInvalidationRequest(StrictRequestModel):
     """Corpo de `invalidateAuthorizationCache` (TASK-AUTH-018).

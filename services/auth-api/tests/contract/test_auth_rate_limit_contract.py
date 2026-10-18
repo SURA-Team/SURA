@@ -88,7 +88,7 @@ def test_auth_login_retorna_429_e_nao_verifica_senha_apos_limite(auth_http_conte
 
     responses = [
         auth_http_context.Client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={
                 "email": auth_http_context.User.email,
                 "password": "senha-incorreta",
@@ -107,7 +107,7 @@ def test_auth_login_falha_fechado_quando_rate_limiter_falha(auth_http_context) -
     auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
 
     response = auth_http_context.Client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={
             "email": auth_http_context.User.email,
             "password": "senha-segura",
@@ -125,7 +125,7 @@ def test_auth_refresh_falha_fechado_quando_rate_limiter_falha(auth_http_context)
     auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
 
     response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": "refresh-token"},
     )
 
@@ -140,8 +140,8 @@ def test_auth_password_forgot_falha_fechado_quando_rate_limiter_falha(auth_http_
     auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
 
     response = auth_http_context.Client.post(
-        "/auth/password/forgot",
-        json={"Email": auth_http_context.User.email},
+        "/api/v1/auth/password/forgot",
+        json={"email": auth_http_context.User.email},
     )
 
     _assert_rate_limit_unavailable(response)
@@ -165,7 +165,7 @@ def test_auth_password_forgot_rate_limit_por_ip_bloqueia_e_nao_chama_service(
     ]
 
     responses = [
-        auth_http_context.Client.post("/auth/password/forgot", json={"Email": email})
+        auth_http_context.Client.post("/api/v1/auth/password/forgot", json={"email": email})
         for email in emails
     ]
 
@@ -181,12 +181,12 @@ def test_auth_password_forgot_rate_limit_bloqueado_nao_cria_token(auth_http_cont
     )
 
     first_response = auth_http_context.Client.post(
-        "/auth/password/forgot",
-        json={"Email": auth_http_context.User.email},
+        "/api/v1/auth/password/forgot",
+        json={"email": auth_http_context.User.email},
     )
     second_response = auth_http_context.Client.post(
-        "/auth/password/forgot",
-        json={"Email": auth_http_context.User.email},
+        "/api/v1/auth/password/forgot",
+        json={"email": auth_http_context.User.email},
     )
 
     assert first_response.status_code == 200
@@ -201,8 +201,8 @@ def test_auth_password_forgot_rate_limit_bloqueado_nao_cria_token(auth_http_cont
 
 def test_auth_password_forgot_rate_limit_nao_usa_email_em_claro_na_chave(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/password/forgot",
-        json={"Email": " ALICE@EXAMPLE.COM "},
+        "/api/v1/auth/password/forgot",
+        json={"email": " ALICE@EXAMPLE.COM "},
     )
     keys = _rate_limiter_keys(auth_http_context)
     normalized_email = "alice@example.com"
@@ -223,16 +223,16 @@ def test_auth_password_forgot_rate_limit_usa_fingerprint_estavel_por_email_norma
     )
 
     primeira_resposta = auth_http_context.Client.post(
-        "/auth/password/forgot",
-        json={"Email": "alice@example.com"},
+        "/api/v1/auth/password/forgot",
+        json={"email": "alice@example.com"},
     )
     segunda_resposta = auth_http_context.Client.post(
-        "/auth/password/forgot",
-        json={"Email": "  ALICE@EXAMPLE.COM  "},
+        "/api/v1/auth/password/forgot",
+        json={"email": "  ALICE@EXAMPLE.COM  "},
     )
     terceira_resposta = auth_http_context.Client.post(
-        "/auth/password/forgot",
-        json={"Email": "Alice@Example.com"},
+        "/api/v1/auth/password/forgot",
+        json={"email": "Alice@Example.com"},
     )
 
     assert primeira_resposta.status_code == 200
@@ -259,7 +259,7 @@ def test_auth_refresh_rate_limit_grosso_por_ip_bloqueia_tokens_diferentes_e_nao_
     ]
 
     responses = [
-        auth_http_context.Client.post("/auth/refresh", json={"refreshToken": token})
+        auth_http_context.Client.post("/api/v1/auth/refresh", json={"refreshToken": token})
         for token in tokens
     ]
 
@@ -298,11 +298,11 @@ def test_auth_refresh_rate_limit_grosso_por_ip_nao_rotaciona_refresh_token_bloqu
 
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
     primeiro_refresh = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": primeiro_login["refreshToken"]},
     )
     segundo_refresh = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": segundo_login["refreshToken"]},
     )
     segundo_refresh_after = auth_http_context.RefreshTokenRepository.find_by_hash(
@@ -326,7 +326,7 @@ def test_auth_refresh_retorna_429_e_nao_executa_reuse_quando_bloqueado(
     login_data = auth_http_context.login()
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
     primeiro_refresh = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -334,7 +334,7 @@ def test_auth_refresh_retorna_429_e_nao_executa_reuse_quando_bloqueado(
 
     auth_http_context.Clock.CurrentTime += timedelta(minutes=1)
     segundo_refresh = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
     refresh_antigo = auth_http_context.RefreshTokenRepository.find_by_hash(
@@ -361,7 +361,7 @@ def test_auth_refresh_rate_limit_nao_exige_authorization(auth_http_context) -> N
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
 
     response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -375,11 +375,11 @@ def test_rate_limit_de_refresh_nao_afeta_auth_me_logout_ou_health(auth_http_cont
     )
     login_data = auth_http_context.login()
     primeira_tentativa = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": "refresh-invalido-1"},
     )
     segunda_tentativa = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": "refresh-invalido-2"},
     )
 
@@ -387,12 +387,12 @@ def test_rate_limit_de_refresh_nao_afeta_auth_me_logout_ou_health(auth_http_cont
     _assert_rate_limited(segunda_tentativa)
 
     me_response = auth_http_context.Client.get(
-        "/auth/me",
+        "/api/v1/auth/me",
         headers={"Authorization": f"Bearer {login_data['accessToken']}"},
     )
-    health_response = auth_http_context.Client.get("/health")
+    health_response = auth_http_context.Client.get("/api/v1/health")
     logout_response = auth_http_context.Client.post(
-        "/auth/logout",
+        "/api/v1/auth/logout",
         headers={"Authorization": f"Bearer {login_data['accessToken']}"},
     )
 
@@ -409,8 +409,8 @@ def test_auth_password_reset_falha_fechado_quando_rate_limiter_falha(
     auth_http_context.Client.app.dependency_overrides[get_rate_limiter] = lambda: FailingRateLimiter()
 
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": "qualquer-token", "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": "qualquer-token", "newPassword": "NovaSenha@123"},
     )
 
     _assert_rate_limit_unavailable(response)
@@ -430,8 +430,8 @@ def test_auth_password_reset_rate_limit_por_ip_bloqueia_e_nao_chama_service(
 
     responses = [
         auth_http_context.Client.post(
-            "/auth/password/reset",
-            json={"ResetToken": token, "NewPassword": "NovaSenha@123"},
+            "/api/v1/auth/password/reset",
+            json={"resetToken": token, "newPassword": "NovaSenha@123"},
         )
         for token in tokens
     ]

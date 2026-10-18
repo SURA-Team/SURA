@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.background import BackgroundTask, BackgroundTasks
 from starlette.responses import Response
@@ -18,8 +18,18 @@ from auth_api.api.routes import auth_router
 from auth_api.api.validation import StrictQueryRoute, register_validation_error_handler
 from auth_api.settings import load_auth_settings
 
+# Toda rota fica sob /api/v1, inclusive a documentacao, sem rota sem prefixo nem
+# redirecionamento (ADR-012, TASK-AUTH-023).
+API_V1_PREFIX = "/api/v1"
+
 settings = load_auth_settings()
-app = FastAPI(title="S.U.R.A. Auth API", version="0.0.1")
+app = FastAPI(
+    title="S.U.R.A. Auth API",
+    version="0.0.1",
+    openapi_url=f"{API_V1_PREFIX}/openapi.json",
+    docs_url=f"{API_V1_PREFIX}/docs",
+    redoc_url=f"{API_V1_PREFIX}/redoc",
+)
 # Rotas declaradas direto no app tambem recusam parametros de consulta desconhecidos (ADR-011).
 app.router.route_class = StrictQueryRoute
 app.add_middleware(
@@ -68,10 +78,10 @@ async def record_session_activity(request: Request, call_next) -> Response:
     return response
 
 
-app.include_router(auth_router)
+health_router = APIRouter(route_class=StrictQueryRoute)
 
 
-@app.get("/health", tags=["health"])
+@health_router.get("/health", tags=["health"])
 def health_check() -> SuccessResponse:
     """Retorna o estado basico do servico para health checks locais."""
 
@@ -81,3 +91,7 @@ def health_check() -> SuccessResponse:
             "status": "ok",
         }
     )
+
+
+app.include_router(health_router, prefix=API_V1_PREFIX)
+app.include_router(auth_router, prefix=API_V1_PREFIX)

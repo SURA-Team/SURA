@@ -41,7 +41,7 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
         client = TestClient(app)
 
         login_response = client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         )
         login_data = login_response.json()["data"]
@@ -72,14 +72,14 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
         assert session.device_id == device.device_id
 
         initial_me_response = client.get(
-            "/auth/me",
+            "/api/v1/auth/me",
             headers={"Authorization": f"Bearer {login_data['accessToken']}"},
         )
         assert initial_me_response.status_code == 200
-        assert initial_me_response.json()["data"]["User"]["Roles"] == ["admin", "operador"]
+        assert initial_me_response.json()["data"]["user"]["roles"] == ["admin", "operador"]
 
         refresh_response = client.post(
-            "/auth/refresh",
+            "/api/v1/auth/refresh",
             json={"refreshToken": login_data["refreshToken"]},
         )
         refreshed_data = refresh_response.json()["data"]
@@ -103,11 +103,11 @@ def test_FluxoHttpPreservaRolesERotacionaRefreshTokenComRepositorioPostgres() ->
         assert refreshed_refresh_record.device_id == device.device_id
 
         refreshed_me_response = client.get(
-            "/auth/me",
+            "/api/v1/auth/me",
             headers={"Authorization": f"Bearer {refreshed_data['accessToken']}"},
         )
         assert refreshed_me_response.status_code == 200
-        assert refreshed_me_response.json()["data"]["User"]["Roles"] == ["admin", "operador"]
+        assert refreshed_me_response.json()["data"]["user"]["roles"] == ["admin", "operador"]
     finally:
         app.dependency_overrides.clear()
 
@@ -122,14 +122,14 @@ def test_RequisicaoAutenticadaNaoConsomeRefreshTokenPersistidoERefreshPosteriorR
         client = TestClient(app)
 
         login_data = client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         ).json()["data"]
         refresh_hash = context["token_service"].hash_refresh_token(login_data["refreshToken"])
 
         # A requisicao autenticada renova a inatividade sem tocar no refresh token.
         me_response = client.get(
-            "/auth/me",
+            "/api/v1/auth/me",
             headers={"Authorization": f"Bearer {login_data['accessToken']}"},
         )
         refresh_record_after_me = context["refresh_token_repository"].find_by_hash(refresh_hash)
@@ -140,7 +140,7 @@ def test_RequisicaoAutenticadaNaoConsomeRefreshTokenPersistidoERefreshPosteriorR
         assert refresh_record_after_me.replaced_by_token_id is None
 
         refresh_response = client.post(
-            "/auth/refresh",
+            "/api/v1/auth/refresh",
             json={"refreshToken": login_data["refreshToken"]},
         )
         rotated_refresh_record = context["refresh_token_repository"].find_by_hash(refresh_hash)
@@ -162,7 +162,7 @@ def test_LogoutRevogaRefreshTokensPersistidosEReuseMarcaSessaoComprometida() -> 
         client = TestClient(app)
 
         first_login_data = client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         ).json()["data"]
         first_refresh_hash = context["token_service"].hash_refresh_token(
@@ -170,7 +170,7 @@ def test_LogoutRevogaRefreshTokensPersistidosEReuseMarcaSessaoComprometida() -> 
         )
 
         logout_response = client.post(
-            "/auth/logout",
+            "/api/v1/auth/logout",
             headers={"Authorization": f"Bearer {first_login_data['accessToken']}"},
         )
         logged_out_refresh_record = context["refresh_token_repository"].find_by_hash(
@@ -182,15 +182,15 @@ def test_LogoutRevogaRefreshTokensPersistidosEReuseMarcaSessaoComprometida() -> 
         assert logged_out_refresh_record.revoked_at is not None
 
         second_login_data = client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         ).json()["data"]
         first_refresh = client.post(
-            "/auth/refresh",
+            "/api/v1/auth/refresh",
             json={"refreshToken": second_login_data["refreshToken"]},
         )
         second_refresh = client.post(
-            "/auth/refresh",
+            "/api/v1/auth/refresh",
             json={"refreshToken": second_login_data["refreshToken"]},
         )
         second_session_id = context["token_service"].validate_access_token(
@@ -218,7 +218,7 @@ def test_RevogacaoDeDispositivoComRepositoriosPostgresAlcancaSoAqueleDispositivo
 
         def login(device_identifier: str) -> dict:
             response = client.post(
-                "/auth/login",
+                "/api/v1/auth/login",
                 json={
                     "email": "admin@sura.local",
                     "password": "Admin@123456",
@@ -259,8 +259,8 @@ def test_RevogacaoDeDispositivoComRepositoriosPostgresAlcancaSoAqueleDispositivo
         assert device is not None
         assert device.is_revoked() is True
 
-        revogado_refresh = client.post("/auth/refresh", json={"refreshToken": revogado["refreshToken"]})
-        mantido_refresh = client.post("/auth/refresh", json={"refreshToken": mantido["refreshToken"]})
+        revogado_refresh = client.post("/api/v1/auth/refresh", json={"refreshToken": revogado["refreshToken"]})
+        mantido_refresh = client.post("/api/v1/auth/refresh", json={"refreshToken": mantido["refreshToken"]})
 
         assert revogado_refresh.status_code == 401
         assert revogado_refresh.json()["error"]["code"] == "AUTH_REFRESH_FAILED"

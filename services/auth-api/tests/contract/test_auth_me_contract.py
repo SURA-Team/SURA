@@ -39,7 +39,7 @@ def _session_id_from_access_token(auth_http_context, access_token: str) -> str:
 
 
 def _assert_auth_me_unauthorized(auth_http_context, headers: dict[str, str] | None = None) -> None:
-    response = auth_http_context.Client.get("/auth/me", headers=headers or {})
+    response = auth_http_context.Client.get("/api/v1/auth/me", headers=headers or {})
     body = response.json()
 
     assert response.status_code == 401
@@ -52,19 +52,19 @@ def test_auth_me_com_access_token_valido_retorna_contexto_pascal_case(auth_http_
     access_token = login_data["accessToken"]
     session_id = _session_id_from_access_token(auth_http_context, access_token)
 
-    response = auth_http_context.Client.get("/auth/me", headers=_bearer(access_token))
+    response = auth_http_context.Client.get("/api/v1/auth/me", headers=_bearer(access_token))
 
     body = response.json()
     data = body["data"]
 
     assert response.status_code == 200
     assert body["success"] is True
-    assert data["User"]["Id"] == auth_http_context.User.user_id
-    assert data["User"]["Roles"] == ["OPERADOR"]
+    assert data["user"]["id"] == auth_http_context.User.user_id
+    assert data["user"]["roles"] == ["OPERADOR"]
     # Janela de sessao pelo contrato (TASK-AUTH-015); o resto em PascalCase ate a TASK-AUTH-023.
-    assert data["Session"]["SessionId"] == session_id
-    assert data["Session"]["sessionInactivityTimeout"] == 1800
-    assert data["Session"]["sessionAbsoluteTimeout"] == 43200
+    assert data["session"]["sessionId"] == session_id
+    assert data["session"]["sessionInactivityTimeout"] == 1800
+    assert data["session"]["sessionAbsoluteTimeout"] == 43200
     assert "accessToken" not in data
     assert "RefreshToken" not in data
 
@@ -74,14 +74,14 @@ def test_auth_me_com_access_token_valido_retorna_contexto_pascal_case(auth_http_
         "ActivityPromptAfter",
         "RequiresActivityConfirmation",
     ):
-        assert campo_descontinuado not in data["Session"]
+        assert campo_descontinuado not in data["session"]
 
 
 def test_auth_me_com_access_token_do_refresh_preserva_roles(auth_http_context) -> None:
     login_data = auth_http_context.login()
     auth_http_context.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -89,14 +89,14 @@ def test_auth_me_com_access_token_do_refresh_preserva_roles(auth_http_context) -
 
     refresh_data = refresh_response.json()["data"]
     me_response = auth_http_context.Client.get(
-        "/auth/me",
+        "/api/v1/auth/me",
         headers=_bearer(refresh_data["accessToken"]),
     )
     me_data = me_response.json()["data"]
 
     assert me_response.status_code == 200
-    assert me_data["User"]["Id"] == auth_http_context.User.user_id
-    assert me_data["User"]["Roles"] == ["OPERADOR"]
+    assert me_data["user"]["id"] == auth_http_context.User.user_id
+    assert me_data["user"]["roles"] == ["OPERADOR"]
 
 
 def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_request(
@@ -104,16 +104,16 @@ def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_reque
 ) -> None:
     login_data = auth_http_request_scoped_context.login()
     access_me_response = auth_http_request_scoped_context.Client.get(
-        "/auth/me",
+        "/api/v1/auth/me",
         headers=_bearer(login_data["accessToken"]),
     )
 
     assert access_me_response.status_code == 200
-    assert access_me_response.json()["data"]["User"]["Roles"] == ["OPERADOR"]
+    assert access_me_response.json()["data"]["user"]["roles"] == ["OPERADOR"]
 
     auth_http_request_scoped_context.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_request_scoped_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -121,14 +121,14 @@ def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_reque
 
     refresh_data = refresh_response.json()["data"]
     refreshed_me_response = auth_http_request_scoped_context.Client.get(
-        "/auth/me",
+        "/api/v1/auth/me",
         headers=_bearer(refresh_data["accessToken"]),
     )
     refreshed_me_data = refreshed_me_response.json()["data"]
 
     assert refreshed_me_response.status_code == 200
-    assert refreshed_me_data["User"]["Id"] == auth_http_request_scoped_context.User.user_id
-    assert refreshed_me_data["User"]["Roles"] == ["OPERADOR"]
+    assert refreshed_me_data["user"]["id"] == auth_http_request_scoped_context.User.user_id
+    assert refreshed_me_data["user"]["roles"] == ["OPERADOR"]
 
 
 def test_auth_me_apos_refresh_nao_inventa_roles_com_auth_service_recriado_por_request(
@@ -137,7 +137,7 @@ def test_auth_me_apos_refresh_nao_inventa_roles_com_auth_service_recriado_por_re
     login_data = auth_http_request_scoped_context_without_roles.login()
     auth_http_request_scoped_context_without_roles.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_request_scoped_context_without_roles.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": login_data["refreshToken"]},
     )
 
@@ -145,12 +145,12 @@ def test_auth_me_apos_refresh_nao_inventa_roles_com_auth_service_recriado_por_re
 
     refresh_data = refresh_response.json()["data"]
     me_response = auth_http_request_scoped_context_without_roles.Client.get(
-        "/auth/me",
+        "/api/v1/auth/me",
         headers=_bearer(refresh_data["accessToken"]),
     )
 
     assert me_response.status_code == 200
-    assert me_response.json()["data"]["User"]["Roles"] == []
+    assert me_response.json()["data"]["user"]["roles"] == []
 
 
 @pytest.mark.parametrize(
@@ -230,7 +230,7 @@ def test_auth_me_registra_ultima_atividade_apos_resposta_bem_sucedida(auth_http_
     atividade_do_login = auth_http_context.SessionRepository.get_by_id(session_id).last_activity_at
     auth_http_context.Clock.CurrentTime += timedelta(minutes=5)
 
-    response = auth_http_context.Client.get("/auth/me", headers=_bearer(login_data["accessToken"]))
+    response = auth_http_context.Client.get("/api/v1/auth/me", headers=_bearer(login_data["accessToken"]))
     session = auth_http_context.SessionRepository.get_by_id(session_id)
 
     assert response.status_code == 200
@@ -285,7 +285,7 @@ def test_auth_me_aceita_sessao_um_segundo_antes_da_inatividade(auth_http_context
     auth_http_context.Clock.CurrentTime += timedelta(seconds=1799)
     fresh_access_token = _access_token_novo_para_a_mesma_sessao(auth_http_context, session_id)
 
-    response = auth_http_context.Client.get("/auth/me", headers=_bearer(fresh_access_token))
+    response = auth_http_context.Client.get("/api/v1/auth/me", headers=_bearer(fresh_access_token))
 
     assert response.status_code == 200
     assert auth_http_context.SessionRepository.get_by_id(session_id).status == SessionStatus.ACTIVE
@@ -299,7 +299,7 @@ def test_auth_me_com_uso_a_cada_vinte_minutos_mantem_a_sessao_viva(auth_http_con
     for _ in range(35):
         auth_http_context.Clock.CurrentTime += timedelta(seconds=1200)
         token = _access_token_novo_para_a_mesma_sessao(auth_http_context, session_id)
-        response = auth_http_context.Client.get("/auth/me", headers=_bearer(token))
+        response = auth_http_context.Client.get("/api/v1/auth/me", headers=_bearer(token))
         session = auth_http_context.SessionRepository.get_by_id(session_id)
 
         assert response.status_code == 200
@@ -322,13 +322,13 @@ def test_auth_me_encerra_a_sessao_no_teto_absoluto_mesmo_sob_uso_continuo(auth_h
         auth_http_context.Clock.CurrentTime = started_at + timedelta(seconds=segundos)
         token = _access_token_novo_para_a_mesma_sessao(auth_http_context, session_id)
 
-        assert auth_http_context.Client.get("/auth/me", headers=_bearer(token)).status_code == 200
+        assert auth_http_context.Client.get("/api/v1/auth/me", headers=_bearer(token)).status_code == 200
 
     auth_http_context.Clock.CurrentTime = started_at + timedelta(seconds=43199)
     token_na_vespera = _access_token_novo_para_a_mesma_sessao(auth_http_context, session_id)
 
     assert (
-        auth_http_context.Client.get("/auth/me", headers=_bearer(token_na_vespera)).status_code
+        auth_http_context.Client.get("/api/v1/auth/me", headers=_bearer(token_na_vespera)).status_code
         == 200
     )
 

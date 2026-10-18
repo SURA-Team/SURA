@@ -40,7 +40,7 @@ def test_LoginRefreshELogoutPersistemEventosDeAuditoriaPostgres() -> None:
         client = TestClient(app)
 
         login_response = client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         )
         login_data = login_response.json()["data"]
@@ -50,14 +50,14 @@ def test_LoginRefreshELogoutPersistemEventosDeAuditoriaPostgres() -> None:
         assert AuditEventType.SESSION_CREATED in _event_types(context["audit_repository"])
 
         me_response = client.get(
-            "/auth/me",
+            "/api/v1/auth/me",
             headers={"Authorization": f"Bearer {login_data['accessToken']}"},
         )
 
         assert me_response.status_code == 200
 
         refresh_response = client.post(
-            "/auth/refresh",
+            "/api/v1/auth/refresh",
             json={"refreshToken": login_data["refreshToken"]},
         )
         refreshed_data = refresh_response.json()["data"]
@@ -68,7 +68,7 @@ def test_LoginRefreshELogoutPersistemEventosDeAuditoriaPostgres() -> None:
         assert AuditEventType.TOKEN_REFRESH_SUCCEEDED in event_types_after_refresh
 
         logout_response = client.post(
-            "/auth/logout",
+            "/api/v1/auth/logout",
             headers={"Authorization": f"Bearer {refreshed_data['accessToken']}"},
         )
         event_types_after_logout = _event_types(context["audit_repository"])
@@ -90,7 +90,7 @@ def test_LoginFalhoPersistEventLoginFailedNoPostgres() -> None:
         client = TestClient(app)
 
         response = client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={"email": "admin@sura.local", "password": "senha-incorreta", "deviceIdentifier": "dispositivo-teste"},
         )
         events = context["audit_repository"].list_events()
@@ -113,17 +113,17 @@ def test_RefreshReusePersistEventosDeAuditoriaPostgresSemTokensOuHashes() -> Non
         client = TestClient(app)
 
         login_data = client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={"email": "admin@sura.local", "password": "Admin@123456", "deviceIdentifier": "dispositivo-teste"},
         ).json()["data"]
         refresh_hash = context["token_service"].hash_refresh_token(login_data["refreshToken"])
 
         first_refresh = client.post(
-            "/auth/refresh",
+            "/api/v1/auth/refresh",
             json={"refreshToken": login_data["refreshToken"]},
         )
         second_refresh = client.post(
-            "/auth/refresh",
+            "/api/v1/auth/refresh",
             json={"refreshToken": login_data["refreshToken"]},
         )
         events = context["audit_repository"].list_events()

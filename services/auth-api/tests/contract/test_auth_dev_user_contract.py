@@ -20,7 +20,7 @@ def test_auth_fluxo_completo_com_usuario_dev_seedado_por_env(monkeypatch) -> Non
     try:
         with TestClient(app) as client:
             login_response = client.post(
-                "/auth/login",
+                "/api/v1/auth/login",
                 json={
                     "email": email.upper(),
                     "password": password,
@@ -40,15 +40,15 @@ def test_auth_fluxo_completo_com_usuario_dev_seedado_por_env(monkeypatch) -> Non
             assert login_data["user"]["email"] == email
 
             me_response = client.get(
-                "/auth/me",
+                "/api/v1/auth/me",
                 headers={"Authorization": f"Bearer {login_data['accessToken']}"},
             )
 
             assert me_response.status_code == 200
-            assert me_response.json()["data"]["User"]["Roles"] == ["admin", "operador"]
+            assert me_response.json()["data"]["user"]["roles"] == ["admin", "operador"]
 
             refresh_response = client.post(
-                "/auth/refresh",
+                "/api/v1/auth/refresh",
                 json={"refreshToken": login_data["refreshToken"]},
             )
 
@@ -61,33 +61,33 @@ def test_auth_fluxo_completo_com_usuario_dev_seedado_por_env(monkeypatch) -> Non
             assert refresh_data["refreshToken"] != login_data["refreshToken"]
 
             me_after_refresh_response = client.get(
-                "/auth/me",
+                "/api/v1/auth/me",
                 headers={"Authorization": f"Bearer {refresh_data['accessToken']}"},
             )
 
             assert me_after_refresh_response.status_code == 200
-            assert me_after_refresh_response.json()["data"]["User"]["Roles"] == [
+            assert me_after_refresh_response.json()["data"]["user"]["roles"] == [
                 "admin",
                 "operador",
             ]
 
             # A confirmacao explicita de atividade foi descontinuada (TASK-AUTH-015).
             confirm_response = client.post(
-                "/auth/session/confirm-activity",
+                "/api/v1/auth/session/confirm-activity",
                 json={"RefreshToken": refresh_data["refreshToken"]},
             )
 
             assert confirm_response.status_code == 404
 
             logout_response = client.post(
-                "/auth/logout",
+                "/api/v1/auth/logout",
                 headers={"Authorization": f"Bearer {refresh_data['accessToken']}"},
             )
 
             assert logout_response.status_code == 200
 
             me_after_logout_response = client.get(
-                "/auth/me",
+                "/api/v1/auth/me",
                 headers={"Authorization": f"Bearer {refresh_data['accessToken']}"},
             )
 
@@ -107,7 +107,7 @@ def test_auth_login_dev_user_desabilitado_continua_sem_usuario_runtime(monkeypat
     try:
         with TestClient(app) as client:
             response = client.post(
-                "/auth/login",
+                "/api/v1/auth/login",
                 json={
                     "email": email,
                     "password": "Admin@123456",

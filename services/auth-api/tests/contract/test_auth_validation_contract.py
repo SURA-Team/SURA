@@ -23,7 +23,7 @@ from auth_api.api.validation import (
     reject_unknown_query_params,
     request_validation_exception_handler,
 )
-from auth_api.main import app
+from auth_api.main import app, health_router
 
 SENHA_SECRETA = "Senha-Secreta-Que-Nao-Pode-Vazar-123"
 PARAMETRO_DESCONHECIDO = "parametroDesconhecido"
@@ -54,7 +54,7 @@ def _operacoes_do_servico() -> list[tuple[str, str]]:
 
 
 def test_corpo_invalido_retorna_400_com_validation_error_e_nao_422(auth_http_context) -> None:
-    response = auth_http_context.Client.post("/auth/login", json={"email": "a@b.com"})
+    response = auth_http_context.Client.post("/api/v1/auth/login", json={"email": "a@b.com"})
 
     body = _assert_validation_error(response)
     assert response.status_code != 422
@@ -65,12 +65,12 @@ def test_resposta_identifica_o_campo_sem_devolver_o_valor(auth_http_context) -> 
     email_invalido = "valor-recebido-sem-arroba"
 
     response = auth_http_context.Client.post(
-        "/auth/password/forgot",
-        json={"Email": email_invalido},
+        "/api/v1/auth/password/forgot",
+        json={"email": email_invalido},
     )
 
-    body = _assert_validation_error(response, field="Email")
-    assert body["error"]["details"] == {"field": "Email"}
+    body = _assert_validation_error(response, field="email")
+    assert body["error"]["details"] == {"field": "email"}
     assert email_invalido not in response.text
     assert "input" not in response.text
     assert auth_http_context.PasswordResetEmailSender.Emails == []
@@ -91,7 +91,7 @@ def test_login_com_senha_invalida_nao_devolve_a_senha_na_resposta_nem_no_log(
 ) -> None:
     caplog.set_level(logging.DEBUG)
 
-    response = auth_http_context.Client.post("/auth/login", json=corpo)
+    response = auth_http_context.Client.post("/api/v1/auth/login", json=corpo)
 
     _assert_validation_error(response)
     assert SENHA_SECRETA not in response.text
@@ -102,7 +102,7 @@ def test_login_com_senha_invalida_nao_devolve_a_senha_na_resposta_nem_no_log(
 
 def test_campo_desconhecido_no_corpo_retorna_400_e_nao_processa(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={
             "email": auth_http_context.User.email,
             "password": "senha-segura",
@@ -120,7 +120,7 @@ def test_campo_desconhecido_no_corpo_retorna_400_e_nao_processa(auth_http_contex
 
 def test_parametro_de_consulta_desconhecido_retorna_400_e_nao_processa(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        f"/auth/login?{PARAMETRO_DESCONHECIDO}=valor-da-consulta",
+        f"/api/v1/auth/login?{PARAMETRO_DESCONHECIDO}=valor-da-consulta",
         json={
             "email": auth_http_context.User.email,
             "password": "senha-segura",
@@ -161,8 +161,7 @@ def test_handler_global_esta_registrado_no_app() -> None:
 
 
 def test_toda_rota_do_servico_recusa_parametro_de_consulta_desconhecido_pela_rota() -> None:
-    rotas_do_app = [route for route in app.router.routes if hasattr(route, "methods")]
-    rotas_de_api = [*auth_router.routes, *(r for r in rotas_do_app if r.path == "/health")]
+    rotas_de_api = [*auth_router.routes, *health_router.routes]
 
     assert rotas_de_api
     assert all(isinstance(route, StrictQueryRoute) for route in rotas_de_api)
@@ -204,11 +203,11 @@ def test_operacao_interna_continua_inexistente_fora_de_local_com_consulta_descon
     app.dependency_overrides[get_auth_settings] = lambda: replace(settings, sura_env=ambiente)
 
     revogacao = auth_http_context.Client.post(
-        f"/auth/users/user-001/sessions/revoke?{PARAMETRO_DESCONHECIDO}=1",
+        f"/api/v1/auth/users/user-001/sessions/revoke?{PARAMETRO_DESCONHECIDO}=1",
         headers={"Idempotency-Key": "chave-001"},
     )
     invalidacao = auth_http_context.Client.post(
-        f"/auth/authorization-cache/invalidations?{PARAMETRO_DESCONHECIDO}=1",
+        f"/api/v1/auth/authorization-cache/invalidations?{PARAMETRO_DESCONHECIDO}=1",
         json={"campoDesconhecido": True},
     )
 
@@ -275,7 +274,7 @@ def test_rota_recriada_com_a_verificacao_nao_a_duplica() -> None:
 def test_nome_de_campo_desconhecido_longo_e_truncado(auth_http_context) -> None:
     nome_longo = "x" * 1000
 
-    response = auth_http_context.Client.get(f"/health?{nome_longo}=1")
+    response = auth_http_context.Client.get(f"/api/v1/health?{nome_longo}=1")
 
     _assert_validation_error(response, field="x" * 128)
     assert nome_longo not in response.text
