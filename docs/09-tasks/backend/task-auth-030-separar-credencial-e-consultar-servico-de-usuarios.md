@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-AUTH-030
+execucao: concluida
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-02
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+atualizado_em: 2026-10-18
+aprovado_por: João Emanuel
+aprovado_em: 2026-10-18
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-AUTH-030 — Separar a credencial e consultar o Serviço de Usuários
@@ -77,17 +79,41 @@ Nenhum ambiente hospedado existe: a contratação da AWS está prevista na `TASK
 
 ## Critérios de aceite
 
-- [ ] Após a migração, a tabela de usuários não possui colunas de e-mail nem de situação.
-- [ ] Após a migração, as colunas de papéis existentes continuam presentes e preservam os valores anteriores.
-- [ ] Os papéis temporariamente persistidos continuam disponíveis para emissão do access token e para os fluxos atuais de autorização.
-- [ ] Um login com e-mail e senha válidos de usuário ativo no Serviço de Usuários emite tokens.
-- [ ] Um login de usuário cuja situação impede autenticação retorna HTTP 401 com `AUTH_LOGIN_FAILED`.
-- [ ] Uma renovação de usuário inativado depois do login retorna HTTP 401 com `AUTH_REFRESH_FAILED`.
-- [ ] Com o Serviço de Usuários indisponível, login e renovação retornam HTTP 503 com `SERVICE_UNAVAILABLE` e nenhum token é emitido.
-- [ ] Com o Serviço de Usuários indisponível, a solicitação de redefinição retorna HTTP 503 com `SERVICE_UNAVAILABLE` e nenhum código é enviado.
-- [ ] Duas renovações seguidas geram duas consultas ao Serviço de Usuários.
-- [ ] A variável `USER_REPOSITORY_BACKEND` não seleciona mais a origem de e-mail e situação.
-- [ ] Os critérios que dependem do Serviço de Usuários estão marcados como verificados contra o mock ou contra o serviço real.
+- [x] Após a migração, a tabela de usuários não possui colunas de e-mail nem de situação.
+- [x] Após a migração, as colunas de papéis existentes continuam presentes e preservam os valores anteriores.
+- [x] Os papéis temporariamente persistidos continuam disponíveis para emissão do access token e para os fluxos atuais de autorização.
+- [x] Um login com e-mail e senha válidos de usuário ativo no Serviço de Usuários emite tokens.
+- [x] Um login de usuário cuja situação impede autenticação retorna HTTP 401 com `AUTH_LOGIN_FAILED`.
+- [x] Uma renovação de usuário inativado depois do login retorna HTTP 401 com `AUTH_REFRESH_FAILED`.
+- [x] Com o Serviço de Usuários indisponível, login e renovação retornam HTTP 503 com `SERVICE_UNAVAILABLE` e nenhum token é emitido.
+- [x] Com o Serviço de Usuários indisponível, a solicitação de redefinição retorna HTTP 503 com `SERVICE_UNAVAILABLE` e nenhum código é enviado.
+- [x] Duas renovações seguidas geram duas consultas ao Serviço de Usuários.
+- [x] A variável `USER_REPOSITORY_BACKEND` não seleciona mais a origem de e-mail e situação.
+- [x] Os critérios que dependem do Serviço de Usuários estão marcados como verificados contra o mock ou contra o serviço real.
+
+## Estado da entrega
+
+Código: [SURA#69](https://github.com/SURA-Team/SURA/pull/69), em revisão por Eduardo Kipper e Henrique Gravi. Este registro só recebe merge depois do merge do código na `dev`.
+
+| Critério | Situação | Evidência |
+|---|---|---|
+| Sem colunas de e-mail e situação | Atendido | migração `20261018_30a` aplicada num PostgreSQL 16 real em 2026-10-18: colunas antes e depois, downgrade e novo upgrade |
+| Papéis preservam os valores anteriores | Atendido | mesma verificação: `roles` e `password_hash` idênticos antes e depois da migração |
+| Papéis disponíveis para o access token | Atendido | `/auth/me` devolve os papéis da credencial local em teste de contrato e no Compose, com o mock e com o serviço real |
+| Login de usuário ativo emite tokens | Atendido | teste de contrato e Compose, com o mock e com o Serviço de Usuários real |
+| Situação que impede → 401 `AUTH_LOGIN_FAILED` | Atendido | teste de contrato para `invitation_expired`, `invitation_cancelled`, `inactive`, `blocked` e valor desconhecido; Compose real com o usuário inativado |
+| Inativado depois do login → 401 `AUTH_REFRESH_FAILED` | Atendido | teste de contrato e Compose real: o usuário foi inativado no banco do Serviço de Usuários entre o login e a renovação |
+| Serviço fora: login e renovação → 503, sem token | Atendido | teste de contrato e Compose, com o mock e com o serviço real parados |
+| Serviço fora: redefinição → 503, sem código | Atendido | teste de contrato (nenhum e-mail enviado) e Compose |
+| Duas renovações → duas consultas | Atendido | teste de contrato conta as consultas ao Serviço de Usuários |
+| `USER_REPOSITORY_BACKEND` não escolhe a origem | Atendido | teste com `memory` e `postgres`: nos dois, e-mail e situação vêm do Serviço de Usuários; a variável escolhe só onde fica a credencial |
+| Verificado contra o mock ou o real | Atendido | os dois, no Compose isolado de 2026-10-18 |
+
+Decisões de João Emanuel em 2026-10-18, registradas no SURA#69:
+
+- as situações que iniciam e renovam sessão são as da `RN-AUTH-01`: `active`, `invited` e `registration_pending`;
+- a confirmação da redefinição de senha também consulta a situação no Serviço de Usuários e responde HTTP 503 sem ele, como o contrato já declara;
+- no Compose, a auth-api continua por padrão no mock do Serviço de Usuários; `AUTH_USERS_API_BASE_URL` aponta para o serviço real.
 
 ## Pendências
 
