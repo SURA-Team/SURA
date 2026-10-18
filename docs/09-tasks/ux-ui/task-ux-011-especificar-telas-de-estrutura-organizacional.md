@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-011
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-03
+atualizado_em: 2026-10-09
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-09
 tags:
   - tipo/task
   - status/aprovado
   - area/ux-ui
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-UX-011 — Especificar as telas de Estrutura Organizacional do MVP
@@ -68,15 +69,20 @@ Desbloqueia: [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md) e
 
 ## Critérios de aceite
 
-- [ ] Cada tela do escopo tem fluxo, estados, validações e mensagens especificados.
-- [ ] Cada tela cita o link do frame correspondente no Figma.
-- [ ] Os componentes são citados pelo nome do Design System, sem valores visuais copiados.
-- [ ] O conflito de edição concorrente tem comportamento especificado, conforme o ADR-017.
-- [ ] A inativação de propriedade bloqueada por usuários vinculados tem mensagem especificada.
-- [ ] Cada regra citada usa o identificador da Feature Spec ou da regra de negócio.
+- [x] Cada tela do escopo tem fluxo, estados, validações e mensagens especificados.
+- [x] Cada tela cita o link do frame correspondente no Figma.
+- [x] Os componentes são citados pelo nome do Design System, sem valores visuais copiados.
+- [x] O conflito de edição concorrente tem comportamento especificado, conforme o ADR-017.
+- [x] A inativação de propriedade bloqueada por usuários vinculados tem mensagem especificada.
+- [x] Cada regra citada usa o identificador da Feature Spec ou da regra de negócio.
+
+Evidência: [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), entregue no PR #58, com as mensagens do [Conteúdo e Mensagens — Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) (TASK-UX-014).
 
 ## Pendências
 
-> **PENDENTE:** o [Inventário de wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md) tem frames de Propriedades (PROP 01 a 05), Setores (SET 01 a 04) e Cargos (CARG 01 a 04). Identificar as telas e os estados do escopo que não têm frame correspondente, como confirmações e estados de erro, e registrá-los para desenho antes da aprovação desta especificação.
+As duas pendências desta Task foram tratadas assim:
 
-> **PENDENTE:** as decisões em aberto nas Feature Specs, como campos obrigatórios e modelo do vínculo de cargos, afetam as telas e devem ser resolvidas antes da aprovação desta especificação.
+- **Telas e estados sem frame:** identificados na seção 11 da especificação de UX/UI. O desenho no Figma fica com Bianca Volpato, por decisão de 2026-10-08.
+- **Decisões em aberto nas Feature Specs:** por decisão de Eduardo Kipper de 2026-10-09, a especificação recebe merge no PR #58 com essas pendências registradas, e as decisões são tomadas e aplicadas depois pela [TASK-DOC-042 — Conciliar as regras, o contrato e as Tasks de Estrutura Organizacional com as decisões do MVP](../documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md): campos obrigatórios, código interno, situação da propriedade na criação, retirada da situação "Temporariamente suspensa", controle otimista no cargo, modelo do vínculo de cargos, exclusão de cargo, formato da exportação e as pendências que o contrato vigente já resolveu. A TASK-DOC-042 também ajusta a especificação de UX/UI. Os vínculos de setores, de cargos e de perfis saem das telas de cadastro e passam para o menu Vínculos, decidido em 2026-10-09 e tratado na [TASK-DOC-043 — Documentar o menu de Vínculos e tirar os vínculos dos cadastros](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+
+A definição dos perfis que podem inativar uma propriedade fica para a homologação, quando os perfis forem criados, e não altera a especificação.

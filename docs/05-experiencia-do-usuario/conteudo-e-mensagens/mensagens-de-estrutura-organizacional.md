@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-16
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+aprovado_em: 2026-10-16
 tags:
   - tipo/ux
   - status/aprovado
@@ -40,7 +40,7 @@ Os textos dos estados que o Figma desenha foram transcritos dos frames em 2026-1
 
 ## 2. Princípios obrigatórios
 
-1. Mensagens de erro descrevem a regra não atendida e nunca repetem o valor digitado, conforme o [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md). O único valor que as telas repetem é o termo de busca nos estados de nenhum resultado, que já estão nos frames.
+1. Mensagens de erro descrevem a regra não atendida e nunca repetem o valor digitado, conforme o [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md). O único valor que as telas repetem é o termo de busca nos estados de nenhum resultado, que já estão nos frames. As mensagens de sucesso dos cadastros citam o nome do registro criado, como nos frames PROP 02.8, SET 02.8 e CARG 02.8, e não são mensagens de erro.
 2. A falta de permissão não revela o nome da permissão exigida. A tela mostra uma mensagem genérica, mesmo que o servidor informe `details.requiredPermission` ([ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)).
 3. Bloqueios dizem o que impede a ação e o que fazer em seguida.
 4. Mensagens de bloqueio informam quantidades quando o servidor as devolve, em `details.linkedUsersCount` e em `details`.
@@ -114,7 +114,7 @@ As mensagens aparecem abaixo do campo recusado e nunca repetem o valor digitado.
 | Descrição da foto acima de 500 caracteres | **A descrição pode ter até 500 caracteres.** | sem frame |
 | Erro de validação do servidor (`VALIDATION_ERROR`) sem campo identificado | **Confira os campos preenchidos e tente de novo.** | sem frame |
 
-Os campos obrigatórios e os formatos de cada campo dependem da decisão registrada na seção 8.
+"Campo obrigatório." e "Selecione uma opção válida." valem para os campos obrigatórios decididos em `RN-ORG-198` e `RN-ORG-200`: na propriedade, tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável; no setor, nome e tipo. Telefone, e-mail, observações e foto da propriedade são opcionais, e as mensagens de formato deles só aparecem quando forem preenchidos.
 
 ### 3.5 Conflito de edição concorrente
 
@@ -123,12 +123,12 @@ Aplica-se quando o servidor responde HTTP 412 (`PRECONDITION_FAILED`), conforme 
 | Elemento | Conteúdo |
 | --- | --- |
 | Título | **Edição em conflito** |
-| Mensagem | **Outra pessoa atualizou <esta propriedade, este setor ou este cargo> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.** |
+| Mensagem | **Outra pessoa atualizou <esta propriedade ou este setor> enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.** |
 | Ação principal | **Ver alterações** |
 | Ação secundária | **Recarregar versão atual** |
-| Frames | PROP 04.6, SET 04.6 e CARG 04.2 |
+| Frames | PROP 04.6 e SET 04.6 |
 
-Nenhuma alteração do colaborador é salva e nada é sobrescrito. Para os setores de um tipo de propriedade, que não têm frame de conflito, o texto troca "esta propriedade" por "a lista de setores deste tipo".
+Nenhuma alteração do colaborador é salva e nada é sobrescrito. Para os setores de um tipo de propriedade, que não têm frame de conflito, o texto troca "esta propriedade" por "a lista de setores deste tipo". O cargo não tem controle otimista, por decisão de Eduardo Kipper de 2026-10-09, e o frame CARG 04.2 não é usado.
 
 ### 3.6 Descartar alterações
 
@@ -194,7 +194,7 @@ Aparece quando o colaborador escolhe "Cancelar" com dados preenchidos ou alterad
 | Usuários ativos ou convites pendentes, um | **Não é possível inativar** | **Esta propriedade ainda tem 1 usuário ativo ou convite pendente. Transfira ou inative o usuário, ou cancele o convite, antes de inativá-la.** |
 | Propriedade já inativa (`PROPERTY_ALREADY_INACTIVE`) | **Propriedade já inativa** | **Esta propriedade já está inativa. Atualizamos a tela com a situação atual.** |
 
-As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O valor de `{n}` vem de `details.linkedUsersCount`.
+As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O valor de `{n}` é a soma de `details.linkedUsersCount` e `details.pendingInvitationsCount`, por decisão de Eduardo Kipper de 2026-10-13. Enquanto o serviço não informar os convites pendentes, `{n}` conta só os usuários.
 
 ### 4.5 Setores do tipo de propriedade
 
@@ -222,9 +222,10 @@ As ações do bloqueio por vínculos são **Ver vínculos** e **Entendi**. O val
 | --- | --- |
 | Título | **Não é possível remover** |
 | Mensagem | **<Setor> tem usuários ativos ou convites pendentes em propriedades do tipo {Hotel ou Sede}. Resolva esses vínculos antes de remover o setor do tipo.** |
+| Lista de bloqueios | **Propriedades que impediram a retirada: {lista das propriedades, cada uma com a quantidade de usuários ativos e de convites pendentes}.** |
 | Ação | **Entendi** |
 
-Nenhuma alteração é feita quando a retirada é bloqueada. O frame não lista as propriedades que impediram a retirada, embora o ADR-017 devolva essa informação em `details`; a lista está na seção 8.
+Nenhuma alteração é feita quando a retirada é bloqueada. O frame PROP 06.2 não desenha a lista, mas o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) define que `details` identifica as propriedades e as contagens que bloquearam, e a especificação de UX/UI determina que a tela as liste. A lista é montada a partir de `details`, que o contrato devolve com as propriedades e as contagens.
 
 ## 5. Setores
 
@@ -274,7 +275,7 @@ O relatório da lista usa os filtros aplicados, e a mensagem de sucesso não rep
 
 | Situação | Mensagem | Frames |
 | --- | --- | --- |
-| Nome já usado, no campo Nome | **Já existe um cargo com este nome no SURA.** | CARG 02.7 |
+| Nome já usado (`JOB_TITLE_ALREADY_EXISTS`), no campo Nome | **Já existe um cargo com este nome no SURA.** | CARG 02.7 |
 | Setor inativo escolhido | **Escolha um setor ativo.** | sem frame |
 
 A mensagem de nome já usado vale para o cadastro e para a troca de nome, inclusive quando o outro cargo é de outro setor, conforme `RN-ORG-78` e `RN-ORG-81`. A troca de nome de um cargo com colaboradores ativos é permitida e não gera aviso (`RN-ORG-103`).
@@ -313,15 +314,18 @@ Os estados abaixo têm texto proposto neste documento, mas ainda não têm frame
 
 ## 8. Pendências
 
-> **PENDENTE:** os campos obrigatórios e os formatos de propriedade e setor ainda não foram definidos (seção 23.2 das Regras de negócio e FEAT-ORG-001 e FEAT-ORG-003). As mensagens da seção 3.4 só se aplicam aos campos que a decisão tornar obrigatórios ou validados.
+Decididos desde a versão anterior, e registrados na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md):
 
-> **PENDENTE:** o bloqueio de inativação de propriedade cita "usuários ativos ou convites pendentes", mas o contrato só prevê o bloqueio por colaboradores (`PROPERTY_HAS_LINKED_USERS`), e a FEAT-ORG-001, a FEAT-ORG-002, a FEAT-ORG-005 e as regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` ainda falam em "pré-cadastros em andamento". Definir se convites pendentes bloqueiam a inativação de propriedade, de setor e de cargo, e com qual código de erro.
+- os campos obrigatórios de propriedade e setor (`RN-ORG-198` e `RN-ORG-200`), aplicados na seção 3.4;
+- os convites pendentes bloqueiam a inativação de propriedade, de setor e de cargo (`RN-ORG-16`, `RN-ORG-63` e `RN-ORG-100`). O contrato usa `PROPERTY_HAS_LINKED_USERS`, com `details.pendingInvitationsCount`, `SECTOR_HAS_LINKED_USERS` e `JOB_TITLE_HAS_LINKED_USERS`;
+- o nome de cargo duplicado é recusado com `JOB_TITLE_ALREADY_EXISTS`;
+- o cargo é do catálogo e pode constar da lista de cargos de vários setores (`RN-ORG-201`).
 
-> **PENDENTE:** o catálogo de erros do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) não tem código para nome de cargo duplicado, para inativação de setor bloqueada nem para inativação de cargo bloqueada. As mensagens de 5.2 e 6.2 dependem de os contratos definirem esses códigos.
+> **PENDENTE:** o código `JOB_TITLE_HAS_LINKED_USERS`, na inativação do cargo e na retirada do cargo da lista do setor, ainda é desenho provisório no contrato, conforme a [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A mensagem de 6.2 segue esse código até a decisão.
 
-> **PENDENTE:** a mensagem de remoção de cargo de um setor com colaboradores depende da decisão sobre o modelo do vínculo de cargos (`RN-ORG-79` e `RN-ORG-91` contra o contrato), e por isso não está definida aqui.
+> **PENDENTE:** redigir a mensagem de retirada de cargo de um setor com ocupantes ativos ou convites pendentes (`JOB_TITLE_HAS_LINKED_USERS`). A lista de cargos do setor passa para o menu Vínculos, tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
-> **PENDENTE:** o formato de `details` de `SECTOR_HAS_LINKED_USERS` não está definido no contrato. O frame PROP 06.2 não lista as propriedades que impediram a retirada, e o ADR-017 prevê que a interface mostre essa lista a partir de `details`; definir se a lista entra na mensagem.
+> **PENDENTE:** o frame PROP 06.2 não desenha a lista de propriedades que impediram a retirada do setor do tipo, que a seção 4.5 inclui na mensagem conforme o ADR-017 e o contrato. Atualizar o frame e definir a redação de cada item da lista.
 
 > **PENDENTE:** falta definir como "Ver alterações", no conflito de edição, apresenta o que mudou.
 

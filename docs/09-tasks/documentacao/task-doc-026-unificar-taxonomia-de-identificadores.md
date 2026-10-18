@@ -2,14 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-026
+execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-03
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-16
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
@@ -60,7 +62,7 @@ A decisão está tomada: **vale o padrão do guia**.
 - [x] Nenhuma regra usa o prefixo `RB-GCA` como identificador vigente.
 - [x] Cada regra convertida tem módulo atribuído entre Estrutura Organizacional, Usuários e Arquivos.
 - [x] A tabela de correspondência liga cada identificador antigo ao novo, sem omissão.
-- [ ] Uma busca por `RB-GCA` no acervo retorna apenas a tabela de correspondência.
+- [x] Uma busca por `RB-GCA` no acervo retorna apenas a tabela de correspondência.
 - [x] Matriz de permissões, casos de uso e contratos citam os identificadores novos.
 - [x] Nenhuma citação a regra ficou apontando para identificador inexistente.
 - [x] A seção 12 do HLD geral não lista mais a divergência de taxonomia.
@@ -68,7 +70,7 @@ A decisão está tomada: **vale o padrão do guia**.
 
 ## Pendências
 
-> **PENDENTE:** a busca por `RB-GCA` no acervo retorna a seção 25 das [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md#25-correspondência-de-identificadores) e as seis menções desta própria Task, que descrevem a conversão. O critério permanece desmarcado e a Task não recebe `execucao: concluida` até a decisão de quem aprovou a Task, Eduardo Kipper: aceitar o texto desta Task como registro histórico ou revisá-lo.
+A busca por `RB-GCA` no acervo retorna a seção 25 das [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md#25-correspondência-de-identificadores) e as menções desta própria Task, que descrevem a conversão. Por decisão de Eduardo Kipper, em 2026-10-16, o texto desta Task é aceito como registro histórico, e o critério foi marcado.
 
 > **PENDENTE:** a matriz de permissões e os casos de uso de Estrutura Organizacional não citavam regras por identificador, nem no padrão antigo nem no novo; não havia citação a atualizar neles. O contrato de Estrutura Organizacional passou a citar `RN-ORG-<NN>` e `RN-USER-<NN>`. Acrescentar citações de regra nesses documentos seria alteração de conteúdo, fora do escopo desta Task.
 
@@ -76,6 +78,3 @@ A decisão está tomada: **vale o padrão do guia**.
 
 > **PENDENTE:** a Task pede os entregáveis em `rascunhos/`. Por decisão do responsável, as Regras de negócio e o contrato de Estrutura Organizacional, ambos `em-revisao`, foram editados no lugar, conforme o Guia de execução de tasks; o HLD geral, aprovado, passou por rascunho e promoção.
 
----
-
-**Área:** [Documentação](../../00-governanca/areas/area-documentacao.md) · **Módulo:** [Estrutura Organizacional](../../00-governanca/areas/modulo-estrutura-organizacional.md)

@@ -2,15 +2,15 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-032
-execucao:
+execucao: concluida
 modulo:
   - usuarios
   - estrutura-organizacional
   - arquivos
 area: documentacao
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
@@ -18,6 +18,7 @@ tags:
   - modulo/usuarios
   - modulo/estrutura-organizacional
   - modulo/arquivos
+  - execucao/concluida
 ---
 
 # TASK-DOC-032 — Definir as funcionalidades de Usuários, Estrutura Organizacional e Arquivos, incluindo a busca
@@ -105,24 +106,26 @@ Inventário de funcionalidades em `rascunhos/01-produto/visao-e-estrategia/inven
 
 ## Critérios de aceite
 
-- [ ] Toda funcionalidade da seção 13 do Mapa do Módulo para Usuários, Estrutura Organizacional, Perfis e Permissões, Arquivos e Consultas aparece no inventário ou é registrada como descartada, com o motivo.
-- [ ] Cada funcionalidade tem um único módulo dono, coerente com o ADR-007, o ADR-015 e o ADR-016.
-- [ ] Cada funcionalidade tem recorte e cobertura preenchidos com um dos valores definidos no escopo.
-- [ ] Cada funcionalidade com cobertura `coberta por Task existente` cita o identificador da Task.
-- [ ] Cada funcionalidade cita ao menos uma fonte, por link relativo e identificador quando houver.
-- [ ] A seção de busca preenche, para cada um dos três módulos, entidades, campos, filtros, ordenação, paginação e permissão, ou marca o item como `PENDENTE`.
-- [ ] A decisão entre busca por módulo e consulta global está registrada com quem decidiu e quando, ou consta como `PENDENTE`.
-- [ ] Os conflitos entre o Mapa do Módulo e as decisões vigentes estão listados, incluindo ao menos:
+- [x] Toda funcionalidade da seção 13 do Mapa do Módulo para Usuários, Estrutura Organizacional, Perfis e Permissões, Arquivos e Consultas aparece no inventário ou é registrada como descartada, com o motivo.
+- [x] Cada funcionalidade tem um único módulo dono, coerente com o ADR-007, o ADR-015 e o ADR-016.
+- [x] Cada funcionalidade tem recorte e cobertura preenchidos com um dos valores definidos no escopo.
+- [x] Cada funcionalidade com cobertura `coberta por Task existente` cita o identificador da Task.
+- [x] Cada funcionalidade cita ao menos uma fonte, por link relativo e identificador quando houver.
+- [x] A seção de busca preenche, para cada um dos três módulos, entidades, campos, filtros, ordenação, paginação e permissão, ou marca o item como `PENDENTE`.
+- [x] A decisão entre busca por módulo e consulta global está registrada com quem decidiu e quando, ou consta como `PENDENTE`.
+- [x] Os conflitos entre o Mapa do Módulo e as decisões vigentes estão listados, incluindo ao menos:
   - os múltiplos vínculos e o gestor derivado, da seção 23.4 das Regras de negócio de Estrutura Organizacional;
   - o termo "cargo" e o termo `role`, do ADR-020.
-- [ ] Toda funcionalidade com recorte `entrega de 23/10` e cobertura `precisa de Feature Spec` aparece na lista de Feature Specs a criar, com identificador proposto, título e módulo.
-- [ ] O recorte foi validado pelo solicitante, com nome e data registrados no inventário.
-- [ ] Nenhum documento fora de `rascunhos/` e do índice das Tasks foi alterado.
+- [x] Toda funcionalidade com recorte `entrega de 23/10` e cobertura `precisa de Feature Spec` aparece na lista de Feature Specs a criar, com identificador proposto, título e módulo.
+- [x] O recorte foi validado pelo solicitante, com nome e data registrados no inventário.
+- [x] Nenhum documento fora de `rascunhos/` e do índice das Tasks foi alterado.
 
 ## Pendências
 
 > **PENDENTE:** definir se a busca é feita dentro de cada módulo ou se existe uma consulta global entre módulos, como prevê a área Consultas do Mapa do Módulo. Pelo ADR-001, cada serviço tem banco próprio, e uma consulta global exigiria agregação entre serviços ou um índice compartilhado. Essa decisão é de arquitetura e, se adotada, precisa de ADR próprio.
 
 > **PENDENTE:** definir quais etapas de Gestão de Usuários entram na entrega de 23/10. O Mapa do Módulo prevê pré-cadastro, aprovação pelo RH e cadastro efetivo, e nenhum documento aprovado detalha essas etapas.
+>
+> Referência histórica: essas etapas foram substituídas pelo cadastro de funcionários por convite, decidido por Eduardo Kipper em 2026-10-06 e aplicado pela [TASK-DOC-041](task-doc-041-atualizar-acervo-para-cadastro-por-convite.md). O recorte atual está no Inventário de funcionalidades.
 
 > **PENDENTE:** as principais fontes desta Task estão `em-revisao`. O inventário pode usá-las como contexto, mas cada funcionalidade do recorte de 23/10 precisa de validação humana antes de virar Feature Spec.
