@@ -93,7 +93,7 @@ Nenhum ambiente hospedado existe: a contratação da AWS está prevista na `TASK
 
 ## Estado da entrega
 
-Código: [SURA#69](https://github.com/SURA-Team/SURA/pull/69), em revisão por Eduardo Kipper e Henrique Gravi. Este registro só recebe merge depois do merge do código na `dev`.
+Código: [SURA#69](https://github.com/SURA-Team/SURA/pull/69), mesclado na `dev`.
 
 | Critério | Situação | Evidência |
 |---|---|---|
