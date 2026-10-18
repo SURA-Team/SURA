@@ -41,6 +41,7 @@ from auth_api.api.schemas import (
     PasswordResetRequest,
     RefreshTokenRequest,
 )
+from auth_api.api.validation import StrictQueryRoute
 from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
@@ -57,7 +58,7 @@ from auth_api.application.ports.authorization import (
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.settings import AuthSettings
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["auth"], route_class=StrictQueryRoute)
 
 AUTH_RATE_LIMIT_EXCEEDED_CODE = "AUTH_RATE_LIMIT_EXCEEDED"
 AUTH_RATE_LIMIT_EXCEEDED_MESSAGE = "Muitas tentativas. Tente novamente mais tarde."

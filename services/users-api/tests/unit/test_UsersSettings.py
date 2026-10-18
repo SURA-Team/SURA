@@ -24,7 +24,8 @@ def test_RejeitaAmbienteDesconhecido() -> None:
 
 
 def test_LeAAuthApiComOsPadroesDoOrgApi() -> None:
-    assert load_users_settings({}).auth_api_base_url == "http://localhost:8000/api/v1"
+    # Sem /api/v1 ate a TASK-AUTH-023: hoje a auth-api responde em /auth.
+    assert load_users_settings({}).auth_api_base_url == "http://localhost:8000"
 
     settings = load_users_settings(
         {

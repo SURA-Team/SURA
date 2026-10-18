@@ -124,6 +124,14 @@ def test_toda_rota_do_auth_api_esta_sob_api_v1() -> None:
         assert path.startswith(f"{API_V1_PREFIX}/"), path
 
 
+def test_documentacao_da_api_tambem_esta_sob_api_v1(auth_http_context) -> None:
+    client = auth_http_context.Client
+
+    for caminho in ("/openapi.json", "/docs", "/redoc"):
+        assert client.get(caminho).status_code == 404, caminho
+        assert client.get(f"{API_V1_PREFIX}{caminho}").status_code == 200, caminho
+
+
 @pytest.mark.parametrize(("method", "path"), _api_routes())
 def test_a_mesma_rota_sem_prefixo_retorna_404(auth_http_context, method: str, path: str) -> None:
     caminho_sem_prefixo = _PATH_PARAM.sub("user-001", path.removeprefix(API_V1_PREFIX))
@@ -181,8 +189,9 @@ def test_requisicao_com_chaves_em_pascal_case_e_recusada(
 ) -> None:
     response = auth_http_context.Client.post(path, json=corpo_pascal_case)
 
-    # HTTP 422 ate a TASK-AUTH-025 converter a validacao para HTTP 400 (ADR-011).
-    assert response.status_code == 422
+    # HTTP 400 com VALIDATION_ERROR, pelo handler global da TASK-AUTH-025 (ADR-011).
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 @pytest.mark.parametrize(
@@ -212,7 +221,8 @@ def test_chave_em_pascal_case_junto_da_camel_case_tambem_e_recusada(
 ) -> None:
     response = auth_http_context.Client.post(path, json=corpo)
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert response.json()["error"]["details"]["field"][:1].isupper()
     # Nada foi processado: nem sessao criada nem e-mail de recuperacao enviado.
     assert auth_http_context.PasswordService.VerificationCalls == 0
     assert auth_http_context.PasswordResetEmailSender.Emails == []
@@ -247,10 +257,10 @@ def test_recusa_de_chave_em_pascal_case_nao_devolve_o_valor_recebido(
 ) -> None:
     response = auth_http_context.Client.post(path, json=corpo)
 
-    assert response.status_code == 422
+    assert response.status_code == 400
     assert segredo not in response.text
     # O campo recusado continua identificado, sem o valor.
-    assert any(error["type"] == "extra_forbidden" for error in response.json()["detail"])
+    assert response.json()["error"]["details"]["field"] in corpo
 
 
 # Criterio 4 ---------------------------------------------------------------------------

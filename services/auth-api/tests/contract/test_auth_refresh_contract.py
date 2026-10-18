@@ -203,8 +203,8 @@ def _revoke_device(auth_http_context, device_identifier: str) -> None:
 
 
 def test_auth_refresh_com_campo_pascal_case_retorna_validacao(auth_http_context) -> None:
-    # TASK-AUTH-016 antecipa o camelCase do corpo de renovacao (ADR-010). O HTTP 400 do
-    # ADR-011 depende da TASK-AUTH-025.
+    # TASK-AUTH-016 antecipa o camelCase do corpo de renovacao (ADR-010); o campo em
+    # PascalCase e desconhecido e recusado com HTTP 400 (ADR-011, TASK-AUTH-025).
     login_data = auth_http_context.login()
 
     response = auth_http_context.Client.post(
@@ -212,7 +212,9 @@ def test_auth_refresh_com_campo_pascal_case_retorna_validacao(auth_http_context)
         json={"RefreshToken": login_data["refreshToken"]},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_auth_refresh_mantem_o_dispositivo_no_token_rotacionado(auth_http_context) -> None:

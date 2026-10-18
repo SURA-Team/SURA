@@ -1,0 +1,33 @@
+"""Eventos de auditoria do Servico de Usuarios (ADR-008).
+
+Nunca recebem token, senha ou outro segredo.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import Any
+
+
+class AuditCategory(StrEnum):
+    REGISTRATION_CHANGES = "registration_changes"
+
+
+class AuditAction(StrEnum):
+    PERMISSION_CATALOG_REGISTERED = "PermissionCatalogRegistered"
+
+
+@dataclass(frozen=True, slots=True)
+class AuditEvent:
+    event_id: str
+    action: AuditAction
+    resource_type: str
+    resource_id: str
+    user_id: str | None
+    correlation_id: str | None
+    success: bool = True
+    category: AuditCategory = AuditCategory.REGISTRATION_CHANGES
+    metadata: dict[str, Any] = field(default_factory=dict)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))

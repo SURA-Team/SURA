@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 from users_api.infrastructure.database import Base
 
@@ -34,3 +34,20 @@ def test_UpgradeHeadCriaAsTabelasDosModelosEDowngradeAsRemove(
     command.downgrade(config, "base")
 
     assert set(inspect(create_engine(database_url)).get_table_names()) == {"alembic_version"}
+
+
+def test_BancoRecemCriadoJaTemOPerfilAdmin(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    database_url = f"sqlite+pysqlite:///{tmp_path / 'users.db'}"
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    config = Config(str(SERVICE_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(SERVICE_ROOT / "alembic"))
+
+    command.upgrade(config, "head")
+
+    with create_engine(database_url).connect() as connection:
+        roles = connection.execute(text("SELECT code, name, protected FROM roles")).all()
+
+    assert roles == [("admin", "Administrador", 1)]

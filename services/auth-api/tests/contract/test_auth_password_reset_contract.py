@@ -50,37 +50,45 @@ def test_auth_password_reset_nao_exige_authorization(auth_http_context) -> None:
     assert response.status_code == 200
 
 
-def test_auth_password_reset_payload_invalido_retorna_422(auth_http_context) -> None:
+def test_auth_password_reset_payload_invalido_retorna_400(auth_http_context) -> None:
     response = auth_http_context.Client.post("/api/v1/auth/password/reset", json={})
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
-def test_auth_password_reset_senha_curta_retorna_422(auth_http_context) -> None:
+def test_auth_password_reset_senha_curta_retorna_400(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/api/v1/auth/password/reset",
         json={"resetToken": "qualquer-token", "newPassword": "curta"},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
-def test_auth_password_reset_senha_muito_longa_retorna_422(auth_http_context) -> None:
+def test_auth_password_reset_senha_muito_longa_retorna_400(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/api/v1/auth/password/reset",
         json={"resetToken": "qualquer-token", "newPassword": "a" * 129},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
-def test_auth_password_reset_token_muito_longo_retorna_422(auth_http_context) -> None:
+def test_auth_password_reset_token_muito_longo_retorna_400(auth_http_context) -> None:
     response = auth_http_context.Client.post(
         "/api/v1/auth/password/reset",
         json={"resetToken": "a" * 257, "newPassword": "NovaSenha@123"},
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
+
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_auth_password_reset_token_invalido_retorna_erro_seguro(auth_http_context) -> None:

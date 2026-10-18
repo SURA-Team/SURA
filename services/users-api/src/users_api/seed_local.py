@@ -10,10 +10,12 @@ import sys
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from users_api.domain.authorization import ADMIN_ROLE_CODE
 from users_api.domain.user import UserStatus
 from users_api.infrastructure.database import (
     UserModel,
     UserOfficialLinkModel,
+    UserRoleModel,
     create_database_engine,
     create_session_factory,
 )
@@ -30,6 +32,9 @@ LOCAL_USERS: tuple[tuple[str, str, UserStatus], ...] = (
     # Mesmo id e e-mail do AUTH_DEV_USER_* do infra/compose/.env.example da auth-api.
     ("dev-user-local", "admin@sura.local", UserStatus.ACTIVE),
 )
+
+# O usuario de desenvolvimento recebe o `admin`, criado pela migration (TASK-USER-004).
+LOCAL_USER_ROLES: tuple[tuple[str, str], ...] = (("dev-user-local", ADMIN_ROLE_CODE),)
 
 # Nome do autocadastro: so quem ja o concluiu tem nome.
 LOCAL_NAMES: dict[str, tuple[str, str]] = {
@@ -106,6 +111,12 @@ def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Sess
                         job_title_id=job_title_id,
                     )
                 )
+
+        session.flush()
+        for user_id, role_code in LOCAL_USER_ROLES:
+            user_exists = session.get(UserModel, user_id) is not None
+            if user_exists and session.get(UserRoleModel, (user_id, role_code)) is None:
+                session.add(UserRoleModel(user_id=user_id, role_code=role_code))
 
     return inserted
 
