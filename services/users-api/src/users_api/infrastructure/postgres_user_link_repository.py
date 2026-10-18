@@ -16,8 +16,14 @@ from users_api.domain.user import COLLABORATOR_STATUSES, UserLink
 from users_api.infrastructure.database import UserModel, UserOfficialLinkModel
 
 _COLLABORATOR_STATUS_VALUES = sorted(status.value for status in COLLABORATOR_STATUSES)
-# Nulo quando falta parte do nome: o usuario ainda nao concluiu o autocadastro.
-_FULL_NAME = UserModel.first_name.concat(" ").concat(UserModel.last_name)
+# Nulo so quando nao ha nome nenhum (o usuario ainda nao concluiu o autocadastro). Com so
+# um dos dois campos preenchido, devolve o que existe, e nao o trata como sem nome.
+_FULL_NAME = func.nullif(
+    func.trim(
+        func.coalesce(UserModel.first_name, "").concat(" ").concat(func.coalesce(UserModel.last_name, ""))
+    ),
+    "",
+)
 
 
 class PostgresUserLinkRepository:

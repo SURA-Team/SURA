@@ -50,6 +50,8 @@ def test_LeAAuthApiComOsPadroesDoOrgApi() -> None:
         ("AUTH_API_MAX_RETRIES", "-1"),
         ("AUTH_API_CIRCUIT_FAILURE_THRESHOLD", "0"),
         ("AUTH_API_CIRCUIT_RESET_SECONDS", "abc"),
+        ("AUTH_API_TIMEOUT_SECONDS", "nan"),
+        ("AUTH_API_TIMEOUT_SECONDS", "inf"),
     ],
 )
 def test_RejeitaConfiguracaoDaAuthApiInvalida(name: str, value: str) -> None:

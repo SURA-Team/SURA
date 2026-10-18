@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -95,7 +96,7 @@ def _read_number[T: (int, float)](
     except ValueError as exc:
         raise ValueError(f"{name} deve ser um numero maior que {must_exceed}.") from exc
 
-    if value <= must_exceed:
+    if not math.isfinite(value) or value <= must_exceed:
         raise ValueError(f"{name} deve ser um numero maior que {must_exceed}.")
 
     return value

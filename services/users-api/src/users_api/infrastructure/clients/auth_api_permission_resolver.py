@@ -29,6 +29,7 @@ from users_api.infrastructure.clients.circuit_breaker import (
 
 PERMISSIONS_PATH = "auth/me/permissions"
 DEPENDENCY_LOGGER_NAME = "users_api.dependencies"
+PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
 
 
 class AuthApiPermissionResolver:
@@ -62,9 +63,13 @@ class AuthApiPermissionResolver:
             raise AccessTokenRejectedError
 
         if response.status_code == httpx.codes.FORBIDDEN:
-            # Senha temporaria (ADR-026): a Auth respondeu, nao e indisponibilidade.
+            # A Auth respondeu: nao e falha do circuito, seja qual for o motivo do 403.
             self._circuit_breaker.record_success()
-            raise PasswordChangeRequiredError
+            # Senha temporaria (ADR-026). Outro 403 nao pode orientar a trocar a senha.
+            if _error_code(response) == PASSWORD_CHANGE_REQUIRED_CODE:
+                raise PasswordChangeRequiredError
+            self._log_failure("http_status", correlation_id, statusCode=response.status_code)
+            raise PermissionResolutionUnavailableError
 
         if response.status_code != httpx.codes.OK:
             if response.status_code >= 500:
@@ -127,6 +132,17 @@ class AuthApiPermissionResolver:
             **fields,
         )
         self._logger.warning(json.dumps(record, ensure_ascii=False))
+
+
+def _error_code(response: httpx.Response) -> str | None:
+    """`error.code` do corpo de erro da Auth API; nulo se o corpo nao tiver esse formato."""
+
+    try:
+        code = response.json()["error"]["code"]
+    except (ValueError, KeyError, TypeError):
+        return None
+
+    return code if isinstance(code, str) else None
 
 
 def _parse_permissions(body: Any) -> tuple[GrantedPermission, ...]:

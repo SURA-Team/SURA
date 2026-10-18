@@ -86,12 +86,25 @@ def test_DevolveAsPermissoesERepassaTokenECorrelacao() -> None:
     assert request.headers["X-Correlation-ID"] == "corr-1"
 
 
+def _error_body(code: str) -> dict:
+    return {"success": False, "error": {"code": code, "message": "x"}}
+
+
 @pytest.mark.parametrize(
-    ("status_code", "error"),
-    [(401, AccessTokenRejectedError), (403, PasswordChangeRequiredError)],
+    ("refusal", "error"),
+    [
+        (httpx.Response(401), AccessTokenRejectedError),
+        (
+            httpx.Response(403, json=_error_body("AUTH_PASSWORD_CHANGE_REQUIRED")),
+            PasswordChangeRequiredError,
+        ),
+        # Outro 403: a Auth respondeu, mas nao e senha temporaria.
+        (httpx.Response(403, json=_error_body("FORBIDDEN")), PermissionResolutionUnavailableError),
+        (httpx.Response(403), PermissionResolutionUnavailableError),
+    ],
 )
-def test_RecusaDaAuthApiNaoContaComoFalha(status_code: int, error: type[Exception]) -> None:
-    recorder = Recorder(httpx.Response(status_code), _ok())
+def test_RecusaDaAuthApiNaoContaComoFalha(refusal: httpx.Response, error: type[Exception]) -> None:
+    recorder = Recorder(refusal, _ok())
     resolver = _resolver(recorder, failure_threshold=1)
 
     with pytest.raises(error):

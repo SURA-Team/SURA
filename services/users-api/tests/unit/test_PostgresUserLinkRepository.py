@@ -96,3 +96,36 @@ def test_ContagemUsaOMesmoCriterioDaListaEZeroParaPropriedadeSemColaborador(repo
     assert counts == {"property-2": 1, "property-1": 4, "property-x": 0}
     assert counts["property-1"] == repository.list_by_property("property-1", 0, 20).total_items
     assert repository.list_by_property("property-x", 0, 20).items == ()
+
+
+@pytest.mark.parametrize(
+    ("first_name", "last_name", "expected"),
+    [("Paula", None, "Paula"), (None, "Prado", "Prado"), ("Paula", "", "Paula"), ("", "", None)],
+)
+def test_NomeParcialMostraOQueExisteESoSemNenhumCampoFicaSemNome(
+    repository, first_name, last_name, expected
+) -> None:
+    with repository._session_factory.begin() as session:
+        session.add(
+            UserModel(
+                id="u-parcial",
+                email="u-parcial@exemplo.com",
+                status="active",
+                first_name=first_name,
+                last_name=last_name,
+            )
+        )
+        session.flush()
+        session.add(
+            UserOfficialLinkModel(
+                user_id="u-parcial",
+                property_id="property-1",
+                sector_id="sector-u-parcial",
+                job_title_id="job-title-u-parcial",
+            )
+        )
+
+    page = repository.list_by_property("property-1", offset=0, limit=50)
+    link = next(item for item in page.items if item.user_id == "u-parcial")
+
+    assert link.name == expected
