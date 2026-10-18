@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-012
-execucao:
+execucao: concluida
 modulo: usuarios
 area: ux-ui
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-16
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-08
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
   - area/ux-ui
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-UX-012 — Especificar as telas de Usuários do MVP
@@ -77,19 +78,19 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 
 ## Critérios de aceite
 
-- [ ] Cada tela do escopo tem fluxo, estados, validações e mensagens especificados.
-- [ ] Cada tela cita o link do frame correspondente no Figma.
-- [ ] O formulário de convite tem somente e-mail, propriedade, setor, cargo e data de admissão, sem campo de gestor.
-- [ ] Os campos travados pelo escopo da permissão de convite estão especificados como preenchidos e sem edição.
-- [ ] A confirmação da data de admissão com ano diferente do ano atual está especificada.
-- [ ] As mensagens de e-mail de usuário existente, de convite pendente e de usuário inativo estão especificadas.
-- [ ] A lista de convites pendentes mostra só as situações convidado e convite expirado, e o cancelamento não aparece no convite expirado.
-- [ ] O autocadastro lista nome, sobrenome, CPF, telefone, CEP, logradouro, bairro, cidade e UF como obrigatórios, número, complemento e foto como opcionais, e especifica o bloqueio do aplicativo até a conclusão.
-- [ ] O preenchimento manual do endereço está especificado para CEP não encontrado e para falha na consulta.
-- [ ] O detalhe do usuário mostra o gestor como informação derivada e só mostra CPF e endereço a quem tem `users.personalData.read`.
-- [ ] A inativação exige motivo e confirmação antes de concluir.
-- [ ] O estado de inativação não concluída por indisponibilidade tem mensagem especificada.
-- [ ] Os componentes são citados pelo nome do Design System, sem valores visuais copiados.
+- [x] Cada tela do escopo tem fluxo, estados, validações e mensagens especificados.
+- [x] Cada tela cita o link do frame correspondente no Figma.
+- [x] O formulário de convite tem somente e-mail, propriedade, setor, cargo e data de admissão, sem campo de gestor.
+- [x] Os campos travados pelo escopo da permissão de convite estão especificados como preenchidos e sem edição.
+- [x] A confirmação da data de admissão com ano diferente do ano atual está especificada.
+- [x] As mensagens de e-mail de usuário existente, de convite pendente e de usuário inativo estão especificadas.
+- [x] A lista de convites pendentes mostra só as situações convidado e convite expirado, com as ações de reenviar e cancelar nas duas.
+- [x] O autocadastro lista nome, sobrenome, CPF, telefone, CEP, logradouro, bairro, cidade e UF como obrigatórios, número, complemento e foto como opcionais, e especifica o bloqueio do aplicativo até a conclusão.
+- [x] O preenchimento manual do endereço está especificado para CEP não encontrado e para falha na consulta.
+- [x] O detalhe do usuário mostra o gestor como informação derivada e só mostra CPF e endereço a quem tem `users.personalData.read`.
+- [x] A inativação exige motivo e confirmação antes de concluir.
+- [x] O estado de inativação não concluída por indisponibilidade tem mensagem especificada.
+- [x] Os componentes são citados pelo nome do Design System, sem valores visuais copiados.
 
 ## Pendências
 
@@ -98,8 +99,6 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 > **PENDENTE:** definir se há outro dado obrigatório no autocadastro (P-03 da TASK-DOC-041) e a validação do telefone.
 
 > **PENDENTE:** definir se o primeiro acesso exige ciência ou aceite de termo de uso e privacidade, conforme a LGPD (P-05 da TASK-DOC-041). Uma etapa de aceite mudaria o autocadastro.
-
-> **PENDENTE:** a FEAT-USER-012 e o contrato de Usuários permitem reenviar o convite expirado, mas o ADR-026 aceita o reenvio só na situação convidado. A ação de reenviar no convite expirado depende do alinhamento das fontes.
 
 > **PENDENTE:** definir o que a ação **Voltar** da tela de nova senha faz no primeiro acesso, já que a sessão está restrita (PR #46).
 

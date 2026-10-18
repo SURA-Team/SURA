@@ -2,12 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-15
-# aprovado_por: João Emanuel
-# aprovado_em: 2026-10-16
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4) e TASK-DOC-031
+# atualizado_em: 2026-10-11
+# aprovado_por: Guilherme Fischer
+# aprovado_em: 2026-10-18
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029 e TASK-USER-003
 # Origem da alteração: decisão de Eduardo Kipper de 2026-10-15 sobre a contagem de colaboradores (TASK-USER-003)
-# Branch: docs/contratos-criterio-de-colaboradores-e-convites
 
 openapi: 3.0.3
 
@@ -148,8 +147,8 @@ x-sura-pendencias:
     e se as operações de consumo interno ficam acessíveis pelo API Gateway ou somente na
     rede interna.
   - >-
-    As consultas por e-mail e por identificador consumidas pela Auth API (ADR-025 e
-    TASK-USER-001) ainda não constam deste contrato.
+    As consultas por e-mail e por identificador consumidas pela Auth API (ADR-025) constam
+    em `findUserIdentityByEmail` e `getUserIdentity` (TASK-AUTH-029).
 
   - >-
     A contagem de colaboradores por setor, usada por Estrutura Organizacional em
@@ -862,14 +861,17 @@ paths:
 
         A ordenação é por `name`, crescente. Os colaboradores ainda sem nome, que não
         concluíram o autocadastro, vêm depois dos demais, ordenados por `id`. Uma
-        propriedade sem colaboradores, ou
-        desconhecida pelo Serviço de Usuários, devolve página vazia, e não erro: o Serviço
-        de Usuários não valida a existência da propriedade, que pertence a Estrutura
-        Organizacional.
+        propriedade sem colaboradores, ou desconhecida pelo Serviço de Usuários, devolve
+        página vazia, e não erro: o Serviço de Usuários não valida a existência da
+        propriedade, que pertence a Estrutura Organizacional.
 
         `email` é devolvido ao consumidor, que o remove da resposta quando o solicitante
         não possuir `people.collaborators.personal-data.read`, conforme o contrato de
         Estrutura Organizacional. O consumidor não persiste os dados recebidos.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
         - $ref: '#/components/parameters/PropertyIdQuery'
         - $ref: '#/components/parameters/Page'
@@ -918,6 +920,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users/link-counts:
     get:
@@ -952,6 +956,10 @@ paths:
         `propertyId` distinto informado, na ordem recebida; uma propriedade sem
         colaboradores nem convites pendentes, ou desconhecida pelo Serviço de Usuários,
         devolve `collaboratorsCount: 0` e `pendingInvitationsCount: 0`, e não erro.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
         - name: propertyId
           in: query
@@ -1007,6 +1015,123 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/identity:
+    get:
+      tags: [Interno]
+      summary: Localizar a identidade de um usuário pelo e-mail
+      operationId: findUserIdentityByEmail
+      security: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: autenticacao-e-acessos
+      x-sura-permissao: >-
+        Não exige permissão de usuário: a Auth API chama esta operação antes de existir
+        sessão. PENDENTE: a autenticação do serviço chamador depende do ADR de
+        autenticação entre serviços, ainda não criado.
+      x-sura-pendencia: >-
+        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
+        Enquanto a rota não exigir credencial, expô-la revelaria se um e-mail existe e
+        devolveria `id` e `status`.
+      description: |
+        **Consumo interno.** Chamada apenas pela Auth API, no login e na solicitação de
+        redefinição de senha, para localizar o usuário pelo e-mail e verificar a situação
+        (ADR-025). Os clientes não chamam esta operação.
+
+        Somente leitura, sem efeito colateral e idempotente: a Auth API aplica timeout,
+        retentativa e circuit breaker, conforme a seção 5.4 do HLD geral. O resultado não
+        é mantido em cache nem replicado no banco da Auth API (ADR-025).
+
+        **E-mail em minúsculas.** O Serviço de Usuários grava o e-mail já convertido para
+        minúsculas, e a Auth API envia a consulta também em minúsculas; a comparação é
+        exata. Decisão da revisão técnica da TASK-AUTH-029, em 2026-10-09.
+
+        O e-mail é dado pessoal e viaja no endereço da consulta: quem registra a
+        requisição, nos dois serviços, não grava o valor do parâmetro `email`.
+      parameters:
+        - name: email
+          in: query
+          required: true
+          description: E-mail do usuário.
+          schema:
+            type: string
+            format: email
+            maxLength: 254
+          example: adriana.almeida@exemplo.com
+      responses:
+        '200':
+          description: Identidade do usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserIdentityEnvelope'
+              example:
+                success: true
+                data:
+                  id: user-1
+                  email: adriana.almeida@exemplo.com
+                  status: active
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
+
+  /users/{id}/identity:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Interno]
+      summary: Consultar a identidade de um usuário pelo identificador
+      operationId: getUserIdentity
+      security: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: autenticacao-e-acessos
+      x-sura-permissao: >-
+        Não exige permissão de usuário: o chamador é a Auth API. PENDENTE: a autenticação
+        do serviço chamador depende do ADR de autenticação entre serviços, ainda não
+        criado.
+      x-sura-pendencia: >-
+        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
+        Enquanto a rota não exigir credencial, expô-la revelaria se um e-mail existe e
+        devolveria `id` e `status`.
+      description: |
+        **Consumo interno.** Chamada apenas pela Auth API, na renovação, para verificar a
+        situação atual do usuário (ADR-025). Os clientes não chamam esta operação; o
+        detalhe completo do usuário é `getUser`.
+
+        Somente leitura, sem efeito colateral e idempotente, com as mesmas regras de
+        timeout, retentativa, circuit breaker e ausência de cache de
+        `findUserIdentityByEmail`. Usuários inativos também são devolvidos, com a
+        situação correspondente: a decisão de negar o acesso é da Auth API.
+      responses:
+        '200':
+          description: Identidade do usuário.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserIdentityEnvelope'
+              examples:
+                ativo:
+                  summary: Usuário ativo
+                  value:
+                    success: true
+                    data:
+                      id: user-1
+                      email: adriana.almeida@exemplo.com
+                      status: active
+                inativo:
+                  summary: Usuário inativo, devolvido com a situação; a decisão de negar o acesso é da Auth API
+                  value:
+                    success: true
+                    data:
+                      id: user-2
+                      email: bruno.carvalho@exemplo.com
+                      status: inactive
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/UserNotFound'
 
   /users/{id}:
     parameters:
@@ -2869,6 +2994,35 @@ components:
             Convites pendentes: usuários em `invited` ou `invitation_expired` cujo vínculo
             indicado no convite está na propriedade. Não entram em `collaboratorsCount`.
           example: 2
+
+    UserIdentity:
+      type: object
+      description: |
+        Dados do usuário de que a Auth API precisa para autenticar: identificador, e-mail
+        e situação (ADR-025). Nunca inclui senha ou hash, que pertencem à Auth API.
+      required: [id, email, status]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          example: user-1
+        email:
+          type: string
+          format: email
+          example: adriana.almeida@exemplo.com
+        status:
+          $ref: '#/components/schemas/UserStatus'
+
+    UserIdentityEnvelope:
+      type: object
+      required: [success, data]
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: '#/components/schemas/UserIdentity'
 
     Error:
       type: object

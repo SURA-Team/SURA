@@ -3,14 +3,14 @@ tipo: indice
 aliases:
   - Tasks
   - Tasks do SURA
-status: em-revisao
+status: aprovado
 area: governanca
-atualizado_em: 2026-10-13
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-10-16
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-16
 tags:
   - tipo/indice
-  - status/em-revisao
+  - status/aprovado
   - area/governanca
 ---
 
@@ -61,7 +61,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-026](backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md) | Backend | Unificar o objeto do usuário autenticado e o vocabulário de papéis | `aprovado` |
 | [TASK-AUTH-027](backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md) | Backend | Implementar a recuperação de senha em três etapas | `aprovado` |
 | [TASK-AUTH-028](backend/task-auth-028-padronizar-401-403-e-catalogo-de-erros.md) | Backend | Padronizar 401, 403 e o catálogo de códigos de erro | `aprovado` |
-| [TASK-AUTH-029](backend/task-auth-029-consumir-servico-de-usuarios-por-mock.md) | Backend | Consumir o Serviço de Usuários por mock de dependência | `aprovado` |
+| [TASK-AUTH-029](backend/task-auth-029-consumir-servico-de-usuarios-por-mock.md) | Backend | Consumir o Serviço de Usuários por mock de dependência | `aprovado` · execução `concluida` |
 | [TASK-AUTH-030](backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md) | Backend | Separar a credencial e consultar o Serviço de Usuários | `aprovado` |
 | [TASK-AUTH-031](backend/task-auth-031-expor-revogacao-imediata-por-usuario.md) | Backend | Expor revogação imediata por usuário | `aprovado` · execução `concluida` |
 | [TASK-AUTH-032](backend/task-auth-032-alterar-senha-autenticada.md) | Backend | Implementar a alteração de senha autenticada | `aprovado` |
@@ -75,23 +75,24 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-020](documentacao/task-doc-020-corrigir-acervo-conforme-adr-010-e-adr-012.md) | Documentação | Corrigir o acervo conforme o ADR-010 e o ADR-012 | `aprovado` · execução `concluida` |
 | [TASK-DOC-021](documentacao/task-doc-021-registrar-adr-013-014-e-019-no-acervo.md) | Documentação | Registrar no acervo o que o ADR-013, o ADR-014 e o ADR-019 alteram | `aprovado` |
 | [TASK-DOC-022](documentacao/task-doc-022-atualizar-contrato-estrutura-organizacional.md) | Documentação | Atualizar o contrato OpenAPI de Estrutura Organizacional | `obsoleto` |
-| [TASK-DOC-023](documentacao/task-doc-023-criar-glossario-do-vault.md) | Documentação | Criar o glossário do vault | `aprovado` |
+| [TASK-DOC-023](documentacao/task-doc-023-criar-glossario-do-vault.md) | Documentação | Criar o glossário do vault | `aprovado` · execução `concluida` |
 | [TASK-DOC-024](documentacao/task-doc-024-registrar-ambiente-local-e-mocks-no-hld.md) | Documentação | Registrar o ambiente local e os mocks no HLD geral | `aprovado` · execução `concluida` |
 | [TASK-DOC-025](documentacao/task-doc-025-corrigir-plataforma-de-execucao-no-hld-do-modulo.md) | Documentação | Corrigir a plataforma de execução no HLD do módulo | `aprovado` · execução `concluida` |
-| [TASK-DOC-026](documentacao/task-doc-026-unificar-taxonomia-de-identificadores.md) | Documentação | Unificar a taxonomia de identificadores | `aprovado` |
+| [TASK-DOC-026](documentacao/task-doc-026-unificar-taxonomia-de-identificadores.md) | Documentação | Unificar a taxonomia de identificadores | `aprovado` · execução `concluida` |
 | [TASK-DOC-027](documentacao/task-doc-027-revisar-anotacoes-e-pendencias-obsoletas.md) | Documentação | Revisar 44 anotações e tratar 18 pendências obsoletas | `aprovado` · execução `concluida` |
 | [TASK-DOC-028](documentacao/task-doc-028-incorporar-documentacao-do-backend-e-do-aplicativo.md) | Documentação | Incorporar a documentação do backend e do aplicativo ao `docs-sura` | `aprovado` |
 | [TASK-DOC-030](documentacao/task-doc-030-elaborar-contrato-openapi-de-usuarios.md) | Documentação | Elaborar o contrato OpenAPI do Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-DOC-031](documentacao/task-doc-031-registrar-papeis-e-permissoes-no-contrato-de-estrutura.md) | Documentação | Registrar perfis e permissões no contrato de Usuários | `aprovado` · execução `concluida` |
+| [TASK-DOC-032](documentacao/task-doc-032-definir-funcionalidades-de-usuarios-estrutura-e-arquivos.md) | Documentação | Definir as funcionalidades de Usuários, Estrutura Organizacional e Arquivos, incluindo a busca | `aprovado` · execução `concluida` |
 | [TASK-DOC-033](documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md) | Documentação | Elaborar o contrato OpenAPI do Serviço de Arquivos | `aprovado` · execução `concluida` |
 | [TASK-DOC-034](documentacao/task-doc-034-elaborar-overview-de-estrutura-organizacional.md) | Documentação | Elaborar o Overview de Estrutura Organizacional | `aprovado` |
-| [TASK-DOC-035](documentacao/task-doc-035-elaborar-overview-de-usuarios.md) | Documentação | Elaborar o Overview de Usuários | `aprovado` |
-| [TASK-DOC-036](documentacao/task-doc-036-elaborar-overview-de-arquivos.md) | Documentação | Elaborar o Overview de Arquivos | `aprovado` |
+| [TASK-DOC-035](documentacao/task-doc-035-elaborar-overview-de-usuarios.md) | Documentação | Elaborar o Overview de Usuários | `aprovado` · execução `concluida` |
+| [TASK-DOC-036](documentacao/task-doc-036-elaborar-overview-de-arquivos.md) | Documentação | Elaborar o Overview de Arquivos | `aprovado` · execução `concluida` |
 | [TASK-DOC-037](documentacao/task-doc-037-propagar-perfis-no-modulo-de-usuarios.md) | Documentação | Registrar no acervo o que as revisões do ADR-007 e do ADR-013 alteram | `aprovado` |
 | [TASK-DOC-038](documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) | Documentação | Atualizar e completar o contrato de Estrutura Organizacional para as features do MVP | `aprovado` · execução `concluida` |
 | [TASK-DOC-039](documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md) | Documentação | Completar o contrato de Usuários para as features do MVP | `aprovado` · execução `concluida` |
 | [TASK-DOC-040](documentacao/task-doc-040-completar-contrato-de-arquivos-para-as-features.md) | Documentação | Completar o contrato de Arquivos para as features do MVP | `aprovado` · execução `concluida` |
-| [TASK-DOC-041](documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md) | Documentação | Atualizar o acervo para o cadastro de funcionários por convite | `aprovado` |
+| [TASK-DOC-041](documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md) | Documentação | Atualizar o acervo para o cadastro de funcionários por convite | `aprovado` · execução `concluida` |
 | [TASK-DOC-042](documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md) | Documentação | Conciliar as regras, o contrato e as Tasks de Estrutura Organizacional com as decisões do MVP | `aprovado` · execução `concluida` |
 | [TASK-DOC-043](documentacao/task-doc-043-documentar-o-menu-de-vinculos.md) | Documentação | Documentar o menu de Vínculos e tirar os vínculos dos cadastros | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |
@@ -123,6 +124,8 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-012](frontend/task-org-012-telas-de-propriedades.md) | Frontend | Implementar as telas de propriedades | `aprovado` |
 | [TASK-ORG-013](frontend/task-org-013-telas-de-setores-e-cargos.md) | Frontend | Implementar as telas de setores e cargos | `aprovado` |
 | [TASK-ORG-014](backend/task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md) | Backend | Ajustar o cadastro de propriedades às decisões do MVP | `aprovado` |
+| [TASK-ORG-015](backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) | Backend | Integrar setores, tipos de propriedade e cargos no serviço de Estrutura Organizacional | `aprovado` |
+| [TASK-ORG-017](backend/task-org-017-filtro-sectortype-pelos-setores-do-cargo.md) | Backend | Filtro `sectorType` do catálogo de cargos pelos setores que listam o cargo | `aprovado` |
 | [TASK-USER-003](backend/task-user-003-consulta-de-vinculos-e-contagens.md) | Backend | Expor a consulta de vínculos e contagens no Serviço de Usuários | `aprovado` |
 | [TASK-USER-004](backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) | Backend | Manter perfis e expô-los à Auth API | `aprovado` |
 | [TASK-USER-005](backend/task-user-005-implementar-cadastro-de-usuario.md) | Backend | Implementar o convite de funcionário com vínculo oficial | `aprovado` |
@@ -130,7 +133,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-007](backend/task-user-007-registrar-motivo-na-inativacao.md) | Backend | Registrar o motivo na inativação de usuário | `aprovado` |
 | [TASK-USER-008](frontend/task-user-008-telas-de-usuarios.md) | Frontend | Implementar as telas de usuários | `aprovado` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `aprovado` |
-| [TASK-UX-010](ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) | UX/UI | Disponibilizar no repositório as referências do Figma e os wireframes | `aprovado` |
+| [TASK-UX-010](ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) | UX/UI | Disponibilizar no repositório as referências do Figma e os wireframes | `aprovado` · execução `concluida` |
 | [TASK-UX-011](ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md) | UX/UI | Especificar as telas de Estrutura Organizacional do MVP | `aprovado` · execução `concluida` |
 | [TASK-UX-012](ux-ui/task-ux-012-especificar-telas-de-usuarios.md) | UX/UI | Especificar as telas de Usuários do MVP | `aprovado` |
 | [TASK-UX-013](ux-ui/task-ux-013-especificar-telas-de-arquivos.md) | UX/UI | Especificar as telas de Arquivos do MVP | `aprovado` |

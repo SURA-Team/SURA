@@ -2213,8 +2213,10 @@ components:
       properties:
         name:
           type: string
+          minLength: 1
         document:
           type: string
+          minLength: 1
           description: CNPJ, somente dígitos.
         status:
           $ref: '#/components/schemas/PropertyStatus'

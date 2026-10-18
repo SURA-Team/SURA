@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-036
-execucao:
+execucao: concluida
 modulo: arquivos
 area: documentacao
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/arquivos
+  - execucao/concluida
 ---
 
 # TASK-DOC-036 — Elaborar o Overview de Arquivos
@@ -87,20 +88,20 @@ Overview em `rascunhos/03-modulos/arquivos/README.md`, com destino em `docs/03-m
 
 ## Critérios de aceite
 
-- [ ] O Overview tem as seções do Template — Overview do módulo, na mesma ordem.
-- [ ] O bloco de propriedades tem `tipo: overview`, `modulo: arquivos`, `area: produto`, as tags correspondentes e `aliases` cujo primeiro valor é igual ao título H1.
-- [ ] Toda funcionalidade do inventário com módulo dono Arquivos e recorte `entrega de 23/10` ou `posterior` aparece na seção de funcionalidades; nenhuma com recorte `fora do produto` aparece.
-- [ ] A guarda de metadados, vínculos e permissões dos arquivos aparece como responsabilidade do módulo, com citação do ADR-003.
-- [ ] O envio em duas etapas e a quarentena aparecem nas funcionalidades, com citação do ADR-015 e do ADR-023.
-- [ ] Os dados da entidade que usa o arquivo, como a propriedade que recebe a foto, aparecem fora dos limites, nomeando o módulo dono.
-- [ ] Cada conceito principal cita um identificador de fonte ou está marcado como `PENDENTE`.
-- [ ] Toda afirmação apoiada apenas em fonte `em-revisao` informa esse status.
-- [ ] A tabela de Feature Specs lista as previstas pelo inventário para o módulo, com identificador e título; enquanto o arquivo não existir, a linha não tem link.
-- [ ] A seção de integrações lista Estrutura Organizacional, Usuários, o armazenamento de objetos e o serviço de varredura antimalware, cada um com a situação e o identificador da Task que o trata.
-- [ ] O item `INV-001` aparece como `PENDENTE`, com o identificador citado.
-- [ ] O Overview não tem link para `docs/00-governanca/areas/` nem rodapé de área ou módulo.
-- [ ] Todos os links relativos do Overview apontam para arquivos existentes.
-- [ ] Nenhum documento fora de `rascunhos/`, do caminho de destino do Overview e do índice das Tasks foi alterado.
+- [x] O Overview tem as seções do Template — Overview do módulo, na mesma ordem.
+- [x] O bloco de propriedades tem `tipo: overview`, `modulo: arquivos`, `area: produto`, as tags correspondentes e `aliases` cujo primeiro valor é igual ao título H1.
+- [x] Toda funcionalidade do inventário com módulo dono Arquivos e recorte `entrega de 23/10` ou `posterior` aparece na seção de funcionalidades; nenhuma com recorte `fora do produto` aparece.
+- [x] A guarda de metadados, vínculos e permissões dos arquivos aparece como responsabilidade do módulo, com citação do ADR-003.
+- [x] O envio em duas etapas e a quarentena aparecem nas funcionalidades, com citação do ADR-015 e do ADR-023.
+- [x] Os dados da entidade que usa o arquivo, como a propriedade que recebe a foto, aparecem fora dos limites, nomeando o módulo dono.
+- [x] Cada conceito principal cita um identificador de fonte ou está marcado como `PENDENTE`.
+- [x] Toda afirmação apoiada apenas em fonte `em-revisao` informa esse status.
+- [x] A tabela de Feature Specs lista as previstas pelo inventário para o módulo, com identificador e título; enquanto o arquivo não existir, a linha não tem link.
+- [x] A seção de integrações lista Estrutura Organizacional, Usuários, o armazenamento de objetos e o serviço de varredura antimalware, cada um com a situação e o identificador da Task que o trata.
+- [x] O item `INV-001` aparece como `PENDENTE`, com o identificador citado.
+- [x] O Overview não tem link para `docs/00-governanca/areas/` nem rodapé de área ou módulo.
+- [x] Todos os links relativos do Overview apontam para arquivos existentes.
+- [x] Nenhum documento fora de `rascunhos/`, do caminho de destino do Overview e do índice das Tasks foi alterado.
 
 ## Pendências
 
