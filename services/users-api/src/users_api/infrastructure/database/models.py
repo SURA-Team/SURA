@@ -75,7 +75,12 @@ class RolePermissionModel(Base):
     """Vinculo entre perfil e permissao, com o escopo da concessao, quando houver."""
 
     __tablename__ = "role_permissions"
-    __table_args__ = (UniqueConstraint("role_code", "permission_code", "scope"),)
+    # Sem `NULLS NOT DISTINCT`, a concessao irrestrita (scope nulo) poderia repetir.
+    __table_args__ = (
+        UniqueConstraint(
+            "role_code", "permission_code", "scope", postgresql_nulls_not_distinct=True
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     role_code: Mapped[str] = mapped_column(ForeignKey("roles.code"), nullable=False)

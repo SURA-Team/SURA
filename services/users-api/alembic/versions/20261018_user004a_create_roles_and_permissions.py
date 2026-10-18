@@ -47,7 +47,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["role_code"], ["roles.code"]),
         sa.ForeignKeyConstraint(["permission_code"], ["permissions.code"]),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("role_code", "permission_code", "scope"),
+        sa.UniqueConstraint(
+            "role_code", "permission_code", "scope", postgresql_nulls_not_distinct=True
+        ),
     )
     op.create_table(
         "user_roles",

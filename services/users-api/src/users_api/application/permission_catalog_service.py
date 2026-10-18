@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import Sequence
 
-from users_api.application.errors import InvalidCatalogError
+from users_api.application.errors import (
+    AuthorizationCacheUnavailableError,
+    InvalidCatalogError,
+)
 from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.authorization_cache_invalidator import (
     AuthorizationCacheInvalidator,
@@ -15,6 +19,8 @@ from users_api.application.ports.authorization_repository import (
 )
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.authorization import CatalogChange, PermissionDefinition
+
+logger = logging.getLogger(__name__)
 
 
 class PermissionCatalogService:
@@ -37,7 +43,8 @@ class PermissionCatalogService:
         """Substitui o catalogo do servico.
 
         Com permissao descontinuada, so conclui depois que a Auth API confirma a
-        invalidacao de todo o cache; sem a confirmacao, nada muda.
+        invalidacao de todo o cache; sem a confirmacao, nada muda. Depois do commit, a
+        invalidacao e repetida como melhor esforco.
         """
 
         codes = [permission.code for permission in permissions]
@@ -51,6 +58,18 @@ class PermissionCatalogService:
                 self._invalidator.invalidate_all(correlation_id)
 
         change = self._repository.replace_catalog(service, permissions, invalidate_if_discontinued)
+
+        if change.discontinued:
+            # Entre a primeira invalidacao e o commit, a Auth API pode ter recarregado o
+            # cache com o estado anterior. A segunda, depois do commit, fecha essa janela;
+            # e de melhor esforco, porque a mudanca ja foi gravada.
+            try:
+                self._invalidator.invalidate_all(correlation_id)
+            except AuthorizationCacheUnavailableError:
+                logger.warning(
+                    "Segunda invalidacao do cache de autorizacao falhou",
+                    extra={"correlationId": correlation_id, "service": service},
+                )
 
         self._audit_trail.record(
             AuditEvent(

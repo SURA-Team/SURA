@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.application.errors import InvalidCatalogError
@@ -64,6 +64,11 @@ class PostgresAuthorizationRepository:
         before_commit: Callable[[CatalogChange], None],
     ) -> CatalogChange:
         with self._session_factory.begin() as session:
+            # Serializa registros simultaneos do mesmo servico; so no PostgreSQL.
+            if session.get_bind().dialect.name == "postgresql":
+                session.execute(
+                    select(func.pg_advisory_xact_lock(func.hashtext(f"permission-catalog:{service}")))
+                )
             existing = {
                 model.code: model
                 for model in session.scalars(

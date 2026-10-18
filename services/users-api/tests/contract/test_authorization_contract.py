@@ -59,10 +59,16 @@ INVALID_STATE = {
 @dataclass
 class FakeInvalidator:
     available: bool = True
+    # Numero de chamadas que ainda respondem; depois, a Auth API cai.
+    successes_left: int | None = None
     calls: list[str | None] = field(default_factory=list)
 
     def invalidate_all(self, correlation_id: str | None) -> None:
         self.calls.append(correlation_id)
+        if self.successes_left is not None:
+            if self.successes_left == 0:
+                raise AuthorizationCacheUnavailableError
+            self.successes_left -= 1
         if not self.available:
             raise AuthorizationCacheUnavailableError
 
@@ -239,7 +245,8 @@ def test_permissao_ausente_e_descontinuada_e_sai_dos_perfis(harness: Harness) ->
         "registered": 2,
         "discontinued": ["users.roles.read"],
     }
-    assert harness.invalidator.calls == ["corr-9"]
+    # Antes do commit e, como melhor esforco, depois dele.
+    assert harness.invalidator.calls == ["corr-9", "corr-9"]
     assert "users.roles.read" not in harness.active_codes()
     with harness.factory() as session:
         remaining = set(session.scalars(select(RolePermissionModel.permission_code)))
@@ -270,6 +277,17 @@ def test_auth_api_indisponivel_na_descontinuacao_retorna_503_e_nada_muda(
     with harness.factory() as session:
         assert session.scalar(select(RolePermissionModel.permission_code)) == "users.roles.read"
     assert harness.audit.events == []
+
+
+def test_falha_da_segunda_invalidacao_nao_desfaz_o_registro(harness: Harness) -> None:
+    harness.invalidator.successes_left = 1
+
+    response = harness.register(USERS_CATALOG[:2])
+
+    assert response.status_code == 200
+    assert response.json()["data"]["discontinued"] == ["users.roles.read"]
+    assert len(harness.invalidator.calls) == 2
+    assert "users.roles.read" not in harness.active_codes()
 
 
 def test_registro_gera_evento_de_auditoria(harness: Harness) -> None:
