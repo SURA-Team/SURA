@@ -11,6 +11,18 @@ class UserInvalidStateError(Exception):
     """A situacao do usuario nao permite a operacao."""
 
 
+class UserAlreadyInactiveError(Exception):
+    """O usuario ja esta inativo, com a revogacao das sessoes confirmada."""
+
+
+class AdminMinimumError(Exception):
+    """A operacao deixaria menos de dois usuarios ativos com o `admin` (ADR-030)."""
+
+
+class SessionRevocationUnavailableError(Exception):
+    """A Auth API nao confirmou a revogacao das sessoes; o resultado e desconhecido."""
+
+
 class InvalidCatalogError(Exception):
     """O catalogo de permissoes recebido e invalido."""
 
