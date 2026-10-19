@@ -9,7 +9,6 @@ PENDENTE e depende de ADR proprio.
 from __future__ import annotations
 
 import json
-import logging
 from urllib.parse import quote
 
 import httpx
@@ -17,11 +16,16 @@ from sura_common.logging import build_log_record
 from sura_common.tracing import CORRELATION_ID_HEADER
 
 from users_api.application.errors import SessionRevocationUnavailableError
+from users_api.infrastructure.clients.auth_api_permission_resolver import (
+    DEPENDENCY_LOGGER_NAME,
+    _json_stdout_logger,
+)
 
 REVOKE_PATH = "auth/users/{user_id}/sessions/revoke"
 IDEMPOTENCY_KEY_HEADER = "Idempotency-Key"
 
-logger = logging.getLogger(__name__)
+# Mesmo logger JSON das demais falhas da Auth API, para as pendentes aparecerem juntas.
+logger = _json_stdout_logger(DEPENDENCY_LOGGER_NAME)
 
 
 class AuthApiSessionRevoker:
