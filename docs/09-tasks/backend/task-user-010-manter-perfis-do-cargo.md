@@ -1,16 +1,16 @@
 ---
 tipo: task
-status: aprovado
+status: rascunho
 identificador: TASK-USER-010
 execucao:
 modulo: usuarios
 area: backend
-atualizado_em: 2026-10-18
-aprovado_por: João Emanuel Danielski
-aprovado_em: 2026-10-18
+atualizado_em: 2026-10-19
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/task
-  - status/aprovado
+  - status/rascunho
   - area/backend
   - modulo/usuarios
 ---
@@ -27,7 +27,7 @@ Categoria: backend. Módulo: Usuários.
 
 O [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) mantém no Serviço de Usuários os perfis de cada cargo, como um modelo. O convite copia esses perfis para o convidado, e mudar os perfis do cargo depois não altera quem já o ocupa. O [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) já descreve as duas operações em `/job-title-roles/{jobTitleId}`, com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`.
 
-A [TASK-USER-005 — Implementar o convite de funcionário com vínculo oficial](task-user-005-implementar-cadastro-de-usuario.md) depende desta Task. Sem os perfis do cargo, todo convite é recusado com `JOB_TITLE_WITHOUT_ROLES`, porque o convidado não conseguiria autenticar (`RN-AUTH-12`).
+A [TASK-USER-005 — Implementar o convite de funcionário com vínculo oficial](task-user-005-implementar-cadastro-de-usuario.md) depende desta Task. Sem os perfis do cargo, todo convite é recusado com `JOB_TITLE_WITHOUT_ROLES`, porque o convidado não conseguiria autenticar (`RN-AUTH-12`). Esse código vem do contrato de Usuários, na descrição de `inviteUser` e na resposta `InvitationConflict`, e do ADR-030, que lista a TASK-USER-005 entre os documentos que precisam incorporar o caso do cargo sem perfil. A USER-005 foi atualizada com esse caso no docs-sura#114.
 
 A gestão dos perfis (`listRoles`, `createRole`, `replaceRolePermissions` e as demais operações de `/roles`) também não tem Task. Hoje o único perfil do banco é o `admin`, que não pode ser vinculado a cargo. Por decisão de João Emanuel Danielski em 2026-10-18, esta Task fica restrita aos perfis do cargo, e a carga do ambiente local cria perfis fictícios para o fluxo funcionar ali. A gestão dos perfis fica registrada em Pendências.
 
@@ -72,6 +72,7 @@ O cargo pertence a Estrutura Organizacional. A substituição valida o cargo pel
 - Os perfis do cargo vivem apenas no banco do Serviço de Usuários, conforme o ADR-001;
 - a substituição não altera os perfis de quem já ocupa o cargo nem invalida o cache de autorização de ninguém, conforme o contrato;
 - a consulta a Estrutura Organizacional usa timeout, retentativa só de leitura e circuit breaker, conforme a seção 5.4 do HLD, e repassa o identificador de correlação;
+- a consulta a `getJobTitle` repassa o token de quem chama, como o `org-api` faz nas consultas ao Serviço de Usuários, porque a autenticação entre serviços está pendente. Como `getJobTitle` é uma operação voltada ao cliente, que exige `structures.jobTitles.read` e não tem `x-sura-consumidor`, quem tem `users.jobTitleRoles.update` sem `structures.jobTitles.read` cai no caso da segunda pendência;
 - as respostas de erro seguem o ADR-011 e o catálogo do ADR-019, sem devolver o valor recebido.
 
 ## Dependências
@@ -90,7 +91,7 @@ Desbloqueia: [TASK-USER-005 — Implementar o convite de funcionário com víncu
 - [ ] A substituição de cargo inexistente ou inativo em Estrutura Organizacional retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `jobTitleId`, e nada muda.
 - [ ] Com Estrutura Organizacional indisponível, a substituição retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e nada muda.
 - [ ] A substituição não altera os perfis de quem já ocupa o cargo.
-- [ ] Sem `users.roles.read`, a consulta retorna HTTP 403 com `FORBIDDEN`; sem `users.jobTitleRoles.update`, a substituição retorna o mesmo HTTP 403.
+- [ ] Sem `users.roles.read`, a consulta retorna HTTP 403 com `FORBIDDEN`; sem `users.jobTitleRoles.update`, a substituição retorna o mesmo HTTP 403. Nas duas, `details.requiredPermission` informa a permissão exigida (ADR-019).
 - [ ] A substituição gera evento de auditoria com o cargo e os perfis.
 - [ ] No ambiente local, a carga deixa perfis nos cargos usados nos dados fictícios.
 
