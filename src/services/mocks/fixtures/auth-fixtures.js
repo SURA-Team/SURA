@@ -113,7 +113,9 @@ export const MOCK_MIN_PASSWORD_LENGTH = 6;
 export const MOCK_SESSION_TIMINGS = Object.freeze({
   expiresIn: 3600,
   refreshExpiresIn: 86400,
-  sessionExpiresIn: 3600,
+  // Janela de sessão (SessionWindow): os únicos valores aceitos pelo contrato.
+  sessionInactivityTimeout: 1800,
+  sessionAbsoluteTimeout: 43200,
 });
 
 export function findMockAccount(email) {
@@ -146,20 +148,17 @@ export function parseMockRefreshToken(refreshToken) {
 // Payload de login ou renovação. A `generation` muda o token a cada renovação.
 export function buildMockLoginPayload(
   account,
-  { now = Date.now(), generation = 0, includeUser = true } = {},
+  { generation = 0, includeUser = true } = {},
 ) {
-  const sessionExpiresAt = new Date(
-    now + MOCK_SESSION_TIMINGS.sessionExpiresIn * 1000,
-  ).toISOString();
-
   return {
     accessToken: `mock-access-token.${account.id}.${generation}`,
     refreshToken: `${MOCK_REFRESH_TOKEN_PREFIX}${account.id}.${generation}`,
     tokenType: "Bearer",
     expiresIn: MOCK_SESSION_TIMINGS.expiresIn,
     refreshExpiresIn: MOCK_SESSION_TIMINGS.refreshExpiresIn,
-    SessionExpiresAt: sessionExpiresAt,
-    SessionExpiresIn: MOCK_SESSION_TIMINGS.sessionExpiresIn,
+    sessionInactivityTimeout: MOCK_SESSION_TIMINGS.sessionInactivityTimeout,
+    sessionAbsoluteTimeout: MOCK_SESSION_TIMINGS.sessionAbsoluteTimeout,
+    passwordChangeRequired: false,
     ...(includeUser
       ? {
           user: {

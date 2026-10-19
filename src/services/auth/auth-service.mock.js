@@ -10,7 +10,7 @@ import {
   findMockAccount,
   parseMockRefreshToken,
 } from "../mocks/fixtures/auth-fixtures";
-import { normalizeLoginResponse } from "./normalize-login-response";
+import { parseSessionResponse } from "./parse-session-response";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -70,7 +70,7 @@ export async function login({ email, password } = {}) {
     });
   }
 
-  return normalizeLoginResponse(buildMockLoginPayload(account));
+  return parseSessionResponse(buildMockLoginPayload(account));
 }
 
 function refreshFailedError() {
@@ -98,7 +98,7 @@ export async function refreshSession({ refreshToken } = {}) {
     throw refreshFailedError();
   }
 
-  return normalizeLoginResponse(
+  return parseSessionResponse(
     buildMockLoginPayload(parsedToken.account, {
       generation: parsedToken.generation + 1,
       includeUser: false,
@@ -143,9 +143,9 @@ export async function forgotPassword({ email } = {}) {
 
   // Sucesso para qualquer e-mail valido, sem revelar se a conta existe.
   return {
-    Message:
+    message:
       "Se os dados estiverem cadastrados, um link de redefinição será enviado.",
-    ResetToken: MOCK_VALID_RESET_TOKEN,
+    resetToken: MOCK_VALID_RESET_TOKEN,
   };
 }
 
@@ -161,17 +161,18 @@ export async function resetPassword({ resetToken, newPassword } = {}) {
     });
   }
 
+  // Códigos e status do contrato de Autenticação e Acessos (resetPassword).
   if (normalizedToken === MOCK_EXPIRED_RESET_TOKEN) {
-    throw new ApiRequestError("O link de redefinição expirou.", {
-      status: 410,
-      code: "RESET_TOKEN_EXPIRED",
+    throw new ApiRequestError("O token de redefinição expirou.", {
+      status: 400,
+      code: "PASSWORD_RESET_TOKEN_EXPIRED",
     });
   }
 
   if (normalizedToken !== MOCK_VALID_RESET_TOKEN) {
-    throw new ApiRequestError("O link de redefinição é inválido.", {
+    throw new ApiRequestError("O token de redefinição é inválido.", {
       status: 400,
-      code: "RESET_TOKEN_INVALID",
+      code: "PASSWORD_RESET_TOKEN_INVALID",
     });
   }
 
@@ -181,12 +182,11 @@ export async function resetPassword({ resetToken, newPassword } = {}) {
   ) {
     throw new ApiRequestError(
       `A nova senha deve ter ao menos ${MOCK_MIN_PASSWORD_LENGTH} caracteres.`,
-      { status: 422, code: "WEAK_PASSWORD" },
+      { status: 400, code: "VALIDATION_ERROR", details: { field: "newPassword" } },
     );
   }
 
   return {
-    Message: "Senha redefinida com sucesso.",
-    PasswordChangedAt: new Date().toISOString(),
+    message: "Senha redefinida com sucesso.",
   };
 }

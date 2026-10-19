@@ -37,18 +37,15 @@ describe("login mockado", () => {
       tokenType: "Bearer",
       expiresIn: expect.any(Number),
       refreshExpiresIn: expect.any(Number),
-      // A janela de sessão do contrato só chega com a TASK-AUTH-015.
-      sessionInactivityTimeout: null,
-      sessionAbsoluteTimeout: null,
-      sessionExpiresAt: expect.any(String),
-      sessionExpiresIn: expect.any(Number),
+      // Janela de sessão com os valores do contrato, como a API real devolve.
+      sessionInactivityTimeout: 1800,
+      sessionAbsoluteTimeout: 43200,
       user: {
         id: expect.any(String),
         email: "admin@sura.test",
         roles: ["admin"],
       },
     });
-    expect(Date.parse(session.sessionExpiresAt)).toBeGreaterThan(Date.now());
   });
 
   it("normaliza espaços e maiúsculas do e-mail", async () => {
@@ -199,14 +196,14 @@ describe("forgotPassword mockado", () => {
     const known = await forgotPassword({ email: "admin@sura.test" });
     const unknown = await forgotPassword({ email: "desconhecido@exemplo.com" });
 
-    expect(known.Message).toBe(unknown.Message);
-    expect(unknown.Message).toEqual(expect.any(String));
+    expect(known.message).toBe(unknown.message);
+    expect(unknown.message).toEqual(expect.any(String));
   });
 
   it("expõe o token de redefinição usado no fluxo de reset", async () => {
     const result = await forgotPassword({ email: "qualquer@exemplo.com" });
 
-    expect(result.ResetToken).toBe(MOCK_VALID_RESET_TOKEN);
+    expect(result.resetToken).toBe(MOCK_VALID_RESET_TOKEN);
   });
 
   it("rejeita e-mail inválido com o equivalente a HTTP 400", async () => {
@@ -233,8 +230,7 @@ describe("resetPassword mockado", () => {
       newPassword: "nova-senha-123",
     });
 
-    expect(result.Message).toEqual(expect.any(String));
-    expect(Date.parse(result.PasswordChangedAt)).not.toBeNaN();
+    expect(result).toEqual({ message: expect.any(String) });
   });
 
   it("rejeita token inválido", async () => {
@@ -243,7 +239,7 @@ describe("resetPassword mockado", () => {
     );
 
     expect(error.status).toBe(400);
-    expect(error.code).toBe("RESET_TOKEN_INVALID");
+    expect(error.code).toBe("PASSWORD_RESET_TOKEN_INVALID");
   });
 
   it("rejeita token expirado", async () => {
@@ -254,8 +250,8 @@ describe("resetPassword mockado", () => {
       }),
     );
 
-    expect(error.status).toBe(410);
-    expect(error.code).toBe("RESET_TOKEN_EXPIRED");
+    expect(error.status).toBe(400);
+    expect(error.code).toBe("PASSWORD_RESET_TOKEN_EXPIRED");
   });
 
   it("rejeita senha curta demais", async () => {
@@ -263,7 +259,8 @@ describe("resetPassword mockado", () => {
       resetPassword({ resetToken: MOCK_VALID_RESET_TOKEN, newPassword: "123" }),
     );
 
-    expect(error.status).toBe(422);
-    expect(error.code).toBe("WEAK_PASSWORD");
+    expect(error.status).toBe(400);
+    expect(error.code).toBe("VALIDATION_ERROR");
+    expect(error.details).toEqual({ field: "newPassword" });
   });
 });

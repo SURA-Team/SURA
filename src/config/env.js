@@ -1,6 +1,10 @@
 const TRUTHY_VALUES = new Set(["1", "true", "yes", "on"]);
 const FALSY_VALUES = new Set(["", "0", "false", "no", "off", "undefined", "null"]);
 
+// Prefixo de todas as rotas da API (ADR-012, TASK-AUTH-024). Fica so aqui: os
+// servicos chamam caminhos sem ele, e EXPO_PUBLIC_API_BASE_URL leva so o host.
+export const API_PATH_PREFIX = "/api/v1";
+
 const DEFAULT_MOCK_LATENCY_MS = 250;
 const MAX_MOCK_LATENCY_MS = 10000;
 
@@ -57,6 +61,13 @@ export function getApiBaseUrl() {
   if (!/^https?:\/\//i.test(rawApiBaseUrl)) {
     throw new Error(
       "EXPO_PUBLIC_API_BASE_URL deve começar com http:// ou https://.",
+    );
+  }
+
+  // Com caminho (por exemplo, /api/v1), o prefixo sairia duplicado.
+  if (!/^https?:\/\/[^/?#]+\/*$/i.test(rawApiBaseUrl)) {
+    throw new Error(
+      `EXPO_PUBLIC_API_BASE_URL deve ter só o endereço do servidor, sem caminho: o app acrescenta ${API_PATH_PREFIX}.`,
     );
   }
 

@@ -109,7 +109,7 @@ describe("modo real continua usando a API", () => {
     delete globalThis.fetch;
   });
 
-  it("chama o endpoint POST /auth/login quando os mocks estão desligados", async () => {
+  it("chama o endpoint POST /api/v1/auth/login quando os mocks estão desligados", async () => {
     process.env.EXPO_PUBLIC_USE_MOCKS = "false";
     process.env.EXPO_PUBLIC_API_BASE_URL = "https://api.sura.test/";
 
@@ -125,7 +125,8 @@ describe("modo real continua usando a API", () => {
             tokenType: "Bearer",
             expiresIn: 900,
             refreshExpiresIn: 604800,
-            SessionExpiresAt: "2026-10-01T12:00:00+00:00",
+            sessionInactivityTimeout: 1800,
+            sessionAbsoluteTimeout: 43200,
             user: { id: "api-1", email: "api@sura.test" },
           },
         }),
@@ -138,7 +139,8 @@ describe("modo real continua usando a API", () => {
     });
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(fetchSpy.mock.calls[0][0]).toBe("https://api.sura.test/auth/login");
+    // O prefixo /api/v1 vem da configuração, e não da URL base nem do serviço.
+    expect(fetchSpy.mock.calls[0][0]).toBe("https://api.sura.test/api/v1/auth/login");
     expect(fetchSpy.mock.calls[0][1]).toMatchObject({ method: "POST" });
     // Corpo em camelCase, com o identificador de dispositivo.
     expect(JSON.parse(fetchSpy.mock.calls[0][1].body)).toEqual({
@@ -150,12 +152,13 @@ describe("modo real continua usando a API", () => {
       accessToken: "token-da-api",
       refreshToken: "refresh-da-api",
       refreshExpiresIn: 604800,
-      sessionExpiresAt: "2026-10-01T12:00:00+00:00",
+      sessionInactivityTimeout: 1800,
+      sessionAbsoluteTimeout: 43200,
       user: { id: "api-1", email: "api@sura.test", roles: [] },
     });
   });
 
-  it("chama POST /auth/refresh com o refresh token em camelCase", async () => {
+  it("chama POST /api/v1/auth/refresh com o refresh token em camelCase", async () => {
     process.env.EXPO_PUBLIC_USE_MOCKS = "false";
     process.env.EXPO_PUBLIC_API_BASE_URL = "https://api.sura.test";
 
@@ -178,7 +181,7 @@ describe("modo real continua usando a API", () => {
 
     const session = await refreshSession({ refreshToken: "refresh-antigo" });
 
-    expect(fetchSpy.mock.calls[0][0]).toBe("https://api.sura.test/auth/refresh");
+    expect(fetchSpy.mock.calls[0][0]).toBe("https://api.sura.test/api/v1/auth/refresh");
     expect(fetchSpy.mock.calls[0][1].headers.Authorization).toBeUndefined();
     expect(JSON.parse(fetchSpy.mock.calls[0][1].body)).toEqual({
       refreshToken: "refresh-antigo",
@@ -188,5 +191,18 @@ describe("modo real continua usando a API", () => {
       refreshToken: "refresh-novo",
       user: null,
     });
+  });
+
+  it("recusa URL base com caminho, sem chamar a rede nem duplicar /api/v1", async () => {
+    process.env.EXPO_PUBLIC_USE_MOCKS = "false";
+    process.env.EXPO_PUBLIC_API_BASE_URL = "http://localhost:8000/api/v1";
+
+    const fetchSpy = jest.fn();
+    globalThis.fetch = fetchSpy;
+
+    await expect(
+      login({ email: "api@sura.test", password: "qualquer" }),
+    ).rejects.toThrow("sem caminho");
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

@@ -268,9 +268,9 @@ também recebe HTTP 401.
 - `services/auth/auth-service.js`: fachada pública do fluxo de autenticação.
   Delega para `auth-service.api.js` (HTTP) ou `auth-service.mock.js` conforme o
   modo configurado.
-- `services/auth/normalize-login-response.js`: converte a resposta de login e de
-  renovação para o modelo interno de sessão. Compartilhado pelas duas
-  implementações.
+- `services/auth/parse-session-response.js`: escolhe, da resposta de login e de
+  renovação (já em camelCase), os campos do modelo interno de sessão, sem
+  conversão de caixa. Compartilhado pelas duas implementações.
 - `services/auth/session-renewal.js`: ponto único de renovação; impede duas
   renovações simultâneas com o mesmo refresh token.
 - `services/auth/session-resume.js`: uma tentativa de retomada (desbloqueio

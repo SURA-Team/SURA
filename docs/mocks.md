@@ -103,18 +103,20 @@ refresh token já rotacionado.
 | `erro@sura.test` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
 | E-mail sem formato válido | `ApiRequestError` 400 `VALIDATION_ERROR`. |
 
-A resposta de sucesso inclui `ResetToken` com o token mockado, para encadear o
+A resposta de sucesso inclui `resetToken` com o token mockado, para encadear o
 fluxo de redefinição durante o desenvolvimento.
 
 ### `resetPassword({ resetToken, newPassword })`
 
 | Entrada | Resultado |
 | --- | --- |
-| `sura-mock-reset-token` e senha com 6+ caracteres | Sucesso, com `PasswordChangedAt`. |
-| `sura-mock-reset-token-expirado` | `ApiRequestError` 410 `RESET_TOKEN_EXPIRED`. |
-| Qualquer outro token | `ApiRequestError` 400 `RESET_TOKEN_INVALID`. |
+| `sura-mock-reset-token` e senha com 6+ caracteres | Sucesso, com `message`. |
+| `sura-mock-reset-token-expirado` | `ApiRequestError` 400 `PASSWORD_RESET_TOKEN_EXPIRED`. |
+| Qualquer outro token | `ApiRequestError` 400 `PASSWORD_RESET_TOKEN_INVALID`. |
 | Token vazio | `ApiRequestError` 400 `VALIDATION_ERROR`. |
-| Senha com menos de 6 caracteres | `ApiRequestError` 422 `WEAK_PASSWORD`. |
+| Senha com menos de 6 caracteres | `ApiRequestError` 400 `VALIDATION_ERROR`, com `details.field` igual a `newPassword`. |
+
+Os códigos e status são os do contrato de Autenticação e Acessos.
 
 ### Propriedades (TASK-ORG-012)
 
@@ -282,7 +284,7 @@ src/services/auth/
   auth-service.js                     fachada pública: escolhe entre API e mock
   auth-service.api.js                 implementação real (HTTP)
   auth-service.mock.js                implementação mockada
-  normalize-login-response.js         normalizador compartilhado pelas duas
+  parse-session-response.js           montagem da sessão, compartilhada pelas duas
 src/services/properties/
   properties-service.js               fachada pública: escolhe entre API e mock
   properties-service.api.js           implementação real (contrato de Estrutura Organizacional)
@@ -324,7 +326,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `exportSectorsReport({ search, filters })`
 
 As implementações real e mockada de login compartilham
-`normalize-login-response.js`, então as duas produzem exatamente a mesma sessão
+`parse-session-response.js`, então as duas produzem exatamente a mesma sessão
 para o `AuthProvider`.
 
 ## O que continua real no modo mock

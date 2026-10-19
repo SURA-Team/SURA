@@ -89,8 +89,8 @@ function tokenPayload({ access, refresh, user }) {
     tokenType: "Bearer",
     expiresIn: 900,
     refreshExpiresIn: 604800,
-    SessionExpiresAt: "2026-10-01T12:00:00+00:00",
-    SessionExpiresIn: 1800,
+    sessionInactivityTimeout: 1800,
+    sessionAbsoluteTimeout: 43200,
     ...(user ? { user } : {}),
   };
 }
@@ -358,7 +358,7 @@ describe("critério 7 — o identificador só vai para a Auth API", () => {
         JSON.stringify(call).includes(identifier),
       );
       expect(callsWithIdentifier).toHaveLength(1);
-      expect(callsWithIdentifier[0][0]).toBe(`${API_BASE_URL}/auth/login`);
+      expect(callsWithIdentifier[0][0]).toBe(`${API_BASE_URL}/api/v1/auth/login`);
     } finally {
       consoleSpies.forEach((spy) => spy.mockRestore());
     }

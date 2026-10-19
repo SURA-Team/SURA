@@ -55,8 +55,6 @@ export async function saveSession(session) {
     refreshExpiresIn: session.refreshExpiresIn,
     sessionInactivityTimeout: session.sessionInactivityTimeout,
     sessionAbsoluteTimeout: session.sessionAbsoluteTimeout,
-    sessionExpiresAt: session.sessionExpiresAt,
-    sessionExpiresIn: session.sessionExpiresIn,
     user: session.user,
   };
 

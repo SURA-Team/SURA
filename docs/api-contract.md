@@ -15,9 +15,17 @@ e são resolvidas pelas Tasks citadas lá, não por alteração deste documento.
 
 ## Configuração
 
-A URL base é fornecida por `EXPO_PUBLIC_API_BASE_URL`. O cliente acrescenta `/`
-ao início do caminho quando necessário, envia e aceita JSON, usa timeout padrão
-de 15 segundos e adiciona o cabeçalho Bearer apenas em chamadas autenticadas.
+A URL base é fornecida por `EXPO_PUBLIC_API_BASE_URL` e leva só o host, sem
+`/api/v1`. O cliente (`buildUrl`, em `services/http/client.js`) monta
+`<URL base>` + `API_PATH_PREFIX` (`/api/v1`, em `config/env.js`) + o caminho do
+serviço, de modo que o prefixo do
+[ADR-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)
+fica em um só lugar e os serviços chamam caminhos como `/auth/login`. O cliente
+envia e aceita JSON, usa timeout padrão de 15 segundos e adiciona o cabeçalho
+Bearer apenas em chamadas autenticadas. Os caminhos abaixo já incluem o prefixo.
+Uma URL base com caminho (por exemplo, `http://localhost:8000/api/v1`) é recusada
+com erro de configuração antes de qualquer requisição, para o prefixo não sair
+duplicado.
 
 Com `EXPO_PUBLIC_USE_MOCKS=true`, este contrato não é exercitado: o aplicativo
 usa a camada de mocks local e nenhuma requisição HTTP é feita. Os mocks produzem
@@ -53,7 +61,7 @@ sejam JSON são descartadas pelo parser atual.
 
 ## Login
 
-`POST /auth/login`
+`POST /api/v1/auth/login`
 
 Requisição:
 
@@ -79,8 +87,8 @@ Resposta esperada dentro de `data`, ou diretamente no corpo:
   "tokenType": "Bearer",
   "expiresIn": 900,
   "refreshExpiresIn": 604800,
-  "SessionExpiresAt": "2026-09-04T18:00:00Z",
-  "SessionExpiresIn": 0,
+  "sessionInactivityTimeout": 1800,
+  "sessionAbsoluteTimeout": 43200,
   "user": {
     "id": "...",
     "email": "usuario@exemplo.com",
@@ -89,22 +97,21 @@ Resposta esperada dentro de `data`, ou diretamente no corpo:
 }
 ```
 
-Os campos de token já chegam em camelCase (TASK-AUTH-016, no `SURA`); os de
-janela de sessão continuam em PascalCase até a
-[TASK-AUTH-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-015-sessao-deslizante.md).
-O normalizador (`normalize-login-response.js`) lê também
-`sessionInactivityTimeout` e `sessionAbsoluteTimeout`, do contrato, quando eles
-existirem; ausentes, viram `null`.
+Todo o corpo chega em camelCase
+([ADR-010](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md),
+TASK-AUTH-023 no `SURA`), e o app não converte caixa de chave
+(TASK-AUTH-024). `parseSessionResponse` (`services/auth/parse-session-response.js`)
+só escolhe os campos guardados na sessão; `sessionInactivityTimeout` e
+`sessionAbsoluteTimeout` ausentes viram `null`.
 
-`accessToken` é obrigatório. Os demais campos são opcionais no normalizador
-atual.
+`accessToken` é obrigatório. Os demais campos são opcionais no parser atual.
 
 O app não lê os campos da confirmação de atividade, descontinuada pelo
 [ADR-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)
 (TASK-AUTH-020): se o backend ainda os enviar, eles são ignorados.
 
 `user.roles` é a lista de papéis do usuário. Quando o campo vem ausente, o
-normalizador entrega uma lista vazia, para que quem lê permissões nunca precise
+parser entrega uma lista vazia, para que quem lê permissões nunca precise
 tratar `undefined`. Hoje a Auth API devolve `user` só com `id` e `email`, sem
 `roles`, embora o contrato exija o campo. Os papéis reconhecidos pelo app hoje são
 `admin`, `hr`, `manager` e `employee`. O vocabulário definitivo, com sete papéis,
@@ -126,31 +133,31 @@ a troca da busca por texto pelos códigos ainda não foi feita no app.
 
 ## Solicitar recuperação de senha
 
-`POST /auth/password/forgot`
+`POST /api/v1/auth/password/forgot`
 
 Requisição atual:
 
 ```json
 {
-  "Email": "usuario@exemplo.com"
+  "email": "usuario@exemplo.com"
 }
 ```
 
 A interface informa que aceita e-mail ou telefone, mas o app envia sempre o campo
-`Email`. O [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md)
+`email`. O [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md)
 define o canal (somente e-mail), os limites de reenvio e a resposta que não
 revela se a conta existe.
 
 ## Redefinir senha
 
-`POST /auth/password/reset`
+`POST /api/v1/auth/password/reset`
 
 Requisição:
 
 ```json
 {
-  "ResetToken": "...",
-  "NewPassword": "..."
+  "resetToken": "...",
+  "newPassword": "..."
 }
 ```
 
@@ -230,7 +237,7 @@ o comportamento do app vem da
 
 ### Renovação
 
-`POST /auth/refresh`, sem cabeçalho `Authorization`:
+`POST /api/v1/auth/refresh`, sem cabeçalho `Authorization`:
 
 ```json
 {
@@ -274,9 +281,10 @@ ficar autenticado, e tokens gravados pela renovação depois do logout são
 apagados.
 
 A sessão local é estimada pela janela `sessionInactivityTimeout` e
-`sessionAbsoluteTimeout` (`services/auth/session-activity.js`). Enquanto a Auth
-API não devolver esses campos (TASK-AUTH-015), toda sessão é tratada como
-encerrada, e toda renovação exige desbloqueio.
+`sessionAbsoluteTimeout` (`services/auth/session-activity.js`), que a Auth API
+devolve no login e na renovação (1800 e 43200 segundos) e o mock também. Se a
+resposta não trouxer esses campos, toda sessão é tratada como encerrada, e toda
+renovação exige desbloqueio.
 
 Hoje a Auth API recusa a renovação de uma sessão já encerrada
 (`session_expired`), em vez de criar uma sessão nova como manda o ADR-005; a
@@ -287,8 +295,6 @@ a sessão ainda ativa, e nos demais casos o app cai no login.
 
 | Divergência no código atual | Decisão | Task |
 | --- | --- | --- |
-| Payloads em `PascalCase` (exceto login e refresh, já em `camelCase`) | [ADR-010](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md): `camelCase` em todo JSON | [TASK-AUTH-024](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) |
-| Rotas sem prefixo de versão | [ADR-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md): prefixo `/api/v1` | [TASK-AUTH-024](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md) |
 | Quatro papéis reconhecidos | ADR-013: sete papéis | Sem Task de frontend no `docs-sura` |
 | Confirmação de atividade da sessão e política de senha na interface | ADR-005 e ADR-006 | [TASK-AUTH-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md) |
 | Recuperação de senha por link e campo que aceita telefone | ADR-014: código de seis dígitos, somente e-mail | Sem Task de frontend no `docs-sura` |
@@ -306,4 +312,5 @@ código ainda precisa mudar.
 | 2026-09-30 | Contrato passa a ser a OpenAPI do `docs-sura`; divergências registradas | Sem mudança de código |
 | 2026-10-01 | Login e refresh em `camelCase`, `deviceIdentifier` no login, uso de `/auth/refresh` (TASK-AUTH-019) | Incompatível com a Auth API anterior à TASK-AUTH-016 |
 | 2026-10-14 | Propriedades pela API do contrato de Estrutura Organizacional, com `ETag`/`If-Match`, e foto pelo Serviço de Arquivos (TASK-ORG-012) | Incompatível com o formato antigo do mock: CNPJ, CEP e telefone só com dígitos, `stateCode`, `photoFileId`/`photoUrl`, `sectors` como `{ id, name }` |
+| 2026-10-19 | Prefixo `/api/v1` em `API_PATH_PREFIX`, recuperação de senha em `camelCase` e fim da leitura de `SessionExpiresAt`/`SessionExpiresIn` (TASK-AUTH-024) | Incompatível com a Auth API anterior à TASK-AUTH-023 |
 | 2026-10-19 | Conferência com o contrato de Estrutura Organizacional aprovado em 2026-10-18: `PUT /properties/{id}` como substituição completa, bloqueio da inativação com `pendingInvitationsCount` e 503 `SERVICE_UNAVAILABLE` (TASK-ORG-012) | Compatível: o app já enviava o corpo completo; o mock passou a dar a cada propriedade os setores do seu tipo |
