@@ -360,27 +360,48 @@ URL base a configurar nos clientes, que acrescentam `/api/v1/...`:
 | Cliente | Variável | Valor |
 | --- | --- | --- |
 | Frontend web | `VITE_API_BASE_URL` | `http://localhost:8080` |
+| Aplicativo no navegador (`npm run web`) | `EXPO_PUBLIC_API_BASE_URL` | `http://localhost:8080` |
 | Aplicativo no emulador Android | `EXPO_PUBLIC_API_BASE_URL` | `http://10.0.2.2:8080` |
 | Aplicativo em aparelho físico | `EXPO_PUBLIC_API_BASE_URL` | `http://<IP do computador na rede local>:8080` |
 
 Por padrão o gateway só escuta em `127.0.0.1` (`GATEWAY_BIND`), o que atende o
-frontend web e o emulador Android. Para o aparelho físico, defina
-`GATEWAY_BIND=0.0.0.0` no `.env`. Isso expõe na rede local serviços que aceitam
-token de teste sem assinatura: use só em rede confiável e volte ao padrão depois.
+navegador e o emulador Android no mesmo computador. Para o aparelho físico, ou
+para abrir o aplicativo pelo IP, defina `GATEWAY_BIND=0.0.0.0` no `.env`. Isso
+expõe na rede local serviços que aceitam token de teste sem assinatura: use só
+em rede confiável e volte ao padrão depois.
 
 | Caminho | Destino |
 | --- | --- |
+| `/api/v1/auth/login`, `refresh`, `logout`, `me`, `me/permissions` e `password/(forgot\|verify-code\|reset\|change)` | `auth-api` |
 | `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
 | Qualquer outro | HTTP 404 |
 
+As operações de consumo interno do `auth-api` (`x-sura-consumidor` no contrato),
+como `POST /api/v1/auth/users/{userId}/sessions/revoke` e
+`POST /api/v1/auth/authorization-cache/invalidations`, não passam pelo gateway:
+os serviços as chamam pela rede interna da composição.
+
+O CORS dos clientes de navegador é respondido só pelo gateway
+([TASK-INFRA-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-018-autenticacao-e-cors-no-ponto-de-entrada-local.md)),
+em `infra/compose/gateway/cors.conf`. O preflight (`OPTIONS`) é respondido sem
+chegar ao serviço, e os cabeçalhos CORS dos serviços são descartados. As origens
+aceitas ficam em `GATEWAY_CORS_ALLOWED_ORIGINS`, separadas por vírgula e sem
+curinga; o padrão é `http://localhost:8081` (aplicativo no navegador) e
+`http://localhost:5173`. Origem fora da lista não recebe
+`Access-Control-Allow-Origin`, e o navegador bloqueia a resposta. Para abrir o
+aplicativo pelo IP, acrescente a origem e recrie o gateway:
+
+```powershell
+# infra/compose/.env
+GATEWAY_CORS_ALLOWED_ORIGINS=http://localhost:8081,http://<IP>:8081
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d gateway
+```
+
+O `CORS_ALLOWED_ORIGINS` do `auth-api` só vale para quem chama a porta `8000`
+diretamente.
+
 Limites atuais:
 
-- **Autenticação:** o `auth-api` ainda serve as rotas sem `/api/v1`, e o
-  gateway não reescreve caminhos
-  ([ADR-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)).
-  As rotas de autenticação entram no gateway depois da
-  [TASK-AUTH-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md).
-  Até lá, o login continua em `http://localhost:8000`.
 - **Usuários e Arquivos:** passam a ser encaminhados quando os serviços reais
   entrarem na composição. Até lá, respondem HTTP 404 no gateway.
 
