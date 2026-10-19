@@ -135,3 +135,7 @@ npx skills add <dono/repositorio> --skill <nome> -a claude-code --copy
 Antes de propor uma skill nova, confira na [skills.sh](https://skills.sh/) o
 número de instalações, quem publica e o resultado das auditorias de segurança,
 e leia o `SKILL.md` inteiro.
+
+Só adicione skills cuja licença permita a cópia. O pull request que adicionar
+ou remover uma skill também atualiza a tabela deste guia e o aviso de licença
+da origem em [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
