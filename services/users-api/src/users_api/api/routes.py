@@ -1,0 +1,210 @@
+"""Operacoes internas do Servico de Usuarios, sob o prefixo /api/v1 do ADR-012.
+
+As consultas de identidade da Auth API e as da autorizacao e do catalogo de permissoes nao
+tem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao criado, e
+as rotas nao podem ser expostas fora do ambiente local ate la. Por isso, a recusa de
+consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). As de vinculos,
+consumidas por Estrutura Organizacional, exigem o Bearer de quem chama e a permissao
+`users.links.read`.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Body, Depends, Path, Request
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ValidationError
+from sura_common.responses import SuccessResponse, build_success_response
+
+from users_api.api.dependencies import (
+    get_authorization_queries,
+    get_correlation_id,
+    get_identity_queries,
+    get_permission_catalog_service,
+    get_principal,
+    get_user_link_queries,
+)
+from users_api.api.schemas import (
+    SERVICE_PREFIX_PATTERN,
+    IdentityByEmailQuery,
+    NoQuery,
+    PermissionCatalogInput,
+    UserLinkCountsQuery,
+    UserLinksQuery,
+)
+from users_api.application.authorization_queries import AuthorizationQueries
+from users_api.application.identity_queries import IdentityQueries
+from users_api.application.permission_catalog_service import PermissionCatalogService
+from users_api.application.user_link_queries import UserLinkQueries
+from users_api.domain.authorization import PermissionDefinition, UserAuthorization
+from users_api.domain.permissions import Principal
+from users_api.domain.user import UserIdentity, UserLink
+
+router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
+catalog_router = APIRouter(prefix="/api/v1/permission-catalogs", tags=["Interno"])
+
+QueriesDep = Annotated[IdentityQueries, Depends(get_identity_queries)]
+AuthorizationQueriesDep = Annotated[AuthorizationQueries, Depends(get_authorization_queries)]
+CatalogServiceDep = Annotated[PermissionCatalogService, Depends(get_permission_catalog_service)]
+CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
+LinkQueriesDep = Annotated[UserLinkQueries, Depends(get_user_link_queries)]
+PrincipalDep = Annotated[Principal, Depends(get_principal)]
+
+
+@router.get("/identity", operation_id="findUserIdentityByEmail")
+def find_user_identity_by_email(request: Request, queries: QueriesDep) -> SuccessResponse:
+    query = _validate_query(IdentityByEmailQuery, request)
+
+    return build_success_response(_present(queries.find_by_email(query.email)))
+
+
+@router.get("/links", operation_id="listPropertyUserLinks")
+def list_property_user_links(
+    request: Request,
+    principal: PrincipalDep,
+    queries: LinkQueriesDep,
+) -> SuccessResponse:
+    query = _validate_query(UserLinksQuery, request)
+    result = queries.list_links(principal, query.propertyId, query.page, query.pageSize)
+
+    return build_success_response(
+        {
+            "items": [_present_link(link) for link in result.items],
+            "pagination": {
+                "page": result.page,
+                "pageSize": result.page_size,
+                "totalItems": result.total_items,
+                "totalPages": result.total_pages,
+            },
+        }
+    )
+
+
+@router.get("/link-counts", operation_id="countPropertyUserLinks")
+def count_property_user_links(
+    request: Request,
+    principal: PrincipalDep,
+    queries: LinkQueriesDep,
+) -> SuccessResponse:
+    # `propertyId` se repete por contrato; os demais parametros sao recusados pelo modelo.
+    params = {name: request.query_params.getlist(name) for name in request.query_params}
+    try:
+        query = UserLinkCountsQuery.model_validate(params)
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
+    counts = queries.count_links(principal, query.propertyId)
+
+    return build_success_response(
+        {
+            "items": [
+                {"propertyId": property_id, "collaboratorsCount": count}
+                for property_id, count in counts.items()
+            ]
+        }
+    )
+
+
+@router.get("/{id}/identity", operation_id="getUserIdentity")
+def get_user_identity(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    queries: QueriesDep,
+) -> SuccessResponse:
+    _validate_query(NoQuery, request)
+
+    return build_success_response(_present(queries.get_by_id(user_id)))
+
+
+@router.get("/{id}/authorization", operation_id="getUserAuthorization")
+def get_user_authorization(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    queries: AuthorizationQueriesDep,
+) -> SuccessResponse:
+    """Perfis e permissoes do usuario. Somente leitura e idempotente (ADR-007, ADR-030)."""
+
+    _validate_query(NoQuery, request)
+
+    return build_success_response(_present_authorization(queries.get(user_id)))
+
+
+@catalog_router.put("/{service}", operation_id="registerPermissionCatalog")
+def register_permission_catalog(
+    request: Request,
+    service: Annotated[str, Path(min_length=1, max_length=50, pattern=SERVICE_PREFIX_PATTERN)],
+    catalog: Annotated[PermissionCatalogInput, Body()],
+    catalog_service: CatalogServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Substitui o catalogo de permissoes do servico (ADR-007, ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    change = catalog_service.register(
+        service,
+        [
+            PermissionDefinition(item.code, item.description, tuple(item.allowedScopes))
+            for item in catalog.permissions
+        ],
+        correlation_id,
+    )
+
+    return build_success_response(
+        {
+            "service": change.service,
+            "registered": change.registered,
+            "discontinued": list(change.discontinued),
+        }
+    )
+
+
+def _present_authorization(authorization: UserAuthorization) -> dict[str, object]:
+    """`UserAuthorizationEnvelope`: permissao irrestrita sai sem `scope`."""
+
+    return {
+        "userId": authorization.user_id,
+        "roles": list(authorization.roles),
+        "permissions": [
+            {"code": grant.code, "scope": grant.scope.value}
+            if grant.scope is not None
+            else {"code": grant.code}
+            for grant in authorization.permissions
+        ],
+    }
+
+
+def _present(identity: UserIdentity) -> dict[str, str]:
+    """Somente os campos do `UserIdentity` do contrato."""
+
+    return {"id": identity.user_id, "email": identity.email, "status": identity.status.value}
+
+
+def _present_link(link: UserLink) -> dict[str, Any]:
+    """`UserLink` do contrato; sem `name` enquanto o autocadastro nao e concluido."""
+
+    item: dict[str, Any] = {"id": link.user_id}
+    if link.name is not None:
+        item["name"] = link.name
+
+    return item | {"email": link.email, "sectorId": link.sector_id, "jobTitleId": link.job_title_id}
+
+
+def _validate_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:
+    """Valida os parametros de consulta de forma estrita (ADR-011).
+
+    Parametro repetido e recusado, em vez de valer so o ultimo valor. Um erro de validacao
+    vira `RequestValidationError`, tratado como 400; qualquer outro `ValidationError`,
+    levantado fora da entrada, continua sendo erro interno.
+    """
+
+    names = [name for name, _ in request.query_params.multi_items()]
+    for name in names:
+        if names.count(name) > 1:
+            raise RequestValidationError(
+                [{"loc": ("query", name), "msg": "Parametro repetido.", "type": "value_error"}]
+            )
+
+    try:
+        return model.model_validate(dict(request.query_params))
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc

@@ -47,7 +47,7 @@ def rotas_de_apoio(auth_http_context) -> Iterator[dict[str, list]]:
     ) -> RedirectResponse:
         del auth_context
 
-        return RedirectResponse(url="/health", status_code=307)
+        return RedirectResponse(url="/api/v1/health", status_code=307)
 
     @app.get(ROTA_QUATRO_XX)
     def _conflito(
@@ -149,16 +149,16 @@ def test_FalhaAoGravarAtividadeNoBackgroundNaoAfetaARespostaBemSucedida(
 
     # A chamada nao pode levantar: o background roda depois do envio do corpo.
     response = auth_http_context.Client.get(
-        "/auth/me",
+        "/api/v1/auth/me",
         headers=_bearer(login_data["accessToken"]),
     )
     body = response.json()
 
     assert response.status_code == 200
     assert body["success"] is True
-    assert body["data"]["Session"]["SessionId"] == session_id
-    assert body["data"]["Session"]["sessionInactivityTimeout"] == 1800
-    assert body["data"]["Session"]["sessionAbsoluteTimeout"] == 43200
+    assert body["data"]["session"]["sessionId"] == session_id
+    assert body["data"]["session"]["sessionInactivityTimeout"] == 1800
+    assert body["data"]["session"]["sessionAbsoluteTimeout"] == 43200
     # Exatamente uma tentativa, sem retry sincrono nem segunda escrita, e a falha fica no log.
     assert chamadas == [session_id]
     assert any(

@@ -10,6 +10,8 @@ from dataclasses import asdict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
+from org_api.application.ports.listing import ListSortBy
 from org_api.domain.brazilian_states import find_state
 from org_api.domain.property import (
     PropertyData,
@@ -89,22 +91,44 @@ class PropertyUpdateInput(BaseModel):
 
 class PropertyInput(PropertyUpdateInput):
     """Corpo do cadastro de propriedade (`PropertyInput`), unico momento em que o tipo
-    e informado."""
+    e informado.
+
+    A situacao e o responsavel sao obrigatorios (`RN-ORG-198`), e a propriedade nao
+    nasce inativa (`RN-ORG-199`). O `code` e gerado pelo sistema e, como qualquer campo
+    desconhecido, e recusado na entrada (`RN-ORG-02`).
+    """
 
     type: PropertyType
-    status: PropertyStatus = PropertyStatus.ACTIVE
+    status: PropertyStatus
+    managerId: str = Field(min_length=1, max_length=64)
+
+    @field_validator("status")
+    @classmethod
+    def _recusar_cadastro_inativo(cls, value: PropertyStatus) -> PropertyStatus:
+        if value is PropertyStatus.INACTIVE:
+            raise ValueError("status deve ser active ou implementation no cadastro.")
+        return value
 
     def to_domain(self) -> PropertyData:  # type: ignore[override]
         return PropertyData(type=self.type, **asdict(super().to_domain()))
 
 
-PAGE_SIZE_MAX = 100
-
-
 class PropertyListQuery(BaseModel):
-    """Parametros aceitos pela listagem; os demais do contrato chegam na TASK-ORG-011."""
+    """Parametros da listagem de propriedades; os desconhecidos sao recusados (ADR-011).
+
+    `search` procura o nome ou o CNPJ, sem diferenciar caixa, acento e mascara. Sem
+    `status`, as propriedades inativas nao sao devolvidas (`RN-ORG-169`). O vocabulario de
+    `region` esta PENDENTE no contrato; aceita as cinco regioes do IBGE em ingles
+    (`north`, `northeast`, `center_west`, `southeast` e `south`), como a resposta as devolve.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     page: int = Field(default=1, ge=1)
     pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
+    sortBy: ListSortBy = ListSortBy.NAME
+    sortOrder: SortOrder = SortOrder.ASC
+    status: PropertyStatus | None = None
+    search: str | None = Field(default=None, max_length=255)
+    type: PropertyType | None = None
+    region: str | None = Field(default=None, max_length=32)

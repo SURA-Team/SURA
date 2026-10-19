@@ -12,7 +12,11 @@ from sqlalchemy import DateTime, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
+from org_api.domain.search_text import normalize_search_text
 from org_api.infrastructure.database.base import Base
+
+# No PostgreSQL o codigo sai desta sequence, que nunca devolve um numero ja usado.
+PROPERTY_CODE_SEQUENCE_NAME = "properties_code_seq"
 
 
 class PropertyModel(Base):
@@ -21,7 +25,11 @@ class PropertyModel(Base):
     __tablename__ = "properties"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    # Unico na tabela, o que tambem protege o codigo contra cadastros simultaneos (`RN-ORG-02`).
+    code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Nome sem caixa e sem acento, para a busca por nome (TASK-ORG-011).
+    normalized_name: Mapped[str] = mapped_column(String(255), nullable=False)
     document: Mapped[str] = mapped_column(String(14), nullable=False, unique=True)
     type: Mapped[str] = mapped_column(String(32), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
@@ -41,13 +49,15 @@ class PropertyModel(Base):
 
     @classmethod
     def create(cls, prop: Property) -> PropertyModel:
-        model = cls(id=prop.property_id, created_at=prop.created_at)
+        # O codigo so e gravado no cadastro: update_from_domain nao o altera.
+        model = cls(id=prop.property_id, code=prop.code, created_at=prop.created_at)
         model.update_from_domain(prop)
         return model
 
     def update_from_domain(self, prop: Property) -> None:
         data = prop.data
         self.name = data.name
+        self.normalized_name = normalize_search_text(data.name)
         self.document = data.document
         self.type = data.type.value
         self.status = data.status.value
@@ -67,6 +77,7 @@ class PropertyModel(Base):
     def to_domain(self) -> Property:
         return Property(
             property_id=self.id,
+            code=self.code,
             data=PropertyData(
                 name=self.name,
                 document=self.document,

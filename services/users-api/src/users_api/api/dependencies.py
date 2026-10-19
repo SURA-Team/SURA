@@ -1,0 +1,186 @@
+"""Dependencias FastAPI do users-api."""
+
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+from typing import Annotated
+
+import httpx
+from fastapi import Depends, Header
+from sqlalchemy.orm import Session, sessionmaker
+from sura_common.tracing import (
+    CORRELATION_ID_HEADER,
+    generate_correlation_id,
+    get_or_create_correlation_id,
+)
+
+from users_api.application.authorization_queries import AuthorizationQueries
+from users_api.application.identity_queries import IdentityQueries
+from users_api.application.permission_catalog_service import PermissionCatalogService
+from users_api.application.ports.audit_trail import AuditTrail
+from users_api.application.ports.authorization_cache_invalidator import (
+    AuthorizationCacheInvalidator,
+)
+from users_api.application.ports.authorization_repository import (
+    AuthorizationRepository,
+    PermissionCatalogRepository,
+)
+from users_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PermissionResolver,
+)
+from users_api.application.ports.user_link_repository import UserLinkRepository
+from users_api.application.ports.user_repository import UserRepository
+from users_api.application.user_link_queries import UserLinkQueries
+from users_api.domain.permissions import Principal
+from users_api.infrastructure.audit_trail import StructuredLogAuditTrail
+from users_api.infrastructure.auth_api_cache_invalidator import (
+    AuthApiAuthorizationCacheInvalidator,
+)
+from users_api.infrastructure.clients.auth_api_permission_resolver import (
+    AuthApiPermissionResolver,
+)
+from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
+from users_api.infrastructure.database import (
+    create_database_engine,
+    create_session_factory,
+)
+from users_api.infrastructure.postgres_authorization_repository import (
+    PostgresAuthorizationRepository,
+)
+from users_api.infrastructure.postgres_user_link_repository import (
+    PostgresUserLinkRepository,
+)
+from users_api.infrastructure.postgres_user_repository import PostgresUserRepository
+from users_api.settings import UsersSettings, load_users_settings
+
+# Mesmas regras do org-api para aceitar o X-Correlation-ID recebido.
+CORRELATION_ID_MAX_LENGTH = 128
+_CORRELATION_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]+$")
+# Sintaxe do Bearer (RFC 6750). Fora dela, 401 sem chamar a Auth API: um caractere nao
+# ASCII nem chegaria a virar header da chamada.
+_BEARER_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9._~+/-]+=*$")
+
+
+@lru_cache
+def get_users_settings() -> UsersSettings:
+    return load_users_settings()
+
+
+@lru_cache
+def get_session_factory() -> sessionmaker[Session]:
+    return create_session_factory(create_database_engine(get_users_settings().database_url))
+
+
+def get_user_repository() -> UserRepository:
+    return PostgresUserRepository(get_session_factory())
+
+
+def get_identity_queries(
+    repository: Annotated[UserRepository, Depends(get_user_repository)],
+) -> IdentityQueries:
+    return IdentityQueries(repository)
+
+
+def get_user_link_repository() -> UserLinkRepository:
+    return PostgresUserLinkRepository(get_session_factory())
+
+
+def get_user_link_queries(
+    repository: Annotated[UserLinkRepository, Depends(get_user_link_repository)],
+) -> UserLinkQueries:
+    return UserLinkQueries(repository)
+
+
+def get_authorization_repository() -> PostgresAuthorizationRepository:
+    return PostgresAuthorizationRepository(get_session_factory())
+
+
+def get_authorization_queries(
+    users: Annotated[UserRepository, Depends(get_user_repository)],
+    authorization: Annotated[AuthorizationRepository, Depends(get_authorization_repository)],
+) -> AuthorizationQueries:
+    return AuthorizationQueries(users, authorization)
+
+
+@lru_cache
+def get_authorization_cache_invalidator() -> AuthorizationCacheInvalidator:
+    settings = get_users_settings()
+
+    return AuthApiAuthorizationCacheInvalidator(
+        client=httpx.Client(
+            base_url=settings.auth_api_base_url,
+            timeout=settings.auth_api_timeout_seconds,
+        ),
+        max_retries=settings.auth_api_max_retries,
+    )
+
+
+@lru_cache
+def get_permission_resolver() -> PermissionResolver:
+    settings = get_users_settings()
+
+    return AuthApiPermissionResolver(
+        client=httpx.Client(
+            base_url=settings.auth_api_base_url,
+            timeout=settings.auth_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.auth_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.auth_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.auth_api_max_retries,
+        env=settings.sura_env,
+    )
+
+
+def get_audit_trail() -> AuditTrail:
+    return StructuredLogAuditTrail(env=get_users_settings().sura_env)
+
+
+def get_permission_catalog_service(
+    repository: Annotated[PermissionCatalogRepository, Depends(get_authorization_repository)],
+    invalidator: Annotated[
+        AuthorizationCacheInvalidator, Depends(get_authorization_cache_invalidator)
+    ],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> PermissionCatalogService:
+    return PermissionCatalogService(repository, invalidator, audit_trail)
+
+
+def get_correlation_id(
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+) -> str:
+    """Usa o X-Correlation-ID recebido quando valido; senao, gera um novo."""
+
+    normalized = get_or_create_correlation_id(correlation_id)
+    if len(normalized) > CORRELATION_ID_MAX_LENGTH or not _CORRELATION_ID_PATTERN.fullmatch(
+        normalized
+    ):
+        return generate_correlation_id()
+
+    return normalized
+
+
+def get_access_token(
+    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+) -> str:
+    """Bearer token da requisicao; sem ele, responde 401 sem consultar a Auth API."""
+
+    scheme, _, token = (authorization or "").strip().partition(" ")
+    token = token.strip()
+    if scheme.lower() != "bearer" or not _BEARER_TOKEN_PATTERN.fullmatch(token):
+        raise AccessTokenRejectedError
+
+    return token
+
+
+def get_principal(
+    resolver: Annotated[PermissionResolver, Depends(get_permission_resolver)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> Principal:
+    """Permissoes de quem chama, resolvidas pela Auth API (ADR-007)."""
+
+    return resolver.resolve(access_token, correlation_id)

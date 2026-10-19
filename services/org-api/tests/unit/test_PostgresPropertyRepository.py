@@ -6,6 +6,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
+from property_query_support import property_query
 from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import PropertyAlreadyExistsError
@@ -39,6 +40,7 @@ def _property(
 ) -> Property:
     return Property(
         property_id=property_id,
+        code=f"PRO-{property_id}",
         data=PropertyData(
             name=name,
             document=document,
@@ -106,7 +108,7 @@ def test_ListPageOmiteInativasEOrdenaPorNome() -> None:
     repository.save(_property("p-2", "Hotel A", "22222222000122", PropertyStatus.INACTIVE))
     repository.save(_property("p-3", "hotel b", "33333333000133", PropertyStatus.IMPLEMENTATION))
 
-    page = repository.list_page(offset=0, limit=10)
+    page = repository.list_page(property_query())
 
     assert [prop.property_id for prop in page.items] == ["p-3", "p-1"]
     assert page.total_items == 2

@@ -47,6 +47,7 @@ from org_api.infrastructure.clients import (
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from org_api.infrastructure.database import (
     JOB_TITLE_CODE_SEQUENCE_NAME,
+    PROPERTY_CODE_SEQUENCE_NAME,
     create_database_engine,
     create_session_factory,
 )
@@ -84,6 +85,11 @@ def get_property_repository() -> PropertyRepository:
 
 
 @lru_cache
+def get_property_code_sequence() -> CodeSequence:
+    return build_property_code_sequence(get_org_settings())
+
+
+@lru_cache
 def get_job_title_repository() -> JobTitleRepository:
     return build_job_title_repository(get_org_settings())
 
@@ -116,6 +122,15 @@ def build_property_repository(settings: OrgSettings) -> PropertyRepository:
         return PostgresPropertyRepository(get_session_factory())
 
     return InMemoryPropertyRepository()
+
+
+def build_property_code_sequence(settings: OrgSettings) -> CodeSequence:
+    """No PostgreSQL, a sequence do banco; em memoria, um contador do processo."""
+
+    if settings.repository_backend == "postgres":
+        return PostgresCodeSequence(get_session_factory(), PROPERTY_CODE_SEQUENCE_NAME)
+
+    return InMemoryCodeSequence()
 
 
 def build_job_title_repository(settings: OrgSettings) -> JobTitleRepository:
@@ -260,12 +275,14 @@ def get_photo_url_resolver(
 
 def get_property_service(
     repository: Annotated[PropertyRepository, Depends(get_property_repository)],
+    code_sequence: Annotated[CodeSequence, Depends(get_property_code_sequence)],
     collaborator_counter: Annotated[CollaboratorCounter, Depends(get_collaborator_counter)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     photo_url_resolver: Annotated[PhotoUrlResolver, Depends(get_photo_url_resolver)],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
+        code_sequence=code_sequence,
         collaborator_counter=collaborator_counter,
         audit_trail=audit_trail,
         photo_url_resolver=photo_url_resolver,
@@ -289,12 +306,16 @@ def get_sector_service(
     job_title_catalog: Annotated[JobTitleCatalog, Depends(get_job_title_catalog)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     link_inspector: Annotated[SectorLinkInspector, Depends(get_sector_link_inspector)],
+    property_type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
 ) -> SectorService:
     return SectorService(
         repository=repository,
         job_title_catalog=job_title_catalog,
         audit_trail=audit_trail,
         link_inspector=link_inspector,
+        property_type_sectors=property_type_sectors,
     )
 
 

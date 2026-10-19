@@ -16,11 +16,14 @@ from sqlalchemy.pool import StaticPool
 import auth_api.application.auth_service as auth_service_module
 import auth_api.application.token_service as token_service_module
 from auth_api.application.auth_service import AuthService
+from auth_api.application.directory_user_repository import DirectoryUserRepository
+from auth_api.application.ports.user_directory import UserIdentity
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.audit import AuditEventType
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import SessionStatus
 from auth_api.domain.user import User, UserStatus
+from auth_api.infrastructure.clients import InMemoryUserDirectory
 from auth_api.infrastructure.database import (
     Base,
     create_database_engine,
@@ -33,10 +36,10 @@ from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
+    PostgresCredentialRepository,
     PostgresDeviceRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
-    PostgresUserRepository,
     build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings
@@ -167,7 +170,10 @@ def build_ctx(backend: str) -> Ctx:
 
         Base.metadata.create_all(engine)
         factory = create_session_factory(engine)
-        users = PostgresUserRepository(factory)
+        users = DirectoryUserRepository(
+            InMemoryUserDirectory([UserIdentity(USER_ID, EMAIL, "active")]),
+            PostgresCredentialRepository(factory),
+        )
         users.save(user)
         devices = PostgresDeviceRepository(factory)
         sessions = PostgresSessionRepository(factory)

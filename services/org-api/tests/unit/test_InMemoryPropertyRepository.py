@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from property_query_support import property_query
+
 from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 from org_api.infrastructure.repositories import InMemoryPropertyRepository
 
@@ -16,6 +18,7 @@ def _property(
 ) -> Property:
     return Property(
         property_id=property_id,
+        code=f"PRO-{property_id}",
         data=PropertyData(
             name=name,
             document=document,
@@ -58,7 +61,7 @@ def test_ListPageOmiteInativasEOrdenaPorNome() -> None:
         ]
     )
 
-    page = repository.list_page(offset=0, limit=10)
+    page = repository.list_page(property_query())
 
     assert [prop.property_id for prop in page.items] == ["p-3", "p-1"]
     assert page.total_items == 2
@@ -69,7 +72,7 @@ def test_ListPageRespeitaOffsetELimit() -> None:
         [_property(f"p-{index}", f"Hotel {index}", f"{index:014d}") for index in range(5)]
     )
 
-    page = repository.list_page(offset=2, limit=2)
+    page = repository.list_page(property_query(offset=2, limit=2))
 
     assert [prop.property_id for prop in page.items] == ["p-2", "p-3"]
     assert page.total_items == 5

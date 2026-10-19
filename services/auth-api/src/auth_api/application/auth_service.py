@@ -40,7 +40,11 @@ from auth_api.application.ports.session_refresh_unit import (
     SessionRefreshUnit,
 )
 from auth_api.application.ports.session_repository import SessionRepository
-from auth_api.domain.audit import AuditEvent, AuditEventType
+from auth_api.domain.audit import (
+    SENSITIVE_AUDIT_METADATA_KEYS,
+    AuditEvent,
+    AuditEventType,
+)
 from auth_api.domain.device import Device
 from auth_api.domain.password_reset_token import PasswordResetToken
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
@@ -65,31 +69,6 @@ AUTH_PASSWORD_FORGOT_MESSAGE = (
 AUTH_PASSWORD_RESET_FAILED_CODE = "AUTH_PASSWORD_RESET_FAILED"
 AUTH_PASSWORD_RESET_FAILED_MESSAGE = "Nao foi possivel redefinir a senha."
 AUTH_PASSWORD_RESET_MESSAGE = "Senha redefinida com sucesso."
-_SENSITIVE_AUDIT_METADATA_KEYS = {
-    "accesstoken",
-    "access_token",
-    "authorization",
-    "cookie",
-    "cookies",
-    "database_url",
-    "headers",
-    "jwt_secret",
-    "password",
-    "passwordhash",
-    "password_hash",
-    "redis_key",
-    "redis_url",
-    "refresh_secret",
-    "refreshtoken",
-    "refresh_token",
-    "reset_token",
-    "resettoken",
-    "reset_token_hash",
-    "resettokenhash",
-    "token",
-    "tokenhash",
-    "token_hash",
-}
 
 
 class UserRepository(Protocol):
@@ -294,7 +273,7 @@ class AuthService:
                 user_id=user.user_id,
                 reason="email_send_failed",
                 success=False,
-                metadata={"reset_token_id": reset_token.reset_token_id},
+                metadata={"resetTokenId": reset_token.reset_token_id},
             )
             return self._build_password_forgot_response()
 
@@ -304,8 +283,8 @@ class AuthService:
             reason="password_reset_token_created",
             success=True,
             metadata={
-                "reset_token_id": reset_token.reset_token_id,
-                "revoked_previous_reset_tokens": revoked_previous_tokens,
+                "resetTokenId": reset_token.reset_token_id,
+                "revokedPreviousResetTokens": revoked_previous_tokens,
             },
         )
 
@@ -362,10 +341,10 @@ class AuthService:
             reason="password_reset_completed",
             success=True,
             metadata={
-                "reset_token_id": reset_token.reset_token_id,
-                "sessions_revoked": revocation.sessions_revoked,
-                "refresh_tokens_revoked": revocation.refresh_tokens_revoked,
-                "reset_tokens_revoked": revoked_reset_tokens,
+                "resetTokenId": reset_token.reset_token_id,
+                "sessionsRevoked": revocation.sessions_revoked,
+                "refreshTokensRevoked": revocation.refresh_tokens_revoked,
+                "resetTokensRevoked": revoked_reset_tokens,
             },
         )
 
@@ -398,7 +377,7 @@ class AuthService:
             session_id=session_id,
             reason=reason,
             success=True,
-            metadata={"revoked_refresh_tokens": refresh_tokens_revoked},
+            metadata={"revokedRefreshTokens": refresh_tokens_revoked},
         )
 
         return RevocationResult(
@@ -451,9 +430,9 @@ class AuthService:
             reason=reason,
             success=True,
             metadata={
-                "device_id": device.device_id,
-                "sessions_revoked": sessions_revoked,
-                "refresh_tokens_revoked": refresh_tokens_revoked,
+                "deviceId": device.device_id,
+                "sessionsRevoked": sessions_revoked,
+                "refreshTokensRevoked": refresh_tokens_revoked,
             },
         )
 
@@ -471,7 +450,7 @@ class AuthService:
         sobe como excecao, para nunca ser confirmada como revogacao concluida.
         """
 
-        request_metadata = {"idempotency_key": idempotency_key, "requested_by": "usuarios"}
+        request_metadata = {"idempotencyKey": idempotency_key, "requestedBy": "usuarios"}
 
         try:
             return self.revoke_user(
@@ -531,8 +510,8 @@ class AuthService:
             success=True,
             metadata={
                 **(audit_metadata or {}),
-                "sessions_revoked": sessions_revoked,
-                "refresh_tokens_revoked": refresh_tokens_revoked,
+                "sessionsRevoked": sessions_revoked,
+                "refreshTokensRevoked": refresh_tokens_revoked,
             },
         )
 
@@ -605,7 +584,7 @@ class AuthService:
         if user is None:
             return self._deny_refresh("invalid_refresh_token")
 
-        if user.status != UserStatus.ACTIVE:
+        if not self._current_status_allows_session(user.user_id):
             return self._deny_refresh("inactive_user", user_id=user.user_id)
 
         response = self._build_success_token_response(user)
@@ -749,7 +728,7 @@ class AuthService:
             session_id=session.session_id,
             reason="logout",
             success=True,
-            metadata={"revoked_refresh_tokens": revoked_refresh_tokens},
+            metadata={"revokedRefreshTokens": revoked_refresh_tokens},
         )
         self._record_audit_event(
             AuditEventType.LOGOUT_SUCCEEDED,
@@ -803,7 +782,7 @@ class AuthService:
             user_id=user.user_id,
             session_id=session.session_id,
             success=True,
-            metadata={"device_id": device_id} if device_id is not None else None,
+            metadata={"deviceId": device_id} if device_id is not None else None,
         )
         self._record_audit_event(
             AuditEventType.LOGIN_SUCCEEDED,
@@ -912,7 +891,8 @@ class AuthService:
 
         user = self._read_user_from_refresh_token(refresh_token, refresh_token_record, now)
 
-        if user.status != UserStatus.ACTIVE:
+        # Fora da unidade de refresh: a consulta vai a rede e nao pode acontecer sob lock.
+        if not self._current_status_allows_session(refresh_token_record.user_id):
             return self._deny_refresh(
                 "inactive_user",
                 user_id=refresh_token_record.user_id,
@@ -996,11 +976,11 @@ class AuthService:
                 session_id=target_session.session_id,
                 success=True,
                 metadata={
-                    "device_id": target_session.device_id,
-                    "replaced_session_id": session.session_id,
+                    "deviceId": target_session.device_id,
+                    "replacedSessionId": session.session_id,
                 }
                 if target_session.device_id is not None
-                else {"replaced_session_id": session.session_id},
+                else {"replacedSessionId": session.session_id},
             )
 
         self._record_audit_event(
@@ -1010,7 +990,7 @@ class AuthService:
             refresh_token_id=refresh_token_record.refresh_token_id,
             success=True,
             metadata={
-                "replaced_by_refresh_token_id": new_refresh_token_record.refresh_token_id,
+                "replacedByRefreshTokenId": new_refresh_token_record.refresh_token_id,
             },
         )
         self._record_audit_event(
@@ -1026,6 +1006,16 @@ class AuthService:
             refresh_token=new_refresh_token,
             user=None,
         )
+
+    def _current_status_allows_session(self, user_id: str) -> bool:
+        """Consulta a situacao atual a cada renovacao, nunca a gravada no token (RN-AUTH-03).
+
+        Sem resposta do Servico de Usuarios, UserDirectoryUnavailableError sobe ate a rota.
+        """
+
+        current_user = self._user_repository.get_by_id(user_id)
+
+        return current_user is not None and current_user.status == UserStatus.ACTIVE
 
     def _issue_replacement_refresh_token(
         self,
@@ -1303,7 +1293,7 @@ class AuthService:
             refresh_token_id=refresh_token_record.refresh_token_id,
             reason="refresh_token_reuse_detected",
             success=False,
-            metadata={"compromised_sessions": len(affected_session_ids)},
+            metadata={"compromisedSessions": len(affected_session_ids)},
         )
 
         for affected_session_id in affected_session_ids:
@@ -1431,7 +1421,7 @@ class AuthService:
         return {
             key: value
             for key, value in metadata.items()
-            if key.lower() not in _SENSITIVE_AUDIT_METADATA_KEYS
+            if key.lower() not in SENSITIVE_AUDIT_METADATA_KEYS
         }
 
     def _generate_password_reset_token(self) -> str:
@@ -1455,7 +1445,7 @@ class AuthService:
 
         metadata: dict[str, Any] = {}
         if reset_token_id is not None:
-            metadata["reset_token_id"] = reset_token_id
+            metadata["resetTokenId"] = reset_token_id
 
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_DENIED,

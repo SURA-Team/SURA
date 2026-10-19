@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.orm import sessionmaker
 from sura_common.responses import ErrorResponse, build_error_response
 
-from auth_api.application.admin_user_bootstrap import build_configured_user
+from auth_api.application.admin_user_bootstrap import build_configured_credential
 from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
@@ -20,8 +20,12 @@ from auth_api.application.auth_service import (
     AuthService,
     UserRepository,
 )
+from auth_api.application.authorization_service import AuthorizationService
+from auth_api.application.directory_user_repository import DirectoryUserRepository
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.authorization import AuthorizationCache
+from auth_api.application.ports.credential_repository import CredentialRepository
 from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
@@ -33,6 +37,7 @@ from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
 from auth_api.application.token_service import JwtTokenService
+from auth_api.infrastructure.clients import build_users_api_user_directory
 from auth_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
@@ -43,19 +48,21 @@ from auth_api.infrastructure.email_senders import (
 )
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
+    InMemoryAuthorizationCache,
+    InMemoryCredentialRepository,
     InMemoryDeviceRepository,
     InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
-    InMemoryUserRepository,
-    PostgresAuditRepository,
+    PostgresCredentialRepository,
     PostgresDeviceRepository,
     PostgresPasswordResetTokenRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
-    PostgresUserRepository,
+    RedisAuthorizationCache,
     RedisRateLimiter,
+    StdoutAuditRepository,
     build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings, load_auth_settings
@@ -81,6 +88,10 @@ _user_repository_lock = RLock()
 _rate_limiter: RateLimiter | None = None
 _rate_limiter_config: tuple[str, str] | None = None
 _rate_limiter_lock = RLock()
+# Um so cliente do Servico de Usuarios, para um so circuit breaker (HLD 5.4).
+_authorization_service: AuthorizationService | None = None
+_authorization_service_config: tuple[object, ...] | None = None
+_authorization_service_lock = RLock()
 # Sessoes e refresh tokens compartilham o sessionmaker para o refresh caber em uma transacao.
 _session_refresh_session_factory: sessionmaker[OrmSession] | None = None
 _session_refresh_session_factory_url: str | None = None
@@ -159,10 +170,11 @@ def _build_password_reset_email_sender(settings: AuthSettings) -> PasswordResetE
 def _get_or_create_audit_repository(settings: AuthSettings) -> AuditRepository:
     global _audit_repository, _audit_repository_config
 
-    config = (settings.audit_repository_backend, settings.database_url)
+    config = (settings.audit_repository_backend, settings.sura_env)
 
     with _audit_repository_lock:
         if _audit_repository is None or _audit_repository_config != config:
+            _close_audit_repository(_audit_repository)
             _audit_repository = _build_audit_repository(settings)
             _audit_repository_config = config
 
@@ -170,14 +182,19 @@ def _get_or_create_audit_repository(settings: AuthSettings) -> AuditRepository:
 
 
 def _build_audit_repository(settings: AuthSettings) -> AuditRepository:
-    if settings.audit_repository_backend == "postgres":
-        engine = create_database_engine(settings.database_url)
-        return PostgresAuditRepository(create_session_factory(engine))
+    # A auditoria vai para a saida padrao, e nao para o PostgreSQL (ADR-008, TASK-AUTH-034).
+    if settings.audit_repository_backend == "stdout":
+        return StdoutAuditRepository(env=settings.sura_env)
 
     if settings.audit_repository_backend != "memory":
-        raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+        raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'stdout' ou 'memory'.")
 
     return InMemoryAuditRepository()
+
+
+def _close_audit_repository(repository: AuditRepository | None) -> None:
+    if isinstance(repository, StdoutAuditRepository):
+        repository.close()
 
 
 def _get_or_create_password_reset_token_repository(
@@ -328,10 +345,13 @@ def _get_or_create_user_repository(
         settings.database_url,
         str(settings.auth_dev_user_enabled),
         settings.auth_dev_user_id,
-        settings.auth_dev_user_email,
         settings.auth_dev_user_password,
         ",".join(settings.auth_dev_user_roles),
-        settings.auth_dev_user_status,
+        settings.users_api_base_url,
+        str(settings.users_api_timeout_seconds),
+        str(settings.users_api_max_retries),
+        str(settings.users_api_circuit_failure_threshold),
+        str(settings.users_api_circuit_reset_seconds),
     )
 
     with _user_repository_lock:
@@ -346,19 +366,29 @@ def _build_user_repository(
     settings: AuthSettings,
     password_service: PasswordService,
 ) -> UserRepository:
+    """E-mail e situacao sempre do Servico de Usuarios; o backend escolhe so a credencial."""
+
+    return DirectoryUserRepository(
+        build_users_api_user_directory(settings),
+        _build_credential_repository(settings, password_service),
+    )
+
+
+def _build_credential_repository(
+    settings: AuthSettings,
+    password_service: PasswordService,
+) -> CredentialRepository:
     if settings.user_repository_backend == "postgres":
         engine = create_database_engine(settings.database_url)
-        return PostgresUserRepository(create_session_factory(engine))
+        return PostgresCredentialRepository(create_session_factory(engine))
 
     if settings.user_repository_backend != "memory":
         raise ValueError("USER_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
 
     if not settings.auth_dev_user_enabled:
-        return InMemoryUserRepository()
+        return InMemoryCredentialRepository()
 
-    user = build_configured_user(settings, password_service)
-
-    return InMemoryUserRepository([user])
+    return InMemoryCredentialRepository([build_configured_credential(settings, password_service)])
 
 
 def get_rate_limiter() -> RateLimiter:
@@ -390,6 +420,51 @@ def _build_rate_limiter(settings: AuthSettings) -> RateLimiter:
         return RedisRateLimiter.from_url(settings.redis_url)
 
     raise ValueError("RATE_LIMIT_BACKEND deve ser 'memory' ou 'redis'.")
+
+
+def get_authorization_service() -> AuthorizationService:
+    """Resolucao de permissoes compartilhada pelas rotas (TASK-AUTH-018)."""
+
+    settings = get_auth_settings()
+    config = (
+        settings.authorization_cache_backend,
+        settings.redis_url,
+        settings.users_api_base_url,
+        settings.users_api_timeout_seconds,
+        settings.users_api_max_retries,
+        settings.users_api_circuit_failure_threshold,
+        settings.users_api_circuit_reset_seconds,
+    )
+
+    global _authorization_service, _authorization_service_config
+
+    with _authorization_service_lock:
+        if _authorization_service is None or _authorization_service_config != config:
+            _authorization_service = AuthorizationService(
+                source=build_users_api_user_directory(settings),
+                cache=_build_authorization_cache(settings),
+            )
+            _authorization_service_config = config
+
+        return _authorization_service
+
+
+def _build_authorization_cache(settings: AuthSettings) -> AuthorizationCache:
+    if settings.authorization_cache_backend == "memory":
+        return InMemoryAuthorizationCache()
+
+    if settings.authorization_cache_backend == "redis":
+        return RedisAuthorizationCache.from_url(settings.redis_url)
+
+    raise ValueError("AUTHORIZATION_CACHE_BACKEND deve ser 'memory' ou 'redis'.")
+
+
+def get_current_access_token(
+    authorization: Annotated[str | None, Header(alias="Authorization")] = None,
+) -> str | None:
+    """Access token Bearer da requisicao, ja validado por get_current_auth_context."""
+
+    return _extract_bearer_token(authorization)
 
 
 class AuthenticationRequiredError(Exception):

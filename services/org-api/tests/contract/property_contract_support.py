@@ -13,7 +13,9 @@ from org_api.api.dependencies import (
     get_job_title_catalog,
     get_permission_resolver,
     get_photo_url_resolver,
+    get_property_code_sequence,
     get_property_repository,
+    get_property_type_sector_repository,
     get_sector_link_inspector,
     get_sector_repository,
 )
@@ -40,7 +42,9 @@ from org_api.domain.permissions import (
 )
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
+    InMemoryCodeSequence,
     InMemoryPropertyRepository,
+    InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
 )
 from org_api.main import app
@@ -194,6 +198,7 @@ class ContractContext:
     sector_repository: InMemorySectorRepository
     job_title_catalog: ContractJobTitleCatalog
     sector_links: ContractSectorLinkInspector
+    type_sectors: InMemoryPropertyTypeSectorRepository
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -248,6 +253,7 @@ def contract_context() -> Iterator[ContractContext]:
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
     sector_repository = InMemorySectorRepository()
+    type_sectors = InMemoryPropertyTypeSectorRepository()
     job_title_catalog = ContractJobTitleCatalog()
     sector_links = ContractSectorLinkInspector()
 
@@ -255,8 +261,12 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_collaborator_counter] = lambda: counter
     app.dependency_overrides[get_photo_url_resolver] = lambda: files
     app.dependency_overrides[get_property_repository] = lambda: repository
+    # Uma sequencia por teste, para que o primeiro cadastro de cada um seja PRO-0001.
+    code_sequence = InMemoryCodeSequence()
+    app.dependency_overrides[get_property_code_sequence] = lambda: code_sequence
     app.dependency_overrides[get_audit_trail] = lambda: audit
     app.dependency_overrides[get_sector_repository] = lambda: sector_repository
+    app.dependency_overrides[get_property_type_sector_repository] = lambda: type_sectors
     app.dependency_overrides[get_job_title_catalog] = lambda: job_title_catalog
     app.dependency_overrides[get_sector_link_inspector] = lambda: sector_links
 
@@ -273,6 +283,7 @@ def contract_context() -> Iterator[ContractContext]:
             repository=repository,
             audit=audit,
             sector_repository=sector_repository,
+            type_sectors=type_sectors,
             job_title_catalog=job_title_catalog,
             sector_links=sector_links,
         )

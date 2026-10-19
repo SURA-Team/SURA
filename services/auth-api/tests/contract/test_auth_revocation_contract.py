@@ -13,7 +13,7 @@ from auth_api.main import app
 # TASK-AUTH-016: revogacao por sessao, dispositivo e usuario (ADR-005). A revogacao por
 # usuario tem a rota interna da TASK-AUTH-031, chamada pelo Servico de Usuarios.
 
-REVOKE_PATH = "/auth/users/{user_id}/sessions/revoke"
+REVOKE_PATH = "/api/v1/auth/users/{user_id}/sessions/revoke"
 
 
 def _auth_service():
@@ -22,7 +22,7 @@ def _auth_service():
 
 def _refresh(auth_http_context, refresh_token: str) -> int:
     return auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": refresh_token},
     ).status_code
 
@@ -70,7 +70,7 @@ def test_revogar_dispositivo_alcanca_so_as_sessoes_e_tokens_dele(auth_http_conte
     assert device.is_revoked() is True
     events = _events(auth_http_context, AuditEventType.DEVICE_REVOKED)
     assert len(events) == 1
-    assert events[0].metadata["device_id"] == device.device_id
+    assert events[0].metadata["deviceId"] == device.device_id
 
 
 def test_revogar_dispositivo_inexistente_nao_altera_nada(auth_http_context) -> None:
@@ -118,12 +118,12 @@ def test_revogar_usuario_alcanca_todos_os_dispositivos(auth_http_context) -> Non
 def test_redefinicao_de_senha_revoga_tokens_de_todos_os_dispositivos(auth_http_context) -> None:
     primeiro = auth_http_context.login(device_identifier="aparelho-001")
     segundo = auth_http_context.login(device_identifier="aparelho-002")
-    auth_http_context.Client.post("/auth/password/forgot", json={"Email": auth_http_context.User.email})
+    auth_http_context.Client.post("/api/v1/auth/password/forgot", json={"email": auth_http_context.User.email})
     raw_token = auth_http_context.PasswordResetEmailSender.Emails[-1].RawToken
 
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": raw_token, "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
     )
 
     assert response.status_code == 200
@@ -148,7 +148,7 @@ def _revoke(auth_http_context, *, key: str = "inativacao-001", user_id: str | No
 
 def _me(auth_http_context, access_token: str) -> int:
     return auth_http_context.Client.get(
-        "/auth/me",
+        "/api/v1/auth/me",
         headers={"Authorization": f"Bearer {access_token}"},
     ).status_code
 
@@ -167,7 +167,7 @@ def test_rota_interna_revoga_duas_sessoes_e_todos_os_refresh_tokens(auth_http_co
         assert _me(auth_http_context, dados["accessToken"]) == 401
 
     refresh_response = auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": primeiro["refreshToken"]},
     )
     assert refresh_response.status_code == 401
@@ -203,10 +203,10 @@ def test_rota_interna_audita_a_solicitacao_e_o_resultado(auth_http_context) -> N
     assert events[0].success is True
     assert events[0].reason == "user_inactivated"
     assert events[0].metadata == {
-        "idempotency_key": "inativacao-042",
-        "requested_by": "usuarios",
-        "sessions_revoked": 1,
-        "refresh_tokens_revoked": 1,
+        "idempotencyKey": "inativacao-042",
+        "requestedBy": "usuarios",
+        "sessionsRevoked": 1,
+        "refreshTokensRevoked": 1,
     }
 
 
@@ -257,8 +257,8 @@ def test_rota_interna_sem_chave_idempotente_e_recusada(auth_http_context) -> Non
         REVOKE_PATH.format(user_id=auth_http_context.User.user_id),
     )
 
-    # A validacao ainda responde 422 ate a TASK-AUTH-025, como nas demais rotas.
-    assert response.status_code == 422
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
     assert _events(auth_http_context, AuditEventType.USER_SESSIONS_REVOKED) == []
 
 

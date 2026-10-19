@@ -6,6 +6,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
+from sector_query_support import sector_query
 from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import PreconditionFailedError, SectorAlreadyExistsError
@@ -95,12 +96,12 @@ def test_ListPageOmiteInativosEOrdenaPeloNomeNormalizado() -> None:
     repository.save(_sector("s-3", "Ânimo"))
     repository.save(_sector("s-4", "governança"))
 
-    page = repository.list_page(offset=0, limit=2)
+    page = repository.list_page(sector_query(limit=2))
 
     assert [sector.sector_id for sector in page.items] == ["s-3", "s-4"]
     assert page.total_items == 3
 
-    page = repository.list_page(offset=0, limit=10)
+    page = repository.list_page(sector_query())
 
     assert [sector.sector_id for sector in page.items] == ["s-3", "s-4", "s-1"]
     assert page.total_items == 3

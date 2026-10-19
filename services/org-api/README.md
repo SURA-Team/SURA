@@ -36,7 +36,16 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 
 O tipo da propriedade (`type`) é informado só no cadastro. A edição usa o `PropertyUpdateInput` do contrato, sem `type`, e responde HTTP 400 com `VALIDATION_ERROR` no campo `type` quando ele é enviado, porque o [ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) torna o tipo imutável.
 
-A listagem não devolve as propriedades inativas e aceita `pageSize` até 100, como o contrato. O filtro `status`, a busca e a ordenação (`search`, `type`, `region`, `sortBy` e `sortOrder`) são a TASK-ORG-011 e, até lá, respondem HTTP 400.
+### Busca e filtros das listagens
+
+As três listagens (`/properties`, `/sectors` e `/job-titles`) seguem a mesma regra da TASK-ORG-011 e da FEAT-ORG-007:
+
+- **Situação:** sem `status`, os registros inativos não são devolvidos (propriedades: só `active` e `implementation`); com `status=inactive`, só os inativos aparecem (`RN-ORG-167` a `RN-ORG-170`).
+- **Ordenação:** `sortBy` aceita `name` (padrão) ou `createdAt`, e `sortOrder` aceita `asc` (padrão) ou `desc`.
+- **Paginação:** `pageSize` vai até 100. A resposta informa `page`, `pageSize`, `totalItems` e `totalPages`, e uma página além da última devolve a última, com o número dela.
+- **Parâmetro desconhecido ou valor inválido:** HTTP 400 com `VALIDATION_ERROR` (ADR-011).
+
+Em `/properties`, `search` procura o nome ou o CNPJ, sem diferenciar maiúsculas, acentos e máscara: `46.905.193/0001-20` e `46905193000120` encontram a mesma propriedade. Um texto com letras não é tratado como CNPJ. Os filtros são `type` (`hotel` ou `headquarters`) e `region`. O vocabulário de `region` está PENDENTE no contrato; o serviço aceita as cinco regiões do IBGE em inglês (`north`, `northeast`, `center_west`, `southeast` e `south`), como a resposta as devolve, e uma região desconhecida não encontra nenhuma propriedade. A busca por nome compara com a coluna `normalized_name`, calculada na gravação (migration `20261015_org011a`), porque o PostgreSQL sem extensão não ignora acentos.
 
 ## Catálogo de cargos
 
@@ -53,7 +62,7 @@ Permissões (ADR-007): `structures.jobTitles.read` para consultar, `structures.j
 
 ## Setores
 
-O nome do setor é único sem diferenciar maiúsculas, acentos e espaços repetidos; um nome já usado responde HTTP 409 com `SECTOR_ALREADY_EXISTS`, no cadastro e na edição. A listagem não devolve os setores inativos e aceita `pageSize` até 100. O filtro `status`, a busca, os filtros e a ordenação são a TASK-ORG-011 e, até lá, respondem HTTP 400.
+O nome do setor é único sem diferenciar maiúsculas, acentos e espaços repetidos; um nome já usado responde HTTP 409 com `SECTOR_ALREADY_EXISTS`, no cadastro e na edição. A listagem segue a regra de situação, ordenação e paginação descrita em "Busca e filtros das listagens". `search` procura o nome sem diferenciar maiúsculas e acentos, `type` filtra pelo tipo do setor, e `presence` (`hotels` ou `headquarters`) devolve os setores vinculados ao tipo de propriedade correspondente, lidos de `PUT /property-types/{type}/sectors` (ADR-017). Os três se combinam.
 
 O detalhe, a edição e a inativação devolvem o header `ETag` com a versão do setor, no formato `"v<versão>"`. A versão começa em 1 e sobe a cada escrita. A edição e a inativação exigem essa versão em `If-Match` ([ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)):
 
@@ -61,6 +70,14 @@ O detalhe, a edição e a inativação devolvem o header `ETag` com a versão do
 - com versão diferente da atual, ou fora do formato, HTTP 412 com `PRECONDITION_FAILED`. No PostgreSQL, a linha do setor fica bloqueada durante a gravação, para que duas escritas a partir da mesma versão não passem juntas.
 
 A edição usa o `SectorUpdateInput` (`name` e `type`) e exige `structures.sectors.update`. A inativação exige a mesma permissão e responde HTTP 409 com `SECTOR_ALREADY_INACTIVE` para setor já inativo e com `SECTOR_HAS_LINKED_USERS` enquanto houver vínculo ativo (`RN-ORG-61` a `RN-ORG-64`). Depois de inativar o setor, inativa os cargos ativos dele (`RN-ORG-94`). O tipo editável, o 409 para setor já inativo e a permissão da inativação seguem o desenho provisório do contrato.
+
+## Cadastro de propriedades
+
+Ajustado pela [TASK-ORG-014](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md):
+
+- **Campos obrigatórios:** `managerId` e `status` são obrigatórios em `POST /properties`, além do tipo, nome, CNPJ e endereço (`RN-ORG-198`). Faltando um deles, a resposta é HTTP 400 em `VALIDATION_ERROR`.
+- **Situação no cadastro:** só `active` e `implementation`. `status=inactive` responde HTTP 400 em `VALIDATION_ERROR`, qualquer que seja a permissão (`RN-ORG-199`).
+- **Código:** `PRO-NNNN`, gerado por uma `SEQUENCE` do PostgreSQL (`properties_code_seq`) e devolvido em `code` em toda resposta que traz a propriedade. É único, não muda na edição nem na inativação e nunca é reutilizado; acima de 9999 a numeração continua com mais dígitos (`RN-ORG-02`). `code` na entrada do cadastro ou da edição responde HTTP 400. A migration `20261018_org014a` numera as propriedades já cadastradas na ordem de cadastro, com a mesma sequence. Sem PostgreSQL (backend em memória), um contador do processo faz esse papel.
 
 ## Controle otimista de concorrência
 
@@ -144,12 +161,13 @@ As três chamadas têm timeout, uma retentativa por serem leituras idempotentes,
 ## Limites desta versão
 
 - Uma permissão condicional a escopo (`scope`) ainda não autoriza a operação: só a permissão irrestrita autoriza.
-- Cache da contagem e lista de colaboradores, busca e filtros ficam nas TASK-ORG-005, TASK-ORG-010 e TASK-ORG-011.
+- Cache da contagem e lista de colaboradores ficam nas TASK-ORG-005 e TASK-ORG-010.
 - `photoFileId` e `photoDescription` são guardados como recebidos: o contrato de Estrutura Organizacional não tem código de erro para `photoFileId` de arquivo inexistente.
 - O `org-api` ainda não chama o `linkFile` do Serviço de Arquivos ao salvar o `photoFileId`. Sem o vínculo, a rotina de órfãos do ADR-015 apaga a foto 24 horas depois do envio. A chamada fica para uma Task própria.
 - A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
 - No Docker Compose local, o serviço sobe com PostgreSQL e os mocks de dependência e é acessado pelo ponto de entrada único (TASK-INFRA-015); veja a seção "Ponto de entrada único" do [`README.md`](../../README.md#ponto-de-entrada-único) da raiz.
+- O filtro `presence` de `/sectors` já usa os setores vinculados a cada tipo de propriedade, mas a resposta do setor ainda devolve `presence` vazia e `propertiesCount` em 0, porque o cálculo a partir dos vínculos na resposta é da integração entre setores e tipos de propriedade. Com o catálogo de setores ainda vazio no vínculo por tipo (`EmptySectorCatalog`), o filtro só encontra setores quando os vínculos são gravados diretamente.
 - **Cargos nos setores:** o catálogo de cargos (TASK-ORG-004) existe, mas o cadastro de setores ainda não o usa: `EmptyJobTitleCatalog` continua ligado ao `SectorService`. Por isso `createSector` aceita só `jobTitleIds` vazio e responde HTTP 400 no campo `jobTitleIds` para qualquer cargo informado, e a inativação do setor não inativa cargos (`RN-ORG-94`), nem na mesma transação. A integração fica para uma entrega própria.
 
 ### Limites do catálogo de cargos
