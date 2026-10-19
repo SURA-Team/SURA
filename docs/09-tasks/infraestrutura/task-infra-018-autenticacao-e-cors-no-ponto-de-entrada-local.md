@@ -10,6 +10,8 @@ tags:
   - tipo/task
   - status/aprovado
   - area/infraestrutura
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-INFRA-018 — Encaminhar a autenticação e liberar o CORS no ponto de entrada local
@@ -86,19 +88,25 @@ A origem `http://localhost:5173` pertence ao frontend web `apps/web/`, cuja remo
 
 ## Critérios de aceite
 
-- [ ] `POST /api/v1/auth/login` pelo ponto de entrada chega ao `auth-api` com o mesmo caminho e devolve a resposta dele.
-- [ ] `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/password/forgot` e `POST /api/v1/auth/password/reset` pelo ponto de entrada chegam ao `auth-api`.
-- [ ] As rotas do `org-api` continuam funcionando pelo ponto de entrada, como na TASK-INFRA-015.
-- [ ] Um preflight `OPTIONS` vindo de uma origem permitida, para uma rota de autenticação e para uma do `org-api`, recebe resposta CORS que autoriza o método e os cabeçalhos `Authorization` e `Content-Type`.
-- [ ] Uma requisição vinda de origem não listada não recebe `Access-Control-Allow-Origin`.
-- [ ] Nenhuma resposta pelo ponto de entrada traz `Access-Control-Allow-Origin` repetido.
-- [ ] Com o aplicativo em modo web apontado para a URL base do ponto de entrada e a TASK-AUTH-024 aplicada, o login e a listagem de propriedades funcionam no navegador sem erro de CORS.
-- [ ] O arquivo de exemplo da composição lista a chave de origens permitidas, sem valor real, e o `README.md` do `SURA` descreve a URL base, a liberação de origem por IP e o risco de `GATEWAY_BIND=0.0.0.0`.
+- [x] `POST /api/v1/auth/login` pelo ponto de entrada chega ao `auth-api` com o mesmo caminho e devolve a resposta dele.
+- [x] `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `POST /api/v1/auth/password/forgot` e `POST /api/v1/auth/password/reset` pelo ponto de entrada chegam ao `auth-api`.
+- [x] As rotas do `org-api` continuam funcionando pelo ponto de entrada, como na TASK-INFRA-015.
+- [x] Um preflight `OPTIONS` vindo de uma origem permitida, para uma rota de autenticação e para uma do `org-api`, recebe resposta CORS que autoriza o método e os cabeçalhos `Authorization` e `Content-Type`.
+- [x] Uma requisição vinda de origem não listada não recebe `Access-Control-Allow-Origin`.
+- [x] Nenhuma resposta pelo ponto de entrada traz `Access-Control-Allow-Origin` repetido.
+- [x] Com o aplicativo apontado para a URL base do ponto de entrada e a TASK-AUTH-024 aplicada, o login e a listagem de propriedades funcionam.
+- [x] O arquivo de exemplo da composição lista a chave de origens permitidas, sem valor real, e o `README.md` do `SURA` descreve a URL base, a liberação de origem por IP e o risco de `GATEWAY_BIND=0.0.0.0`.
 
 ## Pendências
 
 - **Registro — camada do CORS.** Por decisão de Eduardo Kipper em 2026-10-19, o CORS do ambiente local é respondido só no ponto de entrada, e os cabeçalhos CORS dos serviços de destino são descartados nele. A alternativa, CORS em cada serviço, exigiria uma Task de backend para o `org-api` e foi descartada.
 
-> **PENDENTE — origem padrão.** Confirmar a origem padrão do aplicativo Expo em modo web (`http://localhost:8081`, porta padrão do servidor de desenvolvimento do Expo) e se `http://localhost:5173` sai do padrão junto com a TASK-INFRA-017. Se esta Task for concluída antes da TASK-INFRA-017, as duas origens podem conviver no padrão até a remoção.
+- **Registro — entrega.** O código está no [SURA-Team/SURA#75](https://github.com/SURA-Team/SURA/pull/75), que recebeu merge na `dev` em 2026-10-19. Os critérios marcados foram verificados com `curl` pelo ponto de entrada, numa composição local da branch: login 200 pelo `auth-api`; `refresh`, `logout`, `password/forgot` e `password/reset` com respostas do `auth-api`; `GET /api/v1/properties` 200; preflight 204 com origem, métodos e `Authorization, Content-Type, If-Match, X-Correlation-ID` para uma rota de autenticação e uma do `org-api`; sem `Access-Control-Allow-Origin` para origem não listada; um único `Access-Control-Allow-Origin`, inclusive para `http://localhost:5173`, que o `auth-api` também aceita.
+
+- **Registro — operações internas.** Na revisão do SURA#75, o ponto de entrada passou a encaminhar só as operações de cliente do `auth-api` (`login`, `refresh`, `logout`, `me`, `me/permissions` e `password/*`). As de consumo interno do contrato (`x-sura-consumidor`), como `POST /auth/users/{userId}/sessions/revoke`, que não exige autenticação, e `POST /auth/authorization-cache/invalidations`, respondem 404 pelo ponto de entrada.
+
+- **Registro — origem padrão.** O padrão adotado é `http://localhost:8081,http://localhost:5173`: as duas origens convivem até a TASK-INFRA-017, como esta Task previa. A retirada de `http://localhost:5173` fica com a TASK-INFRA-017.
+
+> **Registro — critério do aplicativo reescrito.** Por decisão de Eduardo Kipper em 2026-10-19, o critério deixou de exigir o modo web no navegador. A redação original era "Com o aplicativo em modo web apontado para a URL base do ponto de entrada e a TASK-AUTH-024 aplicada, o login e a listagem de propriedades funcionam no navegador sem erro de CORS". O motivo: no modo web, o login é recusado pelo `auth-api` com HTTP 400 `VALIDATION_ERROR` em `deviceIdentifier`, porque o aplicativo não envia o identificador de dispositivo na web. Isso é do aplicativo, fica fora desta Task e ainda não tem Task no `docs-sura`. O critério reescrito foi verificado por Eduardo Kipper em 2026-10-19, com o aplicativo no Expo Go (TASK-AUTH-024 e TASK-ORG-012 aplicadas) apontado para o ponto de entrada. O CORS foi verificado no navegador: a partir da origem `http://localhost:8081`, o preflight passou, e o login com identificador e `GET /api/v1/properties` responderam 200.
 
 > **PENDENTE — link de redefinição de senha.** `PASSWORD_RESET_URL_BASE` aponta para `http://localhost:5173/reset-password`, rota do `apps/web`. Com a TASK-INFRA-017, o link do e-mail deixa de abrir uma tela. O destino do link no aplicativo pertence à [TASK-AUTH-033](../../../docs/09-tasks/frontend/task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md); confirmar se o valor padrão da composição muda nesta Task, na TASK-INFRA-017 ou na TASK-AUTH-033.
