@@ -496,7 +496,7 @@ SURA/
 
 ## Licença
 
-Este é um projeto proprietário e confidencial da SURA Team. O código-fonte não
+Este é um projeto proprietário e confidencial da Rede Andrade Administracao de Hoteis LTDA. O código-fonte não
 é open source e não pode ser copiado, modificado, distribuído ou utilizado sem
 autorização expressa do titular. Consulte o arquivo [LICENSE](LICENSE) e os
 [avisos de terceiros](THIRD_PARTY_NOTICES.md).
