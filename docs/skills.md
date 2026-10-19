@@ -91,7 +91,9 @@ Para atualizar uma skill:
    equipe.
 
 Para adicionar ou remover uma skill, abra um pull request que também atualize a
-tabela do início deste documento.
+tabela do início deste documento e o aviso de licença da origem em
+[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md). Só adicione skills cuja
+licença permita a cópia.
 
 ## Skills pessoais
 
