@@ -10,6 +10,8 @@ tags:
   - tipo/task
   - status/rascunho
   - area/infraestrutura
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-INFRA-018 — Encaminhar a autenticação e liberar o CORS no ponto de entrada local
@@ -92,7 +94,7 @@ A origem `http://localhost:5173` pertence ao frontend web `apps/web/`, cuja remo
 - [x] Um preflight `OPTIONS` vindo de uma origem permitida, para uma rota de autenticação e para uma do `org-api`, recebe resposta CORS que autoriza o método e os cabeçalhos `Authorization` e `Content-Type`.
 - [x] Uma requisição vinda de origem não listada não recebe `Access-Control-Allow-Origin`.
 - [x] Nenhuma resposta pelo ponto de entrada traz `Access-Control-Allow-Origin` repetido.
-- [ ] Com o aplicativo em modo web apontado para a URL base do ponto de entrada e a TASK-AUTH-024 aplicada, o login e a listagem de propriedades funcionam no navegador sem erro de CORS.
+- [x] Com o aplicativo apontado para a URL base do ponto de entrada e a TASK-AUTH-024 aplicada, o login e a listagem de propriedades funcionam.
 - [x] O arquivo de exemplo da composição lista a chave de origens permitidas, sem valor real, e o `README.md` do `SURA` descreve a URL base, a liberação de origem por IP e o risco de `GATEWAY_BIND=0.0.0.0`.
 
 ## Pendências
@@ -105,6 +107,6 @@ A origem `http://localhost:5173` pertence ao frontend web `apps/web/`, cuja remo
 
 - **Registro — origem padrão.** O padrão adotado é `http://localhost:8081,http://localhost:5173`: as duas origens convivem até a TASK-INFRA-017, como esta Task previa. A retirada de `http://localhost:5173` fica com a TASK-INFRA-017.
 
-> **PENDENTE — critério do aplicativo no navegador.** Em teste local com o aplicativo em modo web (TASK-AUTH-024 e TASK-ORG-012 aplicadas) apontado para o ponto de entrada, o preflight e as respostas passaram pelo CORS, mas o login pela interface foi recusado pelo `auth-api` com HTTP 400 `VALIDATION_ERROR` em `deviceIdentifier`: na web o aplicativo não envia o identificador de dispositivo, que o contrato exige. Feitos a partir da origem `http://localhost:8081` com um identificador, o login e `GET /api/v1/properties` responderam 200. O envio do identificador na web não tem Task no `docs-sura`. Decidir se o critério espera essa Task ou se passa a ser verificado pelo aplicativo nativo (Expo Go ou emulador). Responsável: Eduardo Kipper.
+> **Registro — critério do aplicativo reescrito.** Por decisão de Eduardo Kipper em 2026-10-19, o critério deixou de exigir o modo web no navegador. A redação original era "Com o aplicativo em modo web apontado para a URL base do ponto de entrada e a TASK-AUTH-024 aplicada, o login e a listagem de propriedades funcionam no navegador sem erro de CORS". O motivo: no modo web, o login é recusado pelo `auth-api` com HTTP 400 `VALIDATION_ERROR` em `deviceIdentifier`, porque o aplicativo não envia o identificador de dispositivo na web. Isso é do aplicativo, fica fora desta Task e ainda não tem Task no `docs-sura`. O critério reescrito foi verificado por Eduardo Kipper em 2026-10-19, com o aplicativo no Expo Go (TASK-AUTH-024 e TASK-ORG-012 aplicadas) apontado para o ponto de entrada. O CORS foi verificado no navegador: a partir da origem `http://localhost:8081`, o preflight passou, e o login com identificador e `GET /api/v1/properties` responderam 200.
 
 > **PENDENTE — link de redefinição de senha.** `PASSWORD_RESET_URL_BASE` aponta para `http://localhost:5173/reset-password`, rota do `apps/web`. Com a TASK-INFRA-017, o link do e-mail deixa de abrir uma tela. O destino do link no aplicativo pertence à [TASK-AUTH-033](../../../docs/09-tasks/frontend/task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md); confirmar se o valor padrão da composição muda nesta Task, na TASK-INFRA-017 ou na TASK-AUTH-033.
