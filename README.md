@@ -73,7 +73,8 @@ OpenAPI e Tasks — é o repositório
 [`docs-sura`](https://github.com/SURA-Team/docs-sura). Este README descreve
 somente como trabalhar no código deste repositório. A pasta `docs/dev/` é
 documentação legada e não deve ser usada como fonte; as instruções para agentes
-de IA estão em [`AGENTS.md`](AGENTS.md).
+de IA estão em [`AGENTS.md`](AGENTS.md) e o uso das skills dos agentes está em
+[`docs/skills.md`](docs/skills.md).
 
 ---
 
@@ -493,3 +494,12 @@ SURA/
 |-- .env.example
 `-- README.md
 ```
+
+---
+
+## Licença
+
+Este é um projeto proprietário e confidencial da Rede Andrade Administracao de Hoteis LTDA. O código-fonte não
+é open source e não pode ser copiado, modificado, distribuído ou utilizado sem
+autorização expressa do titular. Consulte o arquivo [LICENSE](LICENSE) e os
+[avisos de terceiros](THIRD_PARTY_NOTICES.md).
