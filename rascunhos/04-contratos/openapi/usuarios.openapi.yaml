@@ -3,8 +3,8 @@
 # Nome: Contrato OpenAPI — Usuários
 # Status: rascunho
 # atualizado_em: 2026-10-19
-# aprovado_por:
-# aprovado_em:
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-10-19
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020 e TASK-USER-011
 # Origem da alteração: decisões de Eduardo Kipper de 2026-10-19 (TASK-ORG-020): operação de consumo interno `listPropertyManagerCandidates`, que fornece a Estrutura Organizacional os candidatos a responsável de propriedade, sem credencial de usuário, como as consultas de identidade
 
