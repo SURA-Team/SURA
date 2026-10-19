@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-011
 execucao:
 modulo:
@@ -12,7 +12,7 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-19
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
   - modulo/estrutura-organizacional
@@ -28,11 +28,11 @@ Implementar no Serviço de Usuários (`services/users-api`) a operação de cons
 
 Categoria: backend. Módulos: Usuários, a serviço de Estrutura Organizacional.
 
-O campo "Responsável" do cadastro e da edição de propriedade é preenchido pela busca `listPropertyManagers` (`GET /properties/managers`) de Estrutura Organizacional, implementada na [TASK-ORG-020](task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md). Os responsáveis são usuários, e os dados de usuário pertencem ao Serviço de Usuários ([ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)). Por decisão de Eduardo Kipper de 2026-10-19, Estrutura Organizacional obtém os candidatos por uma operação de consumo interno nova deste serviço. A TASK-ORG-020 consome a operação pelo mock do [ADR-021](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md); esta Task implementa a origem.
+O campo "Responsável" do cadastro e da edição de propriedade é preenchido pela busca `listPropertyManagers` (`GET /properties/managers`) de Estrutura Organizacional, implementada na [TASK-ORG-020](task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md). Os responsáveis são usuários, e os dados de usuário pertencem ao Serviço de Usuários ([ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)). Por decisão de Eduardo Kipper de 2026-10-19, Estrutura Organizacional obtém os candidatos por uma operação de consumo interno nova deste serviço. A TASK-ORG-020 consome a operação pelo mock do [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md); esta Task implementa a origem.
 
 O `users-api` da `dev` já calcula os perfis e as permissões de cada usuário para `getUserAuthorization` (`application/authorization_queries.py` e `infrastructure/postgres_authorization_repository.py`). A busca de candidatos usa o mesmo cálculo.
 
-A operação está no [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), alterado e aprovado por Eduardo Kipper em 2026-10-19 no mesmo pull request desta Task. A permissão `structures.properties.manage` chega ao catálogo do Serviço de Usuários pelo registro do catálogo de Estrutura Organizacional, feito pela TASK-ORG-020 com `registerPermissionCatalog`, que já existe no `users-api` da `dev`.
+A operação está no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), alterado e aprovado por Eduardo Kipper em 2026-10-19 no mesmo pull request desta Task. A permissão `structures.properties.manage` chega ao catálogo do Serviço de Usuários pelo registro do catálogo de Estrutura Organizacional, feito pela TASK-ORG-020 com `registerPermissionCatalog`, que já existe no `users-api` da `dev`.
 
 ## Repositório e branch
 
@@ -60,12 +60,12 @@ A operação está no [Contrato OpenAPI de Usuários](../../../docs/04-contratos
 
 ## Regras e referências
 
-- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `listPropertyManagerCandidates` e schema `PropertyManagerCandidate`, e operação `getUserAuthorization`, cujo cálculo de permissões é reaproveitado;
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `listPropertyManagers` e schema `Manager`;
-- [ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
-- [ADR-010](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) e [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
-- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md), seção 5.4;
-- [TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md) e [TASK-USER-004](../../../docs/09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), que implementaram as outras operações internas e o cálculo de perfis e permissões.
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operação `listPropertyManagerCandidates` e schema `PropertyManagerCandidate`, e operação `getUserAuthorization`, cujo cálculo de permissões é reaproveitado;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `listPropertyManagers` e schema `Manager`;
+- [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-016](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
+- [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) e [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
+- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seção 5.4;
+- [TASK-USER-003](../../09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md) e [TASK-USER-004](../../09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), que implementaram as outras operações internas e o cálculo de perfis e permissões.
 
 ## Requisitos técnicos
 
