@@ -1,16 +1,16 @@
 ---
 tipo: task
-status: aprovado
+status: rascunho
 identificador: TASK-USER-005
 execucao:
 modulo: usuarios
 area: backend
-atualizado_em: 2026-10-18
-aprovado_por: João Emanuel Danielski
-aprovado_em: 2026-10-18
+atualizado_em: 2026-10-19
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/task
-  - status/aprovado
+  - status/rascunho
   - area/backend
   - modulo/usuarios
 ---
@@ -61,7 +61,7 @@ No ambiente local, Estrutura Organizacional e Arquivos podem ser consumidos pelo
 - listar somente os convites enviados pelo solicitante nas situações convidado e convite expirado;
 - reenviar o convite, chamando de novo o comando de emissão, guardando o novo `expiresAt` e reenviando o e-mail de download;
 - cancelar o convite nas situações convidado e convite expirado, chamando o comando de revogação da credencial temporária da Auth API e registrando a situação convite cancelado;
-- tratar o convite como expirado quando o `expiresAt` passar sem troca da senha;
+- tratar o convite como expirado quando o `expiresAt` passar sem troca da senha, registrando a expiração no histórico e na auditoria uma única vez, quando for detectada;
 - registrar no histórico e emitir evento de auditoria no envio, no reenvio, no cancelamento e na expiração, conforme o [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md).
 
 ## O que não deve ser feito (fora do escopo)
@@ -128,7 +128,7 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 - [ ] O reenvio ou o cancelamento em cadastro pendente, ativo ou convite cancelado retornam HTTP 409 com `USER_INVALID_STATE`.
 - [ ] Um novo convite para o e-mail de um convite cancelado é aceito e leva o mesmo usuário à situação convidado, com o novo vínculo e a nova data de admissão.
 - [ ] O reenvio e o cancelamento pedidos por quem não enviou o convite são recusados.
-- [ ] Um convite cujo `expiresAt` passou sem troca da senha é tratado como convite expirado.
+- [ ] Um convite cujo `expiresAt` passou sem troca da senha é tratado como convite expirado, e a expiração é registrada no histórico e na auditoria uma única vez.
 - [ ] O envio, o reenvio, o cancelamento e a expiração ficam no histórico e geram evento de auditoria, sem a senha temporária.
 
 ## Pendências
