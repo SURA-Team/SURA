@@ -12,6 +12,8 @@ tags:
   - status/rascunho
   - area/frontend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-AUTH-024 — Acompanhar no aplicativo a migração para camelCase e /api/v1
@@ -56,9 +58,8 @@ Esta task é a outra metade da [TASK-AUTH-023](../backend/task-auth-023-migrar-p
 - [x] Todas as chamadas do aplicativo usam `/api/v1`, com o prefixo definido em um único lugar.
 - [x] Uma busca no código por normalizador de caixa de chaves de API não retorna ocorrência.
 - [x] Os tipos e modelos refletem `camelCase` e compilam sem conversão intermediária.
-- [ ] Login, renovação, logout e redefinição de senha funcionam contra o backend migrado.
+- [x] Login, renovação, logout e redefinição de senha funcionam contra o backend migrado.
 - [x] Os mocks e fixtures usam `camelCase` e `/api/v1`.
-- [ ] A entrega foi implantada após a do backend.
 
 ## Pendências
 
@@ -66,11 +67,10 @@ Esta task é a outra metade da [TASK-AUTH-023](../backend/task-auth-023-migrar-p
   - critério 1: o prefixo fica em `API_PATH_PREFIX` (`src/config/env.js`) e é aplicado só em `buildUrl` (`src/services/http/client.js`); uma URL base com caminho é recusada, para o prefixo não sair duplicado;
   - critério 2: `normalize-login-response.js` virou `parse-session-response.js`, que só escolhe campos; um `git grep` por normalizador de caixa, `PascalCase`, `SessionExpires`, `Email:`, `ResetToken` e `toCamel` em `src` não retorna ocorrência;
   - critério 3: `npx tsc --noEmit` sem erros e 480 testes passando;
+  - critério 4: verificado por Eduardo Kipper em 2026-10-19, com o aplicativo no Expo Go contra o `auth-api` migrado, pelo ponto de entrada da TASK-INFRA-018. No modo web, o login é recusado porque o aplicativo não envia `deviceIdentifier` na web, o que fica fora desta Task;
   - critério 5: o login mockado devolve os campos de `SessionTokens` em camelCase (inclusive a janela de sessão e `passwordChangeRequired`), e os erros mockados da redefinição seguem o contrato; os mocks não montam URL, e o prefixo vale para todas as chamadas reais.
 
-> **PENDENTE — critério 4.** Em teste local contra o `auth-api` migrado, pelo ponto de entrada da TASK-INFRA-018, o login feito a partir do aplicativo em modo web chegou a `POST /api/v1/auth/login`, mas foi recusado com HTTP 400 `VALIDATION_ERROR` em `deviceIdentifier`: na web o aplicativo não envia o identificador de dispositivo, e isso não tem Task no `docs-sura`. Com o identificador, o login devolveu 200 com exatamente os campos lidos pelo aplicativo. As rotas de renovação, logout e redefinição respondem pelo ponto de entrada, mas não foram exercidas pelo aplicativo. O critério pode ser verificado no aplicativo nativo (Expo Go ou emulador), que envia o identificador. A redefinição em três etapas é escopo da TASK-AUTH-027 e da TASK-AUTH-033. Responsável: Eduardo Kipper.
-
-> **PENDENTE — critério 6.** Não há pipeline que implante o `auth-api` nem o aplicativo, como registrado na TASK-AUTH-023, que removeu o critério equivalente por esse motivo. Aqui, a ordem foi respeitada só nos merges na `dev`. Decidir se o critério é removido, como na TASK-AUTH-023, ou se espera o deploy real. Responsável: Eduardo Kipper.
+> **Registro — critério removido.** Por decisão de Eduardo Kipper em 2026-10-19, saiu desta Task o critério "A entrega foi implantada após a do backend": não há pipeline que implante o `auth-api` nem o aplicativo, como já registrado na TASK-AUTH-023, que removeu o critério equivalente pelo mesmo motivo. A ordem continua prevista nos requisitos técnicos desta Task e foi respeitada nos merges na `dev`: a TASK-AUTH-023 entrou em 2026-10-18, e esta, em 2026-10-19.
 
 ---
 
