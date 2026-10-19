@@ -9,6 +9,7 @@ pytest.importorskip("fastapi.testclient")
 from fastapi.testclient import TestClient
 
 from auth_api.api import dependencies
+from auth_api.application.ports.authorization import UserAuthorization
 from auth_api.application.ports.user_directory import UserIdentity
 from auth_api.infrastructure.clients import InMemoryUserDirectory
 from auth_api.main import app
@@ -131,13 +132,27 @@ def _configure_dev_user_env(monkeypatch, *, email: str, password: str) -> None:
     monkeypatch.setenv("AUTH_DEV_USER_ENABLED", "true")
     monkeypatch.setenv("AUTH_DEV_USER_ID", "dev-admin")
     monkeypatch.setenv("AUTH_DEV_USER_PASSWORD", password)
-    monkeypatch.setenv("AUTH_DEV_USER_ROLES", "admin,operador")
-    _use_user_directory(monkeypatch, UserIdentity("dev-admin", email, "active"))
+    # Os perfis locais diferem dos do Servico de Usuarios: o token traz os do servico.
+    monkeypatch.setenv("AUTH_DEV_USER_ROLES", "admin")
+    _use_user_directory(
+        monkeypatch,
+        UserIdentity("dev-admin", email, "active"),
+        UserAuthorization("dev-admin", roles=("admin", "operador"), permissions=()),
+    )
 
 
-def _use_user_directory(monkeypatch, identity: UserIdentity) -> None:
-    """E-mail e situacao vem do Servico de Usuarios, aqui em memoria (TASK-AUTH-030)."""
+def _use_user_directory(
+    monkeypatch,
+    identity: UserIdentity,
+    authorization: UserAuthorization | None = None,
+) -> None:
+    """Identidade e perfis vem do Servico de Usuarios, aqui em memoria (TASK-AUTH-030, TASK-AUTH-018)."""
 
-    directory = InMemoryUserDirectory([identity])
+    directory = InMemoryUserDirectory(
+        [identity],
+        [authorization] if authorization is not None else (),
+    )
+    monkeypatch.setenv("AUTHORIZATION_CACHE_BACKEND", "memory")
     monkeypatch.setattr(dependencies, "build_users_api_user_directory", lambda settings: directory)
     monkeypatch.setattr(dependencies, "_user_repository", None)
+    monkeypatch.setattr(dependencies, "_authorization_service", None)

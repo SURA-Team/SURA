@@ -25,6 +25,10 @@ from sura_common.responses import (
 
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.authorization import (
+    UserAuthorization,
+    UserNotAuthorizableError,
+)
 from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
@@ -79,6 +83,16 @@ class UserRepository(Protocol):
     def get_by_id(self, user_id: str) -> User | None: ...
 
     def save(self, user: User) -> None: ...
+
+
+class RolesResolver(Protocol):
+    """Fonte dos perfis do usuario para o access token (TASK-AUTH-018, ADR-007).
+
+    Lanca AuthorizationUnavailableError quando a fonte ou o cache nao respondem, e
+    UserNotAuthorizableError quando o usuario nao existe ou nao tem acesso.
+    """
+
+    def resolve(self, user_id: str) -> UserAuthorization: ...
 
 
 class TokenService(Protocol):
@@ -165,6 +179,7 @@ class AuthService:
         audit_repository: AuditRepository | None = None,
         clock: Callable[[], datetime] | None = None,
         session_refresh_unit: SessionRefreshUnit | None = None,
+        roles_resolver: RolesResolver | None = None,
     ) -> None:
         auth_settings = settings or load_auth_settings()
 
@@ -193,6 +208,8 @@ class AuthService:
         self._password_reset_email_sender = password_reset_email_sender
         self._audit_repository = audit_repository
         self._session_refresh_unit = session_refresh_unit
+        # Sem resolvedor, os perfis vem da credencial local; o servico HTTP sempre o recebe.
+        self._roles_resolver = roles_resolver
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def request_password_reset(self, email: str) -> SuccessResponse:
@@ -553,6 +570,11 @@ class AuthService:
         if not self._password_service.verify_password(password, user.password_hash):
             return self._deny_login()
 
+        user = self._with_current_roles(user)
+
+        if user is None:
+            return self._deny_login()
+
         if self._session_repository is not None and self._refresh_token_repository is not None:
             return self._login_with_session(user, device_identifier)
 
@@ -587,6 +609,12 @@ class AuthService:
         if not self._current_status_allows_session(user.user_id):
             return self._deny_refresh("inactive_user", user_id=user.user_id)
 
+        current_user = self._with_current_roles(user)
+
+        if current_user is None:
+            return self._deny_refresh("user_not_authorizable", user_id=user.user_id)
+
+        user = current_user
         response = self._build_success_token_response(user)
         self._record_audit_event(
             AuditEventType.TOKEN_REFRESH_SUCCEEDED,
@@ -900,6 +928,18 @@ class AuthService:
                 refresh_token_id=refresh_token_record.refresh_token_id,
             )
 
+        # Perfis atuais, e nao os gravados no refresh token; tambem fora da unidade.
+        current_user = self._with_current_roles(user)
+
+        if current_user is None:
+            return self._deny_refresh(
+                "user_not_authorizable",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
+
+        user = current_user
         device_denial_reason = self._check_refresh_device(refresh_token_record)
 
         if device_denial_reason is not None:
@@ -1016,6 +1056,31 @@ class AuthService:
         current_user = self._user_repository.get_by_id(user_id)
 
         return current_user is not None and current_user.status == UserStatus.ACTIVE
+
+    def _with_current_roles(self, user: User) -> User | None:
+        """Troca os perfis do usuario pelos do Servico de Usuarios (`getUserAuthorization`).
+
+        Devolve None quando o usuario nao existe ou esta em `USER_INVALID_STATE`: o login
+        e a renovacao sao recusados com 401, como a situacao vinda da identidade (ADR-025).
+        Sem resposta da fonte ou do cache, AuthorizationUnavailableError sobe ate a rota,
+        que responde HTTP 503, sem token emitido (ADR-007).
+        """
+
+        if self._roles_resolver is None:
+            return user
+
+        try:
+            authorization = self._roles_resolver.resolve(user.user_id)
+        except UserNotAuthorizableError:
+            return None
+
+        return User(
+            user_id=user.user_id,
+            email=user.email,
+            password_hash=user.password_hash,
+            status=user.status,
+            roles=authorization.roles,
+        )
 
     def _issue_replacement_refresh_token(
         self,

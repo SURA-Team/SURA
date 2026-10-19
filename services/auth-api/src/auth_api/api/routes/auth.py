@@ -97,8 +97,9 @@ def login(
             request.password,
             device_identifier=request.deviceIdentifier,
         )
-    # Sem o Servico de Usuarios, nenhum token e emitido (ADR-025, TASK-AUTH-030).
-    except UserDirectoryUnavailableError:
+    # Sem o Servico de Usuarios ou o cache dos perfis, nenhum token e emitido
+    # (ADR-025, ADR-007, TASK-AUTH-030, TASK-AUTH-018).
+    except (UserDirectoryUnavailableError, AuthorizationUnavailableError):
         return _service_unavailable_response()
 
     return _auth_http_response(response, _to_auth_token_payload)
@@ -196,7 +197,7 @@ def refresh(
 
     try:
         response = auth_service.refresh(request.refreshToken)
-    except UserDirectoryUnavailableError:
+    except (UserDirectoryUnavailableError, AuthorizationUnavailableError):
         return _service_unavailable_response()
 
     return _auth_http_response(response, _to_auth_token_payload)

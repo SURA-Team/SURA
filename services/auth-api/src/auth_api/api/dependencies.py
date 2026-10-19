@@ -134,6 +134,8 @@ def get_auth_service() -> AuthService:
         password_reset_token_repository=_get_or_create_password_reset_token_repository(settings),
         password_reset_email_sender=_build_password_reset_email_sender(settings),
         audit_repository=_get_or_create_audit_repository(settings),
+        # Perfis do access token vem do Servico de Usuarios, com o mesmo cache (TASK-AUTH-018).
+        roles_resolver=get_authorization_service(),
     )
 
 
