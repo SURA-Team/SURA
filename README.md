@@ -73,7 +73,8 @@ OpenAPI e Tasks — é o repositório
 [`docs-sura`](https://github.com/SURA-Team/docs-sura). Este README descreve
 somente como trabalhar no código deste repositório. A pasta `docs/dev/` é
 documentação legada e não deve ser usada como fonte; as instruções para agentes
-de IA estão em [`AGENTS.md`](AGENTS.md).
+de IA estão em [`AGENTS.md`](AGENTS.md) e o uso das skills dos agentes está em
+[`docs/skills.md`](docs/skills.md).
 
 ---
 
