@@ -357,6 +357,108 @@ class Report:
         return all(result.passed for result in self.results)
 
 
+JOB_TITLES_PERMISSIONS = (
+    "structures.jobTitles.read",
+    "structures.jobTitles.create",
+    "structures.jobTitles.update",
+    "structures.jobTitles.delete",
+)
+
+
+def only(code: str) -> list[tuple[str, str | None]]:
+    """So a permissao informada, sem escopo."""
+
+    return [(code, None)]
+
+
+def all_but(code: str, family: tuple[str, ...]) -> list[tuple[str, str | None]]:
+    """Todas as permissoes da familia, menos a informada, sem escopo."""
+
+    return [(other, None) for other in family if other != code]
+
+
+def verify_job_titles(environment: Environment, token: str, report: Report) -> None:
+    """Criterios de permissao da TASK-ORG-004: leitura e cada acao do ciclo do cargo.
+
+    Para cada operacao, o usuario sem a permissao exigida (mas com as demais do cargo)
+    recebe 403, e o usuario so com ela consegue executar a operacao.
+    """
+
+    base = f"{environment.config.org_url}/job-titles"
+    task = "TASK-ORG-004"
+    read, create, update, delete = JOB_TITLES_PERMISSIONS
+
+    def call(method: str, url: str, body: Any = None) -> Response:
+        return request(method, url, token=token, body=body)
+
+    environment.grant(all_but(read, JOB_TITLES_PERMISSIONS))
+    report.check(
+        task, "listJobTitles sem jobTitles.read -> 403", call("GET", base), 403, read
+    )
+    environment.grant(only(read))
+    report.check(
+        task, "listJobTitles com jobTitles.read -> 200", call("GET", base), 200
+    )
+
+    body = {"name": f"Cargo de verificacao {uuid.uuid4().hex[:8]}"}
+    environment.grant(all_but(create, JOB_TITLES_PERMISSIONS))
+    report.check(
+        task,
+        "createJobTitle sem jobTitles.create -> 403",
+        call("POST", base, body),
+        403,
+        create,
+    )
+    environment.grant(only(create))
+    created = call("POST", base, body)
+    report.check(task, "createJobTitle com jobTitles.create -> 201", created, 201)
+    if created.status != 201:
+        return
+    item = f"{base}/{created.body['data']['id']}"
+
+    environment.grant(all_but(read, JOB_TITLES_PERMISSIONS))
+    report.check(
+        task, "getJobTitle sem jobTitles.read -> 403", call("GET", item), 403, read
+    )
+    environment.grant(only(read))
+    report.check(task, "getJobTitle com jobTitles.read -> 200", call("GET", item), 200)
+
+    edited = {"name": f"{body['name']} editado"}
+    for operation, method, url, payload in (
+        ("updateJobTitle", "PUT", item, edited),
+        ("inactivateJobTitle", "POST", f"{item}/inactivate", None),
+        ("activateJobTitle", "POST", f"{item}/activate", None),
+    ):
+        environment.grant(all_but(update, JOB_TITLES_PERMISSIONS))
+        report.check(
+            task,
+            f"{operation} sem jobTitles.update -> 403",
+            call(method, url, payload),
+            403,
+            update,
+        )
+        environment.grant(only(update))
+        report.check(
+            task,
+            f"{operation} com jobTitles.update -> 200",
+            call(method, url, payload),
+            200,
+        )
+
+    environment.grant(all_but(delete, JOB_TITLES_PERMISSIONS))
+    report.check(
+        task,
+        "deleteJobTitle sem jobTitles.delete -> 403",
+        call("DELETE", item),
+        403,
+        delete,
+    )
+    environment.grant(only(delete))
+    report.check(
+        task, "deleteJobTitle com jobTitles.delete -> 204", call("DELETE", item), 204
+    )
+
+
 def main() -> int:
     try:
         config = Config.from_env()
@@ -370,7 +472,8 @@ def main() -> int:
         unregistered = environment.register_catalog(report)
         try:
             token = environment.login()
-            del token, unregistered
+            verify_job_titles(environment, token, report)
+            del unregistered
         finally:
             environment.restore()
 
