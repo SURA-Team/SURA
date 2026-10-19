@@ -194,7 +194,9 @@ Como o app monta os corpos (`features/properties/property-form-model.js`):
 `ETag`. Com HTTP 412 (`PRECONDITION_FAILED`) ou 428 (`PRECONDITION_REQUIRED`,
 quando a leitura não trouxe `ETag`), a tela não repete o envio: recarrega a
 propriedade antes de mostrar o pop-up de conflito, e a próxima tentativa já
-usa o `ETag` novo. Na web, o servidor precisa expor o header `ETag` por CORS
+usa o `ETag` novo. "Ver alterações" lista os campos que mudaram entre a versão
+editada e a recarregada (`describePropertyChanges`); o texto desse pop-up é
+provisório, porque não está nos frames nem no Conteúdo e Mensagens. Na web, o servidor precisa expor o header `ETag` por CORS
 (`Access-Control-Expose-Headers`); sem isso, o app não o lê e toda edição cai
 no 428. Com HTTP 403 (`FORBIDDEN`) ao abrir o detalhe ou a edição, a tela
 mostra o estado de sem permissão. Com HTTP 503 (`SERVICE_UNAVAILABLE`, quando o
@@ -205,7 +207,9 @@ A foto vai antes de salvar, pelo
 [contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
 (`services/files/files-service.api.js`): `POST /files` com `contentType`,
 `sizeBytes` e `purpose: "general"`, depois o binário na `uploadUrl`, e o
-`fileId` volta como `photoFileId`. O contrato não fixa o método da URL
+`fileId` volta como `photoFileId`. O tipo vai em minúsculas e com `image/jpg`
+convertido para `image/jpeg`; tipo vazio ou fora de `FileContentType` é recusado
+no aparelho com `VALIDATION_ERROR`, sem chamar o `POST /files`. O contrato não fixa o método da URL
 assinada; o app usa `PUT`.
 
 `getUserPermissions({ roles })` ainda é só mock. As permissões são strings no

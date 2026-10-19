@@ -244,6 +244,10 @@ as ações dos detalhes e a rota `/properties/[id]/edit` exigem
 `structures.properties.update`. Isso não é controle de acesso: quem recusa a
 operação é o servidor.
 
+`useUserPermissionsState()` devolve também `isLoaded`, `hasError` e `reload`. A
+lista de propriedades trata a consulta que falhou como erro, com "Tentar
+novamente", e não como falta de permissão.
+
 Ao iniciar, o provider apaga o que sobrou de uma instalação anterior
 (`install-marker.js`) e, com refresh token guardado, inicia a retomada com
 desbloqueio quando a animação de abertura termina. Ao autenticar, salva tokens e
