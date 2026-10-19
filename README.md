@@ -368,9 +368,14 @@ em rede confiável e volte ao padrão depois.
 
 | Caminho | Destino |
 | --- | --- |
-| `/api/v1/auth/...` | `auth-api` |
+| `/api/v1/auth/login`, `refresh`, `logout`, `me`, `me/permissions` e `password/(forgot\|verify-code\|reset\|change)` | `auth-api` |
 | `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
 | Qualquer outro | HTTP 404 |
+
+As operações de consumo interno do `auth-api` (`x-sura-consumidor` no contrato),
+como `POST /api/v1/auth/users/{userId}/sessions/revoke` e
+`POST /api/v1/auth/authorization-cache/invalidations`, não passam pelo gateway:
+os serviços as chamam pela rede interna da composição.
 
 O CORS dos clientes de navegador é respondido só pelo gateway
 ([TASK-INFRA-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-018-autenticacao-e-cors-no-ponto-de-entrada-local.md)),

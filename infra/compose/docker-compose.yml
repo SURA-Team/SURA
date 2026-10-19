@@ -342,8 +342,11 @@ services:
     depends_on:
       org-api:
         condition: service_healthy
+      # Só garante que o auth-api seja iniciado junto: o nginx resolve o destino a
+      # cada requisição, e um auth-api fora do ar não deve derrubar as rotas do
+      # org-api (as de autenticação respondem 502 até ele voltar).
       auth-api:
-        condition: service_healthy
+        condition: service_started
 
   web:
     build:
