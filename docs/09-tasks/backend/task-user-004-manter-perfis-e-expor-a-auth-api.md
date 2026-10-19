@@ -1,18 +1,18 @@
 ---
 tipo: task
-status: aprovado
+status: rascunho
 identificador: TASK-USER-004
 execucao: concluida
 modulo:
   - usuarios
   - autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-18
-aprovado_por: João Emanuel
-aprovado_em: 2026-10-18
+atualizado_em: 2026-10-19
+aprovado_por:
+aprovado_em:
 tags:
   - tipo/task
-  - status/aprovado
+  - status/rascunho
   - area/backend
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
@@ -42,7 +42,7 @@ Com o ADR-007, este serviço passa a estar no caminho da emissão do token e de 
 - **Repositório:** `SURA-Team/SURA`, onde o Serviço de Usuários já existe em `services/users-api`, criado pela [TASK-USER-001](task-user-001-expor-consulta-de-usuario-para-a-auth-api.md);
 - **Branch de trabalho:** `backend/task-user-004-manter-perfis-e-expor-a-auth-api`, nos dois repositórios, conforme o [Guia de tarefas no ClickUp](../../00-governanca/guia-de-tarefas-no-clickup.md);
 - **Branch base:** `dev` no `SURA` e `main` no `docs-sura`, conforme a seção 7 do [Guia de execução de tasks](../../00-governanca/guia-de-execucao-de-tasks.md);
-- **Responsável:** PENDENTE.
+- **Responsável:** João Emanuel Danielski, com o código de Guilherme Fischer.
 
 ## Escopo
 
@@ -128,14 +128,16 @@ Código: [SURA#68](https://github.com/SURA-Team/SURA/pull/68), de Guilherme Fisc
 | Critério | Situação | Evidência |
 |---|---|---|
 | `admin` existe num banco novo | Atendido | teste de migração `test_BancoRecemCriadoJaTemOPerfilAdmin` |
-| Registro do catálogo com escopos; mesmo catálogo duas vezes sem duplicar nem invalidar | Atendido | testes de contrato do registro |
-| Prefixo divergente → 400 `VALIDATION_ERROR`, nada muda | Atendido | teste de contrato |
-| Descontinuação, saída dos perfis e `discontinued` na resposta | Atendido | teste de contrato |
-| Código descontinuado recusado | Atendido | teste de contrato: HTTP 400 `VALIDATION_ERROR` com `field: code` (ver Pendências) |
-| Invalidação com `all: true` e correlação, 200 só depois da confirmação | Atendido | testes do cliente de invalidação e de contrato |
-| Auth API fora → 503 `SERVICE_UNAVAILABLE`, nada muda | Atendido | teste de contrato |
-| Auditoria com incluídas e descontinuadas | Atendido | teste de contrato |
-| `getUserAuthorization`: envelope, perfis, escopos, união, `admin`, descontinuadas, 404 e 409 | Atendido | testes de contrato da consulta |
+| Registro do catálogo com escopos; mesmo catálogo duas vezes sem duplicar nem invalidar | Atendido | `test_registro_grava_o_catalogo_com_os_escopos_aceitos` e `test_registrar_o_mesmo_catalogo_nao_duplica_nem_invalida` |
+| Prefixo divergente → 400 `VALIDATION_ERROR`, nada muda | Atendido | `test_catalogo_invalido_retorna_400_e_nada_muda` |
+| Descontinuação, saída dos perfis e `discontinued` na resposta | Atendido | `test_permissao_ausente_e_descontinuada_e_sai_dos_perfis` |
+| Código descontinuado recusado | Atendido | `test_codigo_descontinuado_nao_volta_ao_catalogo`: HTTP 400 `VALIDATION_ERROR` com `field: code` (ver Pendências) |
+| Invalidação com `all: true` e correlação, 200 só depois da confirmação | Atendido | `test_AuthApiCacheInvalidator.py` (`test_EnviaAllEOIdentificadorDeCorrelacao` e `test_SemConfirmacaoLevantaIndisponibilidade`) e `test_permissao_ausente_e_descontinuada_e_sai_dos_perfis` |
+| Auth API fora → 503 `SERVICE_UNAVAILABLE`, nada muda | Atendido | `test_auth_api_indisponivel_na_descontinuacao_retorna_503_e_nada_muda` |
+| Auditoria com incluídas e descontinuadas | Atendido | `test_registro_gera_evento_de_auditoria` |
+| `getUserAuthorization`: envelope, perfis, escopos, união, `admin`, descontinuadas, 404 e 409 | Atendido | `test_consulta_devolve_perfis_e_a_uniao_das_permissoes`, `test_permissao_irrestrita_em_algum_perfil_sai_uma_vez_sem_escopo`, `test_admin_recebe_todas_as_permissoes_ativas_sem_escopo`, `test_permissao_descontinuada_nunca_e_devolvida`, `test_codigos_de_perfil_em_minusculas_sem_repeticao_e_escopos_do_adr_007`, `test_usuario_inexistente_retorna_404` e `test_situacao_que_nao_inicia_sessao_retorna_409` |
+
+Os testes de contrato estão em `services/users-api/tests/contract/test_authorization_contract.py`; os do cliente de invalidação, em `services/users-api/tests/unit/`.
 
 A recusa de consumidor não previsto saiu desta Task, como registrado em "Fora do escopo". Usuário sem perfil responde, provisoriamente, HTTP 409 `USER_INVALID_STATE` (*fail closed*), enquanto a pendência correspondente não é decidida.
 
@@ -143,7 +145,7 @@ A recusa de consumidor não previsto saiu desta Task, como registrado em "Fora d
 
 > **PENDENTE:** definir como a chamada entre serviços é identificada e autorizada. Nenhum documento aprovado define a autenticação serviço a serviço; a mesma pendência consta da TASK-USER-001, da TASK-AUTH-018 e da TASK-ORG-007. Registrar a decisão, preferencialmente em ADR. A Task que implementar esse ADR recebe a recusa de consumidor não previsto nas duas operações desta Task, por decisão de Eduardo Kipper em 2026-10-18, registrada no [docs-sura#107](https://github.com/SURA-Team/docs-sura/pull/107), e a chamada autenticada à Auth API. Essa Task ainda não foi criada.
 
-> **PENDENTE:** definir a resposta de `getUserAuthorization` para um usuário em situação que inicia sessão, mas sem nenhum perfil. O contrato diz que `roles` nunca vem vazio e a `RN-AUTH-12` exige ao menos um perfil, mas nenhuma fonte define o que a consulta devolve se o dado estiver inconsistente. A versão anterior desta Task previa listas vazias, o que contradiz o contrato.
+> **PENDENTE:** definir a resposta de `getUserAuthorization` para um usuário em situação que inicia sessão, mas sem nenhum perfil. O contrato diz que `roles` nunca vem vazio e a `RN-AUTH-12` exige ao menos um perfil, mas nenhuma fonte define o que a consulta devolve se o dado estiver inconsistente. A versão anterior desta Task previa listas vazias, o que contradiz o contrato. Até a decisão, o código responde HTTP 409 `USER_INVALID_STATE` (*fail closed*), e a Auth API recusa a sessão.
 
 > **PENDENTE:** definir qual Task implementa o comando de implantação do administrador inicial descrito no ADR-030. Ele cria o usuário convidado e depende da emissão da senha temporária pela Auth API (ADR-026), o que ultrapassa a base de perfis desta Task. A pendência da versão anterior sobre o vínculo inicial do `admin` foi resolvida pelo ADR-030.
 
