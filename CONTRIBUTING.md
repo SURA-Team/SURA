@@ -44,20 +44,9 @@ reformatar arquivos não relacionados.
 ## Skills de agentes
 
 `.claude/skills` guarda skills de terceiros que o Claude Code carrega neste
-repositório:
-
-| Skill | Origem |
-| --- | --- |
-| `expo-router` | [`expo/skills`](https://github.com/expo/skills) |
-| `expo-native-ui` | [`expo/skills`](https://github.com/expo/skills) |
-| `expo-data-fetching` | [`expo/skills`](https://github.com/expo/skills) |
-| `expo-upgrade` | [`expo/skills`](https://github.com/expo/skills) |
-| `react-native-best-practices` | [`callstackincubator/agent-skills`](https://github.com/callstackincubator/agent-skills) |
-
-As skills são cópias congeladas. Para atualizá-las, troque a pasta pela versão
-nova da origem e revise o diff no pull request. Quando uma skill divergir da
-documentação do Expo SDK 57 ou de um ADR aprovado no `docs-sura`, valem a
-documentação e o ADR.
+repositório. O [guia de skills](docs/skills.md) lista as skills, explica quando
+usar cada uma e como atualizá-las. Quando uma skill divergir da documentação do
+Expo SDK 57 ou de um ADR aprovado no `docs-sura`, valem a documentação e o ADR.
 
 ## Commits e pull requests
 
