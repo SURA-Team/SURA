@@ -39,7 +39,7 @@ import psycopg
 VERIFICATION_ROLE = "verificacao-estrutura"
 
 # Catalogo `structures` registrado no Servico de Usuarios antes dos cenarios.
-# Os codigos sao os que o org-api exige; o escopo `property` so existe para o
+# Os codigos sao os que o org-api exige; os escopos `property` e `sector` so existem para o
 # cenario de permissao condicional, que nao pode autorizar.
 STRUCTURES_PERMISSIONS: tuple[tuple[str, str], ...] = (
     ("structures.properties.read", "Consultar propriedades"),
@@ -219,7 +219,7 @@ class Environment:
                     {
                         "code": code,
                         "description": description,
-                        "allowedScopes": ["property"],
+                        "allowedScopes": ["property", "sector"],
                     }
                     for code, description in permissions
                 ]
@@ -336,7 +336,17 @@ class Report:
             passed = (
                 passed and code == "FORBIDDEN" and permission == required_permission
             )
+        self.record(task, scenario, passed, expected, obtained)
+
+    def record(
+        self, task: str, scenario: str, passed: bool, expected: str, obtained: str
+    ) -> None:
         self.results.append(Result(task, scenario, expected, obtained, passed))
+
+    def not_run(self, task: str, scenario: str, expected: str, reason: str) -> None:
+        """Registra como falha um cenario que nao pode ser executado no ambiente real."""
+
+        self.record(task, scenario, False, expected, f"nao executado: {reason}")
 
     def print(self) -> None:
         print(f"{'Task':<13} {'Resultado':<9} Cenario")
@@ -459,6 +469,88 @@ def verify_job_titles(environment: Environment, token: str, report: Report) -> N
     )
 
 
+SECTORS_READ = "structures.sectors.read"
+PROPERTY_TYPE_SECTORS_UPDATE = "structures.propertyTypes.sectors.update"
+
+
+def verify_property_type_sectors(
+    environment: Environment, token: str, report: Report, unregistered: set[str]
+) -> None:
+    """Criterios de permissao da TASK-ORG-002 no vinculo de setores ao tipo de propriedade.
+
+    A substituicao exige `structures.propertyTypes.sectors.update`, e uma permissao
+    condicional ao escopo `sector` (setor nao autorizado) responde 403 sem aplicar nada.
+    """
+
+    url = f"{environment.config.org_url}/property-types/hotel/sectors"
+    task = "TASK-ORG-002"
+
+    def call(method: str, **kwargs: Any) -> Response:
+        return request(method, url, token=token, **kwargs)
+
+    def current_etag() -> str:
+        environment.grant(only(SECTORS_READ))
+        return call("GET").headers.get("etag", "")
+
+    environment.grant(only("structures.sectors.update"))
+    report.check(
+        task,
+        "getPropertyTypeSectors sem sectors.read -> 403",
+        call("GET"),
+        403,
+        SECTORS_READ,
+    )
+    environment.grant(only(SECTORS_READ))
+    read = call("GET")
+    report.check(task, "getPropertyTypeSectors com sectors.read -> 200", read, 200)
+
+    body = {"sectorIds": []}
+    etag = current_etag()
+    report.check(
+        task,
+        "replacePropertyTypeSectors sem propertyTypes.sectors.update -> 403",
+        call("PUT", body=body, headers={"If-Match": etag}),
+        403,
+        PROPERTY_TYPE_SECTORS_UPDATE,
+    )
+
+    with_permission = (
+        "replacePropertyTypeSectors com propertyTypes.sectors.update -> 200"
+    )
+    out_of_scope = (
+        "replacePropertyTypeSectors com a permissao so no escopo sector -> 403"
+    )
+    if PROPERTY_TYPE_SECTORS_UPDATE in unregistered:
+        reason = (
+            "a permissao nao pode ser registrada no catalogo do Servico de Usuarios"
+        )
+        report.not_run(task, with_permission, "200", reason)
+        report.not_run(
+            task, out_of_scope, f"403 FORBIDDEN {PROPERTY_TYPE_SECTORS_UPDATE}", reason
+        )
+        return
+
+    environment.grant([(PROPERTY_TYPE_SECTORS_UPDATE, "sector")])
+    response = call("PUT", body=body, headers={"If-Match": etag})
+    report.check(task, out_of_scope, response, 403, PROPERTY_TYPE_SECTORS_UPDATE)
+    unchanged = current_etag()
+    report.record(
+        task,
+        "setor nao autorizado nao altera a lista (mesmo ETag)",
+        unchanged == etag,
+        etag,
+        unchanged,
+    )
+
+    environment.grant(only(PROPERTY_TYPE_SECTORS_UPDATE))
+    report.check(
+        task,
+        with_permission,
+        call("PUT", body=body, headers={"If-Match": unchanged}),
+        200,
+    )
+
+
 def main() -> int:
     try:
         config = Config.from_env()
@@ -473,7 +565,7 @@ def main() -> int:
         try:
             token = environment.login()
             verify_job_titles(environment, token, report)
-            del unregistered
+            verify_property_type_sectors(environment, token, report, unregistered)
         finally:
             environment.restore()
 
