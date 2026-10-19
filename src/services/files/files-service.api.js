@@ -1,5 +1,9 @@
 import { apiRequest } from "../http/client";
 import { ApiRequestError } from "../http/errors";
+import {
+  isAcceptedImageContentType,
+  normalizeImageContentType,
+} from "./file-rules";
 
 /**
  * Envio em duas etapas do ADR-015 (`createFile` do contrato de Arquivos):
@@ -14,7 +18,18 @@ import { ApiRequestError } from "../http/errors";
 export async function uploadImage({ uri, name, contentType, sizeBytes }) {
   // O seletor nem sempre informa tipo e tamanho; o próprio arquivo informa.
   const content = await readLocalFile(uri);
-  const resolvedType = contentType ?? content.type;
+  const resolvedType = normalizeImageContentType(contentType || content.type);
+
+  // Tipo vazio ou fora de `FileContentType` seria recusado pelo servidor com
+  // 400; recusa aqui, com o mesmo erro, sem criar o registro.
+  if (!isAcceptedImageContentType(resolvedType)) {
+    throw new ApiRequestError("Um ou mais campos são inválidos.", {
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: { field: "contentType" },
+    });
+  }
+
   const upload = await apiRequest("/files", {
     method: "POST",
     authenticated: true,

@@ -58,3 +58,13 @@ export function exportedDialog(report) {
     primaryAction: { label: "Entendi" },
   };
 }
+
+/** Falha ao gerar o arquivo da exportação. */
+export function exportFailedDialog() {
+  return {
+    iconName: "error",
+    title: "Não foi possível exportar",
+    description: "Não foi possível gerar o arquivo. Tente novamente.",
+    primaryAction: { label: "Entendi" },
+  };
+}

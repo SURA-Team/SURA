@@ -16,6 +16,7 @@ import {
   EMPTY_PROPERTY_FILTERS,
   PROPERTY_FILTER_FIELDS,
   buildFilterChips,
+  findPageOutOfRange,
   hasActiveFilters,
 } from "@/features/properties/property-list-filters";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
@@ -36,7 +37,12 @@ const PAGE_SIZE = 6;
  */
 export default function PropertiesScreen() {
   const insets = useSafeAreaInsets();
-  const { permissions, isLoaded: permissionsLoaded } = useUserPermissionsState();
+  const {
+    permissions,
+    isLoaded: permissionsLoaded,
+    hasError: permissionsFailed,
+    reload: reloadPermissions,
+  } = useUserPermissionsState();
   const canRead = permissions.includes(PERMISSIONS.PROPERTIES_READ);
   const canCreate = permissions.includes(PERMISSIONS.PROPERTIES_CREATE);
   const canUpdate = permissions.includes(PERMISSIONS.PROPERTIES_UPDATE);
@@ -65,6 +71,14 @@ export default function PropertiesScreen() {
       })
         .then((nextResponse) => {
           if (!isMounted) return;
+
+          // A página aberta deixou de existir: pede a última, que recarrega.
+          const lastPage = findPageOutOfRange(nextResponse.pagination, page);
+          if (lastPage !== null) {
+            setPage(lastPage);
+            return;
+          }
+
           setResponse(nextResponse);
           setLoadState("ready");
         })
@@ -110,7 +124,9 @@ export default function PropertiesScreen() {
 
   useHardwareBack(handleHardwareBack);
 
-  const isForbidden = (permissionsLoaded && !canRead) || loadState === "forbidden";
+  // A consulta das permissões que falhou é erro, não falta de permissão.
+  const isForbidden =
+    (permissionsLoaded && !permissionsFailed && !canRead) || loadState === "forbidden";
   const isFiltering = Boolean(debouncedSearch) || hasActiveFilters(appliedFilters);
   const isEmpty =
     loadState === "ready" && response?.pagination.totalItems === 0 && !isFiltering;
@@ -118,20 +134,27 @@ export default function PropertiesScreen() {
     loadState === "ready" && response?.pagination.totalItems === 0 && isFiltering;
 
   function renderContent() {
-    if (!permissionsLoaded || loadState === "loading") {
+    if (!permissionsLoaded) {
       return <SkeletonList label="Carregando propriedades…" />;
     }
 
-    if (loadState === "error") {
+    if (permissionsFailed || loadState === "error") {
       return (
         <StateCard
-          action={{ label: "Tentar novamente", onPress: loadList }}
+          action={{
+            label: "Tentar novamente",
+            onPress: permissionsFailed ? reloadPermissions : loadList,
+          }}
           description="Verifique sua conexão e tente novamente."
           icon="alert-circle"
           title="Não foi possível carregar as propriedades"
           tone={STATE_CARD_TONES.WARNING}
         />
       );
+    }
+
+    if (loadState === "loading") {
+      return <SkeletonList label="Carregando propriedades…" />;
     }
 
     if (isEmpty) {

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import FieldError from "@/components/ui/FieldError";
@@ -8,6 +8,11 @@ import ImagePickerSheet from "@/components/ui/ImagePickerSheet";
 import InlineNotice from "@/components/ui/InlineNotice";
 import PhotoField, { PHOTO_FIELD_MODES } from "@/components/ui/PhotoField";
 import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import {
+  cancelPhotoUploads,
+  isLatestPhotoUpload,
+  startPhotoUpload,
+} from "@/features/properties/photo-upload-sequence";
 import { removePhotoDialog } from "@/features/properties/property-dialogs";
 import { PHOTO_DESCRIPTION_MAX_LENGTH } from "@/features/properties/property-form-model";
 import { getPhotoSource } from "@/features/properties/property-images";
@@ -17,6 +22,12 @@ import {
   uploadImage,
 } from "@/services/files/files-service";
 import { colors, fontVariants, typography } from "@/theme";
+
+// Recusas do `createFile` que dizem à pessoa o que trocar.
+const UPLOAD_FIELD_MESSAGES = Object.freeze({
+  sizeBytes: "O arquivo tem mais de 10 MB.",
+  contentType: "Use uma imagem JPG, PNG, WebP ou HEIC.",
+});
 
 const PHOTO_GUIDELINES = [
   "Use JPG ou PNG de até 10 MB",
@@ -42,9 +53,6 @@ export default function PropertyPhotoStep({
   const [isSheetVisible, setIsSheetVisible] = useState(false);
   const [uploadError, setUploadError] = useState(null);
   const [removeDialog, setRemoveDialog] = useState(null);
-  // Só o envio mais recente vale: trocar de foto no meio de um envio descarta o
-  // resultado do anterior.
-  const uploadIdRef = useRef(0);
   const photo = values.photo;
   const isUploading = Boolean(photo && !photo.fileId);
 
@@ -61,8 +69,8 @@ export default function PropertyPhotoStep({
       return;
     }
 
-    const uploadId = uploadIdRef.current + 1;
-    uploadIdRef.current = uploadId;
+    // Trocar de foto no meio de um envio descarta o resultado do anterior.
+    const uploadId = startPhotoUpload();
     const draft = {
       fileId: null,
       uri: asset.uri,
@@ -79,23 +87,21 @@ export default function PropertyPhotoStep({
         sizeBytes: asset.fileSize,
       });
 
-      if (uploadIdRef.current === uploadId) onChange("photo", { ...draft, fileId });
+      if (isLatestPhotoUpload(uploadId)) onChange("photo", { ...draft, fileId });
     } catch (error) {
-      if (uploadIdRef.current !== uploadId) return;
+      if (!isLatestPhotoUpload(uploadId)) return;
 
       onChange("photo", null);
       setUploadError({
         title: "Não foi possível enviar",
-        message:
-          error?.details?.field === "sizeBytes"
-            ? "O arquivo tem mais de 10 MB."
-            : "Não foi possível enviar a foto. Tente novamente.",
+        message: UPLOAD_FIELD_MESSAGES[error?.details?.field] ??
+          "Não foi possível enviar a foto. Tente novamente.",
       });
     }
   }
 
   function removePhoto() {
-    uploadIdRef.current += 1;
+    cancelPhotoUploads();
     setUploadError(null);
     onChange({ photo: null, photoDescription: "" });
   }

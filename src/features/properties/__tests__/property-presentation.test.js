@@ -1,4 +1,5 @@
 const {
+  describePropertyChanges,
   formatCollaboratorsCount,
   formatPropertyMeta,
   formatRelativeDateTime,
@@ -44,6 +45,18 @@ describe("apresentacao da propriedade", () => {
     expect(formatPropertyMeta(property, { withStatus: true })).toBe(
       "Sede • Curitiba, Paraná • Ativa",
     );
+  });
+
+  it("lista os campos alterados por outra pessoa, na ordem do formulario (secao 4.3)", () => {
+    const edited = { name: "Sede Curitiba", phone: "41999990001", city: "Curitiba", history: [] };
+    const latest = { name: "Sede Batel", city: "Curitiba", history: [{ description: "x" }] };
+
+    expect(describePropertyChanges(edited, latest)).toEqual(["Nome", "Telefone"]);
+  });
+
+  it("trata campo ausente e vazio como iguais e aceita a releitura que falhou", () => {
+    expect(describePropertyChanges({ notes: "" }, { notes: undefined })).toEqual([]);
+    expect(describePropertyChanges({ name: "A" }, null)).toEqual([]);
   });
 
   it("formata a data do historico de forma relativa", () => {

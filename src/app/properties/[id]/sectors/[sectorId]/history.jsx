@@ -9,7 +9,10 @@ import PageHeading from "@/components/ui/PageHeading";
 import SelectField from "@/components/ui/SelectField";
 import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
 import { formatRelativeDateTime } from "@/features/properties/property-presentation";
-import usePropertySector, { exportedDialog } from "@/features/properties/use-property-sector";
+import usePropertySector, {
+  exportFailedDialog,
+  exportedDialog,
+} from "@/features/properties/use-property-sector";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import {
   SECTOR_HISTORY_CHANGE_TYPES,
@@ -61,8 +64,12 @@ export default function PropertySectorHistoryScreen() {
   );
 
   async function handleExport() {
-    const report = await exportPropertySectorHistory(propertyId, sectorId, filters);
-    setDialog(exportedDialog(report));
+    try {
+      const report = await exportPropertySectorHistory(propertyId, sectorId, filters);
+      setDialog(exportedDialog(report));
+    } catch {
+      setDialog(exportFailedDialog());
+    }
   }
 
   const periodLabel =

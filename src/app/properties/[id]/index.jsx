@@ -10,12 +10,16 @@ import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyDetails from "@/features/properties/components/PropertyDetails";
 import {
   ALREADY_INACTIVE_DIALOG,
+  changesDialog,
   conflictDialog,
   forbiddenDialog,
   inactivationBlockedDialog,
   inactivationConfirmDialog,
 } from "@/features/properties/property-dialogs";
-import { describeInactivationBlock } from "@/features/properties/property-presentation";
+import {
+  describeInactivationBlock,
+  describePropertyChanges,
+} from "@/features/properties/property-presentation";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useUserPermissions from "@/hooks/useUserPermissions";
@@ -117,10 +121,19 @@ export default function PropertyDetailsScreen() {
         // 428 chega quando a leitura não trouxe `ETag` (ADR-017): recarregar
         // também resolve.
         case "PRECONDITION_FAILED":
-        case "PRECONDITION_REQUIRED":
-          await loadProperty().catch(() => {});
-          setDialog(conflictDialog({ onShowChanges: () => {}, onReload: () => {} }));
+        case "PRECONDITION_REQUIRED": {
+          const before = record.property;
+          const latest = await loadProperty().catch(() => null);
+          setDialog(
+            conflictDialog({
+              onShowChanges: () =>
+                setDialog(
+                  changesDialog(describePropertyChanges(before, latest?.property)),
+                ),
+            }),
+          );
           return;
+        }
         case "FORBIDDEN":
           setDialog(forbiddenDialog("inativar"));
           return;

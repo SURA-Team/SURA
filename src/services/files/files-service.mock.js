@@ -24,7 +24,7 @@ function validationError(field) {
 export async function uploadImage({ uri, contentType: informedType, sizeBytes: informedSize }) {
   await mockLatency();
 
-  const contentType = informedType ?? "image/jpeg";
+  const contentType = informedType || "image/jpeg";
   const sizeBytes = informedSize ?? 1;
 
   if (!isAcceptedImageContentType(contentType)) {

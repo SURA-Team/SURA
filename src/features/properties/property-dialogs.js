@@ -56,20 +56,39 @@ export const ALREADY_INACTIVE_DIALOG = Object.freeze({
 });
 
 /**
- * PROP 04.6: HTTP 412 `PRECONDITION_FAILED` (ADR-017). Nada foi salvo; a tela
- * recarrega antes de qualquer nova tentativa.
- *
- * PENDENTE na especificação (seção 4.3): como "Ver alterações" apresenta o que
- * mudou. Até lá, as duas ações recarregam a versão atual no formulário.
+ * PROP 04.6: HTTP 412 `PRECONDITION_FAILED` (ADR-017). Nada foi salvo, e a
+ * tela já recarregou a versão atual antes de abrir o pop-up: "Recarregar versão
+ * atual" só o fecha. "Ver alterações" troca o pop-up pelo `changesDialog`, por
+ * isso não fecha sozinho.
  */
-export function conflictDialog({ onShowChanges, onReload }) {
+export function conflictDialog({ onShowChanges }) {
   return {
     iconName: "alert",
     title: "Edição em conflito",
     description:
       "Outra pessoa atualizou esta propriedade enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.",
-    primaryAction: { label: "Ver alterações", onPress: onShowChanges },
-    secondaryAction: { label: "Recarregar versão atual", onPress: onReload },
+    primaryAction: {
+      label: "Ver alterações",
+      onPress: onShowChanges,
+      closeOnPress: false,
+    },
+    secondaryAction: { label: "Recarregar versão atual" },
+  };
+}
+
+/**
+ * O que a outra pessoa mudou (seção 4.3 da especificação de UX/UI). O texto não
+ * está nos frames nem no Conteúdo e Mensagens: é provisório.
+ */
+export function changesDialog(changedLabels) {
+  return {
+    iconName: "alert",
+    title: "O que mudou",
+    description:
+      changedLabels.length > 0
+        ? `Campos alterados pela outra pessoa: ${changedLabels.join(", ")}. A tela já mostra a versão atual.`
+        : "A tela já mostra a versão atual da propriedade.",
+    primaryAction: { label: "Entendi" },
   };
 }
 

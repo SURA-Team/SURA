@@ -11,7 +11,10 @@ import PersonRow from "@/components/ui/PersonRow";
 import StatusBadge from "@/components/ui/StatusBadge";
 import PropertySectorStates from "@/features/properties/components/PropertySectorStates";
 import { formatDate } from "@/features/properties/property-presentation";
-import usePropertySector, { exportedDialog } from "@/features/properties/use-property-sector";
+import usePropertySector, {
+  exportFailedDialog,
+  exportedDialog,
+} from "@/features/properties/use-property-sector";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useUserPermissions from "@/hooks/useUserPermissions";
@@ -77,8 +80,12 @@ export default function PropertySectorScreen() {
   }
 
   async function handleExport() {
-    const report = await exportPropertySectorData(propertyId, sectorId);
-    setDialog(exportedDialog(report));
+    try {
+      const report = await exportPropertySectorData(propertyId, sectorId);
+      setDialog(exportedDialog(report));
+    } catch {
+      setDialog(exportFailedDialog());
+    }
   }
 
   const sectorName = data?.sector.name;

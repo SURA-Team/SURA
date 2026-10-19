@@ -1,6 +1,7 @@
 const {
   EMPTY_PROPERTY_FILTERS,
   buildFilterChips,
+  findPageOutOfRange,
   hasActiveFilters,
 } = require("../property-list-filters");
 const { describeInactivationBlock } = require("../property-presentation");
@@ -24,6 +25,21 @@ describe("filtros da lista de propriedades", () => {
   it("sabe quando há filtro aplicado", () => {
     expect(hasActiveFilters(EMPTY_PROPERTY_FILTERS)).toBe(false);
     expect(hasActiveFilters({ ...EMPTY_PROPERTY_FILTERS, type: "hotel" })).toBe(true);
+  });
+});
+
+describe("página fora do intervalo", () => {
+  it("devolve a última página quando a aberta deixou de existir", () => {
+    expect(findPageOutOfRange({ totalItems: 12, totalPages: 2 }, 3)).toBe(2);
+  });
+
+  it("volta à primeira quando não sobrou nenhum item", () => {
+    expect(findPageOutOfRange({ totalItems: 0, totalPages: 0 }, 2)).toBe(1);
+  });
+
+  it("não muda a página que existe", () => {
+    expect(findPageOutOfRange({ totalItems: 12, totalPages: 2 }, 2)).toBeNull();
+    expect(findPageOutOfRange({ totalItems: 0, totalPages: 0 }, 1)).toBeNull();
   });
 });
 

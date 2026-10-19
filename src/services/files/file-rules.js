@@ -14,8 +14,20 @@ export const ACCEPTED_IMAGE_CONTENT_TYPES = Object.freeze([
   "image/heic",
 ]);
 
+// Grafias que alguns seletores e navegadores informam para o JPEG.
+const CONTENT_TYPE_ALIASES = Object.freeze({
+  "image/jpg": "image/jpeg",
+  "image/pjpeg": "image/jpeg",
+});
+
+/** O tipo na grafia de `FileContentType`: minúsculas e sem os apelidos do JPEG. */
+export function normalizeImageContentType(contentType) {
+  const normalized = String(contentType ?? "").trim().toLowerCase();
+  return CONTENT_TYPE_ALIASES[normalized] ?? normalized;
+}
+
 export function isAcceptedImageContentType(contentType) {
   return ACCEPTED_IMAGE_CONTENT_TYPES.includes(
-    String(contentType ?? "").toLowerCase(),
+    normalizeImageContentType(contentType),
   );
 }

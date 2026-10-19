@@ -11,6 +11,7 @@ import SkeletonList from "@/components/ui/SkeletonList";
 import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyEditForm from "@/features/properties/components/PropertyEditForm";
 import {
+  changesDialog,
   conflictDialog,
   discardChangesDialog,
   forbiddenDialog,
@@ -21,7 +22,10 @@ import {
   toPropertyFormValues,
   toPropertyUpdateInput,
 } from "@/features/properties/property-form-model";
-import { formatPropertyMeta } from "@/features/properties/property-presentation";
+import {
+  describePropertyChanges,
+  formatPropertyMeta,
+} from "@/features/properties/property-presentation";
 import useAuth from "@/hooks/useAuth";
 import {
   PERMISSIONS,
@@ -138,12 +142,16 @@ export default function EditPropertyScreen() {
     if (dirty) setShowSaved(false);
   }, []);
 
-  // Recarrega a versão atual: o formulário recomeça a partir dela.
+  // Recarrega a versão atual: o formulário recomeça a partir dela. Devolve a
+  // propriedade recarregada, ou `null` quando a leitura falha.
   async function reloadProperty() {
     try {
-      setRecord(await getProperty(propertyId));
+      const latest = await getProperty(propertyId);
+      setRecord(latest);
+      return latest.property;
     } catch {
       retryLoad();
+      return null;
     }
   }
 
@@ -164,10 +172,14 @@ export default function EditPropertyScreen() {
       if (error?.code === "PRECONDITION_FAILED" || error?.code === "PRECONDITION_REQUIRED") {
         // PROP 04.6. Recarrega antes do pop-up, como na inativação: fechar o
         // pop-up não deixa o `ETag` antigo para a próxima tentativa.
-        // PENDENTE: "Ver alterações" ainda sem definição (seção 4.3 da
-        // especificação).
-        await reloadProperty();
-        setDialog(conflictDialog({ onShowChanges: () => {}, onReload: () => {} }));
+        const edited = record.property;
+        const latest = await reloadProperty();
+        setDialog(
+          conflictDialog({
+            onShowChanges: () =>
+              setDialog(changesDialog(describePropertyChanges(edited, latest))),
+          }),
+        );
         return;
       }
 

@@ -84,6 +84,36 @@ export function describeInactivationBlock(details = {}) {
   return `Esta propriedade ainda tem ${total} usuários ativos ou convites pendentes. Inative ou transfira esses vínculos antes de inativá-la.`;
 }
 
+// Campos editáveis da `Property`, na ordem do formulário, com o rótulo da tela.
+const CHANGE_LABELS = Object.freeze([
+  ["name", "Nome"],
+  ["document", "CNPJ"],
+  ["status", "Situação"],
+  ["zipCode", "CEP"],
+  ["stateCode", "UF"],
+  ["city", "Cidade"],
+  ["addressLine", "Logradouro"],
+  ["managerId", "Responsável"],
+  ["phone", "Telefone"],
+  ["email", "E-mail"],
+  ["notes", "Observações"],
+  ["photoFileId", "Foto"],
+  ["photoDescription", "Descrição da foto"],
+]);
+
+/**
+ * Rótulos dos campos que mudaram entre a versão editada e a recarregada depois
+ * do HTTP 412 (seção 4.3 da especificação de UX/UI: mostrar o que mudou).
+ * Campo ausente e campo vazio contam como iguais.
+ */
+export function describePropertyChanges(before, after) {
+  if (!before || !after) return [];
+
+  return CHANGE_LABELS.filter(
+    ([field]) => String(before[field] ?? "") !== String(after[field] ?? ""),
+  ).map(([, label]) => label);
+}
+
 /** "Tipo • Cidade, Estado", e a situação ao fim quando pedida. */
 export function formatPropertyMeta(property, { withStatus = false } = {}) {
   return [

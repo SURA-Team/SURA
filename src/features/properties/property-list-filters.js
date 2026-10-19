@@ -72,3 +72,15 @@ export function buildFilterChips(filters) {
 export function hasActiveFilters(filters) {
   return Object.values(filters).some(Boolean);
 }
+
+/**
+ * A última página existente quando a pedida passou do fim, ou `null` quando ela
+ * existe. O contrato não promete devolver a última página: depois de uma
+ * inativação, por exemplo, a página aberta pode deixar de existir e voltar
+ * vazia.
+ */
+export function findPageOutOfRange(pagination, page) {
+  const lastPage = Math.max(1, pagination?.totalPages ?? 1);
+
+  return page > lastPage ? lastPage : null;
+}
