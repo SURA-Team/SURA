@@ -146,6 +146,30 @@ Serviço de Usuários ou do Redis, nenhum token é emitido e a resposta é HTTP 
 como na consulta de identidade. As colunas locais de papéis ainda existem, mas não chegam
 mais ao token.
 
+#### Usuário autenticado no `auth-api`
+
+A [TASK-AUTH-026](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md)
+faz `POST /api/v1/auth/login` e `GET /api/v1/auth/me` devolverem o mesmo objeto `user`,
+com exatamente `id`, `email` e `roles`, conforme o esquema `User` do contrato e o
+[ADR-013](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md):
+
+```json
+{"id": "dev-user-local", "email": "admin@sura.local", "roles": ["admin"]}
+```
+
+- `roles` são os mesmos códigos gravados no access token emitido: em minúsculas, sem
+  repetição e nunca vazios. Um código desconhecido pela Auth API é devolvido normalmente;
+- um usuário sem perfil válido não conclui o login e recebe HTTP 401 com
+  `AUTH_LOGIN_FAILED` (`RN-AUTH-12`);
+- em `GET /api/v1/auth/me`, `roles` vem do access token apresentado, sem nova consulta, e
+  o `email` vem de `getUserIdentity` no Serviço de Usuários a cada chamada, sem cache
+  ([ADR-025](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)).
+  Sem resposta do Serviço de Usuários, a rota responde HTTP 503 com `SERVICE_UNAVAILABLE`;
+  usuário inexistente ou sem situação que permita sessão recebe HTTP 401 com
+  `AUTH_ACCESS_TOKEN_FAILED`;
+- as permissões ficam só em `GET /api/v1/auth/me/permissions`; `/me/permissions` não
+  existe e responde HTTP 404.
+
 Comandos úteis do backend:
 
 ```bash
