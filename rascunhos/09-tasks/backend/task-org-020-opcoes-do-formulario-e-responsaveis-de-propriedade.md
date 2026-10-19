@@ -27,9 +27,11 @@ Categoria: backend. Módulo: Estrutura Organizacional.
 
 O [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) declara as duas operações com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`. A [TASK-ORG-008](../../../docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md) implementou `createProperty`, `getProperty`, `updateProperty`, `listProperties` e `inactivateProperty`, e nenhuma Task cobre estas duas rotas. A própria TASK-ORG-008 registra, na pendência das decisões da D7, que faltava a rota de opções de seleção de propriedade.
 
-O cadastro exige o responsável (`managerId`) desde a [TASK-ORG-014](../../../docs/09-tasks/backend/task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md), conforme a `RN-ORG-198`, e as telas da [TASK-ORG-012](../../../docs/09-tasks/frontend/task-org-012-telas-de-propriedades.md) buscam as opções do campo "Responsável" em `listPropertyManagers`, como diz a [Especificação de UX/UI de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md).
+O cadastro exige o responsável (`managerId`) desde a [TASK-ORG-014](../../../docs/09-tasks/backend/task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md), conforme a `RN-ORG-198`. As telas da [TASK-ORG-012](../../../docs/09-tasks/frontend/task-org-012-telas-de-propriedades.md) buscam as opções do campo "Responsável" em `listPropertyManagers`, como diz a [Especificação de UX/UI de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md). O aplicativo chama `GET /properties/managers?query=<texto>&limit=8`.
 
 Hoje o `org-api` da `dev` não implementa as duas rotas. Testando o aplicativo da TASK-ORG-012 contra o ambiente local, `GET /api/v1/properties/form-options` e `GET /api/v1/properties/managers` caem em `getProperty`, que trata `form-options` e `managers` como identificador e responde HTTP 404 com `PROPERTY_NOT_FOUND`. Com isso, o cadastro e a edição de propriedade não funcionam no aplicativo.
+
+Os responsáveis são usuários, e os dados de usuário pertencem ao Serviço de Usuários ([ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)). O `users-api` da `dev` só implementa operações internas (`findUserIdentityByEmail`, `listPropertyUserLinks`, `countPropertyUserLinks`, `getUserIdentity` e `getUserAuthorization`), sem busca de usuários. Por isso a busca dos responsáveis usa uma operação interna nova do Serviço de Usuários (decisão D1), e esta Task a consome pelo mock de dependência do [ADR-021](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) até ela existir.
 
 ## Repositório e branch
 
@@ -37,18 +39,34 @@ Hoje o `org-api` da `dev` não implementa as duas rotas. Testando o aplicativo d
 - **Branch de trabalho:** `feature/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade`
 - **Branch base:** `dev`
 
+## Decisões
+
+Decisões de Eduardo Kipper em 2026-10-19, tomadas sobre as pendências do primeiro rascunho desta Task. Elas ainda precisam ser registradas nos contratos (ver Pendências), mas não bloqueiam a implementação no `org-api`.
+
+| # | Decisão |
+| --- | --- |
+| D1 | **Fonte dos responsáveis:** o Serviço de Usuários, por uma operação nova de consumo interno (tag `Interno`), chamada pelo `org-api`. A operação recebe `query` e `limit` e devolve itens com `id`, `name` e, quando houver, `phone` e `email`, o mesmo formato de `Manager`. O caminho e o `operationId` são definidos no registro da operação no contrato de Usuários; até lá, o cliente do `org-api` isola o caminho numa configuração própria. |
+| D2 | **Quem pode ser responsável:** usuários ativos cujo perfil tenha a permissão `structures.properties.manage`. A permissão é declarada pelo `org-api` no catálogo de permissões (`PERMISSION_CATALOG`, em `org_api/domain/permissions.py`) e marca a elegibilidade para responsável; nenhuma operação do `org-api` a exige. Quem tem o `admin` recebe todas as permissões ([ADR-030](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)) e, por isso, é elegível. O Serviço de Usuários, dono do vínculo entre perfil e permissão ([ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)), aplica o filtro. |
+| D3 | **Limite de `limit`:** inteiro de 1 a 50, com padrão 8. Valor acima de 50, menor que 1 ou não inteiro retorna HTTP 400 com `VALIDATION_ERROR` (ADR-011). |
+| D4 | **Busca por `query`:** procura o texto no nome ou no e-mail do usuário, por "contém", ignorando caixa e acento. `query` omitida ou vazia devolve o início da lista. O resultado é ordenado por nome, em ordem crescente. A busca é feita pelo Serviço de Usuários; o `org-api` repassa `query` e `limit`. |
+| D5 | **Situações em `statuses`:** somente `active` ("Ativa") e `implementation` ("Em implantação"), as situações aceitas no cadastro (`RN-ORG-199`). `inactive` não é devolvida, porque a inativação tem rota própria (`inactivateProperty`). |
+
 ## O que deve ser feito (escopo)
 
-- Implementar `getPropertyFormOptions` (`GET /properties/form-options`), devolvendo `types`, `statuses` e `states` como listas de `SelectOption` (`label` e `value`), no formato do contrato;
-- implementar `listPropertyManagers` (`GET /properties/managers`), com os parâmetros `query` e `limit` e a resposta `items` de `Manager` (`id`, `name` e, quando houver, `phone` e `email`), no formato do contrato;
+- Implementar `getPropertyFormOptions` (`GET /properties/form-options`), devolvendo `types`, `statuses` e `states` como listas de `SelectOption` (`label` e `value`), no formato do contrato e conforme a D5;
+- implementar `listPropertyManagers` (`GET /properties/managers`), com os parâmetros `query` e `limit` (D3) e a resposta `items` de `Manager`, obtida da operação interna do Serviço de Usuários (D1, D2 e D4);
+- criar o cliente HTTP dessa operação no padrão do cliente de `countPropertyUserLinks` da TASK-ORG-008 (variáveis `USERS_API_*`, timeout, uma retentativa e circuit breaker), repassando o access token do usuário, como aquele cliente;
+- incluir a operação no mock do Serviço de Usuários usado no ambiente local (ADR-021), configurável para sucesso, lista vazia, ausência de resposta e indisponibilidade;
+- acrescentar `structures.properties.manage` ao `PERMISSION_CATALOG` do `org-api` (D2);
 - declarar as duas rotas de modo que não sejam tratadas como `/properties/{id}`;
 - verificar a permissão `structures.properties.read` nas duas operações por meio da Auth API, como nas demais operações de propriedade;
-- testes unitários e de contrato das duas operações.
+- testes unitários e de contrato das duas operações e do cliente.
 
 ## O que não deve ser feito (fora do escopo)
 
-- Vários responsáveis por propriedade e responsável principal (`RN-ORG-33` e `RN-ORG-34`): o contrato tem um único `managerId`, e a conciliação está pendente na [FEAT-ORG-001](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
-- validar no cadastro e na edição se o `managerId` informado existe, que não consta desta Task nem da TASK-ORG-014;
+- Implementar a operação interna de busca no `users-api`, que é de outra Task (ver Pendências);
+- vários responsáveis por propriedade e responsável principal (`RN-ORG-33` e `RN-ORG-34`): o contrato tem um único `managerId`, e a conciliação está pendente na [FEAT-ORG-001](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
+- validar no cadastro e na edição se o `managerId` informado é elegível, que não consta desta Task nem da TASK-ORG-014;
 - o vocabulário de `region` e o filtro de região da listagem, tratados na [TASK-ORG-011](../../../docs/09-tasks/backend/task-org-011-implementar-busca-na-estrutura-organizacional.md);
 - `/sectors/form-options`, tratada na [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md);
 - qualquer alteração no aplicativo, tratada na TASK-ORG-012.
@@ -58,58 +76,72 @@ Hoje o `org-api` da `dev` não implementa as duas rotas. Testando o aplicativo d
 - [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
 - [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-198` (campos obrigatórios, entre eles o responsável) e `RN-ORG-199` (situação na criação) (status: em revisão);
 - [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `getPropertyFormOptions` e `listPropertyManagers` e schemas `SelectOption`, `PropertyType`, `PropertyStatus` e `Manager`;
+- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), onde a operação interna da D1 será registrada;
 - [Especificação de UX/UI de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção do cadastro de propriedade, com os rótulos "Hotel" e "Sede" e "Ativa" e "Em implantação";
-- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md), que permite à Estrutura Organizacional consultar dados do Serviço de Usuários;
+- [ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) e [ADR-030](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
 - [ADR-010 — `camelCase` nos contratos públicos](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) e [ADR-019 — Respostas e erros de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
-- [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), para o ambiente local;
+- [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md);
 - [TASK-ORG-008 — Implementar o cadastro e a manutenção de propriedades](../../../docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md) e [TASK-ORG-014 — Ajustar o cadastro de propriedades às decisões do MVP](../../../docs/09-tasks/backend/task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md).
 
 ## Requisitos técnicos
 
 - Os valores de `value` são os canônicos do contrato, em minúsculas e não traduzidos, salvo a UF, cujo exemplo no contrato é a sigla (`PR`); `label` é o rótulo em português do Brasil;
-- `types` traz os valores de `PropertyType` (`hotel` e `headquarters`), com os rótulos "Hotel" e "Sede" da Especificação de UX/UI;
-- o rótulo de cada UF segue o formato do exemplo do contrato, "PR — Paraná";
-- parâmetro desconhecido na consulta e `limit` menor que 1 ou não inteiro retornam HTTP 400 com `VALIDATION_ERROR`, sem ecoar o valor recebido (ADR-011);
-- `limit` omitido vale 8, como o padrão do contrato;
+- `types` traz `hotel` ("Hotel") e `headquarters` ("Sede"); `statuses` traz `active` ("Ativa") e `implementation` ("Em implantação");
+- `states` traz as 27 unidades federativas, com o rótulo no formato do exemplo do contrato, "PR — Paraná";
+- parâmetro desconhecido na consulta retorna HTTP 400 com `VALIDATION_ERROR`, sem ecoar o valor recebido (ADR-011);
 - falta de `structures.properties.read` retorna HTTP 403 com `FORBIDDEN`, e a indisponibilidade da resolução de permissões, HTTP 503, como nas demais operações de propriedade (ADR-019);
-- se a fonte dos responsáveis for outro serviço, a consulta segue a seção 5.4 do [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços) (timeout, retentativa só em leitura e circuit breaker), como o cliente de `countPropertyUserLinks` da TASK-ORG-008.
+- a consulta ao Serviço de Usuários segue a seção 5.4 do [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços): timeout, retentativa só em leitura e circuit breaker;
+- a indisponibilidade do Serviço de Usuários em `listPropertyManagers` responde HTTP 503 com `SERVICE_UNAVAILABLE`, como a inativação da TASK-ORG-008, com a mesma pendência de código registrada lá;
+- `getPropertyFormOptions` não consulta outro serviço.
 
 ## Dependências
 
-Bloqueada por:
+Bloqueada por: nenhuma para a implementação no `org-api`, que usa o mock do ADR-021.
 
-- decisão da fonte dos responsáveis em `listPropertyManagers` (ver Pendências), somente para essa operação.
+O critério de integração com o serviço real depende da Task que implementa a operação interna no `users-api` (ver Pendências).
 
 Desbloqueia: o cadastro e a edição de propriedade nas telas da [TASK-ORG-012](../../../docs/09-tasks/frontend/task-org-012-telas-de-propriedades.md).
 
 ## Critérios de aceite
 
+Opções do formulário:
+
 - [ ] `GET /properties/form-options` retorna HTTP 200 com `success: true` e `data` com `types`, `statuses` e `states`, cada item com `label` e `value`, válido contra o schema do contrato.
-- [ ] `types` contém exatamente `hotel` e `headquarters`, com os rótulos "Hotel" e "Sede".
+- [ ] `types` contém exatamente `hotel` ("Hotel") e `headquarters` ("Sede").
+- [ ] `statuses` contém exatamente `active` ("Ativa") e `implementation` ("Em implantação").
 - [ ] `states` contém as 27 unidades federativas, com a sigla em `value`.
-- [ ] `GET /properties/managers` sem parâmetros retorna HTTP 200 com `success: true` e `data.items`, com no máximo 8 itens, cada um válido contra o schema `Manager`.
-- [ ] `GET /properties/managers?limit=3` retorna no máximo 3 itens.
-- [ ] `GET /properties/managers?query=<termo>` retorna somente responsáveis que correspondem ao termo, conforme o critério definido na pendência da busca.
+
+Responsáveis, verificáveis contra o mock do Serviço de Usuários:
+
+- [ ] `GET /properties/managers` sem parâmetros repassa `limit=8` ao Serviço de Usuários e retorna HTTP 200 com `success: true` e `data.items`, cada item válido contra o schema `Manager`.
+- [ ] `GET /properties/managers?query=ana&limit=3` repassa `query=ana` e `limit=3` ao Serviço de Usuários e devolve os itens recebidos, na mesma ordem.
+- [ ] Com o mock devolvendo lista vazia, a rota retorna HTTP 200 com `data.items` vazio.
+- [ ] Com o mock indisponível ou sem resposta dentro do timeout, a rota retorna HTTP 503 com `SERVICE_UNAVAILABLE`.
+- [ ] `limit=0`, `limit=51` e `limit=abc` retornam HTTP 400 com `VALIDATION_ERROR`, sem chamar o Serviço de Usuários.
+
+Gerais:
+
 - [ ] Nenhuma das duas rotas responde HTTP 404 com `PROPERTY_NOT_FOUND`, e `GET /properties/{id}` com um identificador existente continua devolvendo a propriedade.
-- [ ] `GET /properties/managers?limit=0` e uma consulta com parâmetro desconhecido em qualquer das duas rotas retornam HTTP 400 com `VALIDATION_ERROR`.
+- [ ] Uma consulta com parâmetro desconhecido em qualquer das duas rotas retorna HTTP 400 com `VALIDATION_ERROR`.
 - [ ] As duas rotas sem `structures.properties.read` retornam HTTP 403 com `FORBIDDEN`.
+- [ ] `structures.properties.manage` consta do `PERMISSION_CATALOG` do `org-api`.
+
+Integração, que exige o serviço real (ADR-021, limite 3):
+
+- [ ] Contra o `users-api` real, `GET /properties/managers` devolve somente usuários ativos com `structures.properties.manage` (inclusive os com `admin`), filtrados por `query` no nome ou no e-mail e ordenados por nome.
 
 ## Pendências
 
-> **PENDENTE:** fonte dos responsáveis em `listPropertyManagers`. O contrato não diz de onde vêm nem quem pode ser responsável. O mais provável é o Serviço de Usuários, que é dono dos dados de usuário (ADR-016), mas o [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) não tem operação de consumo interno para buscar candidatos a responsável; `listUsers` é pública e exige permissões próprias. Também não está definido se o candidato precisa estar ativo, ter um cargo ou perfil específico ou estar vinculado à propriedade.
-> - **O que destrava:** decisão de Eduardo Kipper sobre a fonte e o critério de elegibilidade, registrada no contrato de Estrutura Organizacional e, se a fonte for o Serviço de Usuários, uma operação no contrato de Usuários e a Task que a implementa.
-> - **O que muda quando destravar:** o cliente HTTP e o mock de dependência do ADR-021 de `listPropertyManagers`, e os critérios de aceite da busca. Se a decisão demorar, o responsável pode propor dividir esta Task, entregando antes `getPropertyFormOptions`, que não depende dela.
+> **PENDENTE:** registrar as decisões D1 a D5 nos contratos.
+> - **O que destrava:** Eduardo Kipper registrar no [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) o máximo de `limit` e o HTTP 400 acima dele (retirando a pendência do contrato), o critério da busca, a fonte dos responsáveis, o conteúdo de `statuses` e o HTTP 503 de `listPropertyManagers`; e registrar no [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) a operação interna da D1, com caminho, `operationId`, parâmetros, resposta e o filtro da D2.
+> - **O que muda quando destravar:** o caminho da operação interna no cliente e no mock do `org-api`; nada mais, se o registro seguir as decisões.
 
-> **PENDENTE:** limite máximo de `limit` em `listPropertyManagers`. O contrato o deixa PENDENTE (`x-sura-pendencias` e descrição do parâmetro), e também não diz o que acontece acima do máximo: HTTP 400 ou corte no máximo. Esta Task não decide.
-> - **O que destrava:** decisão no contrato de Estrutura Organizacional.
-> - **O que muda quando destravar:** a validação de `limit` e um critério de aceite para o valor acima do máximo.
+> **PENDENTE:** Task que implementa a operação interna da D1 no `users-api`, com o filtro de usuários ativos com `structures.properties.manage` (D2) e a busca da D4. Ela ainda não existe.
+> - **O que destrava:** criação e aprovação dessa Task, depois do registro da operação no contrato de Usuários.
+> - **O que muda quando destravar:** o critério de integração desta Task pode ser verificado; nenhuma mudança de código prevista no `org-api`.
 
-> **PENDENTE:** critério da busca de `query`. O contrato diz só que "a busca ocorre no servidor" e que a query vazia devolve o início da lista; não diz em quais campos procura (nome, e-mail ou telefone), se ignora caixa e acento, como `listProperties`, nem a ordem do resultado.
-> - **O que destrava:** decisão no contrato de Estrutura Organizacional, junto com a fonte dos responsáveis.
-> - **O que muda quando destravar:** a consulta e o critério de aceite da busca.
-
-> **PENDENTE:** quais situações `statuses` devolve. O contrato não diz se a lista inclui `inactive`. O cadastro aceita só `active` e `implementation` (`RN-ORG-199`, `PropertyInput`), e a Especificação de UX/UI oferece só "Ativa" e "Em implantação" no cadastro; `PropertyUpdateInput` aceita os três valores de `PropertyStatus`, mas a inativação tem rota própria. O rótulo de `inactive` também não está nas fontes lidas.
-> - **O que destrava:** decisão no contrato de Estrutura Organizacional.
-> - **O que muda quando destravar:** o conteúdo de `statuses` e um critério de aceite para ele.
+> **PENDENTE:** autenticação entre serviços, a mesma pendência da TASK-ORG-008. O contrato de Usuários deixa PENDENTE a autenticação das operações internas, e esta Task repassa o access token do usuário.
+> - **O que destrava:** ADR de autenticação entre serviços.
+> - **O que muda quando destravar:** o cliente troca o token do usuário pela credencial definida, e os testes do cliente acompanham.
 
 > **PENDENTE:** o identificador `TASK-ORG-020` e o nome da branch devem ser conferidos no índice de Tasks na hora da promoção. Os números `TASK-ORG-018` e `TASK-ORG-019` não estão no índice da `main`, mas já são usados em branches do `docs-sura` (`docs/task-doc-043-menu-de-vinculos` e `feature/task-org-009-cadastro-e-manutencao-de-setores`).
