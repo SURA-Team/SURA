@@ -31,7 +31,9 @@ O cadastro exige o responsável (`managerId`) desde a [TASK-ORG-014](../../../do
 
 Hoje o `org-api` da `dev` não implementa as duas rotas. Testando o aplicativo da TASK-ORG-012 contra o ambiente local, `GET /api/v1/properties/form-options` e `GET /api/v1/properties/managers` caem em `getProperty`, que trata `form-options` e `managers` como identificador e responde HTTP 404 com `PROPERTY_NOT_FOUND`. Com isso, o cadastro e a edição de propriedade não funcionam no aplicativo.
 
-Os responsáveis são usuários, e os dados de usuário pertencem ao Serviço de Usuários ([ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)). O `users-api` da `dev` só implementa operações internas (`findUserIdentityByEmail`, `listPropertyUserLinks`, `countPropertyUserLinks`, `getUserIdentity` e `getUserAuthorization`), sem busca de usuários. Por isso a busca dos responsáveis usa uma operação interna nova do Serviço de Usuários (decisão D1), e esta Task a consome pelo mock de dependência do [ADR-021](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) até ela existir.
+Os responsáveis são usuários, e os dados de usuário pertencem ao Serviço de Usuários ([ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)). O `users-api` da `dev` só implementa operações internas (`findUserIdentityByEmail`, `listPropertyUserLinks`, `countPropertyUserLinks`, `getUserIdentity`, `getUserAuthorization` e `registerPermissionCatalog`), sem busca de usuários. Por isso a busca dos responsáveis usa uma operação interna nova do Serviço de Usuários (decisão D1), implementada na [TASK-USER-011](task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md); esta Task a consome pelo mock de dependência do [ADR-021](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) até ela existir.
+
+O `org-api` da `dev` declara o próprio catálogo de permissões em `PERMISSION_CATALOG` (`org_api/domain/permissions.py`), mas não o registra no Serviço de Usuários, como o ADR-007 exige na implantação. Sem esse registro, nenhuma permissão `structures.*` pode ser dada a um perfil, e `structures.properties.manage` não chega a ninguém, nem ao `admin`. Esta Task faz o registro (D6).
 
 ## Repositório e branch
 
@@ -41,7 +43,7 @@ Os responsáveis são usuários, e os dados de usuário pertencem ao Serviço de
 
 ## Decisões
 
-Decisões de Eduardo Kipper em 2026-10-19, tomadas sobre as pendências do primeiro rascunho desta Task. Elas estão registradas nas propostas de alteração dos dois contratos, nesta mesma branch: `rascunhos/04-contratos/openapi/estrutura-organizacional.openapi.yaml` e `rascunhos/04-contratos/openapi/usuarios.openapi.yaml`, que aguardam aprovação.
+Decisões de Eduardo Kipper em 2026-10-19. As D1 a D5 estão registradas nos contratos de Estrutura Organizacional e de Usuários, alterados e aprovados por ele em 2026-10-19 no mesmo pull request desta Task.
 
 | # | Decisão |
 | --- | --- |
@@ -50,6 +52,7 @@ Decisões de Eduardo Kipper em 2026-10-19, tomadas sobre as pendências do prime
 | D3 | **Limite de `limit`:** inteiro de 1 a 50, com padrão 8. Valor acima de 50, menor que 1 ou não inteiro retorna HTTP 400 com `VALIDATION_ERROR` (ADR-011). |
 | D4 | **Busca por `query`:** procura o texto no nome ou no e-mail do usuário, por "contém", ignorando caixa e acento. `query` omitida ou vazia devolve o início da lista. O resultado é ordenado por nome, em ordem crescente. A busca é feita pelo Serviço de Usuários; o `org-api` repassa `query` e `limit`. |
 | D5 | **Situações em `statuses`:** somente `active` ("Ativa") e `implementation` ("Em implantação"), as situações aceitas no cadastro (`RN-ORG-199`). `inactive` não é devolvida, porque a inativação tem rota própria (`inactivateProperty`). |
+| D6 | **Registro do catálogo:** o `org-api` registra o catálogo completo de `PERMISSION_CATALOG` em `registerPermissionCatalog` (`PUT /permission-catalogs/structures`), por um comando de implantação idempotente, como manda o ADR-007. Todas as permissões são registradas com `allowedScopes: []`, porque o `org-api` ainda não avalia escopo e recusa permissão condicional em modo *fail closed* (decisão D7 da TASK-ORG-008); a avaliação de escopo, quando vier, amplia os escopos num novo registro. A descrição de cada permissão é o nome da ação na [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md). |
 
 ## O que deve ser feito (escopo)
 
@@ -58,6 +61,7 @@ Decisões de Eduardo Kipper em 2026-10-19, tomadas sobre as pendências do prime
 - criar o cliente HTTP de `listPropertyManagerCandidates` no padrão do cliente de `countPropertyUserLinks` da TASK-ORG-008 (variáveis `USERS_API_*`, timeout, uma retentativa e circuit breaker), sem enviar o access token do usuário, porque a operação não exige credencial de usuário (D1);
 - incluir a operação no mock do Serviço de Usuários usado no ambiente local (ADR-021), configurável para sucesso, lista vazia, ausência de resposta e indisponibilidade;
 - acrescentar `structures.properties.manage` ao `PERMISSION_CATALOG` do `org-api` (D2);
+- criar o comando de implantação que registra o catálogo de `PERMISSION_CATALOG` em `registerPermissionCatalog` (D6), com descrição e `allowedScopes: []` em cada permissão, terminando com código de saída diferente de zero quando o registro falhar; incluir a execução do comando na subida local do `org-api` e documentá-la no README do serviço;
 - declarar as duas rotas de modo que não sejam tratadas como `/properties/{id}`;
 - verificar a permissão `structures.properties.read` nas duas operações por meio da Auth API, como nas demais operações de propriedade;
 - testes unitários e de contrato das duas operações e do cliente.
@@ -65,7 +69,8 @@ Decisões de Eduardo Kipper em 2026-10-19, tomadas sobre as pendências do prime
 ## O que não deve ser feito (fora do escopo)
 
 - Implementar `listPropertyManagerCandidates` no `users-api`, que é da [TASK-USER-011](task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md);
-- registrar o catálogo de permissões do `org-api` em `registerPermissionCatalog` (ver Pendências);
+- avaliar escopo nas permissões do `org-api`, que continua recusando permissão condicional (TASK-ORG-008, D7);
+- a autenticação do `org-api` como serviço chamador nas operações internas, que o contrato de Usuários deixa para o ADR de autenticação entre serviços, ainda não criado; as chamadas seguem sem credencial, como as das demais operações internas sem credencial;
 - vários responsáveis por propriedade e responsável principal (`RN-ORG-33` e `RN-ORG-34`): o contrato tem um único `managerId`, e a conciliação está pendente na [FEAT-ORG-001](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
 - validar no cadastro e na edição se o `managerId` informado é elegível, que não consta desta Task nem da TASK-ORG-014;
 - o vocabulário de `region` e o filtro de região da listagem, tratados na [TASK-ORG-011](../../../docs/09-tasks/backend/task-org-011-implementar-busca-na-estrutura-organizacional.md);
@@ -77,8 +82,9 @@ Decisões de Eduardo Kipper em 2026-10-19, tomadas sobre as pendências do prime
 - [FEAT-ORG-001 — Cadastro e manutenção de propriedades](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
 - [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-198` (campos obrigatórios, entre eles o responsável) e `RN-ORG-199` (situação na criação) (status: em revisão);
 - [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `getPropertyFormOptions` e `listPropertyManagers` e schemas `SelectOption`, `PropertyType`, `PropertyStatus` e `Manager`;
-- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `listPropertyManagerCandidates` e schema `PropertyManagerCandidate`, na proposta desta branch;
-- [TASK-USER-011 — Expor a busca de candidatos a responsável de propriedade no Serviço de Usuários](task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md), rascunho desta branch;
+- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operações `listPropertyManagerCandidates` e `registerPermissionCatalog` e schemas `PropertyManagerCandidate` e `PermissionCatalogInput`;
+- [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md), seção 5 (status: em revisão);
+- [TASK-USER-011 — Expor a busca de candidatos a responsável de propriedade no Serviço de Usuários](task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md);
 - [Especificação de UX/UI de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção do cadastro de propriedade, com os rótulos "Hotel" e "Sede" e "Ativa" e "Em implantação";
 - [ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) e [ADR-030](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
 - [ADR-010 — `camelCase` nos contratos públicos](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md) e [ADR-019 — Respostas e erros de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
@@ -93,14 +99,14 @@ Decisões de Eduardo Kipper em 2026-10-19, tomadas sobre as pendências do prime
 - parâmetro desconhecido na consulta retorna HTTP 400 com `VALIDATION_ERROR`, sem ecoar o valor recebido (ADR-011);
 - falta de `structures.properties.read` retorna HTTP 403 com `FORBIDDEN`, e a indisponibilidade da resolução de permissões, HTTP 503, como nas demais operações de propriedade (ADR-019);
 - a consulta ao Serviço de Usuários segue a seção 5.4 do [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços): timeout, retentativa só em leitura e circuit breaker;
-- a indisponibilidade do Serviço de Usuários em `listPropertyManagers` responde HTTP 503 com `SERVICE_UNAVAILABLE`, como a inativação da TASK-ORG-008, com a mesma pendência de código registrada lá;
+- a indisponibilidade do Serviço de Usuários em `listPropertyManagers` responde HTTP 503 com `SERVICE_UNAVAILABLE`, como declara o contrato;
 - `getPropertyFormOptions` não consulta outro serviço.
 
 ## Dependências
 
-Bloqueada por: aprovação das propostas de alteração dos contratos de Estrutura Organizacional e de Usuários desta branch. A implementação no `org-api` não depende do `users-api`: usa o mock do ADR-021.
+Bloqueada por: nenhuma. A implementação no `org-api` usa o mock do ADR-021 para `listPropertyManagerCandidates`, e `registerPermissionCatalog` já existe no `users-api` da `dev`.
 
-O critério de integração com o serviço real depende da [TASK-USER-011](task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md).
+O critério de integração da busca de responsáveis com o serviço real é verificado depois da [TASK-USER-011](task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md).
 
 Desbloqueia: o cadastro e a edição de propriedade nas telas da [TASK-ORG-012](../../../docs/09-tasks/frontend/task-org-012-telas-de-propriedades.md).
 
@@ -129,22 +135,17 @@ Gerais:
 - [ ] As duas rotas sem `structures.properties.read` retornam HTTP 403 com `FORBIDDEN`.
 - [ ] `structures.properties.manage` consta do `PERMISSION_CATALOG` do `org-api`.
 
-Integração, que exige o serviço real (ADR-021, limite 3):
+Registro do catálogo, contra o `users-api` real da `dev`:
+
+- [ ] O comando de implantação registra em `PUT /permission-catalogs/structures` todas as permissões de `PERMISSION_CATALOG`, com descrição e `allowedScopes: []`, e a resposta informa `registered` igual à quantidade de permissões do catálogo e `discontinued` vazio.
+- [ ] Rodar o comando de novo não muda nada: `registered` é o mesmo e `discontinued` vem vazio.
+- [ ] Com o `users-api` fora do ar, o comando termina com código de saída diferente de zero.
+- [ ] Depois do registro, `getUserAuthorization` de um usuário com o `admin` traz `structures.properties.manage`.
+
+Integração da busca, que exige a [TASK-USER-011](task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md) (ADR-021, limite 3):
 
 - [ ] Contra o `users-api` real, `GET /properties/managers` devolve somente usuários ativos com `structures.properties.manage` (inclusive os com `admin`), filtrados por `query` no nome ou no e-mail e ordenados por nome.
 
 ## Pendências
 
-> **PENDENTE:** aprovação das propostas de alteração dos contratos de Estrutura Organizacional e de Usuários, em `rascunhos/04-contratos/openapi/` nesta branch, que registram as decisões D1 a D5.
-> - **O que destrava:** Eduardo Kipper preencher `aprovado_por` e `aprovado_em` no cabeçalho das duas propostas e pedir a promoção.
-> - **O que muda quando destravar:** nada, se a aprovação mantiver as decisões; se mudar o caminho ou o formato de `listPropertyManagerCandidates`, o cliente e o mock do `org-api` acompanham.
-
-> **PENDENTE:** autenticação entre serviços. `listPropertyManagerCandidates` não exige credencial de usuário (D1), como as consultas de identidade, e a autenticação do `org-api` como serviço chamador depende do ADR de autenticação entre serviços, ainda não criado.
-> - **O que destrava:** ADR de autenticação entre serviços.
-> - **O que muda quando destravar:** o cliente passa a enviar a credencial definida, e os testes do cliente acompanham.
-
-> **PENDENTE:** registro do catálogo de Estrutura Organizacional. O `org-api` da `dev` declara o seu catálogo em `PERMISSION_CATALOG`, mas não o registra em `registerPermissionCatalog`, e nenhuma Task cobre esse registro. Sem ele, `structures.properties.manage` não chega ao Serviço de Usuários, e nenhum usuário é candidato a responsável no serviço real, nem quem tem o `admin`.
-> - **O que destrava:** Task que faça o `org-api` registrar o próprio catálogo.
-> - **O que muda quando destravar:** nada nesta Task; até lá, o seed local da [TASK-USER-011](task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md) inclui a permissão, para a verificação local.
-
-> **PENDENTE:** o identificador `TASK-ORG-020` e o nome da branch devem ser conferidos no índice de Tasks na hora da promoção. Os números `TASK-ORG-018` e `TASK-ORG-019` não estão no índice da `main`, mas já são usados em branches do `docs-sura` (`docs/task-doc-043-menu-de-vinculos` e `feature/task-org-009-cadastro-e-manutencao-de-setores`).
+Nenhuma.

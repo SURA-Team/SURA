@@ -32,7 +32,7 @@ O campo "Responsável" do cadastro e da edição de propriedade é preenchido pe
 
 O `users-api` da `dev` já calcula os perfis e as permissões de cada usuário para `getUserAuthorization` (`application/authorization_queries.py` e `infrastructure/postgres_authorization_repository.py`). A busca de candidatos usa o mesmo cálculo.
 
-A operação está na proposta de alteração do [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) desta mesma branch, em `rascunhos/04-contratos/openapi/usuarios.openapi.yaml`, ainda sem aprovação.
+A operação está no [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), alterado e aprovado por Eduardo Kipper em 2026-10-19 no mesmo pull request desta Task. A permissão `structures.properties.manage` chega ao catálogo do Serviço de Usuários pelo registro do catálogo de Estrutura Organizacional, feito pela TASK-ORG-020 com `registerPermissionCatalog`, que já existe no `users-api` da `dev`.
 
 ## Repositório e branch
 
@@ -47,21 +47,21 @@ A operação está na proposta de alteração do [Contrato OpenAPI de Usuários]
 - aplicar a busca: `query` procurada por "contém" no nome ou no e-mail, ignorando caixa e acento; `query` omitida ou vazia devolve o início da lista;
 - ordenar por nome crescente, com desempate por `id`, e limitar a `limit` itens (1 a 50, padrão 8);
 - declarar a rota antes de `/users/{id}`, para que `property-manager-candidates` não seja tratado como identificador;
-- incluir no seed local um usuário ativo com perfil que concede `structures.properties.manage` e um sem ela, para a verificação da TASK-ORG-020 contra o serviço real;
+- incluir no seed local um usuário ativo com perfil que concede `structures.properties.manage` e um sem ela, para a verificação da TASK-ORG-020 contra o serviço real. O seed não registra o catálogo de Estrutura Organizacional, para não descontinuar as demais permissões `structures.*`: ele roda depois do comando de registro da TASK-ORG-020 e, se a permissão não estiver registrada, termina com mensagem que indica rodar esse comando antes;
 - testes unitários e de contrato da operação.
 
 ## O que não deve ser feito (fora do escopo)
 
 - O consumo da operação por Estrutura Organizacional, feito na [TASK-ORG-020](task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md);
-- a declaração de `structures.properties.manage` no catálogo de permissões de Estrutura Organizacional, também da TASK-ORG-020;
-- a autenticação entre serviços, que depende de ADR ainda não criado;
+- a declaração e o registro de `structures.properties.manage` no catálogo de permissões de Estrutura Organizacional, também da TASK-ORG-020;
+- a autenticação do serviço chamador, que o contrato de Usuários deixa para o ADR de autenticação entre serviços, ainda não criado; a rota segue sem credencial, como `getUserIdentity` e `getUserAuthorization`;
 - expor a rota no API Gateway;
 - a listagem pública de usuários (`listUsers`), da [TASK-USER-006](task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md).
 
 ## Regras e referências
 
-- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `listPropertyManagerCandidates` e schema `PropertyManagerCandidate`, na proposta desta branch, e operação `getUserAuthorization`, cujo cálculo de permissões é reaproveitado;
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `listPropertyManagers` e schema `Manager`, na proposta desta branch;
+- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `listPropertyManagerCandidates` e schema `PropertyManagerCandidate`, e operação `getUserAuthorization`, cujo cálculo de permissões é reaproveitado;
+- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `listPropertyManagers` e schema `Manager`;
 - [ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-016](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
 - [ADR-010](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md) e [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
 - [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md), seção 5.4;
@@ -78,9 +78,11 @@ A operação está na proposta de alteração do [Contrato OpenAPI de Usuários]
 
 ## Dependências
 
-Bloqueada por: aprovação da proposta de alteração do contrato de Usuários desta branch, que define a operação.
+Bloqueada por: nenhuma. Os testes da operação registram o catálogo de que precisam no próprio banco de teste.
 
-Desbloqueia: o critério de integração da [TASK-ORG-020](task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md).
+A verificação com o seed local depende do comando de registro do catálogo da [TASK-ORG-020](task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md).
+
+Desbloqueia: o critério de integração da busca da TASK-ORG-020.
 
 ## Critérios de aceite
 
@@ -98,12 +100,4 @@ Desbloqueia: o critério de integração da [TASK-ORG-020](task-org-020-opcoes-d
 
 ## Pendências
 
-> **PENDENTE:** autenticação entre serviços. A operação não exige credencial, como as consultas de identidade, e a autenticação do serviço chamador depende do ADR de autenticação entre serviços, ainda não criado.
-> - **O que destrava:** o ADR de autenticação entre serviços.
-> - **O que muda quando destravar:** a rota passa a exigir a credencial definida, com teste correspondente.
-
-> **PENDENTE:** registro do catálogo de Estrutura Organizacional. O `org-api` da `dev` declara o seu catálogo em `PERMISSION_CATALOG`, mas não o registra em `registerPermissionCatalog`, e nenhuma Task cobre esse registro. Sem ele, `structures.properties.manage` não está no catálogo do Serviço de Usuários, nenhum perfil pode recebê-la e o `admin` também não a recebe.
-> - **O que destrava:** Task que faça o `org-api` registrar o próprio catálogo.
-> - **O que muda quando destravar:** nada nesta Task; até lá, o seed local inclui a permissão no catálogo, para a verificação local.
-
-> **PENDENTE:** o identificador `TASK-USER-011` e o nome da branch devem ser conferidos no índice de Tasks na hora da promoção. Os números `TASK-USER-008` a `TASK-USER-010` não estão no índice da `main`, mas já são usados em branches do `docs-sura`.
+Nenhuma.
