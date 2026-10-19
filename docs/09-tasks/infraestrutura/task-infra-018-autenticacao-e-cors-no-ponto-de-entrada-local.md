@@ -51,7 +51,7 @@ A origem `http://localhost:5173` pertence ao frontend web `apps/web/`, cuja remo
 ## O que deve ser feito (escopo)
 
 - Encaminhar `/api/v1/auth/...` pelo ponto de entrada ao `auth-api`, sem reescrita de caminho;
-- responder ao CORS dos clientes de navegador nas rotas encaminhadas pelo ponto de entrada, inclusive à requisição de preflight (`OPTIONS`), na camada definida na pendência de CORS;
+- responder no próprio ponto de entrada ao CORS dos clientes de navegador, em todas as rotas que ele encaminha, inclusive à requisição de preflight (`OPTIONS`), conforme o registro sobre a camada do CORS;
 - tornar as origens permitidas configuráveis por chave no arquivo de exemplo da composição, com padrão que cubra o aplicativo Expo em modo web no `localhost`;
 - atualizar o `README.md` do `SURA`: URL base única do ponto de entrada para o aplicativo, como liberar uma origem por IP na rede local e o aviso sobre `GATEWAY_BIND=0.0.0.0` com o token de teste sem assinatura.
 
@@ -59,7 +59,7 @@ A origem `http://localhost:5173` pertence ao frontend web `apps/web/`, cuja remo
 
 - Alterações no aplicativo, inclusive o prefixo `/api/v1` nas chamadas, tratadas na [TASK-AUTH-024](../../../docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md);
 - migração do frontend web `apps/web/` para `/api/v1`: a decisão vigente é removê-lo, na [TASK-INFRA-017](../../../docs/09-tasks/infraestrutura/task-infra-017-remover-o-frontend-web-desatualizado.md);
-- rotas de Usuários e de Arquivos, que entram no ponto de entrada quando os serviços reais estiverem na composição, conforme a pendência da TASK-INFRA-015 e a TASK-INFRA-016;
+- rotas de Usuários e de Arquivos, que entram no ponto de entrada quando os serviços reais estiverem na composição, conforme o registro sobre Usuários e Arquivos nas pendências da TASK-INFRA-015;
 - CORS, API Gateway e WAF nos ambientes da AWS, tratados na [TASK-INFRA-009](../../../docs/09-tasks/infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md);
 - implementação de `/auth/me/permissions` no `auth-api`, tratada na [TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md); o `org-api` continua consultando o mock de dependência, e não o ponto de entrada.
 
@@ -77,7 +77,8 @@ A origem `http://localhost:5173` pertence ao frontend web `apps/web/`, cuja remo
 ## Requisitos técnicos
 
 - O ponto de entrada não reescreve o prefixo `/api/v1` ao encaminhar ao `auth-api`, conforme o ADR-012;
-- a resposta ao navegador traz um único conjunto de cabeçalhos CORS: se o ponto de entrada responder ao CORS, o cabeçalho vindo do `auth-api` não pode ser repetido na resposta;
+- o CORS é respondido só pelo ponto de entrada: os cabeçalhos CORS vindos dos serviços de destino, como os do `CORSMiddleware` do `auth-api`, são descartados na resposta, sem alteração de código nos serviços;
+- o preflight (`OPTIONS`) é respondido pelo ponto de entrada, sem ser encaminhado ao serviço;
 - nenhuma origem curinga (`*`) é aceita, porque as chamadas autenticadas levam `Authorization`;
 - o padrão de `GATEWAY_BIND` continua `127.0.0.1`;
 - a configuração continua restrita à composição local e não pode ser selecionada por configuração de homologação ou produção, conforme o limite 1 do ADR-021;
@@ -96,7 +97,7 @@ A origem `http://localhost:5173` pertence ao frontend web `apps/web/`, cuja remo
 
 ## Pendências
 
-> **PENDENTE — camada do CORS.** Decidir onde o CORS é respondido no ambiente local: (a) só no ponto de entrada, com o `auth-api` atrás dele sem emitir cabeçalho CORS para essas rotas; ou (b) em cada serviço, acrescentando CORS ao `org-api`. A opção (a) mantém a Task em uma só categoria e se aproxima de um gateway como ponto único de entrada; a (b) exige uma Task de backend para o `org-api`. Nenhum documento aprovado do `docs-sura` decide a camada. Responsável: Eduardo Kipper.
+- **Registro — camada do CORS.** Por decisão de Eduardo Kipper em 2026-10-19, o CORS do ambiente local é respondido só no ponto de entrada, e os cabeçalhos CORS dos serviços de destino são descartados nele. A alternativa, CORS em cada serviço, exigiria uma Task de backend para o `org-api` e foi descartada.
 
 > **PENDENTE — origem padrão.** Confirmar a origem padrão do aplicativo Expo em modo web (`http://localhost:8081`, porta padrão do servidor de desenvolvimento do Expo) e se `http://localhost:5173` sai do padrão junto com a TASK-INFRA-017. Se esta Task for concluída antes da TASK-INFRA-017, as duas origens podem conviver no padrão até a remoção.
 
