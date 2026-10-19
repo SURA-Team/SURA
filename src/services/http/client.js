@@ -1,4 +1,4 @@
-import { getApiBaseUrl } from "../../config/env";
+import { API_PATH_PREFIX, getApiBaseUrl } from "../../config/env";
 import { markAuthenticatedActivity } from "../auth/session-activity";
 import { getAccessToken } from "../storage/token-storage";
 import { ApiRequestError } from "./errors";
@@ -42,7 +42,7 @@ function sessionEndedError(cause) {
 
 function buildUrl(path) {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${getApiBaseUrl()}${normalizedPath}`;
+  return `${getApiBaseUrl()}${API_PATH_PREFIX}${normalizedPath}`;
 }
 
 async function parseResponse(response) {

@@ -1,6 +1,6 @@
 import { apiRequest } from "../http/client";
 import { getOrCreateDeviceIdentifier } from "../storage/device-identifier";
-import { normalizeLoginResponse } from "./normalize-login-response";
+import { parseSessionResponse } from "./parse-session-response";
 
 export async function login({ email, password }) {
   // Na web não há identificador, e o campo fica fora do corpo.
@@ -14,7 +14,7 @@ export async function login({ email, password }) {
     },
   });
 
-  return normalizeLoginResponse(data);
+  return parseSessionResponse(data);
 }
 
 // Use só via `session-renewal.js`, que evita enviar o mesmo token duas vezes.
@@ -24,7 +24,7 @@ export async function refreshSession({ refreshToken }) {
     body: { refreshToken },
   });
 
-  return normalizeLoginResponse(data);
+  return parseSessionResponse(data);
 }
 
 // Encerra no servidor a sessão do access token informado (operação `logout`).
@@ -39,16 +39,13 @@ export async function logout({ accessToken }) {
 export async function forgotPassword({ email }) {
   return apiRequest("/auth/password/forgot", {
     method: "POST",
-    body: { Email: email.trim() },
+    body: { email: email.trim() },
   });
 }
 
 export async function resetPassword({ resetToken, newPassword }) {
   return apiRequest("/auth/password/reset", {
     method: "POST",
-    body: {
-      ResetToken: resetToken,
-      NewPassword: newPassword,
-    },
+    body: { resetToken, newPassword },
   });
 }

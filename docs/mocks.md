@@ -103,7 +103,7 @@ refresh token já rotacionado.
 | `erro@sura.test` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
 | E-mail sem formato válido | `ApiRequestError` 400 `VALIDATION_ERROR`. |
 
-A resposta de sucesso inclui `ResetToken` com o token mockado, para encadear o
+A resposta de sucesso inclui `resetToken` com o token mockado, para encadear o
 fluxo de redefinição durante o desenvolvimento.
 
 ### `resetPassword({ resetToken, newPassword })`
@@ -358,7 +358,7 @@ src/services/auth/
   auth-service.js                     fachada pública: escolhe entre API e mock
   auth-service.api.js                 implementação real (HTTP)
   auth-service.mock.js                implementação mockada
-  normalize-login-response.js         normalizador compartilhado pelas duas
+  parse-session-response.js           montagem da sessão, compartilhada pelas duas
 src/services/properties/
   properties-service.js               fachada pública
   properties-service.mock.js          implementação local
@@ -393,7 +393,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `exportSectorsReport({ search, filters })`
 
 As implementações real e mockada de login compartilham
-`normalize-login-response.js`, então as duas produzem exatamente a mesma sessão
+`parse-session-response.js`, então as duas produzem exatamente a mesma sessão
 para o `AuthProvider`.
 
 ## O que continua real no modo mock

@@ -1,6 +1,10 @@
 const TRUTHY_VALUES = new Set(["1", "true", "yes", "on"]);
 const FALSY_VALUES = new Set(["", "0", "false", "no", "off", "undefined", "null"]);
 
+// Prefixo de todas as rotas da API (ADR-012, TASK-AUTH-024). Fica so aqui: os
+// servicos chamam caminhos sem ele, e EXPO_PUBLIC_API_BASE_URL leva so o host.
+export const API_PATH_PREFIX = "/api/v1";
+
 const DEFAULT_MOCK_LATENCY_MS = 250;
 const MAX_MOCK_LATENCY_MS = 10000;
 

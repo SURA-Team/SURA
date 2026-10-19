@@ -52,7 +52,7 @@ assinatura.
   regras de backup próprias, essa exclusão precisa ser feita à mão.
 - O logout remove access token, refresh token e metadados locais, mas não o
   identificador de dispositivo, e depois encerra a sessão no servidor
-  (`POST /auth/logout`, FEAT-AUTH-004) em segundo plano
+  (`POST /api/v1/auth/logout`, FEAT-AUTH-004) em segundo plano
   (`services/auth/session-logout.js`). Com o access token vencido, renova uma
   vez só para obter um token aceito pelo logout, sem gravar nada no aparelho.
   Sem conexão, a sessão do servidor continua válida até expirar.
@@ -69,7 +69,7 @@ No código (`services/storage/device-identifier.js`):
   do sistema ou do aparelho;
 - fica no SecureStore, na chave `sura.device.identifier`, fora das chaves que o
   logout apaga, e é reutilizado em todos os logins do aparelho;
-- só é enviado no corpo de `POST /auth/login`; não deve ir para log, analytics
+- só é enviado no corpo de `POST /api/v1/auth/login`; não deve ir para log, analytics
   nem relatório de erro;
 - na web não existe.
 
@@ -122,7 +122,8 @@ a versão web, avaliar se a autenticação deve usar cookies `HttpOnly`, `Secure
 Na restauração, o app não decide se a sessão vale: sem refresh token, não há o
 que retomar; com ele, a abertura entra no fluxo de desbloqueio e a validade fica
 com o servidor. Ainda não são aplicadas diretamente as durações `expiresIn`,
-`refreshExpiresIn` ou `sessionExpiresIn`.
+`refreshExpiresIn`, `sessionInactivityTimeout` ou `sessionAbsoluteTimeout`
+(estes dois só estimam a sessão local, em `session-activity.js`).
 
 Pendências de implementação no app (as regras de refresh, revogação e validade
 estão no [ADR-005 — Ciclo de vida dos tokens e sessões](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md)):

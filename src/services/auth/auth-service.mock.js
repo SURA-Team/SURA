@@ -10,7 +10,7 @@ import {
   findMockAccount,
   parseMockRefreshToken,
 } from "../mocks/fixtures/auth-fixtures";
-import { normalizeLoginResponse } from "./normalize-login-response";
+import { parseSessionResponse } from "./parse-session-response";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -70,7 +70,7 @@ export async function login({ email, password } = {}) {
     });
   }
 
-  return normalizeLoginResponse(buildMockLoginPayload(account));
+  return parseSessionResponse(buildMockLoginPayload(account));
 }
 
 function refreshFailedError() {
@@ -98,7 +98,7 @@ export async function refreshSession({ refreshToken } = {}) {
     throw refreshFailedError();
   }
 
-  return normalizeLoginResponse(
+  return parseSessionResponse(
     buildMockLoginPayload(parsedToken.account, {
       generation: parsedToken.generation + 1,
       includeUser: false,
@@ -143,9 +143,9 @@ export async function forgotPassword({ email } = {}) {
 
   // Sucesso para qualquer e-mail valido, sem revelar se a conta existe.
   return {
-    Message:
+    message:
       "Se os dados estiverem cadastrados, um link de redefinição será enviado.",
-    ResetToken: MOCK_VALID_RESET_TOKEN,
+    resetToken: MOCK_VALID_RESET_TOKEN,
   };
 }
 
@@ -186,7 +186,6 @@ export async function resetPassword({ resetToken, newPassword } = {}) {
   }
 
   return {
-    Message: "Senha redefinida com sucesso.",
-    PasswordChangedAt: new Date().toISOString(),
+    message: "Senha redefinida com sucesso.",
   };
 }
