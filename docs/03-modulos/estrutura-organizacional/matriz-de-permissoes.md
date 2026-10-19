@@ -5,7 +5,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-19
 aprovado_por:
 aprovado_em:
 tags:
@@ -181,6 +181,9 @@ A tabela registra os códigos de permissão das ações de setores e cargos que 
 | Cargos | Ativar/Inativar Cargo | `structures.jobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06 |
 | Cargos | Excluir Cargo | `structures.jobTitles.delete` | Decisão de Eduardo Kipper, 2026-10-06 |
 | Cargos | Vincular Cargo ao Setor | `structures.sectors.jobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06 |
+| Propriedades | Ser escolhido como responsável de propriedade | `structures.properties.manage` | Decisão de Eduardo Kipper, 2026-10-19 (TASK-ORG-020) |
+
+Observação: `structures.properties.manage` não autoriza nenhuma operação. Ela marca os usuários que aparecem na busca de responsáveis (`listPropertyManagers`), conforme a proposta de alteração do contrato de Estrutura Organizacional da TASK-ORG-020, ainda sem aprovação.
 
 Observação: na seção 4, "Ativar/Inativar Setor" e "Ativar/Inativar Cargo" marcam apenas o Administrador, enquanto "Editar Setor" e "Editar Cargo" marcam também Recursos Humanos. Com a mesma permissão para editar e inativar, essa distinção entre perfis não pode ser expressa pelo código da permissão.
 
