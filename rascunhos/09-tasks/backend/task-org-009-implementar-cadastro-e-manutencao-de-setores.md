@@ -6,8 +6,8 @@ execucao: concluida
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-10-19
-aprovado_por:
-aprovado_em:
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-19
 tags:
   - tipo/task
   - status/rascunho
