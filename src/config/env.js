@@ -64,5 +64,12 @@ export function getApiBaseUrl() {
     );
   }
 
+  // Com caminho (por exemplo, /api/v1), o prefixo sairia duplicado.
+  if (!/^https?:\/\/[^/?#]+\/*$/i.test(rawApiBaseUrl)) {
+    throw new Error(
+      `EXPO_PUBLIC_API_BASE_URL deve ter só o endereço do servidor, sem caminho: o app acrescenta ${API_PATH_PREFIX}.`,
+    );
+  }
+
   return rawApiBaseUrl.replace(/\/+$/, "");
 }

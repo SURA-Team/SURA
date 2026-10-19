@@ -192,4 +192,17 @@ describe("modo real continua usando a API", () => {
       user: null,
     });
   });
+
+  it("recusa URL base com caminho, sem chamar a rede nem duplicar /api/v1", async () => {
+    process.env.EXPO_PUBLIC_USE_MOCKS = "false";
+    process.env.EXPO_PUBLIC_API_BASE_URL = "http://localhost:8000/api/v1";
+
+    const fetchSpy = jest.fn();
+    globalThis.fetch = fetchSpy;
+
+    await expect(
+      login({ email: "api@sura.test", password: "qualquer" }),
+    ).rejects.toThrow("sem caminho");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
 });

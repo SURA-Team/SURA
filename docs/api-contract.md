@@ -23,6 +23,9 @@ serviço, de modo que o prefixo do
 fica em um só lugar e os serviços chamam caminhos como `/auth/login`. O cliente
 envia e aceita JSON, usa timeout padrão de 15 segundos e adiciona o cabeçalho
 Bearer apenas em chamadas autenticadas. Os caminhos abaixo já incluem o prefixo.
+Uma URL base com caminho (por exemplo, `http://localhost:8000/api/v1`) é recusada
+com erro de configuração antes de qualquer requisição, para o prefixo não sair
+duplicado.
 
 Com `EXPO_PUBLIC_USE_MOCKS=true`, este contrato não é exercitado: o aplicativo
 usa a camada de mocks local e nenhuma requisição HTTP é feita. Os mocks produzem
@@ -270,9 +273,10 @@ ficar autenticado, e tokens gravados pela renovação depois do logout são
 apagados.
 
 A sessão local é estimada pela janela `sessionInactivityTimeout` e
-`sessionAbsoluteTimeout` (`services/auth/session-activity.js`). Enquanto a Auth
-API não devolver esses campos (TASK-AUTH-015), toda sessão é tratada como
-encerrada, e toda renovação exige desbloqueio.
+`sessionAbsoluteTimeout` (`services/auth/session-activity.js`), que a Auth API
+devolve no login e na renovação (1800 e 43200 segundos) e o mock também. Se a
+resposta não trouxer esses campos, toda sessão é tratada como encerrada, e toda
+renovação exige desbloqueio.
 
 Hoje a Auth API recusa a renovação de uma sessão já encerrada
 (`session_expired`), em vez de criar uma sessão nova como manda o ADR-005; a

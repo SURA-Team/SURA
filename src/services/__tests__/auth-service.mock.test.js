@@ -37,9 +37,9 @@ describe("login mockado", () => {
       tokenType: "Bearer",
       expiresIn: expect.any(Number),
       refreshExpiresIn: expect.any(Number),
-      // A janela de sessão do contrato só chega com a TASK-AUTH-015.
-      sessionInactivityTimeout: null,
-      sessionAbsoluteTimeout: null,
+      // Janela de sessão com os valores do contrato, como a API real devolve.
+      sessionInactivityTimeout: 1800,
+      sessionAbsoluteTimeout: 43200,
       user: {
         id: expect.any(String),
         email: "admin@sura.test",
@@ -239,7 +239,7 @@ describe("resetPassword mockado", () => {
     );
 
     expect(error.status).toBe(400);
-    expect(error.code).toBe("RESET_TOKEN_INVALID");
+    expect(error.code).toBe("PASSWORD_RESET_TOKEN_INVALID");
   });
 
   it("rejeita token expirado", async () => {
@@ -250,8 +250,8 @@ describe("resetPassword mockado", () => {
       }),
     );
 
-    expect(error.status).toBe(410);
-    expect(error.code).toBe("RESET_TOKEN_EXPIRED");
+    expect(error.status).toBe(400);
+    expect(error.code).toBe("PASSWORD_RESET_TOKEN_EXPIRED");
   });
 
   it("rejeita senha curta demais", async () => {
@@ -259,7 +259,8 @@ describe("resetPassword mockado", () => {
       resetPassword({ resetToken: MOCK_VALID_RESET_TOKEN, newPassword: "123" }),
     );
 
-    expect(error.status).toBe(422);
-    expect(error.code).toBe("WEAK_PASSWORD");
+    expect(error.status).toBe(400);
+    expect(error.code).toBe("VALIDATION_ERROR");
+    expect(error.details).toEqual({ field: "newPassword" });
   });
 });

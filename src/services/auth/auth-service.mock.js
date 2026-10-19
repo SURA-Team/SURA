@@ -161,17 +161,18 @@ export async function resetPassword({ resetToken, newPassword } = {}) {
     });
   }
 
+  // Códigos e status do contrato de Autenticação e Acessos (resetPassword).
   if (normalizedToken === MOCK_EXPIRED_RESET_TOKEN) {
-    throw new ApiRequestError("O link de redefinição expirou.", {
-      status: 410,
-      code: "RESET_TOKEN_EXPIRED",
+    throw new ApiRequestError("O token de redefinição expirou.", {
+      status: 400,
+      code: "PASSWORD_RESET_TOKEN_EXPIRED",
     });
   }
 
   if (normalizedToken !== MOCK_VALID_RESET_TOKEN) {
-    throw new ApiRequestError("O link de redefinição é inválido.", {
+    throw new ApiRequestError("O token de redefinição é inválido.", {
       status: 400,
-      code: "RESET_TOKEN_INVALID",
+      code: "PASSWORD_RESET_TOKEN_INVALID",
     });
   }
 
@@ -181,7 +182,7 @@ export async function resetPassword({ resetToken, newPassword } = {}) {
   ) {
     throw new ApiRequestError(
       `A nova senha deve ter ao menos ${MOCK_MIN_PASSWORD_LENGTH} caracteres.`,
-      { status: 422, code: "WEAK_PASSWORD" },
+      { status: 400, code: "VALIDATION_ERROR", details: { field: "newPassword" } },
     );
   }
 

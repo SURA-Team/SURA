@@ -113,6 +113,9 @@ export const MOCK_MIN_PASSWORD_LENGTH = 6;
 export const MOCK_SESSION_TIMINGS = Object.freeze({
   expiresIn: 3600,
   refreshExpiresIn: 86400,
+  // Janela de sessão (SessionWindow): os únicos valores aceitos pelo contrato.
+  sessionInactivityTimeout: 1800,
+  sessionAbsoluteTimeout: 43200,
 });
 
 export function findMockAccount(email) {
@@ -153,6 +156,9 @@ export function buildMockLoginPayload(
     tokenType: "Bearer",
     expiresIn: MOCK_SESSION_TIMINGS.expiresIn,
     refreshExpiresIn: MOCK_SESSION_TIMINGS.refreshExpiresIn,
+    sessionInactivityTimeout: MOCK_SESSION_TIMINGS.sessionInactivityTimeout,
+    sessionAbsoluteTimeout: MOCK_SESSION_TIMINGS.sessionAbsoluteTimeout,
+    passwordChangeRequired: false,
     ...(includeUser
       ? {
           user: {

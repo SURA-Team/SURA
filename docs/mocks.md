@@ -110,11 +110,13 @@ fluxo de redefinição durante o desenvolvimento.
 
 | Entrada | Resultado |
 | --- | --- |
-| `sura-mock-reset-token` e senha com 6+ caracteres | Sucesso, com `PasswordChangedAt`. |
-| `sura-mock-reset-token-expirado` | `ApiRequestError` 410 `RESET_TOKEN_EXPIRED`. |
-| Qualquer outro token | `ApiRequestError` 400 `RESET_TOKEN_INVALID`. |
+| `sura-mock-reset-token` e senha com 6+ caracteres | Sucesso, com `message`. |
+| `sura-mock-reset-token-expirado` | `ApiRequestError` 400 `PASSWORD_RESET_TOKEN_EXPIRED`. |
+| Qualquer outro token | `ApiRequestError` 400 `PASSWORD_RESET_TOKEN_INVALID`. |
 | Token vazio | `ApiRequestError` 400 `VALIDATION_ERROR`. |
-| Senha com menos de 6 caracteres | `ApiRequestError` 422 `WEAK_PASSWORD`. |
+| Senha com menos de 6 caracteres | `ApiRequestError` 400 `VALIDATION_ERROR`, com `details.field` igual a `newPassword`. |
+
+Os códigos e status são os do contrato de Autenticação e Acessos.
 
 ### `listProperties`, `getPropertyFormOptions` e `getUserPermissions`
 

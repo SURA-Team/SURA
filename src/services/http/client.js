@@ -110,11 +110,14 @@ async function sendRequest(
   { method = "GET", body, headers, timeoutMs = DEFAULT_TIMEOUT_MS } = {},
   accessToken,
 ) {
+  // Fora do try: URL base ausente ou inválida é erro de configuração, e não
+  // deve aparecer como falha de conexão.
+  const url = buildUrl(path);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch(buildUrl(path), {
+    const response = await fetch(url, {
       method,
       headers: {
         Accept: "application/json",
