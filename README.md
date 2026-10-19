@@ -87,6 +87,9 @@ fixada por `.nvmrc`, `.node-version` ou pelo campo `engines`.
    EXPO_PUBLIC_API_BASE_URL=http://10.0.2.2:8000
    ```
 
+   Informe só o host, sem `/api/v1`: o app acrescenta o prefixo a todas as
+   chamadas (`API_PATH_PREFIX`, em `src/config/env.js`).
+
 Referências usuais:
 
 | Execução | Endereço da API |

@@ -2,10 +2,10 @@ function optionalNumber(value) {
   return Number.isFinite(value) ? value : null;
 }
 
-// Converte a resposta de login e de renovação para a sessão interna (API e
-// mock). Tokens em camelCase; os campos de sessão em PascalCase ainda vêm
-// assim até a TASK-AUTH-015.
-export function normalizeLoginResponse(data) {
+// Monta a sessão interna a partir da resposta de login e de renovação (API e
+// mock). A API já responde em camelCase (ADR-010): aqui só se escolhem os
+// campos guardados, sem conversão de caixa.
+export function parseSessionResponse(data) {
   if (!data?.accessToken) {
     throw new Error("A resposta de login não contém um token de acesso.");
   }
@@ -18,8 +18,6 @@ export function normalizeLoginResponse(data) {
     refreshExpiresIn: data.refreshExpiresIn,
     sessionInactivityTimeout: optionalNumber(data.sessionInactivityTimeout),
     sessionAbsoluteTimeout: optionalNumber(data.sessionAbsoluteTimeout),
-    sessionExpiresAt: data.SessionExpiresAt,
-    sessionExpiresIn: data.SessionExpiresIn,
     user: data.user
       ? {
           id: data.user.id,
