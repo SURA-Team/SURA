@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.domain.job_title_roles import RoleRef
@@ -27,6 +27,13 @@ class PostgresJobTitleRolesRepository:
         """Troca a lista inteira, numa so transacao. Nao toca nos perfis dos usuarios."""
 
         with self._session_factory.begin() as session:
+            # Serializa substituicoes simultaneas do mesmo cargo: em READ COMMITTED, o DELETE
+            # da segunda nao veria as linhas da primeira, e o INSERT violaria a chave. So no
+            # PostgreSQL.
+            if session.get_bind().dialect.name == "postgresql":
+                session.execute(
+                    select(func.pg_advisory_xact_lock(func.hashtext(f"job-title-roles:{job_title_id}")))
+                )
             session.execute(
                 delete(JobTitleRoleModel).where(JobTitleRoleModel.job_title_id == job_title_id)
             )
