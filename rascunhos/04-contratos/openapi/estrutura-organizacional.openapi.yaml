@@ -2,8 +2,8 @@
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
 # Data: 2026-10-19
-# aprovado_por:
-# aprovado_em:
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-10-19
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042 e TASK-ORG-020
 # Origem da alteração: decisões de Eduardo Kipper de 2026-10-19 sobre getPropertyFormOptions e listPropertyManagers (TASK-ORG-020): fonte e elegibilidade dos responsáveis, limite de `limit`, critério da busca e situações do formulário
