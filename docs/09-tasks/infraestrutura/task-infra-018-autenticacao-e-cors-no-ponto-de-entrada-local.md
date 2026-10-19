@@ -1,15 +1,14 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-INFRA-018
-execucao:
 area: infraestrutura
 atualizado_em: 2026-10-19
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-19
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/infraestrutura
 ---
 
