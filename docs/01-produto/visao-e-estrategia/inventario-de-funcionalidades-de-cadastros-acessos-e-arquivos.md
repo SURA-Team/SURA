@@ -6,9 +6,9 @@ modulo:
   - usuarios
   - arquivos
 area: produto
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+aprovado_em: 2026-10-16
 tags:
   - tipo/produto
   - status/aprovado
@@ -29,11 +29,11 @@ O comportamento de cada funcionalidade está nas Feature Specs da seção 7. Est
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 032.1 | Funcionalidades e módulo dono, seção 3 | Preenchida em 2026-10-02 |
-| 032.2 | Recorte e cobertura, seção 3 | Recorte selecionado por Bianca Volpato em 2026-10-02, aguardando validação |
+| 032.2 | Recorte e cobertura, seção 3 | Recorte selecionado por Bianca Volpato em 2026-10-02 e validado por Eduardo Kipper em 2026-10-07 |
 | 032.3 | Busca, seção 5 | Busca por módulo decidida em 2026-10-02; detalhes nas Feature Specs |
 | 032.4 | Conflitos entre fontes, seção 6 | Registrados; C2 e C4 resolvidos em 2026-10-03 |
 | 032.5 | Feature Specs, seção 7 | Rascunhadas em 2026-10-02 |
-| 032.6 | Validação do recorte, seção 8 | A preencher |
+| 032.6 | Validação do recorte, seção 8 | Validado em 2026-10-07 |
 
 ## 2. Fontes e valores
 
@@ -117,10 +117,10 @@ No recorte de 2026-10-02, o MVP tem somente o perfil `admin`, com todas as permi
 | 8 | Editar dados do usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-004` | |
 | 9 | Vincular perfil ao usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-011` | |
 | 10 | Histórico do usuário | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-007` | Conflito C7 |
-| 11 | Convidar funcionário, com e-mail, propriedade, setor, cargo e data de admissão; reenviar e cancelar o convite | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | especificada | `FEAT-USER-012` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
-| 12 | Fazer o primeiro acesso com a senha temporária e trocar a senha | Autenticação e Acessos | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | especificada | `FEAT-AUTH-009` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
-| 13 | Fazer o autocadastro, com nome, sobrenome, CPF, telefone, endereço e foto opcional | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | especificada | `FEAT-USER-013` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
-| 14 | Editar os dados do próprio perfil e anexar documentos opcionais | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | especificada | `FEAT-USER-014` | Recorte decidido por Eduardo Kipper em 2026-10-07; documentos dependem de `INV-001` |
+| 11 | Convidar funcionário, com e-mail, propriedade, setor, cargo e data de admissão; reenviar e cancelar o convite | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-012` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
+| 12 | Fazer o primeiro acesso com a senha temporária e trocar a senha | Autenticação e Acessos | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-AUTH-009` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
+| 13 | Fazer o autocadastro, com nome, sobrenome, CPF, telefone, endereço e foto opcional | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-013` | Recorte decidido por Eduardo Kipper em 2026-10-07 |
+| 14 | Editar os dados do próprio perfil e anexar documentos opcionais | Usuários | decisão de Eduardo Kipper de 2026-10-06 (TASK-DOC-041) | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-014` | Recorte decidido por Eduardo Kipper em 2026-10-07; documentos dependem de `INV-001` |
 
 ### 3.4 Arquivos
 
@@ -220,7 +220,7 @@ As Feature Specs foram rascunhadas em 2026-10-02 para todas as funcionalidades, 
 
 ## 8. Validação do recorte
 
-> **PENDENTE:** registrar o nome do solicitante e a data em que o recorte foi validado.
+O recorte da seção 3 foi validado pelo solicitante, Eduardo Kipper, em 2026-10-07.
 
 ## 9. Pendências
 

@@ -2,20 +2,21 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-015
-execucao:
+execucao: concluida
 modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-10-09
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-09
+atualizado_em: 2026-10-16
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
   - area/ux-ui
   - modulo/estrutura-organizacional
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-UX-015 — Criar as telas de Vínculos em alta fidelidade
@@ -91,15 +92,15 @@ Desbloqueia: a Task de UX/UI de especificação e a Task de frontend das telas d
 
 ## Critérios de aceite
 
-- [ ] Existe um frame em alta fidelidade para a entrada do menu Vínculos e para a lista e a seleção de cada um dos quatro tipos de vínculo.
-- [ ] Vínculos → Cargos tem a escolha do cargo superior.
-- [ ] O cadastro de setor não tem etapa de cargos, e o cadastro de cargo não tem setor e exige ao menos um perfil.
-- [ ] Cada tela tem frames dos estados de carregando, vazio, nenhum resultado, erro e sem permissão.
-- [ ] Os setores do tipo e os cargos do setor têm frames de conflito de edição e de retirada bloqueada.
-- [ ] A troca dos setores de um tipo tem frame do aviso de alcance.
-- [ ] O aviso de administrador único tem frame.
-- [ ] Os frames usam instâncias de componentes do Design System, sem elementos soltos no lugar de componentes existentes.
-- [ ] O Inventário de wireframes lista cada frame novo com link e `node-id`.
+- [x] Existe um frame em alta fidelidade para a entrada do menu Vínculos e para a lista e a seleção de cada um dos quatro tipos de vínculo.
+- [x] Vínculos → Cargos tem a escolha do cargo superior.
+- [x] O cadastro de setor não tem etapa de cargos, e o cadastro de cargo não tem setor e exige ao menos um perfil.
+- [x] Cada tela tem frames dos estados de carregando, vazio, nenhum resultado, erro e sem permissão.
+- [x] Os setores do tipo e os cargos do setor têm frames de conflito de edição e de retirada bloqueada.
+- [x] A troca dos setores de um tipo tem frame do aviso de alcance.
+- [x] O aviso de administrador único tem frame.
+- [x] Os frames usam instâncias de componentes do Design System, sem elementos soltos no lugar de componentes existentes.
+- [x] O Inventário de wireframes lista cada frame novo com link e `node-id`.
 
 ## Pendências
 

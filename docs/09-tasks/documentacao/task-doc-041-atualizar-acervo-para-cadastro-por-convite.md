@@ -2,12 +2,12 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-041
-execucao:
+execucao: concluida
 modulo: usuarios
 area: documentacao
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-06
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
@@ -16,6 +16,7 @@ tags:
   - modulo/estrutura-organizacional
   - modulo/arquivos
   - area/documentacao
+  - execucao/concluida
 ---
 
 # TASK-DOC-041 — Atualizar o acervo para o cadastro de funcionários por convite
@@ -223,20 +224,20 @@ Branch: `docs/task-doc-041-7-ux-e-tasks`
 - [x] A FEAT-USER-013 lista Nome, Sobrenome, CPF, Telefone e CEP como obrigatórios e a foto como opcional, e registra o bloqueio do aplicativo até a conclusão.
 - [x] A FEAT-USER-014 registra quais dados o próprio usuário edita e o anexo opcional de documentos.
 - [x] A FEAT-USER-001, a FEAT-USER-002 e a FEAT-USER-003 estão com `status: obsoleto`, a tag `status/obsoleto` e um link para as features que as substituem.
-- [ ] Nenhum documento de `docs/` fora das features obsoletas descreve o RH como responsável pelo cadastro ou pelo envio de acesso.
+- [x] Nenhum documento de `docs/` fora das features obsoletas descreve o RH como responsável pelo cadastro ou pelo envio de acesso.
 - [x] Cada regra `RN-ORG` citada nesta Task está alterada ou obsoleta, conforme a decisão do responsável.
 - [x] O contrato de Usuários (PR #39) contém as operações de convite, autocadastro e perfil próprio, e não cita o RH.
 - [x] O contrato de Estrutura (PR #37) não usa mais `preRegistrationsCount`.
 - [x] A TASK-AUTH-020 e a TASK-AUTH-033 (PR #34) apontam para a FEAT-AUTH-009, e não para a FEAT-USER-003.
-- [ ] Uma busca por "pré-cadastro" em `docs/` só encontra as features obsoletas e as referências históricas.
-- [ ] Cada subtask foi entregue em pull request próprio, com os links relativos verificados.
+- [x] Uma busca por "pré-cadastro" em `docs/` só encontra as features obsoletas e as referências históricas.
+- [x] Cada subtask foi entregue em pull request próprio, com os links relativos verificados.
 
 ### Tratamento das pendências desta Task
 
 - [x] A P-07 e a P-09 foram resolvidas antes do início da 041.1, com a decisão registrada nesta Task.
 - [x] As decisões da P-01, da P-02, da P-08 e da P-10 estão aplicadas nos documentos de destino, com o decisor e a data.
 - [x] As pendências de P-03 a P-06 foram tratadas na subtask indicada: resolvidas, com a decisão e o decisor registrados no documento de destino, ou transferidas a esse documento como `PENDENTE`, com o mesmo conteúdo.
-- [ ] Nenhuma pendência de P-01 a P-10 permanece só nesta Task: cada uma aponta, na versão concluída, para a decisão tomada ou para o documento que a herdou.
+- [x] Nenhuma pendência de P-01 a P-10 permanece só nesta Task: cada uma aponta, na versão concluída, para a decisão tomada ou para o documento que a herdou.
 
 ## Pendências
 
@@ -246,10 +247,10 @@ Cada pendência indica a subtask em que é tratada e o documento que recebe a de
 | --- | --- | --- | --- | --- | --- |
 | P-01 | Situações do usuário | 041.2 | FEAT-USER-012 e Overview de Usuários | Sim | Resolvida em 2026-10-06, ver Contexto |
 | P-02 | Edição dos dados pelo próprio usuário | 041.2 | FEAT-USER-014 | Sim | Resolvida em 2026-10-06, ver Contexto |
-| P-03 | Outros dados obrigatórios, número e complemento | 041.2 | FEAT-USER-013 e ADR-027 | Não | Aberta |
-| P-04 | Validação do CPF e e-mail duplicado | 041.2 e 041.3 | FEAT-USER-012, FEAT-USER-013 e `RN-AUTH-02` | Não | Aberta |
-| P-05 | Dados pessoais e LGPD | 041.2 | FEAT-USER-013 e FEAT-USER-014 | Não | Aberta |
-| P-06 | Visibilidade e categoria dos documentos opcionais | 041.4 | FEAT-USER-014 e contrato de Arquivos | Não | Aberta |
+| P-03 | Outros dados obrigatórios, número e complemento | 041.2 | FEAT-USER-013 e ADR-027 | Não | Transferida à FEAT-USER-013 e ao ADR-027, ver abaixo |
+| P-04 | Validação do CPF e e-mail duplicado | 041.2 e 041.3 | FEAT-USER-012, FEAT-USER-013 e `RN-AUTH-02` | Não | Resolvida na FEAT-USER-013 e em `RN-AUTH-02`, ver abaixo |
+| P-05 | Dados pessoais e LGPD | 041.2 | FEAT-USER-013 e FEAT-USER-014 | Não | Visibilidade resolvida; aceite de termo transferido à FEAT-USER-013, ver abaixo |
+| P-06 | Visibilidade e categoria dos documentos opcionais | 041.4 | FEAT-USER-014 e contrato de Arquivos | Não | Transferida à FEAT-USER-014 e ao contrato de Arquivos, ver abaixo |
 | P-07 | Ajustes nos PRs abertos | Antes da 041.1 | Esta Task | Sim | Resolvida em 2026-10-06, ver Contexto |
 | P-08 | Nome e escopo da permissão de convite | 041.4 | Contrato de Usuários e FEAT-USER-012 | Sim | Resolvida em 2026-10-06, ver Contexto |
 | P-09 | Responsável e revisores | Antes da 041.1 | Esta Task | Sim | Resolvida em 2026-10-06, ver Repositório e branch |
@@ -257,12 +258,12 @@ Cada pendência indica a subtask em que é tratada e o documento que recebe a de
 
 As decisões da P-01, da P-02, da P-07, da P-08, da P-09 e da P-10 foram tomadas por Eduardo Kipper em 2026-10-06 e estão registradas nas seções Contexto e Repositório e branch.
 
-> **PENDENTE (P-03):** definir se há outro dado obrigatório no autocadastro, além dos listados, e se número e complemento do endereço são obrigatórios. O ViaCEP não devolve esses campos.
+> **P-03 — transferida.** O outro dado obrigatório do autocadastro está como `PENDENTE` na [FEAT-USER-013](../../03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md), seção de pendências. A FEAT-USER-013 já trata número e complemento como opcionais, mas o [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) ainda mantém essa definição como `PENDENTE`; o conflito precisa ser conciliado no ADR-027.
 
-> **PENDENTE (P-04):** definir a validação do CPF (dígitos verificadores e unicidade) e o tratamento de e-mail já usado por um usuário ou por um convite pendente (`RN-AUTH-02`).
+> **P-04 — resolvida.** A validação do CPF (dígito verificador, números iguais e unicidade) está nas validações da [FEAT-USER-013](../../03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md). O e-mail já usado por um usuário ou por um convite pendente é recusado, conforme `RN-AUTH-02` das [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), por decisão de Eduardo Kipper de 2026-10-06.
 
-> **PENDENTE (P-05):** CPF, endereço e documentos são dados pessoais. Definir quem pode vê-los e se o primeiro acesso exige ciência ou aceite de termo, conforme a LGPD.
+> **P-05 — parcialmente resolvida e transferida.** Quem vê CPF e endereço está definido na [FEAT-USER-013](../../03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md), por decisão de Eduardo Kipper de 2026-10-06. O aceite de termo pela LGPD no primeiro acesso está como `PENDENTE` na mesma feature.
 
-> **PENDENTE (P-06):** definir quem vê os documentos opcionais anexados pelo usuário e em qual categoria eles ficam no Serviço de Arquivos.
+> **P-06 — transferida.** A visibilidade e a categoria dos documentos opcionais estão como `PENDENTE` na [FEAT-USER-014](../../03-modulos/usuarios/features/feat-user-014-dados-do-proprio-perfil.md) e no [contrato OpenAPI do Serviço de Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml).
 
 > **Observação sobre o prazo:** o prazo de 2026-10-08 é curto para sete PRs. Se não couber, a prioridade sugerida é 041.1 → 041.2 → 041.4 → 041.5 → 041.3 → 041.6 → 041.7, já que os contratos dos PRs abertos bloqueiam o merge deles.

@@ -1,12 +1,13 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-13
-# aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-13
+# Data: 2026-10-15
+# aprovado_por: Guilherme Fischer
+# aprovado_em: 2026-10-18
 # Status: aprovado
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5) e TASK-DOC-042
-# Branch: docs/task-doc-042-conciliar-estrutura-organizacional
+# Origem da alteração: pedido de Eduardo Kipper de 2026-10-15 sobre o updateProperty; nome ausente até o autocadastro em LinkedUser
+# Branch: docs/contratos-criterio-de-colaboradores-e-convites
 
 openapi: 3.0.3
 
@@ -387,9 +388,15 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.properties.update
       description: |
-        Substitui os dados editáveis. Não altera colaboradores nem setores: os setores da
-        propriedade são os do seu tipo, mantidos por `PUT /property-types/{type}/sectors`.
-        A inativação usa rota própria.
+        **Substituição completa.** O corpo representa a propriedade inteira, e não apenas
+        os campos alterados: o `PUT` substitui todos os dados editáveis. Um campo opcional
+        omitido é apagado, e não mantido com o valor anterior; sem `phone`, por exemplo, a
+        propriedade fica sem telefone. Para alterar um único campo, o cliente envia os
+        dados obtidos em `GET /properties/{id}` com a alteração. Não há edição parcial.
+
+        Não altera colaboradores nem setores: os setores da propriedade são os do seu
+        tipo, mantidos por `PUT /property-types/{type}/sectors`. A inativação usa rota
+        própria.
 
         O tipo (`type`) é definido no cadastro e é imutável: não é aceito nesta operação e,
         se enviado, é recusado com HTTP 400 (ADR-017 e ADR-011).
@@ -2195,17 +2202,21 @@ components:
     PropertyUpdateInput:
       type: object
       additionalProperties: false
+      required: [name, document, status, zipCode, stateCode, city, addressLine, managerId]
       description: |
         Entrada da edição de propriedade. Igual a `PropertyInput`, exceto por `type`, que
         é imutável e é recusado com HTTP 400 se enviado (ADR-017). A foto é informada por
         `photoFileId`; `photoUrl` não é aceita (ADR-015).
 
-        PENDENTE: definir os campos obrigatórios da edição, como em `PropertyInput`.
+        Como o `PUT` substitui a propriedade inteira, os campos obrigatórios são os de
+        `PropertyInput`, exceto `type`. Um campo opcional omitido é apagado.
       properties:
         name:
           type: string
+          minLength: 1
         document:
           type: string
+          minLength: 1
           description: CNPJ, somente dígitos.
         status:
           $ref: '#/components/schemas/PropertyStatus'
@@ -2502,7 +2513,7 @@ components:
 
     LinkedUser:
       type: object
-      required: [id, name, sector]
+      required: [id, sector]
       additionalProperties: false
       description: |
         `cpf` e `email` somente existem no objeto quando o solicitante possuir
@@ -2514,6 +2525,9 @@ components:
           example: user-1
         name:
           type: string
+          description: |
+            Ausente enquanto o colaborador não concluiu o autocadastro
+            (`registration_pending`), conforme o `UserLink` do contrato de Usuários.
           example: Adriana Almeida
         cpf:
           type: string
