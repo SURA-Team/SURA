@@ -9,6 +9,7 @@ import {
   MOCK_PHOTO_URL_SCHEME,
   MOCK_PROPERTIES,
   PROPERTIES_PAGE_SIZE,
+  sectorsOfType,
 } from "../mocks/fixtures/properties-fixtures";
 import {
   MOCK_PHOTO_DESCRIPTION_MAX_LENGTH,
@@ -391,7 +392,8 @@ export async function createProperty(input = {}, context = {}) {
     ...toPropertyRecord(values),
     collaboratorsCount: 0,
     jobTitlesCount: 0,
-    sectors: Object.freeze([]),
+    // A propriedade nasce com os setores do seu tipo (ADR-017).
+    sectors: sectorsOfType(values.type),
     history: Object.freeze([
       Object.freeze({
         occurredAt: new Date().toISOString(),

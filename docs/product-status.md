@@ -29,7 +29,7 @@ sempre que um fluxo mudar de estado.
 | Home autenticada | Simulado | Painel com quatro tarefas locais: cada toque alterna pendente, andamento e concluída; contadores e progresso refletem todas as tarefas, inclusive as recolhidas |
 | Lembretes, atividade recente, busca e notificações | Simulado | Conteúdo estático; busca e notificações são apenas visuais |
 | Listagem de propriedades | Parcial | PROP 01 a 01.9: busca, filtros de tipo, região e situação, chips dos filtros aplicados, paginação e os estados de carregando, vazio, nenhum resultado, erro e sem permissão. Integrada ao contrato e ao mock; sem validação contra o backend real (TASK-ORG-012) |
-| Detalhes da propriedade | Parcial | PROP 03: resumo com foto, informações cadastrais, setores vinculados, resumo organizacional e histórico; integrado ao contrato e ao mock |
+| Detalhes da propriedade | Parcial | PROP 03: resumo com foto, informações cadastrais, setores do tipo só para leitura, resumo organizacional e histórico; integrado ao contrato e ao mock |
 | Cadastro de propriedades | Parcial | PROP 02.1 a 02.8: quatro etapas, aviso de campos destacados, "Enviando…", CNPJ duplicado e pop-up de concluído; integrado ao contrato e ao mock |
 | Edição de propriedades | Parcial | PROP 04.1 a 04.9: por seção, tipo só leitura, `ETag`/`If-Match`, conflito (412), descarte e foto; integrada ao contrato e ao mock |
 | Inativação de propriedade | Parcial | PROP 03.1, 03.2 e 07: confirmação, bloqueio com usuários e convites, ação sem permissão; integrada ao contrato e ao mock |

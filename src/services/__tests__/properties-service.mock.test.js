@@ -13,7 +13,10 @@ const {
   updateProperty,
 } = require("../properties/properties-service");
 const { uploadImage } = require("../files/files-service");
-const { MOCK_PROPERTIES } = require("../mocks/fixtures/properties-fixtures");
+const {
+  MOCK_PROPERTIES,
+  sectorsOfType,
+} = require("../mocks/fixtures/properties-fixtures");
 const {
   MOCK_PROPERTY_CONFLICT_NAME,
   MOCK_PROPERTY_ERROR_NAME,
@@ -152,7 +155,7 @@ describe("opções e responsáveis", () => {
 });
 
 describe("createProperty", () => {
-  it("cria com código interno e sem colaboradores", async () => {
+  it("cria com código interno, sem colaboradores e com os setores do tipo (ADR-017)", async () => {
     const property = await createProperty(buildInput(), HR);
 
     expect(property).toEqual(
@@ -162,9 +165,16 @@ describe("createProperty", () => {
         region: "south",
         state: "Paraná",
         collaboratorsCount: 0,
-        sectors: [],
+        sectors: sectorsOfType("hotel"),
       }),
     );
+    expect(property.sectors.length).toBeGreaterThan(0);
+  });
+
+  it("toda propriedade do tipo tem os mesmos setores (ADR-017)", () => {
+    MOCK_PROPERTIES.forEach((property) => {
+      expect(property.sectors).toEqual(sectorsOfType(property.type));
+    });
   });
 
   it("só aceita as situações Ativa e Em implantação (RN-ORG-199)", async () => {
@@ -330,6 +340,21 @@ describe("updateProperty", () => {
 
     expect(result.property.photoFileId).toBeUndefined();
     expect(result.property.photoUrl).toBeUndefined();
+  });
+
+  it("apaga o opcional omitido, porque o `PUT` substitui a propriedade inteira", async () => {
+    const { property, etag } = await getProperty(MOCK_PROPERTIES[3].id);
+    expect(property.phone).toBeTruthy();
+    expect(property.email).toBeTruthy();
+
+    const result = await updateProperty(
+      property.id,
+      toUpdateInput(property, { email: property.email }),
+      { etag, ...HR },
+    );
+
+    expect(result.property.phone).toBeUndefined();
+    expect(result.property.email).toBe(property.email);
   });
 
   it("recusa quem não pode editar com `FORBIDDEN`", async () => {

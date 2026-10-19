@@ -131,8 +131,8 @@ deriva as permissões do access token.
 | `getProperty(id)` | `{ property, etag }`. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
 | `getPropertyFormOptions()` | `{ types, statuses, states }`, cada opção `{ label, value }`. |
 | `listPropertyManagers({ query, limit })` | `{ items }` com `id`, `name`, `phone` e `email`, no máximo `limit` (padrão 8). Ignora caixa e acento; `query` vazia devolve o início da lista. |
-| `createProperty(input, { roles })` | A propriedade criada, com `code` (`PRO-0001`), `collaboratorsCount: 0` e `sectors: []`. |
-| `updateProperty(id, input, { etag, roles })` | `{ property, etag }`, com uma entrada nova no histórico. |
+| `createProperty(input, { roles })` | A propriedade criada, com `code` (`PRO-0001`), `collaboratorsCount: 0` e os setores do seu tipo. |
+| `updateProperty(id, input, { etag, roles })` | `{ property, etag }`, com uma entrada nova no histórico. Substitui os dados editáveis inteiros: o opcional omitido é apagado. |
 | `inactivateProperty(id, { etag, roles })` | `{ property, etag }` com `status: "inactive"`. |
 
 Recusas, iguais às do contrato:
@@ -156,6 +156,10 @@ Cenários determinísticos:
 | Nome `Propriedade com erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
 | Nome `conflito` na edição | 412 `PRECONDITION_FAILED`, como se outra pessoa tivesse salvo antes |
 | `property-3` (Sede Recife) e `property-7` | Convites pendentes (2 e 1), que entram no bloqueio da inativação |
+
+Toda propriedade de um tipo tem exatamente os setores desse tipo
+(`sectorsOfType` em `properties-fixtures.js`), como no ADR-017. A presença de
+cada setor na listagem de setores é contada a partir dessas propriedades.
 
 Uma propriedade sem colaboradores e sem convites só existe depois de cadastrada
 na execução: as das fixtures que não estão inativas têm colaboradores.

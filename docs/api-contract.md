@@ -184,8 +184,11 @@ Como o app monta os corpos (`features/properties/property-form-model.js`):
 - a UF vai em `stateCode`; a região é derivada pelo servidor;
 - opcionais vazios (telefone, e-mail, observações, foto) ficam fora do corpo;
 - `type` nunca vai na edição (ADR-017), e `code` e `photoUrl` nunca vão;
-- a edição envia todos os dados editáveis, com só a seção aberta alterada, e
-  sem `photoFileId` a foto é removida.
+- a edição envia todos os dados editáveis, com só a seção aberta alterada,
+  porque o `PUT /properties/{id}` substitui a propriedade inteira: o opcional
+  omitido é apagado, e sem `photoFileId` a foto é removida;
+- os setores da propriedade são os do seu tipo e aparecem no detalhe só para
+  leitura; nenhuma tela de propriedade os altera.
 
 `apiRequest(path, { withEtag: true })` devolve `{ data, etag }`, com o header
 `ETag`. Com HTTP 412 (`PRECONDITION_FAILED`) ou 428 (`PRECONDITION_REQUIRED`,
@@ -194,7 +197,9 @@ propriedade antes de mostrar o pop-up de conflito, e a próxima tentativa já
 usa o `ETag` novo. Na web, o servidor precisa expor o header `ETag` por CORS
 (`Access-Control-Expose-Headers`); sem isso, o app não o lê e toda edição cai
 no 428. Com HTTP 403 (`FORBIDDEN`) ao abrir o detalhe ou a edição, a tela
-mostra o estado de sem permissão.
+mostra o estado de sem permissão. Com HTTP 503 (`SERVICE_UNAVAILABLE`, quando o
+servidor não consegue resolver as permissões), a tela mostra o estado de erro
+com a opção de tentar de novo.
 
 A foto vai antes de salvar, pelo
 [contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
@@ -297,3 +302,4 @@ código ainda precisa mudar.
 | 2026-09-30 | Contrato passa a ser a OpenAPI do `docs-sura`; divergências registradas | Sem mudança de código |
 | 2026-10-01 | Login e refresh em `camelCase`, `deviceIdentifier` no login, uso de `/auth/refresh` (TASK-AUTH-019) | Incompatível com a Auth API anterior à TASK-AUTH-016 |
 | 2026-10-14 | Propriedades pela API do contrato de Estrutura Organizacional, com `ETag`/`If-Match`, e foto pelo Serviço de Arquivos (TASK-ORG-012) | Incompatível com o formato antigo do mock: CNPJ, CEP e telefone só com dígitos, `stateCode`, `photoFileId`/`photoUrl`, `sectors` como `{ id, name }` |
+| 2026-10-19 | Conferência com o contrato de Estrutura Organizacional aprovado em 2026-10-18: `PUT /properties/{id}` como substituição completa, bloqueio da inativação com `pendingInvitationsCount` e 503 `SERVICE_UNAVAILABLE` (TASK-ORG-012) | Compatível: o app já enviava o corpo completo; o mock passou a dar a cada propriedade os setores do seu tipo |

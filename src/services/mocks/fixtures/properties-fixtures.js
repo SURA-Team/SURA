@@ -59,31 +59,32 @@ const MANAGERS = Object.freeze([
   ["Thiago Albuquerque", "(92) 99432-0022", "thiago.albuquerque"],
 ]);
 
-// [setor, colaboradores minimos da unidade para ter o setor]. Os nomes sao os
-// de `sectors-fixtures.js`, que conta a presenca de cada setor a partir daqui.
+// Setores de cada tipo de propriedade. Toda propriedade do tipo tem exatamente
+// esses setores (ADR-017 e `getPropertyTypeSectors`). Os nomes sao os de
+// `sectors-fixtures.js`, que conta a presenca de cada setor a partir daqui.
 const SECTORS_BY_TYPE = Object.freeze({
   headquarters: Object.freeze([
-    ["Financeiro", 0],
-    ["Atendimento", 0],
-    ["Tarifário", 0],
-    ["Consistência", 0],
-    ["Grupos e Eventos", 0],
-    ["Reservas", 0],
-    ["Eventos", 0],
-    ["Compras", 0],
-    ["Contabilidade", 0],
-    ["Recursos Humanos", 0],
-    ["Tecnologia", 0],
-    ["Operações", 20],
-    ["Jurídico", 80],
-    ["Controladoria", 80],
+    "Financeiro",
+    "Atendimento",
+    "Tarifário",
+    "Consistência",
+    "Grupos e Eventos",
+    "Reservas",
+    "Eventos",
+    "Compras",
+    "Contabilidade",
+    "Recursos Humanos",
+    "Tecnologia",
+    "Operações",
+    "Jurídico",
+    "Controladoria",
   ]),
   hotel: Object.freeze([
-    ["Recepção", 0],
-    ["Governança", 0],
-    ["Copa", 0],
-    ["Manutenção", 5],
-    ["Lavanderia", 15],
+    "Recepção",
+    "Governança",
+    "Copa",
+    "Manutenção",
+    "Lavanderia",
   ]),
 });
 
@@ -97,12 +98,12 @@ export function sectorIdOf(name) {
     .replace(/(^-|-$)/g, "")}`;
 }
 
-// Setores no formato `SectorRef` do contrato (`{ id, name }`).
-function sectorsFor(type, collaboratorsCount) {
+/** Setores do tipo no formato `SectorRef` do contrato (`{ id, name }`). */
+export function sectorsOfType(type) {
   return Object.freeze(
-    SECTORS_BY_TYPE[type]
-      .filter(([, minCollaborators]) => collaboratorsCount >= minCollaborators)
-      .map(([name]) => Object.freeze({ id: sectorIdOf(name), name })),
+    (SECTORS_BY_TYPE[type] ?? []).map((name) =>
+      Object.freeze({ id: sectorIdOf(name), name }),
+    ),
   );
 }
 
@@ -225,7 +226,7 @@ export const MOCK_PROPERTIES = Object.freeze(
         type === "headquarters" ? headquartersOrdinal++ : hotelOrdinal++;
       const [stateCode, state] = LOCATION_BY_INDEX[index];
       const [managerName, phone, emailPrefix] = MANAGERS[index % MANAGERS.length];
-      const sectors = sectorsFor(type, collaboratorsCount);
+      const sectors = sectorsOfType(type);
 
       return Object.freeze({
         id: `property-${index + 1}`,
