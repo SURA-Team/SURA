@@ -53,7 +53,7 @@ from auth_api.domain.device import Device
 from auth_api.domain.password_reset_token import PasswordResetToken
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
-from auth_api.domain.user import User, UserStatus
+from auth_api.domain.user import User, UserStatus, normalize_role_codes
 from auth_api.settings import AuthSettings, load_auth_settings
 
 logger = logging.getLogger(__name__)
@@ -150,6 +150,15 @@ class AuthenticatedContext:
     authenticated_at: datetime
     session_inactivity_timeout_seconds: int
     session_absolute_timeout_seconds: int
+
+
+@dataclass(frozen=True, slots=True)
+class CurrentUser:
+    """Usuario autenticado devolvido por `GET /auth/me`, igual ao do login (ADR-013)."""
+
+    user_id: str
+    email: str
+    roles: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -684,6 +693,28 @@ class AuthService:
             session_absolute_timeout_seconds=self._session_absolute_timeout_seconds,
         )
 
+    def get_current_user(self, auth_context: AuthenticatedContext) -> CurrentUser | None:
+        """`getCurrentUser`: o mesmo objeto `User` do login (ADR-013, TASK-AUTH-026).
+
+        `roles` vem do access token, sem consulta por requisicao (ADR-013). O e-mail pertence
+        ao Servico de Usuarios e e lido em `getUserIdentity` a cada chamada, sem cache
+        (ADR-025); sem resposta, UserDirectoryUnavailableError sobe ate a rota, que responde
+        HTTP 503. Devolve None quando o token nao traz perfil valido ou o usuario nao existe
+        mais ou nao tem situacao que permita sessao: a credencial deixa de valer.
+        """
+
+        roles = normalize_role_codes(auth_context.roles)
+
+        if not roles:
+            return None
+
+        user = self._user_repository.get_by_id(auth_context.user_id)
+
+        if user is None or user.status != UserStatus.ACTIVE:
+            return None
+
+        return CurrentUser(user_id=user.user_id, email=user.email, roles=roles)
+
     def record_authenticated_activity(self, session_id: str) -> bool:
         """Registra a atividade; roda depois da resposta, entao uma falha so vai para o log."""
 
@@ -1067,11 +1098,17 @@ class AuthService:
         """
 
         if self._roles_resolver is None:
-            return user
+            roles = normalize_role_codes(user.roles)
+        else:
+            try:
+                authorization = self._roles_resolver.resolve(user.user_id)
+            except UserNotAuthorizableError:
+                return None
 
-        try:
-            authorization = self._roles_resolver.resolve(user.user_id)
-        except UserNotAuthorizableError:
+            roles = normalize_role_codes(authorization.roles)
+
+        # Sem ao menos um perfil valido, nenhum token e emitido (RN-AUTH-12, TASK-AUTH-026).
+        if not roles:
             return None
 
         return User(
@@ -1079,7 +1116,7 @@ class AuthService:
             email=user.email,
             password_hash=user.password_hash,
             status=user.status,
-            roles=authorization.roles,
+            roles=roles,
         )
 
     def _issue_replacement_refresh_token(
@@ -1550,12 +1587,18 @@ class AuthService:
         }
 
         if user is not None:
-            data["user"] = {
-                "id": user.user_id,
-                "email": user.email,
-            }
+            data["user"] = self._build_user_payload(user)
 
         return build_success_response(data)
+
+    def _build_user_payload(self, user: User) -> dict[str, Any]:
+        """Objeto `User` do contrato: os mesmos `roles` gravados no access token (ADR-013)."""
+
+        return {
+            "id": user.user_id,
+            "email": user.email,
+            "roles": list(user.roles),
+        }
 
     def _build_success_token_response(self, user: User) -> SuccessResponse:
         """Centraliza o payload padrao de sucesso para emissao de tokens."""
@@ -1566,10 +1609,7 @@ class AuthService:
                 "refresh_token": self._token_service.generate_refresh_token(user),
                 "token_type": "Bearer",
                 "expires_in": self._access_token_expires_in,
-                "user": {
-                    "id": user.user_id,
-                    "email": user.email,
-                },
+                "user": self._build_user_payload(user),
             }
         )
 
