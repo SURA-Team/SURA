@@ -1,7 +1,7 @@
 """temporary passwords
 
 Revision ID: 20261020_37a
-Revises: 20261018_30a
+Revises: 20261020_36a
 Create Date: 2026-10-20 00:00:00.000000
 """
 
@@ -13,7 +13,8 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "20261020_37a"
-down_revision: str | None = "20261018_30a"
+# Depois da marcacao de sessao restrita da TASK-AUTH-036, que esta Task preenche.
+down_revision: str | None = "20261020_36a"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

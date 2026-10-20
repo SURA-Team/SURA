@@ -22,6 +22,7 @@ from auth_api.api.dependencies import (
 from auth_api.application.auth_service import AuthService
 from auth_api.application.directory_user_repository import DirectoryUserRepository
 from auth_api.application.password_service import PasswordService
+from auth_api.application.ports.authorization import UserAuthorization
 from auth_api.application.ports.user_directory import UserIdentity
 from auth_api.application.temporary_password_generator import SYMBOLS
 from auth_api.application.temporary_password_service import TemporaryPasswordService
@@ -54,6 +55,14 @@ class Clock:
 
     def __call__(self) -> datetime:
         return self.now
+
+
+class FakeRolesResolver:
+    """Perfis vindos do Servico de Usuarios: o convite copia os do cargo (ADR-030), e sem
+    perfil nenhum token e emitido (RN-AUTH-12)."""
+
+    def resolve(self, user_id: str) -> UserAuthorization:
+        return UserAuthorization(user_id=user_id, roles=("recepcao",), permissions=())
 
 
 @dataclass
@@ -118,6 +127,7 @@ def harness() -> Iterator[Harness]:
         session_refresh_unit=build_session_refresh_unit(sessions, refresh_tokens),
         audit_repository=audit,
         clock=clock,
+        roles_resolver=FakeRolesResolver(),
         temporary_password_repository=repository,
     )
     service = TemporaryPasswordService(
@@ -329,7 +339,31 @@ def test_LoginComASenhaTemporariaValidaAbreSessaoMaisDeUmaVez(harness: Harness) 
     second = harness.login(password)
 
     assert (first.status_code, second.status_code) == (200, 200)
-    assert first.json()["data"]["user"] == {"id": USER_ID, "email": EMAIL}
+    assert first.json()["data"]["user"]["id"] == USER_ID
+
+
+def test_LoginComASenhaTemporariaAbreSessaoRestrita(harness: Harness) -> None:
+    # Criterio 5: a marcacao da TASK-AUTH-036 e preenchida aqui (alternativa (a)).
+    harness.issue()
+    login = harness.login(harness.last_password()).json()["data"]
+
+    renewal = harness.client.post("/api/v1/auth/refresh", json={"refreshToken": login["refreshToken"]})
+
+    assert login["passwordChangeRequired"] is True
+    assert renewal.status_code == 200
+    assert renewal.json()["data"]["passwordChangeRequired"] is True
+
+
+def test_LoginComASenhaDefinitivaNaoERestrito(harness: Harness) -> None:
+    harness.issue()
+    harness.credentials.save(
+        UserCredential(USER_ID, PasswordService().hash_password("Definitiva#2026"))
+    )
+
+    login = harness.login("Definitiva#2026")
+
+    assert login.status_code == 200
+    assert login.json()["data"]["passwordChangeRequired"] is False
 
 
 def test_ReemissaoFazASenhaAnteriorPararDeEntrar(harness: Harness) -> None:

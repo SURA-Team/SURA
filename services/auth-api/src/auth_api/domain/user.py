@@ -30,6 +30,25 @@ class User:
     roles: tuple[str, ...] = field(default_factory=tuple)
 
 
+def normalize_role_codes(roles: tuple[str, ...] | list[str]) -> tuple[str, ...]:
+    """Normaliza os codigos de perfil para o vocabulario do ADR-013 (TASK-AUTH-026).
+
+    Os codigos sao uma lista aberta: nenhum e validado contra lista fixa, e um codigo
+    desconhecido pela Auth API passa adiante. A Auth API garante apenas minusculas, sem
+    espacos nas pontas, sem codigo vazio e sem repeticao, preservando a ordem da fonte.
+    """
+
+    normalized: list[str] = []
+
+    for role in roles:
+        code = role.strip().lower()
+
+        if code and code not in normalized:
+            normalized.append(code)
+
+    return tuple(normalized)
+
+
 @dataclass(frozen=True, slots=True)
 class UserCredential:
     """O que a Auth API guarda do usuario: o hash da senha e, temporariamente, os papeis.
