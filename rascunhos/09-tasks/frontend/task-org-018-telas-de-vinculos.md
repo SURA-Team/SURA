@@ -7,9 +7,9 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: frontend
-atualizado_em: 2026-10-18
-aprovado_por:
-aprovado_em:
+atualizado_em: 2026-10-20
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-20
 tags:
   - tipo/task
   - status/rascunho
@@ -89,7 +89,8 @@ Bloqueada por:
 - [TASK-ORG-002 — Controle otimista e vínculo atômico de setores](../backend/task-org-002-controle-otimista-e-vinculo-de-setores.md), para Propriedades;
 - [TASK-ORG-010 — Implementar o vínculo de cargos ao setor](../backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), para Setores;
 - Task de backend da árvore de cargos, para o cargo superior (ver Pendências);
-- [TASK-USER-004 — Manter perfis e expô-los à Auth API](../backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), para os perfis do cargo e as permissões do perfil.
+- [TASK-USER-010 — Manter os perfis do cargo](../backend/task-user-010-manter-perfis-do-cargo.md), para os perfis do cargo;
+- Task de backend da gestão de perfis, para as permissões do perfil (ver Pendências).
 
 ## Critérios de aceite
 
@@ -113,5 +114,7 @@ Bloqueada por:
 > **PENDENTE:** a tela de cadastro de perfil, aberta pelo botão "adicionar" de Perfis e de Cargos, não tem Task de frontend.
 
 > **PENDENTE:** nenhuma Task de backend implementa a árvore de cargos do contrato de Estrutura Organizacional: `updateJobTitleParent`, `getJobTitleAncestors`, o filtro `descendantOf` e os erros `JOB_TITLE_HIERARCHY_CYCLE` e `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`. A [TASK-ORG-004](../backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), concluída, não inclui o cargo superior. Definir a Task que o implementa.
+
+> **PENDENTE:** nenhuma Task de backend implementa a gestão de perfis do contrato de Usuários, usada em Vínculos → Perfis: `listRoles`, `getRole`, `listPermissions` e `replaceRolePermissions`. A [TASK-USER-004](../backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), concluída, deixa essas operações fora do escopo, e a [TASK-USER-010](../backend/task-user-010-manter-perfis-do-cargo.md) registra a mesma pendência. Definir a Task que as implementa.
 
 > **PENDENTE:** os frames de Vínculos da TASK-UX-015 no Figma não têm o tipo Perfis nem os perfis do cargo, conforme a pendência da FEAT-ORG-008.
