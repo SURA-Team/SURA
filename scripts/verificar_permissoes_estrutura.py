@@ -49,7 +49,7 @@ STRUCTURES_PERMISSIONS: tuple[tuple[str, str], ...] = (
     ("structures.sectors.create", "Cadastrar setores"),
     ("structures.sectors.update", "Editar e inativar setores"),
     (
-        "structures.propertyTypes.sectors.update",
+        "structures.propertyTypeSectors.update",
         "Substituir os setores de um tipo de propriedade",
     ),
     ("structures.jobTitles.read", "Consultar cargos"),
@@ -58,7 +58,8 @@ STRUCTURES_PERMISSIONS: tuple[tuple[str, str], ...] = (
     ("structures.jobTitles.delete", "Excluir cargos"),
 )
 
-# Padrao `PermissionCode` do contrato de Usuarios: exatamente tres partes.
+# Padrao `PermissionCode` do contrato de Usuarios: exatamente tres partes. Recurso aninhado
+# usa nome composto em camelCase, sem quarta parte (TASK-DOC-045).
 PERMISSION_CODE = re.compile(r"^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$")
 
 
@@ -470,7 +471,7 @@ def verify_job_titles(environment: Environment, token: str, report: Report) -> N
 
 
 SECTORS_READ = "structures.sectors.read"
-PROPERTY_TYPE_SECTORS_UPDATE = "structures.propertyTypes.sectors.update"
+PROPERTY_TYPE_SECTORS_UPDATE = "structures.propertyTypeSectors.update"
 
 
 def verify_property_type_sectors(
@@ -478,7 +479,7 @@ def verify_property_type_sectors(
 ) -> None:
     """Criterios de permissao da TASK-ORG-002 no vinculo de setores ao tipo de propriedade.
 
-    A substituicao exige `structures.propertyTypes.sectors.update`, e uma permissao
+    A substituicao exige `structures.propertyTypeSectors.update`, e uma permissao
     condicional ao escopo `sector` (setor nao autorizado) responde 403 sem aplicar nada.
     """
 
@@ -508,14 +509,14 @@ def verify_property_type_sectors(
     etag = current_etag()
     report.check(
         task,
-        "replacePropertyTypeSectors sem propertyTypes.sectors.update -> 403",
+        "replacePropertyTypeSectors sem propertyTypeSectors.update -> 403",
         call("PUT", body=body, headers={"If-Match": etag}),
         403,
         PROPERTY_TYPE_SECTORS_UPDATE,
     )
 
     with_permission = (
-        "replacePropertyTypeSectors com propertyTypes.sectors.update -> 200"
+        "replacePropertyTypeSectors com propertyTypeSectors.update -> 200"
     )
     out_of_scope = (
         "replacePropertyTypeSectors com a permissao so no escopo sector -> 403"
