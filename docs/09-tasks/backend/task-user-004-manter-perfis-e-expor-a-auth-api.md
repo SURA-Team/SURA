@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-004
 execucao: concluida
 modulo:
@@ -8,11 +8,11 @@ modulo:
   - autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-10-19
-aprovado_por:
-aprovado_em:
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-20
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
