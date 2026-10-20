@@ -2,6 +2,7 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-045
+execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-20
@@ -10,6 +11,7 @@ aprovado_em: 2026-10-20
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
@@ -77,12 +79,25 @@ ADR-017, Contrato OpenAPI de Estrutura Organizacional, Especificação de UX/UI 
 
 ## Critérios de aceite
 
-- [ ] O ADR-017 exige `structures.propertyTypeSectors.update` em `PUT /property-types/{type}/sectors`, e `structures.propertyTypes.sectors.update` não aparece mais nele.
-- [ ] No Contrato OpenAPI de Estrutura Organizacional, `replacePropertyTypeSectors` declara `x-sura-permissao: structures.propertyTypeSectors.update`, e `replaceSectorJobTitles` declara `x-sura-permissao: structures.sectorJobTitles.update`.
-- [ ] Os nomes `structures.propertyTypes.sectors.update` e `structures.sectors.jobTitles.update` não aparecem mais no ADR-017, nos dois contratos, na Especificação de UX/UI e na Matriz de permissões de Estrutura Organizacional.
-- [ ] A descrição de `PermissionCode` registra que um recurso aninhado recebe nome composto em camelCase, sem quarta parte, e o `pattern` continua aceitando exatamente três partes.
-- [ ] A TASK-ORG-002 e a TASK-DOC-038 não são alteradas.
-- [ ] Os dois contratos passam em `npx @redocly/cli lint`.
+- [x] O ADR-017 exige `structures.propertyTypeSectors.update` em `PUT /property-types/{type}/sectors`, e `structures.propertyTypes.sectors.update` não aparece mais nele.
+- [x] No Contrato OpenAPI de Estrutura Organizacional, `replacePropertyTypeSectors` declara `x-sura-permissao: structures.propertyTypeSectors.update`, e `replaceSectorJobTitles` declara `x-sura-permissao: structures.sectorJobTitles.update`.
+- [x] Os nomes `structures.propertyTypes.sectors.update` e `structures.sectors.jobTitles.update` não aparecem mais no ADR-017, nos dois contratos, na Especificação de UX/UI e na Matriz de permissões de Estrutura Organizacional.
+- [x] A descrição de `PermissionCode` registra que um recurso aninhado recebe nome composto em camelCase, sem quarta parte, e o `pattern` continua aceitando exatamente três partes.
+- [x] A TASK-ORG-002 e a TASK-DOC-038 não são alteradas.
+- [x] Os dois contratos passam em `npx @redocly/cli lint`.
+
+## Registro de conclusão
+
+Executada em 2026-10-20, na branch `docs/task-doc-045-renomear-permissoes-aninhadas`, com as decisões de Eduardo Kipper da mesma data:
+
+- o [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) exige `structures.propertyTypeSectors.update` em `PUT /property-types/{type}/sectors` e registra a revisão de 2026-10-20 no campo "Revisão" e na seção "Permissões";
+- o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) declara `x-sura-permissao: structures.propertyTypeSectors.update` em `replacePropertyTypeSectors` e `x-sura-permissao: structures.sectorJobTitles.update` em `replaceSectorJobTitles`;
+- a [Especificação de UX/UI de Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) e a [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) usam os nomes novos; a Matriz, `em-revisao`, foi editada no lugar e cita esta Task como fonte do nome;
+- a descrição de `PermissionCode`, no [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), registra a regra do recurso aninhado; o `pattern` não mudou;
+- a busca pelos dois nomes antigos em `docs/` só os encontra na TASK-ORG-002, na TASK-DOC-038 e nesta Task;
+- `npx @redocly/cli lint` (versão 2.58.2) valida os dois contratos sem erros nem avisos.
+
+A troca do nome no `org-api` está na branch `feature/renomear-permissoes-aninhadas` do `SURA-Team/SURA`. Com ela, a verificação do HTTP 403 da TASK-ORG-002 e da TASK-ORG-004 contra os serviços reais registrou o catálogo inteiro e passou nos 21 cenários.
 
 ## Pendências
 
