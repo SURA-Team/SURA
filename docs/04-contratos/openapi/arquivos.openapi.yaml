@@ -5,7 +5,7 @@
 # atualizado_em: 2026-10-13
 # aprovado_por: Henrique Gravi
 # aprovado_em: 2026-10-13
-# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4) e TASK-ARQ-001
+# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001 e TASK-ARQ-003
 
 openapi: 3.0.3
 
@@ -367,7 +367,7 @@ paths:
       tags: [Arquivos]
       summary: Consultar o detalhe do arquivo
       operationId: getFile
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read
       x-sura-pendencia: >-
         Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
@@ -551,7 +551,7 @@ paths:
       tags: [Arquivos]
       summary: Obter o acesso temporário de leitura para pré-visualização
       operationId: getFilePreviewUrl
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read
       x-sura-pendencia: >-
         Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
