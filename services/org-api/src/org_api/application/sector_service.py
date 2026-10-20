@@ -24,10 +24,14 @@ from org_api.application.errors import (
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.job_title_catalog import JobTitleCatalog
+from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
+)
+from org_api.application.ports.sector_job_title_repository import (
+    SectorJobTitleRepository,
 )
 from org_api.application.ports.sector_link_inspector import (
     SectorBlockingLinks,
@@ -35,7 +39,7 @@ from org_api.application.ports.sector_link_inspector import (
 )
 from org_api.application.ports.sector_repository import SectorQuery, SectorRepository
 from org_api.domain.audit import AuditAction, AuditEvent
-from org_api.domain.job_title import JobTitleRef
+from org_api.domain.job_title import JobTitle, JobTitleRef
 from org_api.domain.permissions import (
     SECTORS_CREATE,
     SECTORS_READ,
@@ -63,13 +67,15 @@ class SectorView:
     A `presence` do setor e o `properties_count` vem dos vinculos de setores por tipo de
     propriedade (ADR-017, TASK-ORG-015). `collaborators_count` e None: a contagem por
     setor vem do Servico de Usuarios (ADR-016), ainda sem cliente. `job_titles` so e
-    preenchido na resposta de cadastro, como diz o contrato.
+    preenchido na resposta de cadastro, como diz o contrato. `listed_job_titles` traz os
+    cargos completos da lista do setor e so e preenchido no detalhe (TASK-ORG-010).
     """
 
     sector: Sector
     properties_count: int = 0
     collaborators_count: int | None = None
     job_titles: tuple[JobTitleRef, ...] | None = None
+    listed_job_titles: tuple[JobTitle, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +112,8 @@ class SectorService:
         link_inspector: SectorLinkInspector,
         property_type_sectors: PropertyTypeSectorRepository,
         property_counter: PropertyCounter,
+        sector_job_titles: SectorJobTitleRepository | None = None,
+        job_titles: JobTitleRepository | None = None,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -116,6 +124,8 @@ class SectorService:
         self._link_inspector = link_inspector
         self._property_type_sectors = property_type_sectors
         self._property_counter = property_counter
+        self._sector_job_titles = sector_job_titles
+        self._job_titles = job_titles
         self._sector_id_factory = sector_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -164,11 +174,18 @@ class SectorService:
         return tuple(SectorType)
 
     def get(self, principal: Principal, sector_id: str) -> SectorView:
-        """Consulta um setor, ativo ou inativo (`getSector`)."""
+        """Consulta um setor, ativo ou inativo (`getSector`), com os cargos vinculados.
+
+        A TASK-ORG-010 pede os cargos no detalhe do setor. O contrato declara `jobTitles`
+        no objeto `Sector` e deixa PENDENTE se ele integra as demais rotas, que por isso
+        continuam sem o campo.
+        """
 
         _require(principal, SECTORS_READ)
 
-        return self._view(self._get_existing(sector_id))
+        view = self._view(self._get_existing(sector_id))
+
+        return replace(view, listed_job_titles=self._listed_job_titles(sector_id))
 
     def update(
         self,
@@ -304,6 +321,17 @@ class SectorService:
             sector=replace(sector, presence=tuple(_PRESENCE_OF[item] for item in types)),
             properties_count=sum(counts.get(item, 0) for item in types),
         )
+
+    def _listed_job_titles(self, sector_id: str) -> tuple[JobTitle, ...] | None:
+        if self._sector_job_titles is None or self._job_titles is None:
+            return None
+
+        found = (
+            self._job_titles.get_by_id(job_title_id)
+            for job_title_id in self._sector_job_titles.get(sector_id).job_title_ids
+        )
+
+        return tuple(job_title for job_title in found if job_title is not None)
 
     def _sector_ids_of(self, presence: SectorPresence) -> tuple[str, ...]:
         """Setores vinculados ao tipo de propriedade que a presenca indica."""

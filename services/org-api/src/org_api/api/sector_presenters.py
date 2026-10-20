@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from org_api.api.job_title_presenters import present_job_title
 from org_api.application.sector_service import SectorListResult, SectorView
 from org_api.domain.sector import SectorType
 
@@ -19,8 +20,8 @@ def present_sector(view: SectorView) -> dict[str, Any]:
     """Monta o objeto `Sector`.
 
     `collaboratorsCount` fica de fora enquanto a contagem por setor nao vem do Servico
-    de Usuarios. `jobTitles` so aparece quando o caso de uso o preencheu, isto e, na
-    resposta de cadastro.
+    de Usuarios. `jobTitles` so aparece quando o caso de uso o preencheu: no cadastro,
+    com identificador e nome, e no detalhe, com o `JobTitle` completo (TASK-ORG-010).
     """
 
     sector = view.sector
@@ -41,6 +42,9 @@ def present_sector(view: SectorView) -> dict[str, Any]:
             {"id": job_title.job_title_id, "name": job_title.name}
             for job_title in view.job_titles
         ]
+
+    if view.listed_job_titles is not None:
+        body["jobTitles"] = [present_job_title(job_title) for job_title in view.listed_job_titles]
 
     return body
 

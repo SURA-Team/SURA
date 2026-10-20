@@ -136,3 +136,27 @@ def test_CorpoComCampoDesconhecidoRetorna400(integ: IntegrationContext) -> None:
 
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_DetalheDoSetorTrazOsCargosVinculados(integ: IntegrationContext) -> None:
+    sector = integ.create_sector()
+    job_title = integ.create_job_title("Recepcionista")
+    integ.replace_sector_job_titles(sector["id"], [job_title["id"]])
+
+    detail = integ.get_sector(sector["id"]).json()["data"]
+
+    assert detail["jobTitles"] == [
+        {"id": job_title["id"], "code": job_title["code"], "name": "Recepcionista", "status": "active"}
+    ]
+
+
+def test_DetalheDoSetorSemCargoTrazListaVaziaEAListagemNaoTrazOCampo(
+    integ: IntegrationContext,
+) -> None:
+    sector = integ.create_sector()
+
+    detail = integ.get_sector(sector["id"]).json()["data"]
+    listing = integ.client.get("/api/v1/sectors", headers=integ.headers).json()["data"]
+
+    assert detail["jobTitles"] == []
+    assert all("jobTitles" not in item for item in listing["items"])
