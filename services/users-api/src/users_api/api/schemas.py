@@ -71,3 +71,12 @@ class PermissionCatalogInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     permissions: list[PermissionCatalogItem]
+
+
+class InactivationInput(BaseModel):
+    """`InactivationInput` do contrato de Usuarios: motivo obrigatorio, em texto livre."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Motivo so com espacos conta como vazio.
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]

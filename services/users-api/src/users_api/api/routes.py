@@ -5,7 +5,7 @@ tem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao 
 as rotas nao podem ser expostas fora do ambiente local ate la. Por isso, a recusa de
 consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). As de vinculos,
 consumidas por Estrutura Organizacional, exigem o Bearer de quem chama e a permissao
-`users.links.read`.
+`users.links.read`; a inativacao exige `users.users.inactivate` (TASK-USER-002).
 """
 
 from __future__ import annotations
@@ -23,11 +23,13 @@ from users_api.api.dependencies import (
     get_identity_queries,
     get_permission_catalog_service,
     get_principal,
+    get_user_inactivation_service,
     get_user_link_queries,
 )
 from users_api.api.schemas import (
     SERVICE_PREFIX_PATTERN,
     IdentityByEmailQuery,
+    InactivationInput,
     NoQuery,
     PermissionCatalogInput,
     UserLinkCountsQuery,
@@ -36,10 +38,12 @@ from users_api.api.schemas import (
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.permission_catalog_service import PermissionCatalogService
+from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.domain.authorization import PermissionDefinition, UserAuthorization
+from users_api.domain.inactivation import InactivatedUser
 from users_api.domain.permissions import Principal
-from users_api.domain.user import UserIdentity, UserLink
+from users_api.domain.user import UserIdentity, UserLink, UserStatus
 
 router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
 catalog_router = APIRouter(prefix="/api/v1/permission-catalogs", tags=["Interno"])
@@ -50,6 +54,9 @@ CatalogServiceDep = Annotated[PermissionCatalogService, Depends(get_permission_c
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
 LinkQueriesDep = Annotated[UserLinkQueries, Depends(get_user_link_queries)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
+InactivationServiceDep = Annotated[
+    UserInactivationService, Depends(get_user_inactivation_service)
+]
 
 
 @router.get("/identity", operation_id="findUserIdentityByEmail")
@@ -129,6 +136,23 @@ def get_user_authorization(
     return build_success_response(_present_authorization(queries.get(user_id)))
 
 
+@router.post("/{id}/inactivate", operation_id="inactivateUser")
+def inactivate_user(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    body: Annotated[InactivationInput, Body()],
+    principal: PrincipalDep,
+    service: InactivationServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Inativa o usuario e so responde depois da revogacao das sessoes (ADR-016, ADR-025)."""
+
+    _validate_query(NoQuery, request)
+    user = service.inactivate(principal, user_id, body.reason, correlation_id)
+
+    return build_success_response(_present_inactivated(user))
+
+
 @catalog_router.put("/{service}", operation_id="registerPermissionCatalog")
 def register_permission_catalog(
     request: Request,
@@ -170,6 +194,27 @@ def _present_authorization(authorization: UserAuthorization) -> dict[str, object
             else {"code": grant.code}
             for grant in authorization.permissions
         ],
+    }
+
+
+def _present_inactivated(user: InactivatedUser) -> dict[str, Any]:
+    """`User` do contrato. Sem `officialLink` (inativo) e sem documentos, que ainda nao
+    existem no servico; o motivo vai em `inactivationReason`."""
+
+    item: dict[str, Any] = {"id": user.user_id}
+    if user.first_name and user.last_name:
+        item |= {
+            "name": f"{user.first_name} {user.last_name}",
+            "firstName": user.first_name,
+            "lastName": user.last_name,
+        }
+
+    return item | {
+        "email": user.email,
+        "status": UserStatus.INACTIVE.value,
+        "documentFileIds": [],
+        "createdAt": user.created_at.isoformat(),
+        "inactivationReason": user.reason,
     }
 
 

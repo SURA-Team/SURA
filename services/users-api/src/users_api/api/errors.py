@@ -14,9 +14,12 @@ from fastapi.responses import JSONResponse
 from sura_common.responses import build_error_response
 
 from users_api.application.errors import (
+    AdminMinimumError,
     AuthorizationCacheUnavailableError,
     InvalidCatalogError,
     PermissionDeniedError,
+    SessionRevocationUnavailableError,
+    UserAlreadyInactiveError,
     UserInvalidStateError,
     UserNotFoundError,
 )
@@ -32,6 +35,10 @@ USER_NOT_FOUND_CODE = "USER_NOT_FOUND"
 USER_NOT_FOUND_MESSAGE = "Usuário não encontrado."
 USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
 USER_INVALID_STATE_MESSAGE = "Esta ação não está disponível para a situação atual do usuário."
+USER_ALREADY_INACTIVE_CODE = "USER_ALREADY_INACTIVE"
+USER_ALREADY_INACTIVE_MESSAGE = "O usuário já está inativo."
+USER_ADMIN_MINIMUM_CODE = "USER_ADMIN_MINIMUM"
+USER_ADMIN_MINIMUM_MESSAGE = "O sistema precisa manter ao menos dois administradores ativos."
 AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
 AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Sessão inválida ou expirada."
 AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
@@ -92,6 +99,22 @@ def register_error_handlers(app: FastAPI) -> None:
             USER_INVALID_STATE_MESSAGE,
         )
 
+    async def on_already_inactive(request: Request, exc: UserAlreadyInactiveError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            USER_ALREADY_INACTIVE_CODE,
+            USER_ALREADY_INACTIVE_MESSAGE,
+        )
+
+    async def on_admin_minimum(request: Request, exc: AdminMinimumError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            USER_ADMIN_MINIMUM_CODE,
+            USER_ADMIN_MINIMUM_MESSAGE,
+        )
+
     async def on_invalid_catalog(request: Request, exc: InvalidCatalogError) -> JSONResponse:
         del request
         return error_response(
@@ -128,11 +151,13 @@ def register_error_handlers(app: FastAPI) -> None:
             {"requiredPermission": exc.required_permission},
         )
 
-    # Fail closed: sem a Auth API (permissao) ou sem a confirmacao da invalidacao do cache,
-    # a operacao nao e feita (ADR-007, ADR-030).
+    # Fail closed: sem a Auth API (permissao), sem a confirmacao da invalidacao do cache ou
+    # sem a confirmacao da revogacao, a operacao nao e concluida (ADR-007, ADR-025, ADR-030).
     async def on_service_unavailable(
         request: Request,
-        exc: AuthorizationCacheUnavailableError | PermissionResolutionUnavailableError,
+        exc: AuthorizationCacheUnavailableError
+        | PermissionResolutionUnavailableError
+        | SessionRevocationUnavailableError,
     ) -> JSONResponse:
         del request, exc
         return error_response(
@@ -150,6 +175,9 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
     app.add_exception_handler(PermissionDeniedError, on_forbidden)
     app.add_exception_handler(PermissionResolutionUnavailableError, on_service_unavailable)
+    app.add_exception_handler(UserAlreadyInactiveError, on_already_inactive)
+    app.add_exception_handler(AdminMinimumError, on_admin_minimum)
+    app.add_exception_handler(SessionRevocationUnavailableError, on_service_unavailable)
 
 
 def _first_field(errors: list[Any]) -> str | None:
