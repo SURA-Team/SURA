@@ -143,6 +143,41 @@ const icons = {
       </>
     ),
   },
+  file: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path
+          d="M14 3.5H7.5C6.4 3.5 5.5 4.4 5.5 5.5V18.5C5.5 19.6 6.4 20.5 7.5 20.5H16.5C17.6 20.5 18.5 19.6 18.5 18.5V8L14 3.5Z"
+          stroke={color}
+          strokeWidth={1.6}
+          strokeLinejoin="round"
+        />
+        <Path d="M14 3.5V8H18.5" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+        <Path d="M9 12.5H15M9 16H13" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
+  image: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path
+          d="M17 4.5H7C5.62 4.5 4.5 5.62 4.5 7V17C4.5 18.38 5.62 19.5 7 19.5H17C18.38 19.5 19.5 18.38 19.5 17V7C19.5 5.62 18.38 4.5 17 4.5Z"
+          stroke={color}
+          strokeWidth={1.6}
+        />
+        <Path
+          d="M4.5 15.5L9 11L14.5 16.5M13 15L15.5 12.5L19.5 16.5"
+          stroke={color}
+          strokeWidth={1.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <Path d="M15.5 9.25H15.51" stroke={color} strokeWidth={2.2} strokeLinecap="round" />
+      </>
+    ),
+  },
   security: {
     viewBox: "0 0 16 16",
     content: (color) => (

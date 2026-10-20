@@ -11,6 +11,10 @@ import { ROLES } from "../../permissions/roles";
 //
 // CPF e e-mail dos colaboradores, e o cadastro de setores, tambem ficam so com
 // administrador e RH.
+//
+// Arquivos ainda nao tem matriz de permissoes (contrato de Arquivos). No mock,
+// administrador e RH consultam e enviam, o gerente so consulta (e ve a recusa
+// do envio) e o colaborador comum nao acessa Arquivos.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
@@ -19,6 +23,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     "structures.sectors.create",
     "people.collaborators.personal-data.read",
+    "files.files.read",
+    "files.files.create",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
@@ -27,10 +33,13 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     "structures.sectors.create",
     "people.collaborators.personal-data.read",
+    "files.files.read",
+    "files.files.create",
   ]),
   [ROLES.MANAGER]: Object.freeze([
     "structures.properties.read",
     "structures.sectors.read",
+    "files.files.read",
   ]),
   [ROLES.EMPLOYEE]: Object.freeze([
     "structures.properties.read",

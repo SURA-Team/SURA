@@ -20,4 +20,7 @@ export const PERMISSIONS = Object.freeze({
   // CPF e e-mail dos colaboradores. Dado pessoal: quem nao tem a permissao nem
   // recebe esses campos do servico.
   COLLABORATORS_PERSONAL_DATA_READ: "people.collaborators.personal-data.read",
+  // Arquivos, conforme o contrato de Arquivos (`x-sura-permissao`).
+  FILES_READ: "files.files.read",
+  FILES_CREATE: "files.files.create",
 });

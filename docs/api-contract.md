@@ -220,6 +220,51 @@ As permissões são strings no formato `dominio.recurso.acao` — hoje
 `structures.properties.read` e `structures.properties.create`. A interface só
 esconde o que não foi concedido; recusar a operação continua sendo do servidor.
 
+## Arquivos
+
+`src/services/files/files-service.js` consome o
+[contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
+pela API real ou pelo mock, como a autenticação. As telas são da
+[TASK-ARQ-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.md).
+Todas as chamadas são autenticadas.
+
+| Função | Operação | Uso |
+| --- | --- | --- |
+| `searchFiles` | `GET /files` (`searchFiles`) | Lista e busca. O app envia `page`, `search`, `contentType`, `uploadedById`, `uploadedFrom` e `uploadedTo`, e usa a ordenação padrão do servidor (`uploadedAt` decrescente) |
+| `getFile` | `GET /files/{fileId}` (`getFile`) | Detalhe da pré-visualização e acompanhamento da verificação |
+| `getFilePreviewUrl` | `GET /files/{fileId}/preview-url` (`getFilePreviewUrl`) | Acesso de leitura da pré-visualização |
+| `sendFile` | `POST /files` (`createFile`) e envio do binário à `uploadUrl` | Envio em duas etapas do ADR-015 |
+
+Comportamento do app:
+
+- **Envio.** `sendFile` cria o registro com `name`, `contentType`, `sizeBytes` e,
+  se informado, `purpose`, e envia o binário direto ao armazenamento com `PUT` e
+  o `Content-Type` declarado, sem o access token. O contrato ainda não define o
+  método nem os cabeçalhos do envio; se mudarem, só `uploadFileContent`, em
+  `files-service.api.js`, muda. O app confere tipo e tamanho antes de enviar, e o
+  servidor confere de novo.
+- **Verificação.** Depois do envio, a tela consulta `getFile` a cada 5 s
+  enquanto a situação for `quarantined`, até o prazo de 15 minutos do ADR-023
+  mais uma margem. Nada é mostrado como liberado antes de `released`. A
+  consulta para quando a tela sai.
+- **Período.** "De" vira o início do dia local; "Até" vira o início do dia
+  seguinte, porque o contrato trata `uploadedTo` como exclusivo.
+- **Leitura.** A URL de `getFilePreviewUrl` fica só em memória e é descartada em
+  `expiresAt`, nunca depois de 15 minutos da resposta (ADR-015). A imagem é
+  carregada com `cachePolicy="none"`.
+- **Recusas.** `FORBIDDEN` vira os estados de sem permissão (o envio usa o
+  pop-up "Sem permissão para enviar"); `FILE_IN_QUARANTINE` e `quarantined`, o
+  estado em verificação; `FILE_NOT_FOUND` e `removed`, "Arquivo indisponível";
+  `VALIDATION_ERROR` em `contentType` ou `sizeBytes` volta à etapa Arquivo, e em
+  `name`, à etapa Detalhes.
+- **Responsável pelo envio.** O contrato devolve só `uploadedById`, e a forma de
+  obter o nome no Serviço de Usuários ainda não foi definida. O cartão da lista
+  ("Enviado por <nome>") e o bloco "Informações" da pré-visualização tiram o
+  nome de `getFileUploaderOptions`, as mesmas opções do filtro. Contra a API
+  real, essa função devolve lista vazia: o filtro oferece só "Todos os
+  responsáveis", o cartão omite a linha e "Informações" mostra "Não
+  identificado".
+
 ## Sessão e refresh
 
 Validades, rotação e revogação estão definidas no
@@ -304,3 +349,4 @@ código ainda precisa mudar.
 | 2026-09-30 | Contrato passa a ser a OpenAPI do `docs-sura`; divergências registradas | Sem mudança de código |
 | 2026-10-01 | Login e refresh em `camelCase`, `deviceIdentifier` no login, uso de `/auth/refresh` (TASK-AUTH-019) | Incompatível com a Auth API anterior à TASK-AUTH-016 |
 | 2026-10-19 | Prefixo `/api/v1` em `API_PATH_PREFIX`, recuperação de senha em `camelCase` e fim da leitura de `SessionExpiresAt`/`SessionExpiresIn` (TASK-AUTH-024) | Incompatível com a Auth API anterior à TASK-AUTH-023 |
+| 2026-10-20 | Consumo do contrato de Arquivos: busca, detalhe, acesso de leitura e envio em duas etapas (TASK-ARQ-005) | Sem impacto nas operações existentes |

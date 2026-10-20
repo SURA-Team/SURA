@@ -145,6 +145,21 @@ O fluxo, os limites e a resposta que não revela se a conta existe estão no
 [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md).
 Cabe ao app não diferenciar, na interface, contas existentes e inexistentes.
 
+## Arquivos
+
+Comportamento do app com o Serviço de Arquivos (TASK-ARQ-005); as regras estão no
+[ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)
+e no [ADR-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md).
+
+- O binário vai direto ao armazenamento pela URL assinada de escrita, sem o
+  access token e sem passar pelos serviços.
+- O app recusa tipo e tamanho antes do envio só para orientar o colaborador; a
+  verificação que vale é a do servidor.
+- A URL de leitura fica só em memória, sai da tela em `expiresAt` e nunca dura
+  mais de 15 minutos no app. A imagem é carregada sem cache (`cachePolicy="none"`).
+- Um arquivo em verificação não tem pré-visualização, e a interface não diz o
+  motivo de uma recusa na verificação.
+
 ## Suporte e anexos
 
 Antes de ativar o envio real:
