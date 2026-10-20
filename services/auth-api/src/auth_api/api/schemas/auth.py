@@ -85,6 +85,7 @@ class AuthTokenResponse(BaseModel):
     tokenType: str
     expiresIn: int
     refreshExpiresIn: int
+    passwordChangeRequired: bool
     sessionInactivityTimeout: int
     sessionAbsoluteTimeout: int
     user: AuthUserResponse | None = None

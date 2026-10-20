@@ -328,11 +328,8 @@ CONTRATO: dict[str, set[str]] = {
 
 # Campos obrigatorios do contrato que dependem de outras Tasks, e nao do formato. Quando
 # forem entregues, este teste falha e a lacuna deve ser removida daqui.
-LACUNAS_FORA_DO_ESCOPO: dict[str, set[str]] = {
-    # `passwordChangeRequired`: primeiro acesso do ADR-026, ainda sem implementacao.
-    "login": {"data.passwordChangeRequired"},
-    "refresh": {"data.passwordChangeRequired"},
-}
+# Vazio desde a TASK-AUTH-036, que entregou `passwordChangeRequired` no login e no refresh.
+LACUNAS_FORA_DO_ESCOPO: dict[str, set[str]] = {}
 
 
 def test_respostas_coincidem_com_o_contrato_openapi(auth_http_context) -> None:
