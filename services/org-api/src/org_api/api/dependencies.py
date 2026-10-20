@@ -53,7 +53,6 @@ from org_api.infrastructure.database import (
 )
 from org_api.infrastructure.repositories import (
     EmptyJobTitleCatalog,
-    EmptySectorCatalog,
     InMemoryCodeSequence,
     InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
@@ -65,6 +64,7 @@ from org_api.infrastructure.repositories import (
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
     PostgresSectorRepository,
+    RepositorySectorCatalog,
 )
 from org_api.settings import OrgSettings, load_org_settings
 
@@ -99,15 +99,11 @@ def get_job_title_code_sequence() -> CodeSequence:
     return build_job_title_code_sequence(get_org_settings())
 
 
-def get_property_type_sector_repository() -> PropertyTypeSectorRepository:
-    return build_property_type_sector_repository(get_org_settings())
-
-
 @lru_cache
-def get_sector_catalog() -> SectorCatalog:
-    """Catalogo de setores. PENDENTE: os setores chegam com a TASK-ORG-009 (SURA#53)."""
-
-    return EmptySectorCatalog()
+def get_property_type_sector_repository() -> PropertyTypeSectorRepository:
+    # Em cache como os demais repositorios: em memoria, os vinculos precisam ser os
+    # mesmos para o vinculo por tipo e para a presenca do setor (TASK-ORG-015).
+    return build_property_type_sector_repository(get_org_settings())
 
 
 @lru_cache
@@ -317,6 +313,14 @@ def get_sector_service(
         link_inspector=link_inspector,
         property_type_sectors=property_type_sectors,
     )
+
+
+def get_sector_catalog(
+    repository: Annotated[SectorRepository, Depends(get_sector_repository)],
+) -> SectorCatalog:
+    """Setores ativos do cadastro de setores, aceitos no vinculo por tipo (TASK-ORG-015)."""
+
+    return RepositorySectorCatalog(repository)
 
 
 def get_property_type_sector_service(

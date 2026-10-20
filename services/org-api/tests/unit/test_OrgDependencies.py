@@ -12,6 +12,7 @@ from org_api.infrastructure.repositories import (
     InMemorySectorRepository,
     PostgresPropertyRepository,
     PostgresSectorRepository,
+    RepositorySectorCatalog,
 )
 from org_api.settings import load_org_settings
 
@@ -108,10 +109,13 @@ def test_BackendPostgresUsaRepositorioDeSetoresPorTipoDoPostgres(
     )
 
 
-def test_CatalogoDeSetoresPadraoAindaNaoConheceSetorAlgum() -> None:
-    dependencies.get_sector_catalog.cache_clear()
+def test_CatalogoDeSetoresUsaOCadastroDeSetores() -> None:
+    """TASK-ORG-015: o vinculo por tipo consulta os setores cadastrados."""
 
-    assert dependencies.get_sector_catalog().find_by_ids(["qualquer"]) == {}
+    catalog = dependencies.get_sector_catalog(InMemorySectorRepository())
+
+    assert isinstance(catalog, RepositorySectorCatalog)
+    assert catalog.find_by_ids(["qualquer"]) == {}
 
 
 def test_ClienteDoServicoDeArquivosUsaTimeoutECircuitoConfigurados(

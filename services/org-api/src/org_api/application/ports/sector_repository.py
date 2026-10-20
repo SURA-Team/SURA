@@ -56,6 +56,10 @@ class SectorRepository(Protocol):
 
     def get_by_id(self, sector_id: str) -> Sector | None: ...
 
+    def get_by_ids(self, sector_ids: tuple[str, ...]) -> dict[str, Sector]:
+        """Os setores encontrados, ativos ou inativos, por identificador."""
+        ...
+
     def get_by_normalized_name(self, normalized_name: str) -> Sector | None:
         """Procura o setor pelo nome sem caixa e sem acento (`RN-ORG-67`)."""
         ...

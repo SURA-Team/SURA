@@ -14,7 +14,6 @@ from org_api.application.ports.property_type_sector_inspector import (
 from org_api.application.ports.sector_catalog import SectorRef
 from org_api.domain.property import PropertyType
 from org_api.infrastructure.repositories import (
-    EmptySectorCatalog,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorCatalog,
 )
@@ -100,10 +99,6 @@ def test_DuasSubstituicoesSimultaneasDaMesmaVersaoSoUmaPassa() -> None:
     assert results.count("ok") == 1
     assert results.count("412") == 7
     assert repository.get(PropertyType.HOTEL).version == 2
-
-
-def test_CatalogoVazioNaoConheceSetorAlgum() -> None:
-    assert EmptySectorCatalog().find_by_ids(["a", "b"]) == {}
 
 
 def test_CatalogoEmMemoriaDevolveSoOsQueExistem() -> None:

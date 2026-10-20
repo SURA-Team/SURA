@@ -26,6 +26,13 @@ class InMemorySectorRepository:
     def get_by_id(self, sector_id: str) -> Sector | None:
         return self._sectors.get(sector_id)
 
+    def get_by_ids(self, sector_ids: tuple[str, ...]) -> dict[str, Sector]:
+        return {
+            sector_id: self._sectors[sector_id]
+            for sector_id in sector_ids
+            if sector_id in self._sectors
+        }
+
     def get_by_normalized_name(self, normalized_name: str) -> Sector | None:
         for sector in self._sectors.values():
             if sector.normalized_name == normalized_name:

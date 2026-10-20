@@ -42,6 +42,14 @@ class PostgresSectorRepository:
             model = session.get(SectorModel, sector_id)
             return model.to_domain() if model is not None else None
 
+    def get_by_ids(self, sector_ids: tuple[str, ...]) -> dict[str, Sector]:
+        if not sector_ids:
+            return {}
+
+        with self._session_factory() as session:
+            models = session.scalars(select(SectorModel).where(SectorModel.id.in_(sector_ids)))
+            return {model.id: model.to_domain() for model in models}
+
     def get_by_normalized_name(self, normalized_name: str) -> Sector | None:
         with self._session_factory() as session:
             model = session.scalars(

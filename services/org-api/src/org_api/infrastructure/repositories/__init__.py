@@ -4,7 +4,6 @@ from org_api.infrastructure.repositories.empty_job_title_catalog import (
     EmptyJobTitleCatalog,
 )
 from org_api.infrastructure.repositories.empty_sector_catalog import (
-    EmptySectorCatalog,
     InMemorySectorCatalog,
 )
 from org_api.infrastructure.repositories.in_memory_code_sequence import (
@@ -40,10 +39,12 @@ from org_api.infrastructure.repositories.postgres_property_type_sector_repositor
 from org_api.infrastructure.repositories.postgres_sector_repository import (
     PostgresSectorRepository,
 )
+from org_api.infrastructure.repositories.repository_sector_catalog import (
+    RepositorySectorCatalog,
+)
 
 __all__ = [
     "EmptyJobTitleCatalog",
-    "EmptySectorCatalog",
     "InMemoryCodeSequence",
     "InMemoryJobTitleRepository",
     "InMemoryPropertyRepository",
@@ -56,4 +57,5 @@ __all__ = [
     "PostgresPropertyRepository",
     "PostgresPropertyTypeSectorRepository",
     "PostgresSectorRepository",
+    "RepositorySectorCatalog",
 ]
