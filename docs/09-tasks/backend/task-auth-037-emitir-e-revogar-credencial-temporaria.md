@@ -98,15 +98,15 @@ Desbloqueia: [TASK-USER-005 — Implementar o convite de funcionário com víncu
 
 ## Critérios de aceite
 
-- [ ] A emissão para um usuário convidado grava somente o hash de uma senha que atende à política do ADR-006, com validade de 24 horas, envia o e-mail de primeiro acesso ao e-mail informado pelo Serviço de Usuários e só então confirma, devolvendo em `expiresAt` a mesma validade gravada.
-- [ ] Repetir a emissão com a mesma chave idempotente não gera uma segunda senha válida nem envia outro e-mail.
-- [ ] Uma nova emissão para o mesmo usuário invalida a senha temporária anterior: o login com a anterior falha, e o login com a nova funciona.
-- [ ] Com o envio de e-mail ou o Serviço de Usuários indisponível, a emissão retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e nenhuma senha temporária nova fica válida.
+- [x] A emissão para um usuário convidado grava somente o hash de uma senha que atende à política do ADR-006, com validade de 24 horas, envia o e-mail de primeiro acesso ao e-mail informado pelo Serviço de Usuários e só então confirma, devolvendo em `expiresAt` a mesma validade gravada.
+- [x] Repetir a emissão com a mesma chave idempotente não gera uma segunda senha válida nem envia outro e-mail.
+- [x] Uma nova emissão para o mesmo usuário invalida a senha temporária anterior: o login com a anterior falha, e o login com a nova funciona.
+- [x] Com o envio de e-mail ou o Serviço de Usuários indisponível, a emissão retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e nenhuma senha temporária nova fica válida.
 - [ ] O login com a senha temporária dentro da validade abre a sessão do convidado marcada como restrita, e o login e a renovação dessa sessão devolvem `passwordChangeRequired: true`.
-- [ ] O login com a senha temporária correta, mas vencida, retorna HTTP 401 com `AUTH_TEMPORARY_PASSWORD_EXPIRED`; com senha incorreta, retorna a resposta neutra `AUTH_LOGIN_FAILED`.
-- [ ] A revogação invalida a senha temporária e revoga todas as sessões e refresh tokens do usuário, pelo mecanismo da TASK-AUTH-031; repeti-la não é erro e não muda mais nada.
-- [ ] A emissão, a reemissão, a revogação e o login recusado por vencimento geram eventos de auditoria, e nenhum evento, log ou resposta contém a senha temporária.
-- [ ] As duas operações estão documentadas no contrato de Autenticação e Acessos, e o teste de contrato confirma que a implementação coincide com ele.
+- [x] O login com a senha temporária correta, mas vencida, retorna HTTP 401 com `AUTH_TEMPORARY_PASSWORD_EXPIRED`; com senha incorreta, retorna a resposta neutra `AUTH_LOGIN_FAILED`.
+- [x] A revogação invalida a senha temporária e revoga todas as sessões e refresh tokens do usuário, pelo mecanismo da TASK-AUTH-031; repeti-la não é erro e não muda mais nada.
+- [x] A emissão, a reemissão, a revogação e o login recusado por vencimento geram eventos de auditoria, e nenhum evento, log ou resposta contém a senha temporária.
+- [x] As duas operações estão documentadas no contrato de Autenticação e Acessos, e o teste de contrato confirma que a implementação coincide com ele.
 
 ## Pendências
 
