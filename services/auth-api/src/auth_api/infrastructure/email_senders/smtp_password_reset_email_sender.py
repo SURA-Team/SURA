@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import smtplib
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from datetime import datetime
@@ -13,10 +12,11 @@ from auth_api.infrastructure.email_senders.password_reset_email_templates import
     render_password_reset_email_html,
     render_password_reset_email_text,
 )
+from auth_api.infrastructure.email_senders.smtp_mailer import SmtpMailer
 
 
 class SmtpPasswordResetEmailSender:
-    """Monta e envia, via smtplib (stdlib), o e-mail com o link de reset e o token bruto."""
+    """Monta e envia, via SMTP, o e-mail com o link de reset e o token bruto."""
 
     def __init__(
         self,
@@ -32,16 +32,18 @@ class SmtpPasswordResetEmailSender:
         timeout_seconds: int,
         client_factory: Callable[[], AbstractContextManager[Any]] | None = None,
     ) -> None:
-        self._host = host
-        self._port = port
         self._sender_address = sender_address
         self._reset_url_base = reset_url_base
-        self._username = username
-        self._password = password
-        self._use_tls = use_tls
-        self._starttls = starttls
-        self._timeout_seconds = timeout_seconds
-        self._client_factory = client_factory or self._connect
+        self._mailer = SmtpMailer(
+            host=host,
+            port=port,
+            username=username,
+            password=password,
+            use_tls=use_tls,
+            starttls=starttls,
+            timeout_seconds=timeout_seconds,
+            client_factory=client_factory,
+        )
 
     def send_password_reset_email(
         self,
@@ -50,21 +52,7 @@ class SmtpPasswordResetEmailSender:
         raw_token: str,
         expires_at: datetime,
     ) -> None:
-        message = self._build_message(email=email, raw_token=raw_token, expires_at=expires_at)
-
-        with self._client_factory() as client:
-            if self._starttls and not self._use_tls:
-                client.starttls()
-
-            if self._username:
-                client.login(self._username, self._password)
-
-            client.send_message(message)
-
-    def _connect(self) -> smtplib.SMTP:
-        client_class = smtplib.SMTP_SSL if self._use_tls else smtplib.SMTP
-
-        return client_class(self._host, self._port, timeout=self._timeout_seconds)
+        self._mailer.send(self._build_message(email=email, raw_token=raw_token, expires_at=expires_at))
 
     def _build_message(self, *, email: str, raw_token: str, expires_at: datetime) -> EmailMessage:
         reset_link = f"{self._reset_url_base}?token={raw_token}"
