@@ -7,9 +7,9 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: arquitetura
-atualizado_em: 2026-09-29
+atualizado_em: 2026-10-19
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+aprovado_em: 2026-10-19
 tags:
   - tipo/adr
   - status/aprovado
@@ -26,6 +26,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-09-29 |
 | Decisores | Eduardo Kipper |
+| Revisão | 2026-10-19: acrescenta a consulta da identidade em `GET /auth/me`, para devolver o e-mail do usuário autenticado no objeto `User` do [ADR-013](ADR-013-identidade-e-papeis-na-autenticacao.md) |
 
 ## Contexto
 
@@ -49,7 +50,10 @@ O e-mail e a situação do usuário pertencem ao **Serviço de Usuários**. A Au
 
 - no login, para localizar o usuário pelo e-mail e verificar a situação (`RN-AUTH-01`);
 - na renovação, para verificar a situação (`RN-AUTH-03`);
-- na solicitação de redefinição de senha, para localizar o usuário pelo e-mail.
+- na solicitação de redefinição de senha, para localizar o usuário pelo e-mail;
+- em `GET /auth/me`, para devolver o e-mail do usuário autenticado e verificar que ele ainda existe em situação compatível com a sessão. Os papéis dessa resposta continuam vindo do access token, conforme o ADR-013.
+
+O e-mail não entra no access token: as claims continuam as do ADR-005.
 
 Nada é replicado no banco da Auth API, e o resultado da consulta **não é mantido em cache**. A chamada obedece à [seção 5.4 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços): timeout obrigatório, retentativa por ser leitura idempotente e circuit breaker.
 
@@ -74,6 +78,8 @@ Esse estado de sessão e revogação pertence à Auth API e não constitui cópi
 
 Quando o Serviço de Usuários não responder, o login, a renovação e a solicitação de redefinição de senha são negados com HTTP 503, em modo *fail closed*: nenhum token é emitido e nenhum código de redefinição é enviado. É o mesmo comportamento que o ADR-007 adota quando a autorização não pode ser resolvida.
 
+`GET /auth/me` também responde HTTP 503 quando o Serviço de Usuários não responder, sem devolver identidade parcial.
+
 Como a falha ocorre antes da localização do usuário, a resposta HTTP 503 da solicitação de redefinição não revela se o e-mail está cadastrado.
 
 ### Código de erro
@@ -90,6 +96,7 @@ A resposta HTTP 503 usa o código transversal **`SERVICE_UNAVAILABLE`**, acresce
 - a inativação passa a depender da disponibilidade da Auth API e não pode ser informada como concluída enquanto a revogação não tiver sido confirmada;
 - serviços que aceitam access token precisam consultar o estado da sessão durante a autorização da requisição, para que a revogação tenha efeito antes do vencimento do JWT;
 - a carga periódica sobre o Serviço de Usuários é limitada: cada sessão gera uma consulta no login e no máximo uma a cada 15 minutos na renovação, conforme as validades do ADR-005; cada inativação acrescenta uma chamada síncrona à Auth API;
+- cada `GET /auth/me` acrescenta uma consulta ao Serviço de Usuários. A carga acompanha o uso dessa rota pelo aplicativo, e não a validade dos tokens; se ela pesar, a reavaliação segue os critérios de revisão deste ADR;
 - o contrato do Serviço de Usuários precisa expor à Auth API a consulta por e-mail e por identificador, com a situação do usuário;
 - o contrato interno da Auth API precisa expor ao Serviço de Usuários o comando idempotente de revogação por usuário;
 - enquanto o Serviço de Usuários não existir, a Auth API usa em desenvolvimento o mock de dependência gerado a partir desse contrato, conforme o [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md). Como o mock não alcança homologação nem produção, a Auth API com esta decisão só é promovida a esses ambientes junto do Serviço de Usuários ou depois dele;
