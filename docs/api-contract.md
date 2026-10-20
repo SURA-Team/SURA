@@ -266,9 +266,12 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 - `replacePropertyTypeSectors` envia sempre a lista completa pretendida, e não a
   diferença, com o `ETag` da leitura em `If-Match`. Com HTTP 412, quem chamar
   deve recarregar a lista com `getPropertyTypeSectors` antes de nova tentativa.
-  Nenhuma tela usa essas duas operações ainda: o lugar da tela na navegação está
-  pendente na especificação de UX/UI (seção 5.6), que a leva ao menu Vínculos
-  (TASK-DOC-043).
+  A tela `/properties/types/[type]/sectors` usa as duas operações. Com HTTP
+  409 `SECTOR_HAS_LINKED_USERS`, o pop-up cita os setores e as 3 primeiras
+  propriedades de `details`, com as contagens não zeradas, e resume as demais
+  ("e mais N propriedades"). O ponto de entrada é provisório, porque o lugar da
+  tela na navegação está pendente na especificação de UX/UI (seção 5.6), que a
+  leva ao menu Vínculos (TASK-DOC-043).
 
 ## Cargos
 

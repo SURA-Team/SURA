@@ -103,6 +103,11 @@ senha da TASK-AUTH-020: medição em bytes UTF-8 com caracteres de um e de vári
 bytes, limite de 72 bytes no login sem truncagem, regras de composição da nova
 senha e o indicador `PasswordRequirements`.
 
+`src/features/properties/__tests__/property-type-sectors-model.test.js` cobre as
+regras da tela dos setores do tipo: opções, contadores, texto do bloqueio com
+até 3 propriedades, o que mudou no conflito, mensagens de 400 e 403 e os
+pop-ups de alcance, conflito e bloqueio.
+
 `src/features/properties/__tests__/property-photo-cache.test.js` confere que o
 detalhe e a edição exibem a `photoUrl` sem cache do `expo-image`.
 
@@ -245,6 +250,16 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
 - [ ] Buscar `erro` e exportar mostra "Não foi possível exportar".
 - [ ] Com a API real, a requisição de `/api/v1/sectors/report` leva o cabeçalho
       `Authorization` e a URL não tem token.
+- [ ] Num hotel, "Alterar setores do tipo" abre "Setores do tipo de
+      propriedade"; marcar Qualidade e salvar pede "Alterar o tipo Hotel?" e,
+      com "Aplicar a todas", mostra "Setores atualizados." (PROP 06.1).
+- [ ] Desmarcar Recepção e aplicar mostra "Não é possível remover", com até 3
+      propriedades nomeadas e "e mais N propriedades" (PROP 06.2).
+- [ ] "Limpar seleção" e salvar mostra "Selecione ao menos um setor para o
+      tipo.", sem pop-up (PROP 06.3).
+- [ ] Numa sede, marcar Qualidade e aplicar mostra "Edição em conflito"; "Ver
+      alterações" diz "Setores incluídos: Qualidade" (4.3).
+- [ ] Com o perfil `manager`, o link "Alterar setores do tipo" não aparece.
 
 ### Teclado
 

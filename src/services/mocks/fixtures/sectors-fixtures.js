@@ -34,6 +34,12 @@ export const SECTOR_STATUS = Object.freeze({
 // Busca reservada que dispara o erro interno determinístico do relatório.
 export const MOCK_SECTOR_ERROR_NAME = "erro";
 
+// Incluir este setor neste tipo simula outra pessoa salvando antes: HTTP 412.
+export const MOCK_TYPE_SECTORS_CONFLICT = Object.freeze({
+  type: "headquarters",
+  sectorId: "sector-qualidade",
+});
+
 // [nome, tipo, colaboradores, status]
 // Presença e número de propriedades não ficam aqui: são derivados dos setores de
 // cada tipo de propriedade (`property-type-sectors-store.js`), como no ADR-017.

@@ -290,11 +290,11 @@ describe("setores do tipo de propriedade (ADR-017)", () => {
   });
 
   it("substitui a lista completa, trata repetidos como conjunto e muda o ETag", async () => {
-    const { etag, sectors } = await getPropertyTypeSectors("headquarters");
+    const { etag, sectors } = await getPropertyTypeSectors("hotel");
     const sectorIds = [...sectors.map((sector) => sector.id), "sector-qualidade"];
 
     const result = await replacePropertyTypeSectors(
-      "headquarters",
+      "hotel",
       { sectorIds: [...sectorIds, "sector-qualidade"] },
       { etag, roles: HR.roles },
     );
@@ -393,6 +393,28 @@ describe("setores do tipo de propriedade (ADR-017)", () => {
     await expect(
       replacePropertyTypeSectors("hotel", { sectorIds }, { etag, roles: HR.roles }),
     ).rejects.toMatchObject({ status: 412, code: "PRECONDITION_FAILED" });
+  });
+
+  it("simula outra pessoa salvando antes ao incluir Qualidade em Sede (412)", async () => {
+    const { etag, sectors } = await getPropertyTypeSectors("headquarters");
+    const sectorIds = [...sectors.map((sector) => sector.id), "sector-qualidade"];
+
+    await expect(
+      replacePropertyTypeSectors("headquarters", { sectorIds }, { etag, roles: HR.roles }),
+    ).rejects.toMatchObject({ status: 412, code: "PRECONDITION_FAILED" });
+
+    const latest = await getPropertyTypeSectors("headquarters");
+    expect(latest.etag).not.toBe(etag);
+    expect(latest.sectors).toContainEqual({ id: "sector-qualidade", name: "Qualidade" });
+
+    // Com o ETag novo, a próxima tentativa passa.
+    await expect(
+      replacePropertyTypeSectors(
+        "headquarters",
+        { sectorIds },
+        { etag: latest.etag, roles: HR.roles },
+      ),
+    ).resolves.toMatchObject({ type: "headquarters" });
   });
 
   it("exige a permissão própria da alteração", async () => {

@@ -293,6 +293,7 @@ um tipo; para exercitar a retirada, inclua Qualidade e depois a retire.
 | Entrada | Resultado |
 | --- | --- |
 | Busca `erro` em `exportSectorsReport` | 500 `INTERNAL_SERVER_ERROR` |
+| Incluir Qualidade no tipo Sede (`MOCK_TYPE_SECTORS_CONFLICT`) | 412 `PRECONDITION_FAILED`, como se outra pessoa tivesse incluído Qualidade antes; a lista recarregada já a traz, e a nova tentativa passa |
 
 ### Cargos (TASK-ORG-006)
 

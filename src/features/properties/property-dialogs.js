@@ -61,12 +61,11 @@ export const ALREADY_INACTIVE_DIALOG = Object.freeze({
  * atual" só o fecha. "Ver alterações" troca o pop-up pelo `changesDialog`, por
  * isso não fecha sozinho.
  */
-export function conflictDialog({ onShowChanges }) {
+export function conflictDialog({ onShowChanges, subject = "esta propriedade" }) {
   return {
     iconName: "alert",
     title: "Edição em conflito",
-    description:
-      "Outra pessoa atualizou esta propriedade enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.",
+    description: `Outra pessoa atualizou ${subject} enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.`,
     primaryAction: {
       label: "Ver alterações",
       onPress: onShowChanges,
@@ -88,6 +87,48 @@ export function changesDialog(changedLabels) {
       changedLabels.length > 0
         ? `Campos alterados pela outra pessoa: ${changedLabels.join(", ")}. A tela já mostra a versão atual.`
         : "A tela já mostra a versão atual da propriedade.",
+    primaryAction: { label: "Entendi" },
+  };
+}
+
+/**
+ * Conflito nos setores do tipo (seção 3.5 das Mensagens): sem frame próprio, o
+ * texto troca "esta propriedade" por "a lista de setores deste tipo".
+ */
+export function typeSectorsConflictDialog({ onShowChanges }) {
+  return conflictDialog({ onShowChanges, subject: "a lista de setores deste tipo" });
+}
+
+/** O que a outra pessoa mudou na lista do tipo. Texto provisório. */
+export function typeSectorsChangesDialog(description) {
+  return {
+    iconName: "alert",
+    title: "O que mudou",
+    description,
+    primaryAction: { label: "Entendi" },
+  };
+}
+
+/**
+ * PROP 06.1: aviso de alcance antes de salvar. Não se fecha sozinho: `onApply`
+ * decide entre fechar e trocar pelo pop-up da recusa.
+ */
+export function typeSectorsReachDialog(typeLabel, onApply) {
+  return {
+    iconName: "alert",
+    title: `Alterar o tipo ${typeLabel}?`,
+    description: `Os setores marcados valem para todas as propriedades do tipo ${typeLabel}. Setores desmarcados deixam de ser oferecidos nelas.`,
+    primaryAction: { label: "Aplicar a todas", onPress: onApply, closeOnPress: false },
+    secondaryAction: { label: "Cancelar" },
+  };
+}
+
+/** PROP 06.2: `SECTOR_HAS_LINKED_USERS`. */
+export function sectorRemovalBlockedDialog(description) {
+  return {
+    iconName: "alert",
+    title: "Não é possível remover",
+    description,
     primaryAction: { label: "Entendi" },
   };
 }

@@ -47,6 +47,11 @@ Fachada dos serviços (escolhe a implementação)
   essas operações; no modo API, os chips não abrem essas telas.
 - `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
   busca, filtros, paginação e exportação do relatório.
+- `src/app/properties/types/[type]/sectors.jsx`: setores do tipo de propriedade
+  (PROP 06.1 a 06.4), aberta por "Alterar setores do tipo" no detalhe da
+  propriedade, para quem tem `structures.propertyTypes.sectors.update`. O ponto
+  de entrada é provisório (TASK-ORG-006); as regras de tela ficam em
+  `features/properties/property-type-sectors-model.js`.
 
 Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
 abre expandida quando a rota atual é uma das suas.

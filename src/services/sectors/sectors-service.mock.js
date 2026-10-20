@@ -6,6 +6,7 @@ import { MOCK_PROPERTIES } from "../mocks/fixtures/properties-fixtures";
 import {
   MOCK_SECTOR_ERROR_NAME,
   MOCK_SECTORS,
+  MOCK_TYPE_SECTORS_CONFLICT,
   PRESENCE_BY_PROPERTY_TYPE,
   SECTOR_PRESENCE_OPTIONS,
   SECTOR_STATUS,
@@ -270,6 +271,22 @@ export async function getPropertyTypeSectors(type) {
   return { type, sectors: sectorRefsOfType(type), etag: sectorsEtagOfType(type) };
 }
 
+/**
+ * Cenário determinístico do HTTP 412: incluir `MOCK_TYPE_SECTORS_CONFLICT` no
+ * tipo dele simula outra pessoa incluindo o mesmo setor antes. A versão avança
+ * e o envio cai no 412; a lista recarregada já traz o setor.
+ */
+function simulateConcurrentChange(type, sectorIds) {
+  const { type: conflictType, sectorId } = MOCK_TYPE_SECTORS_CONFLICT;
+  const current = sectorIdsOfType(type);
+
+  if (type !== conflictType || !sectorIds.includes(sectorId) || current.includes(sectorId)) {
+    return;
+  }
+
+  replaceSectorIdsOfType(type, [...current, sectorId]);
+}
+
 /** Propriedades do tipo que ainda têm colaboradores no setor. */
 function blockingPropertiesOf(type, sector) {
   if (sector.collaboratorsCount <= 0) return [];
@@ -316,6 +333,8 @@ export async function replacePropertyTypeSectors(
       code: "PRECONDITION_REQUIRED",
     });
   }
+
+  simulateConcurrentChange(type, sectorIds);
 
   if (etag !== sectorsEtagOfType(type)) {
     throw new ApiRequestError(
