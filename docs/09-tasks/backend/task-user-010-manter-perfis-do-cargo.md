@@ -1,16 +1,16 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-010
 execucao:
 modulo: usuarios
 area: backend
 atualizado_em: 2026-10-19
-aprovado_por:
-aprovado_em:
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-20
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
 ---
