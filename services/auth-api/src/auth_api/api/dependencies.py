@@ -130,9 +130,16 @@ def get_auth_service() -> AuthService:
     )
 
     device_repository = _get_or_create_device_repository(settings)
+    user_repository = _get_or_create_user_repository(settings, password_service)
+    # O login aceita a senha temporaria do convite (TASK-AUTH-037).
+    temporary_password_repository = (
+        _get_or_create_temporary_password_repository(settings, user_repository)
+        if isinstance(user_repository, DirectoryUserRepository)
+        else None
+    )
 
     return AuthService(
-        _get_or_create_user_repository(settings, password_service),
+        user_repository,
         password_service,
         token_service,
         settings=settings,
@@ -149,6 +156,7 @@ def get_auth_service() -> AuthService:
         audit_repository=_get_or_create_audit_repository(settings),
         # Perfis do access token vem do Servico de Usuarios, com o mesmo cache (TASK-AUTH-018).
         roles_resolver=get_authorization_service(),
+        temporary_password_repository=temporary_password_repository,
     )
 
 

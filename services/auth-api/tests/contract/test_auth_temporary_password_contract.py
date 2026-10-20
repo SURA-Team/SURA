@@ -118,6 +118,7 @@ def harness() -> Iterator[Harness]:
         session_refresh_unit=build_session_refresh_unit(sessions, refresh_tokens),
         audit_repository=audit,
         clock=clock,
+        temporary_password_repository=repository,
     )
     service = TemporaryPasswordService(
         directory=directory,
@@ -297,6 +298,117 @@ def test_FalhaNaRevogacaoRetorna503EEAuditada(harness: Harness, monkeypatch) -> 
     assert response.status_code == 503
     [event] = harness.events(AuditEventType.TEMPORARY_PASSWORD_REVOKED)
     assert event.success is False
+
+
+def test_RevogacaoDerrubaAsSessoesEASenhaDeixaDeEntrar(harness: Harness) -> None:
+    harness.issue()
+    password = harness.last_password()
+    refresh_token = harness.login(password).json()["data"]["refreshToken"]
+
+    harness.revoke()
+
+    renewal = harness.client.post("/api/v1/auth/refresh", json={"refreshToken": refresh_token})
+    assert renewal.status_code == 401
+    login = harness.login(password)
+    assert login.status_code == 401
+    # Convite cancelado usa a resposta neutra.
+    assert _error_code(login) == "AUTH_LOGIN_FAILED"
+
+
+# --------------------------------------------------------------------------------------
+# Login com a senha temporaria
+# --------------------------------------------------------------------------------------
+
+
+def test_LoginComASenhaTemporariaValidaAbreSessaoMaisDeUmaVez(harness: Harness) -> None:
+    harness.issue()
+    password = harness.last_password()
+    harness.clock.now = START + timedelta(hours=23, minutes=59)
+
+    first = harness.login(password)
+    second = harness.login(password)
+
+    assert (first.status_code, second.status_code) == (200, 200)
+    assert first.json()["data"]["user"] == {"id": USER_ID, "email": EMAIL}
+
+
+def test_ReemissaoFazASenhaAnteriorPararDeEntrar(harness: Harness) -> None:
+    harness.issue("convite-1")
+    old_password = harness.last_password()
+    harness.issue("convite-2")
+    new_password = harness.last_password()
+
+    old = harness.login(old_password)
+
+    assert old.status_code == 401
+    assert _error_code(old) == "AUTH_LOGIN_FAILED"
+    assert harness.login(new_password).status_code == 200
+
+
+def test_SenhaTemporariaVencidaRetorna401Proprio(harness: Harness) -> None:
+    harness.issue()
+    password = harness.last_password()
+    harness.clock.now = START + timedelta(hours=24)
+
+    response = harness.login(password)
+
+    assert response.status_code == 401
+    assert _error_code(response) == "AUTH_TEMPORARY_PASSWORD_EXPIRED"
+    assert "accessToken" not in response.text
+    [event] = harness.events(AuditEventType.TEMPORARY_PASSWORD_EXPIRED)
+    assert (event.user_id, event.success) == (USER_ID, False)
+
+
+def test_SenhaIncorretaDepoisDoVencimentoContinuaNeutra(harness: Harness) -> None:
+    harness.issue()
+    harness.clock.now = START + timedelta(days=2)
+
+    response = harness.login("Outra#Senha99")
+
+    assert response.status_code == 401
+    assert _error_code(response) == "AUTH_LOGIN_FAILED"
+
+
+# --------------------------------------------------------------------------------------
+# Formato das respostas, conforme `issueTemporaryPassword` e `revokeTemporaryPassword`
+# do contrato de Autenticacao e Acessos (docs-sura)
+# --------------------------------------------------------------------------------------
+
+
+def _keys(value, prefix: str = "") -> set[str]:
+    if not isinstance(value, dict):
+        return set()
+
+    keys: set[str] = set()
+    for key, item in value.items():
+        path = f"{prefix}{key}"
+        keys.add(path)
+        keys |= _keys(item, f"{path}.")
+
+    return keys
+
+
+def test_RespostasTemSoAsChavesDoContrato(harness: Harness) -> None:
+    error = {"success", "error", "error.code", "error.message"}
+    harness.directory.put(UserIdentity("user-ativo", "ativo@exemplo.com", "active"))
+
+    bodies = {
+        "issue200": harness.issue().json(),
+        "revoke200": harness.revoke().json(),
+        "issue404": harness.client.post(
+            "/api/v1/auth/users/nao-existe/temporary-password", headers={"Idempotency-Key": "k"}
+        ).json(),
+        "issue409": harness.client.post(
+            "/api/v1/auth/users/user-ativo/temporary-password", headers={"Idempotency-Key": "k"}
+        ).json(),
+    }
+
+    assert _keys(bodies["issue200"]) == {"success", "data", "data.userId", "data.expiresAt"}
+    assert _keys(bodies["revoke200"]) == {"success", "data", "data.userId"}
+    assert _keys(bodies["issue404"]) <= error | {"error.details"}
+    assert _keys(bodies["issue409"]) <= error | {"error.details"}
+    # `expiresAt` em date-time (RFC 3339), em UTC.
+    assert datetime.fromisoformat(bodies["issue200"]["data"]["expiresAt"]).tzinfo is not None
 
 
 # --------------------------------------------------------------------------------------
