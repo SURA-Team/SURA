@@ -1,15 +1,14 @@
 """Casos de uso de cadastro, detalhe, edicao, listagem e inativacao de setores.
 
-FEAT-ORG-003 e TASK-ORG-009. A edicao e a inativacao exigem a versao lida
-(`If-Match`, ADR-017). Os vinculos que impedem a inativacao e os cargos inativados com
-o setor vem de portas cujas fontes ainda nao existem: o vinculo ao tipo de propriedade,
-as contagens por setor do Servico de Usuarios e o catalogo de cargos (TASK-ORG-004).
+FEAT-ORG-003, TASK-ORG-009 e TASK-ORG-015. A edicao e a inativacao exigem a versao
+lida (`If-Match`, ADR-017). A presenca e o `propertiesCount` sao derivados dos vinculos
+de setores por tipo de propriedade, sem coluna propria (ADR-017).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -26,6 +25,7 @@ from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.job_title_catalog import JobTitleCatalog
 from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
 )
@@ -49,15 +49,21 @@ from org_api.domain.sector_name import normalize_sector_name
 
 SECTOR_RESOURCE_TYPE = "sector"
 
+# Presenca correspondente a cada tipo de propriedade (`SectorPresence`, ADR-017).
+_PRESENCE_OF = {
+    PropertyType.HOTEL: SectorPresence.HOTELS,
+    PropertyType.HEADQUARTERS: SectorPresence.HEADQUARTERS,
+}
+
 
 @dataclass(frozen=True, slots=True)
 class SectorView:
     """Setor com os dados que vem de fora do proprio cadastro.
 
-    `properties_count` e 0 enquanto o vinculo de setores a propriedade (TASK-ORG-002)
-    nao existe. `collaborators_count` e None: a contagem por setor vem do Servico de
-    Usuarios (ADR-016), ainda sem cliente. `job_titles` so e preenchido na resposta de
-    cadastro, como diz o contrato.
+    A `presence` do setor e o `properties_count` vem dos vinculos de setores por tipo de
+    propriedade (ADR-017, TASK-ORG-015). `collaborators_count` e None: a contagem por
+    setor vem do Servico de Usuarios (ADR-016), ainda sem cliente. `job_titles` so e
+    preenchido na resposta de cadastro, como diz o contrato.
     """
 
     sector: Sector
@@ -99,6 +105,7 @@ class SectorService:
         audit_trail: AuditTrail,
         link_inspector: SectorLinkInspector,
         property_type_sectors: PropertyTypeSectorRepository,
+        property_counter: PropertyCounter,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -108,6 +115,7 @@ class SectorService:
         self._audit_trail = audit_trail
         self._link_inspector = link_inspector
         self._property_type_sectors = property_type_sectors
+        self._property_counter = property_counter
         self._sector_id_factory = sector_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -150,7 +158,7 @@ class SectorService:
 
         _require(principal, SECTORS_READ)
 
-        return SectorView(sector=self._get_existing(sector_id))
+        return self._view(self._get_existing(sector_id))
 
     def update(
         self,
@@ -178,7 +186,7 @@ class SectorService:
         self._repository.save(updated)
         self._audit(AuditAction.SECTOR_UPDATED, updated, principal, correlation_id)
 
-        return SectorView(sector=updated)
+        return self._view(updated)
 
     def inactivate(
         self,
@@ -254,12 +262,38 @@ class SectorService:
 
         paged = paginate(fetch, page, page_size)
 
+        counts = self._property_counter.count_by_type() if paged.items else {}
+
         return SectorListResult(
-            items=tuple(SectorView(sector=sector) for sector in paged.items),
+            items=tuple(self._view(sector, counts) for sector in paged.items),
             page=paged.page,
             page_size=paged.page_size,
             total_items=paged.total_items,
             total_pages=paged.total_pages,
+        )
+
+    def _view(
+        self,
+        sector: Sector,
+        counts: dict[PropertyType, int] | None = None,
+    ) -> SectorView:
+        """Setor com a presenca e o `propertiesCount` derivados dos vinculos (ADR-017).
+
+        O setor esta em todas as propriedades dos tipos aos quais esta vinculado, entao
+        a contagem soma as propriedades nao inativas desses tipos. `counts` evita contar
+        de novo a cada setor da listagem.
+        """
+
+        types = self._property_type_sectors.types_of_sector(sector.sector_id)
+        if not types:
+            return SectorView(sector=sector)
+
+        if counts is None:
+            counts = self._property_counter.count_by_type()
+
+        return SectorView(
+            sector=replace(sector, presence=tuple(_PRESENCE_OF[item] for item in types)),
+            properties_count=sum(counts.get(item, 0) for item in types),
         )
 
     def _sector_ids_of(self, presence: SectorPresence) -> tuple[str, ...]:

@@ -305,6 +305,7 @@ def get_sector_service(
     property_type_sectors: Annotated[
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
     ],
+    property_counter: Annotated[PropertyRepository, Depends(get_property_repository)],
 ) -> SectorService:
     return SectorService(
         repository=repository,
@@ -312,6 +313,7 @@ def get_sector_service(
         audit_trail=audit_trail,
         link_inspector=link_inspector,
         property_type_sectors=property_type_sectors,
+        property_counter=property_counter,
     )
 
 

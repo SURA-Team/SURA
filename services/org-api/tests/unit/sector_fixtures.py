@@ -15,6 +15,7 @@ from org_api.domain.permissions import (
 )
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
+    InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
 )
@@ -63,6 +64,7 @@ class SectorContext:
     catalog: FakeJobTitleCatalog
     links: FakeSectorLinkInspector
     type_sectors: InMemoryPropertyTypeSectorRepository
+    properties: InMemoryPropertyRepository
 
 
 def sector_principal(*codes: str, user_id: str = "user-1") -> Principal:
@@ -81,6 +83,7 @@ def build_sector_context() -> SectorContext:
     catalog = FakeJobTitleCatalog()
     links = FakeSectorLinkInspector()
     type_sectors = InMemoryPropertyTypeSectorRepository()
+    properties = InMemoryPropertyRepository()
     sequence = iter(range(1, 1000))
     service = SectorService(
         repository=repository,
@@ -88,6 +91,7 @@ def build_sector_context() -> SectorContext:
         audit_trail=audit,
         link_inspector=links,
         property_type_sectors=type_sectors,
+        property_counter=properties,
         sector_id_factory=lambda: f"sector-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
@@ -99,4 +103,5 @@ def build_sector_context() -> SectorContext:
         catalog=catalog,
         links=links,
         type_sectors=type_sectors,
+        properties=properties,
     )

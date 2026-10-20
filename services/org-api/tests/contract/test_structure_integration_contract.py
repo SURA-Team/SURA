@@ -6,7 +6,11 @@ repositorios sao substituidos (veja `structure_integration_support`).
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from structure_integration_support import IntegrationContext
+
+from org_api.domain.property import Property, PropertyData, PropertyStatus, PropertyType
 
 
 def test_VinculoPorTipoAceitaSetorAtivoCadastrado(integ: IntegrationContext) -> None:
@@ -43,3 +47,78 @@ def test_SetorRepetidoNoVinculoEGravadoUmaUnicaVez(integ: IntegrationContext) ->
 
     assert response.status_code == 200, response.text
     assert [item["id"] for item in response.json()["data"]["sectors"]] == [sector["id"]]
+
+
+def _hotel(integ: IntegrationContext, property_id: str, *, inactive: bool = False) -> None:
+    """Grava uma propriedade direto no repositorio: o cadastro de propriedades nao e o
+    assunto destes testes."""
+
+    now = datetime(2026, 10, 20, tzinfo=UTC)
+    integ.properties.save(
+        Property(
+            property_id=property_id,
+            code=f"PRO-{property_id}",
+            data=PropertyData(
+                name=f"Hotel {property_id}",
+                document=f"1111111100{len(property_id):02d}{property_id[-2:]:0>2}",
+                type=PropertyType.HOTEL,
+                status=PropertyStatus.INACTIVE if inactive else PropertyStatus.ACTIVE,
+                state_code="PR",
+                city="Curitiba",
+                zip_code="80000100",
+                address_line="Rua A, 1",
+            ),
+            created_at=now,
+            updated_at=now,
+        )
+    )
+
+
+def test_DetalheDoSetorDerivaPresencaEContagemDosVinculos(integ: IntegrationContext) -> None:
+    sector = integ.create_sector()
+    _hotel(integ, "p1")
+    _hotel(integ, "p2")
+    _hotel(integ, "p3", inactive=True)
+
+    assert integ.replace_type_sectors("hotel", [sector["id"]]).status_code == 200
+    linked = integ.get_sector(sector["id"]).json()["data"]
+
+    assert linked["presence"] == ["hotels"]
+    assert linked["propertiesCount"] == 2
+
+
+def test_RetirarOUltimoVinculoDeixaPresencaVazia(integ: IntegrationContext) -> None:
+    sector = integ.create_sector()
+    _hotel(integ, "p1")
+    assert integ.replace_type_sectors("hotel", [sector["id"]]).status_code == 200
+
+    assert integ.replace_type_sectors("hotel", []).status_code == 200
+    unlinked = integ.get_sector(sector["id"]).json()["data"]
+
+    assert unlinked["presence"] == []
+    assert unlinked["propertiesCount"] == 0
+
+
+def test_SetorNosDoisTiposTemPresencaDupla(integ: IntegrationContext) -> None:
+    sector = integ.create_sector()
+    assert integ.replace_type_sectors("hotel", [sector["id"]]).status_code == 200
+    assert integ.replace_type_sectors("headquarters", [sector["id"]]).status_code == 200
+
+    data = integ.get_sector(sector["id"]).json()["data"]
+
+    assert data["presence"] == ["hotels", "headquarters"]
+
+
+def test_ListagemDeSetoresTrazAPresencaDerivada(integ: IntegrationContext) -> None:
+    linked = integ.create_sector("Recepção")
+    integ.create_sector("Financeiro")
+    _hotel(integ, "p1")
+    assert integ.replace_type_sectors("hotel", [linked["id"]]).status_code == 200
+
+    items = integ.client.get("/api/v1/sectors", headers=integ.headers).json()["data"]["items"]
+    by_name = {item["name"]: item for item in items}
+
+    assert by_name["Recepção"]["presence"] == ["hotels"]
+    assert by_name["Recepção"]["propertiesCount"] == 1
+    assert by_name["Financeiro"]["presence"] == []
+    assert by_name["Financeiro"]["propertiesCount"] == 0
