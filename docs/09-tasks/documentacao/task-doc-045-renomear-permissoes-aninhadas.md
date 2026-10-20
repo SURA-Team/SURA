@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-045
 modulo: estrutura-organizacional
 area: documentacao
@@ -9,7 +9,7 @@ aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-20
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
@@ -24,7 +24,7 @@ Trocar no acervo os dois códigos de permissão de quatro partes da Estrutura Or
 
 Categoria: documentação. Módulo: Estrutura Organizacional.
 
-O schema `PermissionCode` do [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) aceita somente códigos de três partes, `<serviço>.<recurso>.<ação>`. O [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) diz que o formato do código pertence a esse contrato. Duas permissões da Estrutura Organizacional têm quatro partes e, por isso, não podem ser registradas pelo `registerPermissionCatalog`: no ambiente real, nenhum usuário as recebe, e as operações que as exigem respondem HTTP 403 para todos.
+O schema `PermissionCode` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) aceita somente códigos de três partes, `<serviço>.<recurso>.<ação>`. O [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) diz que o formato do código pertence a esse contrato. Duas permissões da Estrutura Organizacional têm quatro partes e, por isso, não podem ser registradas pelo `registerPermissionCatalog`: no ambiente real, nenhum usuário as recebe, e as operações que as exigem respondem HTTP 403 para todos.
 
 Em 2026-10-20, Eduardo Kipper decidiu manter o formato de três partes e renomear as duas permissões:
 
@@ -35,7 +35,7 @@ Em 2026-10-20, Eduardo Kipper decidiu manter o formato de três partes e renomea
 
 Para recursos aninhados, a regra passa a ser a mesma: o recurso recebe um nome composto em camelCase, sem quarta parte.
 
-A [TASK-ORG-002 — Controle otimista e vínculo atômico de setores](../../../docs/09-tasks/backend/task-org-002-controle-otimista-e-vinculo-de-setores.md) e a [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features do MVP](../../../docs/09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) estão concluídas e mantêm o nome antigo como registro histórico, por decisão de Guilherme Fischer em 2026-10-20, a quem Eduardo Kipper deixou a escolha.
+A [TASK-ORG-002 — Controle otimista e vínculo atômico de setores](../../09-tasks/backend/task-org-002-controle-otimista-e-vinculo-de-setores.md) e a [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features do MVP](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) estão concluídas e mantêm o nome antigo como registro histórico, por decisão de Guilherme Fischer em 2026-10-20, a quem Eduardo Kipper deixou a escolha.
 
 A troca do nome no código do `org-api` acontece no repositório `SURA-Team/SURA`, em PR próprio que cita esta Task, e recebe merge depois desta.
 
@@ -47,11 +47,11 @@ A troca do nome no código do `org-api` acontece no repositório `SURA-Team/SURA
 
 ## O que deve ser feito (escopo)
 
-- No [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), trocar `structures.propertyTypes.sectors.update` por `structures.propertyTypeSectors.update` na seção "Permissões" e nas consequências, registrando a revisão de 2026-10-20;
-- no [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), trocar o `x-sura-permissao` de `replacePropertyTypeSectors` e de `replaceSectorJobTitles` pelos nomes novos;
-- na [Especificação de UX/UI de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), trocar os dois nomes onde aparecem;
-- na [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md), trocar os dois nomes onde aparecem;
-- no schema `PermissionCode` do [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), registrar na descrição a regra de nome para recursos aninhados, sem alterar o `pattern`.
+- No [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), trocar `structures.propertyTypes.sectors.update` por `structures.propertyTypeSectors.update` na seção "Permissões" e nas consequências, registrando a revisão de 2026-10-20;
+- no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), trocar o `x-sura-permissao` de `replacePropertyTypeSectors` e de `replaceSectorJobTitles` pelos nomes novos;
+- na [Especificação de UX/UI de Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), trocar os dois nomes onde aparecem;
+- na [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md), trocar os dois nomes onde aparecem;
+- no schema `PermissionCode` do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), registrar na descrição a regra de nome para recursos aninhados, sem alterar o `pattern`.
 
 ## O que não deve ser feito (fora do escopo)
 
@@ -61,15 +61,15 @@ A troca do nome no código do `org-api` acontece no repositório `SURA-Team/SURA
 
 ## Regras e referências
 
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
-- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
-- [Convenções dos contratos OpenAPI](../../../docs/04-contratos/openapi/README.md).
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
+- [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md).
 
 ## Dependências
 
 Bloqueada por: nenhuma.
 
-Desbloqueia: a troca do nome no `org-api` e o registro do catálogo de permissões da Estrutura Organizacional no Serviço de Usuários, de que dependem a [TASK-ORG-010 — Implementar o vínculo de cargos ao setor](../../../docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md) e a verificação do HTTP 403 da TASK-ORG-002 e da TASK-ORG-004 no ambiente real.
+Desbloqueia: a troca do nome no `org-api` e o registro do catálogo de permissões da Estrutura Organizacional no Serviço de Usuários, de que dependem a [TASK-ORG-010 — Implementar o vínculo de cargos ao setor](../../09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md) e a verificação do HTTP 403 da TASK-ORG-002 e da TASK-ORG-004 no ambiente real.
 
 ## Entregáveis
 

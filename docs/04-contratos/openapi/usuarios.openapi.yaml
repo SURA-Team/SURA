@@ -2,11 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-18
-# aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-18
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003 e TASK-AUTH-018
-# Origem da alteração: revisão do SURA#72 (TASK-AUTH-018), com decisão de Eduardo Kipper de 2026-10-18: `getUserAuthorization` sem credencial de usuário, como as consultas de identidade, e exemplo alinhado ao `user-1`
+# atualizado_em: 2026-10-20
+# aprovado_por: Guilherme Fischer
+# aprovado_em: 2026-10-20
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018 e TASK-DOC-045
+# Origem da alteração: decisão de Eduardo Kipper de 2026-10-20: o código de permissão continua com três partes, e o recurso aninhado recebe nome composto em camelCase
 
 openapi: 3.0.3
 
@@ -2255,7 +2255,9 @@ components:
       pattern: '^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$'
       description: |
         Código de permissão no formato `<serviço>.<recurso>.<ação>`, com cada parte em
-        camelCase, declarado pelo serviço que o verifica (ADR-007).
+        camelCase, declarado pelo serviço que o verifica (ADR-007). Um recurso aninhado
+        recebe nome composto em camelCase, sem quarta parte: os setores do tipo de
+        propriedade são `structures.propertyTypeSectors.update`.
       example: users.invitations.create
 
     PermissionScope:

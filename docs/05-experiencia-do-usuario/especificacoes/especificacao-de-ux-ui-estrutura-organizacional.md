@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-16
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-16
+atualizado_em: 2026-10-20
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-20
 tags:
   - tipo/ux
   - status/aprovado
@@ -274,7 +274,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 - Na propriedade, os setores são somente leitura e não há opção de incluir ou retirar setor de uma única propriedade.
 - A alteração é feita por tipo de propriedade (Hotel ou Sede): o colaborador marca e desmarca setores ativos e confirma. A lista enviada é sempre a completa.
 - Antes de confirmar, o aplicativo avisa que a mudança vale para **todas** as propriedades do tipo, com o texto da seção 4.5 das Mensagens.
-- Permissão própria: `structures.propertyTypes.sectors.update`.
+- Permissão própria: `structures.propertyTypeSectors.update`.
 
 | Resultado | Comportamento |
 | --- | --- |
@@ -483,11 +483,11 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | Listar e consultar propriedades | `structures.properties.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar propriedade | `structures.properties.create` | RH e Administrador |
 | Editar e inativar propriedade | `structures.properties.update` | RH e Administrador; os perfis que inativam são definidos na homologação (5.5) |
-| Alterar setores do tipo de propriedade | `structures.propertyTypes.sectors.update` | Não consta da Matriz |
+| Alterar setores do tipo de propriedade | `structures.propertyTypeSectors.update` | Não consta da Matriz |
 | Listar, consultar setores e exportar relatório | `structures.sectors.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar setor | `structures.sectors.create` | RH e Administrador |
 | Editar e inativar setor | `structures.sectors.update` | Editar: RH e Administrador; inativar: Administrador |
-| Alterar a lista de cargos do setor | `structures.sectors.jobTitles.update` | RH e Administrador |
+| Alterar a lista de cargos do setor | `structures.sectorJobTitles.update` | RH e Administrador |
 | Consultar cargos | `structures.jobTitles.read` (ADR-020) | RH e Administrador; demais conforme escopo |
 | Cadastrar cargo | `structures.jobTitles.create` | RH e Administrador |
 | Editar, ativar e inativar cargo | `structures.jobTitles.update` | Editar: RH e Administrador; inativar: Administrador |
