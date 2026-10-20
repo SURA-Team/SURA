@@ -119,7 +119,7 @@ As variáveis estão em [`.env.example`](.env.example). As do armazenamento (`S3
 
 ### Testes de integração
 
-`tests/integration` verifica, contra o armazenamento local da TASK-INFRA-003, o bloqueio de acesso sem assinatura, a validade de 15 minutos da URL de leitura, a recusa de envio diferente do declarado, a separação entre os buckets de quarentena e de liberados, a liberação de HEIC como JPEG, a reprovação, o reenvio pela mesma URL e a rotina de órfãos. Os testes são pulados sem `FILES_S3_INTEGRATION=1`. Com o S3 local de pé (`docker compose up -d s3 s3-init`, em `infra/compose`) e as variáveis `S3_*` do `infra/compose/.env` exportadas, com `S3_ENDPOINT_URL=http://localhost:9000`:
+`tests/integration` verifica, contra o armazenamento local da TASK-INFRA-003, o bloqueio de acesso sem assinatura, a validade de 15 minutos da URL de leitura, também quando emitida pela pré-visualização, a recusa de envio diferente do declarado, a separação entre os buckets de quarentena e de liberados, a liberação de HEIC como JPEG, a reprovação, o reenvio pela mesma URL e a rotina de órfãos. Os testes são pulados sem `FILES_S3_INTEGRATION=1`. Com o S3 local de pé (`docker compose up -d s3 s3-init`, em `infra/compose`) e as variáveis `S3_*` do `infra/compose/.env` exportadas, com `S3_ENDPOINT_URL=http://localhost:9000`:
 
 ```bash
 FILES_S3_INTEGRATION=1 python -m pytest services/files-api/tests/integration
