@@ -10,6 +10,10 @@ import { colors, fontVariants, shadows, typography } from "@/theme";
 /**
  * Cartão de filtros: um `InlineSelect` por campo, com limpar e aplicar. `values`
  * é o rascunho; a lista só muda em `onApply`.
+ *
+ * @param {React.ReactNode} [leading] filtros de outro tipo antes dos seletores.
+ * @param {React.ReactNode} [children] filtros de outro tipo depois dos
+ *   seletores, antes dos botões.
  */
 export default function FilterPanel({
   title = "Filtrar",
@@ -20,6 +24,8 @@ export default function FilterPanel({
   onApply,
   clearLabel = "Limpar",
   applyLabel = "Aplicar filtros",
+  leading,
+  children,
   style,
 }) {
   // Um seletor por vez: abrir um fecha o anterior, para que a lista expandida
@@ -29,6 +35,8 @@ export default function FilterPanel({
   return (
     <View style={[styles.container, style]}>
       <Text style={styles.title}>{title}</Text>
+
+      {leading}
 
       {fields.map((field) => (
         <InlineSelect
@@ -42,6 +50,8 @@ export default function FilterPanel({
           value={values[field.key]}
         />
       ))}
+
+      {children}
 
       <View style={styles.actions}>
         <Button

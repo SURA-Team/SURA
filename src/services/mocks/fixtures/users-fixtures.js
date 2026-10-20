@@ -312,6 +312,13 @@ export const MOCK_ADDRESSES = Object.freeze({
     city: "Manaus",
     state: "AM",
   }),
+  // Cidade com CEP único: o ViaCEP devolve rua e bairro vazios (ADR-027).
+  85960000: Object.freeze({
+    street: "",
+    district: "",
+    city: "Marechal Cândido Rondon",
+    state: "PR",
+  }),
 });
 
 function buildInvitedUser(seed, index) {

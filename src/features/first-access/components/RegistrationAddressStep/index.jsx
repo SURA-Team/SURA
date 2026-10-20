@@ -46,16 +46,25 @@ function PostalCodeStatus({ lookupState, error }) {
 
 /**
  * Etapa "Endereço" (seção 8.1). O CEP preenche rua, bairro e cidade/UF pela
- * consulta do Serviço de Usuários; encontrados, eles ficam com aparência de
- * bloqueados e só mudam corrigindo o CEP. Sem resultado, tudo fica livre para
- * o preenchimento manual. Número e complemento são sempre editáveis.
+ * consulta do Serviço de Usuários; os que ela preencheu (`lockedFields`) ficam
+ * com aparência de bloqueados e só mudam corrigindo o CEP. O que ela devolveu
+ * vazio, como rua e bairro de cidade com CEP único (ADR-027), e tudo quando não
+ * há resultado ficam livres para o preenchimento manual. Número e complemento
+ * são sempre editáveis.
  */
-export default function RegistrationAddressStep({ values, errors, lookupState, disabled, onChange }) {
+export default function RegistrationAddressStep({
+  values,
+  errors,
+  lookupState,
+  lockedFields = [],
+  disabled,
+  onChange,
+}) {
   const isLoading = lookupState === LOOKUP_STATE.LOADING;
-  const isLocked = lookupState === LOOKUP_STATE.FOUND;
-  const lockedProps = isLocked
-    ? { editable: false, inputContainerStyle: LOCKED_FIELD_STYLE, accessibilityState: { disabled: true } }
-    : {};
+  const lockedProps = (field) =>
+    lockedFields.includes(field)
+      ? { editable: false, inputContainerStyle: LOCKED_FIELD_STYLE, accessibilityState: { disabled: true } }
+      : {};
 
   return (
     <View pointerEvents={disabled ? "none" : "auto"} style={[styles.fields, disabled && styles.dimmed]}>
@@ -77,7 +86,7 @@ export default function RegistrationAddressStep({ values, errors, lookupState, d
 
       <View pointerEvents={isLoading ? "none" : "auto"} style={[styles.fields, isLoading && styles.dimmed]}>
         <FormField
-          {...lockedProps}
+          {...lockedProps("street")}
           error={errors.street}
           label="Rua"
           onChangeText={(text) => onChange("street", text)}
@@ -85,7 +94,7 @@ export default function RegistrationAddressStep({ values, errors, lookupState, d
           value={values.street}
         />
         <FormField
-          {...lockedProps}
+          {...lockedProps("district")}
           error={errors.district}
           label="Bairro"
           onChangeText={(text) => onChange("district", text)}
@@ -93,7 +102,7 @@ export default function RegistrationAddressStep({ values, errors, lookupState, d
           value={values.district}
         />
         <FormField
-          {...lockedProps}
+          {...lockedProps("cityState")}
           autoCapitalize="words"
           error={errors.cityState}
           label="Cidade / UF"

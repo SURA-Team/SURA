@@ -410,6 +410,7 @@ No autocadastro:
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
 | CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Rua, bairro e cidade/UF preenchidos e travados |
+| CEP de cidade com CEP único | `85960-000` | Só cidade/UF preenchida e travada; rua e bairro livres |
 | CEP não encontrado | Qualquer outro CEP com 8 dígitos | `ADDRESS_NOT_FOUND`: preenchimento manual liberado |
 | CPF já usado | CPF de um usuário que já concluiu o cadastro nesta execução | 409 `USER_CPF_ALREADY_IN_USE` |
 | Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected` |

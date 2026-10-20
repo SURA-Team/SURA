@@ -55,7 +55,7 @@ export default function RegistrationPhotoStep({
         )}
       </View>
 
-      {photoState === PHOTO_STATE.TOO_LARGE ? (
+      {errorMessage ? (
         <Text accessibilityLiveRegion="polite" style={styles.errorText}>
           {errorMessage}
         </Text>

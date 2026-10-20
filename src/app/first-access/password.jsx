@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
@@ -15,7 +15,7 @@ import {
 } from "@/features/first-access/new-password-model";
 import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import { entryRouteFor } from "@/services/auth/access-stage";
+import { ACCESS_STAGE, entryRouteFor } from "@/services/auth/access-stage";
 
 /**
  * Troca obrigatória da senha temporária (FEAT-AUTH-009, seção 7 da
@@ -24,12 +24,21 @@ import { entryRouteFor } from "@/services/auth/access-stage";
  * atual, sem ser pedida de novo.
  */
 export default function FirstAccessPasswordScreen() {
-  const { changeTemporaryPassword, signOut } = useAuth();
+  const { accessStage, changeTemporaryPassword, signOut } = useAuth();
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasChanged, setHasChanged] = useState(false);
   const [dialog, setDialog] = useState(null);
+
+  // Trocada a senha, a etapa seguinte só fica liberada pelo `Stack.Protected`
+  // depois de renderizada: a navegação espera por ela, como no autocadastro.
+  useEffect(() => {
+    if (hasChanged && accessStage !== ACCESS_STAGE.PASSWORD_CHANGE) {
+      router.replace(entryRouteFor(accessStage));
+    }
+  }, [accessStage, hasChanged]);
 
   // PENDENTE na spec: o que o "Voltar" faz no primeiro acesso. Aqui ele
   // encerra a sessão restrita e volta ao login, a única tela anterior.
@@ -55,8 +64,8 @@ export default function FirstAccessPasswordScreen() {
     Keyboard.dismiss();
     setIsSubmitting(true);
     try {
-      const { accessStage } = await changeTemporaryPassword(newPassword);
-      router.replace(entryRouteFor(accessStage));
+      await changeTemporaryPassword(newPassword);
+      setHasChanged(true);
     } catch (error) {
       const feedback = getNewPasswordErrorFeedback(error);
 

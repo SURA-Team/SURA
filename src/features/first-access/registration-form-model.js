@@ -44,6 +44,9 @@ export const MESSAGES = Object.freeze({
   // Proposto: a separação de "Cidade / UF" ainda é pendência da spec.
   CITY_STATE: "Informe a cidade e a UF, como Curitiba / PR.",
   PHOTO_TOO_LARGE: "O arquivo tem mais de 10 MB. Escolha outra foto.",
+  // Mesmo texto do `ImagePickerField`.
+  PHOTO_PERMISSION_DENIED:
+    "Permita o acesso às fotos nas configurações do aparelho para escolher a imagem.",
 });
 
 /** `(12) 34567-8901` enquanto a pessoa digita. */

@@ -61,9 +61,12 @@ export default function RegistrationScreen() {
   const [errors, setErrors] = useState({});
   const [cpfInUse, setCpfInUse] = useState(false);
   const [lookupState, setLookupState] = useState(LOOKUP_STATE.IDLE);
+  // Campos que a consulta do CEP preencheu: só eles ficam travados.
+  const [lockedAddressFields, setLockedAddressFields] = useState([]);
   const [photo, setPhoto] = useState(null);
   const [photoState, setPhotoState] = useState(PHOTO_STATE.EMPTY);
   const [photoFileId, setPhotoFileId] = useState(null);
+  const [photoPermissionDenied, setPhotoPermissionDenied] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
   const [isDone, setIsDone] = useState(false);
@@ -118,16 +121,18 @@ export default function RegistrationScreen() {
       const address = await lookupAddressByPostalCode(postalCode);
       if (lookupId !== lookupIdRef.current) return;
 
-      setValues((current) => ({
-        ...current,
-        street: address.street,
-        district: address.district,
+      const found = {
+        street: address.street ?? "",
+        district: address.district ?? "",
         cityState: joinCityState(address),
-      }));
-      setErrors((current) => {
-        const { street: _s, district: _d, cityState: _c, ...rest } = current;
-        return rest;
-      });
+      };
+      const filled = ADDRESS_FROM_LOOKUP.filter((key) => found[key].trim());
+
+      setValues((current) => ({ ...current, ...found }));
+      setErrors((current) =>
+        Object.fromEntries(Object.entries(current).filter(([key]) => !filled.includes(key))),
+      );
+      setLockedAddressFields(filled);
       setLookupState(LOOKUP_STATE.FOUND);
     } catch (error) {
       if (lookupId !== lookupIdRef.current) return;
@@ -154,15 +159,13 @@ export default function RegistrationScreen() {
     }
 
     // Corrigir o CEP refaz a consulta e limpa o que ela tinha preenchido.
-    const wasFilledByLookup = lookupState === LOOKUP_STATE.FOUND;
     lookupIdRef.current += 1;
     setLookupState(LOOKUP_STATE.IDLE);
+    setLockedAddressFields([]);
     setValues((current) => ({
       ...current,
       postalCode: value,
-      ...(wasFilledByLookup
-        ? Object.fromEntries(ADDRESS_FROM_LOOKUP.map((key) => [key, ""]))
-        : {}),
+      ...Object.fromEntries(lockedAddressFields.map((key) => [key, ""])),
     }));
 
     if (isPostalCodeComplete(value)) lookUpPostalCode(value);
@@ -177,10 +180,15 @@ export default function RegistrationScreen() {
   }
 
   async function pickPhoto() {
+    setPhotoPermissionDenied(false);
     try {
       if (Platform.OS !== "web") {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!permission.granted) return;
+        // A foto atual, se houver, continua; só o aviso aparece.
+        if (!permission.granted) {
+          setPhotoPermissionDenied(true);
+          return;
+        }
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -218,6 +226,7 @@ export default function RegistrationScreen() {
   }
 
   function removePhoto() {
+    setPhotoPermissionDenied(false);
     setPhoto(null);
     setPhotoFileId(null);
     setPhotoState(PHOTO_STATE.EMPTY);
@@ -311,6 +320,7 @@ export default function RegistrationScreen() {
           <>
             <RegistrationAddressStep
               errors={errors}
+              lockedFields={lockedAddressFields}
               lookupState={lookupState}
               onChange={handleChange}
               values={values}
@@ -327,7 +337,13 @@ export default function RegistrationScreen() {
 
         {step === STEP.PHOTO ? (
           <RegistrationPhotoStep
-            errorMessage={MESSAGES.PHOTO_TOO_LARGE}
+            errorMessage={
+              photoPermissionDenied
+                ? MESSAGES.PHOTO_PERMISSION_DENIED
+                : photoState === PHOTO_STATE.TOO_LARGE
+                  ? MESSAGES.PHOTO_TOO_LARGE
+                  : null
+            }
             onContinue={() => goTo(STEP.REVIEW)}
             onPick={pickPhoto}
             onRemove={removePhoto}

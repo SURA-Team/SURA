@@ -9,6 +9,7 @@ import {
 import { router } from "expo-router";
 import {
   ACCESS_STAGE,
+  entryRouteFor,
   resolveAccessStage,
 } from "../services/auth/access-stage";
 import {
@@ -53,6 +54,9 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
   const [accessStage, setAccessStage] = useState(ACCESS_STAGE.READY);
 
   const sessionRef = useRef(null);
+  // Espelha `accessStage` para quem precisa dele fora da renderização (a
+  // navegação depois da retomada).
+  const accessStageRef = useRef(ACCESS_STAGE.READY);
   // Senha temporária digitada no login: vai como senha atual na troca
   // obrigatória (FEAT-AUTH-009). Só em memória, nunca gravada.
   const temporaryPasswordRef = useRef(null);
@@ -68,12 +72,17 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
     setSession(nextSession);
   }, []);
 
+  const applyAccessStage = useCallback((nextStage) => {
+    accessStageRef.current = nextStage;
+    setAccessStage(nextStage);
+  }, []);
+
   const endSession = useCallback(
     (notice) => {
       resetSessionActivity();
       applySession(null);
       setIsAuthenticated(false);
-      setAccessStage(ACCESS_STAGE.READY);
+      applyAccessStage(ACCESS_STAGE.READY);
       temporaryPasswordRef.current = null;
       if (notice) {
         loginNoticeCountRef.current += 1;
@@ -82,7 +91,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
         setLoginNotice(null);
       }
     },
-    [applySession],
+    [applyAccessStage, applySession],
   );
 
   // Uma retomada por vez: chamadas simultâneas recebem a mesma promessa.
@@ -122,18 +131,40 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
 
           if (isStale()) return discardStaleResume();
 
-          // Sessão ainda restrita pela senha temporária: sem ela em memória,
-          // a troca não pode ser feita, então o caminho é entrar de novo.
+          // A renovação de uma sessão restrita continua restrita (RN-AUTH-38).
           if (
             result.outcome === RESUME_OUTCOMES.RESUMED &&
             result.session?.passwordChangeRequired
           ) {
+            // HTTP 401 durante a troca: a senha temporária ainda está em
+            // memória, então a troca segue com o token renovado.
+            if (sessionRef.current && temporaryPasswordRef.current) {
+              applySession(result.session);
+              setResumeStatus(null);
+              return true;
+            }
+
+            // Sem a senha temporária, a troca não pode ser feita: a sessão
+            // restrita é apagada do aparelho e revogada, e o caminho é entrar
+            // de novo (FEAT-AUTH-009).
+            await clearSession().catch(() => {});
+            revokeServerSession({
+              accessToken: result.session.accessToken,
+              refreshToken: result.session.refreshToken,
+            });
             endSession(RESUME_MESSAGES.LOGIN_REQUIRED);
             setResumeStatus(null);
             return false;
           }
 
           if (result.outcome === RESUME_OUTCOMES.RESUMED) {
+            // Na abertura, o autocadastro pendente volta a ser consultado
+            // (FEAT-USER-013). Com a sessão já em uso, a etapa não muda.
+            if (!sessionRef.current) {
+              const nextStage = await resolveAccessStage(result.session);
+              if (isStale()) return discardStaleResume();
+              applyAccessStage(nextStage);
+            }
             applySession(result.session);
             setIsAuthenticated(true);
             setLoginNotice(null);
@@ -171,7 +202,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
       resumeInProgressRef.current = resumePromise;
       return resumePromise;
     },
-    [applySession, endSession],
+    [applyAccessStage, applySession, endSession],
   );
 
   const handleResumeAction = useCallback(() => {
@@ -208,7 +239,7 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
 
     hasStartedOpeningResumeRef.current = true;
     resumeAccess({ requireUnlock: true }).then((resumed) => {
-      if (resumed) router.replace("/home");
+      if (resumed) router.replace(entryRouteFor(accessStageRef.current));
     });
   }, [hasStoredSession, isReadyToResume, isRestoringSession, resumeAccess]);
 
@@ -234,12 +265,12 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
       temporaryPasswordRef.current =
         nextStage === ACCESS_STAGE.PASSWORD_CHANGE ? credentials.password : null;
       applySession(nextSession);
-      setAccessStage(nextStage);
+      applyAccessStage(nextStage);
       setIsAuthenticated(true);
       setLoginNotice(null);
       return { accessStage: nextStage };
     },
-    [applySession],
+    [applyAccessStage, applySession],
   );
 
   /**
@@ -262,16 +293,16 @@ export default function AuthProvider({ children, isReadyToResume = true }) {
       await saveSession(nextSession).catch(() => {});
       const nextStage = await resolveAccessStage(nextSession);
       applySession(nextSession);
-      setAccessStage(nextStage);
+      applyAccessStage(nextStage);
       return { accessStage: nextStage };
     },
-    [applySession],
+    [applyAccessStage, applySession],
   );
 
   // Autocadastro concluído (FEAT-USER-013): libera o restante do app.
   const finishRegistration = useCallback(() => {
-    setAccessStage(ACCESS_STAGE.READY);
-  }, []);
+    applyAccessStage(ACCESS_STAGE.READY);
+  }, [applyAccessStage]);
 
   // Descarta a retomada em andamento, para que ela não autentique o usuário de
   // novo, e libera a que estiver esperando uma ação na tela.

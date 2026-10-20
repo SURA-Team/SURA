@@ -27,23 +27,23 @@ import { colors, fontVariants, typography } from "@/theme";
 const INVALID_STATE_MESSAGE = "Esta ação não está disponível para a situação atual do usuário.";
 
 /**
- * Página de convites e a contagem do resumo. As contagens por situação saem
- * do `totalItems` de cada filtro, para não depender só da página aberta.
+ * Contagem do resumo. Cada situação sai do `totalItems` do seu filtro, para não
+ * depender só da página aberta. É buscada à parte da página, só ao abrir a tela
+ * e depois de reenviar ou cancelar, que são o que muda as contagens.
+ *
+ * PENDENTE no contrato: o resumo vir na própria resposta de `listInvitations`,
+ * o que dispensaria estas duas chamadas.
  */
-async function loadInvitations(page, context) {
-  const [current, invited, expired] = await Promise.all([
-    listInvitations({ page }, context),
+async function loadInvitationSummary(context) {
+  const [invited, expired] = await Promise.all([
     listInvitations({ pageSize: 1, status: USER_STATUS.INVITED }, context),
     listInvitations({ pageSize: 1, status: USER_STATUS.INVITATION_EXPIRED }, context),
   ]);
 
   return {
-    ...current,
-    summary: {
-      total: current.pagination.totalItems,
-      invited: invited.pagination.totalItems,
-      expired: expired.pagination.totalItems,
-    },
+    total: invited.pagination.totalItems + expired.pagination.totalItems,
+    invited: invited.pagination.totalItems,
+    expired: expired.pagination.totalItems,
   };
 }
 
@@ -84,7 +84,11 @@ export default function InvitationsScreen() {
     isLoading,
     reload,
   } = useServiceLoad(
-    useCallback(() => loadInvitations(page, context), [context, page]),
+    useCallback(() => listInvitations({ page }, context), [context, page]),
+    { enabled: canInvite, onFocus: true },
+  );
+  const { data: summary, reload: reloadSummary } = useServiceLoad(
+    useCallback(() => loadInvitationSummary(context), [context]),
     { enabled: canInvite, onFocus: true },
   );
   // Aviso no topo depois de uma ação: `{ tone, title, description }`.
@@ -94,9 +98,20 @@ export default function InvitationsScreen() {
 
   const leave = useBackTo("/users");
 
-  // Só informa sucesso depois da resposta. A situação pode ter mudado (de
-  // expirado para convidado, ou o convite saiu da lista): o resumo também, por
-  // isso a lista é recarregada em qualquer desfecho.
+  // Página além da última, como depois de cancelar o único convite dela: abre a
+  // anterior, para a lista não aparecer vazia com convites nas outras páginas.
+  if (response && !isLoading && response.items.length === 0 && page > 1) {
+    setPage(page - 1);
+  }
+
+  // A situação pode ter mudado (de expirado para convidado, ou o convite saiu
+  // da lista): a página e o resumo são recarregados.
+  function refreshAfterAction() {
+    reload();
+    reloadSummary();
+  }
+
+  // Só informa sucesso depois da resposta.
   async function runAction(action, invitation) {
     const { call, success, failure } = ACTIONS[action];
     setBusy({ id: invitation.id, action });
@@ -105,11 +120,11 @@ export default function InvitationsScreen() {
     try {
       await call(invitation.id, context);
       setNotice({ tone: ALERT_TONES.SUCCESS, ...success(invitation) });
-      reload();
+      refreshAfterAction();
     } catch (actionError) {
       if (actionError?.code === "USER_INVALID_STATE") {
         setNotice({ tone: ALERT_TONES.WARNING, title: INVALID_STATE_MESSAGE });
-        reload();
+        refreshAfterAction();
       } else {
         setNotice({ tone: ALERT_TONES.DANGER, ...failure });
       }
@@ -179,7 +194,7 @@ export default function InvitationsScreen() {
     return (
       <>
         {alert}
-        <Text style={styles.summary}>{describeInvitationSummary(response.summary)}</Text>
+        {summary ? <Text style={styles.summary}>{describeInvitationSummary(summary)}</Text> : null}
         <View style={styles.list}>
           {items.map((invitation) => (
             <InvitationCard

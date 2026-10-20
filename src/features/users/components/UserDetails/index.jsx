@@ -26,9 +26,19 @@ function DetailItem({ label, value }) {
 /**
  * Linhas de "Dados do usuário", na ordem do USR 04. Linha sem valor não
  * aparece: o gestor pode não existir, e CPF e endereço vêm omitidos para quem
- * não tem `users.personalData.read`.
+ * não tem `users.personalData.read`. Do usuário inativo, só propriedade do
+ * vínculo, e-mail e telefone, sem dados restritos (USR 04.4 na Especificação
+ * de UX/UI — Usuários), mesmo que a resposta os traga.
  */
 function buildDetailRows(user) {
+  if (user.status === USER_STATUS.INACTIVE) {
+    return [
+      ["Propriedade do vínculo", user.officialLink?.property?.name],
+      ["E-mail", user.email],
+      ["Telefone", user.phone ? formatPhone(user.phone) : ""],
+    ].filter(([, value]) => Boolean(value));
+  }
+
   return [
     ["Propriedade do vínculo", user.officialLink?.property?.name],
     ["Gestor", user.manager?.name],
@@ -50,7 +60,7 @@ function buildDetailRows(user) {
 export default function UserDetails({ user, canInactivate, onInactivate }) {
   const status = getUserStatusPresentation(user.status);
   const isInactive = user.status === USER_STATUS.INACTIVE;
-  const hasRestrictedData = Boolean(user.cpf || user.address);
+  const hasRestrictedData = !isInactive && Boolean(user.cpf || user.address);
   const rows = buildDetailRows(user);
 
   return (
