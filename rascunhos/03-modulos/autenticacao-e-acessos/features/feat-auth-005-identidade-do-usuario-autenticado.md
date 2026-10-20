@@ -5,8 +5,8 @@ identificador: FEAT-AUTH-005
 modulo: autenticacao-e-acessos
 area: produto
 atualizado_em: 2026-10-19
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-19
 tags:
   - tipo/feature
   - status/rascunho
