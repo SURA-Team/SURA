@@ -49,7 +49,8 @@
           "photosPermission": "O S.U.R.A. acessa suas fotos para você escolher a imagem da propriedade.",
           "cameraPermission": "O S.U.R.A. acessa sua câmera para você fotografar a propriedade."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

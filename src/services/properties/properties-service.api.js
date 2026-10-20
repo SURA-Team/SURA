@@ -1,21 +1,10 @@
 import { apiRequest } from "../http/client";
+import { toQueryString } from "../http/query-string";
 
 // Implementação real do contrato `estrutura-organizacional.openapi.yaml`,
 // operações de propriedades (TASK-ORG-012). Os papéis do usuário não vão para o
 // servidor: ele os deriva do access token. Por isso `context` é ignorado aqui e
 // só existe na assinatura para o mock.
-
-function toQueryString(params) {
-  const query = Object.entries(params)
-    .filter(([, value]) => value !== undefined && value !== null && value !== "")
-    .map(
-      ([key, value]) =>
-        `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`,
-    )
-    .join("&");
-
-  return query ? `?${query}` : "";
-}
 
 /** `listProperties`: sem `status`, o servidor não devolve as inativas. */
 export async function listProperties({
