@@ -16,7 +16,7 @@ JOB_TITLES_CREATE = "structures.jobTitles.create"
 JOB_TITLES_UPDATE = "structures.jobTitles.update"
 JOB_TITLES_DELETE = "structures.jobTitles.delete"
 SECTORS_READ = "structures.sectors.read"
-PROPERTY_TYPES_SECTORS_UPDATE = "structures.propertyTypes.sectors.update"
+PROPERTY_TYPES_SECTORS_UPDATE = "structures.propertyTypeSectors.update"
 SECTORS_CREATE = "structures.sectors.create"
 SECTORS_UPDATE = "structures.sectors.update"
 

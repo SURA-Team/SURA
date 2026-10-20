@@ -98,7 +98,7 @@ Pelo ADR-017, os setores são vinculados ao **tipo** de propriedade (`hotel` e `
 - **Substituição:** `PUT /property-types/{type}/sectors` troca a lista completa de uma vez, ou não muda nada. Exige o `If-Match` (428 e 412, como acima). `sectorIds` pode ser vazio, e repetidos são tratados como conjunto, sem erro. Setor inexistente responde HTTP 400 em `sectorIds`. A retirada de um setor com usuários ativos ou convites pendentes em alguma propriedade do tipo responde HTTP 409 com `SECTOR_HAS_LINKED_USERS` e os detalhes do contrato.
 - **Versões independentes:** a lista de cada tipo tem a própria versão (tabela `property_type_sector_versions`). Substituir os setores de um tipo não muda a versão das propriedades.
 - **Presença:** `presence` do setor não é gravada. O repositório calcula os tipos aos quais o setor está vinculado (`types_of_sector`), e um setor sem vínculo tem lista vazia.
-- **Permissões:** `structures.sectors.read` para consultar e `structures.propertyTypes.sectors.update` para substituir.
+- **Permissões:** `structures.sectors.read` para consultar e `structures.propertyTypeSectors.update` para substituir.
 
 ## Foto da propriedade
 
