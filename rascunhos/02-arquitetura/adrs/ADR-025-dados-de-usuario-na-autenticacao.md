@@ -8,8 +8,8 @@ modulo:
   - usuarios
 area: arquitetura
 atualizado_em: 2026-10-19
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-19
 tags:
   - tipo/adr
   - status/rascunho
