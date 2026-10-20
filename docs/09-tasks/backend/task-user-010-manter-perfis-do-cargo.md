@@ -2,7 +2,7 @@
 tipo: task
 status: aprovado
 identificador: TASK-USER-010
-execucao:
+execucao: concluida
 modulo: usuarios
 area: backend
 atualizado_em: 2026-10-20
@@ -13,6 +13,7 @@ tags:
   - status/aprovado
   - area/backend
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-USER-010 — Manter os perfis do cargo
@@ -86,20 +87,20 @@ Desbloqueia: [TASK-USER-005 — Implementar o convite de funcionário com víncu
 
 ## Critérios de aceite
 
-- [ ] `getJobTitleRoles` de um cargo com perfis devolve `jobTitleId` e os perfis com `code` e `name`.
-- [ ] `getJobTitleRoles` de um cargo sem perfil ou desconhecido devolve lista vazia, sem erro.
-- [ ] `replaceJobTitleRoles` com perfis existentes substitui a lista inteira, e a consulta seguinte devolve somente os perfis enviados.
-- [ ] A substituição com lista vazia, perfil repetido ou perfil inexistente retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `roles`, e nada muda.
-- [ ] A substituição com um perfil protegido, como o `admin`, retorna HTTP 409 com `ROLE_IS_PROTECTED`, e nada muda.
-- [ ] A substituição com `admin` e um perfil inexistente na mesma lista retorna HTTP 400 em `roles`, e um corpo recusado com HTTP 400 ou 409 não gera consulta a Estrutura Organizacional.
-- [ ] A substituição de cargo inexistente ou inativo em Estrutura Organizacional retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `jobTitleId`, e nada muda.
-- [ ] Com Estrutura Organizacional indisponível, a substituição retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e nada muda.
-- [ ] Quando Estrutura Organizacional recusa a consulta do cargo com HTTP 401 ou 403, a substituição retorna HTTP 403 com `FORBIDDEN` e `details.requiredPermission` igual a `structures.jobTitles.read`, e nada muda.
-- [ ] A substituição não altera os perfis de quem já ocupa o cargo.
-- [ ] A substituição não invalida o cache de autorização de nenhum usuário.
-- [ ] Sem `users.roles.read`, a consulta retorna HTTP 403 com `FORBIDDEN`; sem `users.jobTitleRoles.update`, a substituição retorna o mesmo HTTP 403. Nas duas, `details.requiredPermission` informa a permissão exigida (ADR-019).
-- [ ] A substituição gera evento de auditoria com quem executou, a ação, o cargo, os perfis enviados, o resultado, a data e hora e o identificador de correlação (ADR-008).
-- [ ] No ambiente local, a carga deixa o perfil `recepcao` no cargo `job-title-receptionist` e o perfil `cozinha` no cargo `job-title-cook`, e repeti-la não recoloca perfis num cargo que já tenha algum.
+- [x] `getJobTitleRoles` de um cargo com perfis devolve `jobTitleId` e os perfis com `code` e `name`.
+- [x] `getJobTitleRoles` de um cargo sem perfil ou desconhecido devolve lista vazia, sem erro.
+- [x] `replaceJobTitleRoles` com perfis existentes substitui a lista inteira, e a consulta seguinte devolve somente os perfis enviados.
+- [x] A substituição com lista vazia, perfil repetido ou perfil inexistente retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `roles`, e nada muda.
+- [x] A substituição com um perfil protegido, como o `admin`, retorna HTTP 409 com `ROLE_IS_PROTECTED`, e nada muda.
+- [x] A substituição com `admin` e um perfil inexistente na mesma lista retorna HTTP 400 em `roles`, e um corpo recusado com HTTP 400 ou 409 não gera consulta a Estrutura Organizacional.
+- [x] A substituição de cargo inexistente ou inativo em Estrutura Organizacional retorna HTTP 400 com `VALIDATION_ERROR` e `details.field` igual a `jobTitleId`, e nada muda.
+- [x] Com Estrutura Organizacional indisponível, a substituição retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e nada muda.
+- [x] Quando Estrutura Organizacional recusa a consulta do cargo com HTTP 401 ou 403, a substituição retorna HTTP 403 com `FORBIDDEN` e `details.requiredPermission` igual a `structures.jobTitles.read`, e nada muda.
+- [x] A substituição não altera os perfis de quem já ocupa o cargo.
+- [x] A substituição não invalida o cache de autorização de nenhum usuário.
+- [x] Sem `users.roles.read`, a consulta retorna HTTP 403 com `FORBIDDEN`; sem `users.jobTitleRoles.update`, a substituição retorna o mesmo HTTP 403. Nas duas, `details.requiredPermission` informa a permissão exigida (ADR-019).
+- [x] A substituição gera evento de auditoria com quem executou, a ação, o cargo, os perfis enviados, o resultado, a data e hora e o identificador de correlação (ADR-008).
+- [x] No ambiente local, a carga deixa o perfil `recepcao` no cargo `job-title-receptionist` e o perfil `cozinha` no cargo `job-title-cook`, e repeti-la não recoloca perfis num cargo que já tenha algum.
 
 ## Pendências
 
