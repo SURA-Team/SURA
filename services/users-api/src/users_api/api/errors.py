@@ -16,13 +16,20 @@ from sura_common.responses import build_error_response
 from users_api.application.errors import (
     AdminMinimumError,
     AuthorizationCacheUnavailableError,
+    DownloadEmailUnavailableError,
     InvalidFieldError,
+    InvitationConflictError,
     PermissionDeniedError,
     RoleIsProtectedError,
     SessionRevocationUnavailableError,
+    TemporaryPasswordUnavailableError,
     UserAlreadyInactiveError,
     UserInvalidStateError,
     UserNotFoundError,
+)
+from users_api.application.ports.invitation import (
+    StructureReadDeniedError,
+    StructureUnavailableError,
 )
 from users_api.application.ports.job_title_roles import (
     JobTitleDirectoryUnavailableError,
@@ -166,6 +173,27 @@ def register_error_handlers(app: FastAPI) -> None:
             {"requiredPermission": exc.required_permission},
         )
 
+    async def on_structure_read_denied(
+        request: Request, exc: StructureReadDeniedError
+    ) -> JSONResponse:
+        """Estrutura recusou quem chama: falta-lhe a permissao de leitura dela (ADR-019)."""
+
+        del request
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            FORBIDDEN_CODE,
+            FORBIDDEN_MESSAGE,
+            {"requiredPermission": exc.required_permission},
+        )
+
+    async def on_invitation_conflict(
+        request: Request, exc: InvitationConflictError
+    ) -> JSONResponse:
+        """`InvitationConflict`: um codigo para cada caso (RN-AUTH-02, ADR-030)."""
+
+        del request
+        return error_response(status.HTTP_409_CONFLICT, exc.code, exc.message)
+
     # Fail closed: sem a Auth API (permissao), sem a confirmacao da invalidacao do cache ou
     # sem a confirmacao da revogacao, a operacao nao e concluida (ADR-007, ADR-025, ADR-030).
     async def on_service_unavailable(
@@ -173,7 +201,10 @@ def register_error_handlers(app: FastAPI) -> None:
         exc: AuthorizationCacheUnavailableError
         | PermissionResolutionUnavailableError
         | SessionRevocationUnavailableError
-        | JobTitleDirectoryUnavailableError,
+        | JobTitleDirectoryUnavailableError
+        | StructureUnavailableError
+        | TemporaryPasswordUnavailableError
+        | DownloadEmailUnavailableError,
     ) -> JSONResponse:
         del request, exc
         return error_response(
@@ -196,6 +227,11 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(SessionRevocationUnavailableError, on_service_unavailable)
     app.add_exception_handler(RoleIsProtectedError, on_role_is_protected)
     app.add_exception_handler(JobTitleDirectoryUnavailableError, on_service_unavailable)
+    app.add_exception_handler(InvitationConflictError, on_invitation_conflict)
+    app.add_exception_handler(StructureReadDeniedError, on_structure_read_denied)
+    app.add_exception_handler(StructureUnavailableError, on_service_unavailable)
+    app.add_exception_handler(TemporaryPasswordUnavailableError, on_service_unavailable)
+    app.add_exception_handler(DownloadEmailUnavailableError, on_service_unavailable)
 
 
 def _first_field(errors: list[Any]) -> str | None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -82,6 +83,34 @@ class InactivationInput(BaseModel):
 
     # Motivo so com espacos conta como vazio.
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class OfficialLinkInput(BaseModel):
+    """`OfficialLink` do contrato: propriedade, setor e cargo, sempre completos."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    propertyId: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    sectorId: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    jobTitleId: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+
+
+class InvitationInput(BaseModel):
+    """`InvitationInput` do contrato: so e-mail, vinculo oficial e data de admissao.
+
+    Senha, gestor, nome e qualquer outro campo sao recusados (ADR-011). O intervalo da
+    data de admissao depende do dia atual e e conferido no servico.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Normalizado como no login: sem espacos nas pontas e em minusculas.
+    email: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=EMAIL_PATTERN),
+    ]
+    officialLink: OfficialLinkInput
+    admissionDate: date
 
 
 class RoleCodesInput(BaseModel):
