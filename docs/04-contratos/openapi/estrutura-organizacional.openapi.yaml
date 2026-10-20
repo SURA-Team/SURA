@@ -1,13 +1,13 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-15
-# aprovado_por: Guilherme Fischer
-# aprovado_em: 2026-10-18
+# Data: 2026-10-19
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-10-19
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5) e TASK-DOC-042
-# Origem da alteração: pedido de Eduardo Kipper de 2026-10-15 sobre o updateProperty; nome ausente até o autocadastro em LinkedUser
-# Branch: docs/contratos-criterio-de-colaboradores-e-convites
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042 e TASK-ORG-020
+# Origem da alteração: decisões de Eduardo Kipper de 2026-10-19 sobre getPropertyFormOptions e listPropertyManagers (TASK-ORG-020): fonte e elegibilidade dos responsáveis, limite de `limit`, critério da busca e situações do formulário
+# Branch: backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade
 
 openapi: 3.0.3
 
@@ -99,8 +99,6 @@ x-sura-pendencias:
   - >-
     Definir quais campos são obrigatórios no cadastro e na edição de propriedade. O
     contrato de origem não os distingue.
-  - >-
-    Definir o limite máximo de `limit` na busca de responsáveis.
   - >-
     Definir o vocabulário completo de `region`, derivado de `stateCode` pelo servidor.
 
@@ -239,7 +237,20 @@ paths:
       operationId: getPropertyFormOptions
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.properties.read
-      description: Responsáveis não fazem parte desta rota; use `/properties/managers`.
+      description: |
+        Valores de preenchimento do formulário de cadastro e de edição de propriedade.
+        Responsáveis não fazem parte desta rota; use `/properties/managers`.
+
+        - `types`: os valores de `PropertyType`, `hotel` ("Hotel") e `headquarters`
+          ("Sede");
+        - `statuses`: somente `active` ("Ativa") e `implementation` ("Em implantação"),
+          as situações aceitas no cadastro (`RN-ORG-199`). `inactive` não é devolvida,
+          porque a inativação tem rota própria (`inactivateProperty`). Decisão de Eduardo
+          Kipper de 2026-10-19 (TASK-ORG-020);
+        - `states`: as 27 unidades federativas, com a sigla em `value` e o rótulo no
+          formato "PR — Paraná".
+
+        A operação não consulta outro serviço.
       responses:
         '200':
           description: Valores de tipo, situação e unidade federativa.
@@ -275,9 +286,13 @@ paths:
                   types:
                     - label: Hotel
                       value: hotel
+                    - label: Sede
+                      value: headquarters
                   statuses:
                     - label: Ativa
                       value: active
+                    - label: Em implantação
+                      value: implementation
                   states:
                     - label: PR — Paraná
                       value: PR
@@ -298,21 +313,46 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.properties.read
       description: |
-        A busca ocorre no servidor. Query vazia devolve o início da lista.
+        Busca dos usuários que podem ser escolhidos como responsável da propriedade, no
+        campo "Responsável" do cadastro e da edição. Decisões de Eduardo Kipper de
+        2026-10-19 (TASK-ORG-020).
+
+        **Fonte.** Os responsáveis são usuários, cujos dados pertencem ao Serviço de
+        Usuários (ADR-001 e ADR-016). Estrutura Organizacional obtém o resultado da
+        operação de consumo interno `listPropertyManagerCandidates`
+        (`GET /users/property-manager-candidates`) do contrato de Usuários, repassando
+        `query` e `limit`, e devolve os itens recebidos, na mesma ordem. Nada é
+        replicado no banco de Estrutura Organizacional. A consulta segue a seção 5.4 do
+        HLD geral: timeout, retentativa só em leitura e circuit breaker.
+
+        **Quem pode ser responsável.** Usuários com situação `active` cujos perfis
+        concedem a permissão `structures.properties.manage`, com ou sem escopo. A
+        permissão é declarada por Estrutura Organizacional no seu catálogo de permissões
+        (ADR-007) e só marca quem pode ser responsável: nenhuma operação a exige. Quem
+        tem o perfil `admin` recebe todas as permissões e, por isso, é elegível (ADR-030).
+
+        **Busca.** `query` procura o texto, por "contém", no nome ou no e-mail do
+        usuário, ignorando caixa e acento. `query` omitida ou vazia devolve o início da
+        lista. O resultado é ordenado por nome, em ordem crescente, e tem no máximo
+        `limit` itens.
       parameters:
         - name: query
           in: query
           required: false
+          description: Texto procurado no nome e no e-mail do usuário.
           schema:
             type: string
         - name: limit
           in: query
           required: false
-          description: 'PENDENTE: definir o limite máximo aceito.'
+          description: |
+            Quantidade máxima de itens devolvidos, de 1 a 50. Valor fora desse intervalo
+            ou não inteiro retorna HTTP 400 com `VALIDATION_ERROR` (ADR-011).
           schema:
             type: integer
             format: int32
             minimum: 1
+            maximum: 50
             default: 8
       responses:
         '200':
@@ -350,7 +390,19 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
+            ADR-025), ou o Serviço de Usuários não respondeu à busca dos candidatos dentro
+            do timeout ou está com o circuit breaker aberto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
 
   /properties/{id}:
     parameters:
