@@ -15,6 +15,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from org_api.application.errors import PreconditionFailedError
 from org_api.domain.property import PropertyType
@@ -52,6 +53,21 @@ def banco(monkeypatch: pytest.MonkeyPatch) -> Iterator[object]:
         command.downgrade(_alembic(), "base")
 
 
+def _cadastrar_setores(engine, *sector_ids: str) -> None:
+    """Grava setores direto na tabela: o vinculo exige que o setor exista (TASK-ORG-015)."""
+
+    with engine.begin() as connection:
+        for sector_id in sector_ids:
+            connection.execute(
+                text(
+                    "insert into sectors"
+                    " (id, name, normalized_name, type, status, created_at, updated_at, version)"
+                    " values (:id, :id, :id, 'operational', 'active', now(), now(), 1)"
+                ),
+                {"id": sector_id},
+            )
+
+
 def test_MigrationCriaUmaLinhaDeVersaoUmParaCadaTipo(banco) -> None:
     with banco.connect() as connection:
         rows = connection.execute(
@@ -62,6 +78,7 @@ def test_MigrationCriaUmaLinhaDeVersaoUmParaCadaTipo(banco) -> None:
 
 
 def test_SubstituirGravaESobeAVersaoNoBanco(banco) -> None:
+    _cadastrar_setores(banco, "a", "b")
     repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
 
     replaced = repository.replace(PropertyType.HOTEL, ("b", "a"), expected_version=1)
@@ -72,6 +89,7 @@ def test_SubstituirGravaESobeAVersaoNoBanco(banco) -> None:
 
 
 def test_OitoSubstituicoesSimultaneasDaMesmaVersaoSoUmaPassaENadaFicaMisturado(banco) -> None:
+    _cadastrar_setores(banco, *(f"s{number}{suffix}" for number in range(8) for suffix in "abc"))
     repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
     barrier = Barrier(8)
 
@@ -98,6 +116,27 @@ def test_OitoSubstituicoesSimultaneasDaMesmaVersaoSoUmaPassaENadaFicaMisturado(b
     prefixes = {sector_id[:-1] for sector_id in stored.sector_ids}
     assert len(stored.sector_ids) == 3
     assert len(prefixes) == 1
+
+
+def test_BancoRecusaVinculoComSetorQueNaoExiste(banco) -> None:
+    """TASK-ORG-015: a chave estrangeira impede vinculo com setor fora de `sectors`."""
+
+    with pytest.raises(IntegrityError), banco.begin() as connection:
+        connection.execute(
+            text(
+                "insert into property_type_sectors (property_type, sector_id, position)"
+                " values ('hotel', 'setor-inexistente', 0)"
+            )
+        )
+
+
+def test_SetorVinculadoNaoPodeSerApagadoDoBanco(banco) -> None:
+    _cadastrar_setores(banco, "recepcao")
+    repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
+    repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1)
+
+    with pytest.raises(IntegrityError), banco.begin() as connection:
+        connection.execute(text("delete from sectors where id = 'recepcao'"))
 
 
 def test_DowngradeRemoveAsDuasTabelas(banco) -> None:
