@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    String,
+    false,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from auth_api.domain.session import (
@@ -57,6 +65,13 @@ class SessionModel(Base):
         nullable=True,
         index=True,
     )
+    # Sessao restrita pela troca obrigatoria de senha (ADR-026, TASK-AUTH-036).
+    password_change_required: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=false(),
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -81,6 +96,7 @@ class SessionModel(Base):
             ended_at=session.ended_at,
             end_reason=session.end_reason,
             device_id=session.device_id,
+            password_change_required=session.password_change_required,
             created_at=session.created_at,
             updated_at=session.updated_at,
         )
@@ -94,6 +110,7 @@ class SessionModel(Base):
         self.ended_at = session.ended_at
         self.end_reason = session.end_reason
         self.device_id = session.device_id
+        self.password_change_required = session.password_change_required
         self.created_at = session.created_at
         self.updated_at = session.updated_at
 
@@ -119,6 +136,7 @@ class SessionModel(Base):
             device_id=self.device_id,
             inactivity_timeout_seconds=inactivity_timeout_seconds,
             absolute_timeout_seconds=absolute_timeout_seconds,
+            password_change_required=bool(self.password_change_required),
         )
 
 

@@ -854,6 +854,7 @@ class AuthService:
             access_token=access_token,
             refresh_token=refresh_token,
             user=user,
+            password_change_required=session.password_change_required,
         )
 
     def _build_session(
@@ -862,8 +863,13 @@ class AuthService:
         user_id: str,
         started_at: datetime,
         device_id: str | None,
+        password_change_required: bool = False,
     ) -> Session:
-        """Monta em memoria uma sessao com a politica da sessao deslizante (ADR-005)."""
+        """Monta em memoria uma sessao com a politica da sessao deslizante (ADR-005).
+
+        `password_change_required` e preenchido pelo login com a senha temporaria
+        (TASK-AUTH-037); nos demais logins, a sessao nao e restrita.
+        """
 
         return Session.create(
             session_id=str(uuid4()),
@@ -872,6 +878,7 @@ class AuthService:
             inactivity_timeout_seconds=self._session_inactivity_timeout_seconds,
             absolute_timeout_seconds=self._session_absolute_timeout_seconds,
             device_id=device_id,
+            password_change_required=password_change_required,
         )
 
     def _refresh_with_rotation(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
@@ -1076,6 +1083,8 @@ class AuthService:
             access_token=new_access_token,
             refresh_token=new_refresh_token,
             user=None,
+            # Da sessao renovada ou da sucessora, que herda a restricao.
+            password_change_required=target_session.password_change_required,
         )
 
     def _current_status_allows_session(self, user_id: str) -> bool:
@@ -1573,8 +1582,10 @@ class AuthService:
         access_token: str,
         refresh_token: str,
         user: User | None,
+        password_change_required: bool,
     ) -> SuccessResponse:
-        """Monta a resposta com os tokens e os dois limites da janela de sessao (politica, nao estado)."""
+        """Monta a resposta com os tokens, os dois limites da janela de sessao (politica, nao
+        estado) e a restricao lida da propria sessao (TASK-AUTH-036)."""
 
         data: dict[str, Any] = {
             "access_token": access_token,
@@ -1582,6 +1593,7 @@ class AuthService:
             "token_type": "Bearer",
             "expires_in": self._access_token_expires_in,
             "refresh_expires_in": self._refresh_token_expires_in,
+            "password_change_required": password_change_required,
             "session_inactivity_timeout": self._session_inactivity_timeout_seconds,
             "session_absolute_timeout": self._session_absolute_timeout_seconds,
         }

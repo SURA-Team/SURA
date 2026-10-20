@@ -561,6 +561,7 @@ def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
         "tokenType": data["token_type"],
         "expiresIn": data["expires_in"],
         "refreshExpiresIn": data["refresh_expires_in"],
+        "passwordChangeRequired": data["password_change_required"],
         "sessionInactivityTimeout": data["session_inactivity_timeout"],
         "sessionAbsoluteTimeout": data["session_absolute_timeout"],
     }
