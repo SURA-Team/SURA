@@ -73,7 +73,7 @@ Desbloqueia: [TASK-ARQ-005](../frontend/task-arq-005-telas-de-arquivos.md).
 - [x] O detalhe do arquivo informa a situação em verificação, liberado ou removido.
 - [x] O pedido de acesso de leitura para arquivo em verificação é recusado.
 - [x] O pedido de acesso de leitura sem permissão de visualização retorna HTTP 403 com `FORBIDDEN`.
-- [ ] O acesso de leitura emitido deixa de funcionar depois de 15 minutos.
+- [x] O acesso de leitura emitido deixa de funcionar depois de 15 minutos.
 
 > **Registro de execução (Henrique Gravi, 2026-10-20):**
 >
@@ -81,7 +81,7 @@ Desbloqueia: [TASK-ARQ-005](../frontend/task-arq-005-telas-de-arquivos.md).
 > - A pré-visualização é o `getFilePreviewUrl` (`GET /api/v1/files/{fileId}/preview-url`). Ela devolve o mesmo `ReadUrl` do `issueFileReadUrl`, com a mesma validade de 15 minutos e as mesmas recusas: 409 `FILE_IN_QUARANTINE` em verificação e 404 `FILE_NOT_FOUND` para inexistente ou removido. A diferença está em quem é autorizado.
 > - As duas operações exigem `files.files.read`, resolvida pela Auth API pelo mesmo cliente do `createFile` (TASK-AUTH-018). A permissão é verificada antes da busca, e o 403 não revela se o arquivo existe nem a situação dele. Permissão só condicional a escopo também recebe 403, porque a avaliação de escopo do ADR-007 ainda não existe no serviço (*fail closed*).
 > - Os testes de contrato cobrem os critérios com a Auth API substituída por um resolvedor de teste, e os testes unitários do cliente da Auth API vêm da TASK-ARQ-001.
-> - O critério dos 15 minutos não foi marcado: a URL da pré-visualização sai do mesmo assinador verificado contra o S3 local nos testes de integração da TASK-ARQ-001, e o teste de contrato confirma `X-Amz-Expires=900`. Mas a verificação contra o armazenamento local ainda não foi executada nesta Task, porque exige o S3 local (`FILES_S3_INTEGRATION=1`), conforme a seção 5.4 do HLD geral.
+> - O critério dos 15 minutos foi verificado contra o armazenamento local (SeaweedFS 4.48, a mesma versão do `docker compose`), com `FILES_S3_INTEGRATION=1`. Os testes de integração enviam um JPEG pela URL de escrita, verificam que a pré-visualização é recusada em quarentena, liberam o arquivo pela verificação e confirmam que o acesso emitido pela pré-visualização funciona aos 14 minutos e é recusado pelo armazenamento aos 15 minutos e 30 segundos. Os 11 testes de integração de armazenamento do serviço passaram.
 
 ## Pendências
 
