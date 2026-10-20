@@ -2,14 +2,14 @@
 
 Timeout, retentativa so de leitura e circuit breaker (HLD 5.4). Repassa o Bearer de quem
 chama, como o org-api faz nas consultas ao Servico de Usuarios, porque a autenticacao entre
-servicos esta PENDENTE. So `JOB_TITLE_NOT_FOUND` conta como cargo inexistente; qualquer
-outra resposta sem o cargo e indisponibilidade, e nada e alterado.
+servicos esta PENDENTE. So `JOB_TITLE_NOT_FOUND` conta como cargo inexistente, e 401 ou
+403 e recusa de quem chama; qualquer outra resposta sem o cargo e indisponibilidade, e
+nada e alterado.
 """
 
 from __future__ import annotations
 
 import json
-import logging
 from typing import Any
 from urllib.parse import quote
 
@@ -19,6 +19,11 @@ from sura_common.tracing import CORRELATION_ID_HEADER
 
 from users_api.application.ports.job_title_roles import (
     JobTitleDirectoryUnavailableError,
+    JobTitleReadDeniedError,
+)
+from users_api.infrastructure.clients.auth_api_permission_resolver import (
+    DEPENDENCY_LOGGER_NAME,
+    _json_stdout_logger,
 )
 from users_api.infrastructure.clients.circuit_breaker import (
     CircuitBreaker,
@@ -27,8 +32,9 @@ from users_api.infrastructure.clients.circuit_breaker import (
 
 JOB_TITLE_PATH = "job-titles/{job_title_id}"
 JOB_TITLE_NOT_FOUND_CODE = "JOB_TITLE_NOT_FOUND"
+REJECTED_STATUSES = frozenset({httpx.codes.UNAUTHORIZED, httpx.codes.FORBIDDEN})
 
-logger = logging.getLogger(__name__)
+logger = _json_stdout_logger(DEPENDENCY_LOGGER_NAME)
 
 
 class OrgApiJobTitleDirectory:
@@ -59,11 +65,16 @@ class OrgApiJobTitleDirectory:
             self._circuit_breaker.record_success()
             return None
 
+        if response.status_code in REJECTED_STATUSES:
+            # Respondeu, mas recusou quem chama: nao e falha do circuito nem indisponibilidade.
+            self._circuit_breaker.record_success()
+            self._log_failure("http_rejected", correlation_id, statusCode=response.status_code)
+            raise JobTitleReadDeniedError
+
         if response.status_code != httpx.codes.OK:
             if response.status_code >= 500:
                 self._circuit_breaker.record_failure()
             else:
-                # Respondeu, mas recusou (por exemplo, 401 ou 403): nao e falha do circuito.
                 self._circuit_breaker.record_success()
             self._log_failure("http_status", correlation_id, statusCode=response.status_code)
             raise JobTitleDirectoryUnavailableError

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sys
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.domain.authorization import ADMIN_ROLE_CODE
@@ -137,8 +138,18 @@ def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Sess
                 session.add(RoleModel(code=code, name=name, protected=False))
 
         session.flush()
+        # So o cargo ainda sem nenhum perfil: o que ja tem perfis, inclusive os trocados por
+        # `replaceJobTitleRoles`, fica como esta, e a substituicao vale entre um `up` e outro.
+        seeded = {job_title_id for job_title_id, _ in LOCAL_JOB_TITLE_ROLES}
+        with_roles = set(
+            session.scalars(
+                select(JobTitleRoleModel.job_title_id)
+                .where(JobTitleRoleModel.job_title_id.in_(seeded))
+                .distinct()
+            )
+        )
         for job_title_id, role_code in LOCAL_JOB_TITLE_ROLES:
-            if session.get(JobTitleRoleModel, (job_title_id, role_code)) is None:
+            if job_title_id not in with_roles:
                 session.add(JobTitleRoleModel(job_title_id=job_title_id, role_code=role_code))
 
     return inserted

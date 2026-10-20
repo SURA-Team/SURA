@@ -16,7 +16,6 @@ from sura_common.responses import build_error_response
 from users_api.application.errors import (
     AdminMinimumError,
     AuthorizationCacheUnavailableError,
-    InvalidCatalogError,
     InvalidFieldError,
     PermissionDeniedError,
     RoleIsProtectedError,
@@ -130,9 +129,8 @@ def register_error_handlers(app: FastAPI) -> None:
             ROLE_IS_PROTECTED_MESSAGE,
         )
 
-    async def on_invalid_catalog(
-        request: Request, exc: InvalidCatalogError | InvalidFieldError
-    ) -> JSONResponse:
+    # Tambem trata InvalidCatalogError, que herda de InvalidFieldError.
+    async def on_invalid_field(request: Request, exc: InvalidFieldError) -> JSONResponse:
         del request
         return error_response(
             status.HTTP_400_BAD_REQUEST,
@@ -187,7 +185,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, on_request_validation)
     app.add_exception_handler(UserNotFoundError, on_not_found)
     app.add_exception_handler(UserInvalidStateError, on_invalid_state)
-    app.add_exception_handler(InvalidCatalogError, on_invalid_catalog)
+    app.add_exception_handler(InvalidFieldError, on_invalid_field)
     app.add_exception_handler(AuthorizationCacheUnavailableError, on_service_unavailable)
     app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
     app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
@@ -196,7 +194,6 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(UserAlreadyInactiveError, on_already_inactive)
     app.add_exception_handler(AdminMinimumError, on_admin_minimum)
     app.add_exception_handler(SessionRevocationUnavailableError, on_service_unavailable)
-    app.add_exception_handler(InvalidFieldError, on_invalid_catalog)
     app.add_exception_handler(RoleIsProtectedError, on_role_is_protected)
     app.add_exception_handler(JobTitleDirectoryUnavailableError, on_service_unavailable)
 

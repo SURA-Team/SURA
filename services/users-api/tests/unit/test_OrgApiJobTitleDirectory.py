@@ -5,6 +5,11 @@ import pytest
 
 from users_api.application.ports.job_title_roles import (
     JobTitleDirectoryUnavailableError,
+    JobTitleReadDeniedError,
+)
+from users_api.infrastructure.clients import org_api_job_title_directory
+from users_api.infrastructure.clients.auth_api_permission_resolver import (
+    DEPENDENCY_LOGGER_NAME,
 )
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.org_api_job_title_directory import (
@@ -44,13 +49,29 @@ def test_JobTitleNotFoundEhCargoInexistente() -> None:
     assert _directory(handler).get_status("jt-x", "t", None) is None
 
 
-@pytest.mark.parametrize("status_code", [401, 403, 404, 503])
+@pytest.mark.parametrize("status_code", [401, 403])
+def test_RecusaDeQuemChamaNaoEhIndisponibilidadeNemFalhaDoCircuito(status_code: int) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status_code, json={"success": False, "error": {"code": "FORBIDDEN"}})
+
+    directory = _directory(handler, threshold=1)
+    for _ in range(2):
+        with pytest.raises(JobTitleReadDeniedError):
+            directory.get_status("jt-1", "t", None)
+
+
+@pytest.mark.parametrize("status_code", [404, 503])
 def test_OutraRespostaEhIndisponibilidade(status_code: int) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(status_code, json={"success": False, "error": {"code": "OUTRO"}})
 
     with pytest.raises(JobTitleDirectoryUnavailableError):
         _directory(handler).get_status("jt-1", "t", None)
+
+
+def test_LogaNoLoggerJsonDosOutrosClientes() -> None:
+    assert org_api_job_title_directory.logger.name == DEPENDENCY_LOGGER_NAME
+    assert org_api_job_title_directory.logger.handlers
 
 
 def test_RepeteConexaoE5xxEConcluiNaResposta() -> None:

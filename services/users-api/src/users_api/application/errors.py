@@ -35,12 +35,8 @@ class InvalidFieldError(Exception):
         self.field = field
 
 
-class InvalidCatalogError(Exception):
+class InvalidCatalogError(InvalidFieldError):
     """O catalogo de permissoes recebido e invalido."""
-
-    def __init__(self, field: str) -> None:
-        super().__init__(field)
-        self.field = field
 
 
 class AuthorizationCacheUnavailableError(Exception):

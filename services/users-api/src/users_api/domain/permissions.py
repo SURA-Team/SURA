@@ -23,9 +23,14 @@ class GrantedPermission:
 
 @dataclass(frozen=True, slots=True)
 class Principal:
-    """Permissoes efetivas de quem chama, resolvidas pela Auth API."""
+    """Permissoes efetivas de quem chama, resolvidas pela Auth API.
+
+    `user_id` vem da claim `sub` do token, para a auditoria (ADR-008); nulo se a leitura
+    falhar.
+    """
 
     permissions: tuple[GrantedPermission, ...]
+    user_id: str | None = None
 
     def has_unrestricted(self, code: str) -> bool:
         """Permissao sem escopo. Como no org-api, a avaliacao de escopo do ADR-007 ainda

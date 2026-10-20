@@ -138,3 +138,14 @@ def test_CargosDosVinculosFicticiosTemPerfisSemDuplicar(factory) -> None:
         "job-title-receptionist": (RoleRef("recepcao", "Recepção"),),
     }
     assert _count(factory, JobTitleRoleModel) == len(LOCAL_JOB_TITLE_ROLES)
+
+
+def test_CargaNaoRecolocaPerfisTrocadosPelaSubstituicao(factory) -> None:
+    seed_local_users(LOCAL, factory)
+    repository = PostgresJobTitleRolesRepository(factory)
+    repository.replace("job-title-receptionist", ["cozinha"])
+
+    # O `users-api-init` roda a cada `docker compose up`.
+    seed_local_users(LOCAL, factory)
+
+    assert repository.list_roles("job-title-receptionist") == (RoleRef("cozinha", "Cozinha"),)
