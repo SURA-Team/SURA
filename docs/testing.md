@@ -103,6 +103,9 @@ senha da TASK-AUTH-020: medição em bytes UTF-8 com caracteres de um e de vári
 bytes, limite de 72 bytes no login sem truncagem, regras de composição da nova
 senha e o indicador `PasswordRequirements`.
 
+`src/features/properties/__tests__/property-photo-cache.test.js` confere que o
+detalhe e a edição exibem a `photoUrl` sem cache do `expo-image`.
+
 `src/features/sectors/__tests__/sector-card.test.js` confere a presença do cartão
 de setor ("Hotéis e sedes", "Sedes" e "Não vinculado a hotéis nem a sedes") e
 que o código interno não aparece.

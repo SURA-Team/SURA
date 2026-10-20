@@ -6,7 +6,10 @@ import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
 import LabeledValue from "@/components/ui/LabeledValue";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { getPropertyImageSource } from "@/features/properties/property-images";
+import {
+  PROPERTY_PHOTO_CACHE_POLICY,
+  getPropertyImageSource,
+} from "@/features/properties/property-images";
 import {
   formatDate,
   formatDocument,
@@ -93,6 +96,7 @@ export default function PropertyDetails({
           <Image
             accessibilityLabel={property.photoDescription || `Foto de ${property.name}`}
             accessible
+            cachePolicy={PROPERTY_PHOTO_CACHE_POLICY}
             contentFit="cover"
             source={photoSource}
             style={styles.photo}

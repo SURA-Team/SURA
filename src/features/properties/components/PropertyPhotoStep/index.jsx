@@ -15,7 +15,10 @@ import {
 } from "@/features/properties/photo-upload-sequence";
 import { removePhotoDialog } from "@/features/properties/property-dialogs";
 import { PHOTO_DESCRIPTION_MAX_LENGTH } from "@/features/properties/property-form-model";
-import { getPhotoSource } from "@/features/properties/property-images";
+import {
+  PROPERTY_PHOTO_CACHE_POLICY,
+  getPhotoSource,
+} from "@/features/properties/property-images";
 import {
   FILE_MAX_SIZE_BYTES,
   isAcceptedImageContentType,
@@ -109,6 +112,7 @@ export default function PropertyPhotoStep({
   const fieldPhoto = photo
     ? {
         source: getPhotoSource(photo.uri),
+        cachePolicy: PROPERTY_PHOTO_CACHE_POLICY,
         name: photo.name,
         sizeBytes: photo.sizeBytes,
         isCurrent: photo.isCurrent,

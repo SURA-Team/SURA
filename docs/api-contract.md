@@ -223,6 +223,12 @@ convertido para `image/jpeg`; tipo vazio ou fora de `FileContentType` é recusad
 no aparelho com `VALIDATION_ERROR`, sem chamar o `POST /files`. O contrato não fixa o método da URL
 assinada; o app usa `PUT`.
 
+A `photoUrl` vale 15 minutos (ADR-015). O app não a guarda: cada leitura da
+propriedade traz uma nova, e as imagens dela usam `cachePolicy="none"` no
+`expo-image` (`PROPERTY_PHOTO_CACHE_POLICY`, em
+`features/properties/property-images.js`), sem cache em memória nem em disco
+(TASK-ORG-006).
+
 `getUserPermissions({ roles })` ainda é só mock. As permissões são strings no
 formato `dominio.recurso.acao` (`structures.properties.read`, `.create` e
 `.update`; `structures.sectors.read`, `.create` e `.update`;
