@@ -5,7 +5,7 @@ identificador: TASK-ARQ-003
 execucao:
 modulo: arquivos
 area: backend
-atualizado_em: 2026-10-20
+atualizado_em: 2026-10-07
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-07
 tags:
@@ -31,9 +31,9 @@ No ambiente local, o armazenamento pode usar mock, conforme o [ADR-021](../../02
 
 ## Repositório e branch
 
-- **Repositório:** `SURA-Team/SURA`, serviço `services/files-api`
-- **Branch de trabalho:** `backend/task-arq-003-registrar-detalhes-e-liberar-pre-visualizacao`, no mesmo padrão das TASK-ARQ-001 e TASK-ARQ-002
-- **Branch base:** `dev`
+- **Repositório:** PENDENTE
+- **Branch de trabalho:** `feature/task-arq-003-detalhes-e-pre-visualizacao`
+- **Branch base:** PENDENTE
 
 ## O que deve ser feito (escopo)
 
@@ -69,24 +69,16 @@ Desbloqueia: [TASK-ARQ-005](../frontend/task-arq-005-telas-de-arquivos.md).
 
 ## Critérios de aceite
 
-- [x] O registro do arquivo guarda os detalhes informados, o usuário que enviou e a data de envio.
-- [x] O detalhe do arquivo informa a situação em verificação, liberado ou removido.
-- [x] O pedido de acesso de leitura para arquivo em verificação é recusado.
-- [x] O pedido de acesso de leitura sem permissão de visualização retorna HTTP 403 com `FORBIDDEN`.
-- [x] O acesso de leitura emitido deixa de funcionar depois de 15 minutos.
-
-> **Registro de execução (Henrique Gravi, 2026-10-20):**
->
-> - Os detalhes, o responsável e a data de envio já eram gravados pelo `createFile` da TASK-ARQ-001. Esta Task os expõe pelo `getFile` (`GET /api/v1/files/{fileId}`), que responde em qualquer situação e nunca entrega conteúdo nem URL.
-> - A pré-visualização é o `getFilePreviewUrl` (`GET /api/v1/files/{fileId}/preview-url`). Ela devolve o mesmo `ReadUrl` do `issueFileReadUrl`, com a mesma validade de 15 minutos e as mesmas recusas: 409 `FILE_IN_QUARANTINE` em verificação e 404 `FILE_NOT_FOUND` para inexistente ou removido. A diferença está em quem é autorizado.
-> - As duas operações exigem `files.files.read`, resolvida pela Auth API pelo mesmo cliente do `createFile` (TASK-AUTH-018). A permissão é verificada antes da busca, e o 403 não revela se o arquivo existe nem a situação dele. Permissão só condicional a escopo também recebe 403, porque a avaliação de escopo do ADR-007 ainda não existe no serviço (*fail closed*).
-> - Os testes de contrato cobrem os critérios com a Auth API substituída por um resolvedor de teste, e os testes unitários do cliente da Auth API vêm da TASK-ARQ-001.
-> - O critério dos 15 minutos foi verificado contra o armazenamento local (SeaweedFS 4.48, a mesma versão do `docker compose`), com `FILES_S3_INTEGRATION=1`. Os testes de integração enviam um JPEG pela URL de escrita, verificam que a pré-visualização é recusada em quarentena, liberam o arquivo pela verificação e confirmam que o acesso emitido pela pré-visualização funciona aos 14 minutos e é recusado pelo armazenamento aos 15 minutos e 30 segundos. Os 11 testes de integração de armazenamento do serviço passaram.
+- [ ] O registro do arquivo guarda os detalhes informados, o usuário que enviou e a data de envio.
+- [ ] O detalhe do arquivo informa a situação em verificação, liberado ou removido.
+- [ ] O pedido de acesso de leitura para arquivo em verificação é recusado.
+- [ ] O pedido de acesso de leitura sem permissão de visualização retorna HTTP 403 com `FORBIDDEN`.
+- [ ] O acesso de leitura emitido deixa de funcionar depois de 15 minutos.
 
 ## Pendências
 
-> **RESOLVIDA:** definir o repositório e a branch base. Em 03/10, Eduardo Kipper indicou o repositório `SURA` com a branch base `dev`, onde o Serviço de Arquivos foi criado pela TASK-ARQ-001. Texto original: definir o repositório e a branch base. O Serviço de Arquivos ainda não existe no repositório de backend.
+> **PENDENTE:** definir o repositório e a branch base. O Serviço de Arquivos ainda não existe no repositório de backend.
 
-> **PENDENTE:** definir quais detalhes são obrigatórios e os tipos aceitos além de fotos. Item `INV-001` do [Inventário de anotações da TASK-DOC-027](../documentacao/inventario-task-doc-027.md). A pendência não bloqueou a execução: a implementação segue o corpo aprovado no contrato de Arquivos, com `name` opcional e só imagens.
+> **PENDENTE:** definir quais detalhes são obrigatórios e os tipos aceitos além de fotos. Item `INV-001` do [Inventário de anotações da TASK-DOC-027](../documentacao/inventario-task-doc-027.md).
 
-> **PENDENTE (decisão provisória a validar na revisão técnica):** definir quem tem permissão de visualização enquanto as permissões por pasta, com recorte `posterior`, não existem. Decisão provisória de Henrique Gravi, de 2026-10-20, para não bloquear a entrega: quem tem `files.files.read` sem escopo visualiza o detalhe e recebe a pré-visualização de qualquer arquivo, inclusive fotos de perfil, como diz literalmente o 403 do contrato ("o usuário não possui `files.files.read`"). Eduardo Kipper valida ou substitui essa regra na revisão técnica. Restringir as fotos de perfil a quem as enviou foi considerado, mas ficou de fora, porque o contrato não restringe o `getFile` pela finalidade.
+> **PENDENTE:** definir quem tem permissão de visualização enquanto as permissões por pasta, com recorte `posterior`, não existem.
