@@ -5,7 +5,7 @@ identificador: TASK-USER-005
 execucao:
 modulo: usuarios
 area: backend
-atualizado_em: 2026-10-19
+atualizado_em: 2026-10-20
 aprovado_por: João Emanuel Danielski
 aprovado_em: 2026-10-20
 tags:
@@ -69,7 +69,7 @@ No ambiente local, Estrutura Organizacional e Arquivos podem ser consumidos pelo
 - Primeiro acesso, troca obrigatória de senha, passagem para cadastro pendente e autocadastro (FEAT-AUTH-009 e FEAT-USER-013), que terão Tasks próprias;
 - dados do próprio perfil e documentos opcionais (FEAT-USER-014);
 - geração, armazenamento e envio da senha temporária, que pertencem à Auth API, conforme o [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), o ADR-026 e a TASK-AUTH-037;
-- manutenção dos perfis do cargo (`getJobTitleRoles` e `replaceJobTitleRoles`), que esta Task só lê (ver Pendências);
+- manutenção dos perfis do cargo (`getJobTitleRoles` e `replaceJobTitleRoles`), que esta Task só lê e que fica na TASK-USER-010;
 - contagem de convites pendentes por propriedade (`pendingInvitationsCount` em `countPropertyUserLinks`), que fica em Task própria, conforme a decisão de Eduardo Kipper de 2026-10-15 registrada na TASK-USER-003;
 - escolha do serviço de envio de e-mail, tratada na [TASK-INFRA-007](../infraestrutura/task-infra-007-definir-o-servico-de-envio-de-e-mail.md);
 - reativação de usuário inativo, que ainda não tem feature;
@@ -100,7 +100,7 @@ No ambiente local, Estrutura Organizacional e Arquivos podem ser consumidos pelo
 Bloqueada por:
 
 - [TASK-AUTH-037 — Emitir e revogar a credencial temporária do convite](task-auth-037-emitir-e-revogar-credencial-temporaria.md), que implementa os comandos da Auth API;
-- a manutenção dos perfis do cargo no Serviço de Usuários, que ainda não tem Task (ver Pendências).
+- [TASK-USER-010 — Manter os perfis do cargo](task-user-010-manter-perfis-do-cargo.md), que implementa a manutenção dos perfis do cargo copiados no convite.
 
 As dependências de contrato ([TASK-DOC-039](../documentacao/task-doc-039-completar-contrato-de-usuarios-para-as-features.md)), de serviço (TASK-USER-001) e de documentos (TASK-DOC-041) já estão atendidas.
 
@@ -133,8 +133,6 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 
 ## Pendências
 
-> **PENDENTE:** criar a Task que implementa a manutenção dos perfis do cargo no Serviço de Usuários (`getJobTitleRoles` e `replaceJobTitleRoles`, `APROVADO_NAO_IMPLEMENTADO` no contrato). Sem ela, nenhum cargo tem perfil, e todo convite é recusado com `JOB_TITLE_WITHOUT_ROLES`.
-
 > **PENDENTE:** definir se, além de quem convidou, outros colaboradores com `users.invitations.create` no mesmo escopo podem ver, reenviar e cancelar o convite.
 
 > **PENDENTE:** as regras `RN-ORG-16`, `RN-ORG-58`, `RN-ORG-63` e `RN-ORG-100` bloqueiam a inativação de propriedade, setor e cargo com convites pendentes e exigem cancelá-los, inclusive os expirados. A contagem já está no contrato (`pendingInvitationsCount` em `countPropertyUserLinks`) e fica em Task própria. Falta definir como os convites enviados por outros colaboradores são cancelados, já que o cancelamento só é aceito para quem enviou o convite.
@@ -145,3 +143,5 @@ Resolvidas em 2026-10-18:
 
 - **Repositório e branch:** o Serviço de Usuários existe em `services/users-api` do `SURA-Team/SURA`, com base `dev`;
 - **Expiração do convite:** a emissão devolve `expiresAt`, e o Serviço de Usuários trata o convite como expirado quando ele passa, sem aviso da Auth API, por decisão de Eduardo Kipper.
+
+Resolvida em 2026-10-20: a manutenção dos perfis do cargo ganhou a [TASK-USER-010 — Manter os perfis do cargo](task-user-010-manter-perfis-do-cargo.md), que passa a constar em "Bloqueada por".
