@@ -6,10 +6,18 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from org_api.application.errors import PreconditionFailedError, SectorAlreadyExistsError
+from org_api.application.errors import (
+    PreconditionFailedError,
+    SectorAlreadyExistsError,
+    SectorHasLinkedUsersError,
+)
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
+from org_api.domain.property import PropertyType
 from org_api.domain.sector import Sector, SectorStatus
+from org_api.infrastructure.database.models.property_type_sectors import (
+    PropertyTypeSectorModel,
+)
 from org_api.infrastructure.database.models.sector import SectorModel
 
 
@@ -31,6 +39,8 @@ class PostgresSectorRepository:
                 else:
                     if model.version != sector.version - 1:
                         raise PreconditionFailedError
+                    if _is_inactivation(model, sector):
+                        _ensure_not_linked(session, sector.sector_id)
                     model.update_from_domain(sector)
         except IntegrityError as exc:
             # A restricao unica de normalized_name cobre o cadastro simultaneo do mesmo
@@ -77,6 +87,30 @@ class PostgresSectorRepository:
                 items=tuple(model.to_domain() for model in models),
                 total_items=total_items,
             )
+
+
+def _is_inactivation(model: SectorModel, sector: Sector) -> bool:
+    return model.status == SectorStatus.ACTIVE.value and not sector.is_active
+
+
+def _ensure_not_linked(session: Session, sector_id: str) -> None:
+    """Recusa a inativacao de setor vinculado a tipo de propriedade (`RN-ORG-61`).
+
+    Roda na mesma transacao da gravacao, com a linha do setor bloqueada (TASK-ORG-015):
+    um vinculo gravado depois da leitura do servico nao passa despercebido. Do outro lado,
+    `replacePropertyTypeSectors` bloqueia os setores para leitura e recusa setor inativo.
+    """
+
+    linked = set(
+        session.scalars(
+            select(PropertyTypeSectorModel.property_type).where(
+                PropertyTypeSectorModel.sector_id == sector_id
+            )
+        )
+    )
+    if linked:
+        types = [item.value for item in PropertyType if item.value in linked]
+        raise SectorHasLinkedUsersError({"propertyTypes": types})
 
 
 def _escape_like(text: str) -> str:

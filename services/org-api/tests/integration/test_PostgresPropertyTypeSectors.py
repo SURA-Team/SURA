@@ -17,13 +17,20 @@ from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from org_api.application.errors import PreconditionFailedError
+from org_api.application.errors import (
+    PreconditionFailedError,
+    SectorHasLinkedUsersError,
+    UnknownSectorsError,
+)
 from org_api.domain.property import PropertyType
 from org_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
-from org_api.infrastructure.repositories import PostgresPropertyTypeSectorRepository
+from org_api.infrastructure.repositories import (
+    PostgresPropertyTypeSectorRepository,
+    PostgresSectorRepository,
+)
 
 POSTGRES_URL = os.environ.get("ORG_TEST_POSTGRES_URL")
 SERVICE_ROOT = Path(__file__).resolve().parents[2]
@@ -137,6 +144,38 @@ def test_SetorVinculadoNaoPodeSerApagadoDoBanco(banco) -> None:
 
     with pytest.raises(IntegrityError), banco.begin() as connection:
         connection.execute(text("delete from sectors where id = 'recepcao'"))
+
+
+def test_GravarInativacaoDeSetorVinculadoERecusadaNaMesmaTransacao(banco) -> None:
+    """TASK-ORG-015: mesmo que o servico tenha lido antes do vinculo, a gravacao recusa."""
+
+    _cadastrar_setores(banco, "recepcao")
+    session_factory = create_session_factory(banco)
+    sectors = PostgresSectorRepository(session_factory)
+    lido = sectors.get_by_id("recepcao")
+    PostgresPropertyTypeSectorRepository(session_factory).replace(
+        PropertyType.HEADQUARTERS, ("recepcao",), expected_version=1
+    )
+
+    with pytest.raises(SectorHasLinkedUsersError) as erro:
+        sectors.save(lido.inactivated(lido.updated_at))  # type: ignore[union-attr]
+
+    assert erro.value.details == {"propertyTypes": ["headquarters"]}
+    assert sectors.get_by_id("recepcao").is_active  # type: ignore[union-attr]
+
+
+def test_VincularSetorInativoERecusadoNaGravacao(banco) -> None:
+    """TASK-ORG-015: a gravacao confere de novo, com bloqueio, que o setor esta ativo."""
+
+    _cadastrar_setores(banco, "recepcao")
+    with banco.begin() as connection:
+        connection.execute(text("update sectors set status = 'inactive' where id = 'recepcao'"))
+    repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
+
+    with pytest.raises(UnknownSectorsError):
+        repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1)
+
+    assert repository.get(PropertyType.HOTEL).sector_ids == ()
 
 
 def test_DowngradeRemoveAsDuasTabelas(banco) -> None:

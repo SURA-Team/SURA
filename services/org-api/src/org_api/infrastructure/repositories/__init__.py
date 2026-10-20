@@ -21,9 +21,6 @@ from org_api.infrastructure.repositories.in_memory_property_type_sector_reposito
 from org_api.infrastructure.repositories.in_memory_sector_repository import (
     InMemorySectorRepository,
 )
-from org_api.infrastructure.repositories.no_sector_links_inspector import (
-    NoSectorLinksInspector,
-)
 from org_api.infrastructure.repositories.postgres_code_sequence import (
     PostgresCodeSequence,
 )
@@ -39,6 +36,9 @@ from org_api.infrastructure.repositories.postgres_property_type_sector_repositor
 from org_api.infrastructure.repositories.postgres_sector_repository import (
     PostgresSectorRepository,
 )
+from org_api.infrastructure.repositories.property_type_sector_link_inspector import (
+    PropertyTypeSectorLinkInspector,
+)
 from org_api.infrastructure.repositories.repository_sector_catalog import (
     RepositorySectorCatalog,
 )
@@ -51,11 +51,11 @@ __all__ = [
     "InMemoryPropertyTypeSectorRepository",
     "InMemorySectorCatalog",
     "InMemorySectorRepository",
-    "NoSectorLinksInspector",
     "PostgresCodeSequence",
     "PostgresJobTitleRepository",
     "PostgresPropertyRepository",
     "PostgresPropertyTypeSectorRepository",
     "PostgresSectorRepository",
+    "PropertyTypeSectorLinkInspector",
     "RepositorySectorCatalog",
 ]

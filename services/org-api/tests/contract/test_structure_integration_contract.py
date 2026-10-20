@@ -122,3 +122,32 @@ def test_ListagemDeSetoresTrazAPresencaDerivada(integ: IntegrationContext) -> No
     assert by_name["Recepção"]["propertiesCount"] == 1
     assert by_name["Financeiro"]["presence"] == []
     assert by_name["Financeiro"]["propertiesCount"] == 0
+
+
+def test_InativacaoDeSetorVinculadoATipoRetorna409EOSetorContinuaAtivo(
+    integ: IntegrationContext,
+) -> None:
+    sector = integ.create_sector()
+    assert integ.replace_type_sectors("hotel", [sector["id"]]).status_code == 200
+    etag = integ.get_sector(sector["id"]).headers["ETag"]
+
+    response = integ.inactivate_sector(sector["id"])
+
+    assert response.status_code == 409
+    error = response.json()["error"]
+    assert error["code"] == "SECTOR_HAS_LINKED_USERS"
+    assert error["details"] == {"propertyTypes": ["hotel"]}
+    after = integ.get_sector(sector["id"])
+    assert after.json()["data"]["status"] == "active"
+    assert after.headers["ETag"] == etag
+
+
+def test_InativacaoDeSetorSemVinculoPassa(integ: IntegrationContext) -> None:
+    sector = integ.create_sector()
+    assert integ.replace_type_sectors("hotel", [sector["id"]]).status_code == 200
+    assert integ.replace_type_sectors("hotel", []).status_code == 200
+
+    response = integ.inactivate_sector(sector["id"])
+
+    assert response.status_code == 200
+    assert response.json()["data"]["status"] == "inactive"

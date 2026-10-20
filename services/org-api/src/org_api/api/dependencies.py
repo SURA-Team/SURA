@@ -58,12 +58,12 @@ from org_api.infrastructure.repositories import (
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
-    NoSectorLinksInspector,
     PostgresCodeSequence,
     PostgresJobTitleRepository,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
     PostgresSectorRepository,
+    PropertyTypeSectorLinkInspector,
     RepositorySectorCatalog,
 )
 from org_api.settings import OrgSettings, load_org_settings
@@ -176,11 +176,14 @@ def get_job_title_catalog() -> JobTitleCatalog:
     return EmptyJobTitleCatalog()
 
 
-@lru_cache
-def get_sector_link_inspector() -> SectorLinkInspector:
-    # PENDENTE: o vinculo ao tipo de propriedade e as contagens por setor do Servico de
-    # Usuarios ainda nao existem; ate la, nenhum vinculo bloqueia a inativacao.
-    return NoSectorLinksInspector()
+def get_sector_link_inspector(
+    property_type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+) -> SectorLinkInspector:
+    # So o vinculo ao tipo de propriedade tem fonte (TASK-ORG-015). As contagens por setor
+    # do Servico de Usuarios ficam com a TASK-ORG-005.
+    return PropertyTypeSectorLinkInspector(property_type_sectors)
 
 
 @lru_cache
