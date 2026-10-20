@@ -5,9 +5,9 @@ identificador: TASK-ORG-010
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-03
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-16
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-16
 tags:
   - tipo/task
   - status/aprovado
@@ -39,7 +39,8 @@ A [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-orga
 - recusar o vínculo a setor inativo e de cargo inativo;
 - devolver, no detalhe do setor, os cargos vinculados;
 - emitir evento de auditoria na alteração do vínculo, conforme o [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-- verificar a permissão por meio da Auth API.
+- verificar a permissão por meio da Auth API;
+- calcular o `jobTitlesCount` da propriedade como a quantidade de cargos distintos de quem tem vínculo oficial nela, em vez de devolvê-lo fixo em `0`. (Vindo da [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md).)
 
 ## O que não deve ser feito (fora do escopo)
 
@@ -49,7 +50,7 @@ A [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-orga
 ## Regras e referências
 
 - [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `, `RN-ORG-91` e `RN-ORG-105` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-201` e `RN-ORG-105` (status: em revisão);
 - [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
 
 ## Requisitos técnicos
@@ -62,7 +63,8 @@ A [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-orga
 Bloqueada por:
 
 - [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features do MVP](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md);
-- [TASK-ORG-004 — Catálogo de cargos em rota própria com ciclo completo](task-org-004-catalogo-de-cargos-em-rota-propria.md).
+- [TASK-ORG-004 — Catálogo de cargos em rota própria com ciclo completo](task-org-004-catalogo-de-cargos-em-rota-propria.md);
+- [TASK-USER-003 — Expor a consulta de vínculos e contagens no Serviço de Usuários](task-user-003-consulta-de-vinculos-e-contagens.md), ou a Task própria da operação de cargos distintos por propriedade, só para o critério do `jobTitlesCount`.
 
 Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.md).
 
@@ -72,9 +74,21 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 - [ ] O vínculo a um setor inativo é recusado.
 - [ ] O vínculo de um cargo inativo é recusado.
 - [ ] A alteração do vínculo gera evento de auditoria.
+- [ ] A propriedade devolve `jobTitlesCount` com a quantidade de cargos distintos de quem tem vínculo oficial nela, contando uma vez o cargo repetido e deixando de fora os cargos e os setores inativos, e não fixo em `0`. (Vindo da TASK-ORG-004; a decisão está registrada em Pendências.)
 
 ## Pendências
 
 > **PENDENTE:** definir o repositório e a branch base. O serviço de Estrutura Organizacional ainda não existe no repositório de backend.
 
-> **PENDENTE:** decidir o modelo do vínculo: se um cargo pertence a um único setor, como dizem `RN-ORG-79` e `RN-ORG-91`, ou se pode ser vinculado a vários setores pelo cadastro do setor, como faz o contrato. Esta Task não pode ser executada sem essa decisão.
+**Modelo do vínculo (decidido).** Um cargo do catálogo pode constar da lista de cargos de vários setores, conforme a `RN-ORG-201`, que substitui a `RN-ORG-79` e a `RN-ORG-91` (descontinuadas por decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md)).
+
+**Base do `jobTitlesCount` (decisão de Eduardo Kipper, informada por Guilherme Fischer em 2026-10-16).**
+- **Base:** os cargos de quem tem vínculo oficial na propriedade, isto é, os cargos de quem está lotado nela, e não os cargos dos setores do tipo da propriedade.
+- **Cargo repetido:** conta uma vez, ainda que várias pessoas ou vários setores o tenham.
+- **Inativos:** o cargo inativo fica de fora da contagem.
+
+> **PENDENTE:** confirmar com Eduardo Kipper o que sai da conta quando o setor está inativo: a pessoa lotada no setor inativo, o cargo que só aparece em setores inativos, ou os dois. A decisão informada diz apenas que os setores inativos ficam de fora.
+
+> **PENDENTE:** o contrato de Usuários traz a contagem de colaboradores por propriedade, mas não a de cargos distintos. Como o vínculo oficial pertence ao Serviço de Usuários (ADR-016), o cálculo precisa de uma operação desse serviço, e o contrato de Estrutura Organizacional ainda descreve `jobTitlesCount` apenas como "Quantidade de cargos".
+> - **O que destrava:** Eduardo Kipper incluir no contrato de Usuários a quantidade de cargos distintos por propriedade (com a regra dos inativos) e a entrega na [TASK-USER-003](task-user-003-consulta-de-vinculos-e-contagens.md) ou em Task própria; e registrar a definição do campo no contrato de Estrutura Organizacional.
+> - **O que muda quando destravar:** o cálculo do `jobTitlesCount` passa a consultar o Serviço de Usuários, com cache e degradação como a contagem de colaboradores (TASK-ORG-005), e testes unitário e de contrato.
