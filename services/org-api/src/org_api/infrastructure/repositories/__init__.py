@@ -18,6 +18,9 @@ from org_api.infrastructure.repositories.in_memory_property_repository import (
 from org_api.infrastructure.repositories.in_memory_property_type_sector_repository import (
     InMemoryPropertyTypeSectorRepository,
 )
+from org_api.infrastructure.repositories.in_memory_sector_job_title_repository import (
+    InMemorySectorJobTitleRepository,
+)
 from org_api.infrastructure.repositories.in_memory_sector_repository import (
     InMemorySectorRepository,
 )
@@ -50,6 +53,7 @@ __all__ = [
     "InMemoryPropertyRepository",
     "InMemoryPropertyTypeSectorRepository",
     "InMemorySectorCatalog",
+    "InMemorySectorJobTitleRepository",
     "InMemorySectorRepository",
     "PostgresCodeSequence",
     "PostgresJobTitleRepository",
