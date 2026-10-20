@@ -99,8 +99,8 @@ function RoundButton({ icon, label, onPress, compact = false, badge = false }) {
 
 function UserCard({ user, onPress }) {
   const name = user?.name || user?.fullName || "Usuário";
-  const detail =
-    user?.role || user?.position || user?.email || "Dados não informados";
+  // `role` não é cargo: designa o papel de autorização (ADR-020).
+  const detail = user?.position || user?.email || "Dados não informados";
   const initials =
     name
       .split(" ")
