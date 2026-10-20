@@ -18,6 +18,13 @@ DEFAULT_AUTH_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_AUTH_API_MAX_RETRIES = 1
 DEFAULT_AUTH_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_AUTH_API_CIRCUIT_RESET_SECONDS = 30.0
+# Estrutura Organizacional, que confirma o cargo nos perfis do cargo (TASK-USER-010). O
+# org-api responde sob /api/v1 na porta 8010.
+DEFAULT_ORG_API_BASE_URL = "http://localhost:8010/api/v1"
+DEFAULT_ORG_API_TIMEOUT_SECONDS = 2.0
+DEFAULT_ORG_API_MAX_RETRIES = 1
+DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD = 5
+DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS = 30.0
 
 
 @dataclass(frozen=True)
@@ -31,6 +38,11 @@ class UsersSettings:
     auth_api_max_retries: int = DEFAULT_AUTH_API_MAX_RETRIES
     auth_api_circuit_failure_threshold: int = DEFAULT_AUTH_API_CIRCUIT_FAILURE_THRESHOLD
     auth_api_circuit_reset_seconds: float = DEFAULT_AUTH_API_CIRCUIT_RESET_SECONDS
+    org_api_base_url: str = DEFAULT_ORG_API_BASE_URL
+    org_api_timeout_seconds: float = DEFAULT_ORG_API_TIMEOUT_SECONDS
+    org_api_max_retries: int = DEFAULT_ORG_API_MAX_RETRIES
+    org_api_circuit_failure_threshold: int = DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD
+    org_api_circuit_reset_seconds: float = DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS
 
 
 def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
@@ -63,6 +75,27 @@ def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
             source,
             "AUTH_API_CIRCUIT_RESET_SECONDS",
             DEFAULT_AUTH_API_CIRCUIT_RESET_SECONDS,
+            float,
+            0,
+        ),
+        org_api_base_url=_read_string(source, "ORG_API_BASE_URL", DEFAULT_ORG_API_BASE_URL),
+        org_api_timeout_seconds=_read_number(
+            source, "ORG_API_TIMEOUT_SECONDS", DEFAULT_ORG_API_TIMEOUT_SECONDS, float, 0
+        ),
+        org_api_max_retries=_read_number(
+            source, "ORG_API_MAX_RETRIES", DEFAULT_ORG_API_MAX_RETRIES, int, -1
+        ),
+        org_api_circuit_failure_threshold=_read_number(
+            source,
+            "ORG_API_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD,
+            int,
+            0,
+        ),
+        org_api_circuit_reset_seconds=_read_number(
+            source,
+            "ORG_API_CIRCUIT_RESET_SECONDS",
+            DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS,
             float,
             0,
         ),

@@ -114,3 +114,15 @@ class UserRoleModel(Base):
 
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
     role_code: Mapped[str] = mapped_column(ForeignKey("roles.code"), primary_key=True)
+
+
+class JobTitleRoleModel(Base):
+    """Perfil de um cargo, modelo copiado no convite (ADR-030, TASK-USER-010).
+
+    O cargo pertence a Estrutura Organizacional: aqui fica so o identificador dele.
+    """
+
+    __tablename__ = "job_title_roles"
+
+    job_title_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    role_code: Mapped[str] = mapped_column(ForeignKey("roles.code"), primary_key=True)

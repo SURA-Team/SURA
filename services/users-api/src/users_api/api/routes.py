@@ -18,9 +18,11 @@ from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
 from users_api.api.dependencies import (
+    get_access_token,
     get_authorization_queries,
     get_correlation_id,
     get_identity_queries,
+    get_job_title_roles_service,
     get_permission_catalog_service,
     get_principal,
     get_user_inactivation_service,
@@ -32,21 +34,27 @@ from users_api.api.schemas import (
     InactivationInput,
     NoQuery,
     PermissionCatalogInput,
+    RoleCodesInput,
     UserLinkCountsQuery,
     UserLinksQuery,
 )
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.domain.authorization import PermissionDefinition, UserAuthorization
 from users_api.domain.inactivation import InactivatedUser
+from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.permissions import Principal
 from users_api.domain.user import UserIdentity, UserLink, UserStatus
 
 router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
 catalog_router = APIRouter(prefix="/api/v1/permission-catalogs", tags=["Interno"])
+job_title_roles_router = APIRouter(
+    prefix="/api/v1/job-title-roles", tags=["Perfis e permissões"]
+)
 
 QueriesDep = Annotated[IdentityQueries, Depends(get_identity_queries)]
 AuthorizationQueriesDep = Annotated[AuthorizationQueries, Depends(get_authorization_queries)]
@@ -57,6 +65,51 @@ PrincipalDep = Annotated[Principal, Depends(get_principal)]
 InactivationServiceDep = Annotated[
     UserInactivationService, Depends(get_user_inactivation_service)
 ]
+JobTitleRolesServiceDep = Annotated[JobTitleRolesService, Depends(get_job_title_roles_service)]
+AccessTokenDep = Annotated[str, Depends(get_access_token)]
+JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
+
+
+@job_title_roles_router.get("/{jobTitleId}", operation_id="getJobTitleRoles")
+def get_job_title_roles(
+    request: Request,
+    job_title_id: JobTitleIdPath,
+    principal: PrincipalDep,
+    service: JobTitleRolesServiceDep,
+) -> SuccessResponse:
+    """Perfis do cargo; cargo sem perfil ou desconhecido devolve lista vazia (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    roles = service.get(principal, job_title_id)
+
+    return build_success_response(_present_job_title_roles(job_title_id, roles))
+
+
+@job_title_roles_router.put("/{jobTitleId}", operation_id="replaceJobTitleRoles")
+def replace_job_title_roles(
+    request: Request,
+    job_title_id: JobTitleIdPath,
+    body: Annotated[RoleCodesInput, Body()],
+    principal: PrincipalDep,
+    access_token: AccessTokenDep,
+    service: JobTitleRolesServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Substitui a lista completa de perfis do cargo (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    roles = service.replace(principal, job_title_id, body.roles, access_token, correlation_id)
+
+    return build_success_response(_present_job_title_roles(job_title_id, roles))
+
+
+def _present_job_title_roles(job_title_id: str, roles: tuple[RoleRef, ...]) -> dict[str, Any]:
+    """`JobTitleRolesEnvelope` do contrato."""
+
+    return {
+        "jobTitleId": job_title_id,
+        "roles": [{"code": role.code, "name": role.name} for role in roles],
+    }
 
 
 @router.get("/identity", operation_id="findUserIdentityByEmail")
