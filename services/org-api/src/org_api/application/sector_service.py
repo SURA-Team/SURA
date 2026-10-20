@@ -153,6 +153,16 @@ class SectorService:
 
         return SectorView(sector=sector, job_titles=job_titles)
 
+    def form_options(self, principal: Principal) -> tuple[SectorType, ...]:
+        """Tipos de setor do formulario (`getSectorFormOptions`).
+
+        Cargos nao fazem parte das opcoes: o catalogo de cargos tem rota propria (ADR-020).
+        """
+
+        _require(principal, SECTORS_READ)
+
+        return tuple(SectorType)
+
     def get(self, principal: Principal, sector_id: str) -> SectorView:
         """Consulta um setor, ativo ou inativo (`getSector`)."""
 

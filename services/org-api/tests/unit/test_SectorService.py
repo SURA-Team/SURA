@@ -143,3 +143,18 @@ def test_ListExigePermissaoDeLeitura(sector_ctx: SectorContext) -> None:
         sector_ctx.service.list(sector_principal(SECTORS_CREATE), page=1, page_size=10)
 
     assert error.value.required_permission == SECTORS_READ
+
+
+def test_FormOptionsDevolveOsTiposDeSetor(sector_ctx: SectorContext) -> None:
+    assert sector_ctx.service.form_options(sector_principal(SECTORS_READ)) == (
+        SectorType.OPERATIONAL,
+        SectorType.ADMINISTRATIVE,
+        SectorType.SUPPORT,
+    )
+
+
+def test_FormOptionsSemLeituraDeSetoresERecusado(sector_ctx: SectorContext) -> None:
+    with pytest.raises(PermissionDeniedError) as error:
+        sector_ctx.service.form_options(sector_principal(SECTORS_CREATE))
+
+    assert error.value.required_permission == SECTORS_READ

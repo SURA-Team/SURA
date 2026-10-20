@@ -166,3 +166,51 @@ def test_InativacaoDoSetorNaoAlteraOsCargosDoCatalogo(integ: IntegrationContext)
 
     after = integ.client.get(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
     assert after.json()["data"]["status"] == "active"
+
+
+def test_OpcoesDoFormularioDeSetorTrazemSoOsTiposSemCargos(integ: IntegrationContext) -> None:
+    """ADR-020: os cargos tem rota propria e nao aparecem nas opcoes do setor."""
+
+    response = integ.client.get("/api/v1/sectors/form-options", headers=integ.headers)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "success": True,
+        "data": {
+            "types": [
+                {"label": "Operacional", "value": "operational"},
+                {"label": "Administrativo", "value": "administrative"},
+                {"label": "Suporte", "value": "support"},
+            ]
+        },
+    }
+
+
+def test_OpcoesDoFormularioRecusamParametroDesconhecido(integ: IntegrationContext) -> None:
+    response = integ.client.get(
+        "/api/v1/sectors/form-options?jobTitles=true", headers=integ.headers
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+
+def test_PresencaNaEntradaDoCadastroEDaEdicaoRetorna400(integ: IntegrationContext) -> None:
+    """Levado da TASK-ORG-002: `presence` e derivada e nunca aceita na entrada (ADR-017)."""
+
+    created = integ.client.post(
+        "/api/v1/sectors",
+        json={"name": "Recepção", "type": "operational", "jobTitleIds": [], "presence": ["hotels"]},
+        headers=integ.headers,
+    )
+    sector = integ.create_sector("Financeiro")
+    etag = integ.get_sector(sector["id"]).headers["ETag"]
+    updated = integ.client.put(
+        f"/api/v1/sectors/{sector['id']}",
+        json={"name": "Financeiro", "type": "operational", "presence": ["hotels"]},
+        headers={**integ.headers, "If-Match": etag},
+    )
+
+    for response in (created, updated):
+        assert response.status_code == 400
+        assert response.json()["error"]["details"] == {"field": "presence"}

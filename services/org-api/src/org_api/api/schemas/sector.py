@@ -95,3 +95,9 @@ class SectorListQuery(BaseModel):
     search: str | None = Field(default=None, max_length=SECTOR_NAME_MAX_LENGTH)
     presence: SectorPresence | None = None
     type: SectorType | None = None
+
+
+class SectorFormOptionsQuery(BaseModel):
+    """`getSectorFormOptions` nao tem parametros; qualquer um e recusado (ADR-011)."""
+
+    model_config = ConfigDict(extra="forbid")
