@@ -12,13 +12,14 @@ from auth_api.infrastructure.database import (
 )
 
 
-def test_BaseMetadataPossuiTabelasAteTaskAuth016() -> None:
+def test_BaseMetadataPossuiTabelasAteTaskAuth037() -> None:
     assert set(Base.metadata.tables) == {
         "users",
         "devices",
         "sessions",
         "refresh_tokens",
         "password_reset_tokens",
+        "temporary_passwords",
     }
 
 
