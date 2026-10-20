@@ -9,8 +9,8 @@ import {
   MOCK_PHOTO_URL_SCHEME,
   MOCK_PROPERTIES,
   PROPERTIES_PAGE_SIZE,
-  sectorsOfType,
 } from "../mocks/fixtures/properties-fixtures";
+import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import {
   MOCK_PHOTO_DESCRIPTION_MAX_LENGTH,
   MOCK_PROPERTY_CONFLICT_NAME,
@@ -109,13 +109,17 @@ function photoUrlOf(photoFileId) {
   return `${MOCK_PHOTO_URL_SCHEME}${photoFileId.replace(/^file-/, "")}`;
 }
 
-/** Resposta no formato `Property`, com `photoUrl` resolvida e sem campos vazios. */
+/**
+ * Resposta no formato `Property`, com `photoUrl` resolvida e sem campos vazios.
+ * Os setores são os vigentes do tipo, lidos a cada resposta (ADR-017).
+ */
 function present(property) {
   const photoUrl = photoUrlOf(property.photoFileId);
   const { photoFileId, ...rest } = property;
 
   return {
     ...rest,
+    sectors: sectorRefsOfType(property.type),
     ...(photoFileId ? { photoFileId, photoUrl } : {}),
   };
 }
@@ -392,8 +396,8 @@ export async function createProperty(input = {}, context = {}) {
     ...toPropertyRecord(values),
     collaboratorsCount: 0,
     jobTitlesCount: 0,
-    // A propriedade nasce com os setores do seu tipo (ADR-017).
-    sectors: sectorsOfType(values.type),
+    // A propriedade nasce com os setores do seu tipo (ADR-017); `present` os lê
+    // do estado vigente.
     history: Object.freeze([
       Object.freeze({
         occurredAt: new Date().toISOString(),

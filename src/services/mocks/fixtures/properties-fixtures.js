@@ -59,9 +59,11 @@ const MANAGERS = Object.freeze([
   ["Thiago Albuquerque", "(92) 99432-0022", "thiago.albuquerque"],
 ]);
 
-// Setores de cada tipo de propriedade. Toda propriedade do tipo tem exatamente
-// esses setores (ADR-017 e `getPropertyTypeSectors`). Os nomes sao os de
-// `sectors-fixtures.js`, que conta a presenca de cada setor a partir daqui.
+// Setores iniciais de cada tipo de propriedade. Toda propriedade do tipo tem
+// exatamente esses setores (ADR-017 e `getPropertyTypeSectors`). Os nomes sao os
+// de `sectors-fixtures.js`. Manutenção existe nos dois tipos. A
+// lista vigente, que `replacePropertyTypeSectors` altera, fica em
+// `property-type-sectors-store.js`.
 const SECTORS_BY_TYPE = Object.freeze({
   headquarters: Object.freeze([
     "Financeiro",
@@ -78,6 +80,7 @@ const SECTORS_BY_TYPE = Object.freeze({
     "Operações",
     "Jurídico",
     "Controladoria",
+    "Manutenção",
   ]),
   hotel: Object.freeze([
     "Recepção",

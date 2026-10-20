@@ -9,6 +9,10 @@ import { ROLES } from "../../permissions/roles";
 // UX/UI de Estrutura Organizacional. Gerente e colaborador comum enxergam a
 // listagem e os detalhes, mas nao o botao "Adicionar propriedade", nem o lapis
 // de edicao, nem as rotas de cadastro e edicao.
+//
+// A alteração dos setores do tipo e a leitura do catálogo de cargos ficam com
+// quem já cadastra e edita setores (ADR-017 e ADR-020). Os perfis reais são
+// definidos na homologação; a escolha aqui é só do mock.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
@@ -17,6 +21,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     "structures.sectors.create",
     "structures.sectors.update",
+    "structures.propertyTypes.sectors.update",
+    "structures.jobTitles.read",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
@@ -25,6 +31,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     "structures.sectors.create",
     "structures.sectors.update",
+    "structures.propertyTypes.sectors.update",
+    "structures.jobTitles.read",
   ]),
   [ROLES.MANAGER]: Object.freeze([
     "structures.properties.read",
