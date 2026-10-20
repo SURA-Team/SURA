@@ -1,6 +1,6 @@
 # Estado do produto
 
-Atualizado em 18 de setembro de 2026.
+Atualizado em 20 de outubro de 2026.
 
 Este inventário diferencia interface pronta de integração funcional. Atualize-o
 sempre que um fluxo mudar de estado.
@@ -34,7 +34,10 @@ sempre que um fluxo mudar de estado.
 | Edição de propriedades | Parcial | PROP 04.1 a 04.9: por seção, tipo só leitura, `ETag`/`If-Match`, conflito (412), descarte e foto; integrada ao contrato e ao mock |
 | Inativação de propriedade | Parcial | PROP 03.1, 03.2 e 07: confirmação, bloqueio com usuários e convites, ação sem permissão; integrada ao contrato e ao mock |
 | Setor na propriedade | Simulado | PROP 05, 05.1 e 05.2 (detalhe, responsável e histórico) só sobre mock: o contrato não tem as operações |
-| Listagem de setores | Simulado | Gráfico de presença (propriedades ou colaboradores), busca, filtros, paginação e exportação em CSV sobre dados locais; "Ver detalhes" aguarda a tela de detalhes |
+| Listagem de setores | Parcial | Gráfico de presença (propriedades ou colaboradores), busca, filtros, paginação e presença em lista ("Hotéis", "Sedes", "Hotéis e sedes" ou "Não vinculado a hotéis nem a sedes"), integrados ao contrato e ao mock (TASK-ORG-006); sem validação contra o backend real. "Ver detalhes" e o filtro de situação são da TASK-ORG-013 |
+| Relatório de setores | Parcial | CSV baixado com o cabeçalho `Authorization` e entregue a partir da resposta: na web, por download local; no Android e no iOS, pela folha de compartilhamento (ADR-018). Sem validação contra o backend real nem no Excel |
+| Setores do tipo de propriedade | Planejado | Serviço pronto (`getPropertyTypeSectors` e `replacePropertyTypeSectors`, lista completa e `If-Match`), sem tela: o lugar dela na navegação está pendente na especificação de UX/UI e vai para o menu Vínculos (TASK-DOC-043) |
+| Catálogo de cargos | Planejado | Serviço `listJobTitles` sobre `GET /job-titles` (ADR-020), sem tela; as telas são da TASK-ORG-013 |
 | Foto da propriedade | Parcial | Câmera e galeria via `expo-image-picker` e envio em duas etapas ao Serviço de Arquivos (ADR-015); sem validação contra o serviço real |
 | Menu e permissões | Parcial | Permissões resolvidas por papel no mock; `admin` e `hr` cadastram, editam e inativam propriedades e editam setores |
 | Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades e setores pela sessão; autorização de operações continua no servidor |

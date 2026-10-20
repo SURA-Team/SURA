@@ -57,7 +57,11 @@ Em uma falha de negócio, espera:
 ```
 
 Uma resposta HTTP não bem-sucedida também é convertida em erro. Respostas que não
-sejam JSON são descartadas pelo parser atual.
+sejam JSON são descartadas pelo parser atual, exceto nos downloads com
+`responseType: "file"`: a resposta de sucesso é lida em bytes, sem conversão (o
+BOM do CSV é preservado), e devolvida como `{ bytes, contentType, fileName }`,
+com o nome tirado de `Content-Disposition`; o erro continua no envelope JSON
+(ADR-018 e ADR-011).
 
 ## Login
 
@@ -221,8 +225,52 @@ assinada; o app usa `PUT`.
 
 `getUserPermissions({ roles })` ainda é só mock. As permissões são strings no
 formato `dominio.recurso.acao` (`structures.properties.read`, `.create` e
-`.update`; `structures.sectors.read`, `.create` e `.update`). A interface só
-esconde o que não foi concedido; recusar a operação é do servidor.
+`.update`; `structures.sectors.read`, `.create` e `.update`;
+`structures.propertyTypes.sectors.update`; `structures.jobTitles.read`). A
+interface só esconde o que não foi concedido; recusar a operação é do servidor.
+O nome `structures.propertyTypes.sectors.update` é o do ADR-017 aprovado; o
+docs-sura#126 (TASK-DOC-045), ainda sem merge, o renomeia para
+`structures.propertyTypeSectors.update`.
+
+## Setores e setores do tipo de propriedade
+
+A fachada `services/sectors/sectors-service.js` escolhe entre
+`sectors-service.api.js` e o mock (TASK-ORG-006). Todas as chamadas são
+autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listSectors({ page, pageSize, search, filters, sortOrder })` | `GET /sectors?page=&pageSize=&sortOrder=&status=&search=&presence=&type=` |
+| `getSectorPresenceRanking({ metric, limit })` | `GET /sectors/presence-ranking?metric=&limit=` |
+| `exportSectorsReport({ search, filters })` | `GET /sectors/report?status=&search=&presence=&type=`, como arquivo |
+| `getPropertyTypeSectors(type)` | `GET /property-types/{type}/sectors`, devolve `{ type, sectors, etag }` |
+| `replacePropertyTypeSectors(type, { sectorIds }, { etag })` | `PUT /property-types/{type}/sectors` com `{ sectorIds }` e `If-Match` |
+
+- `presence` é uma lista (ADR-017). A tela mostra "Hotéis", "Sedes" ou "Hotéis
+  e sedes", e a lista vazia, que é estado válido, como "Não vinculado a hotéis
+  nem a sedes" (seção 5.1 das Mensagens de Estrutura Organizacional).
+- O relatório é baixado pela requisição autenticada, com o cabeçalho
+  `Authorization` e `Accept: text/csv, application/json`; nenhum token vai na
+  URL e o navegador não navega até a rota. O arquivo é entregue a partir dos
+  bytes recebidos (`services/files/deliver-file.js`): no Android e no iOS, pela
+  folha de compartilhamento, como `text/csv` (UTI
+  `public.comma-separated-values-text`); na web, por download de um `Blob`
+  local. O formato (`;`, UTF-8 com BOM, rótulos em português) é do servidor
+  (ADR-018); o app não converte o conteúdo.
+- `replacePropertyTypeSectors` envia sempre a lista completa pretendida, e não a
+  diferença, com o `ETag` da leitura em `If-Match`. Com HTTP 412, quem chamar
+  deve recarregar a lista com `getPropertyTypeSectors` antes de nova tentativa.
+  Nenhuma tela usa essas duas operações ainda: o lugar da tela na navegação está
+  pendente na especificação de UX/UI (seção 5.6), que a leva ao menu Vínculos
+  (TASK-DOC-043).
+
+## Cargos
+
+`services/job-titles/job-titles-service.js` consome `GET /job-titles` (ADR-020)
+com `page`, `pageSize`, `sortOrder`, `descendantOf`, `status`, `search` e
+`sectorType`. O cargo é `jobTitle`; `role` designa só o papel de autorização
+(`user.roles`). Nenhuma tela consome o catálogo ainda: as telas de cargos e do
+vínculo de cargos ao setor são da TASK-ORG-013.
 
 O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
 contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
@@ -314,3 +362,4 @@ código ainda precisa mudar.
 | 2026-10-14 | Propriedades pela API do contrato de Estrutura Organizacional, com `ETag`/`If-Match`, e foto pelo Serviço de Arquivos (TASK-ORG-012) | Incompatível com o formato antigo do mock: CNPJ, CEP e telefone só com dígitos, `stateCode`, `photoFileId`/`photoUrl`, `sectors` como `{ id, name }` |
 | 2026-10-19 | Prefixo `/api/v1` em `API_PATH_PREFIX`, recuperação de senha em `camelCase` e fim da leitura de `SessionExpiresAt`/`SessionExpiresIn` (TASK-AUTH-024) | Incompatível com a Auth API anterior à TASK-AUTH-023 |
 | 2026-10-19 | Conferência com o contrato de Estrutura Organizacional aprovado em 2026-10-18: `PUT /properties/{id}` como substituição completa, bloqueio da inativação com `pendingInvitationsCount` e 503 `SERVICE_UNAVAILABLE` (TASK-ORG-012) | Compatível: o app já enviava o corpo completo; o mock passou a dar a cada propriedade os setores do seu tipo |
+| 2026-10-20 | Setores pela API do contrato, com `presence` em lista, relatório como arquivo baixado com `Authorization`, setores do tipo com `If-Match` e catálogo em `/job-titles` (TASK-ORG-006) | Incompatível com o mock anterior: `presence` deixa de ser texto único e o relatório deixa de vir em JSON |

@@ -262,7 +262,9 @@ também recebe HTTP 401.
 - `services/http/client.js`: monta URLs, serializa JSON, aplica timeout,
   normaliza falhas como `ApiRequestError` e, em chamadas autenticadas, leva o
   HTTP 401 ao handler de recuperação e repete a chamada uma vez; um novo 401 na
-  repetição encerra a sessão.
+  repetição encerra a sessão. Com `responseType: "file"`, devolve os bytes crus
+  da resposta de sucesso, com o tipo e o nome de `Content-Disposition`.
+- `services/http/query-string.js`: query sem os parâmetros vazios.
 - `services/http/errors.js`: representa erros da API e converte falhas de login
   em mensagens voltadas ao usuário.
 - `services/auth/auth-service.js`: fachada pública do fluxo de autenticação.
@@ -286,10 +288,18 @@ também recebe HTTP 401.
   `inactivateProperty`), com a API do contrato e o mock.
 - `services/files/files-service.js`: envio de imagem ao Serviço de Arquivos
   (`uploadImage`), com a API e o mock.
+- `services/files/deliver-file.js` e `deliver-file.web.js`: entregam ao usuário
+  um arquivo já baixado (ADR-018). No Android e no iOS, gravam os bytes no cache
+  com `expo-file-system` e abrem a folha de compartilhamento do `expo-sharing`;
+  na web, salvam por um `Blob` local. Nenhum dos dois navega até a rota da API.
 - `services/property-sectors/property-sectors-service.js`: setor na
   propriedade, só mock.
 - `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
-  `getSectorPresenceRanking`, `exportSectorsReport`).
+  `getSectorPresenceRanking`, `exportSectorsReport`) e dos setores do tipo de
+  propriedade (`getPropertyTypeSectors`, `replacePropertyTypeSectors`), com a
+  API do contrato e o mock (TASK-ORG-006).
+- `services/job-titles/job-titles-service.js`: catálogo de cargos
+  (`listJobTitles`, `GET /job-titles`), com a API e o mock (ADR-020).
 - `services/permissions/permissions-service.js`: fachada de permissões e o
   vocabulário `PERMISSIONS` consumido pelas telas.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e
@@ -327,8 +337,10 @@ ambiente.
 - O armazenamento é diferente por plataforma: SecureStore em native e
   `sessionStorage` na web. Ele não é mockado: é armazenamento local e continua
   real mesmo com `EXPO_PUBLIC_USE_MOCKS=true`.
-- Permissões, setores e o setor na propriedade ainda usam dados locais nos dois
-  modos. Ver limitações em [mocks.md](mocks.md).
+- Permissões e o setor na propriedade ainda usam dados locais nos dois modos.
+  Ver limitações em [mocks.md](mocks.md).
+- `expo-sharing` é módulo nativo (TASK-ORG-006): depois desta mudança o dev
+  client precisa de um build novo.
 - A foto da propriedade é escolhida com `expo-image-picker` e enviada ao Serviço
   de Arquivos assim que é escolhida (ADR-015). O módulo é nativo, então o
   aplicativo precisa de um novo build do dev client depois desta mudança.

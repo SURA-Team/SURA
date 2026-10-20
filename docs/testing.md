@@ -60,6 +60,22 @@ Cobertos hoje em `src/services/__tests__`:
   e iniciais do avatar;
 - mock do setor na propriedade (responsáveis, histórico, exportação e
   inativação);
+- mock de setores conforme o contrato (TASK-ORG-006, `sectors-service.test.js`):
+  presença em lista, com setor nos dois tipos e setor sem vínculo com lista
+  vazia; inativos só com `status`; relatório como bytes em UTF-8 com BOM, `;`,
+  rótulos em português e erro determinístico; setores do tipo com lista completa,
+  repetidos como conjunto, reflexo na presença e nas propriedades, 400, 403, 409
+  `SECTOR_HAS_LINKED_USERS`, 428 e 412;
+- chamadas da API real de setores (`sectors-service.api.test.js`): caminho sem o
+  prefixo, query, download como arquivo sem token na URL, `PUT` com `sectorIds`
+  e `If-Match`;
+- catálogo de cargos (`job-titles-service.test.js`): `/job-titles`, busca,
+  `sectorType`, `descendantOf`, 400, 403, 500 e ausência de `role` nos itens;
+- cliente HTTP com `responseType: "file"` (`http-client-file.test.js`):
+  `Authorization` no cabeçalho, bytes crus com o BOM, nome de
+  `Content-Disposition` e erro no envelope JSON;
+- entrega do arquivo (`deliver-file.test.js`): gravação dos bytes no cache e
+  folha de compartilhamento no Android e no iOS; `Blob` local na web;
 - permissões do usuário;
 - garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
   acontece quando os mocks estão desligados.
@@ -86,6 +102,10 @@ Os de `src/features/auth/__tests__/password-policy.test.js` cobrem a política d
 senha da TASK-AUTH-020: medição em bytes UTF-8 com caracteres de um e de vários
 bytes, limite de 72 bytes no login sem truncagem, regras de composição da nova
 senha e o indicador `PasswordRequirements`.
+
+`src/features/sectors/__tests__/sector-card.test.js` confere a presença do cartão
+de setor ("Hotéis e sedes", "Sedes" e "Não vinculado a hotéis nem a sedes") e
+que o código interno não aparece.
 
 Cobrir validação dos formulários, visibilidade da senha, navegação do `AuthFlow`,
 mensagens, estados de loading e filtros de menu por permissão.
@@ -205,6 +225,23 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 - [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 05); "Editar
       setor" troca o responsável (PROP 05.1) e "Ver histórico" filtra e exporta
       (PROP 05.2).
+
+### Setores
+
+Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
+
+- [ ] O cartão de Manutenção mostra "Presente em: Hotéis e sedes", e o de
+      Qualidade, "Não vinculado a hotéis nem a sedes"; Marketing (inativo) não
+      aparece na lista.
+- [ ] "Exportar relatório" na web baixa `relatorio-setores-<data>.csv` sem abrir
+      outra página; no Android e no iOS, abre a folha de compartilhamento com o
+      arquivo. Em seguida aparece "Relatório de setores baixado.".
+- [ ] O arquivo abre com duplo clique no Excel em português com seis colunas
+      (Setor, Tipo, Presença, Propriedades, Colaboradores e Status) e os acentos
+      corretos ("Recepção", "Hotéis, Sedes").
+- [ ] Buscar `erro` e exportar mostra "Não foi possível exportar".
+- [ ] Com a API real, a requisição de `/api/v1/sectors/report` leva o cabeçalho
+      `Authorization` e a URL não tem token.
 
 ### Teclado
 

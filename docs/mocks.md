@@ -159,9 +159,11 @@ Cenários determinísticos:
 | Nome `conflito` na edição | 412 `PRECONDITION_FAILED`, como se outra pessoa tivesse salvo antes |
 | `property-3` (Sede Recife) e `property-7` | Convites pendentes (2 e 1), que entram no bloqueio da inativação |
 
-Toda propriedade de um tipo tem exatamente os setores desse tipo
-(`sectorsOfType` em `properties-fixtures.js`), como no ADR-017. A presença de
-cada setor na listagem de setores é contada a partir dessas propriedades.
+Toda propriedade de um tipo tem exatamente os setores vigentes desse tipo, como
+no ADR-017. Os iniciais estão em `sectorsOfType` (`properties-fixtures.js`), e
+a lista vigente, que `replacePropertyTypeSectors` altera, em
+`mocks/property-type-sectors-store.js`, lida a cada resposta pelos mocks de
+propriedades, de setores e do setor na propriedade.
 
 Uma propriedade sem colaboradores e sem convites só existe depois de cadastrada
 na execução: as das fixtures que não estão inativas têm colaboradores.
@@ -203,8 +205,8 @@ perfil comum.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `structures.sectors.update` |
-| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `structures.sectors.update` |
+| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `structures.sectors.update`, `structures.propertyTypes.sectors.update`, `structures.jobTitles.read` |
+| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `structures.sectors.update`, `structures.propertyTypes.sectors.update`, `structures.jobTitles.read` |
 | `manager` | `structures.properties.read`, `structures.sectors.read` |
 | `employee` | `structures.properties.read`, `structures.sectors.read` |
 | desconhecido | nenhuma |
@@ -232,40 +234,84 @@ Inativa: inativar é a ação própria do detalhe (`inactivateProperty`), e a
 propriedade inativa mostra a situação só para leitura, porque a reativação
 ainda não existe no contrato (RN-ORG-10).
 
-### Setores
+### Setores (TASK-ORG-006)
 
-`src/services/mocks/fixtures/sectors-fixtures.js` traz 20 setores, cada um com
-`id`, `name`, `type` (`operational`, `administrative`, `support`), `presence`
-(`hotels` ou `headquarters`; nenhum setor fica nos dois), `propertiesCount`,
-`collaboratorsCount` e `status` (`active`, `inactive`).
+`src/services/mocks/fixtures/sectors-fixtures.js` traz 21 setores, cada um com
+`id`, `code` (`SET-0001`, que não vai para a tela), `name`, `type`
+(`operational`, `administrative`, `support`), `collaboratorsCount` e `status`
+(`active`, `inactive`).
 
-`presence` e `propertiesCount` são contados a partir das propriedades de
-`properties-fixtures.js` que listam o setor (24 hotéis e 6 sedes). Alguns
-setores só existem nas unidades maiores — Manutenção e Lavanderia nos hotéis,
-Operações, Jurídico e Controladoria nas sedes —, por isso as contagens variam.
+`presence` e `propertiesCount` não ficam nas fixtures: são derivados, a cada
+resposta, dos tipos de propriedade aos quais o setor está vinculado (ADR-017).
+`presence` é uma lista, na ordem `hotels`, `headquarters`; `propertiesCount`
+conta as propriedades das fixtures desses tipos (24 hotéis e 6 sedes).
+Manutenção existe nos dois tipos; Qualidade é ativa e não está em tipo algum,
+com `presence: []`; Marketing é inativo e também sem vínculo.
 
 Os colaboradores são fixos e seguem a proporção da rede: cerca de 1600 nos
 setores operacionais dos hotéis (Recepção, Governança e Copa), 200 nos setores
-das sedes e poucos nos de apoio (Manutenção, Lavanderia, Tecnologia e
-Operações). O Comercial é dividido em Atendimento, Tarifário, Consistência e
-Grupos e Eventos, todos só nas sedes, assim como Reservas, Eventos, Compras,
-Tecnologia e Recursos Humanos.
+administrativos das sedes e poucos nos de apoio (Manutenção, Lavanderia,
+Tecnologia e Operações).
 
-- `listSectors({ page, pageSize, search, filters })`: mesmo formato paginado de
-  `listProperties`. A busca é pelo nome, ignorando caixa e acento; os filtros são
-  `presence` e `type`. Página fora do intervalo cai na última.
+- `listSectors({ page, pageSize, search, filters, sortOrder })`: mesmo formato
+  paginado de `listProperties`, ordenado por nome. Sem `filters.status`, os
+  inativos ficam de fora (RN-ORG-167); `status: "inactive"` os devolve. A busca
+  é pelo nome, ignorando caixa e acento; `presence` seleciona os setores cuja
+  lista contém o valor. Página fora do intervalo cai na última.
 - `getSectorPresenceRanking({ metric, limit })`: todos os setores **ativos**
   (ou os `limit` primeiros), do maior para o menor por `propertiesCount` (o
   padrão) ou `collaboratorsCount` (`"collaborators"`), com `max` para a escala.
   O gráfico mostra 6 linhas por vez e rola o restante. Métrica desconhecida cai
   em propriedades.
-- `exportSectorsReport({ search, filters })`: monta um CSV (separado por `;`)
-  com todos os setores que a busca e os filtros selecionam, sem paginar, e
-  devolve `fileName`, `mimeType`, `totalItems` e `content`. A tela só confirma a
-  geração: salvar ou compartilhar o arquivo depende do endpoint real.
+- `exportSectorsReport({ search, filters })`: o próprio arquivo, como a resposta
+  `text/csv` da API: `{ bytes, contentType, fileName }`, com os setores que a
+  busca e os filtros selecionam, sem paginar. Formato do ADR-018: colunas Setor,
+  Tipo, Presença, Propriedades, Colaboradores e Status; `;`; UTF-8 com BOM;
+  aspas duplas com duplicação interna; linhas em `\r\n`; rótulos em português
+  (presença como "Hotéis, Sedes"). A tela entrega o arquivo como no modo real.
+- `getPropertyTypeSectors(type)`: `{ type, sectors, etag }`, com `sectors` em
+  `SectorRef`. Tipo fora de `hotel` e `headquarters`: 400 `VALIDATION_ERROR`,
+  `details.field: "type"`.
+- `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`: substitui
+  a lista completa, de uma vez, e devolve `{ type, sectors, etag }` com a versão
+  seguinte. Repetidos contam uma vez.
 
-Nenhuma das três tem cenário de erro determinístico; a tela trata rejeições
-mesmo assim.
+Recusas de `replacePropertyTypeSectors`, iguais às do contrato, sem aplicar
+nada:
+
+| Situação | Erro |
+| --- | --- |
+| Sem `structures.propertyTypes.sectors.update` | 403 `FORBIDDEN`, com `details.requiredPermission` |
+| Sem `etag` | 428 `PRECONDITION_REQUIRED` |
+| `etag` de uma versão anterior (outra substituição antes) | 412 `PRECONDITION_FAILED` |
+| `sectorIds` ausente, com item que não é texto ou com id inexistente | 400 `VALIDATION_ERROR`, `details.field: "sectorIds"` |
+| Retirar setor com colaboradores em alguma propriedade do tipo | 409 `SECTOR_HAS_LINKED_USERS`, com `details.sectors[].properties[]` (`id`, `name`, `linkedUsersCount`, `pendingInvitationsCount`) |
+
+Só setores com zero colaboradores (Qualidade e Marketing) podem ser retirados de
+um tipo; para exercitar a retirada, inclua Qualidade e depois a retire.
+
+| Entrada | Resultado |
+| --- | --- |
+| Busca `erro` em `exportSectorsReport` | 500 `INTERNAL_SERVER_ERROR` |
+
+### Cargos (TASK-ORG-006)
+
+`fixtures/job-titles-fixtures.js` traz 13 cargos no formato `JobTitle` (`id`,
+`code`, `name`, `description`, `parentJobTitleId`, `status`), um deles inativo,
+e, só no mock, os setores que listam cada cargo, base do filtro `sectorType`
+(TASK-ORG-017).
+
+`listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortOrder }, { roles })`
+devolve `{ items, pagination }` ordenado por nome. Sem `status`, os inativos
+ficam de fora; `search` procura trecho do nome, ignorando caixa e acento;
+`descendantOf` devolve os cargos inferiores na árvore, e página vazia para cargo
+inexistente.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `structures.jobTitles.read` | 403 `FORBIDDEN` |
+| `pageSize` fora de 1 a 100 ou `status` desconhecido | 400 `VALIDATION_ERROR`, com `details.field` |
+| Busca `erro` | 500 `INTERNAL_SERVER_ERROR` |
 
 ## Organização do código
 
@@ -280,6 +326,8 @@ src/services/mocks/
   fixtures/permissions-fixtures.js    permissões por papel
   fixtures/property-sector-fixtures.js equipe e histórico do setor na propriedade
   fixtures/sectors-fixtures.js        dataset de setores e vocabulário (tipo, presença, status)
+  fixtures/job-titles-fixtures.js     catálogo de cargos
+  property-type-sectors-store.js      setores vigentes de cada tipo de propriedade e sua versão
 src/services/auth/
   auth-service.js                     fachada pública: escolhe entre API e mock
   auth-service.api.js                 implementação real (HTTP)
@@ -300,8 +348,13 @@ src/services/permissions/
   permissions-service.js              fachada pública
   permissions-service.mock.js         implementação local
 src/services/sectors/
-  sectors-service.js                  fachada pública
-  sectors-service.mock.js             implementação local
+  sectors-service.js                  fachada pública: escolhe entre API e mock
+  sectors-service.api.js              implementação real (contrato de Estrutura Organizacional)
+  sectors-service.mock.js             implementação mockada
+src/services/job-titles/
+  job-titles-service.js               fachada pública: escolhe entre API e mock
+  job-titles-service.api.js           implementação real (`GET /job-titles`)
+  job-titles-service.mock.js          implementação mockada
 ```
 
 A decisão entre mock e API real acontece **apenas** em
@@ -321,9 +374,12 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `inactivateProperty(id, { etag, roles })`
 - `uploadImage({ uri, name, contentType, sizeBytes })`
 - `getUserPermissions({ roles })`
-- `listSectors({ page, pageSize, search, filters })`
+- `listSectors({ page, pageSize, search, filters, sortOrder })`
 - `getSectorPresenceRanking({ metric, limit })`
 - `exportSectorsReport({ search, filters })`
+- `getPropertyTypeSectors(type)`
+- `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`
+- `listJobTitles(params, { roles })`
 
 As implementações real e mockada de login compartilham
 `parse-session-response.js`, então as duas produzem exatamente a mesma sessão
@@ -338,8 +394,8 @@ armazenamento local do dispositivo e não dependem de rede.
 ## Limitações conhecidas
 
 - No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
-- `getUserPermissions`, as operações de setores e as do setor na propriedade
-  ainda usam a implementação local nos dois modos. Quando os endpoints
+- `getUserPermissions` e as operações do setor na propriedade ainda usam a
+  implementação local nos dois modos. Quando os endpoints
   existirem, basta criar `*-service.api.js` e trocar o re-export por
   `selectServiceImplementation`, como em `properties-service.js`.
 - Não existe tela ou rota que receba o token de redefinição por deep link, então
