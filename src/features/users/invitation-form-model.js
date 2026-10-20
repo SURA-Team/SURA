@@ -3,6 +3,15 @@
 // está aqui; o formulário só evita enviar o que seria recusado e traduz as
 // respostas para as mensagens dos frames.
 
+import {
+  EMAIL_PATTERN,
+  MIN_ADMISSION_DATE,
+  normalizeEmail,
+  todayIsoDate,
+} from "@/services/users/user-input";
+
+export { normalizeEmail };
+
 export const INVITATION_FIELDS = Object.freeze({
   EMAIL: "email",
   PROPERTY: "propertyId",
@@ -10,8 +19,6 @@ export const INVITATION_FIELDS = Object.freeze({
   JOB_TITLE: "jobTitleId",
   ADMISSION_DATE: "admissionDate",
 });
-
-export const MIN_ADMISSION_DATE = "2000-01-01";
 
 export const EMPTY_INVITATION_VALUES = Object.freeze({
   email: "",
@@ -22,19 +29,12 @@ export const EMPTY_INVITATION_VALUES = Object.freeze({
   admissionDate: "",
 });
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const pad = (value) => String(value).padStart(2, "0");
-
-/** Data local de hoje, `AAAA-MM-DD`. */
-export function todayIsoDate(now = new Date()) {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-/** Espaços das pontas removidos e minúsculas, como o contrato normaliza. */
-export function normalizeEmail(value) {
-  return String(value ?? "").trim().toLowerCase();
-}
+// Mensagens dos campos, usadas na validação local e nas recusas do servidor.
+const MESSAGES = Object.freeze({
+  email: "Informe um e-mail válido.",
+  propertyId: "Selecione a propriedade.",
+  admissionDate: "Informe uma data entre 01/01/2000 e hoje.",
+});
 
 /** Máscara `dd/mm/aaaa` enquanto a pessoa digita. */
 export function maskDate(text) {
@@ -56,13 +56,6 @@ export function parseDisplayDate(text) {
     date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 
   return exists ? `${match[3]}-${match[2]}-${match[1]}` : null;
-}
-
-/** `AAAA-MM-DD` → `dd/mm/aaaa`. */
-export function toDisplayDate(isoDate) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate ?? ""));
-
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
 }
 
 /**
@@ -138,9 +131,9 @@ export function validateInvitationForm(values, { today = todayIsoDate() } = {}) 
   const errors = {};
 
   if (!EMAIL_PATTERN.test(normalizeEmail(values.email))) {
-    errors.email = "Informe um e-mail válido.";
+    errors.email = MESSAGES.email;
   }
-  if (!values.propertyId) errors.propertyId = "Selecione a propriedade.";
+  if (!values.propertyId) errors.propertyId = MESSAGES.propertyId;
   if (!values.sectorId) errors.sectorId = "Selecione o setor.";
   if (!values.jobTitleId) errors.jobTitleId = "Selecione o cargo.";
 
@@ -150,7 +143,7 @@ export function validateInvitationForm(values, { today = todayIsoDate() } = {}) 
     const isoDate = parseDisplayDate(values.admissionDate);
 
     if (!isoDate || isoDate < MIN_ADMISSION_DATE || isoDate > today) {
-      errors.admissionDate = "Informe uma data entre 01/01/2000 e hoje.";
+      errors.admissionDate = MESSAGES.admissionDate;
     }
   }
 
@@ -199,11 +192,9 @@ const CONTRACT_FIELDS = Object.freeze({
 // Mensagem de `VALIDATION_ERROR` por campo. O servidor só diz qual campo foi
 // recusado; setor e cargo trazem os textos propostos para vínculo incompatível.
 const SERVER_VALIDATION_MESSAGES = Object.freeze({
-  email: "Informe um e-mail válido.",
-  propertyId: "Selecione a propriedade.",
+  ...MESSAGES,
   sectorId: "Este setor não está ativo nesta propriedade.",
   jobTitleId: "Este cargo não pertence ao setor escolhido.",
-  admissionDate: "Informe uma data entre 01/01/2000 e hoje.",
 });
 
 export const INVITATION_FEEDBACK = Object.freeze({

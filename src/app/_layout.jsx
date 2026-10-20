@@ -24,14 +24,20 @@ import Loading from "@/components/ui/Loading";
 import SessionResumeOverlay from "@/features/auth/components/SessionResumeOverlay";
 import useAuth from "@/hooks/useAuth";
 import AuthProvider from "@/providers/AuthProvider";
+import { ACCESS_STAGE } from "@/services/auth/access-stage";
 import { colors } from "@/theme";
 
 SplashScreen.preventAutoHideAsync();
 
 
 function AppNavigator() {
-  const { isAuthenticated, isRestoringSession, onResumeAction, resumeStatus } =
-    useAuth();
+  const {
+    accessStage,
+    isAuthenticated,
+    isRestoringSession,
+    onResumeAction,
+    resumeStatus,
+  } = useAuth();
 
   if (isRestoringSession) {
     return (
@@ -44,7 +50,10 @@ function AppNavigator() {
   // A retomada fica por cima da navegação, sem desmontá-la.
   return (
     <View style={styles.navigator}>
-      <AppStack isAuthenticated={isAuthenticated} />
+      <AppStack
+        hasPendingFirstAccess={accessStage !== ACCESS_STAGE.READY}
+        isAuthenticated={isAuthenticated}
+      />
       <SessionResumeOverlay
         status={resumeStatus}
         onRetry={onResumeAction}
@@ -54,13 +63,21 @@ function AppNavigator() {
   );
 }
 
-function AppStack({ isAuthenticated }) {
+// Com troca de senha ou autocadastro pendentes, só o primeiro acesso fica
+// disponível: o restante do app é bloqueado (FEAT-AUTH-009 e FEAT-USER-013).
+function AppStack({ isAuthenticated, hasPendingFirstAccess }) {
   return (
     <Stack>
       <Stack.Protected guard={!isAuthenticated}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
       </Stack.Protected>
-      <Stack.Protected guard={isAuthenticated}>
+      <Stack.Protected guard={isAuthenticated && hasPendingFirstAccess}>
+        <Stack.Screen
+          name="first-access"
+          options={{ animation: "none", headerShown: false }}
+        />
+      </Stack.Protected>
+      <Stack.Protected guard={isAuthenticated && !hasPendingFirstAccess}>
         <Stack.Screen
           name="home"
           options={{ animation: "none", headerShown: false }}

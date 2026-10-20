@@ -52,10 +52,9 @@ export function getDisplayName(user) {
 
 /** Iniciais do avatar: primeira letra do nome e do sobrenome. */
 export function getInitials(user) {
-  const source = user?.name || user?.email || "";
   const words = user?.name
-    ? source.split(/\s+/).filter(Boolean)
-    : [source.split("@")[0]];
+    ? user.name.split(/\s+/).filter(Boolean)
+    : [String(user?.email ?? "").split("@")[0]];
   const initials = words
     .slice(0, 2)
     .map((word) => word[0])

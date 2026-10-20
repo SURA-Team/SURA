@@ -269,6 +269,11 @@ const INVITATION_SEEDS = [
   ["cancelamento.falha@gmail.com", 8, "Governança", "Camareira", USER_STATUS.INVITED, "admin", 9],
   ["ja.aceito@gmail.com", 9, "Recepção", "Recepcionista", USER_STATUS.INVITED, "admin", 10],
   ["paula.rh@gmail.com", 1, "Reservas", "Agente de Reservas", USER_STATUS.INVITED, "hr", 4],
+  // Primeiro acesso: entram com a senha temporária `MOCK_TEMPORARY_PASSWORD`
+  // (`auth-fixtures.js`). O segundo falha na primeira tentativa de concluir o
+  // autocadastro.
+  ["primeiro.acesso@gmail.com", 3, "Recepção", "Recepcionista", USER_STATUS.INVITED, "hr", 1],
+  ["falha-cadastro@gmail.com", 3, "Copa", "Garçom", USER_STATUS.INVITED, "hr", 1],
   // Convite cancelado: não aparece em lugar nenhum, e o e-mail aceita um novo
   // convite (FEAT-USER-012).
   ["convite.cancelado@gmail.com", 3, "Copa", "Garçom", USER_STATUS.INVITATION_CANCELLED, "manager", 30],
@@ -282,6 +287,32 @@ export const MOCK_ALREADY_ACCEPTED_EMAIL = "ja.aceito@gmail.com";
 // Prefixo de e-mail cujo convite falha na primeira tentativa de cada execução
 // (`SERVICE_UNAVAILABLE`), e é aceito na repetição.
 export const MOCK_INVITE_FAILURE_PREFIX = "falha-envio";
+// O mesmo, para a conclusão do autocadastro (USR 03.11).
+export const MOCK_REGISTRATION_FAILURE_PREFIX = "falha-cadastro";
+
+// Endereços que a consulta por CEP encontra (`lookupAddressByPostalCode`). Um
+// CEP válido fora desta lista responde `ADDRESS_NOT_FOUND`, como o ViaCEP sem
+// resultado ou indisponível (ADR-027).
+export const MOCK_ADDRESSES = Object.freeze({
+  80010000: Object.freeze({
+    street: "Rua XV de Novembro",
+    district: "Centro",
+    city: "Curitiba",
+    state: "PR",
+  }),
+  "01310100": Object.freeze({
+    street: "Avenida Paulista",
+    district: "Bela Vista",
+    city: "São Paulo",
+    state: "SP",
+  }),
+  69005000: Object.freeze({
+    street: "Avenida Eduardo Ribeiro",
+    district: "Centro",
+    city: "Manaus",
+    state: "AM",
+  }),
+});
 
 function buildInvitedUser(seed, index) {
   const [email, propertyIndex, sectorName, jobTitleName, status, inviter, sentHoursAgo] = seed;

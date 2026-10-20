@@ -386,6 +386,37 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 Cada conta vê só os convites que ela mesma enviou: `gestor@sura.test` tem três
 (dois pendentes e um expirado) e `admin@sura.test` tem os dos cenários acima.
 
+### Primeiro acesso: senha temporária, nova senha e autocadastro
+
+Todo convite do mock tem a mesma senha temporária, `Convite@2026`
+(`MOCK_TEMPORARY_PASSWORD`). Ela vale para quem está na situação `invited`,
+inclusive quem foi convidado pela tela de convite na execução atual.
+
+| Conta | Senha | Resultado |
+| --- | --- | --- |
+| `primeiro.acesso@gmail.com` | `Convite@2026` | Sessão restrita (`passwordChangeRequired: true`): abre "Crie uma nova senha" e, depois, o autocadastro |
+| `falha-cadastro@gmail.com` | `Convite@2026` | Mesmo fluxo; concluir o autocadastro falha na primeira tentativa (503) e passa na repetição |
+| `carlos.rocha@gmail.com` (convite expirado) | `Convite@2026` | 401 `AUTH_TEMPORARY_PASSWORD_EXPIRED`, com a mensagem de senha vencida |
+| `debora.campos@gmail.com` (cadastro pendente) | `123456` | Entra direto no autocadastro, como quem fechou o app no meio |
+| Quem já trocou a senha nesta execução | a nova senha | A temporária deixa de valer; com o cadastro pendente, volta ao autocadastro |
+
+`changePassword({ accessToken, currentPassword, newPassword })` recusa a nova
+senha igual à atual (`RN-AUTH-40`) ou fora da política com
+`VALIDATION_ERROR` em `newPassword`. Senhas trocadas ficam só na memória da
+execução.
+
+No autocadastro:
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Rua, bairro e cidade/UF preenchidos e travados |
+| CEP não encontrado | Qualquer outro CEP com 8 dígitos | `ADDRESS_NOT_FOUND`: preenchimento manual liberado |
+| CPF já usado | CPF de um usuário que já concluiu o cadastro nesta execução | 409 `USER_CPF_ALREADY_IN_USE` |
+| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected` |
+
+A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
+convidado a `registration_pending`, como no ADR-026.
+
 ## Organização do código
 
 ```text

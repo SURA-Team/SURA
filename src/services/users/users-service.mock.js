@@ -1,15 +1,18 @@
 import { ApiRequestError } from "../http/errors";
+import { PERMISSIONS } from "../permissions/permissions-service";
 import { mockLatency } from "../mocks/mock-latency";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import {
   INVITATION_VALIDITY_MS,
   INVITATIONS_PAGE_SIZE,
+  MOCK_ADDRESSES,
   MOCK_ALREADY_ACCEPTED_EMAIL,
   MOCK_CANCEL_FAILURE_EMAIL,
   MOCK_INACTIVATION_UNAVAILABLE_EMAIL,
   MOCK_INVITATION_SCOPES,
   MOCK_INVITE_FAILURE_PREFIX,
   MOCK_LAST_MANAGER_EMAIL,
+  MOCK_REGISTRATION_FAILURE_PREFIX,
   MOCK_RESEND_FAILURE_EMAIL,
   MOCK_STRUCTURE,
   USERS_PAGE_SIZE,
@@ -21,22 +24,32 @@ import {
   USER_STATUS,
   isPendingInvitation,
 } from "./user-status";
+import {
+  EMAIL_PATTERN,
+  MIN_ADMISSION_DATE,
+  isValidCpf,
+  isValidPhone,
+  isValidPostalCode,
+  normalizeEmail,
+  onlyDigits,
+  todayIsoDate,
+} from "./user-input";
 
 // Implementação local do Serviço de Usuários (contrato de Usuários). Guarda as
 // alterações em memória: recarregar o aplicativo volta ao estado inicial.
 
 let users = buildInitialUsers();
-// E-mails cujo convite já falhou uma vez nesta execução.
+// E-mails cujo convite ou autocadastro já falhou uma vez nesta execução.
 const failedInviteEmails = new Set();
+const failedRegistrationEmails = new Set();
 
 /** Volta ao estado inicial das fixtures. Só para os testes automatizados. */
 export function resetUsersMock() {
   users = buildInitialUsers();
   failedInviteEmails.clear();
+  failedRegistrationEmails.clear();
 }
 
-const MIN_ADMISSION_DATE = "2000-01-01";
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function error(status, code, message, details) {
@@ -85,17 +98,7 @@ function normalizeSearchValue(value = "") {
     .toLowerCase();
 }
 
-function normalizeEmail(value) {
-  return String(value ?? "").trim().toLowerCase();
-}
-
-/** Data local de hoje, `AAAA-MM-DD`, como o servidor compararia. */
-function todayIsoDate() {
-  const now = new Date();
-  const pad = (value) => String(value).padStart(2, "0");
-
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
+const collator = new Intl.Collator("pt-BR");
 
 function paginate(items, page, pageSize) {
   const totalItems = items.length;
@@ -123,7 +126,7 @@ function present(user, context) {
     documentFileIds: [...user.documentFileIds],
   };
 
-  if (!hasPermission(context, "users.personalData.read")) {
+  if (!hasPermission(context, PERMISSIONS.USERS_PERSONAL_DATA_READ)) {
     delete copy.cpf;
     delete copy.address;
     copy.documentFileIds = [];
@@ -136,14 +139,13 @@ function present(user, context) {
   return copy;
 }
 
-function findUser(id) {
+/** O usuário pelo id; convite cancelado conta como inexistente. */
+function findVisibleUser(id) {
   const normalizedId = String(id ?? "").trim();
+  const user = users.find((item) => item.id === normalizedId);
+  if (!user || user.status === USER_STATUS.INVITATION_CANCELLED) throw userNotFound();
 
-  return users.find((user) => user.id === normalizedId);
-}
-
-function sortKeyOf(user) {
-  return normalizeSearchValue(user.name ?? user.email);
+  return user;
 }
 
 function matchesFilters(user, filters) {
@@ -183,7 +185,7 @@ export async function listUsers(
   context = {},
 ) {
   await mockLatency();
-  requirePermission(context, "users.users.read");
+  requirePermission(context, PERMISSIONS.USERS_READ);
 
   if (filters.createdFrom && filters.createdTo && filters.createdFrom > filters.createdTo) {
     throw validationError("createdFrom");
@@ -198,26 +200,29 @@ export async function listUsers(
         normalizeSearchValue(user.name).includes(normalizedSearch) ||
         normalizeSearchValue(user.email).includes(normalizedSearch),
     )
-    .sort((a, b) => sortKeyOf(a).localeCompare(sortKeyOf(b), "pt-BR"))
-    .map((user) => {
+    .map((user) => ({ user, sortKey: normalizeSearchValue(user.name ?? user.email) }))
+    .sort((a, b) => collator.compare(a.sortKey, b.sortKey))
+    .map(({ user }) => user);
+
+  const result = paginate(matches, page, pageSize);
+
+  return {
+    ...result,
+    items: result.items.map((user) => {
       // O gestor pode ser omitido na listagem.
       const { manager: _manager, ...item } = present(user, context);
 
       return item;
-    });
-
-  return paginate(matches, page, pageSize);
+    }),
+  };
 }
 
 /** `getUser`: detalhe do usuário, inclusive inativo. */
 export async function getUser(id, context = {}) {
   await mockLatency();
-  requirePermission(context, "users.users.read");
+  requirePermission(context, PERMISSIONS.USERS_READ);
 
-  const user = findUser(id);
-  if (!user || user.status === USER_STATUS.INVITATION_CANCELLED) throw userNotFound();
-
-  return present(user, context);
+  return present(findVisibleUser(id), context);
 }
 
 /** Propriedades em que o usuário é o único responsável. */
@@ -235,10 +240,9 @@ function propertiesManagedOnlyBy(user) {
  */
 export async function inactivateUser(id, { reason } = {}, context = {}) {
   await mockLatency();
-  requirePermission(context, "users.users.inactivate");
+  requirePermission(context, PERMISSIONS.USERS_INACTIVATE);
 
-  const user = findUser(id);
-  if (!user || user.status === USER_STATUS.INVITATION_CANCELLED) throw userNotFound();
+  const user = findVisibleUser(id);
 
   const trimmedReason = String(reason ?? "").trim();
   if (!trimmedReason) throw validationError("reason");
@@ -280,7 +284,7 @@ export async function inactivateUser(id, { reason } = {}, context = {}) {
  */
 export async function getInvitationOptions(context = {}) {
   await mockLatency();
-  requirePermission(context, "users.invitations.create");
+  requirePermission(context, PERMISSIONS.USERS_INVITATIONS_CREATE);
 
   const scope = MOCK_INVITATION_SCOPES[context?.userId] ?? {};
   const properties = MOCK_STRUCTURE.filter(
@@ -378,11 +382,11 @@ function emailConflict(existing) {
   return error(409, "USER_EMAIL_ALREADY_IN_USE", "Este e-mail já está em uso.");
 }
 
-function newInvitation(context) {
+/** Envio agora e o prazo de validade do convite. */
+function invitationWindow() {
   const sentAt = new Date();
 
   return {
-    invitedBy: inviterFor(context?.userId),
     sentAt: sentAt.toISOString(),
     expiresAt: new Date(sentAt.getTime() + INVITATION_VALIDITY_MS).toISOString(),
   };
@@ -395,7 +399,7 @@ function newInvitation(context) {
  */
 export async function inviteUser(input = {}, context = {}) {
   await mockLatency();
-  requirePermission(context, "users.invitations.create");
+  requirePermission(context, PERMISSIONS.USERS_INVITATIONS_CREATE);
 
   const { email, property, sector, jobTitle, admissionDate } = validateInvitation(input);
 
@@ -404,7 +408,7 @@ export async function inviteUser(input = {}, context = {}) {
     (scope.propertyId && scope.propertyId !== property.id) ||
     (scope.sectorId && scope.sectorId !== sector.id)
   ) {
-    throw forbidden("users.invitations.create");
+    throw forbidden(PERMISSIONS.USERS_INVITATIONS_CREATE);
   }
 
   const existing = users.find((user) => user.email === email);
@@ -424,7 +428,7 @@ export async function inviteUser(input = {}, context = {}) {
     sector: { id: sector.id, name: sector.name },
     jobTitle: { id: jobTitle.id, name: jobTitle.name },
   };
-  const invitation = newInvitation(context);
+  const invitation = { invitedBy: inviterFor(context?.userId), ...invitationWindow() };
 
   // O e-mail de um convite cancelado volta a `invited` no mesmo registro.
   if (existing) {
@@ -466,69 +470,237 @@ export async function listInvitations(
   context = {},
 ) {
   await mockLatency();
-  requirePermission(context, "users.invitations.create");
+  requirePermission(context, PERMISSIONS.USERS_INVITATIONS_CREATE);
 
   if (status && !PENDING_INVITATION_STATUSES.includes(status)) {
     throw validationError("status");
   }
 
-  const items = users
+  const matches = users
     .filter((user) => isPendingInvitation(user.status) && invitedBy(user, context))
     .filter((user) => !status || user.status === status)
-    .sort((a, b) => b.invitation.sentAt.localeCompare(a.invitation.sentAt))
-    .map((user) => present(user, context));
+    .sort((a, b) => b.invitation.sentAt.localeCompare(a.invitation.sentAt));
 
-  return paginate(items, page, pageSize);
+  const result = paginate(matches, page, pageSize);
+
+  return { ...result, items: result.items.map((user) => present(user, context)) };
 }
 
-function findOwnPendingInvitation(id, context) {
-  const user = findUser(id);
-  if (!user || user.status === USER_STATUS.INVITATION_CANCELLED) throw userNotFound();
-  // Só quem convidou reenvia ou cancela (FEAT-USER-012).
-  if (!invitedBy(user, context)) throw forbidden("users.invitations.create");
+/**
+ * O que reenviar e cancelar verificam antes de agir: permissão, convite do
+ * próprio remetente (FEAT-USER-012), ainda pendente, e a falha simulada do
+ * cenário.
+ */
+async function pendingInvitationFor(id, context, failureEmail) {
+  await mockLatency();
+  requirePermission(context, PERMISSIONS.USERS_INVITATIONS_CREATE);
+
+  const user = findVisibleUser(id);
+  if (!invitedBy(user, context)) throw forbidden(PERMISSIONS.USERS_INVITATIONS_CREATE);
+
+  // O convidado do cenário `ja.aceito` troca a senha no meio da operação.
+  if (user.email === MOCK_ALREADY_ACCEPTED_EMAIL && isPendingInvitation(user.status)) {
+    user.status = USER_STATUS.REGISTRATION_PENDING;
+  }
+  if (!isPendingInvitation(user.status)) throw invalidState();
+  if (user.email === failureEmail) throw serviceUnavailable();
 
   return user;
 }
 
-/** O convidado do cenário `ja.aceito` troca a senha no meio da operação. */
-function acceptIfScenario(user) {
-  if (user.email === MOCK_ALREADY_ACCEPTED_EMAIL && isPendingInvitation(user.status)) {
-    user.status = USER_STATUS.REGISTRATION_PENDING;
-  }
-}
-
 /** `resendInvitation`: nova senha temporária, prazo renovado por 24 horas. */
 export async function resendInvitation(id, context = {}) {
-  await mockLatency();
-  requirePermission(context, "users.invitations.create");
+  const user = await pendingInvitationFor(id, context, MOCK_RESEND_FAILURE_EMAIL);
 
-  const user = findOwnPendingInvitation(id, context);
-  acceptIfScenario(user);
-  if (!isPendingInvitation(user.status)) throw invalidState();
-  if (user.email === MOCK_RESEND_FAILURE_EMAIL) throw serviceUnavailable();
-
-  const sentAt = new Date();
   user.status = USER_STATUS.INVITED;
-  user.invitation = {
-    ...user.invitation,
-    sentAt: sentAt.toISOString(),
-    expiresAt: new Date(sentAt.getTime() + INVITATION_VALIDITY_MS).toISOString(),
-  };
+  user.invitation = { ...user.invitation, ...invitationWindow() };
 
   return present(user, context);
 }
 
 /** `cancelInvitation`: revoga a senha temporária; o convite sai da lista. */
 export async function cancelInvitation(id, context = {}) {
-  await mockLatency();
-  requirePermission(context, "users.invitations.create");
-
-  const user = findOwnPendingInvitation(id, context);
-  acceptIfScenario(user);
-  if (!isPendingInvitation(user.status)) throw invalidState();
-  if (user.email === MOCK_CANCEL_FAILURE_EMAIL) throw serviceUnavailable();
+  const user = await pendingInvitationFor(id, context, MOCK_CANCEL_FAILURE_EMAIL);
 
   user.status = USER_STATUS.INVITATION_CANCELLED;
 
   return present(user, context);
+}
+
+// ——— Perfil próprio e autocadastro (FEAT-USER-013) ———
+//
+// O contexto aqui é `{ userId, email }` da sessão: no backend o usuário sai do
+// token. Contas de teste que não estão nas fixtures de usuários (admin, gestor
+// etc.) são tratadas como ativas.
+
+/** Usuário da sessão. `null` quando a conta não está nas fixtures. */
+function findSelf(context) {
+  const email = normalizeEmail(context?.email);
+
+  return (
+    users.find((user) => user.id === context?.userId) ??
+    users.find((user) => email && user.email === email) ??
+    null
+  );
+}
+
+/** Cópia completa, como o próprio usuário a vê em `getMyProfile`. */
+function selfView(user) {
+  return present(user, { roles: ["admin"] });
+}
+
+/**
+ * Situação e identificador do usuário, pelo e-mail ou pelo id, para o mock de
+ * autenticação. Não faz parte do contrato: a Auth API consulta o Serviço de
+ * Usuários por `findUserIdentityByEmail` e `getUserIdentity`, que o app não
+ * chama.
+ */
+export function findUserForLogin({ email, id } = {}) {
+  const normalizedEmail = normalizeEmail(email);
+  const user = users.find((item) =>
+    id ? item.id === id : Boolean(normalizedEmail) && item.email === normalizedEmail,
+  );
+
+  return user ? { id: user.id, email: user.email, status: user.status } : null;
+}
+
+/**
+ * `getMyProfile`. A primeira consulta de um convidado, que só é possível
+ * depois da troca da senha temporária, o passa a `registration_pending`
+ * (ADR-026).
+ */
+export async function getMyProfile(context = {}) {
+  await mockLatency();
+
+  const user = findSelf(context);
+  if (!user) {
+    return {
+      id: context?.userId,
+      email: normalizeEmail(context?.email),
+      status: USER_STATUS.ACTIVE,
+      documentFileIds: [],
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  if (user.status === USER_STATUS.INVITED) user.status = USER_STATUS.REGISTRATION_PENDING;
+
+  return selfView(user);
+}
+
+/**
+ * `lookupAddressByPostalCode`. CEP fora de `MOCK_ADDRESSES` responde
+ * `ADDRESS_NOT_FOUND`, que também cobre o ViaCEP indisponível (ADR-027).
+ */
+export async function lookupAddressByPostalCode(postalCode) {
+  await mockLatency();
+
+  if (!isValidPostalCode(postalCode)) throw validationError("postalCode");
+
+  const digits = onlyDigits(postalCode);
+  const address = MOCK_ADDRESSES[digits];
+  if (!address) {
+    throw error(
+      404,
+      "ADDRESS_NOT_FOUND",
+      "Não encontramos o endereço deste CEP. Preencha os dados manualmente.",
+    );
+  }
+
+  return { postalCode: digits, ...address };
+}
+
+const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Envio da foto de perfil. **Não é do contrato de Usuários:** no backend a
+ * foto vai ao Serviço de Arquivos (ADR-015) e passa pela verificação do
+ * ADR-023, assíncrona. O mock devolve a referência e o resultado inicial da
+ * verificação: `rejected` quando o nome do arquivo contém "recusad", e
+ * `pending` nos demais casos.
+ */
+export async function uploadProfilePhoto(file = {}) {
+  await mockLatency();
+
+  if (!file.uri) throw validationError("file");
+  if (file.fileSize && file.fileSize > PHOTO_MAX_BYTES) throw validationError("file");
+
+  const rejected = /recusad/i.test(String(file.fileName ?? ""));
+
+  return {
+    fileId: `file-photo-${Date.now()}`,
+    verification: rejected ? "rejected" : "pending",
+  };
+}
+
+const REQUIRED_ADDRESS_FIELDS = Object.freeze(["street", "district", "city"]);
+
+function validateRegistration(input) {
+  if (!String(input.firstName ?? "").trim()) throw validationError("firstName");
+  if (!String(input.lastName ?? "").trim()) throw validationError("lastName");
+  if (!/^\d{11}$/.test(String(input.cpf ?? "")) || !isValidCpf(input.cpf)) {
+    throw validationError("cpf");
+  }
+  if (!isValidPhone(String(input.phone ?? "").replace(/^\+55/, ""))) {
+    throw validationError("phone");
+  }
+
+  const address = input.address ?? {};
+  if (!/^\d{8}$/.test(String(address.postalCode ?? ""))) {
+    throw validationError("address.postalCode");
+  }
+  for (const field of REQUIRED_ADDRESS_FIELDS) {
+    if (!String(address[field] ?? "").trim()) throw validationError(`address.${field}`);
+  }
+  if (!/^[A-Z]{2}$/.test(String(address.state ?? ""))) throw validationError("address.state");
+}
+
+/**
+ * `completeMyRegistration`: dados obrigatórios do primeiro acesso. Exige
+ * `registration_pending`; concluído, o usuário passa a `active`.
+ */
+export async function completeMyRegistration(input = {}, context = {}) {
+  await mockLatency();
+
+  const user = findSelf(context);
+  if (!user || user.status !== USER_STATUS.REGISTRATION_PENDING) throw invalidState();
+
+  validateRegistration(input);
+
+  const cpfOwner = users.find((item) => item.cpf === input.cpf && item.id !== user.id);
+  if (cpfOwner) {
+    throw error(409, "USER_CPF_ALREADY_IN_USE", "Este CPF já está cadastrado.");
+  }
+
+  // Falha na primeira tentativa do cenário. A repetição é segura: nada foi
+  // gravado.
+  if (
+    user.email.startsWith(MOCK_REGISTRATION_FAILURE_PREFIX) &&
+    !failedRegistrationEmails.has(user.email)
+  ) {
+    failedRegistrationEmails.add(user.email);
+    throw serviceUnavailable();
+  }
+
+  const firstName = input.firstName.trim();
+  const lastName = input.lastName.trim();
+  const { complement, number, ...requiredAddress } = input.address;
+
+  Object.assign(user, {
+    firstName,
+    lastName,
+    name: `${firstName} ${lastName}`,
+    cpf: input.cpf,
+    phone: input.phone,
+    address: {
+      ...requiredAddress,
+      ...(String(number ?? "").trim() ? { number: String(number).trim() } : {}),
+      ...(String(complement ?? "").trim() ? { complement: String(complement).trim() } : {}),
+    },
+    status: USER_STATUS.ACTIVE,
+  });
+  if (input.photoFileId) user.photoFileId = input.photoFileId;
+  delete user.invitation;
+
+  return selfView(user);
 }

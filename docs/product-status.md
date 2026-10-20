@@ -38,6 +38,8 @@ sempre que um fluxo mudar de estado.
 | Lista e detalhe de usuários | Simulado | Busca, filtros (situação, propriedade, setor, cargo e data de cadastro), paginação e detalhe com CPF e endereço só com `users.personalData.read` (TASK-USER-008); dados locais até a TASK-USER-006 |
 | Convite de funcionário | Simulado | Formulário com campos travados pelo escopo, confirmação do ano de admissão, e-mail em uso e falha no envio; dados locais até a TASK-USER-005. O escopo da permissão vem do mock: o contrato ainda não tem a operação |
 | Convites pendentes | Simulado | Lista de quem convidou, com reenvio e cancelamento sobre dados locais |
+| Primeiro acesso com senha temporária | Parcial | Login com `passwordChangeRequired` leva à troca obrigatória ("Crie uma nova senha"), que chama `changePassword` da Auth API no modo real; no mock, a senha temporária é `Convite@2026` |
+| Autocadastro | Simulado | Quatro etapas (Dados, Endereço, Perfil e Revisão), consulta de CEP, foto e conclusão sobre dados locais; o app fica bloqueado até concluir |
 | Inativação de usuário | Simulado | Motivo obrigatório e confirmação; dados locais até a TASK-USER-007 |
 | Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
 | Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram e editam propriedades |

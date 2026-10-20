@@ -1,38 +1,33 @@
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { router } from "expo-router";
+import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import Loading from "@/components/ui/Loading";
 import Pagination from "@/components/ui/Pagination";
-import ScreenHeader from "@/components/ui/ScreenHeader";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import SkeletonList from "@/components/ui/SkeletonList";
+import { LoadErrorState, NoAccessState } from "@/features/users/components/LoadStates";
 import UserCard from "@/features/users/components/UserCard";
 import UserFilterPanel from "@/features/users/components/UserFilterPanel";
+import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import useServiceContext from "@/features/users/useServiceContext";
 import {
   EMPTY_USER_FILTERS,
   isListNarrowed,
   toServiceFilters,
 } from "@/features/users/user-list-model";
-import useHardwareBack from "@/hooks/useHardwareBack";
+import useBackTo from "@/hooks/useBackTo";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
+import useServiceLoad from "@/hooks/useServiceLoad";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { getUserFilterOptions, listUsers } from "@/services/users/users-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-const LOAD_STATE = Object.freeze({
-  LOADING: "loading",
-  READY: "ready",
-  ERROR: "error",
-  FORBIDDEN: "forbidden",
-});
+const TITLE = "Usuários";
 
 export default function UsersScreen() {
-  const insets = useSafeAreaInsets();
   const context = useServiceContext();
   const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
   const canRead = permissions.includes(PERMISSIONS.USERS_READ);
@@ -40,66 +35,38 @@ export default function UsersScreen() {
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  // A busca só vai ao serviço quando a pessoa para de digitar.
+  const debouncedSearch = useDebouncedValue(search);
   const [filtersVisible, setFiltersVisible] = useState(false);
+  // As opções do filtro só são buscadas quando o painel é aberto.
+  const [filtersRequested, setFiltersRequested] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_USER_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState({});
   const [dateError, setDateError] = useState("");
-  const [filterOptions, setFilterOptions] = useState(null);
-  const [response, setResponse] = useState(null);
-  const [loadState, setLoadState] = useState(LOAD_STATE.LOADING);
-
-  const load = useCallback(() => {
-    if (!canRead) return undefined;
-
-    let isMounted = true;
-    setLoadState(LOAD_STATE.LOADING);
-
-    listUsers({ page, search, filters: appliedFilters }, context)
-      .then((nextResponse) => {
-        if (!isMounted) return;
-        setResponse(nextResponse);
-        setLoadState(LOAD_STATE.READY);
-      })
-      .catch((error) => {
-        if (!isMounted) return;
-        setLoadState(error?.code === "FORBIDDEN" ? LOAD_STATE.FORBIDDEN : LOAD_STATE.ERROR);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [appliedFilters, canRead, context, page, search]);
 
   // Recarrega a cada foco: ao voltar de uma inativação ou de um convite a
   // lista precisa refletir o que mudou.
-  useFocusEffect(load);
+  const { data: response, error, isLoading, reload } = useServiceLoad(
+    useCallback(
+      () => listUsers({ page, search: debouncedSearch, filters: appliedFilters }, context),
+      [appliedFilters, context, debouncedSearch, page],
+    ),
+    { enabled: canRead, onFocus: true },
+  );
+  const { data: filterOptions } = useServiceLoad(getUserFilterOptions, {
+    enabled: canRead && filtersRequested,
+  });
 
-  useEffect(() => {
-    if (!canRead) return undefined;
-
-    let isMounted = true;
-    getUserFilterOptions()
-      .then((options) => {
-        if (isMounted) setFilterOptions(options);
-      })
-      .catch(() => {});
-
-    return () => {
-      isMounted = false;
-    };
-  }, [canRead]);
-
-  const handleHardwareBack = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/home");
-    return true;
-  }, []);
-
-  useHardwareBack(handleHardwareBack);
+  useBackTo("/home");
 
   function handleSearchChange(value) {
     setSearch(value);
     setPage(1);
+  }
+
+  function toggleFilters() {
+    setFiltersVisible((visible) => !visible);
+    setFiltersRequested(true);
   }
 
   function handleFilterChange(key, value) {
@@ -116,10 +83,10 @@ export default function UsersScreen() {
   }
 
   function handleApplyFilters() {
-    const { filters, error } = toServiceFilters(draftFilters);
+    const { filters, error: filterError } = toServiceFilters(draftFilters);
 
-    if (error) {
-      setDateError(error);
+    if (filterError) {
+      setDateError(filterError);
       return;
     }
 
@@ -131,70 +98,35 @@ export default function UsersScreen() {
     router.push("/users/invite");
   }
 
-  const header = (
-    <ScreenHeader
-      subtitle={
-        canRead || isLoadingPermissions
-          ? "Consulte, pesquise e gerencie os usuários da rede."
-          : "Gerencie os usuários da rede."
-      }
-      title="Usuários"
-    />
-  );
-
   if (isLoadingPermissions) {
     return (
-      <View style={styles.screen}>
-        <View style={styles.content}>
-          {header}
-          <View style={styles.centered}>
-            <Loading accessibilityLabel="Carregando usuários" />
-          </View>
+      <UsersScreenFrame subtitle="Consulte, pesquise e gerencie os usuários da rede." title={TITLE}>
+        <View style={styles.centered}>
+          <Loading accessibilityLabel="Carregando usuários" />
         </View>
-      </View>
+      </UsersScreenFrame>
     );
   }
 
-  if (!canRead || loadState === LOAD_STATE.FORBIDDEN) {
+  if (!canRead || error?.code === "FORBIDDEN") {
     return (
-      <View style={styles.screen}>
-        <View style={styles.content}>
-          <ScreenHeader subtitle="Gerencie os usuários da rede." title="Usuários" />
-          <EmptyState
-            action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
-            description="Fale com um administrador para liberar a visualização de usuários."
-            iconName="lock"
-            title="Você não tem acesso a esta área"
-          />
-        </View>
-      </View>
+      <UsersScreenFrame subtitle="Gerencie os usuários da rede." title={TITLE}>
+        <NoAccessState
+          description="Fale com um administrador para liberar a visualização de usuários."
+          title="Você não tem acesso a esta área"
+        />
+      </UsersScreenFrame>
     );
   }
 
   const items = response?.items ?? [];
-  const isNarrowed = isListNarrowed(search, appliedFilters);
-  const trimmedSearch = search.trim();
+  const isNarrowed = isListNarrowed(debouncedSearch, appliedFilters);
+  const trimmedSearch = debouncedSearch.trim();
 
   function renderResults() {
-    if (loadState === LOAD_STATE.LOADING) {
-      return <SkeletonList count={4} label="Carregando usuários…" />;
-    }
+    if (isLoading) return <SkeletonList count={4} label="Carregando usuários…" />;
 
-    if (loadState === LOAD_STATE.ERROR) {
-      return (
-        <EmptyState
-          action={{
-            buttonStyle: BUTTON_STYLES.OUTLINE,
-            label: "Tentar novamente",
-            onPress: load,
-          }}
-          alert
-          description="Verifique sua conexão e tente novamente."
-          iconName="offline"
-          title="Não foi possível carregar os usuários"
-        />
-      );
-    }
+    if (error) return <LoadErrorState onRetry={reload} title="Não foi possível carregar os usuários" />;
 
     if (items.length === 0 && isNarrowed) {
       return (
@@ -239,79 +171,67 @@ export default function UsersScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.content}
-        extraBottomInset={insets.bottom}
-        showsVerticalScrollIndicator={false}
-      >
-        {header}
-        <SearchFilterBar
-          filtersVisible={filtersVisible}
-          onChangeText={handleSearchChange}
-          onFilterPress={() => setFiltersVisible((visible) => !visible)}
-          placeholder="Buscar usuário"
-          value={search}
+    <UsersScreenFrame
+      keyboardAware
+      subtitle="Consulte, pesquise e gerencie os usuários da rede."
+      title={TITLE}
+    >
+      <SearchFilterBar
+        filtersVisible={filtersVisible}
+        onChangeText={handleSearchChange}
+        onFilterPress={toggleFilters}
+        placeholder="Buscar usuário"
+        value={search}
+      />
+      {filtersVisible ? (
+        <UserFilterPanel
+          dateError={dateError}
+          onApply={handleApplyFilters}
+          onChange={handleFilterChange}
+          onClear={clearAll}
+          options={filterOptions ?? null}
+          values={draftFilters}
         />
-        {filtersVisible ? (
-          <UserFilterPanel
-            dateError={dateError}
-            onApply={handleApplyFilters}
-            onChange={handleFilterChange}
-            onClear={clearAll}
-            options={filterOptions}
-            values={draftFilters}
+      ) : null}
+
+      {/* Convidar é de quem tem `users.invitations.create`; o servidor
+          recusa por último. */}
+      {canInvite ? (
+        <View style={styles.inviteActions}>
+          <Button
+            iconLeft="plus"
+            label="Convidar colaborador"
+            onPress={openInvite}
+            size={BUTTON_SIZES.LARGE}
+            style={styles.inviteButton}
           />
-        ) : null}
-
-        {/* Convidar é de quem tem `users.invitations.create`; o servidor
-            recusa por último. */}
-        {canInvite ? (
-          <View style={styles.inviteActions}>
-            <Button
-              iconLeft="plus"
-              label="Convidar colaborador"
-              onPress={openInvite}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.inviteButton}
-            />
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              iconLeft="clock-outline"
-              iconSize={18}
-              label="Convites pendentes"
-              onPress={() => router.push("/users/invitations")}
-              size={BUTTON_SIZES.MEDIUM}
-              style={styles.inviteButton}
-            />
-          </View>
-        ) : null}
-
-        <View style={styles.listHeader}>
-          <Text style={styles.sectionTitle}>Usuários cadastrados</Text>
-          {loadState === LOAD_STATE.READY && items.length > 0 ? (
-            <Text style={styles.count}>
-              {items.length} exibido{items.length === 1 ? "" : "s"}
-            </Text>
-          ) : null}
+          <Button
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            iconLeft="clock-outline"
+            iconSize={18}
+            label="Convites pendentes"
+            onPress={() => router.push("/users/invitations")}
+            size={BUTTON_SIZES.MEDIUM}
+            style={styles.inviteButton}
+          />
         </View>
+      ) : null}
 
-        {renderResults()}
-      </KeyboardAwareScrollView>
-    </View>
+      <View style={styles.listHeader}>
+        <Text style={styles.sectionTitle}>Usuários cadastrados</Text>
+        {!isLoading && !error && items.length > 0 ? (
+          <Text style={styles.count}>
+            {items.length} exibido{items.length === 1 ? "" : "s"}
+          </Text>
+        ) : null}
+      </View>
+
+      {renderResults()}
+    </UsersScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background.default },
-  content: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    gap: 16,
-  },
   centered: { minHeight: 260, alignItems: "center", justifyContent: "center" },
   inviteActions: { gap: 10 },
   inviteButton: { borderRadius: 12 },

@@ -1,17 +1,16 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
-import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
+import DiscardChangesModal from "@/components/ui/DiscardChangesModal";
 import FormSection from "@/components/ui/FormSection";
-import ScreenHeader from "@/components/ui/ScreenHeader";
 import SkeletonList from "@/components/ui/SkeletonList";
 import TextField from "@/components/ui/TextField";
+import { UserUnavailableState } from "@/features/users/components/LoadStates";
+import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import {
+  FORBIDDEN_DIALOG,
   INACTIVATION_OUTCOME,
   getInactivationOutcome,
   validateInactivationReason,
@@ -22,27 +21,19 @@ import {
   getUserStatusPresentation,
 } from "@/features/users/user-presentation";
 import useServiceContext from "@/features/users/useServiceContext";
-import useHardwareBack from "@/hooks/useHardwareBack";
+import { useHardwareBackAction, useLeave } from "@/hooks/useBackTo";
+import useServiceLoad from "@/hooks/useServiceLoad";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { getUserFilterOptions, getUser, inactivateUser } from "@/services/users/users-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
-// Pop-ups do fluxo. Só um fica aberto por vez.
+// Pop-ups do fluxo. Só um fica aberto por vez; o desfecho de uma recusa fica
+// em `outcomeDialog`.
 const DIALOG = Object.freeze({
   CONFIRM: "confirm",
   DISCARD: "discard",
   DONE: "done",
-  OUTCOME: "outcome",
-  FORBIDDEN: "forbidden",
-});
-
-const FORBIDDEN_DIALOG = Object.freeze({
-  iconName: "lock",
-  title: "Sem permissão para esta ação",
-  description: "Seu perfil não permite inativar usuários. Fale com o administrador do SURA.",
-  actionLabel: "Entendi",
-  action: "details",
 });
 
 /** Nomes das propriedades recusadas, para o texto do último responsável. */
@@ -63,38 +54,21 @@ async function resolvePropertyNames(propertyIds = []) {
 export default function InactivateUserScreen() {
   const { id } = useLocalSearchParams();
   const userId = Array.isArray(id) ? id[0] : id;
-  const insets = useSafeAreaInsets();
   const context = useServiceContext();
   const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
   const canInactivate = permissions.includes(PERMISSIONS.USERS_INACTIVATE);
-  const [user, setUser] = useState(null);
-  const [loadError, setLoadError] = useState(false);
+  const { data: loadedUser, error: loadError } = useServiceLoad(
+    useCallback(() => getUser(userId, context), [context, userId]),
+  );
+  const [inactivatedUser, setInactivatedUser] = useState(null);
   const [reason, setReason] = useState("");
   const [reasonError, setReasonError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [outcomeDialog, setOutcomeDialog] = useState(null);
+  const user = inactivatedUser ?? loadedUser;
 
-  useEffect(() => {
-    let isMounted = true;
-
-    getUser(userId, context)
-      .then((nextUser) => {
-        if (isMounted) setUser(nextUser);
-      })
-      .catch(() => {
-        if (isMounted) setLoadError(true);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [context, userId]);
-
-  const backToDetails = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace(`/users/${userId}`);
-  }, [userId]);
+  const backToDetails = useLeave(`/users/${userId}`);
 
   const handleCancel = useCallback(() => {
     if (isSubmitting) return;
@@ -103,12 +77,7 @@ export default function InactivateUserScreen() {
     else backToDetails();
   }, [backToDetails, isSubmitting, reason]);
 
-  useHardwareBack(
-    useCallback(() => {
-      handleCancel();
-      return true;
-    }, [handleCancel]),
-  );
+  useHardwareBackAction(handleCancel);
 
   function handleInactivatePress() {
     const error = validateInactivationReason(reason);
@@ -124,26 +93,21 @@ export default function InactivateUserScreen() {
     setIsSubmitting(true);
 
     try {
-      const updated = await inactivateUser(userId, { reason }, context);
-      setUser(updated);
+      setInactivatedUser(await inactivateUser(userId, { reason }, context));
       setDialog(DIALOG.DONE);
     } catch (error) {
       const propertyNames = await resolvePropertyNames(error?.details?.propertyIds);
       const outcome = getInactivationOutcome(error, user, propertyNames);
 
-      if (outcome.type === INACTIVATION_OUTCOME.FIELD) {
-        setReasonError(outcome.message);
-      } else {
-        setOutcomeDialog(outcome.dialog);
-        setDialog(DIALOG.OUTCOME);
-      }
+      if (outcome.type === INACTIVATION_OUTCOME.FIELD) setReasonError(outcome.message);
+      else setOutcomeDialog(outcome.dialog);
     } finally {
       setIsSubmitting(false);
     }
   }
 
   function closeOutcome(dialogToClose) {
-    setDialog(null);
+    setOutcomeDialog(null);
     if (dialogToClose?.action === "details") backToDetails();
   }
 
@@ -153,21 +117,7 @@ export default function InactivateUserScreen() {
     : "";
 
   function renderBody() {
-    if (loadError) {
-      return (
-        <EmptyState
-          action={{
-            buttonStyle: BUTTON_STYLES.OUTLINE,
-            label: "Voltar para usuários",
-            onPress: () => router.replace("/users"),
-          }}
-          alert
-          description="Ele pode ter sido removido ou estar fora do seu escopo de acesso."
-          iconName="search"
-          title="Usuário não encontrado ou sem acesso"
-        />
-      );
-    }
+    if (loadError) return <UserUnavailableState onBack={() => router.replace("/users")} />;
 
     if (!user) return <SkeletonList count={2} label="Carregando usuário…" />;
 
@@ -224,24 +174,10 @@ export default function InactivateUserScreen() {
 
   // Sem a permissão, a ação nem é oferecida no detalhe; quem chega aqui por
   // outro caminho vê o pop-up do USR 07.
-  const isForbidden = dialog === DIALOG.FORBIDDEN || (!isLoadingPermissions && !canInactivate);
-  const activeOutcome = isForbidden ? FORBIDDEN_DIALOG : outcomeDialog;
+  const activeOutcome = !isLoadingPermissions && !canInactivate ? FORBIDDEN_DIALOG : outcomeDialog;
 
-  return (
-    <View style={styles.screen}>
-      <KeyboardAwareScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: Math.max(24, insets.bottom + 24) }]}
-        extraBottomInset={insets.bottom}
-        showsVerticalScrollIndicator={false}
-      >
-        <BackButton onPress={handleCancel} />
-        <ScreenHeader
-          subtitle="O acesso será bloqueado, mas o histórico é mantido."
-          title="Inativar usuário"
-        />
-        {renderBody()}
-      </KeyboardAwareScrollView>
-
+  const overlays = (
+    <>
       <AppModal
         description="A ação será registrada no histórico e pode alterar fluxos em andamento."
         iconName="alert"
@@ -261,13 +197,9 @@ export default function InactivateUserScreen() {
         visible={dialog === DIALOG.CONFIRM}
       />
 
-      <AppModal
-        description="Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas."
-        iconName="alert"
-        onRequestClose={() => setDialog(null)}
-        primaryAction={{ label: "Descartar", onPress: backToDetails }}
-        secondaryAction={{ label: "Continuar editando" }}
-        title="Descartar alterações?"
+      <DiscardChangesModal
+        onClose={() => setDialog(null)}
+        onDiscard={backToDetails}
         visible={dialog === DIALOG.DISCARD}
       />
 
@@ -289,22 +221,25 @@ export default function InactivateUserScreen() {
         onRequestClose={() => closeOutcome(activeOutcome)}
         primaryAction={{ label: activeOutcome?.actionLabel ?? "Entendi" }}
         title={activeOutcome?.title}
-        visible={dialog === DIALOG.OUTCOME || isForbidden}
+        visible={Boolean(activeOutcome)}
       />
-    </View>
+    </>
+  );
+
+  return (
+    <UsersScreenFrame
+      keyboardAware
+      onBack={handleCancel}
+      overlays={overlays}
+      subtitle="O acesso será bloqueado, mas o histórico é mantido."
+      title="Inativar usuário"
+    >
+      {renderBody()}
+    </UsersScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background.default },
-  content: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    gap: 16,
-  },
   summaryCard: {
     padding: 16,
     gap: 6,

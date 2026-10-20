@@ -1,17 +1,15 @@
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
-import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import EmptyState from "@/components/ui/EmptyState";
+import DiscardChangesModal from "@/components/ui/DiscardChangesModal";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
-import ScreenHeader from "@/components/ui/ScreenHeader";
 import SkeletonList from "@/components/ui/SkeletonList";
 import InvitationForm from "@/features/users/components/InvitationForm";
 import InvitationSent from "@/features/users/components/InvitationSent";
+import { LoadErrorState } from "@/features/users/components/LoadStates";
+import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import {
   EMPTY_INVITATION_VALUES,
   INVITATION_FEEDBACK,
@@ -25,20 +23,13 @@ import {
   validateInvitationForm,
 } from "@/features/users/invitation-form-model";
 import useServiceContext from "@/features/users/useServiceContext";
-import useHardwareBack from "@/hooks/useHardwareBack";
+import { useHardwareBackAction, useLeave } from "@/hooks/useBackTo";
+import useServiceLoad from "@/hooks/useServiceLoad";
 import { getInvitationOptions, inviteUser } from "@/services/users/users-service";
-import { colors } from "@/theme";
 
 const DIALOG = Object.freeze({
   CONFIRM_YEAR: "confirm-year",
   DISCARD: "discard",
-  FORBIDDEN: "forbidden",
-});
-
-const OPTIONS_STATE = Object.freeze({
-  LOADING: "loading",
-  READY: "ready",
-  ERROR: "error",
   FORBIDDEN: "forbidden",
 });
 
@@ -50,49 +41,29 @@ function toFieldErrors(messages) {
 }
 
 export default function InviteUserScreen() {
-  const insets = useSafeAreaInsets();
   const context = useServiceContext();
-  const [options, setOptions] = useState(null);
-  const [optionsState, setOptionsState] = useState(OPTIONS_STATE.LOADING);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [initialValues, setInitialValues] = useState(EMPTY_INVITATION_VALUES);
-  const [values, setValues] = useState(EMPTY_INVITATION_VALUES);
+  const {
+    data: options,
+    error: optionsError,
+    isLoading: isLoadingOptions,
+    reload: reloadOptions,
+  } = useServiceLoad(useCallback(() => getInvitationOptions(context), [context]));
+  const isForbidden = optionsError?.code === "FORBIDDEN";
+  // O escopo vem junto com as opções: o que ele fixa nasce preenchido.
+  const initialValues = useMemo(
+    () => applyInvitationScope(EMPTY_INVITATION_VALUES, options?.scope),
+    [options],
+  );
+  // `null` enquanto nada foi digitado: o formulário mostra `initialValues`.
+  const [editedValues, setEditedValues] = useState(null);
+  const values = editedValues ?? initialValues;
   const [errors, setErrors] = useState({});
   const [sendFailed, setSendFailed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [invitedUser, setInvitedUser] = useState(null);
 
-  // O escopo vem junto com as opções: o que ele fixa nasce preenchido.
-  useEffect(() => {
-    let isMounted = true;
-
-    getInvitationOptions(context)
-      .then((nextOptions) => {
-        if (!isMounted) return;
-        const scoped = applyInvitationScope(EMPTY_INVITATION_VALUES, nextOptions.scope);
-
-        setOptions(nextOptions);
-        setInitialValues(scoped);
-        setValues(scoped);
-        setOptionsState(OPTIONS_STATE.READY);
-      })
-      .catch((error) => {
-        if (!isMounted) return;
-        setOptionsState(
-          error?.code === "FORBIDDEN" ? OPTIONS_STATE.FORBIDDEN : OPTIONS_STATE.ERROR,
-        );
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [context, reloadKey]);
-
-  const backToUsers = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/users");
-  }, []);
+  const backToUsers = useLeave("/users");
 
   const handleCancel = useCallback(() => {
     if (isSubmitting) return;
@@ -101,15 +72,12 @@ export default function InviteUserScreen() {
     else backToUsers();
   }, [backToUsers, initialValues, invitedUser, isSubmitting, values]);
 
-  useHardwareBack(
-    useCallback(() => {
-      handleCancel();
-      return true;
-    }, [handleCancel]),
-  );
+  useHardwareBackAction(handleCancel);
 
   function handleChange(field, value) {
-    setValues((current) => changeInvitationField(current, field, value, options?.scope));
+    setEditedValues((current) =>
+      changeInvitationField(current ?? initialValues, field, value, options?.scope),
+    );
     setErrors((current) => {
       if (!current[field]) return current;
       const { [field]: _removed, ...rest } = current;
@@ -123,8 +91,7 @@ export default function InviteUserScreen() {
     setSendFailed(false);
 
     try {
-      const created = await inviteUser(toInvitationInput(values), context);
-      setInvitedUser(created);
+      setInvitedUser(await inviteUser(toInvitationInput(values), context));
     } catch (error) {
       const feedback = getInvitationErrorFeedback(error);
 
@@ -158,36 +125,21 @@ export default function InviteUserScreen() {
 
   function handleInviteAnother() {
     setInvitedUser(null);
-    setValues(initialValues);
+    setEditedValues(null);
     setErrors({});
     setSendFailed(false);
   }
 
   function renderBody() {
-    if (optionsState === OPTIONS_STATE.LOADING) {
+    if (isLoadingOptions) {
       return <SkeletonList count={1} label="Carregando formulário…" lines={5} />;
     }
 
-    if (optionsState === OPTIONS_STATE.ERROR) {
-      return (
-        <EmptyState
-          action={{
-            buttonStyle: BUTTON_STYLES.OUTLINE,
-            label: "Tentar novamente",
-            onPress: () => {
-              setOptionsState(OPTIONS_STATE.LOADING);
-              setReloadKey((key) => key + 1);
-            },
-          }}
-          alert
-          description="Verifique sua conexão e tente novamente."
-          iconName="offline"
-          title="Não foi possível carregar o formulário"
-        />
-      );
-    }
+    if (isForbidden) return null;
 
-    if (optionsState === OPTIONS_STATE.FORBIDDEN) return null;
+    if (optionsError) {
+      return <LoadErrorState onRetry={reloadOptions} title="Não foi possível carregar o formulário" />;
+    }
 
     if (invitedUser) {
       return (
@@ -242,21 +194,8 @@ export default function InviteUserScreen() {
     );
   }
 
-  return (
-    <View style={styles.screen}>
-      <KeyboardAwareScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: Math.max(24, insets.bottom + 24) }]}
-        extraBottomInset={insets.bottom}
-        showsVerticalScrollIndicator={false}
-      >
-        <BackButton onPress={handleCancel} />
-        <ScreenHeader
-          subtitle="Enviaremos um convite por e-mail para o colaborador criar o acesso."
-          title="Convidar colaborador"
-        />
-        {renderBody()}
-      </KeyboardAwareScrollView>
-
+  const overlays = (
+    <>
       <AppModal
         description={`O colaborador ${normalizeEmail(values.email)} será convidado com admissão em ${values.admissionDate}. Confira antes de enviar.`}
         iconName="alert"
@@ -273,13 +212,9 @@ export default function InviteUserScreen() {
         visible={dialog === DIALOG.CONFIRM_YEAR}
       />
 
-      <AppModal
-        description="Você fez alterações que ainda não foram salvas. Se sair agora, elas serão perdidas."
-        iconName="alert"
-        onRequestClose={() => setDialog(null)}
-        primaryAction={{ label: "Descartar", onPress: backToUsers }}
-        secondaryAction={{ label: "Continuar editando" }}
-        title="Descartar alterações?"
+      <DiscardChangesModal
+        onClose={() => setDialog(null)}
+        onDiscard={backToUsers}
         visible={dialog === DIALOG.DISCARD}
       />
 
@@ -288,26 +223,29 @@ export default function InviteUserScreen() {
         iconName="lock"
         onRequestClose={() => {
           setDialog(null);
-          if (optionsState === OPTIONS_STATE.FORBIDDEN) backToUsers();
+          if (isForbidden) backToUsers();
         }}
         primaryAction={{ label: "Entendi" }}
         title="Sem permissão para esta ação"
-        visible={dialog === DIALOG.FORBIDDEN || optionsState === OPTIONS_STATE.FORBIDDEN}
+        visible={dialog === DIALOG.FORBIDDEN || isForbidden}
       />
-    </View>
+    </>
+  );
+
+  return (
+    <UsersScreenFrame
+      keyboardAware
+      onBack={handleCancel}
+      overlays={overlays}
+      subtitle="Enviaremos um convite por e-mail para o colaborador criar o acesso."
+      title="Convidar colaborador"
+    >
+      {renderBody()}
+    </UsersScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background.default },
-  content: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    gap: 16,
-  },
   actions: { flexDirection: "row", gap: 12 },
   actionButton: { flex: 1, borderRadius: 8 },
 });

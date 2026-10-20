@@ -67,24 +67,21 @@ export default function UserFilterPanel({
       <View style={styles.dates}>
         <Text style={styles.label}>Data de cadastro</Text>
         <View style={styles.dateRow}>
-          <TextField
-            keyboardType="number-pad"
-            label="De"
-            maxLength={10}
-            onChangeText={(text) => onChange("createdFrom", maskDate(text))}
-            placeholder="dd/mm/aaaa"
-            style={styles.dateField}
-            value={values.createdFrom}
-          />
-          <TextField
-            keyboardType="number-pad"
-            label="Até"
-            maxLength={10}
-            onChangeText={(text) => onChange("createdTo", maskDate(text))}
-            placeholder="dd/mm/aaaa"
-            style={styles.dateField}
-            value={values.createdTo}
-          />
+          {[
+            ["createdFrom", "De"],
+            ["createdTo", "Até"],
+          ].map(([key, label]) => (
+            <TextField
+              key={key}
+              keyboardType="number-pad"
+              label={label}
+              maxLength={10}
+              onChangeText={(text) => onChange(key, maskDate(text))}
+              placeholder="dd/mm/aaaa"
+              style={styles.dateField}
+              value={values[key]}
+            />
+          ))}
         </View>
         {dateError ? (
           <Text accessibilityLiveRegion="polite" style={styles.errorText}>

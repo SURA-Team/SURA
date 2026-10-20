@@ -6,24 +6,24 @@
 // O segundo argumento das operações é o contexto de quem pergunta
 // (`{ roles, userId }`). No backend real ele sai do token; o mock o recebe por
 // parâmetro porque não tem sessão para consultar.
+//
+// Perfil próprio e autocadastro (`getMyProfile`, `lookupAddressByPostalCode` e
+// `completeMyRegistration`) recebem `{ userId, email }` da sessão.
+// `uploadProfilePhoto` faz as vezes do Serviço de Arquivos (ADR-015), que o
+// app ainda não consome.
 export {
   cancelInvitation,
+  completeMyRegistration,
   getInvitationOptions,
+  getMyProfile,
   getUser,
   getUserFilterOptions,
   inactivateUser,
   inviteUser,
   listInvitations,
   listUsers,
+  lookupAddressByPostalCode,
   resendInvitation,
+  uploadProfilePhoto,
 } from "./users-service.mock";
-export {
-  PENDING_INVITATION_STATUSES,
-  USER_STATUS,
-  USER_STATUS_LABELS,
-  isPendingInvitation,
-} from "./user-status";
-export {
-  INVITATIONS_PAGE_SIZE,
-  USERS_PAGE_SIZE,
-} from "../mocks/fixtures/users-fixtures";
+export { USER_STATUS, USER_STATUS_LABELS } from "./user-status";

@@ -7,6 +7,7 @@ import BrandHeader from "@/features/landing/components/BrandHeader";
 import HeroContent from "@/features/landing/components/HeroContent";
 import ScreenBackground from "@/components/layout/ScreenBackground";
 import useAuth from "@/hooks/useAuth";
+import { entryRouteFor } from "@/services/auth/access-stage";
 import { getLoginErrorMessage } from "@/services/http/errors";
 
 export default function HomeScreen() {
@@ -25,9 +26,10 @@ export default function HomeScreen() {
 
   async function handleLogin(credentials) {
     try {
-      await signIn(credentials);
+      const { accessStage } = await signIn(credentials);
       setIsLoginVisible(false);
-      router.replace("/home");
+      // Senha temporária ou autocadastro pendente abrem o primeiro acesso.
+      router.replace(entryRouteFor(accessStage));
     } catch (error) {
       setModalConfig({
         iconName: "error",
@@ -35,9 +37,13 @@ export default function HomeScreen() {
         description: getLoginErrorMessage(error),
         primaryAction: { label: "Fechar" },
       });
+      // A senha temporária vencida estava correta: os campos não ficam em erro.
+      const isWrongCredential =
+        (error?.status === 400 || error?.status === 401) &&
+        error?.code !== "AUTH_TEMPORARY_PASSWORD_EXPIRED";
       return {
         fieldErrors:
-          error?.status === 400 || error?.status === 401
+          isWrongCredential
             ? {
                 email: "Confira seu e-mail.",
                 password: "Confira sua senha.",

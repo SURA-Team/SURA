@@ -53,6 +53,17 @@ Fachada dos serviços (escolhe a implementação)
 - `src/app/users/[id]/index.jsx`: detalhe do usuário.
 - `src/app/users/[id]/inactivate.jsx`: inativação com motivo e confirmação.
 
+- `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
+  (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
+- `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
+  (FEAT-USER-013), com a tela de conclusão.
+
+O `AuthProvider` guarda a etapa do acesso (`accessStage`, em
+`services/auth/access-stage.js`): `password-change` quando a sessão vem com
+`passwordChangeRequired`, `registration` quando o perfil está em cadastro
+pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
+`first-access`; o restante do app fica bloqueado até a etapa terminar.
+
 Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
 abre expandida quando a rota atual é uma das suas. "Usuários" é um item próprio
 do menu e só aparece com `users.users.read`.

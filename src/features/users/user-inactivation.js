@@ -24,6 +24,20 @@ export const INACTIVATION_OUTCOME = Object.freeze({
   DIALOG: "dialog",
 });
 
+function dialog(title, description, { action = "stay", iconName = "alert", actionLabel = "Entendi" } = {}) {
+  return {
+    type: INACTIVATION_OUTCOME.DIALOG,
+    dialog: { iconName, title, description, actionLabel, action },
+  };
+}
+
+/** Pop-up do USR 07: quem chega à tela sem `users.users.inactivate`. */
+export const FORBIDDEN_DIALOG = dialog(
+  "Sem permissão para esta ação",
+  "Seu perfil não permite inativar usuários. Fale com o administrador do SURA.",
+  { action: "details", iconName: "lock" },
+).dialog;
+
 /**
  * Como a tela reage a uma recusa do `inactivateUser`.
  *
@@ -42,68 +56,33 @@ export function getInactivationOutcome(error, user, propertyNames = []) {
     case "VALIDATION_ERROR":
       return { type: INACTIVATION_OUTCOME.FIELD, message: REASON_REQUIRED_MESSAGE };
     case "USER_IS_LAST_PROPERTY_MANAGER": {
-      const properties = propertyNames.length
-        ? ` ${propertyNames.join(", ")}`
-        : "";
+      const properties = propertyNames.length ? ` ${propertyNames.join(", ")}` : "";
 
-      return {
-        type: INACTIVATION_OUTCOME.DIALOG,
-        dialog: {
-          iconName: "alert",
-          title: "Não é possível inativar",
-          description: `${name} é a última pessoa responsável ativa pela propriedade${properties}. Defina outro responsável antes de inativar.`,
-          actionLabel: "Entendi",
-          action: "stay",
-        },
-      };
+      return dialog(
+        "Não é possível inativar",
+        `${name} é a última pessoa responsável ativa pela propriedade${properties}. Defina outro responsável antes de inativar.`,
+      );
     }
     case "USER_ALREADY_INACTIVE":
-      return {
-        type: INACTIVATION_OUTCOME.DIALOG,
-        dialog: {
-          iconName: "alert",
-          title: "Este usuário já está inativo",
-          description: `O acesso de ${name} já está bloqueado. Nenhuma ação é necessária.`,
-          actionLabel: "Voltar aos detalhes",
-          action: "details",
-        },
-      };
+      return dialog(
+        "Este usuário já está inativo",
+        `O acesso de ${name} já está bloqueado. Nenhuma ação é necessária.`,
+        { action: "details", actionLabel: "Voltar aos detalhes" },
+      );
     case "FORBIDDEN":
-      return {
-        type: INACTIVATION_OUTCOME.DIALOG,
-        dialog: {
-          iconName: "lock",
-          title: "Sem permissão para esta ação",
-          description:
-            "Seu perfil não permite inativar usuários. Fale com o administrador do SURA.",
-          actionLabel: "Entendi",
-          action: "details",
-        },
-      };
+      return { type: INACTIVATION_OUTCOME.DIALOG, dialog: FORBIDDEN_DIALOG };
     case "USER_ADMIN_MINIMUM":
-      return {
-        type: INACTIVATION_OUTCOME.DIALOG,
-        dialog: {
-          iconName: "alert",
-          title: "Não é possível inativar",
-          description:
-            "A rede precisa de pelo menos dois administradores ativos. Atribua o perfil de administrador a outra pessoa antes de inativar.",
-          actionLabel: "Entendi",
-          action: "stay",
-        },
-      };
+      return dialog(
+        "Não é possível inativar",
+        "A rede precisa de pelo menos dois administradores ativos. Atribua o perfil de administrador a outra pessoa antes de inativar.",
+      );
     default:
       // `SERVICE_UNAVAILABLE`, falha de conexão ou qualquer outra resposta: a
       // inativação não foi concluída e o usuário continua ativo.
-      return {
-        type: INACTIVATION_OUTCOME.DIALOG,
-        dialog: {
-          iconName: "error",
-          title: "Inativação indisponível",
-          description: "Não foi possível concluir agora. Tente novamente em instantes.",
-          actionLabel: "Entendi",
-          action: "stay",
-        },
-      };
+      return dialog(
+        "Inativação indisponível",
+        "Não foi possível concluir agora. Tente novamente em instantes.",
+        { iconName: "error" },
+      );
   }
 }

@@ -1,19 +1,19 @@
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
-import BackButton from "@/components/ui/BackButton";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import InlineAlert, { ALERT_TONES } from "@/components/ui/InlineAlert";
 import Pagination from "@/components/ui/Pagination";
-import ScreenHeader from "@/components/ui/ScreenHeader";
 import SkeletonList from "@/components/ui/SkeletonList";
 import InvitationCard from "@/features/users/components/InvitationCard";
+import { LoadErrorState, NoAccessState } from "@/features/users/components/LoadStates";
+import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import { describeInvitationSummary } from "@/features/users/user-presentation";
 import useServiceContext from "@/features/users/useServiceContext";
-import useHardwareBack from "@/hooks/useHardwareBack";
+import useBackTo from "@/hooks/useBackTo";
+import useServiceLoad from "@/hooks/useServiceLoad";
 import { usePermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
@@ -23,13 +23,6 @@ import {
   resendInvitation,
 } from "@/services/users/users-service";
 import { colors, fontVariants, typography } from "@/theme";
-
-const LOAD_STATE = Object.freeze({
-  LOADING: "loading",
-  READY: "ready",
-  ERROR: "error",
-  FORBIDDEN: "forbidden",
-});
 
 const INVALID_STATE_MESSAGE = "Esta ação não está disponível para a situação atual do usuário.";
 
@@ -54,124 +47,86 @@ async function loadInvitations(page, context) {
   };
 }
 
+// Textos de cada ação: o aviso de sucesso e o de falha.
+const ACTIONS = Object.freeze({
+  resend: {
+    call: resendInvitation,
+    success: (invitation) => ({
+      title: "Convite reenviado",
+      description: `Enviamos um novo e-mail para ${invitation.email}. O prazo foi renovado por 24 horas.`,
+    }),
+    failure: {
+      title: "Não foi possível reenviar o convite",
+      description: "Verifique sua conexão e tente novamente.",
+    },
+  },
+  cancel: {
+    call: cancelInvitation,
+    success: (invitation) => ({
+      title: "Convite cancelado",
+      description: `O convite para ${invitation.email} foi cancelado e a senha temporária deixou de valer.`,
+    }),
+    failure: {
+      title: "Não foi possível cancelar o convite",
+      description: "O convite continua pendente. Tente novamente em instantes.",
+    },
+  },
+});
+
 export default function InvitationsScreen() {
-  const insets = useSafeAreaInsets();
   const context = useServiceContext();
   const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
   const canInvite = permissions.includes(PERMISSIONS.USERS_INVITATIONS_CREATE);
   const [page, setPage] = useState(1);
-  const [response, setResponse] = useState(null);
-  const [loadState, setLoadState] = useState(LOAD_STATE.LOADING);
+  const {
+    data: response,
+    error,
+    isLoading,
+    reload,
+  } = useServiceLoad(
+    useCallback(() => loadInvitations(page, context), [context, page]),
+    { enabled: canInvite, onFocus: true },
+  );
   // Aviso no topo depois de uma ação: `{ tone, title, description }`.
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(null);
   const [toCancel, setToCancel] = useState(null);
 
-  const reload = useCallback(() => {
-    if (!canInvite) return undefined;
+  const leave = useBackTo("/users");
 
-    let isMounted = true;
-    setLoadState(LOAD_STATE.LOADING);
-
-    loadInvitations(page, context)
-      .then((nextResponse) => {
-        if (!isMounted) return;
-        setResponse(nextResponse);
-        setLoadState(LOAD_STATE.READY);
-      })
-      .catch((error) => {
-        if (!isMounted) return;
-        setLoadState(error?.code === "FORBIDDEN" ? LOAD_STATE.FORBIDDEN : LOAD_STATE.ERROR);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [canInvite, context, page]);
-
-  useFocusEffect(reload);
-
-  const leave = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/users");
-  }, []);
-
-  useHardwareBack(
-    useCallback(() => {
-      leave();
-      return true;
-    }, [leave]),
-  );
-
-  function handleInvalidState() {
-    setNotice({ tone: ALERT_TONES.WARNING, title: INVALID_STATE_MESSAGE });
-    reload();
-  }
-
-  // Reenviar não pede confirmação (seção 6). Só informa sucesso depois da
-  // resposta.
-  async function handleResend(invitation) {
-    setBusy({ id: invitation.id, action: "resend" });
+  // Só informa sucesso depois da resposta. A situação pode ter mudado (de
+  // expirado para convidado, ou o convite saiu da lista): o resumo também, por
+  // isso a lista é recarregada em qualquer desfecho.
+  async function runAction(action, invitation) {
+    const { call, success, failure } = ACTIONS[action];
+    setBusy({ id: invitation.id, action });
     setNotice(null);
 
     try {
-      const updated = await resendInvitation(invitation.id, context);
-      setResponse((current) => ({
-        ...current,
-        items: current.items.map((item) => (item.id === updated.id ? updated : item)),
-      }));
-      setNotice({
-        tone: ALERT_TONES.SUCCESS,
-        title: "Convite reenviado",
-        description: `Enviamos um novo e-mail para ${invitation.email}. O prazo foi renovado por 24 horas.`,
-      });
-      // A situação pode ter mudado de expirado para convidado: o resumo também.
+      await call(invitation.id, context);
+      setNotice({ tone: ALERT_TONES.SUCCESS, ...success(invitation) });
       reload();
-    } catch (error) {
-      if (error?.code === "USER_INVALID_STATE") handleInvalidState();
-      else {
-        setNotice({
-          tone: ALERT_TONES.DANGER,
-          title: "Não foi possível reenviar o convite",
-          description: "Verifique sua conexão e tente novamente.",
-        });
+    } catch (actionError) {
+      if (actionError?.code === "USER_INVALID_STATE") {
+        setNotice({ tone: ALERT_TONES.WARNING, title: INVALID_STATE_MESSAGE });
+        reload();
+      } else {
+        setNotice({ tone: ALERT_TONES.DANGER, ...failure });
       }
     } finally {
       setBusy(null);
     }
   }
 
-  async function confirmCancel() {
+  function confirmCancel() {
     const invitation = toCancel;
     setToCancel(null);
-    setBusy({ id: invitation.id, action: "cancel" });
-    setNotice(null);
-
-    try {
-      await cancelInvitation(invitation.id, context);
-      setNotice({
-        tone: ALERT_TONES.SUCCESS,
-        title: "Convite cancelado",
-        description: `O convite para ${invitation.email} foi cancelado e a senha temporária deixou de valer.`,
-      });
-      reload();
-    } catch (error) {
-      if (error?.code === "USER_INVALID_STATE") handleInvalidState();
-      else {
-        setNotice({
-          tone: ALERT_TONES.DANGER,
-          title: "Não foi possível cancelar o convite",
-          description: "O convite continua pendente. Tente novamente em instantes.",
-        });
-      }
-    } finally {
-      setBusy(null);
-    }
+    runAction("cancel", invitation);
   }
 
   const inviteButton = (
     <Button
-      disabled={loadState === LOAD_STATE.LOADING}
+      disabled={isLoading}
       label="Convidar colaborador"
       onPress={() => router.push("/users/invite")}
       size={BUTTON_SIZES.LARGE}
@@ -182,18 +137,16 @@ export default function InvitationsScreen() {
   function renderBody() {
     if (isLoadingPermissions) return <SkeletonList count={3} label="Carregando convites…" />;
 
-    if (!canInvite || loadState === LOAD_STATE.FORBIDDEN) {
+    if (!canInvite || error?.code === "FORBIDDEN") {
       return (
-        <EmptyState
-          action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
+        <NoAccessState
           description="Fale com um administrador para liberar a consulta de convites pendentes."
-          iconName="lock"
           title="Você não tem acesso aos convites"
         />
       );
     }
 
-    if (loadState === LOAD_STATE.LOADING && !response) {
+    if (isLoading && !response) {
       return (
         <>
           <SkeletonList count={3} label="Carregando convites…" />
@@ -202,24 +155,17 @@ export default function InvitationsScreen() {
       );
     }
 
-    if (loadState === LOAD_STATE.ERROR) {
-      return (
-        <EmptyState
-          action={{ buttonStyle: BUTTON_STYLES.OUTLINE, label: "Tentar novamente", onPress: reload }}
-          alert
-          description="Verifique sua conexão e tente novamente."
-          iconName="offline"
-          title="Não foi possível carregar os convites"
-        />
-      );
+    if (error && !isLoading) {
+      return <LoadErrorState onRetry={reload} title="Não foi possível carregar os convites" />;
     }
 
     const items = response?.items ?? [];
+    const alert = notice ? <InlineAlert {...notice} /> : null;
 
     if (items.length === 0) {
       return (
         <>
-          {notice ? <InlineAlert {...notice} /> : null}
+          {alert}
           <EmptyState
             action={{ label: "Convidar colaborador", onPress: () => router.push("/users/invite") }}
             description="Os convites enviados aparecem aqui até serem aceitos ou expirarem."
@@ -232,7 +178,7 @@ export default function InvitationsScreen() {
 
     return (
       <>
-        {notice ? <InlineAlert {...notice} /> : null}
+        {alert}
         <Text style={styles.summary}>{describeInvitationSummary(response.summary)}</Text>
         <View style={styles.list}>
           {items.map((invitation) => (
@@ -242,7 +188,7 @@ export default function InvitationsScreen() {
               invitation={invitation}
               key={invitation.id}
               onCancel={setToCancel}
-              onResend={handleResend}
+              onResend={(item) => runAction("resend", item)}
             />
           ))}
         </View>
@@ -255,53 +201,38 @@ export default function InvitationsScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: Math.max(24, insets.bottom + 24) }]}
-        showsVerticalScrollIndicator={false}
-      >
-        <BackButton accessibilityLabel="Voltar para usuários" onPress={leave} />
-        <ScreenHeader
-          subtitle="Acompanhe os convites enviados e reenvie ou cancele quando precisar."
-          title="Convites pendentes"
+    <UsersScreenFrame
+      backLabel="Voltar para usuários"
+      onBack={leave}
+      overlays={
+        <AppModal
+          description={
+            toCancel
+              ? `O convite para ${toCancel.email} deixará de valer e a senha temporária enviada não poderá mais ser usada.`
+              : ""
+          }
+          iconName="alert"
+          onRequestClose={() => setToCancel(null)}
+          primaryAction={{
+            buttonStyle: BUTTON_STYLES.DANGER,
+            closeOnPress: false,
+            label: "Cancelar convite",
+            onPress: confirmCancel,
+          }}
+          secondaryAction={{ label: "Manter convite" }}
+          title="Cancelar este convite?"
+          visible={Boolean(toCancel)}
         />
-        {renderBody()}
-      </ScrollView>
-
-      <AppModal
-        description={
-          toCancel
-            ? `O convite para ${toCancel.email} deixará de valer e a senha temporária enviada não poderá mais ser usada.`
-            : ""
-        }
-        iconName="alert"
-        onRequestClose={() => setToCancel(null)}
-        primaryAction={{
-          buttonStyle: BUTTON_STYLES.DANGER,
-          closeOnPress: false,
-          label: "Cancelar convite",
-          onPress: () => {
-            confirmCancel();
-          },
-        }}
-        secondaryAction={{ label: "Manter convite" }}
-        title="Cancelar este convite?"
-        visible={Boolean(toCancel)}
-      />
-    </View>
+      }
+      subtitle="Acompanhe os convites enviados e reenvie ou cancele quando precisar."
+      title="Convites pendentes"
+    >
+      {renderBody()}
+    </UsersScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background.default },
-  content: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    gap: 16,
-  },
   summary: {
     ...typography.p,
     ...fontVariants.inter.regular,

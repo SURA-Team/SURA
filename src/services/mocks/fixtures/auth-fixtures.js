@@ -7,6 +7,11 @@ import { ROLES } from "../../permissions/roles";
 
 export const MOCK_PASSWORD = "123456";
 
+// Senha temporária de todos os convites do mock (ADR-026). Vale para quem está
+// na situação `invited` em `users-fixtures.js` — inclusive os convidados pela
+// tela de convite na execução atual.
+export const MOCK_TEMPORARY_PASSWORD = "Convite@2026";
+
 export const MOCK_ACCOUNT_STATUS = Object.freeze({
   ACTIVE: "active",
   INACTIVE: "inactive",
