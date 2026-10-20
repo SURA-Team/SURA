@@ -125,7 +125,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-009](backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md) | Backend | Implementar o cadastro e a manutenção de setores | `aprovado` |
 | [TASK-ORG-010](backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md) | Backend | Implementar o vínculo de cargos ao setor | `aprovado` |
 | [TASK-ORG-011](backend/task-org-011-implementar-busca-na-estrutura-organizacional.md) | Backend | Implementar a busca de propriedades, setores e cargos | `aprovado` |
-| [TASK-ORG-012](frontend/task-org-012-telas-de-propriedades.md) | Frontend | Implementar as telas de propriedades | `aprovado` |
+| [TASK-ORG-012](frontend/task-org-012-telas-de-propriedades.md) | Frontend | Implementar as telas de propriedades | `aprovado` · execução `concluida` |
 | [TASK-ORG-013](frontend/task-org-013-telas-de-setores-e-cargos.md) | Frontend | Implementar as telas de setores e cargos | `aprovado` |
 | [TASK-ORG-014](backend/task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md) | Backend | Ajustar o cadastro de propriedades às decisões do MVP | `aprovado` · execução `concluida` |
 | [TASK-ORG-015](backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) | Backend | Integrar setores, tipos de propriedade e cargos no serviço de Estrutura Organizacional | `aprovado` |
