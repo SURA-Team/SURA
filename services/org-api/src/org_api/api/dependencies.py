@@ -71,6 +71,7 @@ from org_api.infrastructure.repositories import (
     PostgresSectorRepository,
     PropertyTypeSectorLinkInspector,
     RepositorySectorCatalog,
+    SectorListJobTitleUsageInspector,
 )
 from org_api.settings import OrgSettings, load_org_settings
 
@@ -312,11 +313,17 @@ def get_job_title_service(
     repository: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_job_title_code_sequence)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    sector_job_titles: Annotated[
+        SectorJobTitleRepository, Depends(get_sector_job_title_repository)
+    ],
 ) -> JobTitleService:
+    # O uso do cargo vem das listas de cargos dos setores (TASK-ORG-010). Ocupantes e
+    # convites pendentes ficam com a TASK-ORG-005.
     return JobTitleService(
         repository=repository,
         code_sequence=code_sequence,
         audit_trail=audit_trail,
+        usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles),
     )
 
 

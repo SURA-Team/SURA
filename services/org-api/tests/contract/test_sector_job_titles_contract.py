@@ -160,3 +160,26 @@ def test_DetalheDoSetorSemCargoTrazListaVaziaEAListagemNaoTrazOCampo(
 
     assert detail["jobTitles"] == []
     assert all("jobTitles" not in item for item in listing["items"])
+
+
+def test_ExclusaoDeCargoNaListaDeUmSetorRetorna409JobTitleInUse(integ: IntegrationContext) -> None:
+    sector = integ.create_sector()
+    job_title = integ.create_job_title("Recepcionista")
+    integ.replace_sector_job_titles(sector["id"], [job_title["id"]])
+
+    response = integ.client.delete(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "JOB_TITLE_IN_USE"
+    assert response.json()["error"]["details"]["sectorsCount"] == 1
+
+
+def test_CargoRetiradoDeTodasAsListasPodeSerExcluido(integ: IntegrationContext) -> None:
+    sector = integ.create_sector()
+    job_title = integ.create_job_title("Recepcionista")
+    integ.replace_sector_job_titles(sector["id"], [job_title["id"]])
+    integ.replace_sector_job_titles(sector["id"], [])
+
+    response = integ.client.delete(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
+
+    assert response.status_code == 204

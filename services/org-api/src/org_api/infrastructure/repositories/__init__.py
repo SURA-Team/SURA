@@ -48,6 +48,9 @@ from org_api.infrastructure.repositories.property_type_sector_link_inspector imp
 from org_api.infrastructure.repositories.repository_sector_catalog import (
     RepositorySectorCatalog,
 )
+from org_api.infrastructure.repositories.sector_list_job_title_usage_inspector import (
+    SectorListJobTitleUsageInspector,
+)
 
 __all__ = [
     "EmptyJobTitleCatalog",
@@ -66,4 +69,5 @@ __all__ = [
     "PostgresSectorRepository",
     "PropertyTypeSectorLinkInspector",
     "RepositorySectorCatalog",
+    "SectorListJobTitleUsageInspector",
 ]
