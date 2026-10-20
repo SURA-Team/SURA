@@ -141,8 +141,6 @@ class ContractJobTitleCatalog:
     """Catalogo de cargos dos testes, no lugar do que a TASK-ORG-004 vai entregar."""
 
     job_titles: dict[str, JobTitleRef] = field(default_factory=dict)
-    job_titles_by_sector: dict[str, list[str]] = field(default_factory=dict)
-    inactivated: list[str] = field(default_factory=list)
 
     def find_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitleRef]:
         return {
@@ -150,11 +148,6 @@ class ContractJobTitleCatalog:
             for job_title_id in job_title_ids
             if job_title_id in self.job_titles
         }
-
-    def inactivate_by_sector(self, sector_id: str) -> tuple[str, ...]:
-        ids = tuple(self.job_titles_by_sector.pop(sector_id, []))
-        self.inactivated.extend(ids)
-        return ids
 
 
 @dataclass

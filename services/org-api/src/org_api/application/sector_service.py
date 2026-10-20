@@ -195,11 +195,11 @@ class SectorService:
         expected_version: int | None,
         correlation_id: str | None = None,
     ) -> SectorView:
-        """Inativa o setor e, depois dele, os cargos ativos do setor (`inactivateSector`).
+        """Inativa o setor (`inactivateSector`).
 
         Recusa a inativacao enquanto houver vinculos ativos (`RN-ORG-61` a
-        `RN-ORG-64`). Os cargos so sao inativados depois dessa verificacao e da gravacao
-        do setor (`RN-ORG-94`).
+        `RN-ORG-64`). A inativacao nao altera os cargos do catalogo nem a lista de cargos
+        do setor: a `RN-ORG-94`, que os inativava junto, foi descontinuada (TASK-ORG-015).
         """
 
         _require(principal, SECTORS_UPDATE)
@@ -212,7 +212,6 @@ class SectorService:
             raise SectorHasLinkedUsersError(_blocking_details(links))
 
         self._repository.save(inactive)
-        self._job_title_catalog.inactivate_by_sector(inactive.sector_id)
         self._audit(AuditAction.SECTOR_INACTIVATED, inactive, principal, correlation_id)
 
         return SectorView(sector=inactive)

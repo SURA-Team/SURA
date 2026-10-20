@@ -151,3 +151,18 @@ def test_InativacaoDeSetorSemVinculoPassa(integ: IntegrationContext) -> None:
 
     assert response.status_code == 200
     assert response.json()["data"]["status"] == "inactive"
+
+
+def test_InativacaoDoSetorNaoAlteraOsCargosDoCatalogo(integ: IntegrationContext) -> None:
+    """A `RN-ORG-94`, que inativava os cargos do setor, foi descontinuada. A lista de
+    cargos do setor e da TASK-ORG-010; aqui se confere que o catalogo nao muda."""
+
+    job_title = integ.client.post(
+        "/api/v1/job-titles", json={"name": "Recepcionista"}, headers=integ.headers
+    ).json()["data"]
+    sector = integ.create_sector()
+
+    assert integ.inactivate_sector(sector["id"]).status_code == 200
+
+    after = integ.client.get(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
+    assert after.json()["data"]["status"] == "active"
