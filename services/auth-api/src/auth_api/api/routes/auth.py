@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Annotated, Any
 
 from fastapi import (
@@ -47,6 +47,7 @@ from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
     AuthenticatedContext,
     AuthService,
+    CurrentUser,
 )
 from auth_api.application.authorization_service import AuthorizationService
 from auth_api.application.ports.authorization import (
@@ -56,6 +57,7 @@ from auth_api.application.ports.authorization import (
     UserNotAuthorizableError,
 )
 from auth_api.application.ports.rate_limiter import RateLimiter
+from auth_api.application.ports.user_directory import UserDirectoryUnavailableError
 from auth_api.settings import AuthSettings
 
 router = APIRouter(prefix="/auth", tags=["auth"], route_class=StrictQueryRoute)
@@ -90,11 +92,16 @@ def login(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.login(
-        request.email,
-        request.password,
-        device_identifier=request.deviceIdentifier,
-    )
+    try:
+        response = auth_service.login(
+            request.email,
+            request.password,
+            device_identifier=request.deviceIdentifier,
+        )
+    # Sem o Servico de Usuarios ou o cache dos perfis, nenhum token e emitido
+    # (ADR-025, ADR-007, TASK-AUTH-030, TASK-AUTH-018).
+    except (UserDirectoryUnavailableError, AuthorizationUnavailableError):
+        return _service_unavailable_response()
 
     return _auth_http_response(response, _to_auth_token_payload)
 
@@ -120,7 +127,11 @@ def forgot_password(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.request_password_reset(request.email)
+    try:
+        response = auth_service.request_password_reset(request.email)
+    # Sem o Servico de Usuarios, nenhum codigo e enviado.
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
 
     return build_success_response(_to_password_forgot_payload(response["data"]))
 
@@ -146,7 +157,11 @@ def reset_password(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.confirm_password_reset(request.resetToken, request.newPassword)
+    try:
+        response = auth_service.confirm_password_reset(request.resetToken, request.newPassword)
+    # A situacao atual tambem e conferida na confirmacao; sem ela, a senha nao muda.
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
 
     if response["success"]:
         return build_success_response(_to_password_reset_payload(response["data"]))
@@ -181,7 +196,10 @@ def refresh(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.refresh(request.refreshToken)
+    try:
+        response = auth_service.refresh(request.refreshToken)
+    except (UserDirectoryUnavailableError, AuthorizationUnavailableError):
+        return _service_unavailable_response()
 
     return _auth_http_response(response, _to_auth_token_payload)
 
@@ -189,10 +207,23 @@ def refresh(
 @router.get("/me", response_model=None)
 def me(
     auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
-) -> SuccessResponse:
-    """Retorna usuario e sessao associados ao access token validado."""
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+) -> SuccessResponse | JSONResponse:
+    """`getCurrentUser`: usuario e sessao do access token validado (TASK-AUTH-026).
 
-    return build_success_response(_to_current_user_payload(auth_context))
+    O usuario e o mesmo objeto `User` do login (ADR-013). O e-mail vem de `getUserIdentity`,
+    sem cache (ADR-025); sem o Servico de Usuarios, a resposta e HTTP 503.
+    """
+
+    try:
+        current_user = auth_service.get_current_user(auth_context)
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
+
+    if current_user is None:
+        return _access_token_failed_response()
+
+    return build_success_response(_to_current_user_payload(auth_context, current_user))
 
 
 @router.get("/me/permissions", response_model=None)
@@ -217,15 +248,7 @@ def my_permissions(
         return _service_unavailable_response()
     except UserNotAuthorizableError:
         # O usuario nao existe mais ou nao tem acesso: a credencial deixa de valer.
-        return JSONResponse(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            content=jsonable_encoder(
-                build_error_response(
-                    code=AUTH_ACCESS_TOKEN_FAILED_CODE,
-                    message=AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
-                )
-            ),
-        )
+        return _access_token_failed_response()
 
     return build_success_response(
         {"permissions": [_to_permission_payload(permission) for permission in authorization.permissions]}
@@ -313,6 +336,18 @@ def _service_unavailable_response() -> JSONResponse:
             build_error_response(
                 code=SERVICE_UNAVAILABLE_CODE,
                 message=SERVICE_UNAVAILABLE_MESSAGE,
+            )
+        ),
+    )
+
+
+def _access_token_failed_response() -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content=jsonable_encoder(
+            build_error_response(
+                code=AUTH_ACCESS_TOKEN_FAILED_CODE,
+                message=AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
             )
         ),
     )
@@ -531,22 +566,33 @@ def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
     }
 
     if "user" in data:
-        payload["user"] = {
-            "id": data["user"]["id"],
-            "email": data["user"]["email"],
-        }
+        payload["user"] = _to_user_payload(
+            user_id=data["user"]["id"],
+            email=data["user"]["email"],
+            roles=data["user"]["roles"],
+        )
 
     return payload
 
 
-def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, Any]:
+def _to_user_payload(*, user_id: str, email: str, roles: Iterable[str]) -> dict[str, Any]:
+    """Objeto `User` do contrato, unico para login e /auth/me (ADR-013, TASK-AUTH-026)."""
+
+    return {"id": user_id, "email": email, "roles": list(roles)}
+
+
+def _to_current_user_payload(
+    auth_context: AuthenticatedContext,
+    current_user: CurrentUser,
+) -> dict[str, Any]:
     """Converte o contexto no payload de /api/v1/auth/me."""
 
     return {
-        "user": {
-            "id": auth_context.user_id,
-            "roles": list(auth_context.roles),
-        },
+        "user": _to_user_payload(
+            user_id=current_user.user_id,
+            email=current_user.email,
+            roles=current_user.roles,
+        ),
         "session": {
             "sessionId": auth_context.session_id,
             "sessionInactivityTimeout": auth_context.session_inactivity_timeout_seconds,

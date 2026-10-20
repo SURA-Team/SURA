@@ -220,8 +220,8 @@ services:
       DATABASE_URL: postgresql+psycopg://sura_usuarios:${USUARIOS_DB_PASSWORD:?Defina USUARIOS_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_usuarios
       # Auth API real: resolve as permissoes de quem chama as consultas de vinculos (ADR-007) e
       # invalida o cache de autorizacao no registro do catalogo (TASK-USER-004, ADR-030).
-      # Sem /api/v1 ate a TASK-AUTH-023: hoje a auth-api responde em /auth.
-      AUTH_API_BASE_URL: http://auth-api:8000
+      # Desde a TASK-AUTH-023, a auth-api responde sob /api/v1.
+      AUTH_API_BASE_URL: http://auth-api:8000/api/v1
       # Estrutura Organizacional: confirma o cargo nos perfis do cargo (TASK-USER-010). Mock
       # pelo Toxiproxy (ADR-021), que serve as rotas sem /api/v1.
       ORG_API_BASE_URL: http://toxiproxy:8666
@@ -263,8 +263,9 @@ services:
       RATE_LIMIT_BACKEND: ${RATE_LIMIT_BACKEND:-redis}
       AUTHORIZATION_CACHE_BACKEND: ${AUTHORIZATION_CACHE_BACKEND:-redis}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
-      # Mock do Serviço de Usuários, sempre pelo Toxiproxy (ADR-021, TASK-AUTH-029).
-      USERS_API_BASE_URL: http://toxiproxy:8667
+      # E-mail e situação vêm do Serviço de Usuários (ADR-025, TASK-AUTH-030). Padrão: o mock
+      # pelo Toxiproxy (ADR-021); para o serviço real, AUTH_USERS_API_BASE_URL no .env.
+      USERS_API_BASE_URL: ${AUTH_USERS_API_BASE_URL:-http://toxiproxy:8667}
       PASSWORD_RESET_EMAIL_SENDER_BACKEND: ${PASSWORD_RESET_EMAIL_SENDER_BACKEND:-smtp}
       PASSWORD_RESET_EMAIL_FROM: ${PASSWORD_RESET_EMAIL_FROM:-no-reply@sura.local}
       PASSWORD_RESET_URL_BASE: ${PASSWORD_RESET_URL_BASE:-http://localhost:5173/reset-password}
@@ -329,15 +330,26 @@ services:
   # Como as demais portas, só escuta em 127.0.0.1 por padrão: os serviços
   # aceitam token de teste sem assinatura. GATEWAY_BIND=0.0.0.0 libera a rede
   # local para quem testa em aparelho físico.
+  # O CORS dos clientes de navegador é respondido só aqui (TASK-INFRA-018):
+  # cors-origins.sh gera a lista de origens antes de o nginx subir.
   gateway:
     image: nginx:1.27-alpine
+    command: ["/bin/sh", "-c", "/bin/sh /etc/nginx/gateway/cors-origins.sh && exec nginx -g 'daemon off;'"]
+    environment:
+      GATEWAY_CORS_ALLOWED_ORIGINS: ${GATEWAY_CORS_ALLOWED_ORIGINS:-http://localhost:8081,http://localhost:5173}
     ports:
       - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_PORT:-8080}:8080"
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./gateway:/etc/nginx/gateway:ro
     depends_on:
       org-api:
         condition: service_healthy
+      # Só garante que o auth-api seja iniciado junto: o nginx resolve o destino a
+      # cada requisição, e um auth-api fora do ar não deve derrubar as rotas do
+      # org-api (as de autenticação respondem 502 até ele voltar).
+      auth-api:
+        condition: service_started
 
   web:
     build:

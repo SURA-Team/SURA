@@ -3,6 +3,7 @@
 from org_api.infrastructure.database.base import Base
 from org_api.infrastructure.database.models import (
     JOB_TITLE_CODE_SEQUENCE_NAME,
+    PROPERTY_CODE_SEQUENCE_NAME,
     JobTitleModel,
     PropertyModel,
     PropertyTypeSectorModel,
@@ -16,6 +17,7 @@ from org_api.infrastructure.database.session import (
 
 __all__ = [
     "JOB_TITLE_CODE_SEQUENCE_NAME",
+    "PROPERTY_CODE_SEQUENCE_NAME",
     "Base",
     "JobTitleModel",
     "PropertyModel",

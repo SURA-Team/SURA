@@ -66,10 +66,15 @@ class PasswordForgotRequest(StrictRequestModel):
 
 
 class AuthUserResponse(BaseModel):
-    """Usuario retornado no login."""
+    """Esquema `User` do contrato, o mesmo no login e em /auth/me (ADR-013, TASK-AUTH-026).
+
+    `roles` sao os codigos dos perfis do access token emitido: lista aberta, em minusculas
+    e nunca vazia (RN-AUTH-12).
+    """
 
     id: str
     email: str
+    roles: list[str] = Field(min_length=1)
 
 
 class AuthTokenResponse(BaseModel):
@@ -85,11 +90,8 @@ class AuthTokenResponse(BaseModel):
     user: AuthUserResponse | None = None
 
 
-class CurrentUserUserData(BaseModel):
-    """Usuario autenticado exposto por GET /api/v1/auth/me."""
-
-    id: str
-    roles: list[str]
+class CurrentUserUserData(AuthUserResponse):
+    """Usuario autenticado exposto por GET /api/v1/auth/me: o mesmo `User` do login (ADR-013)."""
 
 
 class CurrentUserSessionData(BaseModel):

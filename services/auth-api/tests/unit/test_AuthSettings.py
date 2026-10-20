@@ -54,11 +54,9 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         rate_limit_backend="redis",
         redis_url="redis://localhost:6379/0",
         auth_dev_user_enabled=False,
-        auth_dev_user_id="dev-user",
-        auth_dev_user_email="",
+        auth_dev_user_id="user-1",
         auth_dev_user_password="",
         auth_dev_user_roles=(),
-        auth_dev_user_status="ACTIVE",
         login_rate_limit_max_requests=5,
         login_rate_limit_window_seconds=60,
         refresh_rate_limit_max_requests=10,
@@ -96,10 +94,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REDIS_URL": "redis://redis:6379/1",
             "AUTH_DEV_USER_ENABLED": "true",
             "AUTH_DEV_USER_ID": "dev-admin",
-            "AUTH_DEV_USER_EMAIL": "admin@sura.local",
             "AUTH_DEV_USER_PASSWORD": "Admin@123456",
             "AUTH_DEV_USER_ROLES": "admin, operador",
-            "AUTH_DEV_USER_STATUS": "ACTIVE",
             "LOGIN_RATE_LIMIT_MAX_REQUESTS": "6",
             "LOGIN_RATE_LIMIT_WINDOW_SECONDS": "61",
             "REFRESH_RATE_LIMIT_MAX_REQUESTS": "11",
@@ -133,10 +129,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.redis_url == "redis://redis:6379/1"
     assert settings.auth_dev_user_enabled is True
     assert settings.auth_dev_user_id == "dev-admin"
-    assert settings.auth_dev_user_email == "admin@sura.local"
     assert settings.auth_dev_user_password == "Admin@123456"
     assert settings.auth_dev_user_roles == ("admin", "operador")
-    assert settings.auth_dev_user_status == "ACTIVE"
     assert settings.login_rate_limit_max_requests == 6
     assert settings.login_rate_limit_window_seconds == 61
     assert settings.refresh_rate_limit_max_requests == 11
@@ -267,34 +261,15 @@ def test_LoadAuthSettingsRejeitaBackendDePasswordResetTokenPostgresSemDatabaseUr
         load_auth_settings({"PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres"})
 
 
-def test_LoadAuthSettingsRejeitaUsuarioDevHabilitadoSemEmailOuSenha() -> None:
-    with pytest.raises(ValueError, match="AUTH_DEV_USER_EMAIL"):
-        load_auth_settings(
-            {
-                "AUTH_DEV_USER_ENABLED": "true",
-                "AUTH_DEV_USER_PASSWORD": "Admin@123456",
-            }
-        )
-
+def test_LoadAuthSettingsRejeitaUsuarioDevHabilitadoSemSenha() -> None:
     with pytest.raises(ValueError, match="AUTH_DEV_USER_PASSWORD"):
-        load_auth_settings(
-            {
-                "AUTH_DEV_USER_ENABLED": "true",
-                "AUTH_DEV_USER_EMAIL": "admin@sura.local",
-            }
-        )
-
-
-def test_LoadAuthSettingsRejeitaStatusInvalidoDoUsuarioDev() -> None:
-    with pytest.raises(ValueError, match="AUTH_DEV_USER_STATUS"):
-        load_auth_settings({"AUTH_DEV_USER_STATUS": "PENDING"})
+        load_auth_settings({"AUTH_DEV_USER_ENABLED": "true"})
 
 
 def test_AuthSettingsReprNaoExpoeSenhaDoUsuarioDev() -> None:
     settings = load_auth_settings(
         {
             "AUTH_DEV_USER_ENABLED": "true",
-            "AUTH_DEV_USER_EMAIL": "admin@sura.local",
             "AUTH_DEV_USER_PASSWORD": "Admin@123456",
         }
     )

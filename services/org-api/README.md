@@ -71,6 +71,14 @@ O detalhe, a edição e a inativação devolvem o header `ETag` com a versão do
 
 A edição usa o `SectorUpdateInput` (`name` e `type`) e exige `structures.sectors.update`. A inativação exige a mesma permissão e responde HTTP 409 com `SECTOR_ALREADY_INACTIVE` para setor já inativo e com `SECTOR_HAS_LINKED_USERS` enquanto houver vínculo ativo (`RN-ORG-61` a `RN-ORG-64`). Depois de inativar o setor, inativa os cargos ativos dele (`RN-ORG-94`). O tipo editável, o 409 para setor já inativo e a permissão da inativação seguem o desenho provisório do contrato.
 
+## Cadastro de propriedades
+
+Ajustado pela [TASK-ORG-014](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md):
+
+- **Campos obrigatórios:** `managerId` e `status` são obrigatórios em `POST /properties`, além do tipo, nome, CNPJ e endereço (`RN-ORG-198`). Faltando um deles, a resposta é HTTP 400 em `VALIDATION_ERROR`.
+- **Situação no cadastro:** só `active` e `implementation`. `status=inactive` responde HTTP 400 em `VALIDATION_ERROR`, qualquer que seja a permissão (`RN-ORG-199`).
+- **Código:** `PRO-NNNN`, gerado por uma `SEQUENCE` do PostgreSQL (`properties_code_seq`) e devolvido em `code` em toda resposta que traz a propriedade. É único, não muda na edição nem na inativação e nunca é reutilizado; acima de 9999 a numeração continua com mais dígitos (`RN-ORG-02`). `code` na entrada do cadastro ou da edição responde HTTP 400. A migration `20261018_org014a` numera as propriedades já cadastradas na ordem de cadastro, com a mesma sequence. Sem PostgreSQL (backend em memória), um contador do processo faz esse papel.
+
 ## Controle otimista de concorrência
 
 A propriedade tem uma versão inteira, que começa em 1 e sobe a cada escrita (edição e inativação). `GET`, `PUT` e `POST .../inactivate` de `/api/v1/properties/{id}` devolvem o header `ETag` com essa versão, no formato `"v<n>"`, como no exemplo do contrato. `PUT /properties/{id}` e `POST /properties/{id}/inactivate` exigem o `If-Match` com o `ETag` lido ([ADR-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)):

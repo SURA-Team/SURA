@@ -18,6 +18,7 @@ from org_api.domain.audit import AuditAction
 
 PROPERTY_REQUIRED_FIELDS = {
     "id",
+    "code",
     "name",
     "document",
     "status",

@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.orm import sessionmaker
 from sura_common.responses import ErrorResponse, build_error_response
 
-from auth_api.application.admin_user_bootstrap import build_configured_user
+from auth_api.application.admin_user_bootstrap import build_configured_credential
 from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
@@ -21,9 +21,11 @@ from auth_api.application.auth_service import (
     UserRepository,
 )
 from auth_api.application.authorization_service import AuthorizationService
+from auth_api.application.directory_user_repository import DirectoryUserRepository
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.ports.authorization import AuthorizationCache
+from auth_api.application.ports.credential_repository import CredentialRepository
 from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
@@ -47,17 +49,17 @@ from auth_api.infrastructure.email_senders import (
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryAuthorizationCache,
+    InMemoryCredentialRepository,
     InMemoryDeviceRepository,
     InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
-    InMemoryUserRepository,
+    PostgresCredentialRepository,
     PostgresDeviceRepository,
     PostgresPasswordResetTokenRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
-    PostgresUserRepository,
     RedisAuthorizationCache,
     RedisRateLimiter,
     StdoutAuditRepository,
@@ -132,6 +134,8 @@ def get_auth_service() -> AuthService:
         password_reset_token_repository=_get_or_create_password_reset_token_repository(settings),
         password_reset_email_sender=_build_password_reset_email_sender(settings),
         audit_repository=_get_or_create_audit_repository(settings),
+        # Perfis do access token vem do Servico de Usuarios, com o mesmo cache (TASK-AUTH-018).
+        roles_resolver=get_authorization_service(),
     )
 
 
@@ -343,10 +347,13 @@ def _get_or_create_user_repository(
         settings.database_url,
         str(settings.auth_dev_user_enabled),
         settings.auth_dev_user_id,
-        settings.auth_dev_user_email,
         settings.auth_dev_user_password,
         ",".join(settings.auth_dev_user_roles),
-        settings.auth_dev_user_status,
+        settings.users_api_base_url,
+        str(settings.users_api_timeout_seconds),
+        str(settings.users_api_max_retries),
+        str(settings.users_api_circuit_failure_threshold),
+        str(settings.users_api_circuit_reset_seconds),
     )
 
     with _user_repository_lock:
@@ -361,19 +368,29 @@ def _build_user_repository(
     settings: AuthSettings,
     password_service: PasswordService,
 ) -> UserRepository:
+    """E-mail e situacao sempre do Servico de Usuarios; o backend escolhe so a credencial."""
+
+    return DirectoryUserRepository(
+        build_users_api_user_directory(settings),
+        _build_credential_repository(settings, password_service),
+    )
+
+
+def _build_credential_repository(
+    settings: AuthSettings,
+    password_service: PasswordService,
+) -> CredentialRepository:
     if settings.user_repository_backend == "postgres":
         engine = create_database_engine(settings.database_url)
-        return PostgresUserRepository(create_session_factory(engine))
+        return PostgresCredentialRepository(create_session_factory(engine))
 
     if settings.user_repository_backend != "memory":
         raise ValueError("USER_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
 
     if not settings.auth_dev_user_enabled:
-        return InMemoryUserRepository()
+        return InMemoryCredentialRepository()
 
-    user = build_configured_user(settings, password_service)
-
-    return InMemoryUserRepository([user])
+    return InMemoryCredentialRepository([build_configured_credential(settings, password_service)])
 
 
 def get_rate_limiter() -> RateLimiter:

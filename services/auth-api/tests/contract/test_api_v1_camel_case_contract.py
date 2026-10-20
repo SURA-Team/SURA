@@ -329,11 +329,9 @@ CONTRATO: dict[str, set[str]] = {
 # Campos obrigatorios do contrato que dependem de outras Tasks, e nao do formato. Quando
 # forem entregues, este teste falha e a lacuna deve ser removida daqui.
 LACUNAS_FORA_DO_ESCOPO: dict[str, set[str]] = {
-    # TASK-AUTH-026: login devolve `roles`; /me devolve `email`.
     # `passwordChangeRequired`: primeiro acesso do ADR-026, ainda sem implementacao.
-    "login": {"data.passwordChangeRequired", "data.user.roles"},
+    "login": {"data.passwordChangeRequired"},
     "refresh": {"data.passwordChangeRequired"},
-    "me": {"data.user.email"},
 }
 
 

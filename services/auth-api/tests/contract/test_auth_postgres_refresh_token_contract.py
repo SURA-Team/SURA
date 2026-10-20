@@ -9,11 +9,14 @@ from auth_api.api.dependencies import (
     get_rate_limiter,
 )
 from auth_api.application.auth_service import AuthService
+from auth_api.application.directory_user_repository import DirectoryUserRepository
 from auth_api.application.password_service import PasswordService
+from auth_api.application.ports.user_directory import UserIdentity
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import SessionStatus
 from auth_api.domain.user import User, UserStatus
+from auth_api.infrastructure.clients import InMemoryUserDirectory
 from auth_api.infrastructure.database import (
     Base,
     create_database_engine,
@@ -21,10 +24,10 @@ from auth_api.infrastructure.database import (
 )
 from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
+    PostgresCredentialRepository,
     PostgresDeviceRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
-    PostgresUserRepository,
     build_session_refresh_unit,
 )
 from auth_api.main import app
@@ -284,7 +287,10 @@ def _build_context() -> dict[str, object]:
     )
     Base.metadata.create_all(engine)
     session_factory = create_session_factory(engine)
-    user_repository = PostgresUserRepository(session_factory)
+    user_repository = DirectoryUserRepository(
+        InMemoryUserDirectory([UserIdentity("user-postgres-001", "admin@sura.local", "active")]),
+        PostgresCredentialRepository(session_factory),
+    )
     session_repository = PostgresSessionRepository(
         session_factory,
         inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,

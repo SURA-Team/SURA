@@ -48,4 +48,14 @@ A carga inicial (`users_api.seed_local`) só roda com `SURA_ENV=local`, não fic
 
 ## Auth API: mock ou serviço real
 
-Com a TASK-AUTH-029, e até a [TASK-AUTH-030](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md), a auth-api consulta o mock do Serviço de Usuários pelo Toxiproxy (`USERS_API_BASE_URL=http://toxiproxy:8667`). Para apontá-la para este serviço, use `USERS_API_BASE_URL=http://users-api:8020/api/v1` dentro do Compose ou `http://localhost:8020/api/v1` fora dele.
+Desde a [TASK-AUTH-030](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md), a auth-api não guarda e-mail nem situação: lê os dois deste serviço no login, em cada renovação e na redefinição de senha, e responde HTTP 503 quando ele não responde. No Compose, ela consulta por padrão o mock pelo Toxiproxy, que devolve sempre o `user-1` dos exemplos do contrato.
+
+Para usar este serviço real no Compose, defina no `infra/compose/.env`:
+
+```text
+AUTH_USERS_API_BASE_URL=http://users-api:8020/api/v1
+AUTH_DEV_USER_ENABLED=true
+AUTH_DEV_USER_ID=dev-user-local
+```
+
+e entre com `admin@sura.local` e a `AUTH_DEV_USER_PASSWORD`. Fora do Docker, use `USERS_API_BASE_URL=http://localhost:8020/api/v1`.

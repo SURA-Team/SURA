@@ -5,8 +5,11 @@ from property_fixtures import (
     ADMIN,
     FIXED_NOW,
     ServiceContext,
+    inactivate_current,
     principal_with,
     property_data,
+    property_update,
+    update_current,
 )
 
 from org_api.application.errors import (
@@ -18,7 +21,6 @@ from org_api.domain.audit import AuditAction, AuditCategory
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
-    PROPERTIES_UPDATE,
 )
 from org_api.domain.property import PropertyStatus
 
@@ -46,16 +48,34 @@ def test_CreateExigePermissaoDeCadastro(ctx: ServiceContext) -> None:
     assert ctx.audit.list_events() == []
 
 
-def test_CreateDePropriedadeInativaExigeTambemPermissaoDeInativacao(
-    ctx: ServiceContext,
-) -> None:
-    with pytest.raises(PermissionDeniedError) as error:
-        ctx.service.create(
-            principal_with(PROPERTIES_CREATE),
-            property_data(status=PropertyStatus.INACTIVE),
-        )
+def test_CreateGeraCodigosSequenciaisNoFormatoPRO(ctx: ServiceContext) -> None:
+    first = ctx.service.create(ADMIN, property_data())
+    second = ctx.service.create(ADMIN, property_data(document="11222333000181"))
 
-    assert error.value.required_permission == PROPERTIES_UPDATE
+    assert first.property.code == "PRO-0001"
+    assert second.property.code == "PRO-0002"
+
+
+def test_CreateNaoReutilizaNumeroDeCadastroRecusado(ctx: ServiceContext) -> None:
+    ctx.service.create(ADMIN, property_data())
+    with pytest.raises(PropertyAlreadyExistsError):
+        ctx.service.create(ADMIN, property_data(name="Outra"))
+
+    created = ctx.service.create(ADMIN, property_data(document="11222333000181"))
+
+    assert created.property.code == "PRO-0002"
+
+
+def test_CodigoNaoMudaNaEdicaoNemNaInativacao(ctx: ServiceContext) -> None:
+    created = ctx.service.create(ADMIN, property_data(status=PropertyStatus.IMPLEMENTATION))
+
+    edited = update_current(
+        ctx, ADMIN, created.property.property_id, property_update(name="Hotel Centro")
+    )
+    inactive = inactivate_current(ctx, ADMIN, created.property.property_id)
+
+    assert edited.property.code == "PRO-0001"
+    assert inactive.property.code == "PRO-0001"
 
 
 def test_CreateRegistraEventoDeAuditoria(ctx: ServiceContext) -> None:

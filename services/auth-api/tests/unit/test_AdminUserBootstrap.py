@@ -8,57 +8,50 @@ from auth_api.application.admin_user_bootstrap import (
     validate_admin_user_settings,
 )
 from auth_api.application.password_service import PasswordService
-from auth_api.domain.user import User, UserStatus
+from auth_api.domain.user import UserCredential
 from auth_api.infrastructure.database import (
     Base,
     create_database_engine,
     create_session_factory,
 )
 from auth_api.infrastructure.database.models import UserModel
-from auth_api.infrastructure.repositories import PostgresUserRepository
+from auth_api.infrastructure.repositories import PostgresCredentialRepository
 from auth_api.settings import AuthSettings
 
 
-def test_EnsureAdminUserCriaAdminQuandoNaoExiste() -> None:
+def test_EnsureAdminUserCriaCredencialQuandoNaoExiste() -> None:
     password_service = PasswordService()
-    repository = _create_postgres_user_repository()
+    repository = _create_credential_repository()
     settings = AuthSettings(
         database_url="sqlite+pysqlite:///:memory:",
         auth_dev_user_id="bootstrap-admin",
-        auth_dev_user_email="Admin@Sura.Local",
         auth_dev_user_password="Admin@123456",
         auth_dev_user_roles=("operador",),
-        auth_dev_user_status="ACTIVE",
     )
 
     result = ensure_admin_user(settings, repository, password_service)
-    persisted_user = repository.get_by_email("admin@sura.local")
+    persisted = repository.get_by_id("bootstrap-admin")
 
     assert result.created is True
-    assert persisted_user is not None
-    assert persisted_user.user_id == "bootstrap-admin"
-    assert persisted_user.password_hash != "Admin@123456"
-    assert password_service.verify_password("Admin@123456", persisted_user.password_hash) is True
-    assert persisted_user.roles == ("admin", "operador")
-    assert persisted_user.status == UserStatus.ACTIVE
+    assert persisted is not None
+    assert persisted.password_hash != "Admin@123456"
+    assert password_service.verify_password("Admin@123456", persisted.password_hash) is True
+    assert persisted.roles == ("admin", "operador")
 
 
-def test_EnsureAdminUserNaoDuplicaQuandoEmailJaExiste() -> None:
-    repository = _create_postgres_user_repository()
+def test_EnsureAdminUserNaoDuplicaQuandoCredencialJaExiste() -> None:
+    repository = _create_credential_repository()
     password_service = PasswordService()
     repository.save(
-        User(
+        UserCredential(
             user_id="existing-admin",
-            email="admin@sura.local",
             password_hash=password_service.hash_password("SenhaExistente@123"),
-            status=UserStatus.ACTIVE,
             roles=("admin",),
         )
     )
     settings = AuthSettings(
         database_url="sqlite+pysqlite:///:memory:",
-        auth_dev_user_id="new-admin",
-        auth_dev_user_email="admin@sura.local",
+        auth_dev_user_id="existing-admin",
         auth_dev_user_password="Admin@123456",
         auth_dev_user_roles=("admin",),
     )
@@ -66,7 +59,7 @@ def test_EnsureAdminUserNaoDuplicaQuandoEmailJaExiste() -> None:
     result = ensure_admin_user(settings, repository, password_service)
 
     assert result.created is False
-    assert result.user.user_id == "existing-admin"
+    assert password_service.verify_password("SenhaExistente@123", result.credential.password_hash)
 
     with repository._session_factory() as session:
         persisted_ids = session.scalars(select(UserModel.id)).all()
@@ -75,21 +68,15 @@ def test_EnsureAdminUserNaoDuplicaQuandoEmailJaExiste() -> None:
 
 
 def test_ValidateAdminUserSettingsRejeitaVariavelObrigatoriaAusente() -> None:
-    with pytest.raises(ValueError, match="AUTH_DEV_USER_EMAIL"):
-        validate_admin_user_settings(
-            AuthSettings(
-                database_url="sqlite+pysqlite:///:memory:",
-                auth_dev_user_password="Admin@123456",
-            )
-        )
+    with pytest.raises(ValueError, match="AUTH_DEV_USER_PASSWORD"):
+        validate_admin_user_settings(AuthSettings(database_url="sqlite+pysqlite:///:memory:"))
 
 
 def test_EnsureAdminUserUsaPasswordServiceParaGerarHash() -> None:
     password_service = _SpyPasswordService()
-    repository = _create_postgres_user_repository()
+    repository = _create_credential_repository()
     settings = AuthSettings(
         database_url="sqlite+pysqlite:///:memory:",
-        auth_dev_user_email="admin@sura.local",
         auth_dev_user_password="Admin@123456",
         auth_dev_user_roles=(),
     )
@@ -98,13 +85,14 @@ def test_EnsureAdminUserUsaPasswordServiceParaGerarHash() -> None:
 
     assert result.created is True
     assert password_service.hash_calls == ["Admin@123456"]
-    assert repository.get_by_email("admin@sura.local").password_hash == "hashed::Admin@123456"
+    # Sem AUTH_DEV_USER_ID, vale o identificador dos exemplos do contrato de Usuarios.
+    assert repository.get_by_id("user-1").password_hash == "hashed::Admin@123456"
 
 
-def _create_postgres_user_repository() -> PostgresUserRepository:
+def _create_credential_repository() -> PostgresCredentialRepository:
     engine = create_database_engine("sqlite+pysqlite:///:memory:")
     Base.metadata.create_all(engine)
-    return PostgresUserRepository(create_session_factory(engine))
+    return PostgresCredentialRepository(create_session_factory(engine))
 
 
 class _SpyPasswordService:

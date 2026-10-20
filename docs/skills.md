@@ -1,0 +1,141 @@
+# Skills de agentes de IA no SURA
+
+Este guia explica quais skills de agentes de IA o repositório traz, quando cada
+uma entra em ação e como usá-las sem contrariar as regras do projeto.
+
+Uma *skill* é um pacote de instruções que o agente (por exemplo, o Claude Code)
+carrega quando a tarefa combina com a descrição dela. As skills deste
+repositório ficam em [`.claude/skills/`](../.claude/skills/) e as versões estão
+registradas em [`skills-lock.json`](../skills-lock.json).
+
+## O que vale mais: skill, `AGENTS.md` ou `docs-sura`
+
+As skills são **referência técnica genérica**: ensinam *como* escrever código
+FastAPI, testes, logs, workflows e Compose. Elas não conhecem o SURA.
+
+Em caso de conflito, vale esta ordem:
+
+1. ADRs, contratos OpenAPI, regras e Tasks aprovados no
+   [`docs-sura`](https://github.com/SURA-Team/docs-sura);
+2. [`AGENTS.md`](../AGENTS.md) deste repositório;
+3. o padrão já usado no código do serviço;
+4. a skill.
+
+Exemplos de conflitos conhecidos:
+
+| Skill sugere | No SURA |
+| --- | --- |
+| Retornar o modelo direto na rota (`-> Item`) | As respostas usam o envelope do `sura-common` e seguem o contrato OpenAPI |
+| SQLModel no lugar de SQLAlchemy | Os serviços usam SQLAlchemy; trocar exige Task e ADR |
+| `uv`, `ty` e OpenTelemetry nativo | Só com decisão registrada no `docs-sura` |
+| Pastas `test_unit/`, `test_e2e/` | `tests/unit`, `tests/contract` e `tests/integration` |
+| Nomes de teste e docstrings em inglês | Português do Brasil, citando o identificador (`RN-AUTH-12`) |
+| Prefixos de versão como `/v2` | `/api/v1`, conforme o ADR-012 |
+
+Quando a sugestão de uma skill parecer boa mas mudar a estrutura do projeto,
+ela vira uma Task no `docs-sura`; não entra de carona em outra entrega.
+
+## Skills disponíveis
+
+| Skill | Quando usar no SURA | Origem |
+| --- | --- | --- |
+| `fastapi` | Rotas, schemas Pydantic e dependências em `services/*/src/*/api/` | `fastapi/fastapi` (oficial) |
+| `python-testing-patterns` | Testes com pytest: fixtures, parametrização, mocks, `monkeypatch`, freezegun | `wshobson/agents` |
+| `python-observability` | Logs estruturados em JSON e propagação do identificador de correlação | `wshobson/agents` |
+| `openapi-spec-generation` | Comparar o OpenAPI gerado pelo FastAPI com o contrato do `docs-sura`; lint de spec | `wshobson/agents` |
+| `github-actions-templates` | Alterações em `.github/workflows/` | `wshobson/agents` |
+| `docker-patterns` | Alterações em `infra/compose/` e Dockerfiles | `affaan-m/ecc` |
+
+Observações:
+
+- **`fastapi`:** o código já segue boa parte dela, como as dependências com
+  `Annotated` (`ServiceDep = Annotated[...]`) e as rotas síncronas com `def`.
+  Use-a principalmente para prefixo, tags e dependências no `APIRouter`, para
+  schemas Pydantic sem `...` e para HTTPX nos clientes entre serviços.
+- **`openapi-spec-generation`:** no SURA o contrato é escrito primeiro, no
+  `docs-sura`. Use a skill para **conferir** o código contra o contrato, nunca
+  para gerar um contrato novo a partir do código.
+- **`docker-patterns`:** a seção "Hardened CLI Installer Harnesses" trata do
+  repositório de origem da skill (comandos `ecc`, `codex login`, arquivos em
+  `docker/plugin-setup/`) e não se aplica ao SURA. Ignore-a.
+
+## Como usar
+
+### O agente escolhe sozinho
+
+Na maioria dos casos, não é preciso fazer nada: o agente carrega a skill quando
+a tarefa combina com a descrição dela. Mexer em uma rota carrega a `fastapi`;
+escrever testes carrega a `python-testing-patterns`.
+
+### Pedindo explicitamente
+
+Para garantir que uma skill seja usada, cite-a no pedido:
+
+> Implemente a TASK-ORG-0XX no org-api. Use as skills fastapi e
+> python-testing-patterns e, nos logs, a python-observability.
+
+No Claude Code também é possível chamar uma skill pelo nome, como
+`/python-testing-patterns`.
+
+### Fluxo recomendado em uma Task
+
+1. O agente lê a Task no `docs-sura` e segue os links para regras, requisitos,
+   ADRs e contrato.
+2. Implementa no padrão `api/application/domain/infrastructure` do serviço,
+   usando as skills para os detalhes técnicos.
+3. Escreve os testes na pasta certa (`unit`, `contract` ou `integration`).
+4. Roda as verificações da seção "Validação" do [`AGENTS.md`](../AGENTS.md).
+
+## Exercícios para aprender
+
+Os pedidos abaixo só produzem relatórios e não alteram arquivos. São um bom
+jeito de ver o que cada skill sabe e onde ela não se aplica ao SURA.
+
+| Skill | Pedido |
+| --- | --- |
+| `github-actions-templates` | "Use a skill github-actions-templates para revisar `.github/workflows/ci.yml` e `cd.yml`: cache, versões fixas das actions, permissões e segredos. Só o relatório." |
+| `docker-patterns` | "Use a skill docker-patterns para revisar o `infra/compose/docker-compose.yml`. Liste o que melhoraria, sem alterar nada, e aponte o que conflita com o ADR-022." |
+| `python-observability` | "Use a skill python-observability para revisar os logs do org-api. O identificador de correlação chega às chamadas ao auth-api e ao files-api? Algum log expõe token ou segredo?" |
+| `openapi-spec-generation` | "Use a skill openapi-spec-generation para comparar o OpenAPI gerado pelo org-api com o contrato no `docs-sura`. Liste as divergências." |
+| `fastapi` e `python-testing-patterns` | "Revise as rotas e os testes de `services/org-api` com as skills fastapi e python-testing-patterns. O que está bom e o que faria diferente?" |
+
+Ao ler o relatório, separe as sugestões em três grupos:
+
+- **Já fazemos:** confirma que o padrão do SURA está certo.
+- **Vale adotar:** vira uma Task no `docs-sura`.
+- **Conflita com ADR ou com o `AGENTS.md`:** a skill perde.
+
+Na dúvida, pergunte ao agente: "isso conflita com algum ADR?".
+
+## Manutenção
+
+As skills vêm de repositórios externos. Atualize-as em uma branch própria e
+revise o diff antes do pull request, porque o conteúdo novo passa a valer como
+instrução para todos os agentes da equipe.
+
+Restaurar as skills a partir do `skills-lock.json`:
+
+```bash
+npx skills experimental_install
+```
+
+Atualizar as skills do projeto:
+
+```bash
+npx skills update -p
+```
+
+Adicionar uma nova skill ao projeto (copiando os arquivos, porque links
+simbólicos costumam falhar no Windows):
+
+```bash
+npx skills add <dono/repositorio> --skill <nome> -a claude-code --copy
+```
+
+Antes de propor uma skill nova, confira na [skills.sh](https://skills.sh/) o
+número de instalações, quem publica e o resultado das auditorias de segurança,
+e leia o `SKILL.md` inteiro.
+
+Só adicione skills cuja licença permita a cópia. O pull request que adicionar
+ou remover uma skill também atualiza a tabela deste guia e o aviso de licença
+da origem em [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).

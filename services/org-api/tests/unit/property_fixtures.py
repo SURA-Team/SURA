@@ -23,7 +23,10 @@ from org_api.domain.property import (
     PropertyUpdate,
 )
 from org_api.infrastructure.audit import InMemoryAuditTrail
-from org_api.infrastructure.repositories import InMemoryPropertyRepository
+from org_api.infrastructure.repositories import (
+    InMemoryCodeSequence,
+    InMemoryPropertyRepository,
+)
 
 FIXED_NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
@@ -114,6 +117,7 @@ def build_context() -> ServiceContext:
     sequence = iter(range(1, 1000))
     service = PropertyService(
         repository=repository,
+        code_sequence=InMemoryCodeSequence(),
         collaborator_counter=counter,
         audit_trail=audit,
         photo_url_resolver=files,
