@@ -2,11 +2,12 @@
 tipo: task
 status: aprovado
 identificador: TASK-AUTH-037
+execucao: concluida
 modulo:
   - autenticacao-e-acessos
   - usuarios
 area: backend
-atualizado_em: 2026-10-19
+atualizado_em: 2026-10-20
 aprovado_por: João Emanuel Danielski
 aprovado_em: 2026-10-20
 tags:
@@ -15,6 +16,7 @@ tags:
   - area/backend
   - modulo/autenticacao-e-acessos
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-AUTH-037 — Emitir e revogar a credencial temporária do convite
@@ -102,7 +104,7 @@ Desbloqueia: [TASK-USER-005 — Implementar o convite de funcionário com víncu
 - [x] Repetir a emissão com a mesma chave idempotente não gera uma segunda senha válida nem envia outro e-mail.
 - [x] Uma nova emissão para o mesmo usuário invalida a senha temporária anterior: o login com a anterior falha, e o login com a nova funciona.
 - [x] Com o envio de e-mail ou o Serviço de Usuários indisponível, a emissão retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e nenhuma senha temporária nova fica válida.
-- [ ] O login com a senha temporária dentro da validade abre a sessão do convidado marcada como restrita, e o login e a renovação dessa sessão devolvem `passwordChangeRequired: true`.
+- [x] O login com a senha temporária dentro da validade abre a sessão do convidado marcada como restrita, e o login e a renovação dessa sessão devolvem `passwordChangeRequired: true`.
 - [x] O login com a senha temporária correta, mas vencida, retorna HTTP 401 com `AUTH_TEMPORARY_PASSWORD_EXPIRED`; com senha incorreta, retorna a resposta neutra `AUTH_LOGIN_FAILED`.
 - [x] A revogação invalida a senha temporária e revoga todas as sessões e refresh tokens do usuário, pelo mecanismo da TASK-AUTH-031; repeti-la não é erro e não muda mais nada.
 - [x] A emissão, a reemissão, a revogação e o login recusado por vencimento geram eventos de auditoria, e nenhum evento, log ou resposta contém a senha temporária.
