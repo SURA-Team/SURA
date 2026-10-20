@@ -48,6 +48,16 @@ export const MOCK_ACCOUNTS = Object.freeze([
     scenario: MOCK_SCENARIOS.SUCCESS,
     roles: Object.freeze([ROLES.MANAGER]),
   }),
+  // Mesmo papel do gestor de hotel, com o convite travado também no setor
+  // (`users-fixtures.js`, escopo da permissão de convite).
+  Object.freeze({
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    email: "gestor-setor@sura.test",
+    password: MOCK_PASSWORD,
+    status: MOCK_ACCOUNT_STATUS.ACTIVE,
+    scenario: MOCK_SCENARIOS.SUCCESS,
+    roles: Object.freeze([ROLES.MANAGER]),
+  }),
   Object.freeze({
     id: "33333333-3333-4333-8333-333333333333",
     email: "inativo@sura.test",

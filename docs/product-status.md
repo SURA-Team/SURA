@@ -35,9 +35,13 @@ sempre que um fluxo mudar de estado.
 | Inativação de propriedade | Simulado | Confirmação digitando o nome; exige desvincular os colaboradores antes |
 | Colaboradores vinculados | Simulado | Lista, busca, mover e inativar colaboradores; abre pelos detalhes e pela inativação. Esboço, ainda sem desenho |
 | Listagem de setores | Simulado | Gráfico de presença (propriedades ou colaboradores), busca, filtros, paginação e exportação em CSV sobre dados locais; "Ver detalhes" aguarda a tela de detalhes |
+| Lista e detalhe de usuários | Simulado | Busca, filtros (situação, propriedade, setor, cargo e data de cadastro), paginação e detalhe com CPF e endereço só com `users.personalData.read` (TASK-USER-008); dados locais até a TASK-USER-006 |
+| Convite de funcionário | Simulado | Formulário com campos travados pelo escopo, confirmação do ano de admissão, e-mail em uso e falha no envio; dados locais até a TASK-USER-005. O escopo da permissão vem do mock: o contrato ainda não tem a operação |
+| Convites pendentes | Simulado | Lista de quem convidou, com reenvio e cancelamento sobre dados locais |
+| Inativação de usuário | Simulado | Motivo obrigatório e confirmação; dados locais até a TASK-USER-007 |
 | Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
 | Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram e editam propriedades |
-| Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades e setores pela sessão; autorização de operações continua no servidor |
+| Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades, setores e usuários pela sessão; autorização de operações continua no servidor |
 | Refresh de token e desbloqueio local | Parcial | Retomada com biometria ou PIN e renovação única (TASK-AUTH-019); contra a API real só funciona com a sessão ainda ativa até a TASK-AUTH-015. Web sem identificador de dispositivo |
 | Deep link de reset | Planejado | O scheme existe, sem rota de conclusão |
 

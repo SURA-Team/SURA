@@ -1,0 +1,336 @@
+import { MOCK_ACCOUNTS } from "./auth-fixtures";
+import { MOCK_PROPERTIES } from "./properties-fixtures";
+import { MOCK_SECTORS, SECTOR_STATUS } from "./sectors-fixtures";
+import { USER_STATUS } from "../../users/user-status";
+
+// Dados do Serviço de Usuários no modo mock, no formato do schema `User` do
+// contrato de Usuários. Os vínculos usam as propriedades e os setores das
+// fixtures de Estrutura Organizacional, para que os nomes batam com as outras
+// telas; os cargos só existem aqui, porque o app ainda não tem tela de cargos.
+
+export const USERS_PAGE_SIZE = 6;
+export const INVITATIONS_PAGE_SIZE = 20;
+
+// Os convites são datados a partir do início da execução: um convite
+// "pendente" das fixtures continua dentro do prazo de 24 horas, e um
+// "expirado" já passou dele, qualquer que seja o dia em que o app rode.
+const FIXTURE_NOW = Date.now();
+const HOUR = 60 * 60 * 1000;
+export const INVITATION_VALIDITY_MS = 24 * HOUR;
+
+/** Cargos de cada setor. Setor sem cargo não aparece no convite. */
+const JOB_TITLES_BY_SECTOR = Object.freeze({
+  "Recepção": ["Recepcionista", "Supervisor de Recepção", "Mensageiro"],
+  "Governança": ["Camareira", "Governanta", "Auxiliar de Governança"],
+  Copa: ["Garçom", "Copeiro", "Cozinheiro"],
+  "Manutenção": ["Técnico de Manutenção", "Eletricista"],
+  Lavanderia: ["Auxiliar de Lavanderia"],
+  Tecnologia: ["Analista de Sistemas", "Técnico de Suporte"],
+  Atendimento: ["Atendente", "Supervisor de Atendimento"],
+  Financeiro: ["Gerente Financeiro", "Analista Financeiro", "Assistente Financeiro"],
+  "Grupos e Eventos": ["Executivo de Grupos", "Assistente de Eventos"],
+  Reservas: ["Agente de Reservas", "Supervisor de Reservas"],
+  "Recursos Humanos": ["Analista de RH", "Assistente de RH"],
+  "Tarifário": ["Analista de Tarifas"],
+  "Consistência": ["Analista de Consistência"],
+  Compras: ["Comprador", "Assistente de Compras"],
+  Eventos: ["Coordenador de Eventos"],
+  Contabilidade: ["Contador", "Assistente Contábil"],
+  "Operações": ["Coordenador de Operações"],
+  Controladoria: ["Controller"],
+  "Jurídico": ["Advogado", "Assistente Jurídico"],
+});
+
+function slugOf(name) {
+  return String(name)
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+function jobTitleRef(name) {
+  return Object.freeze({ id: `job-title-${slugOf(name)}`, name });
+}
+
+const SECTOR_BY_NAME = new Map(MOCK_SECTORS.map((sector) => [sector.name, sector]));
+
+function activeSectorsOf(property) {
+  return property.sectors
+    .map((name) => SECTOR_BY_NAME.get(name))
+    .filter((sector) => sector && sector.status === SECTOR_STATUS.ACTIVE);
+}
+
+/**
+ * Propriedades ativas, com os setores ativos de cada uma e os cargos de cada
+ * setor. É o que o convite oferece: inativos não aparecem para seleção.
+ */
+export const MOCK_STRUCTURE = Object.freeze(
+  MOCK_PROPERTIES.filter((property) => property.status === "active").map(
+    (property) =>
+      Object.freeze({
+        id: property.id,
+        name: property.name,
+        managerName: property.managerName,
+        sectors: Object.freeze(
+          activeSectorsOf(property)
+            .map((sector) =>
+              Object.freeze({
+                id: sector.id,
+                name: sector.name,
+                jobTitles: Object.freeze(
+                  (JOB_TITLES_BY_SECTOR[sector.name] ?? []).map(jobTitleRef),
+                ),
+              }),
+            )
+            .filter((sector) => sector.jobTitles.length > 0),
+        ),
+      }),
+  ),
+);
+
+function accountIdOf(email) {
+  return MOCK_ACCOUNTS.find((account) => account.email === email)?.id;
+}
+
+/**
+ * Escopo da permissão de convite de cada conta de teste (ADR-007). O que o
+ * escopo fixa aparece travado no formulário; sem entrada, a permissão não tem
+ * escopo e todos os campos ficam livres.
+ */
+export const MOCK_INVITATION_SCOPES = Object.freeze({
+  // Gerente de hotel: propriedade travada, escolhe setor e cargo.
+  [accountIdOf("gestor@sura.test")]: Object.freeze({ propertyId: "property-4" }),
+  // Gerente de um setor da sede: propriedade e setor travados.
+  [accountIdOf("gestor-setor@sura.test")]: Object.freeze({
+    propertyId: "property-1",
+    sectorId: "sector-financeiro",
+  }),
+});
+
+// Quem convidou, nas fixtures. O nome é o que o contrato devolve em
+// `invitation.invitedBy`.
+const INVITERS = Object.freeze({
+  admin: Object.freeze({ id: accountIdOf("admin@sura.test"), name: "Administrador SURA" }),
+  manager: Object.freeze({ id: accountIdOf("gestor@sura.test"), name: "Gestor Manaus" }),
+  hr: Object.freeze({ id: accountIdOf("rh@sura.test"), name: "Recursos Humanos" }),
+});
+
+/** CPF fictício, mas com dígitos verificadores válidos. */
+function buildCpf(seed) {
+  const base = String(100000000 + seed * 7919).slice(-9).split("").map(Number);
+  const digit = (numbers) => {
+    const factor = numbers.length + 1;
+    const sum = numbers.reduce((total, value, index) => total + value * (factor - index), 0);
+    const rest = (sum * 10) % 11;
+
+    return rest === 10 ? 0 : rest;
+  };
+  const first = digit(base);
+  const second = digit([...base, first]);
+
+  return [...base, first, second].join("");
+}
+
+// [nome, sobrenome, propriedade, setor, cargo, situação, cadastro]
+//
+// A propriedade é o índice em `MOCK_PROPERTIES`. A ordem é a de cadastro; a
+// lista ordena por nome.
+const USER_SEEDS = [
+  ["Marina", "Souza", 0, "Financeiro", "Gerente Financeiro", USER_STATUS.ACTIVE, "2024-03-18"],
+  ["Carlos", "Menezes", 3, "Recepção", "Recepcionista", USER_STATUS.ACTIVE, "2024-04-02"],
+  ["Fernanda", "Lima", 3, "Governança", "Governanta", USER_STATUS.ACTIVE, "2024-05-11"],
+  ["João", "Pereira", 0, "Financeiro", "Analista Financeiro", USER_STATUS.INACTIVE, "2024-05-20"],
+  ["Patrícia", "Alves", 1, "Atendimento", "Supervisor de Atendimento", USER_STATUS.ACTIVE, "2024-06-07"],
+  ["Rafael", "Costa", 3, "Copa", "Cozinheiro", USER_STATUS.ACTIVE, "2024-06-30"],
+  ["Beatriz", "Rocha", 7, "Recepção", "Supervisor de Recepção", USER_STATUS.ACTIVE, "2024-07-15"],
+  ["Gustavo", "Martins", 7, "Copa", "Garçom", USER_STATUS.ACTIVE, "2024-08-01"],
+  ["Larissa", "Gomes", 8, "Governança", "Camareira", USER_STATUS.ACTIVE, "2024-08-19"],
+  ["Eduardo", "Ribeiro", 1, "Tecnologia", "Analista de Sistemas", USER_STATUS.ACTIVE, "2024-09-03"],
+  ["Camila", "Barbosa", 0, "Recursos Humanos", "Analista de RH", USER_STATUS.ACTIVE, "2024-09-25"],
+  ["Thiago", "Cardoso", 9, "Recepção", "Mensageiro", USER_STATUS.INACTIVE, "2024-10-12"],
+  ["Juliana", "Teixeira", 10, "Copa", "Copeiro", USER_STATUS.ACTIVE, "2024-11-04"],
+  ["Lucas", "Moreira", 13, "Manutenção", "Técnico de Manutenção", USER_STATUS.ACTIVE, "2024-11-28"],
+  ["Aline", "Correia", 14, "Governança", "Auxiliar de Governança", USER_STATUS.ACTIVE, "2025-01-09"],
+  ["Rodrigo", "Nunes", 17, "Recepção", "Recepcionista", USER_STATUS.ACTIVE, "2025-02-14"],
+  ["Vanessa", "Araújo", 1, "Reservas", "Agente de Reservas", USER_STATUS.ACTIVE, "2025-03-03"],
+  ["Felipe", "Azevedo", 17, "Copa", "Garçom", USER_STATUS.ACTIVE, "2025-03-27"],
+  ["Renata", "Pinto", 20, "Governança", "Governanta", USER_STATUS.ACTIVE, "2025-04-16"],
+  ["Bruno", "Mendes", 21, "Recepção", "Supervisor de Recepção", USER_STATUS.INACTIVE, "2025-05-05"],
+  ["Tatiane", "Freitas", 20, "Lavanderia", "Auxiliar de Lavanderia", USER_STATUS.ACTIVE, "2025-06-10"],
+  ["Diego", "Castro", 0, "Contabilidade", "Contador", USER_STATUS.ACTIVE, "2025-07-01"],
+  ["Mariana", "Dias", 21, "Recepção", "Recepcionista", USER_STATUS.ACTIVE, "2025-07-22"],
+  ["André", "Ramos", 23, "Copa", "Cozinheiro", USER_STATUS.ACTIVE, "2025-08-13"],
+  ["Letícia", "Monteiro", 1, "Compras", "Comprador", USER_STATUS.ACTIVE, "2025-09-02"],
+  ["Vinícius", "Cavalcanti", 25, "Governança", "Camareira", USER_STATUS.ACTIVE, "2025-10-20"],
+  ["Gabriela", "Farias", 26, "Recepção", "Recepcionista", USER_STATUS.ACTIVE, "2025-12-01"],
+  ["Ricardo", "Lopes", 26, "Manutenção", "Eletricista", USER_STATUS.ACTIVE, "2026-02-09"],
+  ["Sabrina", "Vieira", 0, "Jurídico", "Advogado", USER_STATUS.ACTIVE, "2026-04-14"],
+  ["Otávio", "Prates", 3, "Recepção", "Mensageiro", USER_STATUS.ACTIVE, "2026-06-23"],
+  // Responsável único de uma propriedade: a inativação é bloqueada
+  // (`USER_IS_LAST_PROPERTY_MANAGER`).
+  ["Ana", "Prado", 0, "Financeiro", "Gerente Financeiro", USER_STATUS.ACTIVE, "2024-03-01"],
+  // A Auth API não confirma a revogação: a inativação falha com
+  // `SERVICE_UNAVAILABLE`, sempre.
+  ["Paulo", "Indisponível", 1, "Tecnologia", "Técnico de Suporte", USER_STATUS.ACTIVE, "2025-05-30"],
+];
+
+/** Cenários determinísticos de inativação, pelo e-mail do usuário. */
+export const MOCK_LAST_MANAGER_EMAIL = "ana.prado@redeandrade.com.br";
+export const MOCK_INACTIVATION_UNAVAILABLE_EMAIL = "paulo.indisponivel@redeandrade.com.br";
+
+function emailOf(firstName, lastName) {
+  return `${slugOf(firstName)}.${slugOf(lastName)}@redeandrade.com.br`.replace(/-/g, "");
+}
+
+function officialLinkOf(property, sectorName, jobTitleName) {
+  const sector = SECTOR_BY_NAME.get(sectorName);
+
+  return {
+    property: { id: property.id, name: property.name },
+    sector: { id: sector.id, name: sector.name },
+    jobTitle: jobTitleRef(jobTitleName),
+  };
+}
+
+function managerOf(property, user) {
+  // O gestor é derivado da estrutura (`RN-ORG-113`): aqui, o responsável da
+  // propriedade. Ninguém é gestor de si mesmo.
+  if (!property.managerName || property.managerName === user.name) return undefined;
+
+  return { id: `manager-${slugOf(property.managerName)}`, name: property.managerName };
+}
+
+function buildActiveOrInactiveUser(seed, index) {
+  const [firstName, lastName, propertyIndex, sectorName, jobTitleName, status, createdOn] = seed;
+  const property = MOCK_PROPERTIES[propertyIndex];
+  const name = `${firstName} ${lastName}`;
+  const ddd = 41 + (index % 50);
+  const user = {
+    id: `user-${index + 1}`,
+    name,
+    firstName,
+    lastName,
+    email: emailOf(firstName, lastName),
+    status,
+    phone: `+55${ddd}9${String(80000000 + index * 1373).slice(-8)}`,
+    cpf: buildCpf(index + 1),
+    address: {
+      postalCode: `${String(80010000 + index * 1021).slice(0, 8)}`,
+      street: "Rua XV de Novembro",
+      number: String(100 + index * 11),
+      district: "Centro",
+      city: property.city,
+      state: property.stateCode,
+    },
+    admissionDate: createdOn,
+    officialLink: officialLinkOf(property, sectorName, jobTitleName),
+    documentFileIds: [],
+    createdAt: `${createdOn}T13:00:00Z`,
+  };
+
+  user.manager = managerOf(property, user);
+
+  if (status === USER_STATUS.INACTIVE) {
+    // A inativação encerra o vínculo (`RN-USER-82`) e o gestor deixa de existir.
+    delete user.officialLink;
+    delete user.manager;
+    user.inactivationReason = "Pedido de desligamento do colaborador.";
+  }
+
+  return user;
+}
+
+function isoHoursBefore(hours) {
+  return new Date(FIXTURE_NOW - hours * HOUR).toISOString();
+}
+
+function invitationOf(invitedBy, sentHoursAgo) {
+  const sentAt = isoHoursBefore(sentHoursAgo);
+
+  return {
+    invitedBy,
+    sentAt,
+    expiresAt: new Date(Date.parse(sentAt) + INVITATION_VALIDITY_MS).toISOString(),
+  };
+}
+
+// [e-mail, propriedade, setor, cargo, situação, quem convidou, horas desde o envio]
+const INVITATION_SEEDS = [
+  ["joao.pereira.novo@gmail.com", 3, "Recepção", "Recepcionista", USER_STATUS.INVITED, "manager", 3],
+  ["ana.lima@gmail.com", 3, "Governança", "Camareira", USER_STATUS.INVITED, "manager", 5],
+  ["carlos.rocha@gmail.com", 3, "Copa", "Garçom", USER_STATUS.INVITATION_EXPIRED, "manager", 50],
+  ["helena.martins@gmail.com", 0, "Financeiro", "Assistente Financeiro", USER_STATUS.INVITED, "admin", 2],
+  ["igor.santos@gmail.com", 7, "Recepção", "Mensageiro", USER_STATUS.INVITATION_EXPIRED, "admin", 72],
+  // Cenários determinísticos da lista de convites (documentados em
+  // `docs/mocks.md`).
+  ["reenvio.falha@gmail.com", 8, "Copa", "Copeiro", USER_STATUS.INVITED, "admin", 8],
+  ["cancelamento.falha@gmail.com", 8, "Governança", "Camareira", USER_STATUS.INVITED, "admin", 9],
+  ["ja.aceito@gmail.com", 9, "Recepção", "Recepcionista", USER_STATUS.INVITED, "admin", 10],
+  ["paula.rh@gmail.com", 1, "Reservas", "Agente de Reservas", USER_STATUS.INVITED, "hr", 4],
+  // Convite cancelado: não aparece em lugar nenhum, e o e-mail aceita um novo
+  // convite (FEAT-USER-012).
+  ["convite.cancelado@gmail.com", 3, "Copa", "Garçom", USER_STATUS.INVITATION_CANCELLED, "manager", 30],
+];
+
+export const MOCK_RESEND_FAILURE_EMAIL = "reenvio.falha@gmail.com";
+export const MOCK_CANCEL_FAILURE_EMAIL = "cancelamento.falha@gmail.com";
+// O convidado trocou a senha enquanto a lista estava aberta: reenviar ou
+// cancelar responde `USER_INVALID_STATE`.
+export const MOCK_ALREADY_ACCEPTED_EMAIL = "ja.aceito@gmail.com";
+// Prefixo de e-mail cujo convite falha na primeira tentativa de cada execução
+// (`SERVICE_UNAVAILABLE`), e é aceito na repetição.
+export const MOCK_INVITE_FAILURE_PREFIX = "falha-envio";
+
+function buildInvitedUser(seed, index) {
+  const [email, propertyIndex, sectorName, jobTitleName, status, inviter, sentHoursAgo] = seed;
+  const property = MOCK_PROPERTIES[propertyIndex];
+  const invitation = invitationOf(INVITERS[inviter], sentHoursAgo);
+
+  return {
+    id: `user-invited-${index + 1}`,
+    email,
+    status,
+    admissionDate: invitation.sentAt.slice(0, 10),
+    officialLink: officialLinkOf(property, sectorName, jobTitleName),
+    invitation,
+    documentFileIds: [],
+    createdAt: invitation.sentAt,
+  };
+}
+
+// Já trocou a senha e ainda não fez o autocadastro: sem nome.
+function buildRegistrationPendingUser() {
+  return {
+    id: "user-registration-pending-1",
+    email: "debora.campos@gmail.com",
+    status: USER_STATUS.REGISTRATION_PENDING,
+    admissionDate: "2026-10-10",
+    officialLink: officialLinkOf(MOCK_PROPERTIES[3], "Recepção", "Recepcionista"),
+    documentFileIds: [],
+    createdAt: "2026-10-10T15:00:00Z",
+  };
+}
+
+/**
+ * Base inicial de usuários. É uma função para que o mock monte uma cópia
+ * mutável a cada execução (e a cada teste que pedir o estado inicial).
+ */
+export function buildInitialUsers() {
+  return [
+    ...USER_SEEDS.map(buildActiveOrInactiveUser),
+    ...INVITATION_SEEDS.map(buildInvitedUser),
+    buildRegistrationPendingUser(),
+  ];
+}
+
+/** Nome do convidante para a sessão atual, quando ela convida no mock. */
+export function inviterFor(userId) {
+  return (
+    Object.values(INVITERS).find((inviter) => inviter.id === userId) ?? {
+      id: userId,
+      name: "Você",
+    }
+  );
+}

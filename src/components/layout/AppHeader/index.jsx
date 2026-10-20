@@ -47,6 +47,13 @@ const AVAILABLE_SCREENS = [
       },
     ],
   },
+  {
+    key: "users",
+    label: "Usuários",
+    icon: "users",
+    path: "/users",
+    permission: "users.users.read",
+  },
 ];
 
 /** A seção abre expandida quando contém a tela atual. */
@@ -221,7 +228,12 @@ export default function AppHeader({ user, permissions, onLogout, showDashboardAc
             !child.permission ||
             effectivePermissions.includes(child.permission),
         ),
-      })).filter((screen) => !screen.children || screen.children.length > 0),
+      }))
+        .filter(
+          (screen) =>
+            !screen.permission || effectivePermissions.includes(screen.permission),
+        )
+        .filter((screen) => !screen.children || screen.children.length > 0),
     [effectivePermissions],
   );
 
