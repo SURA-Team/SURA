@@ -5,7 +5,7 @@ identificador: TASK-ORG-015
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-15
+atualizado_em: 2026-10-20
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-15
 tags:
@@ -92,18 +92,18 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 
 ## Critérios de aceite
 
-- [ ] `replacePropertyTypeSectors` aceita um setor ativo cadastrado e recusa com HTTP 400 um `sectorId` inexistente ou de setor inativo.
-- [ ] O banco recusa um registro de `property_type_sectors` com `sector_id` que não existe em `sectors`.
-- [ ] Depois de vincular um setor a um tipo de propriedade, `getSector` devolve o tipo em `presence` e a contagem correspondente em `propertiesCount`; depois de retirar o último vínculo, `presence` volta vazia.
-- [ ] A tabela `sectors` não tem coluna de presença.
-- [ ] A inativação de setor vinculado a algum tipo de propriedade retorna HTTP 409 com `SECTOR_HAS_LINKED_USERS` e os tipos em `details`, e o setor continua ativo.
-- [ ] A inativação de setor sem vínculos mantém a situação dos cargos que constam da lista do setor e mantém a lista.
+- [x] `replacePropertyTypeSectors` aceita um setor ativo cadastrado e recusa com HTTP 400 um `sectorId` inexistente ou de setor inativo.
+- [x] O banco recusa um registro de `property_type_sectors` com `sector_id` que não existe em `sectors`.
+- [x] Depois de vincular um setor a um tipo de propriedade, `getSector` devolve o tipo em `presence` e a contagem correspondente em `propertiesCount`; depois de retirar o último vínculo, `presence` volta vazia.
+- [x] A tabela `sectors` não tem coluna de presença.
+- [x] A inativação de setor vinculado a algum tipo de propriedade retorna HTTP 409 com `SECTOR_HAS_LINKED_USERS` e os tipos em `details`, e o setor continua ativo.
+- [x] A inativação de setor sem vínculos mantém a situação dos cargos que constam da lista do setor e mantém a lista.
 - [ ] A exclusão de cargo que consta da lista de cargos de algum setor retorna HTTP 409 com `JOB_TITLE_IN_USE`, e o cargo continua no catálogo.
-- [ ] Uma lista com `sectorId` repetido em `replacePropertyTypeSectors` é aceita, e o vínculo resultante contém o setor uma única vez.
-- [ ] Enviar `presence` na entrada do cadastro ou da edição de setor retorna HTTP 400.
-- [ ] `/sectors/form-options` não devolve cargos.
+- [x] Uma lista com `sectorId` repetido em `replacePropertyTypeSectors` é aceita, e o vínculo resultante contém o setor uma única vez.
+- [x] Enviar `presence` na entrada do cadastro ou da edição de setor retorna HTTP 400.
+- [x] `/sectors/form-options` não devolve cargos.
 - [ ] O cadastro de setor aceita `jobTitleIds` de cargos ativos do catálogo, recusa com HTTP 400 um identificador inexistente ou de cargo inativo e recusa `roleIds` com HTTP 400.
-- [ ] `alembic upgrade head` roda sem erro de múltiplas heads.
+- [x] `alembic upgrade head` roda sem erro de múltiplas heads.
 
 ## Pendências
 
