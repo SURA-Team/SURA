@@ -103,6 +103,14 @@ senha da TASK-AUTH-020: medição em bytes UTF-8 com caracteres de um e de vári
 bytes, limite de 72 bytes no login sem truncagem, regras de composição da nova
 senha e o indicador `PasswordRequirements`.
 
+`src/features/properties/__tests__/property-list-states.test.js` cobre os estados
+da lista de propriedades (seção 4.1 da especificação de UX/UI): carregando,
+preenchido, vazio, nenhum resultado, erro de carregamento e sem permissão,
+inclusive os que o mock não reproduz. `property-routes-without-permission.test.js`
+abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
+esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
+pede login.
+
 `src/features/properties/__tests__/property-type-sectors-model.test.js` cobre as
 regras da tela dos setores do tipo: opções, contadores, texto do bloqueio com
 até 3 propriedades, o que mudou no conflito, mensagens de 400 e 403 e os
