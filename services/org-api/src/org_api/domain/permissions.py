@@ -19,6 +19,8 @@ SECTORS_READ = "structures.sectors.read"
 PROPERTY_TYPES_SECTORS_UPDATE = "structures.propertyTypes.sectors.update"
 SECTORS_CREATE = "structures.sectors.create"
 SECTORS_UPDATE = "structures.sectors.update"
+# Nome de tres partes da TASK-DOC-045: recurso aninhado em camelCase, sem quarta parte.
+SECTOR_JOB_TITLES_UPDATE = "structures.sectorJobTitles.update"
 
 PERMISSION_CATALOG: tuple[str, ...] = (
     PROPERTIES_READ,
@@ -32,6 +34,7 @@ PERMISSION_CATALOG: tuple[str, ...] = (
     PROPERTY_TYPES_SECTORS_UPDATE,
     SECTORS_CREATE,
     SECTORS_UPDATE,
+    SECTOR_JOB_TITLES_UPDATE,
 )
 
 
