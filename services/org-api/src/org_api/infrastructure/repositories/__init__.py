@@ -36,6 +36,9 @@ from org_api.infrastructure.repositories.postgres_property_repository import (
 from org_api.infrastructure.repositories.postgres_property_type_sector_repository import (
     PostgresPropertyTypeSectorRepository,
 )
+from org_api.infrastructure.repositories.postgres_sector_job_title_repository import (
+    PostgresSectorJobTitleRepository,
+)
 from org_api.infrastructure.repositories.postgres_sector_repository import (
     PostgresSectorRepository,
 )
@@ -59,6 +62,7 @@ __all__ = [
     "PostgresJobTitleRepository",
     "PostgresPropertyRepository",
     "PostgresPropertyTypeSectorRepository",
+    "PostgresSectorJobTitleRepository",
     "PostgresSectorRepository",
     "PropertyTypeSectorLinkInspector",
     "RepositorySectorCatalog",
