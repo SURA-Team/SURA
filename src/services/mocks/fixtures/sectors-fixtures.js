@@ -1,8 +1,9 @@
-import { MOCK_PROPERTIES, sectorIdOf } from "./properties-fixtures";
+import { sectorIdOf } from "./properties-fixtures";
 
 export const SECTORS_PAGE_SIZE = 6;
 
-// Um setor existe so em hoteis ou so em sedes.
+// Valores de `SectorPresence`. A presença é uma lista: um setor pode existir em
+// hotéis e em sedes, e um setor sem vínculo tem lista vazia (ADR-017).
 export const SECTOR_PRESENCE = Object.freeze({
   HOTELS: "hotels",
   HEADQUARTERS: "headquarters",
@@ -12,6 +13,12 @@ export const SECTOR_PRESENCE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Hotéis", value: SECTOR_PRESENCE.HOTELS }),
   Object.freeze({ label: "Sedes", value: SECTOR_PRESENCE.HEADQUARTERS }),
 ]);
+
+// Tipo de propriedade (`PropertyType`) que dá cada valor de presença.
+export const PRESENCE_BY_PROPERTY_TYPE = Object.freeze({
+  hotel: SECTOR_PRESENCE.HOTELS,
+  headquarters: SECTOR_PRESENCE.HEADQUARTERS,
+});
 
 export const SECTOR_TYPE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Operacional", value: "operational" }),
@@ -24,16 +31,24 @@ export const SECTOR_STATUS = Object.freeze({
   INACTIVE: "inactive",
 });
 
-// Nome reservado que dispara o erro interno deterministico nas escritas.
+// Busca reservada que dispara o erro interno determinístico do relatório.
 export const MOCK_SECTOR_ERROR_NAME = "erro";
 
+// Incluir este setor neste tipo simula outra pessoa salvando antes: HTTP 412.
+export const MOCK_TYPE_SECTORS_CONFLICT = Object.freeze({
+  type: "headquarters",
+  sectorId: "sector-qualidade",
+});
+
 // [nome, tipo, colaboradores, status]
-// Presenca e numero de propriedades saem de `MOCK_PROPERTIES`.
+// Presença e número de propriedades não ficam aqui: são derivados dos setores de
+// cada tipo de propriedade (`property-type-sectors-store.js`), como no ADR-017.
 const SECTOR_SEEDS = [
   // Hoteis: 1600 colaboradores.
   ["Recepção", "operational", 700, "active"],
   ["Governança", "operational", 360, "active"],
   ["Copa", "operational", 540, "active"],
+  // Manutenção existe em hotéis e em sedes.
   ["Manutenção", "support", 18, "active"],
   ["Lavanderia", "support", 12, "active"],
   // Sedes: 200 colaboradores.
@@ -51,30 +66,19 @@ const SECTOR_SEEDS = [
   ["Operações", "support", 6, "active"],
   ["Controladoria", "administrative", 8, "active"],
   ["Jurídico", "administrative", 6, "active"],
+  // Ativo e sem vínculo com tipo algum: presença vazia, estado válido.
+  ["Qualidade", "administrative", 0, "active"],
   ["Marketing", "administrative", 0, "inactive"],
 ];
 
-/** Propriedades que listam o setor e o tipo delas; `null` sem nenhuma. */
-function presenceOf(name) {
-  const properties = MOCK_PROPERTIES.filter((property) =>
-    property.sectors.some((sector) => sector.name === name),
-  );
-  const type = properties[0]?.type;
-  let presence = null;
-
-  if (type === "hotel") presence = SECTOR_PRESENCE.HOTELS;
-  else if (type === "headquarters") presence = SECTOR_PRESENCE.HEADQUARTERS;
-
-  return { presence, propertiesCount: properties.length };
-}
-
 export const MOCK_SECTORS = Object.freeze(
-  SECTOR_SEEDS.map(([name, type, collaboratorsCount, status]) =>
+  SECTOR_SEEDS.map(([name, type, collaboratorsCount, status], index) =>
     Object.freeze({
       id: sectorIdOf(name),
+      // Código interno (RN-ORG-66): existe no contrato, mas não vai para a tela.
+      code: `SET-${String(index + 1).padStart(4, "0")}`,
       name,
       type,
-      ...presenceOf(name),
       collaboratorsCount,
       status,
     }),

@@ -105,9 +105,46 @@ async function recoverAuthentication(rejectedAccessToken) {
   return authenticationRecoveryHandler();
 }
 
+// `filename="..."` ou `filename*=UTF-8''...` de `Content-Disposition`.
+export function fileNameFromContentDisposition(header) {
+  if (!header) return null;
+
+  const encoded = /filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/.exec(header);
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1].trim());
+    } catch {
+      // Cai no `filename` simples.
+    }
+  }
+
+  const plain = /filename\s*=\s*"([^"]*)"|filename\s*=\s*([^;]+)/.exec(header);
+  const name = (plain?.[1] ?? plain?.[2] ?? "").trim();
+
+  return name || null;
+}
+
+// Resposta de sucesso que é o próprio arquivo, sem envelope (ADR-018). Os bytes
+// vêm crus, e não por `response.text()`, que descartaria a marca de ordem de
+// byte que faz o Excel em português ler os acentos.
+async function readFileResponse(response) {
+  const buffer = await response.arrayBuffer();
+
+  return {
+    bytes: new Uint8Array(buffer),
+    contentType: response.headers?.get?.("Content-Type") ?? null,
+    fileName: fileNameFromContentDisposition(
+      response.headers?.get?.("Content-Disposition"),
+    ),
+  };
+}
+
 // `withEtag: true` devolve `{ data, etag }` em vez de só `data`, para as
 // operações com controle otimista de concorrência (ADR-017), que reenviam o
 // `ETag` da leitura em `If-Match`.
+//
+// `responseType: "file"` devolve `{ bytes, contentType, fileName }` no sucesso,
+// para os downloads autenticados (ADR-018). O erro continua no envelope JSON.
 async function sendRequest(
   path,
   {
@@ -116,9 +153,12 @@ async function sendRequest(
     headers,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     withEtag = false,
+    responseType = "json",
+    accept,
   } = {},
   accessToken,
 ) {
+  const isFile = responseType === "file";
   // Fora do try: URL base ausente ou inválida é erro de configuração, e não
   // deve aparecer como falha de conexão.
   const url = buildUrl(path);
@@ -129,7 +169,7 @@ async function sendRequest(
     const response = await fetch(url, {
       method,
       headers: {
-        Accept: "application/json",
+        Accept: accept ?? "application/json",
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...headers,
@@ -137,6 +177,9 @@ async function sendRequest(
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
+
+    if (isFile && response.ok) return await readFileResponse(response);
+
     const responseBody = await parseResponse(response);
 
     if (!response.ok || responseBody?.success === false) {

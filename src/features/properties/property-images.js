@@ -16,6 +16,12 @@ const PROPERTY_IMAGES = Object.freeze({
   "hotel-6": require("../../../assets/images/properties/hotel-6.png"),
 });
 
+// `cachePolicy` do `expo-image` para a foto da propriedade. A URL de leitura do
+// Serviço de Arquivos vale 15 minutos e não deve ser guardada além disso
+// (ADR-015, TASK-ORG-006): sem cache, nem a URL nem a imagem ficam em disco, e
+// cada leitura da propriedade traz uma URL nova.
+export const PROPERTY_PHOTO_CACHE_POLICY = "none";
+
 /**
  * Fonte da imagem a partir de uma `photoUrl` (ou de uma URI local da
  * pré-visualização). A URL do Serviço de Arquivos é temporária (ADR-015): ela é

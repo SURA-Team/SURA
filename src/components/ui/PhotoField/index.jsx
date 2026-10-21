@@ -48,8 +48,9 @@ function OutlineAction({ icon, label, onPress, danger, compact, style }) {
  * Foto com os estados dos wireframes de propriedade. Só cuida da aparência:
  * escolher, enviar e remover ficam com quem usa.
  *
- * @param {{ source: object, name?: string, sizeBytes?: number,
- *   isCurrent?: boolean }} [photo] foto à vista; `source` é a fonte do `Image`.
+ * @param {{ source: object, cachePolicy?: string, name?: string,
+ *   sizeBytes?: number, isCurrent?: boolean }} [photo] foto à vista; `source` é
+ *   a fonte do `Image` e `cachePolicy`, a do `expo-image`.
  * @param {boolean} [isUploading] a foto escolhida está sendo enviada.
  * @param {{ title: string, message: string }} [error] falha ao escolher ou
  *   enviar (PROP 02.6 · Foto — Erro de envio).
@@ -122,6 +123,7 @@ export default function PhotoField({
         <Image
           accessibilityLabel={description || "Foto da propriedade"}
           accessible
+          cachePolicy={photo.cachePolicy}
           contentFit="cover"
           source={photo.source}
           style={StyleSheet.absoluteFill}

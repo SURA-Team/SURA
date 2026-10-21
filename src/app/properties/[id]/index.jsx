@@ -48,6 +48,9 @@ export default function PropertyDetailsScreen() {
   const { user } = useAuth();
   const permissions = useUserPermissions();
   const canUpdate = permissions.includes(PERMISSIONS.PROPERTIES_UPDATE);
+  const canChangeTypeSectors = permissions.includes(
+    PERMISSIONS.PROPERTY_TYPE_SECTORS_UPDATE,
+  );
   const [record, setRecord] = useState(null);
   const [loadState, setLoadState] = useState("loading");
   const [dialog, setDialog] = useState(null);
@@ -193,6 +196,14 @@ export default function PropertyDetailsScreen() {
     return (
       <PropertyDetails
         canManage={canUpdate}
+        onChangeTypeSectors={
+          canChangeTypeSectors
+            ? () =>
+                router.push(
+                  `/properties/types/${record.property.type}/sectors?from=${encodeURIComponent(propertyId)}`,
+                )
+            : undefined
+        }
         onEdit={() => router.push(`/properties/${propertyId}/edit`)}
         onInactivate={() => setDialog(inactivationConfirmDialog(confirmInactivation))}
         onOpenSector={

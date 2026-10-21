@@ -6,7 +6,10 @@ import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
 import LabeledValue from "@/components/ui/LabeledValue";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { getPropertyImageSource } from "@/features/properties/property-images";
+import {
+  PROPERTY_PHOTO_CACHE_POLICY,
+  getPropertyImageSource,
+} from "@/features/properties/property-images";
 import {
   formatDate,
   formatDocument,
@@ -55,6 +58,10 @@ function HistoryItem({ entry, isLast }) {
  * @param {boolean} [canManage] mostra "Editar" e "Inativar".
  * @param {(sector: { id: string, name: string }) => void} [onOpenSector] abre o
  *   setor na propriedade (PROP 05).
+ * @param {() => void} [onChangeTypeSectors] abre a alteração dos setores do
+ *   tipo (PROP 06). Ponto de entrada provisório: a especificação ainda não
+ *   define o lugar da tela na navegação (seção 5.6). Os setores da propriedade
+ *   continuam só para leitura.
  */
 export default function PropertyDetails({
   property,
@@ -62,6 +69,7 @@ export default function PropertyDetails({
   onEdit,
   onInactivate,
   onOpenSector,
+  onChangeTypeSectors,
 }) {
   const [showAllSectors, setShowAllSectors] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
@@ -93,6 +101,7 @@ export default function PropertyDetails({
           <Image
             accessibilityLabel={property.photoDescription || `Foto de ${property.name}`}
             accessible
+            cachePolicy={PROPERTY_PHOTO_CACHE_POLICY}
             contentFit="cover"
             source={photoSource}
             style={styles.photo}
@@ -154,6 +163,18 @@ export default function PropertyDetails({
 
       <Card
         description={`${sectors.length} ${sectors.length === 1 ? "setor associado" : "setores associados"} a esta propriedade`}
+        headerRight={
+          onChangeTypeSectors ? (
+            <Pressable
+              accessibilityHint={`Os setores valem para todas as propriedades do tipo ${typeLabel}`}
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onChangeTypeSectors}
+            >
+              <Text style={styles.link}>Alterar setores do tipo</Text>
+            </Pressable>
+          ) : null
+        }
         style={styles.compactCard}
         title="Setores vinculados"
       >

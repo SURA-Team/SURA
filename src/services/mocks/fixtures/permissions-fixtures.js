@@ -10,6 +10,10 @@ import { ROLES } from "../../permissions/roles";
 // listagem e os detalhes, mas nao o botao "Adicionar propriedade", nem o lapis
 // de edicao, nem as rotas de cadastro e edicao.
 //
+// A alteração dos setores do tipo e a leitura do catálogo de cargos ficam com
+// quem já cadastra e edita setores (ADR-017 e ADR-020). Os perfis reais são
+// definidos na homologação; a escolha aqui é só do mock.
+//
 // Em Usuarios, o gerente consulta a lista e convida dentro do proprio escopo
 // (`getInvitationScope`), mas nao inativa nem ve CPF e endereco de outro
 // usuario. O colaborador comum nao tem acesso a Usuarios.
@@ -21,6 +25,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     "structures.sectors.create",
     "structures.sectors.update",
+    "structures.propertyTypes.sectors.update",
+    "structures.jobTitles.read",
     "users.users.read",
     "users.users.inactivate",
     "users.invitations.create",
@@ -33,6 +39,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     "structures.sectors.create",
     "structures.sectors.update",
+    "structures.propertyTypes.sectors.update",
+    "structures.jobTitles.read",
     "users.users.read",
     "users.users.inactivate",
     "users.invitations.create",

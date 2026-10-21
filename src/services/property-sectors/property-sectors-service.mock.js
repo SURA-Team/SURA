@@ -4,6 +4,7 @@ import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
 import { MOCK_PROPERTIES } from "../mocks/fixtures/properties-fixtures";
 import { MOCK_SECTORS } from "../mocks/fixtures/sectors-fixtures";
+import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import {
   buildSectorHistory,
   buildSectorTeam,
@@ -41,10 +42,12 @@ function stateOf(propertyId, sectorId) {
   const property = MOCK_PROPERTIES.find((item) => item.id === propertyId);
   if (!property) throw notFound("Propriedade não encontrada.", "PROPERTY_NOT_FOUND");
 
-  const sector = property.sectors.find((item) => item.id === sectorId);
+  // Os setores da propriedade são os vigentes do seu tipo (ADR-017).
+  const sectors = sectorRefsOfType(property.type);
+  const sector = sectors.find((item) => item.id === sectorId);
   if (!sector) throw notFound("Setor não encontrado.", "SECTOR_NOT_FOUND");
 
-  const sectorCount = Math.max(1, property.sectors.length);
+  const sectorCount = Math.max(1, sectors.length);
   const collaboratorsCount = Math.max(
     1,
     Math.round(property.collaboratorsCount / sectorCount),
