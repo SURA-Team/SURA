@@ -12,6 +12,11 @@ jest.mock("@/services/auth/session-resume", () => {
   const actual = jest.requireActual("@/services/auth/session-resume");
   return { ...actual, attemptSessionResume: jest.fn() };
 });
+// A etapa do primeiro acesso tem testes próprios; aqui o acesso já está liberado.
+jest.mock("@/services/auth/access-stage", () => {
+  const actual = jest.requireActual("@/services/auth/access-stage");
+  return { ...actual, resolveAccessStage: jest.fn(async () => actual.ACCESS_STAGE.READY) };
+});
 jest.mock("@/services/auth/session-logout", () => ({
   revokeServerSession: jest.fn(async () => {}),
 }));
@@ -40,6 +45,7 @@ const {
   RESUME_MESSAGES,
   RESUME_OUTCOMES,
 } = require("@/services/auth/session-resume");
+const { ACCESS_STAGE, resolveAccessStage } = require("@/services/auth/access-stage");
 const { ensureFreshInstallState } = require("@/services/storage/install-marker");
 const {
   setAuthenticationRecoveryHandler,
@@ -147,6 +153,64 @@ describe("login e home integrada", () => {
     expect(attemptSessionResume.mock.calls[0][0]).toMatchObject({ requireUnlock: true });
     expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(true);
     expect(router.replace).toHaveBeenCalledWith("/home");
+  });
+
+  it("na retomada com o autocadastro pendente, volta ao autocadastro (FEAT-USER-013)", async () => {
+    restoreSession.mockResolvedValue(SESSION);
+    resolveAccessStage.mockResolvedValueOnce(ACCESS_STAGE.REGISTRATION);
+    attemptSessionResume.mockResolvedValue({
+      outcome: RESUME_OUTCOMES.RESUMED,
+      session: SESSION,
+    });
+    await render(SessionState);
+
+    const state = renderer.root.findByType("SessionState").props;
+    expect(state.isAuthenticated).toBe(true);
+    expect(state.accessStage).toBe(ACCESS_STAGE.REGISTRATION);
+    expect(router.replace).toHaveBeenCalledWith("/first-access/registration");
+  });
+
+  it("na retomada de sessão restrita, apaga e revoga os tokens e pede o login (FEAT-AUTH-009)", async () => {
+    const restricted = { ...SESSION, refreshToken: "restrito", passwordChangeRequired: true };
+    restoreSession.mockResolvedValue(restricted);
+    attemptSessionResume.mockResolvedValue({ outcome: RESUME_OUTCOMES.RESUMED, session: restricted });
+    await render(SessionState);
+
+    expect(renderer.root.findByType("SessionState").props.isAuthenticated).toBe(false);
+    expect(clearSession).toHaveBeenCalled();
+    expect(revokeServerSession).toHaveBeenCalledWith({
+      accessToken: restricted.accessToken,
+      refreshToken: "restrito",
+    });
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it("HTTP 401 durante a troca da senha temporária segue com o token renovado (RN-AUTH-38)", async () => {
+    const restricted = { ...SESSION, passwordChangeRequired: true };
+    login.mockResolvedValue(restricted);
+    resolveAccessStage.mockResolvedValueOnce(ACCESS_STAGE.PASSWORD_CHANGE);
+    await render(SessionState);
+    await act(async () => {
+      await renderer.root.findByType("SessionState").props.signIn({
+        email: "convidado@sura.test",
+        password: "Convite@2026",
+      });
+    });
+
+    const renewed = { ...restricted, accessToken: "renovado" };
+    attemptSessionResume.mockResolvedValue({ outcome: RESUME_OUTCOMES.RESUMED, session: renewed });
+    const recover = setAuthenticationRecoveryHandler.mock.calls.at(-1)[0];
+    let recovered;
+    await act(async () => {
+      recovered = await recover();
+    });
+
+    const state = renderer.root.findByType("SessionState").props;
+    expect(recovered).toBe(true);
+    expect(state.isAuthenticated).toBe(true);
+    expect(state.session.accessToken).toBe("renovado");
+    expect(state.accessStage).toBe(ACCESS_STAGE.PASSWORD_CHANGE);
+    expect(revokeServerSession).not.toHaveBeenCalled();
   });
 
   it("se a verificação da reinstalação falhar, não retoma a sessão guardada", async () => {

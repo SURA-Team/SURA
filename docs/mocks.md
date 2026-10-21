@@ -44,7 +44,8 @@ Todas as contas usam a senha `123456`.
 | --- | --- | --- |
 | `admin@sura.test` | `admin` | Login bem-sucedido. |
 | `rh@sura.test` | `hr` | Login bem-sucedido. |
-| `gestor@sura.test` | `manager` | Login bem-sucedido. |
+| `gestor@sura.test` | `manager` | Login bem-sucedido. No convite de usuário, a propriedade vem travada pelo escopo. |
+| `gestor-setor@sura.test` | `manager` | Login bem-sucedido. No convite de usuário, propriedade e setor vêm travados pelo escopo. |
 | `inativo@sura.test` | `employee` | Usuário sem acesso ativo (equivalente a HTTP 403). |
 | `erro@sura.test` | `employee` | Erro interno (equivalente a HTTP 500). |
 | `timeout@sura.test` | `employee` | Simulação de timeout (equivalente a `status: 0`, código `REQUEST_TIMEOUT`). |
@@ -148,9 +149,9 @@ perfil comum.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `people.collaborators.personal-data.read` |
-| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `people.collaborators.personal-data.read` |
-| `manager` | `structures.properties.read`, `structures.sectors.read` |
+| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `people.collaborators.personal-data.read`, `users.users.read`, `users.users.inactivate`, `users.invitations.create`, `users.personalData.read` |
+| `hr` | as mesmas do `admin` |
+| `manager` | `structures.properties.read`, `structures.sectors.read`, `users.users.read`, `users.invitations.create` |
 | `employee` | `structures.properties.read`, `structures.sectors.read` |
 | desconhecido | nenhuma |
 
@@ -343,6 +344,80 @@ Tecnologia e Recursos Humanos.
 Nenhuma das três tem cenário de erro determinístico; a tela trata rejeições
 mesmo assim.
 
+### Usuários (TASK-USER-008)
+
+`src/services/users/users-service.js` segue as operações do contrato de Usuários
+do `docs-sura` (`listUsers`, `getUser`, `inactivateUser`, `inviteUser`,
+`listInvitations`, `resendInvitation` e `cancelInvitation`), com o contexto de
+quem pergunta (`{ roles, userId }`) no segundo argumento. O backend ainda não
+expõe essas operações (TASK-USER-005, 006 e 007), então a fachada usa o mock
+nos dois modos.
+
+Duas operações não existem no contrato e só servem ao mock até as fontes
+definirem o caminho:
+
+- `getInvitationOptions(context)`: escopo da permissão de convite e as
+  propriedades, setores e cargos ativos convidáveis. O escopo de cada conta de
+  teste está em `MOCK_INVITATION_SCOPES`.
+- `getUserFilterOptions()`: propriedades, setores e cargos dos filtros da lista.
+
+Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
+propriedades e setores das outras fixtures, convites e um cadastro pendente. Os
+convites são datados a partir do início da execução, então "pendente" está
+sempre dentro do prazo e "expirado" sempre fora dele.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
+| CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
+| Último responsável | Inativar **Ana Prado** | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds` |
+| Inativação indisponível | Inativar **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o usuário continua ativo |
+| Motivo ausente | Inativar sem motivo | 400 `VALIDATION_ERROR`, `details.field: "reason"` |
+| E-mail já usado | Convidar `carlos.menezes@redeandrade.com.br` ou `debora.campos@gmail.com` | 409 `USER_EMAIL_ALREADY_IN_USE` |
+| Convite pendente | Convidar `ana.lima@gmail.com` | 409 `USER_INVITATION_ALREADY_PENDING` |
+| Usuário inativo | Convidar `joao.pereira@redeandrade.com.br` | 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
+| Convite cancelado | Convidar `convite.cancelado@gmail.com` | Aceito: o registro volta a `invited` |
+| Falha no envio | Convidar um e-mail que comece com `falha-envio` | 503 na primeira tentativa de cada e-mail na execução; a repetição é aceita sem duplicar |
+| Fora do escopo | Convidar para outra propriedade com `gestor@sura.test` (só chamando o serviço: a tela trava o campo) | 403 `FORBIDDEN` |
+| Reenvio indisponível | Reenviar `reenvio.falha@gmail.com` (admin) | 503; o convite continua na lista |
+| Cancelamento indisponível | Cancelar `cancelamento.falha@gmail.com` (admin) | 503; o convite continua na lista |
+| Convidado já trocou a senha | Reenviar ou cancelar `ja.aceito@gmail.com` (admin) | 409 `USER_INVALID_STATE`; o convite sai da lista |
+
+Cada conta vê só os convites que ela mesma enviou: `gestor@sura.test` tem três
+(dois pendentes e um expirado) e `admin@sura.test` tem os dos cenários acima.
+
+### Primeiro acesso: senha temporária, nova senha e autocadastro
+
+Todo convite do mock tem a mesma senha temporária, `Convite@2026`
+(`MOCK_TEMPORARY_PASSWORD`). Ela vale para quem está na situação `invited`,
+inclusive quem foi convidado pela tela de convite na execução atual.
+
+| Conta | Senha | Resultado |
+| --- | --- | --- |
+| `primeiro.acesso@gmail.com` | `Convite@2026` | Sessão restrita (`passwordChangeRequired: true`): abre "Crie uma nova senha" e, depois, o autocadastro |
+| `falha-cadastro@gmail.com` | `Convite@2026` | Mesmo fluxo; concluir o autocadastro falha na primeira tentativa (503) e passa na repetição |
+| `carlos.rocha@gmail.com` (convite expirado) | `Convite@2026` | 401 `AUTH_TEMPORARY_PASSWORD_EXPIRED`, com a mensagem de senha vencida |
+| `debora.campos@gmail.com` (cadastro pendente) | `123456` | Entra direto no autocadastro, como quem fechou o app no meio |
+| Quem já trocou a senha nesta execução | a nova senha | A temporária deixa de valer; com o cadastro pendente, volta ao autocadastro |
+
+`changePassword({ accessToken, currentPassword, newPassword })` recusa a nova
+senha igual à atual (`RN-AUTH-40`) ou fora da política com
+`VALIDATION_ERROR` em `newPassword`. Senhas trocadas ficam só na memória da
+execução.
+
+No autocadastro:
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Rua, bairro e cidade/UF preenchidos e travados |
+| CEP de cidade com CEP único | `85960-000` | Só cidade/UF preenchida e travada; rua e bairro livres |
+| CEP não encontrado | Qualquer outro CEP com 8 dígitos | `ADDRESS_NOT_FOUND`: preenchimento manual liberado |
+| CPF já usado | CPF de um usuário que já concluiu o cadastro nesta execução | 409 `USER_CPF_ALREADY_IN_USE` |
+| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected` |
+
+A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
+convidado a `registration_pending`, como no ADR-026.
+
 ## Organização do código
 
 ```text
@@ -356,6 +431,7 @@ src/services/mocks/
   fixtures/permissions-fixtures.js    permissões por papel
   fixtures/property-users-fixtures.js usuários vinculados, gerados pela contagem
   fixtures/sectors-fixtures.js        dataset de setores e vocabulário (tipo, presença, status)
+  fixtures/users-fixtures.js          usuários, convites, cargos e escopo do convite
 src/services/auth/
   auth-service.js                     fachada pública: escolhe entre API e mock
   auth-service.api.js                 implementação real (HTTP)

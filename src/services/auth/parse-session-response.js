@@ -18,6 +18,9 @@ export function parseSessionResponse(data) {
     refreshExpiresIn: data.refreshExpiresIn,
     sessionInactivityTimeout: optionalNumber(data.sessionInactivityTimeout),
     sessionAbsoluteTimeout: optionalNumber(data.sessionAbsoluteTimeout),
+    // Sessão aberta com a senha temporária do convite (ADR-026, `RN-AUTH-38`):
+    // fica restrita até `changePassword`. Só aparece quando é verdade.
+    ...(data.passwordChangeRequired === true ? { passwordChangeRequired: true } : {}),
     user: data.user
       ? {
           id: data.user.id,

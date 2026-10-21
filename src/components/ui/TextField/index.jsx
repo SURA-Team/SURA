@@ -15,6 +15,9 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {string} label rótulo acima do campo, também usado como
  *   `accessibilityLabel` do input.
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
+ * @param {"error" | "warning"} [errorTone] "warning" troca o vermelho pelo
+ *   destaque de aviso, para recusas que pedem outra ação e não uma correção
+ *   de digitação (e-mail com convite pendente, por exemplo).
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
  */
 export default function TextField({
@@ -23,6 +26,7 @@ export default function TextField({
   onChangeText,
   placeholder,
   error,
+  errorTone = "error",
   hint,
   multiline = false,
   accessibilityState,
@@ -52,13 +56,17 @@ export default function TextField({
           styles.input,
           multiline && styles.inputMultiline,
           error && styles.inputError,
+          error && errorTone === "warning" && styles.inputWarning,
         ]}
         value={value}
         {...textInputProps}
       />
 
       {error ? (
-        <Text accessibilityLiveRegion="polite" style={styles.errorText}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.errorText, errorTone === "warning" && styles.warningText]}
+        >
           {error}
         </Text>
       ) : hint ? (
@@ -95,10 +103,16 @@ const styles = StyleSheet.create({
   inputError: {
     borderColor: colors.status.dangerBorder,
   },
+  inputWarning: {
+    borderColor: colors.status.warningText,
+  },
   errorText: {
     ...typography.small,
     ...fontVariants.inter.regular,
     color: colors.status.dangerText,
+  },
+  warningText: {
+    color: colors.status.warningText,
   },
   hintText: {
     ...typography.small,
