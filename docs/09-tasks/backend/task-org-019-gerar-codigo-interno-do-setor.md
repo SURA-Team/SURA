@@ -63,7 +63,7 @@ Os dois critérios do código saíram da TASK-ORG-009 e vieram para esta Task, p
 - a migration parte da head vigente do Alembic na `dev`, sem criar uma segunda head.
 
 ## Dependências
-
+Bloqueada por: [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md), somente pela migration. O contrato já define o código, e o cadastro de setores já está na `dev`.
 Bloqueada por: nenhuma. O contrato já define o código, e o cadastro de setores já está na `dev`.
 
 Coordenação: a [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) altera as mesmas operações (`createSector`, `updateSector` e `SectorInput`) e também cria migration. Esta Task parte da `dev` depois do merge da TASK-ORG-015, ou parte da head que a TASK-ORG-015 criar, para a `dev` não ficar com duas heads do Alembic.
