@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-AUTH-024
 modulo: autenticacao-e-acessos
 area: frontend
-atualizado_em: 2026-09-23
+atualizado_em: 2026-10-19
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-25
+aprovado_em: 2026-10-19
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-AUTH-024 — Acompanhar no aplicativo a migração para camelCase e /api/v1
@@ -53,16 +55,22 @@ Esta task é a outra metade da [TASK-AUTH-023](../backend/task-auth-023-migrar-p
 
 ## Critérios de aceite
 
-- [ ] Todas as chamadas do aplicativo usam `/api/v1`, com o prefixo definido em um único lugar.
-- [ ] Uma busca no código por normalizador de caixa de chaves de API não retorna ocorrência.
-- [ ] Os tipos e modelos refletem `camelCase` e compilam sem conversão intermediária.
-- [ ] Login, renovação, logout e redefinição de senha funcionam contra o backend migrado.
-- [ ] Os mocks e fixtures usam `camelCase` e `/api/v1`.
-- [ ] A entrega foi implantada após a do backend.
+- [x] Todas as chamadas do aplicativo usam `/api/v1`, com o prefixo definido em um único lugar.
+- [x] Uma busca no código por normalizador de caixa de chaves de API não retorna ocorrência.
+- [x] Os tipos e modelos refletem `camelCase` e compilam sem conversão intermediária.
+- [x] Login, renovação, logout e redefinição de senha funcionam contra o backend migrado.
+- [x] Os mocks e fixtures usam `camelCase` e `/api/v1`.
 
 ## Pendências
 
-Nenhuma.
+- **Registro — entrega.** O código está no [SURA-Team/sura-app#33](https://github.com/SURA-Team/sura-app/pull/33), que recebeu merge na `dev` em 2026-10-19, depois da TASK-AUTH-023 (SURA-Team/SURA#65, na `dev` em 2026-10-18). Evidências dos critérios marcados:
+  - critério 1: o prefixo fica em `API_PATH_PREFIX` (`src/config/env.js`) e é aplicado só em `buildUrl` (`src/services/http/client.js`); uma URL base com caminho é recusada, para o prefixo não sair duplicado;
+  - critério 2: `normalize-login-response.js` virou `parse-session-response.js`, que só escolhe campos; um `git grep` por normalizador de caixa, `PascalCase`, `SessionExpires`, `Email:`, `ResetToken` e `toCamel` em `src` não retorna ocorrência;
+  - critério 3: `npx tsc --noEmit` sem erros e 480 testes passando;
+  - critério 4: verificado por Eduardo Kipper em 2026-10-19, com o aplicativo no Expo Go contra o `auth-api` migrado, pelo ponto de entrada da TASK-INFRA-018. No modo web, o login é recusado porque o aplicativo não envia `deviceIdentifier` na web, o que fica fora desta Task;
+  - critério 5: o login mockado devolve os campos de `SessionTokens` em camelCase (inclusive a janela de sessão e `passwordChangeRequired`), e os erros mockados da redefinição seguem o contrato; os mocks não montam URL, e o prefixo vale para todas as chamadas reais.
+
+> **Registro — critério removido.** Por decisão de Eduardo Kipper em 2026-10-19, saiu desta Task o critério "A entrega foi implantada após a do backend": não há pipeline que implante o `auth-api` nem o aplicativo, como já registrado na TASK-AUTH-023, que removeu o critério equivalente pelo mesmo motivo. A ordem continua prevista nos requisitos técnicos desta Task e foi respeitada nos merges na `dev`: a TASK-AUTH-023 entrou em 2026-10-18, e esta, em 2026-10-19.
 
 ---
 
