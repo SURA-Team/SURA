@@ -336,7 +336,7 @@ def get_sector_service(
 def get_sector_catalog(
     repository: Annotated[SectorRepository, Depends(get_sector_repository)],
 ) -> SectorCatalog:
-    """Setores ativos do cadastro de setores, aceitos no vinculo por tipo (TASK-ORG-015)."""
+    """Setores do cadastro de setores, para o vinculo por tipo (TASK-ORG-015)."""
 
     return RepositorySectorCatalog(repository)
 

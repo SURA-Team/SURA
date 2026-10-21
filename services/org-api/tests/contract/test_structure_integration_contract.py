@@ -40,6 +40,23 @@ def test_VinculoPorTipoRecusaSetorInativo(integ: IntegrationContext) -> None:
     assert response.json()["error"]["details"] == {"field": "sectorIds"}
 
 
+def test_LeituraDoVinculoMostraSetorVinculadoQueFicouInativo(integ: IntegrationContext) -> None:
+    """Um setor vinculado e inativado por fora (alteracao direta no banco) continua na
+    lista; reenviar a lista recebida responde 400, em vez de retirar o vinculo calado."""
+
+    sector = integ.create_sector()
+    assert integ.replace_type_sectors("hotel", [sector["id"]]).status_code == 200
+    stored = integ.sectors.get_by_id(sector["id"])
+    integ.sectors.save(stored.inactivated(stored.updated_at))  # type: ignore[union-attr]
+
+    listed = integ.client.get("/api/v1/property-types/hotel/sectors", headers=integ.headers)
+
+    assert listed.json()["data"]["sectors"] == [{"id": sector["id"], "name": "Recepção"}]
+    resent = integ.replace_type_sectors("hotel", [sector["id"]])
+    assert resent.status_code == 400
+    assert resent.json()["error"]["details"] == {"field": "sectorIds"}
+
+
 def test_SetorRepetidoNoVinculoEGravadoUmaUnicaVez(integ: IntegrationContext) -> None:
     sector = integ.create_sector()
 

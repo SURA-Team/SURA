@@ -38,6 +38,7 @@ SECTORS = [
     SectorRef("sector-finance", "Financeiro"),
     SectorRef("sector-reception", "Recepção"),
     SectorRef("sector-hr", "Recursos Humanos"),
+    SectorRef("sector-closed", "Lavanderia", active=False),
 ]
 ADMIN = principal_with(SECTORS_READ, PROPERTY_TYPES_SECTORS_UPDATE)
 
@@ -144,6 +145,19 @@ def test_SetorInexistenteRetorna400ENenhumVinculoMuda() -> None:
 
     stored = ctx.repository.get(PropertyType.HOTEL)
     assert (stored.sector_ids, stored.version) == (("sector-finance",), 2)
+
+
+def test_SetorInativoRetorna400ENenhumVinculoMuda() -> None:
+    """TASK-ORG-015: o catalogo devolve o setor inativo, e o servico o recusa."""
+
+    ctx = _context()
+
+    with pytest.raises(UnknownSectorsError):
+        ctx.service.replace(
+            ADMIN, PropertyType.HOTEL, ["sector-finance", "sector-closed"], expected_version=1
+        )
+
+    assert ctx.repository.get(PropertyType.HOTEL).sector_ids == ()
 
 
 def test_SetoresRepetidosSaoAceitosEOVinculoTemCadaSetorUmaVez() -> None:
