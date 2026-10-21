@@ -2,18 +2,37 @@
 
 from __future__ import annotations
 
-from threading import Lock
+from threading import RLock
 
-from org_api.application.errors import PreconditionFailedError
+from org_api.application.errors import PreconditionFailedError, UnknownJobTitlesError
+from org_api.domain.sector import SectorAlreadyInactiveError
 from org_api.domain.sector_job_titles import SectorJobTitles
+from org_api.infrastructure.repositories.in_memory_job_title_repository import (
+    InMemoryJobTitleRepository,
+)
+from org_api.infrastructure.repositories.in_memory_sector_repository import (
+    InMemorySectorRepository,
+)
 
 
 class InMemorySectorJobTitleRepository:
-    """Guarda a lista e a versao de cada setor; a substituicao e atomica sob um Lock."""
+    """Guarda a lista e a versao de cada setor; a substituicao e atomica sob uma trava.
 
-    def __init__(self) -> None:
+    Com `sectors`, a trava e a do repositorio de setores, e a substituicao confere de novo,
+    sob ela, que o setor esta ativo; com `job_titles`, confere tambem que os cargos existem
+    e que os que entram agora estao ativos. E o mesmo invariante do PostgreSQL: uma
+    inativacao simultanea nao deixa setor inativo receber cargos.
+    """
+
+    def __init__(
+        self,
+        sectors: InMemorySectorRepository | None = None,
+        job_titles: InMemoryJobTitleRepository | None = None,
+    ) -> None:
         self._by_sector: dict[str, SectorJobTitles] = {}
-        self._lock = Lock()
+        self._sectors = sectors
+        self._job_titles = job_titles
+        self._lock = sectors.lock if sectors is not None else RLock()
 
     def get(self, sector_id: str) -> SectorJobTitles:
         return self._by_sector.get(sector_id, SectorJobTitles.empty(sector_id))
@@ -25,10 +44,13 @@ class InMemorySectorJobTitleRepository:
         expected_version: int,
     ) -> SectorJobTitles:
         with self._lock:
+            self._ensure_sector_active(sector_id)
+
             current = self.get(sector_id)
             if current.version != expected_version:
                 raise PreconditionFailedError
 
+            self._ensure_job_titles_allowed(job_title_ids, kept=set(current.job_title_ids))
             replaced = current.replaced_by(job_title_ids)
             self._by_sector[sector_id] = replaced
 
@@ -40,3 +62,27 @@ class InMemorySectorJobTitleRepository:
             for sector_id, job_titles in self._by_sector.items()
             if job_title_id in job_titles.job_title_ids
         )
+
+    def _ensure_sector_active(self, sector_id: str) -> None:
+        """Recusa setor inexistente ou inativo, sob a trava dos setores."""
+
+        if self._sectors is None:
+            return
+
+        sector = self._sectors.get_by_id(sector_id)
+        if sector is None or not sector.is_active:
+            raise SectorAlreadyInactiveError
+
+    def _ensure_job_titles_allowed(self, job_title_ids: tuple[str, ...], kept: set[str]) -> None:
+        """Todo cargo precisa existir; so o que entra na lista agora precisa estar ativo."""
+
+        if self._job_titles is None:
+            return
+
+        found = self._job_titles.get_by_ids(job_title_ids)
+        for job_title_id in job_title_ids:
+            job_title = found.get(job_title_id)
+            if job_title is None:
+                raise UnknownJobTitlesError
+            if not job_title.is_active and job_title_id not in kept:
+                raise UnknownJobTitlesError

@@ -14,9 +14,9 @@ from org_api.domain.sector import Sector, SectorStatus
 class InMemorySectorRepository:
     """Guarda os setores em dicionario, com a ordenacao da listagem.
 
-    `lock` serializa as gravacoes. O repositorio em memoria dos setores por tipo usa a
-    mesma trava (TASK-ORG-015): a inativacao, com a sua verificacao, e o vinculo por tipo
-    nao se intercalam, como no PostgreSQL.
+    `lock` serializa as gravacoes. Os repositorios em memoria dos setores por tipo
+    (TASK-ORG-015) e dos cargos por setor (TASK-ORG-010) usam a mesma trava: a inativacao,
+    com a sua verificacao, e esses vinculos nao se intercalam, como no PostgreSQL.
     """
 
     def __init__(self, sectors: list[Sector] | None = None) -> None:

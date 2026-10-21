@@ -190,16 +190,30 @@ def build_sector_repository(settings: OrgSettings) -> SectorRepository:
 
 @lru_cache
 def get_sector_job_title_repository() -> SectorJobTitleRepository:
-    return build_sector_job_title_repository(get_org_settings())
+    return build_sector_job_title_repository(
+        get_org_settings(), get_sector_repository(), get_job_title_repository()
+    )
 
 
-def build_sector_job_title_repository(settings: OrgSettings) -> SectorJobTitleRepository:
-    """Escolhe o repositorio dos cargos por setor pelo ORG_REPOSITORY_BACKEND."""
+def build_sector_job_title_repository(
+    settings: OrgSettings,
+    sectors: SectorRepository | None = None,
+    job_titles: JobTitleRepository | None = None,
+) -> SectorJobTitleRepository:
+    """Escolhe o repositorio dos cargos por setor pelo ORG_REPOSITORY_BACKEND.
+
+    Em memoria, o repositorio dos cargos por setor divide a trava com o de setores
+    (`sectors`) e confere os cargos (`job_titles`) sob ela, para que vinculo e inativacao
+    simultaneos nao deixem setor inativo com cargos novos, como no PostgreSQL.
+    """
 
     if settings.repository_backend == "postgres":
         return PostgresSectorJobTitleRepository(get_session_factory())
 
-    return InMemorySectorJobTitleRepository()
+    return InMemorySectorJobTitleRepository(
+        sectors if isinstance(sectors, InMemorySectorRepository) else None,
+        job_titles if isinstance(job_titles, InMemoryJobTitleRepository) else None,
+    )
 
 
 @lru_cache
