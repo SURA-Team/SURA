@@ -40,6 +40,23 @@ def test_VinculoPorTipoRecusaSetorInativo(integ: IntegrationContext) -> None:
     assert response.json()["error"]["details"] == {"field": "sectorIds"}
 
 
+def test_LeituraDoVinculoMostraSetorVinculadoQueFicouInativo(integ: IntegrationContext) -> None:
+    """Um setor vinculado e inativado por fora (alteracao direta no banco) continua na
+    lista; reenviar a lista recebida responde 400, em vez de retirar o vinculo calado."""
+
+    sector = integ.create_sector()
+    assert integ.replace_type_sectors("hotel", [sector["id"]]).status_code == 200
+    stored = integ.sectors.get_by_id(sector["id"])
+    integ.sectors.save(stored.inactivated(stored.updated_at))  # type: ignore[union-attr]
+
+    listed = integ.client.get("/api/v1/property-types/hotel/sectors", headers=integ.headers)
+
+    assert listed.json()["data"]["sectors"] == [{"id": sector["id"], "name": "Recepção"}]
+    resent = integ.replace_type_sectors("hotel", [sector["id"]])
+    assert resent.status_code == 400
+    assert resent.json()["error"]["details"] == {"field": "sectorIds"}
+
+
 def test_SetorRepetidoNoVinculoEGravadoUmaUnicaVez(integ: IntegrationContext) -> None:
     sector = integ.create_sector()
 
@@ -153,19 +170,42 @@ def test_InativacaoDeSetorSemVinculoPassa(integ: IntegrationContext) -> None:
     assert response.json()["data"]["status"] == "inactive"
 
 
-def test_InativacaoDoSetorNaoAlteraOsCargosDoCatalogo(integ: IntegrationContext) -> None:
-    """A `RN-ORG-94`, que inativava os cargos do setor, foi descontinuada. A lista de
-    cargos do setor e da TASK-ORG-010; aqui se confere que o catalogo nao muda."""
+def test_InativacaoDoSetorMantemOsCargosDoSetorAtivos(integ: IntegrationContext) -> None:
+    """A `RN-ORG-94`, que inativava os cargos do setor junto com ele, foi descontinuada.
+
+    O cargo entra no cadastro do setor e na lista de cargos do setor (TASK-ORG-010). O
+    catalogo do teste guarda a relacao do cadastro e implementa a inativacao em cascata de
+    verdade (`SectorJobTitleCatalog`): se ela voltar a ser chamada, o cargo fica inativo e
+    o teste falha. A lista de cargos do setor tambem nao muda.
+    """
 
     job_title = integ.client.post(
         "/api/v1/job-titles", json={"name": "Recepcionista"}, headers=integ.headers
     ).json()["data"]
-    sector = integ.create_sector()
+    sector = integ.create_sector(jobTitleIds=[job_title["id"]])
+    assert sector["jobTitles"] == [{"id": job_title["id"], "name": "Recepcionista"}]
+    assert integ.replace_sector_job_titles(sector["id"], [job_title["id"]]).status_code == 200
 
     assert integ.inactivate_sector(sector["id"]).status_code == 200
 
     after = integ.client.get(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
     assert after.json()["data"]["status"] == "active"
+    listed = integ.get_sector_job_titles(sector["id"]).json()["data"]
+    assert [item["id"] for item in listed["jobTitles"]] == [job_title["id"]]
+
+
+def test_CatalogoDoTesteInativaOsCargosDoSetorNaCascata(integ: IntegrationContext) -> None:
+    """Garante que o teste acima detecta a cascata: chamada, ela inativa o cargo."""
+
+    job_title = integ.client.post(
+        "/api/v1/job-titles", json={"name": "Recepcionista"}, headers=integ.headers
+    ).json()["data"]
+    sector = integ.create_sector(jobTitleIds=[job_title["id"]])
+
+    assert integ.job_title_catalog.inactivate_by_sector(sector["id"]) == (job_title["id"],)
+
+    after = integ.client.get(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
+    assert after.json()["data"]["status"] == "inactive"
 
 
 def test_OpcoesDoFormularioDeSetorTrazemSoOsTiposSemCargos(integ: IntegrationContext) -> None:

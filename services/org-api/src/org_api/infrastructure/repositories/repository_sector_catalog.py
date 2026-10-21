@@ -9,10 +9,11 @@ from org_api.application.ports.sector_repository import SectorRepository
 
 
 class RepositorySectorCatalog:
-    """Informa os setores ativos cadastrados, para o vinculo de setores por tipo.
+    """Informa os setores cadastrados, ativos ou inativos, para o vinculo de setores por tipo.
 
-    So setores ativos sao aceitos em `replacePropertyTypeSectors`: um setor inativo ou
-    inexistente nao aparece no resultado, e o vinculo responde HTTP 400.
+    Sem filtro de situacao: a resposta de `GET` e `PUT /property-types/{type}/sectors`
+    mostra tambem o setor vinculado que ficou inativo. Quem recusa setor inativo na
+    gravacao do vinculo e o `PropertyTypeSectorService` (HTTP 400), pelo `active`.
     """
 
     def __init__(self, repository: SectorRepository) -> None:
@@ -22,7 +23,8 @@ class RepositorySectorCatalog:
         found = self._repository.get_by_ids(tuple(dict.fromkeys(sector_ids)))
 
         return {
-            sector_id: SectorRef(sector_id=sector.sector_id, name=sector.name)
+            sector_id: SectorRef(
+                sector_id=sector.sector_id, name=sector.name, active=sector.is_active
+            )
             for sector_id, sector in found.items()
-            if sector.is_active
         }

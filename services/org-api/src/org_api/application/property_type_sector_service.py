@@ -90,8 +90,10 @@ class PropertyTypeSectorService:
         """Substitui a lista completa de setores do tipo, ou nao muda nada.
 
         Falha total, sem aplicacao parcial (ADR-017): sem `If-Match` (428), versao
-        desatualizada (412), setor inexistente (400) ou retirada de setor com usuarios
-        ou convites em propriedade do tipo (409). Repetidos sao tratados como conjunto.
+        desatualizada (412), setor inexistente ou inativo (400, TASK-ORG-015) ou
+        retirada de setor com usuarios ou convites em propriedade do tipo (409).
+        Repetidos sao tratados como conjunto. O repositorio confere de novo, na
+        gravacao, que os setores estao ativos.
 
         PENDENTE: setor nao autorizado (HTTP 403) depende de a Auth API resolver o escopo
         `sector` (TASK-AUTH-018); ate la, so a permissao irrestrita autoriza.
@@ -116,11 +118,13 @@ class PropertyTypeSectorService:
         return self._view(replaced)
 
     def _ensure_sectors_exist(self, sector_ids: tuple[str, ...]) -> None:
+        """So setores cadastrados e ativos entram no vinculo (TASK-ORG-015)."""
+
         if not sector_ids:
             return
 
         found = self._sector_catalog.find_by_ids(sector_ids)
-        if any(sector_id not in found for sector_id in sector_ids):
+        if any(sector_id not in found or not found[sector_id].active for sector_id in sector_ids):
             raise UnknownSectorsError
 
     def _ensure_removal_allowed(
@@ -138,6 +142,8 @@ class PropertyTypeSectorService:
             raise PropertyTypeSectorRemovalBlockedError({"sectors": _blocked_details(blocked)})
 
     def _view(self, sectors: PropertyTypeSectors) -> PropertyTypeSectorsView:
+        """Lista com nome, inclusive o setor vinculado que ficou inativo."""
+
         found = self._sector_catalog.find_by_ids(sectors.sector_ids) if sectors.sector_ids else {}
 
         return PropertyTypeSectorsView(

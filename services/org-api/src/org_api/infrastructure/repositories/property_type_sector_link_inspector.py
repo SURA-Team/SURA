@@ -3,6 +3,10 @@
 Hoje so o vinculo do setor a um tipo de propriedade (`RN-ORG-61`, ADR-017) tem fonte. As
 contagens de usuarios ativos, convites pendentes e responsabilidades por setor dependem do
 Servico de Usuarios e ficam com a TASK-ORG-005; ate la, elas valem zero aqui.
+
+O `SectorService` chama o inspetor dentro da gravacao da inativacao, com o setor bloqueado
+(`SectorRepository.save`): no PostgreSQL, a leitura usa outra conexao, que ve os vinculos
+gravados antes do bloqueio, e o vinculo simultaneo espera a inativacao terminar.
 """
 
 from __future__ import annotations

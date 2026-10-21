@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -45,12 +46,16 @@ class SectorRepository(Protocol):
     inativos nao sao devolvidos (`listSectors`, `RN-ORG-167` e `RN-ORG-168`).
     """
 
-    def save(self, sector: Sector) -> None:
+    def save(self, sector: Sector, check: Callable[[], None] | None = None) -> None:
         """Grava o setor.
 
         Lanca SectorAlreadyExistsError quando o nome normalizado ja existe e
         PreconditionFailedError quando o setor gravado nao esta na versao anterior a do
         setor recebido, isto e, quando outra escrita aconteceu desde a leitura (ADR-017).
+
+        `check` roda depois da comparacao da versao e antes da gravacao, com o setor
+        bloqueado contra o vinculo por tipo de propriedade simultaneo; para recusar a
+        gravacao, `check` lanca a excecao, e nada e gravado (TASK-ORG-015).
         """
         ...
 

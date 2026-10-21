@@ -18,7 +18,7 @@ def _sector(sector_id: str, name: str) -> Sector:
     return Sector.new(sector_id=sector_id, name=name, sector_type=SectorType.OPERATIONAL, created_at=NOW)
 
 
-def test_DevolveOsSetoresAtivosCadastrados() -> None:
+def test_DevolveOsSetoresCadastrados() -> None:
     catalog = RepositorySectorCatalog(
         InMemorySectorRepository([_sector("a", "Recepção"), _sector("b", "Financeiro")])
     )
@@ -35,11 +35,15 @@ def test_SetorInexistenteNaoAparece() -> None:
     assert catalog.find_by_ids(["a", "nao-existe"]) == {"a": SectorRef("a", "Recepção")}
 
 
-def test_SetorInativoNaoAparece() -> None:
+def test_SetorInativoApareceMarcadoComoInativo() -> None:
+    """A resposta do vinculo mostra o setor inativo; quem o recusa e o servico."""
+
     repository = InMemorySectorRepository([_sector("a", "Recepção")])
     repository.save(repository.get_by_id("a").inactivated(NOW))  # type: ignore[union-attr]
 
-    assert RepositorySectorCatalog(repository).find_by_ids(["a"]) == {}
+    assert RepositorySectorCatalog(repository).find_by_ids(["a"]) == {
+        "a": SectorRef("a", "Recepção", active=False)
+    }
 
 
 def test_IdentificadorRepetidoEConsultadoUmaVez() -> None:

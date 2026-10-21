@@ -26,6 +26,7 @@ from org_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
+from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_repository import PropertyRepository
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
@@ -110,7 +111,7 @@ def get_job_title_code_sequence() -> CodeSequence:
 def get_property_type_sector_repository() -> PropertyTypeSectorRepository:
     # Em cache como os demais repositorios: em memoria, os vinculos precisam ser os
     # mesmos para o vinculo por tipo e para a presenca do setor (TASK-ORG-015).
-    return build_property_type_sector_repository(get_org_settings())
+    return build_property_type_sector_repository(get_org_settings(), get_sector_repository())
 
 
 @lru_cache
@@ -154,13 +155,23 @@ def build_job_title_code_sequence(settings: OrgSettings) -> CodeSequence:
     return InMemoryCodeSequence()
 
 
-def build_property_type_sector_repository(settings: OrgSettings) -> PropertyTypeSectorRepository:
-    """Escolhe o repositorio dos setores por tipo pelo ORG_REPOSITORY_BACKEND."""
+def build_property_type_sector_repository(
+    settings: OrgSettings,
+    sectors: SectorRepository | None = None,
+) -> PropertyTypeSectorRepository:
+    """Escolhe o repositorio dos setores por tipo pelo ORG_REPOSITORY_BACKEND.
+
+    Em memoria, o repositorio dos setores por tipo divide a trava com o de setores
+    (`sectors`), para que vinculo e inativacao simultaneos nao deixem setor inativo
+    vinculado (TASK-ORG-015).
+    """
 
     if settings.repository_backend == "postgres":
         return PostgresPropertyTypeSectorRepository(get_session_factory())
 
-    return InMemoryPropertyTypeSectorRepository()
+    return InMemoryPropertyTypeSectorRepository(
+        sectors if isinstance(sectors, InMemorySectorRepository) else None
+    )
 
 
 @lru_cache
@@ -336,7 +347,8 @@ def get_sector_service(
     property_type_sectors: Annotated[
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
     ],
-    property_counter: Annotated[PropertyRepository, Depends(get_property_repository)],
+    # Os repositorios de propriedades tambem respondem `count_by_type` (`PropertyCounter`).
+    property_counter: Annotated[PropertyCounter, Depends(get_property_repository)],
     sector_job_titles: Annotated[
         SectorJobTitleRepository, Depends(get_sector_job_title_repository)
     ],
@@ -357,7 +369,7 @@ def get_sector_service(
 def get_sector_catalog(
     repository: Annotated[SectorRepository, Depends(get_sector_repository)],
 ) -> SectorCatalog:
-    """Setores ativos do cadastro de setores, aceitos no vinculo por tipo (TASK-ORG-015)."""
+    """Setores do cadastro de setores, para o vinculo por tipo (TASK-ORG-015)."""
 
     return RepositorySectorCatalog(repository)
 
