@@ -5,8 +5,8 @@ identificador: TASK-AUTH-039
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-10-21
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-21
 tags:
   - tipo/task
   - status/rascunho
