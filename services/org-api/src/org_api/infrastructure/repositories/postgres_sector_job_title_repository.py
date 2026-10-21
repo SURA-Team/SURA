@@ -65,7 +65,11 @@ class PostgresSectorJobTitleRepository:
                 )
                 version_row.version = expected_version + 1
         except IntegrityError as exc:
-            # Duas primeiras substituicoes simultaneas de um setor sem linha de versao.
+            # Duas primeiras substituicoes simultaneas de um setor sem linha de versao
+            # violam a chave primaria da versao. Qualquer outra violacao segue como erro.
+            constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+            if constraint != "sector_job_title_versions_pkey":
+                raise
             raise PreconditionFailedError from exc
 
         return SectorJobTitles(

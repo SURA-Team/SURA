@@ -89,13 +89,18 @@ class PostgresJobTitleRepository:
         O servico confere o uso antes, fora desta transacao. Se outra requisicao colocar o
         cargo na lista de um setor nesse intervalo, a chave estrangeira de
         `sector_job_titles` recusa a exclusao, e a resposta e a mesma do cargo em uso
-        (HTTP 409 `JOB_TITLE_IN_USE`), em vez de um erro inesperado (TASK-ORG-010).
+        (HTTP 409 `JOB_TITLE_IN_USE`), em vez de um erro inesperado (TASK-ORG-010). A
+        violacao de qualquer outra restricao segue como erro, para nao esconder a causa.
         """
 
         try:
             with self._session_factory.begin() as session:
                 session.execute(delete(JobTitleModel).where(JobTitleModel.id == job_title_id))
         except IntegrityError as exc:
+            constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+            if constraint != _SECTOR_LIST_FK:
+                raise
+
             with self._session_factory() as session:
                 sectors_count = session.scalar(
                     select(func.count())
@@ -103,6 +108,10 @@ class PostgresJobTitleRepository:
                     .where(SectorJobTitleModel.job_title_id == job_title_id)
                 )
             raise JobTitleInUseError(sectors_count or 0, 0) from exc
+
+
+# Chave estrangeira de `sector_job_titles` para `job_titles` (migration 20261020_org010a).
+_SECTOR_LIST_FK = "fk_sector_job_titles_job_title_id_job_titles"
 
 
 def _order_by(query: JobTitleQuery):
