@@ -5,11 +5,12 @@ tem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao 
 as rotas nao podem ser expostas fora do ambiente local ate la. Por isso, a recusa de
 consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). As de vinculos,
 consumidas por Estrutura Organizacional, exigem o Bearer de quem chama e a permissao
-`users.links.read`.
+`users.links.read`; a inativacao exige `users.users.inactivate` (TASK-USER-002).
 """
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Path, Request
@@ -18,31 +19,47 @@ from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
 from users_api.api.dependencies import (
+    get_access_token,
     get_authorization_queries,
     get_correlation_id,
     get_identity_queries,
+    get_invitation_service,
+    get_job_title_roles_service,
     get_permission_catalog_service,
     get_principal,
+    get_user_inactivation_service,
     get_user_link_queries,
 )
 from users_api.api.schemas import (
     SERVICE_PREFIX_PATTERN,
     IdentityByEmailQuery,
+    InactivationInput,
+    InvitationInput,
     NoQuery,
     PermissionCatalogInput,
+    RoleCodesInput,
     UserLinkCountsQuery,
     UserLinksQuery,
 )
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.invitation_service import InvitationService, InvitedUser
+from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.permission_catalog_service import PermissionCatalogService
+from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.domain.authorization import PermissionDefinition, UserAuthorization
+from users_api.domain.inactivation import InactivatedUser
+from users_api.domain.invitation import InvitationRequest
+from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.permissions import Principal
-from users_api.domain.user import UserIdentity, UserLink
+from users_api.domain.user import UserIdentity, UserLink, UserStatus
 
 router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
 catalog_router = APIRouter(prefix="/api/v1/permission-catalogs", tags=["Interno"])
+job_title_roles_router = APIRouter(
+    prefix="/api/v1/job-title-roles", tags=["Perfis e permissões"]
+)
 
 QueriesDep = Annotated[IdentityQueries, Depends(get_identity_queries)]
 AuthorizationQueriesDep = Annotated[AuthorizationQueries, Depends(get_authorization_queries)]
@@ -50,6 +67,83 @@ CatalogServiceDep = Annotated[PermissionCatalogService, Depends(get_permission_c
 CorrelationIdDep = Annotated[str, Depends(get_correlation_id)]
 LinkQueriesDep = Annotated[UserLinkQueries, Depends(get_user_link_queries)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
+InactivationServiceDep = Annotated[
+    UserInactivationService, Depends(get_user_inactivation_service)
+]
+JobTitleRolesServiceDep = Annotated[JobTitleRolesService, Depends(get_job_title_roles_service)]
+InvitationServiceDep = Annotated[InvitationService, Depends(get_invitation_service)]
+AccessTokenDep = Annotated[str, Depends(get_access_token)]
+JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
+
+
+@job_title_roles_router.get("/{jobTitleId}", operation_id="getJobTitleRoles")
+def get_job_title_roles(
+    request: Request,
+    job_title_id: JobTitleIdPath,
+    principal: PrincipalDep,
+    service: JobTitleRolesServiceDep,
+) -> SuccessResponse:
+    """Perfis do cargo; cargo sem perfil ou desconhecido devolve lista vazia (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    roles = service.get(principal, job_title_id)
+
+    return build_success_response(_present_job_title_roles(job_title_id, roles))
+
+
+@job_title_roles_router.put("/{jobTitleId}", operation_id="replaceJobTitleRoles")
+def replace_job_title_roles(
+    request: Request,
+    job_title_id: JobTitleIdPath,
+    body: Annotated[RoleCodesInput, Body()],
+    principal: PrincipalDep,
+    access_token: AccessTokenDep,
+    service: JobTitleRolesServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Substitui a lista completa de perfis do cargo (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    roles = service.replace(principal, job_title_id, body.roles, access_token, correlation_id)
+
+    return build_success_response(_present_job_title_roles(job_title_id, roles))
+
+
+def _present_job_title_roles(job_title_id: str, roles: tuple[RoleRef, ...]) -> dict[str, Any]:
+    """`JobTitleRolesEnvelope` do contrato."""
+
+    return {
+        "jobTitleId": job_title_id,
+        "roles": [{"code": role.code, "name": role.name} for role in roles],
+    }
+
+
+@router.post("/invitations", operation_id="inviteUser", status_code=201)
+def invite_user(
+    request: Request,
+    body: Annotated[InvitationInput, Body()],
+    principal: PrincipalDep,
+    access_token: AccessTokenDep,
+    service: InvitationServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Convida um funcionario; so responde depois da senha temporaria e do e-mail (ADR-026)."""
+
+    _validate_query(NoQuery, request)
+    invited = service.invite(
+        principal,
+        InvitationRequest(
+            email=body.email,
+            property_id=body.officialLink.propertyId,
+            sector_id=body.officialLink.sectorId,
+            job_title_id=body.officialLink.jobTitleId,
+            admission_date=body.admissionDate,
+        ),
+        access_token,
+        correlation_id,
+    )
+
+    return build_success_response(_present_invited(invited))
 
 
 @router.get("/identity", operation_id="findUserIdentityByEmail")
@@ -129,6 +223,23 @@ def get_user_authorization(
     return build_success_response(_present_authorization(queries.get(user_id)))
 
 
+@router.post("/{id}/inactivate", operation_id="inactivateUser")
+def inactivate_user(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    body: Annotated[InactivationInput, Body()],
+    principal: PrincipalDep,
+    service: InactivationServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Inativa o usuario e so responde depois da revogacao das sessoes (ADR-016, ADR-025)."""
+
+    _validate_query(NoQuery, request)
+    user = service.inactivate(principal, user_id, body.reason, correlation_id)
+
+    return build_success_response(_present_inactivated(user))
+
+
 @catalog_router.put("/{service}", operation_id="registerPermissionCatalog")
 def register_permission_catalog(
     request: Request,
@@ -171,6 +282,60 @@ def _present_authorization(authorization: UserAuthorization) -> dict[str, object
             for grant in authorization.permissions
         ],
     }
+
+
+def _present_inactivated(user: InactivatedUser) -> dict[str, Any]:
+    """`User` do contrato. Sem `officialLink` (inativo) e sem documentos, que ainda nao
+    existem no servico; o motivo vai em `inactivationReason`."""
+
+    item: dict[str, Any] = {"id": user.user_id}
+    if user.first_name and user.last_name:
+        item |= {
+            "name": f"{user.first_name} {user.last_name}",
+            "firstName": user.first_name,
+            "lastName": user.last_name,
+        }
+
+    return item | {
+        "email": user.email,
+        "status": UserStatus.INACTIVE.value,
+        "documentFileIds": [],
+        "createdAt": user.created_at.isoformat(),
+        "inactivationReason": user.reason,
+    }
+
+
+def _present_invited(user: InvitedUser) -> dict[str, Any]:
+    """`User` do contrato para o convidado: sem nome, que vem do autocadastro, e sem
+    documentos, que ainda nao existem no servico."""
+
+    item: dict[str, Any] = {
+        "id": user.user_id,
+        "email": user.email,
+        "status": UserStatus.INVITED.value,
+        "officialLink": {
+            "property": {"id": user.link.property.id, "name": user.link.property.name},
+            "sector": {"id": user.link.sector.id, "name": user.link.sector.name},
+            "jobTitle": {"id": user.link.job_title.id, "name": user.link.job_title.name},
+        },
+        "admissionDate": user.admission_date.isoformat(),
+    }
+    # `invitedBy` exige quem convidou; sem ele (token sem usuario conhecido), fica de fora.
+    if user.inviter is not None:
+        item["invitation"] = {
+            "invitedBy": {"id": user.inviter.user_id, "name": user.inviter.name},
+            "sentAt": _utc(user.sent_at),
+            "expiresAt": _utc(user.expires_at),
+        }
+
+    return item | {"documentFileIds": [], "createdAt": _utc(user.created_at)}
+
+
+def _utc(value: datetime) -> str:
+    """ISO 8601 em UTC, com `Z`, como os exemplos do contrato."""
+
+    aware = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    return aware.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _present(identity: UserIdentity) -> dict[str, str]:

@@ -68,6 +68,11 @@ class AuditEventType(str, Enum):
     PASSWORD_RESET_TOKEN_CREATED = "passwordResetTokenCreated"
     PASSWORD_RESET_SUCCEEDED = "passwordResetSucceeded"
     PASSWORD_RESET_DENIED = "passwordResetDenied"
+    # Senha temporaria do convite (ADR-026, TASK-AUTH-037).
+    TEMPORARY_PASSWORD_ISSUED = "temporaryPasswordIssued"
+    TEMPORARY_PASSWORD_REISSUED = "temporaryPasswordReissued"
+    TEMPORARY_PASSWORD_REVOKED = "temporaryPasswordRevoked"
+    TEMPORARY_PASSWORD_EXPIRED = "temporaryPasswordExpired"
 
 
 @dataclass(frozen=True, slots=True)

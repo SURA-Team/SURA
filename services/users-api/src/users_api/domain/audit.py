@@ -17,6 +17,12 @@ class AuditCategory(StrEnum):
 
 class AuditAction(StrEnum):
     PERMISSION_CATALOG_REGISTERED = "PermissionCatalogRegistered"
+    USER_INACTIVATED = "UserInactivated"
+    USER_SESSIONS_REVOKED = "UserSessionsRevoked"
+    JOB_TITLE_ROLES_REPLACED = "JobTitleRolesReplaced"
+    # Convite (TASK-USER-005): o registro do convidado e o resultado de cada envio.
+    USER_INVITED = "UserInvited"
+    INVITATION_SENT = "InvitationSent"
 
 
 @dataclass(frozen=True, slots=True)

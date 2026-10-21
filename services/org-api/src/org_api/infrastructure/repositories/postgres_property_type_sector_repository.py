@@ -6,13 +6,15 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from org_api.application.errors import PreconditionFailedError
+from org_api.application.errors import PreconditionFailedError, UnknownSectorsError
 from org_api.domain.property import PropertyType
 from org_api.domain.property_type_sectors import PropertyTypeSectors
+from org_api.domain.sector import SectorStatus
 from org_api.infrastructure.database.models import (
     PropertyTypeSectorModel,
     PropertyTypeSectorVersionModel,
 )
+from org_api.infrastructure.database.models.sector import SectorModel
 
 
 class PostgresPropertyTypeSectorRepository:
@@ -49,6 +51,8 @@ class PostgresPropertyTypeSectorRepository:
                 if version_row.version != expected_version:
                     raise PreconditionFailedError
 
+                _lock_active_sectors(session, sector_ids)
+
                 session.execute(
                     delete(PropertyTypeSectorModel).where(
                         PropertyTypeSectorModel.property_type == property_type.value
@@ -84,6 +88,30 @@ class PostgresPropertyTypeSectorRepository:
             )
 
         return tuple(property_type for property_type in PropertyType if property_type.value in linked)
+
+
+def _lock_active_sectors(session: Session, sector_ids: tuple[str, ...]) -> None:
+    """Bloqueia os setores para leitura ate o fim da transacao e exige que estejam ativos.
+
+    O servico ja conferiu os setores antes, fora desta transacao. Conferir de novo com o
+    bloqueio impede que uma inativacao simultanea deixe um setor inativo vinculado
+    (TASK-ORG-015): a inativacao bloqueia a linha do setor para escrita e confere os
+    vinculos na mesma transacao.
+    """
+
+    if not sector_ids:
+        return
+
+    active = set(
+        session.scalars(
+            select(SectorModel.id)
+            .where(SectorModel.id.in_(sector_ids))
+            .where(SectorModel.status == SectorStatus.ACTIVE.value)
+            .with_for_update(read=True)
+        )
+    )
+    if any(sector_id not in active for sector_id in sector_ids):
+        raise UnknownSectorsError
 
 
 def _read(session: Session, property_type: PropertyType) -> PropertyTypeSectors:

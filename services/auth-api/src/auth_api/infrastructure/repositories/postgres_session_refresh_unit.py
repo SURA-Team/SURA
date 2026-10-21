@@ -101,6 +101,8 @@ class PostgresSessionRefreshUnit:
                 inactivity_timeout_seconds=self._inactivity_timeout_seconds,
                 absolute_timeout_seconds=self._absolute_timeout_seconds,
                 device_id=request.device_id,
+                # A troca obrigatoria nao se perde quando a sessao vence (decisao de 2026-10-20).
+                password_change_required=current_session.password_change_required,
             )
             # A sessao sucessora precisa existir antes do refresh token que a referencia.
             db_session.add(SessionModel.create(successor_session))

@@ -192,3 +192,109 @@ def test_SemCorrelacaoNaoEnviaOCabecalho() -> None:
     _counter(_client(handler), correlation_id=None).count_active_collaborators(["p-1"])
 
     assert "X-Correlation-ID" not in seen[0].headers
+
+
+class _Relogio:
+    """Relogio dos testes do cache: avanca so quando o teste manda."""
+
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _client_com_cache(handler: Handler, ttl: float, clock: _Relogio) -> UsersApiLinkCountClient:
+    return UsersApiLinkCountClient(
+        client=httpx.Client(
+            base_url="http://users-api/api/v1", transport=httpx.MockTransport(handler)
+        ),
+        circuit_breaker=CircuitBreaker(failure_threshold=2, reset_timeout_seconds=30),
+        cache_ttl_seconds=ttl,
+        clock=clock,
+    )
+
+
+def _handler_que_conta(calls: list[list[str]]) -> Handler:
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.params.get_list("propertyId"))
+        return _ok_for(request)
+
+    return handler
+
+
+def test_SegundaConsultaDentroDaValidadeDoCacheNaoChamaOServicoDeUsuarios() -> None:
+    calls: list[list[str]] = []
+    clock = _Relogio()
+    counter = _counter(_client_com_cache(_handler_que_conta(calls), ttl=30, clock=clock))
+
+    first = counter.count_active_collaborators(["p-1", "p-2"])
+    clock.now += 29
+    second = counter.count_active_collaborators(["p-1", "p-2"])
+
+    assert second == first
+    assert calls == [["p-1", "p-2"]]
+
+
+def test_DepoisDaValidadeDoCacheOServicoDeUsuariosEConsultadoDeNovo() -> None:
+    calls: list[list[str]] = []
+    clock = _Relogio()
+    counter = _counter(_client_com_cache(_handler_que_conta(calls), ttl=30, clock=clock))
+
+    counter.count_active_collaborators(["p-1"])
+    clock.now += 30
+    counter.count_active_collaborators(["p-1"])
+
+    assert calls == [["p-1"], ["p-1"]]
+
+
+def test_SoAsPropriedadesForaDoCacheSaoPedidas() -> None:
+    calls: list[list[str]] = []
+    counter = _counter(_client_com_cache(_handler_que_conta(calls), ttl=30, clock=_Relogio()))
+
+    counter.count_active_collaborators(["p-1"])
+    counts = counter.count_active_collaborators(["p-1", "p-2"])
+
+    assert calls == [["p-1"], ["p-2"]]
+    assert set(counts) == {"p-1", "p-2"}
+
+
+def test_SemValidadeConfiguradaOCacheFicaDesligado() -> None:
+    calls: list[list[str]] = []
+    counter = _counter(_client_com_cache(_handler_que_conta(calls), ttl=0, clock=_Relogio()))
+
+    counter.count_active_collaborators(["p-1"])
+    counter.count_active_collaborators(["p-1"])
+
+    assert calls == [["p-1"], ["p-1"]]
+
+
+def test_FalhaDoServicoNaoEntraNoCache() -> None:
+    answers = iter([httpx.Response(503), httpx.Response(503)])
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        try:
+            return next(answers)
+        except StopIteration:
+            return _ok_for(request)
+
+    counter = _counter(_client_com_cache(handler, ttl=30, clock=_Relogio()))
+
+    with pytest.raises(CollaboratorCountUnavailableError):
+        counter.count_active_collaborators(["p-1"])
+
+    assert counter.count_active_collaborators(["p-1"]) == {"p-1": 0}
+
+
+def test_ConsultaSemCachePedeAoServicoDeUsuariosEAtualizaOCache() -> None:
+    calls: list[list[str]] = []
+    clock = _Relogio()
+    counter = _counter(_client_com_cache(_handler_que_conta(calls), ttl=30, clock=clock))
+
+    counter.count_active_collaborators(["p-1"])
+    counter.count_active_collaborators(["p-1"], use_cache=False)
+    counter.count_active_collaborators(["p-1"])
+
+    assert calls == [["p-1"], ["p-1"]]

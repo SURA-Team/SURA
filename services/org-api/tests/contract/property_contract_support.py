@@ -101,9 +101,13 @@ class ContractCollaboratorCounter:
     counts: dict[str, int] = field(default_factory=dict)
     available: bool = True
     calls: list[list[str]] = field(default_factory=list)
+    cache_uses: list[bool] = field(default_factory=list)
 
-    def count_active_collaborators(self, property_ids: Sequence[str]) -> dict[str, int]:
+    def count_active_collaborators(
+        self, property_ids: Sequence[str], use_cache: bool = True
+    ) -> dict[str, int]:
         self.calls.append(list(property_ids))
+        self.cache_uses.append(use_cache)
         if not self.available:
             raise CollaboratorCountUnavailableError
 
@@ -141,8 +145,6 @@ class ContractJobTitleCatalog:
     """Catalogo de cargos dos testes, no lugar do que a TASK-ORG-004 vai entregar."""
 
     job_titles: dict[str, JobTitleRef] = field(default_factory=dict)
-    job_titles_by_sector: dict[str, list[str]] = field(default_factory=dict)
-    inactivated: list[str] = field(default_factory=list)
 
     def find_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitleRef]:
         return {
@@ -150,11 +152,6 @@ class ContractJobTitleCatalog:
             for job_title_id in job_title_ids
             if job_title_id in self.job_titles
         }
-
-    def inactivate_by_sector(self, sector_id: str) -> tuple[str, ...]:
-        ids = tuple(self.job_titles_by_sector.pop(sector_id, []))
-        self.inactivated.extend(ids)
-        return ids
 
 
 @dataclass
@@ -253,7 +250,7 @@ def contract_context() -> Iterator[ContractContext]:
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
     sector_repository = InMemorySectorRepository()
-    type_sectors = InMemoryPropertyTypeSectorRepository()
+    type_sectors = InMemoryPropertyTypeSectorRepository(sector_repository)
     job_title_catalog = ContractJobTitleCatalog()
     sector_links = ContractSectorLinkInspector()
 

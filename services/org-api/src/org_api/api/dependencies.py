@@ -26,6 +26,7 @@ from org_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
+from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_repository import PropertyRepository
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
@@ -53,18 +54,18 @@ from org_api.infrastructure.database import (
 )
 from org_api.infrastructure.repositories import (
     EmptyJobTitleCatalog,
-    EmptySectorCatalog,
     InMemoryCodeSequence,
     InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
-    NoSectorLinksInspector,
     PostgresCodeSequence,
     PostgresJobTitleRepository,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
     PostgresSectorRepository,
+    PropertyTypeSectorLinkInspector,
+    RepositorySectorCatalog,
 )
 from org_api.settings import OrgSettings, load_org_settings
 
@@ -99,15 +100,11 @@ def get_job_title_code_sequence() -> CodeSequence:
     return build_job_title_code_sequence(get_org_settings())
 
 
-def get_property_type_sector_repository() -> PropertyTypeSectorRepository:
-    return build_property_type_sector_repository(get_org_settings())
-
-
 @lru_cache
-def get_sector_catalog() -> SectorCatalog:
-    """Catalogo de setores. PENDENTE: os setores chegam com a TASK-ORG-009 (SURA#53)."""
-
-    return EmptySectorCatalog()
+def get_property_type_sector_repository() -> PropertyTypeSectorRepository:
+    # Em cache como os demais repositorios: em memoria, os vinculos precisam ser os
+    # mesmos para o vinculo por tipo e para a presenca do setor (TASK-ORG-015).
+    return build_property_type_sector_repository(get_org_settings(), get_sector_repository())
 
 
 @lru_cache
@@ -151,13 +148,23 @@ def build_job_title_code_sequence(settings: OrgSettings) -> CodeSequence:
     return InMemoryCodeSequence()
 
 
-def build_property_type_sector_repository(settings: OrgSettings) -> PropertyTypeSectorRepository:
-    """Escolhe o repositorio dos setores por tipo pelo ORG_REPOSITORY_BACKEND."""
+def build_property_type_sector_repository(
+    settings: OrgSettings,
+    sectors: SectorRepository | None = None,
+) -> PropertyTypeSectorRepository:
+    """Escolhe o repositorio dos setores por tipo pelo ORG_REPOSITORY_BACKEND.
+
+    Em memoria, o repositorio dos setores por tipo divide a trava com o de setores
+    (`sectors`), para que vinculo e inativacao simultaneos nao deixem setor inativo
+    vinculado (TASK-ORG-015).
+    """
 
     if settings.repository_backend == "postgres":
         return PostgresPropertyTypeSectorRepository(get_session_factory())
 
-    return InMemoryPropertyTypeSectorRepository()
+    return InMemoryPropertyTypeSectorRepository(
+        sectors if isinstance(sectors, InMemorySectorRepository) else None
+    )
 
 
 @lru_cache
@@ -180,11 +187,14 @@ def get_job_title_catalog() -> JobTitleCatalog:
     return EmptyJobTitleCatalog()
 
 
-@lru_cache
-def get_sector_link_inspector() -> SectorLinkInspector:
-    # PENDENTE: o vinculo ao tipo de propriedade e as contagens por setor do Servico de
-    # Usuarios ainda nao existem; ate la, nenhum vinculo bloqueia a inativacao.
-    return NoSectorLinksInspector()
+def get_sector_link_inspector(
+    property_type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+) -> SectorLinkInspector:
+    # So o vinculo ao tipo de propriedade tem fonte (TASK-ORG-015). As contagens por setor
+    # do Servico de Usuarios ficam com a TASK-ORG-005.
+    return PropertyTypeSectorLinkInspector(property_type_sectors)
 
 
 @lru_cache
@@ -202,6 +212,7 @@ def get_users_api_client() -> UsersApiLinkCountClient:
         ),
         max_retries=settings.users_api_max_retries,
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+        cache_ttl_seconds=settings.users_api_link_count_cache_ttl_seconds,
     )
 
 
@@ -309,6 +320,8 @@ def get_sector_service(
     property_type_sectors: Annotated[
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
     ],
+    # Os repositorios de propriedades tambem respondem `count_by_type` (`PropertyCounter`).
+    property_counter: Annotated[PropertyCounter, Depends(get_property_repository)],
 ) -> SectorService:
     return SectorService(
         repository=repository,
@@ -316,7 +329,16 @@ def get_sector_service(
         audit_trail=audit_trail,
         link_inspector=link_inspector,
         property_type_sectors=property_type_sectors,
+        property_counter=property_counter,
     )
+
+
+def get_sector_catalog(
+    repository: Annotated[SectorRepository, Depends(get_sector_repository)],
+) -> SectorCatalog:
+    """Setores do cadastro de setores, para o vinculo por tipo (TASK-ORG-015)."""
+
+    return RepositorySectorCatalog(repository)
 
 
 def get_property_type_sector_service(

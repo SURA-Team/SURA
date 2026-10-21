@@ -45,9 +45,21 @@ def test_LoadOrgSettingsLeAsVariaveisDoServicoDeUsuarios() -> None:
     assert settings.users_api_circuit_reset_seconds == 5
 
 
+def test_LoadOrgSettingsUsaSessentaSegundosDeCachePorPadrao() -> None:
+    assert load_org_settings({}).users_api_link_count_cache_ttl_seconds == 60
+
+
+def test_LoadOrgSettingsLeAValidadeDoCacheDaContagem() -> None:
+    settings = load_org_settings({"USERS_API_LINK_COUNT_CACHE_TTL_SECONDS": "15.5"})
+
+    assert settings.users_api_link_count_cache_ttl_seconds == 15.5
+
+
 @pytest.mark.parametrize(
     "env",
     [
+        {"USERS_API_LINK_COUNT_CACHE_TTL_SECONDS": "-1"},
+        {"USERS_API_LINK_COUNT_CACHE_TTL_SECONDS": "abc"},
         {"USERS_API_TIMEOUT_SECONDS": "0"},
         {"USERS_API_MAX_RETRIES": "-1"},
         {"USERS_API_CIRCUIT_FAILURE_THRESHOLD": "1.5"},

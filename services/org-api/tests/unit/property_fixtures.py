@@ -38,9 +38,13 @@ class FakeCollaboratorCounter:
     counts: dict[str, int] = field(default_factory=dict)
     available: bool = True
     calls: list[list[str]] = field(default_factory=list)
+    cache_uses: list[bool] = field(default_factory=list)
 
-    def count_active_collaborators(self, property_ids: Sequence[str]) -> dict[str, int]:
+    def count_active_collaborators(
+        self, property_ids: Sequence[str], use_cache: bool = True
+    ) -> dict[str, int]:
         self.calls.append(list(property_ids))
+        self.cache_uses.append(use_cache)
         if not self.available:
             raise CollaboratorCountUnavailableError
 

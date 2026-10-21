@@ -1,0 +1,70 @@
+"""Convite de funcionario (FEAT-USER-012, ADR-026, TASK-USER-005)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, datetime
+
+from users_api.domain.user import UserStatus
+
+# Data de admissao aceita: de 2000-01-01 ate a data atual (contrato de Usuarios).
+MIN_ADMISSION_DATE = date(2000, 1, 1)
+
+# Situacoes de convite pendente (`USER_INVITATION_ALREADY_PENDING`).
+PENDING_INVITATION_STATUSES = frozenset({UserStatus.INVITED, UserStatus.INVITATION_EXPIRED})
+
+# Situacoes que recusam o convite com `USER_EMAIL_ALREADY_IN_USE` (RN-AUTH-02).
+EMAIL_IN_USE_STATUSES = frozenset(
+    {UserStatus.ACTIVE, UserStatus.REGISTRATION_PENDING, UserStatus.BLOCKED}
+)
+
+
+@dataclass(frozen=True, slots=True)
+class InvitationRequest:
+    """`InvitationInput`: e-mail normalizado, vinculo oficial e data de admissao."""
+
+    email: str
+    property_id: str
+    sector_id: str
+    job_title_id: str
+    admission_date: date
+
+
+@dataclass(frozen=True, slots=True)
+class NamedRef:
+    """`NamedRef` do contrato: identificador e nome vindos de Estrutura Organizacional."""
+
+    id: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class OfficialLinkNames:
+    """Vinculo validado em Estrutura Organizacional, com os nomes para a resposta."""
+
+    property: NamedRef
+    sector: NamedRef
+    job_title: NamedRef
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedInvitation:
+    """Convidado registrado com o envio pendente.
+
+    `send_id` e a chave idempotente da emissao da senha temporaria: a repeticao de um
+    envio que falhou usa a mesma chave e nao gera duas senhas validas (ADR-026).
+    """
+
+    user_id: str
+    email: str
+    send_id: str
+    created_at: datetime
+    resumed: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Inviter:
+    """Quem convidou (`UserRef`). Sem nome, vai o e-mail (decisao de 2026-10-20)."""
+
+    user_id: str
+    name: str

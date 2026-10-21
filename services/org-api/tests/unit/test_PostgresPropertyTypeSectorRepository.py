@@ -2,17 +2,27 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 from sqlalchemy.pool import StaticPool
 
 from org_api.application.errors import PreconditionFailedError
 from org_api.domain.property import PropertyType
+from org_api.domain.sector import Sector, SectorType
 from org_api.infrastructure.database import (
     Base,
     create_database_engine,
     create_session_factory,
 )
-from org_api.infrastructure.repositories import PostgresPropertyTypeSectorRepository
+from org_api.infrastructure.repositories import (
+    PostgresPropertyTypeSectorRepository,
+    PostgresSectorRepository,
+)
+
+# Setores ativos cadastrados antes de cada teste: a gravacao do vinculo confere que os
+# setores existem e estao ativos (TASK-ORG-015).
+SECTOR_IDS = ("a", "b", "c", "z")
 
 
 def _repository() -> PostgresPropertyTypeSectorRepository:
@@ -22,7 +32,13 @@ def _repository() -> PostgresPropertyTypeSectorRepository:
         poolclass=StaticPool,
     )
     Base.metadata.create_all(engine)
-    return PostgresPropertyTypeSectorRepository(create_session_factory(engine))
+    session_factory = create_session_factory(engine)
+    sectors = PostgresSectorRepository(session_factory)
+    for sector_id in SECTOR_IDS:
+        sectors.save(
+            Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, datetime(2026, 10, 20, tzinfo=UTC))
+        )
+    return PostgresPropertyTypeSectorRepository(session_factory)
 
 
 def test_TipoSemLinhaDeVersaoDevolveListaVaziaNaVersaoUm() -> None:

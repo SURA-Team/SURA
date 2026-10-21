@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
@@ -11,6 +12,8 @@ from users_api.domain.authorization import PermissionScope
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 SERVICE_PREFIX_PATTERN = r"^[a-z][a-zA-Z]*$"
 PERMISSION_CODE_PATTERN = r"^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$"
+# `RoleCode` do contrato de Usuarios (ADR-013).
+ROLE_CODE_PATTERN = r"^[a-z][a-z0-9-]{1,49}$"
 # Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`).
 MAX_PAGE = 2_147_483_647
 MAX_PAGE_SIZE = 100
@@ -71,3 +74,58 @@ class PermissionCatalogInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     permissions: list[PermissionCatalogItem]
+
+
+class InactivationInput(BaseModel):
+    """`InactivationInput` do contrato de Usuarios: motivo obrigatorio, em texto livre."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Motivo so com espacos conta como vazio.
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class OfficialLinkInput(BaseModel):
+    """`OfficialLink` do contrato: propriedade, setor e cargo, sempre completos."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    propertyId: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    sectorId: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    jobTitleId: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+
+
+class InvitationInput(BaseModel):
+    """`InvitationInput` do contrato: so e-mail, vinculo oficial e data de admissao.
+
+    Senha, gestor, nome e qualquer outro campo sao recusados (ADR-011). O intervalo da
+    data de admissao depende do dia atual e e conferido no servico.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Normalizado como no login: sem espacos nas pontas e em minusculas.
+    email: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=EMAIL_PATTERN),
+    ]
+    officialLink: OfficialLinkInput
+    admissionDate: date
+
+
+class RoleCodesInput(BaseModel):
+    """`RoleCodesInput` do contrato de Usuarios: a lista completa, sem repeticao.
+
+    A lista vazia passa aqui e e recusada no servico, com `details.field` igual a `roles`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    roles: list[Annotated[str, StringConstraints(pattern=ROLE_CODE_PATTERN)]]
+
+    @field_validator("roles")
+    @classmethod
+    def _sem_repeticao(cls, value: list[str]) -> list[str]:
+        if len(set(value)) != len(value):
+            raise ValueError("Perfil repetido.")
+        return value

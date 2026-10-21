@@ -6,6 +6,9 @@ from auth_api.infrastructure.database.models.password_reset_token import (
 )
 from auth_api.infrastructure.database.models.refresh_token import RefreshTokenModel
 from auth_api.infrastructure.database.models.session import SessionModel
+from auth_api.infrastructure.database.models.temporary_password import (
+    TemporaryPasswordModel,
+)
 from auth_api.infrastructure.database.models.user import UserModel
 
 __all__ = [
@@ -13,5 +16,6 @@ __all__ = [
     "PasswordResetTokenModel",
     "RefreshTokenModel",
     "SessionModel",
+    "TemporaryPasswordModel",
     "UserModel",
 ]

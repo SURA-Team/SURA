@@ -49,7 +49,7 @@ def CriarUsuario() -> User:
         email="alice@example.com",
         password_hash="hashed-password",
         status=UserStatus.ACTIVE,
-        roles=("OPERADOR",),
+        roles=("operador",),
     )
 
 

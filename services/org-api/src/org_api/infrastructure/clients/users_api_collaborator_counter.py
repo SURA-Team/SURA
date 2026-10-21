@@ -1,12 +1,15 @@
 """Contagem de colaboradores pelo `countPropertyUserLinks` do Servico de Usuarios (ADR-016).
 
-Ate 100 propriedades por chamada, com timeout, retentativa e circuit breaker (HLD 5.4).
-Repassa o token do usuario enquanto a autenticacao entre servicos esta PENDENTE.
+Ate 100 propriedades por chamada, com timeout, retentativa, circuit breaker (HLD 5.4) e um
+cache de vida curta em memoria sobre as contagens. Repassa o token do usuario enquanto a
+autenticacao entre servicos esta PENDENTE.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+import time
+from collections.abc import Callable, Mapping, Sequence
+from threading import Lock
 from typing import Any
 
 import httpx
@@ -36,6 +39,13 @@ class UsersApiLinkCountClient:
 
     O circuit breaker e unico para todas as requisicoes: depois das falhas seguidas, o
     Servico de Usuarios deixa de ser chamado ate o fim do intervalo de reabertura.
+
+    O cache guarda a contagem de cada propriedade por `cache_ttl_seconds` e fica so na
+    memoria do processo: nada e gravado no banco de Estrutura Organizacional (ADR-001 e
+    ADR-016). Com 0, o cache esta desligado. So respostas bem-sucedidas entram no cache, e
+    uma falha nunca guarda valor nenhum. O prazo de 60 segundos foi decisao do responsavel pela
+    TASK-ORG-005 em 2026-10-15. Com `use_cache=False`, a leitura pula o cache e a resposta
+    nova o atualiza.
     """
 
     def __init__(
@@ -44,11 +54,17 @@ class UsersApiLinkCountClient:
         circuit_breaker: CircuitBreaker,
         max_retries: int = 1,
         failure_log: DependencyFailureLog | None = None,
+        cache_ttl_seconds: float = 0.0,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._client = client
         self._circuit_breaker = circuit_breaker
         self._max_retries = max_retries
         self._failure_log = failure_log or DependencyFailureLog("users-api")
+        self._cache_ttl_seconds = cache_ttl_seconds
+        self._clock = clock
+        self._cache: dict[str, tuple[int, float]] = {}
+        self._cache_lock = Lock()
 
     def for_request(
         self,
@@ -64,15 +80,53 @@ class UsersApiLinkCountClient:
         property_ids: Sequence[str],
         access_token: str,
         correlation_id: str | None,
+        use_cache: bool = True,
     ) -> dict[str, int]:
         unique_ids = list(dict.fromkeys(property_ids))
-        counts: dict[str, int] = {}
+        counts = self._cached_counts(unique_ids) if use_cache else {}
+        missing = [property_id for property_id in unique_ids if property_id not in counts]
+        fetched: dict[str, int] = {}
 
-        for start in range(0, len(unique_ids), MAX_PROPERTY_IDS_PER_CALL):
-            chunk = unique_ids[start : start + MAX_PROPERTY_IDS_PER_CALL]
-            counts.update(self._count_chunk(chunk, access_token, correlation_id))
+        for start in range(0, len(missing), MAX_PROPERTY_IDS_PER_CALL):
+            chunk = missing[start : start + MAX_PROPERTY_IDS_PER_CALL]
+            fetched.update(self._count_chunk(chunk, access_token, correlation_id))
 
-        return counts
+        self._store(fetched)
+        counts.update(fetched)
+
+        return {property_id: counts[property_id] for property_id in unique_ids}
+
+    def _cached_counts(self, property_ids: list[str]) -> dict[str, int]:
+        """Contagens ainda validas no cache; as vencidas saem dele."""
+
+        if self._cache_ttl_seconds <= 0:
+            return {}
+
+        now = self._clock()
+        found: dict[str, int] = {}
+
+        with self._cache_lock:
+            for property_id in property_ids:
+                entry = self._cache.get(property_id)
+                if entry is None:
+                    continue
+                count, expires_at = entry
+                if now < expires_at:
+                    found[property_id] = count
+                else:
+                    del self._cache[property_id]
+
+        return found
+
+    def _store(self, counts: Mapping[str, int]) -> None:
+        if self._cache_ttl_seconds <= 0 or not counts:
+            return
+
+        expires_at = self._clock() + self._cache_ttl_seconds
+
+        with self._cache_lock:
+            for property_id, count in counts.items():
+                self._cache[property_id] = (count, expires_at)
 
     def _count_chunk(
         self,
@@ -157,11 +211,15 @@ class UsersApiCollaboratorCounter:
         self._access_token = access_token
         self._correlation_id = correlation_id
 
-    def count_active_collaborators(self, property_ids: Sequence[str]) -> Mapping[str, int]:
+    def count_active_collaborators(
+        self, property_ids: Sequence[str], use_cache: bool = True
+    ) -> Mapping[str, int]:
         if not property_ids:
             return {}
 
-        return self._client.count(property_ids, self._access_token, self._correlation_id)
+        return self._client.count(
+            property_ids, self._access_token, self._correlation_id, use_cache=use_cache
+        )
 
 
 def _parse_counts(body: Any, property_ids: list[str]) -> dict[str, int]:

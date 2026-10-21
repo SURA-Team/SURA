@@ -8,6 +8,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 LINKS_READ = "users.links.read"
+USERS_INACTIVATE = "users.users.inactivate"
+ROLES_READ = "users.roles.read"
+JOB_TITLE_ROLES_UPDATE = "users.jobTitleRoles.update"
+INVITATIONS_CREATE = "users.invitations.create"
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,9 +24,14 @@ class GrantedPermission:
 
 @dataclass(frozen=True, slots=True)
 class Principal:
-    """Permissoes efetivas de quem chama, resolvidas pela Auth API."""
+    """Permissoes efetivas de quem chama, resolvidas pela Auth API.
+
+    `user_id` vem da claim `sub` do token, para a auditoria (ADR-008); nulo se a leitura
+    falhar.
+    """
 
     permissions: tuple[GrantedPermission, ...]
+    user_id: str | None = None
 
     def has_unrestricted(self, code: str) -> bool:
         """Permissao sem escopo. Como no org-api, a avaliacao de escopo do ADR-007 ainda

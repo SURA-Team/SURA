@@ -263,6 +263,31 @@ def test_SessaoVencidaCriaSessaoSucessoraNoInstanteDaDecisao(harness: Harness) -
     assert harness.refresh.find_by_hash("h1") is None
 
 
+@pytest.mark.parametrize("Restrita", [True, False])
+@pytest.mark.parametrize("DecisaoEm", [600, 1800], ids=["mesma-sessao", "sucessora"])
+def test_SessaoRestritaContinuaRestritaNaRenovacao(
+    harness: Harness, Restrita: bool, DecisaoEm: int
+) -> None:
+    # TASK-AUTH-036, decisao de 2026-10-20: a troca obrigatoria nao se perde quando a
+    # sessao vence e a renovacao cria a sucessora.
+    harness.sessions.save(
+        Session.create(
+            session_id="s0", user_id=USER_ID, started_at=T0, password_change_required=Restrita
+        )
+    )
+    harness.refresh.save(
+        RefreshToken.create(
+            refresh_token_id="r0", user_id=USER_ID, session_id="s0", token_hash="h0", issued_at=T0
+        )
+    )
+    harness.clock.current = T0 + timedelta(seconds=DecisaoEm)
+
+    outcome = harness.unit.refresh(pedido())
+
+    assert outcome.session.password_change_required is Restrita
+    assert harness.sessions.get_by_id(outcome.session.session_id).password_change_required is Restrita
+
+
 def test_SessaoJaExpiradaNaoReemiteTransicao(harness: Harness) -> None:
     semear(harness)
     harness.sessions.mark_expired_if_due("s0", T0 + timedelta(seconds=1800))

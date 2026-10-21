@@ -15,6 +15,7 @@ from org_api.domain.permissions import (
 )
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
+    InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
 )
@@ -28,8 +29,6 @@ class FakeJobTitleCatalog:
 
     job_titles: dict[str, JobTitleRef] = field(default_factory=dict)
     calls: list[tuple[str, ...]] = field(default_factory=list)
-    job_titles_by_sector: dict[str, list[str]] = field(default_factory=dict)
-    inactivated: list[str] = field(default_factory=list)
 
     def find_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitleRef]:
         self.calls.append(job_title_ids)
@@ -38,11 +37,6 @@ class FakeJobTitleCatalog:
             for job_title_id in job_title_ids
             if job_title_id in self.job_titles
         }
-
-    def inactivate_by_sector(self, sector_id: str) -> tuple[str, ...]:
-        ids = tuple(self.job_titles_by_sector.pop(sector_id, []))
-        self.inactivated.extend(ids)
-        return ids
 
 
 @dataclass
@@ -63,6 +57,7 @@ class SectorContext:
     catalog: FakeJobTitleCatalog
     links: FakeSectorLinkInspector
     type_sectors: InMemoryPropertyTypeSectorRepository
+    properties: InMemoryPropertyRepository
 
 
 def sector_principal(*codes: str, user_id: str = "user-1") -> Principal:
@@ -80,7 +75,8 @@ def build_sector_context() -> SectorContext:
     repository = InMemorySectorRepository()
     catalog = FakeJobTitleCatalog()
     links = FakeSectorLinkInspector()
-    type_sectors = InMemoryPropertyTypeSectorRepository()
+    type_sectors = InMemoryPropertyTypeSectorRepository(repository)
+    properties = InMemoryPropertyRepository()
     sequence = iter(range(1, 1000))
     service = SectorService(
         repository=repository,
@@ -88,6 +84,7 @@ def build_sector_context() -> SectorContext:
         audit_trail=audit,
         link_inspector=links,
         property_type_sectors=type_sectors,
+        property_counter=properties,
         sector_id_factory=lambda: f"sector-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
@@ -99,4 +96,5 @@ def build_sector_context() -> SectorContext:
         catalog=catalog,
         links=links,
         type_sectors=type_sectors,
+        properties=properties,
     )
