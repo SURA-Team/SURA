@@ -133,6 +133,6 @@ O texto original do critério era: "Nenhuma Feature Spec, especificação de UX/
 
 ## Pendências
 
-> **PENDENTE:** aprovação de Bianca Volpato para as novas versões da especificação de UX/UI e do Conteúdo e Mensagens, exigida em Dependências. As versões promovidas foram aprovadas por Eduardo Kipper.
+**Aprovação de Bianca Volpato (resolvida).** Bianca Volpato, autora, aprovou as novas versões da especificação de UX/UI e do Conteúdo e Mensagens em 2026-10-21, na revisão do [docs-sura#92](https://github.com/SURA-Team/docs-sura/pull/92).
 
 > **PENDENTE:** nenhuma Task de backend implementa a árvore de cargos (`updateJobTitleParent`), a gestão de perfis (`listRoles`, `getRole`, `listPermissions` e `replaceRolePermissions`) nem o mínimo de dois administradores do ADR-030, que a [TASK-USER-004](../backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), concluída, deixa fora do escopo. As duas primeiras constam das pendências da TASK-ORG-013 e da TASK-ORG-018.

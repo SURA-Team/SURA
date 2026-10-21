@@ -7,9 +7,9 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-10-18
+atualizado_em: 2026-10-21
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-20
+aprovado_em: 2026-10-21
 tags:
   - status/aprovado
   - tipo/task
@@ -45,6 +45,7 @@ A [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-d
 - especificar as telas de lista e de seleção de Propriedades, Setores, Cargos e Perfis, com os filtros das listas, a consulta sem permissão de edição e o botão "adicionar";
 - especificar, em Vínculos → Cargos, a escolha de ao menos um perfil, sem o `admin`, e a escolha do cargo superior, com as recusas por ciclo, pelo próprio cargo e por cargo inativo, cada uma com a própria ação de salvar, conforme a FEAT-ORG-008;
 - especificar, em Vínculos → Perfis, a escolha das permissões agrupadas por módulo e do escopo de cada uma, só entre os escopos que a permissão aceita, e a exibição sem edição do `admin`;
+- especificar o aviso fixo de administrador único do ADR-030, no topo da tela de Vínculos, conforme o frame [VINC 08 · Aviso — Administrador único](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2398-3474), indicado por Bianca Volpato em 2026-10-21 no [docs-sura#92](https://github.com/SURA-Team/docs-sura/pull/92);
 - especificar os estados de carregando, vazio, nenhum resultado, erro, sem permissão, alterações salvas e descartar alterações e, nos setores do tipo e nos cargos do setor, o conflito de edição;
 - especificar os bloqueios: retirada de setor com usuários ou convites pendentes nas propriedades do tipo, retirada de cargo com ocupantes ou convites pendentes no setor, e falha do serviço na gravação;
 - redigir as mensagens que ainda não existem: retirada de cargo do setor bloqueada, cargo sem perfil, cargo superior recusado e aviso de perfis do cargo não gravados no cadastro do cargo;
@@ -93,6 +94,12 @@ Desbloqueia: [TASK-ORG-018 — Implementar as telas de Vínculos](../frontend/ta
 
 > **PENDENTE:** definir se as telas de Vínculos ficam numa especificação própria ou numa seção nova da Especificação de UX/UI — Estrutura Organizacional, que hoje cobre só Estrutura Organizacional.
 
-> **PENDENTE:** definir a tela e a Task do aviso fixo de administrador único do ADR-030. Ele não é das telas de Vínculos, e nenhuma Feature Spec diz onde ele aparece.
+**Aviso de administrador único (resolvido).** O aviso fica no topo da tela de Vínculos, no frame VINC 08, conforme Bianca Volpato em 2026-10-21, no [docs-sura#92](https://github.com/SURA-Team/docs-sura/pull/92).
 
-> **PENDENTE:** os frames de Vínculos da TASK-UX-015 no Figma não têm o tipo Perfis nem os perfis do cargo, conforme a pendência da FEAT-ORG-008. Sem esses frames, a especificação de Perfis e dos perfis do cargo depende da confirmação de Bianca Volpato.
+> **PENDENTE:** ajustar os frames de Vínculos da TASK-UX-015, conforme a verificação de Bianca Volpato de 2026-10-21 no [docs-sura#92](https://github.com/SURA-Team/docs-sura/pull/92). O tipo Perfis (VINC 06.1, 06.2 e 17) e os estados dos perfis do cargo (VINC 07.5, 09.3 e 10.3) já estão desenhados. Faltam:
+> - o tipo Perfis em VINC 02 e VINC 02.1, que ainda descrevem Cargos como "Cargo superior de cada cargo";
+> - a escolha dos perfis do cargo em VINC 05.2, que só tem o cargo superior;
+> - o campo de perfis em VINC 07.3 e VINC 07.4;
+> - a retirada do código "CAR-0021" de VINC 07.4, que contraria `RN-ORG-109` e `RN-ORG-110`.
+>
+> Bianca Volpato faz os ajustes como complemento da TASK-UX-015.
