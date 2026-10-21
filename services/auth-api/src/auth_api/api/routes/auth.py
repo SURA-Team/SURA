@@ -211,7 +211,7 @@ def change_password(
 
     Na sessao restrita (`RN-AUTH-38`), e a troca obrigatoria do primeiro acesso, com a senha
     temporaria em `currentPassword` (TASK-AUTH-039, ADR-026). Na sessao comum, a senha atual
-    e a definitiva, e, por enquanto, as demais sessoes nao mudam (TASK-AUTH-032).
+    e a definitiva, e as demais sessoes do usuario caem (TASK-AUTH-032).
     """
 
     rate_limit_response = _enforce_password_change_rate_limits(

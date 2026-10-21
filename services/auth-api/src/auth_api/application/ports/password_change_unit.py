@@ -41,13 +41,13 @@ class PasswordChangeOutcome:
 class PasswordChangeUnit(Protocol):
     """Confirma a troca de uma vez: ou tudo muda, ou nada muda.
 
-    Grava a senha definitiva e mantem a sessao atual ativa.
+    Grava a senha definitiva e revoga as demais sessoes do usuario, com os refresh tokens
+    delas, mantendo a sessao atual ativa.
 
-    - Primeiro acesso (ADR-026, RF-AUTH-26): tambem invalida a senha temporaria, tira a
-      restricao da sessao atual e revoga as demais sessoes restritas, com os refresh tokens
-      delas. Vale tambem para o convidado, que ainda nao tem senha definitiva.
-    - Sessao comum (RF-AUTH-24): por enquanto, as demais sessoes nao mudam; o efeito sobre
-      elas e da TASK-AUTH-032 (decisao de Eduardo Kipper de 2026-10-21).
+    - Primeiro acesso (ADR-026, RF-AUTH-26): tambem invalida a senha temporaria e tira a
+      restricao da sessao atual; so as demais sessoes restritas sao revogadas. Vale tambem
+      para o convidado, que ainda nao tem senha definitiva.
+    - Sessao comum (RF-AUTH-24): todas as demais sessoes sao revogadas, restritas ou nao.
 
     Devolve `completed` falso, sem alterar nada, se a senha conferida ou a sessao mudaram
     depois da validacao (reenvio, cancelamento, outra troca ou logout concorrente). Uma

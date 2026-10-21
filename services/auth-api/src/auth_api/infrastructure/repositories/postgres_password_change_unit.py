@@ -60,16 +60,13 @@ class PostgresPasswordChangeUnit:
 
             self._save_password(db_session, change, changed_at)
 
-            sessions_revoked, refresh_tokens_revoked = 0, 0
-
-            # Na sessao comum, por enquanto, as demais sessoes nao mudam: o efeito sobre elas e
-            # da TASK-AUTH-032 (decisao de Eduardo Kipper de 2026-10-21).
             if change.first_access:
                 self._invalidate_temporary_password(db_session, change, changed_at)
                 self._release_current_session(db_session, change, changed_at)
-                sessions_revoked, refresh_tokens_revoked = self._revoke_other_sessions(
-                    db_session, change, changed_at
-                )
+
+            sessions_revoked, refresh_tokens_revoked = self._revoke_other_sessions(
+                db_session, change, changed_at
+            )
 
         return PasswordChangeOutcome(
             True, changed_at, sessions_revoked, refresh_tokens_revoked
