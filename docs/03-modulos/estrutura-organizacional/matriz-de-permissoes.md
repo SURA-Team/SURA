@@ -7,7 +7,7 @@ modulo: estrutura-organizacional
 area: produto
 atualizado_em: 2026-10-21
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-19
+aprovado_em: 2026-10-21
 tags:
   - tipo/referencia
   - status/em-revisao
