@@ -128,7 +128,7 @@ Quando a solicitação for localizada:
 
 1. Para consultar as tarefas de uma pessoa, use o Suricato (conector do gestor de tarefas do time, ferramentas como `buscar_tarefas` e `ver_tarefa`), e não o ClickUp.
 2. Para listar as tarefas da pessoa conectada, use `buscar_tarefas` com `minhas: true`. Por padrão, a busca traz só as tarefas abertas, sem subtarefas e no máximo 50; ajuste `somente_abertas`, `incluir_subtarefas` e `limite` quando a pergunta pedir mais.
-3. Exceção: durante a criação de uma tarefa no ClickUp, as consultas previstas no [Guia de tarefas no ClickUp](docs/00-governanca/guia-de-tarefas-no-clickup.md) — a carga atual de cada pessoa ([seção 4.3](docs/00-governanca/guia-de-tarefas-no-clickup.md#43-critérios-de-desempate)) e a busca pelo identificador da Task ([seções 9](docs/00-governanca/guia-de-tarefas-no-clickup.md#9-fluxo-do-agente) e [10](docs/00-governanca/guia-de-tarefas-no-clickup.md#10-verificação-antes-de-criar)) — continuam sendo feitas no ClickUp.
+3. Exceção: durante a criação de uma tarefa no ClickUp, continuam sendo feitas no ClickUp a consulta da carga atual de cada pessoa, prevista na [seção 4.3 do Guia de tarefas no ClickUp](docs/00-governanca/guia-de-tarefas-no-clickup.md#43-critérios-de-desempate), e a busca pelo identificador da Task, prevista nas [seções 9](docs/00-governanca/guia-de-tarefas-no-clickup.md#9-fluxo-do-agente) e [10 do Guia de tarefas no ClickUp](docs/00-governanca/guia-de-tarefas-no-clickup.md#10-verificação-antes-de-criar).
 
 ## Tarefas no ClickUp
 
