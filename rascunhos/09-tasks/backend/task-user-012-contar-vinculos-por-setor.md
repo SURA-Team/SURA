@@ -71,7 +71,7 @@ Este critério veio da [TASK-ORG-002](../../09-tasks/backend/task-org-002-contro
 
 Bloqueada por:
 
-- [TASK-DOC-046 — Declarar no contrato de Usuários a contagem de vínculos por setor e os cargos distintos por propriedade](../documentacao/task-doc-046-declarar-contagem-de-vinculos-por-setor.md), que define a operação.
+- [TASK-DOC-046 — Declarar nos contratos de Usuários e de Estrutura Organizacional a contagem de vínculos por setor e os cargos distintos por propriedade](../documentacao/task-doc-046-declarar-contagem-de-vinculos-por-setor.md), que define as operações no contrato de Usuários e o 503 de `replacePropertyTypeSectors` no contrato de Estrutura Organizacional.
 
 Desbloqueia: o critério 5 da TASK-ORG-010 (`jobTitlesCount`).
 
@@ -97,10 +97,7 @@ Desbloqueia: o critério 5 da TASK-ORG-010 (`jobTitlesCount`).
 
 ## Pendências
 
-**Serviço de Usuários indisponível (decisão de Guilherme Fischer em 2026-10-21, sob revisão de Eduardo Kipper no pull request desta Task).** A substituição que retira algum setor é recusada com HTTP 503 e `SERVICE_UNAVAILABLE`, código transversal do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), e nenhum vínculo é alterado. A substituição que só acrescenta setores não depende da contagem e é aplicada.
-
-> **PENDENTE:** declarar no contrato de Estrutura Organizacional o HTTP 503 `SERVICE_UNAVAILABLE` de `replacePropertyTypeSectors` para o Serviço de Usuários indisponível. Hoje o contrato declara o 503 da operação só para a resolução de permissões (`PermissionResolutionUnavailable`).
-> - **O que destrava:** a atualização do contrato de Estrutura Organizacional, que não faz parte desta Task nem da TASK-DOC-046.
+**Serviço de Usuários indisponível (decisão de Guilherme Fischer em 2026-10-21, sob revisão de Eduardo Kipper no pull request desta Task).** A substituição que retira algum setor é recusada com HTTP 503 e `SERVICE_UNAVAILABLE`, código transversal do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), e nenhum vínculo é alterado. A substituição que só acrescenta setores não depende da contagem e é aplicada. O 503 entra no contrato de Estrutura Organizacional pela TASK-DOC-046.
 
 > **PENDENTE:** uso de cache na contagem por setor. Na inativação de propriedade, a TASK-ORG-005 consulta a contagem sem cache porque a decisão bloqueia uma escrita (revisão de Eduardo Kipper no SURA#57); aplicar a mesma regra aqui depende de decisão.
 > - **O que destrava:** decisão do responsável pela Task, com a revisão de Eduardo Kipper.
