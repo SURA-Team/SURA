@@ -10,6 +10,7 @@ consumidas por Estrutura Organizacional, exigem o Bearer de quem chama e a permi
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Path, Request
@@ -22,6 +23,7 @@ from users_api.api.dependencies import (
     get_authorization_queries,
     get_correlation_id,
     get_identity_queries,
+    get_invitation_service,
     get_job_title_roles_service,
     get_permission_catalog_service,
     get_principal,
@@ -32,6 +34,7 @@ from users_api.api.schemas import (
     SERVICE_PREFIX_PATTERN,
     IdentityByEmailQuery,
     InactivationInput,
+    InvitationInput,
     NoQuery,
     PermissionCatalogInput,
     RoleCodesInput,
@@ -40,12 +43,14 @@ from users_api.api.schemas import (
 )
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.invitation_service import InvitationService, InvitedUser
 from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.domain.authorization import PermissionDefinition, UserAuthorization
 from users_api.domain.inactivation import InactivatedUser
+from users_api.domain.invitation import InvitationRequest
 from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.permissions import Principal
 from users_api.domain.user import UserIdentity, UserLink, UserStatus
@@ -66,6 +71,7 @@ InactivationServiceDep = Annotated[
     UserInactivationService, Depends(get_user_inactivation_service)
 ]
 JobTitleRolesServiceDep = Annotated[JobTitleRolesService, Depends(get_job_title_roles_service)]
+InvitationServiceDep = Annotated[InvitationService, Depends(get_invitation_service)]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
 
@@ -110,6 +116,34 @@ def _present_job_title_roles(job_title_id: str, roles: tuple[RoleRef, ...]) -> d
         "jobTitleId": job_title_id,
         "roles": [{"code": role.code, "name": role.name} for role in roles],
     }
+
+
+@router.post("/invitations", operation_id="inviteUser", status_code=201)
+def invite_user(
+    request: Request,
+    body: Annotated[InvitationInput, Body()],
+    principal: PrincipalDep,
+    access_token: AccessTokenDep,
+    service: InvitationServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Convida um funcionario; so responde depois da senha temporaria e do e-mail (ADR-026)."""
+
+    _validate_query(NoQuery, request)
+    invited = service.invite(
+        principal,
+        InvitationRequest(
+            email=body.email,
+            property_id=body.officialLink.propertyId,
+            sector_id=body.officialLink.sectorId,
+            job_title_id=body.officialLink.jobTitleId,
+            admission_date=body.admissionDate,
+        ),
+        access_token,
+        correlation_id,
+    )
+
+    return build_success_response(_present_invited(invited))
 
 
 @router.get("/identity", operation_id="findUserIdentityByEmail")
@@ -269,6 +303,39 @@ def _present_inactivated(user: InactivatedUser) -> dict[str, Any]:
         "createdAt": user.created_at.isoformat(),
         "inactivationReason": user.reason,
     }
+
+
+def _present_invited(user: InvitedUser) -> dict[str, Any]:
+    """`User` do contrato para o convidado: sem nome, que vem do autocadastro, e sem
+    documentos, que ainda nao existem no servico."""
+
+    item: dict[str, Any] = {
+        "id": user.user_id,
+        "email": user.email,
+        "status": UserStatus.INVITED.value,
+        "officialLink": {
+            "property": {"id": user.link.property.id, "name": user.link.property.name},
+            "sector": {"id": user.link.sector.id, "name": user.link.sector.name},
+            "jobTitle": {"id": user.link.job_title.id, "name": user.link.job_title.name},
+        },
+        "admissionDate": user.admission_date.isoformat(),
+    }
+    # `invitedBy` exige quem convidou; sem ele (token sem usuario conhecido), fica de fora.
+    if user.inviter is not None:
+        item["invitation"] = {
+            "invitedBy": {"id": user.inviter.user_id, "name": user.inviter.name},
+            "sentAt": _utc(user.sent_at),
+            "expiresAt": _utc(user.expires_at),
+        }
+
+    return item | {"documentFileIds": [], "createdAt": _utc(user.created_at)}
+
+
+def _utc(value: datetime) -> str:
+    """ISO 8601 em UTC, com `Z`, como os exemplos do contrato."""
+
+    aware = value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+    return aware.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def _present(identity: UserIdentity) -> dict[str, str]:

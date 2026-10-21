@@ -1,0 +1,186 @@
+"""Repositorio PostgreSQL do convite de funcionario (TASK-USER-005)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.orm import Session, sessionmaker
+
+from users_api.application.errors import (
+    EmailAlreadyInUseError,
+    EmailBelongsToInactiveUserError,
+    InvitationAlreadyPendingError,
+    JobTitleWithoutRolesError,
+)
+from users_api.domain.invitation import (
+    EMAIL_IN_USE_STATUSES,
+    PENDING_INVITATION_STATUSES,
+    InvitationRequest,
+    Inviter,
+    PreparedInvitation,
+)
+from users_api.domain.user import UserStatus
+from users_api.infrastructure.database import (
+    InvitationSendModel,
+    JobTitleRoleModel,
+    UserModel,
+    UserOfficialLinkModel,
+    UserRoleModel,
+)
+
+
+class PostgresInvitationRepository:
+    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+        self._session_factory = session_factory
+
+    def check(self, request: InvitationRequest, inviter_id: str | None) -> None:
+        with self._session_factory() as session:
+            _classify(session, request, inviter_id)
+
+    def prepare(
+        self, request: InvitationRequest, inviter_id: str | None, now: datetime
+    ) -> PreparedInvitation:
+        with self._session_factory.begin() as session:
+            # Serializa convites para o mesmo e-mail: dois pedidos simultaneos nao criam
+            # dois convidados nem dois envios pendentes. So no PostgreSQL.
+            if session.get_bind().dialect.name == "postgresql":
+                session.execute(
+                    select(func.pg_advisory_xact_lock(func.hashtext(f"invitation:{request.email}")))
+                )
+
+            user, pending = _classify(session, request, inviter_id)
+            resumed = pending is not None
+
+            if user is None:
+                user = UserModel(
+                    id=str(uuid.uuid4()),
+                    email=request.email,
+                    status=UserStatus.INVITED.value,
+                    created_at=now,
+                )
+                session.add(user)
+            else:
+                # Convite cancelado volta a `invited`; o envio pendente e retomado.
+                user.status = UserStatus.INVITED.value
+
+            user.admission_date = request.admission_date
+            user.invited_by = inviter_id
+            session.flush()
+
+            _replace_link(session, user.id, request)
+            _copy_job_title_roles(session, user.id, request.job_title_id)
+
+            if pending is None:
+                pending = InvitationSendModel(
+                    id=str(uuid.uuid4()),
+                    user_id=user.id,
+                    requested_by=inviter_id,
+                    requested_at=now,
+                )
+                session.add(pending)
+
+            return PreparedInvitation(
+                user_id=user.id,
+                email=user.email,
+                send_id=pending.id,
+                created_at=user.created_at or now,
+                resumed=resumed,
+            )
+
+    def complete(self, send_id: str, sent_at: datetime, expires_at: datetime) -> None:
+        with self._session_factory.begin() as session:
+            send = session.get(InvitationSendModel, send_id)
+            if send is None:
+                return
+
+            send.completed_at = sent_at
+            send.expires_at = expires_at
+            session.execute(
+                update(UserModel)
+                .where(UserModel.id == send.user_id)
+                .values(invitation_sent_at=sent_at, invitation_expires_at=expires_at)
+            )
+
+    def inviter(self, user_id: str | None) -> Inviter | None:
+        if user_id is None:
+            return None
+
+        with self._session_factory() as session:
+            user = session.get(UserModel, user_id)
+            if user is None:
+                return None
+
+            # `UserRef.name` e obrigatorio; sem nome, vai o e-mail (decisao de 2026-10-20).
+            if user.first_name and user.last_name:
+                return Inviter(user_id=user.id, name=f"{user.first_name} {user.last_name}")
+            return Inviter(user_id=user.id, name=user.email)
+
+
+def _classify(
+    session: Session, request: InvitationRequest, inviter_id: str | None
+) -> tuple[UserModel | None, InvitationSendModel | None]:
+    """E-mail em uso (RN-AUTH-02) e cargo sem perfil (ADR-030).
+
+    Devolve o usuario a reaproveitar (convite cancelado ou envio pendente) e o envio
+    pendente do mesmo autor, quando a chamada e uma repeticao.
+    """
+
+    user = session.scalar(select(UserModel).where(UserModel.email == request.email))
+    pending: InvitationSendModel | None = None
+
+    if user is not None:
+        status = UserStatus(user.status)
+        if status in EMAIL_IN_USE_STATUSES:
+            raise EmailAlreadyInUseError
+        if status == UserStatus.INACTIVE:
+            raise EmailBelongsToInactiveUserError
+        if status in PENDING_INVITATION_STATUSES:
+            pending = session.scalar(
+                select(InvitationSendModel).where(
+                    InvitationSendModel.user_id == user.id,
+                    InvitationSendModel.completed_at.is_(None),
+                )
+            )
+            # Convite ja enviado, ou envio pendente de outro autor: convite pendente.
+            if pending is None or pending.requested_by != inviter_id:
+                raise InvitationAlreadyPendingError
+
+    has_roles = session.scalar(
+        select(JobTitleRoleModel.role_code)
+        .where(JobTitleRoleModel.job_title_id == request.job_title_id)
+        .limit(1)
+    )
+    if has_roles is None:
+        raise JobTitleWithoutRolesError
+
+    return user, pending
+
+
+def _replace_link(session: Session, user_id: str, request: InvitationRequest) -> None:
+    link = session.get(UserOfficialLinkModel, user_id)
+    if link is None:
+        session.add(
+            UserOfficialLinkModel(
+                user_id=user_id,
+                property_id=request.property_id,
+                sector_id=request.sector_id,
+                job_title_id=request.job_title_id,
+            )
+        )
+        return
+
+    link.property_id = request.property_id
+    link.sector_id = request.sector_id
+    link.job_title_id = request.job_title_id
+
+
+def _copy_job_title_roles(session: Session, user_id: str, job_title_id: str) -> None:
+    """Copia os perfis do cargo; mudar o cargo depois nao altera o convidado (ADR-030)."""
+
+    session.execute(delete(UserRoleModel).where(UserRoleModel.user_id == user_id))
+    codes = session.scalars(
+        select(JobTitleRoleModel.role_code).where(JobTitleRoleModel.job_title_id == job_title_id)
+    )
+    session.add_all(UserRoleModel(user_id=user_id, role_code=code) for code in codes)

@@ -49,3 +49,38 @@ class PermissionDeniedError(Exception):
     def __init__(self, required_permission: str) -> None:
         super().__init__(required_permission)
         self.required_permission = required_permission
+
+
+class InvitationConflictError(Exception):
+    """O convite e recusado com HTTP 409 e um codigo de `InvitationConflict` (RN-AUTH-02)."""
+
+    code: str = ""
+    message: str = ""
+
+
+class EmailAlreadyInUseError(InvitationConflictError):
+    code = "USER_EMAIL_ALREADY_IN_USE"
+    message = "Já existe um usuário com este e-mail."
+
+
+class InvitationAlreadyPendingError(InvitationConflictError):
+    code = "USER_INVITATION_ALREADY_PENDING"
+    message = "Já existe um convite pendente para este e-mail. Reenvie o convite."
+
+
+class EmailBelongsToInactiveUserError(InvitationConflictError):
+    code = "USER_EMAIL_BELONGS_TO_INACTIVE_USER"
+    message = "Este e-mail pertence a um usuário inativo."
+
+
+class JobTitleWithoutRolesError(InvitationConflictError):
+    code = "JOB_TITLE_WITHOUT_ROLES"
+    message = "O cargo não tem perfil de acesso vinculado."
+
+
+class TemporaryPasswordUnavailableError(Exception):
+    """A Auth API nao confirmou a emissao da senha temporaria; o envio fica pendente."""
+
+
+class DownloadEmailUnavailableError(Exception):
+    """O e-mail com o link de download nao foi aceito; o envio fica pendente."""

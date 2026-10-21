@@ -17,6 +17,7 @@ from sura_common.tracing import (
 
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
+from users_api.application.invitation_service import InvitationService
 from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.ports.audit_trail import AuditTrail
@@ -30,6 +31,12 @@ from users_api.application.ports.authorization_repository import (
 from users_api.application.ports.inactivation import (
     InactivationRepository,
     SessionRevoker,
+)
+from users_api.application.ports.invitation import (
+    DownloadEmailSender,
+    InvitationRepository,
+    StructureDirectory,
+    TemporaryPasswordIssuer,
 )
 from users_api.application.ports.job_title_roles import (
     JobTitleDirectory,
@@ -54,19 +61,32 @@ from users_api.infrastructure.clients.auth_api_permission_resolver import (
 from users_api.infrastructure.clients.auth_api_session_revoker import (
     AuthApiSessionRevoker,
 )
+from users_api.infrastructure.clients.auth_api_temporary_password_issuer import (
+    AuthApiTemporaryPasswordIssuer,
+)
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.org_api_job_title_directory import (
     OrgApiJobTitleDirectory,
 )
+from users_api.infrastructure.clients.org_api_structure_directory import (
+    OrgApiStructureDirectory,
+)
 from users_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
+)
+from users_api.infrastructure.download_email_senders import (
+    NoOpDownloadEmailSender,
+    SmtpDownloadEmailSender,
 )
 from users_api.infrastructure.postgres_authorization_repository import (
     PostgresAuthorizationRepository,
 )
 from users_api.infrastructure.postgres_inactivation_repository import (
     PostgresInactivationRepository,
+)
+from users_api.infrastructure.postgres_invitation_repository import (
+    PostgresInvitationRepository,
 )
 from users_api.infrastructure.postgres_job_title_roles_repository import (
     PostgresJobTitleRolesRepository,
@@ -225,6 +245,67 @@ def get_job_title_roles_service(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> JobTitleRolesService:
     return JobTitleRolesService(repository, directory, audit_trail)
+
+
+def get_invitation_repository() -> InvitationRepository:
+    return PostgresInvitationRepository(get_session_factory())
+
+
+@lru_cache
+def get_structure_directory() -> StructureDirectory:
+    settings = get_users_settings()
+
+    return OrgApiStructureDirectory(
+        client=httpx.Client(
+            base_url=settings.org_api_base_url,
+            timeout=settings.org_api_timeout_seconds,
+        ),
+        circuit_breaker=CircuitBreaker(
+            failure_threshold=settings.org_api_circuit_failure_threshold,
+            reset_timeout_seconds=settings.org_api_circuit_reset_seconds,
+        ),
+        max_retries=settings.org_api_max_retries,
+        env=settings.sura_env,
+    )
+
+
+@lru_cache
+def get_temporary_password_issuer() -> TemporaryPasswordIssuer:
+    settings = get_users_settings()
+
+    return AuthApiTemporaryPasswordIssuer(
+        client=httpx.Client(
+            base_url=settings.auth_api_base_url,
+            timeout=settings.auth_api_timeout_seconds,
+        ),
+        max_retries=settings.auth_api_max_retries,
+        env=settings.sura_env,
+    )
+
+
+@lru_cache
+def get_download_email_sender() -> DownloadEmailSender:
+    settings = get_users_settings()
+    if settings.email_sender_backend == "noop":
+        return NoOpDownloadEmailSender()
+
+    return SmtpDownloadEmailSender(
+        host=settings.smtp_host,
+        port=settings.smtp_port,
+        sender_address=settings.email_from,
+        download_url=settings.app_download_url,
+        timeout_seconds=settings.smtp_timeout_seconds,
+    )
+
+
+def get_invitation_service(
+    repository: Annotated[InvitationRepository, Depends(get_invitation_repository)],
+    structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
+    issuer: Annotated[TemporaryPasswordIssuer, Depends(get_temporary_password_issuer)],
+    email_sender: Annotated[DownloadEmailSender, Depends(get_download_email_sender)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> InvitationService:
+    return InvitationService(repository, structure, issuer, email_sender, audit_trail)
 
 
 def get_correlation_id(
