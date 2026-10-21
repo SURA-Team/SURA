@@ -7,6 +7,11 @@ import { ROLES } from "../../permissions/roles";
 
 export const MOCK_PASSWORD = "123456";
 
+// Senha temporária de todos os convites do mock (ADR-026). Vale para quem está
+// na situação `invited` em `users-fixtures.js` — inclusive os convidados pela
+// tela de convite na execução atual.
+export const MOCK_TEMPORARY_PASSWORD = "Convite@2026";
+
 export const MOCK_ACCOUNT_STATUS = Object.freeze({
   ACTIVE: "active",
   INACTIVE: "inactive",
@@ -43,6 +48,16 @@ export const MOCK_ACCOUNTS = Object.freeze([
   Object.freeze({
     id: "22222222-2222-4222-8222-222222222222",
     email: "gestor@sura.test",
+    password: MOCK_PASSWORD,
+    status: MOCK_ACCOUNT_STATUS.ACTIVE,
+    scenario: MOCK_SCENARIOS.SUCCESS,
+    roles: Object.freeze([ROLES.MANAGER]),
+  }),
+  // Mesmo papel do gestor de hotel, com o convite travado também no setor
+  // (`users-fixtures.js`, escopo da permissão de convite).
+  Object.freeze({
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    email: "gestor-setor@sura.test",
     password: MOCK_PASSWORD,
     status: MOCK_ACCOUNT_STATUS.ACTIVE,
     scenario: MOCK_SCENARIOS.SUCCESS,

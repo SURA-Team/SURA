@@ -5,14 +5,19 @@ import { colors, fontVariants } from "@/theme";
 /**
  * Mensagem de erro de um campo, com o ícone de alerta dos wireframes
  * (PROP 02.5). Anunciada a tecnologias assistivas assim que aparece.
+ *
+ * @param {"error" | "warning"} [tone] "warning" troca o vermelho pelo destaque
+ *   de aviso, para recusas que pedem outra ação e não uma correção de digitação.
  */
-export default function FieldError({ message }) {
+export default function FieldError({ message, tone = "error" }) {
   if (!message) return null;
+
+  const color = tone === "warning" ? colors.status.warningText : colors.wireframe.errorStrong;
 
   return (
     <View accessibilityLiveRegion="polite" style={styles.container}>
-      <Icon color={colors.wireframe.errorStrong} name="alert-circle" size={16} />
-      <Text style={styles.text}>{message}</Text>
+      <Icon color={color} name="alert-circle" size={16} />
+      <Text style={[styles.text, { color }]}>{message}</Text>
     </View>
   );
 }
