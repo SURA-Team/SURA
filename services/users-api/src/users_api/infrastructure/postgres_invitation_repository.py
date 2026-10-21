@@ -27,10 +27,12 @@ from users_api.domain.invitation import (
     InvitationRequest,
     Inviter,
     PreparedInvitation,
+    StartedCancellation,
 )
 from users_api.domain.permissions import INVITATIONS_CREATE
 from users_api.domain.user import UserStatus
 from users_api.infrastructure.database import (
+    InvitationCancellationModel,
     InvitationEventModel,
     InvitationSendModel,
     JobTitleRoleModel,
@@ -245,6 +247,56 @@ class PostgresInvitationRepository:
                 resumed=resumed,
             )
 
+    def check_cancel(self, user_id: str, inviter_id: str | None) -> InvitationRecord:
+        with self._session_factory() as session:
+            user = _manageable(session, user_id, inviter_id)
+            _cancellable(user, _pending_cancellation(session, user_id))
+            return _record(user, session.get(UserOfficialLinkModel, user_id))
+
+    def start_cancellation(
+        self, user_id: str, inviter_id: str | None, now: datetime
+    ) -> StartedCancellation:
+        with self._session_factory.begin() as session:
+            user = _manageable(session, user_id, inviter_id, lock=True)
+            pending = _pending_cancellation(session, user_id)
+            _cancellable(user, pending)
+
+            if user.status == UserStatus.INVITATION_CANCELLED and pending is not None:
+                # Repeticao de um resultado desconhecido: mesma chave, nada e alterado.
+                return StartedCancellation(cancellation_id=pending.id, resumed=True)
+
+            if pending is not None:
+                # Pendente de antes de um novo convite (criterio 19): a chave antiga so
+                # repetiria a resposta antiga, sem revogar a senha nova. Uma nova a substitui.
+                session.delete(pending)
+
+            # Antes da revogacao: o login ja e negado desde aqui (RN-AUTH-01, ADR-026).
+            user.status = UserStatus.INVITATION_CANCELLED.value
+            cancellation = InvitationCancellationModel(
+                id=str(uuid.uuid4()), user_id=user_id, requested_by=inviter_id, requested_at=now
+            )
+            session.add(cancellation)
+
+            return StartedCancellation(cancellation_id=cancellation.id, resumed=False)
+
+    def confirm_cancellation(self, cancellation_id: str, now: datetime) -> None:
+        with self._session_factory.begin() as session:
+            cancellation = session.get(
+                InvitationCancellationModel, cancellation_id, with_for_update=True
+            )
+            if cancellation is None or cancellation.revoked_at is not None:
+                return
+
+            cancellation.revoked_at = now
+            _add_event(
+                session,
+                cancellation.user_id,
+                InvitationEventType.CANCELLED,
+                now,
+                cancellation.requested_by,
+                cancellationId=cancellation_id,
+            )
+
 
 def _manageable(
     session: Session, user_id: str, inviter_id: str | None, *, lock: bool = False
@@ -268,6 +320,23 @@ def _require_pending(user: UserModel) -> None:
 
     if UserStatus(user.status) not in PENDING_INVITATION_STATUSES:
         raise UserInvalidStateError
+
+
+def _pending_cancellation(session: Session, user_id: str) -> InvitationCancellationModel | None:
+    return session.scalar(
+        select(InvitationCancellationModel).where(
+            InvitationCancellationModel.user_id == user_id,
+            InvitationCancellationModel.revoked_at.is_(None),
+        )
+    )
+
+
+def _cancellable(user: UserModel, pending: InvitationCancellationModel | None) -> None:
+    """Cancelado com a revogacao pendente e retomado; ja concluido, e 409."""
+
+    if user.status == UserStatus.INVITATION_CANCELLED and pending is not None:
+        return
+    _require_pending(user)
 
 
 def _record(user: UserModel, link: UserOfficialLinkModel) -> InvitationRecord:

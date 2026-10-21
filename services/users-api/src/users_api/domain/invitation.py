@@ -122,6 +122,17 @@ class PreparedInvitation:
 
 
 @dataclass(frozen=True, slots=True)
+class StartedCancellation:
+    """Convite ja em `invitation_cancelled`, com a revogacao pendente.
+
+    `cancellation_id` e a chave idempotente da revogacao: a repeticao usa a mesma chave.
+    """
+
+    cancellation_id: str
+    resumed: bool
+
+
+@dataclass(frozen=True, slots=True)
 class Inviter:
     """Quem convidou (`UserRef`). Sem nome, vai o e-mail (decisao de 2026-10-20)."""
 

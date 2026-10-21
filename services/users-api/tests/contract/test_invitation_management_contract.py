@@ -1,6 +1,7 @@
 """Gestao dos convites do contrato de Usuarios (TASK-USER-005, parte 2).
 
-`listInvitations`, expiracao ao consultar e historico. Os fakes de Estrutura, da Auth API e do e-mail sao os
+`listInvitations`, `resendInvitation`, `cancelInvitation`, expiracao ao consultar e
+historico. Os fakes de Estrutura, da Auth API e do e-mail sao os
 da parte 1.
 """
 
@@ -24,7 +25,9 @@ from users_api.api.dependencies import (
     get_permission_resolver,
     get_structure_directory,
     get_temporary_password_issuer,
+    get_temporary_password_revoker,
 )
+from users_api.application.errors import TemporaryPasswordRevocationUnavailableError
 from users_api.application.ports.invitation import (
     StructureReadDeniedError,
     StructureUnavailableError,
@@ -39,6 +42,7 @@ from users_api.domain.permissions import (
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
     Base,
+    InvitationCancellationModel,
     InvitationEventModel,
     InvitationSendModel,
     JobTitleRoleModel,
@@ -77,6 +81,22 @@ class Structure(FakeStructure):
             {item: SECTOR_NAMES[item] for item in ids[1]},
             {item: "Recepcionista" for item in ids[2]},
         )
+
+
+@dataclass
+class FakeRevoker:
+    """`revokeTemporaryPassword`; guarda a situacao do usuario no momento da chamada."""
+
+    factory: sessionmaker[Session]
+    failing: bool = False
+    calls: list[tuple[str, str, str]] = field(default_factory=list)
+
+    def revoke(self, user_id: str, idempotency_key: str, correlation_id: str | None) -> None:
+        with self.factory() as session:
+            status = session.get(UserModel, user_id).status
+        self.calls.append((user_id, idempotency_key, status))
+        if self.failing:
+            raise TemporaryPasswordRevocationUnavailableError
 
 
 class Resolver(FakeResolver):
@@ -135,6 +155,7 @@ class Api:
     issuer: FakeIssuer
     email: FakeEmail
     audit: InMemoryAuditTrail
+    revoker: FakeRevoker
 
     def call(self, method: str, path: str, token: str = "pode-convidar", **kwargs):
         headers = {"Authorization": f"Bearer {token}", "X-Correlation-ID": "corr-1"}
@@ -213,7 +234,9 @@ def api() -> Iterator[Api]:
         )
 
     structure, issuer, email, audit = Structure(), FakeIssuer(), FakeEmail(), InMemoryAuditTrail()
+    revoker = FakeRevoker(factory)
     app.dependency_overrides[get_permission_resolver] = lambda: Resolver()
+    app.dependency_overrides[get_temporary_password_revoker] = lambda: revoker
     app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(factory)
     app.dependency_overrides[get_structure_directory] = lambda: structure
     app.dependency_overrides[get_temporary_password_issuer] = lambda: issuer
@@ -221,7 +244,7 @@ def api() -> Iterator[Api]:
     app.dependency_overrides[get_audit_trail] = lambda: audit
 
     try:
-        yield Api(TestClient(app), factory, structure, issuer, email, audit)
+        yield Api(TestClient(app), factory, structure, issuer, email, audit, revoker)
     finally:
         app.dependency_overrides.clear()
 
@@ -473,6 +496,113 @@ def test_reenvio_sem_permissao_irrestrita_retorna_403(api: Api, token: str) -> N
     assert api.issuer.calls == []
 
 
+def _cancel(user_id: str) -> str:
+    return f"/api/v1/users/{user_id}/invitation/cancel"
+
+
+# Criterio 17 -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("user_id", ["conv-1", "conv-2"], ids=["convidado", "convite-expirado"])
+def test_cancelamento_revoga_a_senha_temporaria_e_passa_a_convite_cancelado(
+    api: Api, user_id: str
+) -> None:
+    response = api.call("POST", _cancel(user_id))
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert (data["id"], data["status"]) == (user_id, "invitation_cancelled")
+    assert data["invitation"]["invitedBy"] == {"id": "user-admin", "name": "Ana Prado"}
+    assert api.status(user_id) == "invitation_cancelled"
+    # A situacao ja e `invitation_cancelled` quando a Auth API e chamada (RN-AUTH-01).
+    [(revoked_for, key, status)] = api.revoker.calls
+    assert (revoked_for, status) == (user_id, "invitation_cancelled") and key
+
+
+def test_cancelamento_sem_confirmacao_retorna_503_e_a_repeticao_retoma(api: Api) -> None:
+    api.revoker.failing = True
+
+    first = api.call("POST", _cancel("conv-1"))
+
+    assert first.status_code == 503
+    assert _error(first)["code"] == "SERVICE_UNAVAILABLE"
+    assert api.status("conv-1") == "invitation_cancelled"
+
+    api.revoker.failing = False
+    again = api.call("POST", _cancel("conv-1"))
+
+    assert again.status_code == 200
+    keys = [key for _, key, _ in api.revoker.calls]
+    assert len(keys) == 2 and len(set(keys)) == 1
+    # Depois de concluido, repetir e 409.
+    done = api.call("POST", _cancel("conv-1"))
+    assert (done.status_code, _error(done)["code"]) == (409, "USER_INVALID_STATE")
+    assert len(api.revoker.calls) == 2
+
+
+def test_cancelamento_pendente_antes_de_um_novo_convite_usa_chave_nova(api: Api) -> None:
+    api.revoker.failing = True
+    api.call("POST", _cancel("conv-1"))
+    api.revoker.failing = False
+    # O e-mail do convite cancelado aceita um novo convite (criterio 19).
+    assert api.invite("conv-1@exemplo.com").status_code == 201
+
+    assert api.call("POST", _cancel("conv-1")).status_code == 200
+
+    [(_, stale, _), (_, fresh, _)] = api.revoker.calls
+    assert stale != fresh
+    with api.factory() as session:
+        cancellations = list(session.scalars(select(InvitationCancellationModel)))
+    assert [c.id for c in cancellations] == [fresh] and cancellations[0].revoked_at is not None
+
+
+def test_cancelamento_com_estrutura_indisponivel_nao_muda_nada(api: Api) -> None:
+    api.structure.error = StructureUnavailableError()
+
+    response = api.call("POST", _cancel("conv-1"))
+
+    assert response.status_code == 503
+    assert api.status("conv-1") == "invited"
+    assert api.revoker.calls == []
+
+
+# Criterio 18 (cancelamento) ----------------------------------------------------------
+
+
+@pytest.mark.parametrize("user_id", ["pend-convidado", "ativo-convidado", "conv-canc"])
+def test_cancelamento_fora_das_situacoes_de_convite_retorna_409(api: Api, user_id: str) -> None:
+    response = api.call("POST", _cancel(user_id))
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "USER_INVALID_STATE"
+    assert api.revoker.calls == []
+
+
+# Criterio 20 (cancelamento) ----------------------------------------------------------
+
+
+def test_cancelamento_por_quem_nao_convidou_e_recusado(api: Api) -> None:
+    response = api.call("POST", _cancel("conv-1"), token="outro-convidador")
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": "users.invitations.create"}
+    assert api.status("conv-1") == "invited"
+    assert api.revoker.calls == []
+
+
+def test_cancelamento_de_usuario_inexistente_retorna_404(api: Api) -> None:
+    response = api.call("POST", _cancel("nao-existe"))
+
+    assert response.status_code == 404
+    assert _error(response)["code"] == "USER_NOT_FOUND"
+
+
+@pytest.mark.parametrize("token", ["sem-permissao", "com-escopo"])
+def test_cancelamento_sem_permissao_irrestrita_retorna_403(api: Api, token: str) -> None:
+    assert api.call("POST", _cancel("conv-1"), token=token).status_code == 403
+    assert api.revoker.calls == []
+
+
 # Criterio 21 -------------------------------------------------------------------------
 
 
@@ -532,6 +662,22 @@ def test_reenvio_fica_no_historico_e_gera_auditoria_sem_a_senha(api: Api) -> Non
     [sent] = api.audited(AuditAction.INVITATION_SENT)
     for event in (resent, sent):
         assert (event.resource_id, event.user_id, event.correlation_id) == ("conv-velho", "user-admin", "corr-1")
+        assert "password" not in str(event.metadata).lower()
+
+
+def test_cancelamento_fica_no_historico_e_gera_auditoria_sem_a_senha(api: Api) -> None:
+    api.revoker.failing = True
+    api.call("POST", _cancel("conv-1"))
+    api.revoker.failing = False
+    api.call("POST", _cancel("conv-1"))
+
+    # Uma vez so, na confirmacao.
+    assert [(event.type, event.actor_id) for event in api.events("conv-1")] == [("cancelled", "user-admin")]
+    [cancelled] = api.audited(AuditAction.INVITATION_CANCELLED)
+    failed, revoked = api.audited(AuditAction.TEMPORARY_PASSWORD_REVOKED)
+    assert (failed.success, revoked.success) == (False, True)
+    for event in (cancelled, failed, revoked):
+        assert (event.resource_id, event.user_id, event.correlation_id) == ("conv-1", "user-admin", "corr-1")
         assert "password" not in str(event.metadata).lower()
 
 

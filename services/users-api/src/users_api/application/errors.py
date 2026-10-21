@@ -84,3 +84,8 @@ class TemporaryPasswordUnavailableError(Exception):
 
 class DownloadEmailUnavailableError(Exception):
     """O e-mail com o link de download nao foi aceito; o envio fica pendente."""
+
+
+class TemporaryPasswordRevocationUnavailableError(Exception):
+    """A Auth API nao confirmou a revogacao da senha temporaria; o cancelamento fica
+    pendente."""

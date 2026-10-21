@@ -37,6 +37,7 @@ from users_api.application.ports.invitation import (
     InvitationRepository,
     StructureDirectory,
     TemporaryPasswordIssuer,
+    TemporaryPasswordRevoker,
 )
 from users_api.application.ports.job_title_roles import (
     JobTitleDirectory,
@@ -63,6 +64,9 @@ from users_api.infrastructure.clients.auth_api_session_revoker import (
 )
 from users_api.infrastructure.clients.auth_api_temporary_password_issuer import (
     AuthApiTemporaryPasswordIssuer,
+)
+from users_api.infrastructure.clients.auth_api_temporary_password_revoker import (
+    AuthApiTemporaryPasswordRevoker,
 )
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.org_api_job_title_directory import (
@@ -284,6 +288,20 @@ def get_temporary_password_issuer() -> TemporaryPasswordIssuer:
 
 
 @lru_cache
+def get_temporary_password_revoker() -> TemporaryPasswordRevoker:
+    settings = get_users_settings()
+
+    return AuthApiTemporaryPasswordRevoker(
+        client=httpx.Client(
+            base_url=settings.auth_api_base_url,
+            timeout=settings.auth_api_timeout_seconds,
+        ),
+        max_retries=settings.auth_api_max_retries,
+        env=settings.sura_env,
+    )
+
+
+@lru_cache
 def get_download_email_sender() -> DownloadEmailSender:
     settings = get_users_settings()
     if settings.email_sender_backend == "noop":
@@ -303,9 +321,10 @@ def get_invitation_service(
     structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
     issuer: Annotated[TemporaryPasswordIssuer, Depends(get_temporary_password_issuer)],
     email_sender: Annotated[DownloadEmailSender, Depends(get_download_email_sender)],
+    revoker: Annotated[TemporaryPasswordRevoker, Depends(get_temporary_password_revoker)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> InvitationService:
-    return InvitationService(repository, structure, issuer, email_sender, audit_trail)
+    return InvitationService(repository, structure, issuer, email_sender, revoker, audit_trail)
 
 
 def get_correlation_id(

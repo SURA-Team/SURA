@@ -16,6 +16,7 @@ from users_api.domain.invitation import (
     LinkNames,
     OfficialLinkNames,
     PreparedInvitation,
+    StartedCancellation,
 )
 from users_api.domain.user import UserStatus
 
@@ -80,12 +81,37 @@ class InvitationRepository(Protocol):
         `invited` e cria um envio pendente com chave nova, ou retoma o que ja esta pendente."""
         ...
 
+    def check_cancel(self, user_id: str, inviter_id: str | None) -> InvitationRecord:
+        """As recusas de `check_resend`, exceto o cancelamento com a revogacao ainda
+        pendente, que a repeticao retoma."""
+        ...
+
+    def start_cancellation(
+        self, user_id: str, inviter_id: str | None, now: datetime
+    ) -> StartedCancellation:
+        """Repete as recusas de `check_cancel` na mesma transacao e grava
+        `invitation_cancelled` com uma revogacao pendente, ou retoma a pendente."""
+        ...
+
+    def confirm_cancellation(self, cancellation_id: str, now: datetime) -> None:
+        """Marca a revogacao como confirmada e grava o evento `cancelled`, uma vez so."""
+        ...
+
 
 class TemporaryPasswordIssuer(Protocol):
     def issue(self, user_id: str, idempotency_key: str, correlation_id: str | None) -> datetime:
         """`issueTemporaryPassword` da Auth API; devolve `expiresAt`.
 
         Lanca TemporaryPasswordUnavailableError sem a confirmacao.
+        """
+        ...
+
+
+class TemporaryPasswordRevoker(Protocol):
+    def revoke(self, user_id: str, idempotency_key: str, correlation_id: str | None) -> None:
+        """`revokeTemporaryPassword` da Auth API, no cancelamento do convite.
+
+        Lanca TemporaryPasswordRevocationUnavailableError sem a confirmacao.
         """
         ...
 

@@ -274,6 +274,23 @@ def resend_invitation(
     return build_success_response(_present_invited(user))
 
 
+@router.post("/{id}/invitation/cancel", operation_id="cancelInvitation")
+def cancel_invitation(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    principal: PrincipalDep,
+    access_token: AccessTokenDep,
+    service: InvitationServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Cancela o convite; so responde depois da revogacao da senha temporaria (ADR-026)."""
+
+    _validate_query(NoQuery, request)
+    user = service.cancel(principal, user_id, access_token, correlation_id)
+
+    return build_success_response(_present_invited(user))
+
+
 @router.post("/{id}/inactivate", operation_id="inactivateUser")
 def inactivate_user(
     request: Request,

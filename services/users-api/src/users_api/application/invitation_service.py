@@ -3,11 +3,14 @@
 Toda operacao exige `users.invitations.create` sem escopo e, antes de tudo, detecta os
 convites vencidos (`_expire`), que passam a `invitation_expired` uma vez so.
 
-`inviteUser`, na ordem: permissao; corpo (data de admissao); e-mail em uso e cargo sem perfil, locais;
-vinculo em Estrutura Organizacional; registro do convidado com o envio pendente; emissao
-da senha temporaria na Auth API; e-mail de download. So depois do envio o convite e
-apresentado como criado. Sem a Auth API ou o envio, a resposta e 503 e a repeticao do
-mesmo autor retoma o envio com a mesma chave, sem duas senhas validas.
+`inviteUser`, na ordem: permissao; corpo (data de admissao); e-mail em uso e cargo sem
+perfil, locais; vinculo em Estrutura Organizacional; registro do convidado com o envio
+pendente; emissao da senha temporaria na Auth API; e-mail de download. So depois do envio
+o convite e apresentado como criado. Sem a Auth API ou o envio, a resposta e 503 e a
+repeticao do mesmo autor retoma o envio com a mesma chave, sem duas senhas validas.
+
+Lista, reenvio e cancelamento so alcancam os convites do solicitante; quem nao convidou
+recebe 403 (decisao de 2026-10-21, PENDENTE no contrato).
 
 PENDENTE: a avaliacao de escopo `property`/`sector` do ADR-007 e a trava da hierarquia
 de cargos (criterios 6 e 7) dependem de Task propria; sem ela, so a permissao sem escopo
@@ -26,6 +29,7 @@ from typing import Any
 from users_api.application.errors import (
     DownloadEmailUnavailableError,
     InvalidFieldError,
+    TemporaryPasswordRevocationUnavailableError,
     TemporaryPasswordUnavailableError,
 )
 from users_api.application.permission_checks import require_unrestricted
@@ -35,6 +39,7 @@ from users_api.application.ports.invitation import (
     InvitationRepository,
     StructureDirectory,
     TemporaryPasswordIssuer,
+    TemporaryPasswordRevoker,
 )
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.invitation import (
@@ -82,6 +87,7 @@ class InvitationService:
         structure: StructureDirectory,
         issuer: TemporaryPasswordIssuer,
         email_sender: DownloadEmailSender,
+        revoker: TemporaryPasswordRevoker,
         audit_trail: AuditTrail,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
@@ -89,6 +95,7 @@ class InvitationService:
         self._structure = structure
         self._issuer = issuer
         self._email_sender = email_sender
+        self._revoker = revoker
         self._audit_trail = audit_trail
         self._clock = clock or (lambda: datetime.now(UTC))
 
@@ -177,6 +184,60 @@ class InvitationService:
         )
 
         return replace(user, status=UserStatus.INVITED, sent_at=sent_at, expires_at=expires_at)
+
+    def cancel(
+        self,
+        principal: Principal,
+        user_id: str,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> InvitedUser:
+        """Cancelamento, como a inativacao da TASK-USER-002.
+
+        `invitation_cancelled` e gravado antes da chamada a Auth API, para o login ja ser
+        negado (RN-AUTH-01), e o sucesso so e devolvido depois da confirmacao da
+        revogacao. Sem ela, 503, e a repeticao retoma com a mesma chave.
+        """
+
+        require_unrestricted(principal, INVITATIONS_CREATE)
+        self._expire(correlation_id)
+
+        record = self._repository.check_cancel(user_id, principal.user_id)
+        [user] = self._present(principal, (record,), access_token, correlation_id)
+
+        started = self._repository.start_cancellation(user_id, principal.user_id, self._clock())
+        if not started.resumed:
+            self._record(
+                AuditAction.INVITATION_CANCELLED,
+                user_id,
+                principal,
+                correlation_id,
+                cancellationId=started.cancellation_id,
+            )
+
+        try:
+            self._revoker.revoke(user_id, started.cancellation_id, correlation_id)
+        except TemporaryPasswordRevocationUnavailableError:
+            self._record(
+                AuditAction.TEMPORARY_PASSWORD_REVOKED,
+                user_id,
+                principal,
+                correlation_id,
+                success=False,
+                cancellationId=started.cancellation_id,
+            )
+            raise
+
+        self._repository.confirm_cancellation(started.cancellation_id, self._clock())
+        self._record(
+            AuditAction.TEMPORARY_PASSWORD_REVOKED,
+            user_id,
+            principal,
+            correlation_id,
+            cancellationId=started.cancellation_id,
+        )
+
+        return replace(user, status=UserStatus.INVITATION_CANCELLED)
 
     def _send(
         self,
