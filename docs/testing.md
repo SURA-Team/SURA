@@ -68,9 +68,21 @@ Cobertos hoje em `src/services/__tests__`:
   `SECTOR_HAS_LINKED_USERS`, 428 e 412;
 - chamadas da API real de setores (`sectors-service.api.test.js`): caminho sem o
   prefixo, query, download como arquivo sem token na URL, `PUT` com `sectorIds`
-  e `If-Match`;
+  e `If-Match`, e cadastro, consulta, edição, inativação e cargos do setor;
 - catálogo de cargos (`job-titles-service.test.js`): `/job-titles`, busca,
-  `sectorType`, `descendantOf`, 400, 403, 500 e ausência de `role` nos itens;
+  `sectorType`, `descendantOf`, 400, 403, 500 e ausência de `role` nos itens, e
+  as chamadas reais de consulta, cadastro, edição e inativação sem `If-Match`;
+- manutenção de setores (TASK-ORG-013, `sectors-maintenance.test.js`): cadastro
+  com código gerado e presença vazia, que aparece na lista e no detalhe; nome
+  repetido sem diferenciar maiúsculas e acentos; nome e tipo obrigatórios;
+  edição com 428, 412 e o cenário `conflito`; inativação livre, bloqueada com
+  `details` e já inativa; lista de cargos do setor com o mesmo cargo em vários
+  setores, cargo inativo, retirada bloqueada sem aplicar nada, setor inativo,
+  412, 403 e reflexo no filtro `sectorType`;
+- manutenção de cargos (TASK-ORG-013, `job-titles-maintenance.test.js`):
+  cadastro sem setor, que aparece na busca por trecho; nome repetido; campos
+  inválidos e cargo superior inativo; edição sem `If-Match` e ciclo na árvore;
+  inativação livre e bloqueada por ocupantes, convites e cargos inferiores;
 - cliente HTTP com `responseType: "file"` (`http-client-file.test.js`):
   `Authorization` no cabeçalho, bytes crus com o BOM, nome de
   `Content-Disposition` e erro no envelope JSON;
@@ -110,6 +122,17 @@ inclusive os que o mock não reproduz. `property-routes-without-permission.test.
 abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
 esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
 pede login.
+
+`src/features/sectors/__tests__/sector-screens.test.js` (TASK-ORG-013) abre as
+telas de setor sobre o mock: o detalhe mostra as propriedades em que o setor
+está ativo e nunca o código interno, e só oferece editar e inativar com a
+permissão; o cadastro não avança sem nome nem tipo, aponta o nome repetido e
+termina no pop-up "Setor cadastrado"; o cadastro e a edição mostram "Sem
+permissão para esta ação" ao perfil `manager`. `sector-form-model.test.js` cobre
+a validação e a leitura das recusas.
+`src/features/job-titles/__tests__/job-title-screens.test.js` cobre a busca por
+trecho do nome, nenhum resultado, sem permissão, o cargo cadastrado que aparece
+no catálogo, o nome repetido e a ausência do código interno.
 
 `src/features/properties/__tests__/property-type-sectors-model.test.js` cobre as
 regras da tela dos setores do tipo: opções, contadores, texto do bloqueio com

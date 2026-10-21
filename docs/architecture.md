@@ -62,7 +62,7 @@ com `replace`), então mantêm a animação padrão da pilha e voltam com
 
 A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
 `AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a
-tela de acesso da área autenticada (home, propriedades e setores). Depois da
+tela de acesso da área autenticada (home, propriedades, setores e cargos). Depois da
 abertura, a tela de acesso mostra a landing com o painel de login fechado,
 inclusive durante o desbloqueio local; o painel abre por **Continuar** ou
 sozinho quando uma retomada não pode ser concluída. Uma sessão guardada não libera as rotas sozinha: com
@@ -90,7 +90,7 @@ componente (`<Nome>/index.jsx`):
   `FormSection`, `Icon`, `ImagePickerSheet`, `InlineNotice`, `InlineSelect`,
   `LabeledValue`, `Loading`, `LoadingOverlay`, `Logo`, `OptionSheet`,
   `PageHeading`, `Pagination`, `PersonRow`, `PhotoField`, `ProgressBar`,
-  `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
+  `ReviewStepForm`, `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
   `SegmentedControl`, `SelectField`, `SkeletonList`, `StatTile`, `StateCard`,
   `StatusBadge`, `Stepper`, `TextField`). Os estados das listas
   (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
@@ -99,16 +99,25 @@ componente (`<Nome>/index.jsx`):
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
   `KeyboardAwareScrollView`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
-  Hoje existem quatro domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
+  Hoje existem seis domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
   `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
   `PropertyList`, `PropertySectorStates`, mais os componentes do formulário:
   `PropertyForm`,
   `PropertyEditForm`, `PropertyDataStep`, `PropertyAddressStep`,
-  `PropertyContactStep` e `PropertyPhotoStep`) e `sectors` (`SectorCard`,
-  `SectorList`, `SectorPresenceCard`, com os rótulos e contagens por extenso em
-  `sector-presentation.js`).
+  `PropertyContactStep` e `PropertyPhotoStep`), `sectors` (`SectorCard`,
+  `SectorList`, `SectorPresenceCard`, `SectorDetails` e `SectorDataFields`, com
+  os rótulos e contagens por extenso em `sector-presentation.js`, o formulário
+  em `sector-form-model.js`, os filtros em `sector-list-filters.js` e os pop-ups
+  em `sector-dialogs.js`) e `job-titles` (`JobTitleCard` e `JobTitleDataFields`,
+  com `job-title-presentation.js`, `job-title-form-model.js` e
+  `job-title-dialogs.js`). `home` fica no painel da tela inicial.
+
+O `ReviewStepForm` é o cadastro em duas etapas, "Dados" e "Revisão", do setor e
+do cargo (TASK-ORG-013): recebe os campos da etapa "Dados" por `renderDataStep`,
+a validação, as linhas da revisão e a leitura das recusas do servidor, e volta à
+etapa "Dados" com o campo em destaque quando o servidor recusa um campo.
 
 O que fica em cada lado: `ui` tem as peças que não sabem o que estão exibindo —
 um campo, um seletor, um botão de voltar. A feature tem a composição e a
@@ -300,11 +309,16 @@ também recebe HTTP 401.
 - `services/property-sectors/property-sectors-service.js`: setor na
   propriedade, só mock.
 - `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
-  `getSectorPresenceRanking`, `exportSectorsReport`) e dos setores do tipo de
-  propriedade (`getPropertyTypeSectors`, `replacePropertyTypeSectors`), com a
-  API do contrato e o mock (TASK-ORG-006).
+  `getSectorPresenceRanking`, `exportSectorsReport`, `getSectorFormOptions`,
+  `getSector`, `createSector`, `updateSector`, `inactivateSector`), dos cargos
+  do setor (`getSectorJobTitles`, `replaceSectorJobTitles`, sem tela) e dos
+  setores do tipo de propriedade (`getPropertyTypeSectors`,
+  `replacePropertyTypeSectors`), com a API do contrato e o mock (TASK-ORG-006 e
+  TASK-ORG-013).
 - `services/job-titles/job-titles-service.js`: catálogo de cargos
-  (`listJobTitles`, `GET /job-titles`), com a API e o mock (ADR-020).
+  (`listJobTitles`, `getJobTitle`, `createJobTitle`, `updateJobTitle`,
+  `inactivateJobTitle`, em `/job-titles`), com a API e o mock (ADR-020 e
+  TASK-ORG-013).
 - `services/permissions/permissions-service.js`: fachada de permissões e o
   vocabulário `PERMISSIONS` consumido pelas telas.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e
