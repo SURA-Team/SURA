@@ -6,7 +6,7 @@ status: em-revisao
 modulo: estrutura-organizacional
 area: produto
 atualizado_em: 2026-10-21
-aprovado_por: Eduardo Kipper
+aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-19
 tags:
   - tipo/referencia
