@@ -143,7 +143,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-005](backend/task-user-005-implementar-cadastro-de-usuario.md) | Backend | Implementar o convite de funcionário com vínculo oficial | `aprovado` |
 | [TASK-USER-006](backend/task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md) | Backend | Implementar a listagem, o detalhe e a busca de usuários | `aprovado` |
 | [TASK-USER-007](backend/task-user-007-registrar-motivo-na-inativacao.md) | Backend | Registrar o motivo na inativação de usuário | `aprovado` |
-| [TASK-USER-008](frontend/task-user-008-telas-de-usuarios.md) | Frontend | Implementar as telas de usuários | `aprovado` |
+| [TASK-USER-008](frontend/task-user-008-telas-de-usuarios.md) | Frontend | Implementar as telas de usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-010](backend/task-user-010-manter-perfis-do-cargo.md) | Backend | Manter os perfis do cargo | `aprovado` · execução `concluida` |
 | [TASK-USER-011](backend/task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md) | Backend | Expor a busca de candidatos a responsável de propriedade no Serviço de Usuários | `aprovado` |
 | [TASK-USER-012](backend/task-user-012-contar-vinculos-por-setor.md) | Backend | Contar usuários e convites por setor, consultar os cargos distintos por propriedade e bloquear a retirada de setor do tipo | `aprovado` |
