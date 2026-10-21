@@ -145,3 +145,13 @@ def test_DadosDoCargoNaoMudamAoSalvarOutroCargo() -> None:
     repository.save(make_job_title(2, name="B"))
 
     assert repository.get_by_id("job-title-1").data == JobTitleData(name="A", description="x")
+
+
+def test_BuscaVariosCargosDeixaDeForaOsQueNaoExistem() -> None:
+    repository = InMemoryJobTitleRepository()
+    job_title = make_job_title(1)
+    repository.save(job_title)
+
+    assert repository.get_by_ids((job_title.job_title_id, "nao-existe")) == {
+        job_title.job_title_id: job_title
+    }

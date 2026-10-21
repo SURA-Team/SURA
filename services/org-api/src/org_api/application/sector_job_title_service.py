@@ -145,17 +145,18 @@ class SectorJobTitleService:
     def _ensure_job_titles_allowed(self, job_title_ids: tuple[str, ...], kept: set[str]) -> None:
         """Todo cargo precisa existir; so o que entra na lista agora precisa estar ativo."""
 
+        found = self._job_titles.get_by_ids(job_title_ids)
         for job_title_id in job_title_ids:
-            job_title = self._job_titles.get_by_id(job_title_id)
+            job_title = found.get(job_title_id)
             if job_title is None:
                 raise UnknownJobTitlesError
             if not job_title.is_active and job_title_id not in kept:
                 raise UnknownJobTitlesError
 
     def _resolve(self, job_title_ids: tuple[str, ...]) -> tuple[JobTitle, ...]:
-        found = (self._job_titles.get_by_id(job_title_id) for job_title_id in job_title_ids)
+        found = self._job_titles.get_by_ids(job_title_ids)
 
-        return tuple(job_title for job_title in found if job_title is not None)
+        return tuple(found[job_title_id] for job_title_id in job_title_ids if job_title_id in found)
 
     def _view(self, job_titles: SectorJobTitles) -> SectorJobTitlesView:
         return SectorJobTitlesView(

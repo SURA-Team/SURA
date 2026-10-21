@@ -39,6 +39,16 @@ class PostgresJobTitleRepository:
             model = session.get(JobTitleModel, job_title_id)
             return model.to_domain() if model is not None else None
 
+    def get_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitle]:
+        if not job_title_ids:
+            return {}
+
+        with self._session_factory() as session:
+            models = session.scalars(
+                select(JobTitleModel).where(JobTitleModel.id.in_(job_title_ids))
+            )
+            return {model.id: model.to_domain() for model in models}
+
     def get_by_name_key(self, name_key: str) -> JobTitle | None:
         with self._session_factory() as session:
             model = session.scalars(

@@ -326,12 +326,10 @@ class SectorService:
         if self._sector_job_titles is None or self._job_titles is None:
             return None
 
-        found = (
-            self._job_titles.get_by_id(job_title_id)
-            for job_title_id in self._sector_job_titles.get(sector_id).job_title_ids
-        )
+        job_title_ids = self._sector_job_titles.get(sector_id).job_title_ids
+        found = self._job_titles.get_by_ids(job_title_ids)
 
-        return tuple(job_title for job_title in found if job_title is not None)
+        return tuple(found[job_title_id] for job_title_id in job_title_ids if job_title_id in found)
 
     def _sector_ids_of(self, presence: SectorPresence) -> tuple[str, ...]:
         """Setores vinculados ao tipo de propriedade que a presenca indica."""
