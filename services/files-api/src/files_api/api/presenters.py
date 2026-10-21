@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from files_api.application.file_service import FileUploadView
+from files_api.application.pagination import PagedResult
 from files_api.application.ports.upload_url_signer import SignedUrl
 from files_api.domain.file import FileRecord
 
@@ -25,6 +26,20 @@ def present_file(record: FileRecord) -> dict[str, Any]:
         file["name"] = record.name
 
     return file
+
+
+def present_file_page(result: PagedResult[FileRecord]) -> dict[str, Any]:
+    """Monta a pagina do `searchFiles`: os itens `File` e a paginacao do contrato."""
+
+    return {
+        "items": [present_file(record) for record in result.items],
+        "pagination": {
+            "page": result.page,
+            "pageSize": result.page_size,
+            "totalItems": result.total_items,
+            "totalPages": result.total_pages,
+        },
+    }
 
 
 def present_file_upload(view: FileUploadView) -> dict[str, Any]:

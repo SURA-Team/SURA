@@ -114,6 +114,13 @@ class ContractContext:
             headers=self.headers(token) if token else {},
         )
 
+    def search(self, token: str | None = READER_TOKEN, **params: Any) -> Any:
+        return self.client.get(
+            "/api/v1/files",
+            params=params,
+            headers=self.headers(token) if token else {},
+        )
+
     def preview_url(self, file_id: str, token: str | None = READER_TOKEN) -> Any:
         return self.client.get(
             f"/api/v1/files/{file_id}/preview-url",
