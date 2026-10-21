@@ -7,9 +7,9 @@ modulo:
   - autenticacao-e-acessos
   - usuarios
 area: backend
-atualizado_em: 2026-10-20
+atualizado_em: 2026-10-21
 aprovado_por: João Emanuel Danielski
-aprovado_em: 2026-10-20
+aprovado_em: 2026-10-21
 tags:
   - tipo/task
   - status/aprovado
@@ -66,7 +66,7 @@ O ADR-026 diz que o Serviço de Usuários chama a emissão informando o identifi
 - O registro do convite, do vínculo, da situação e do e-mail com o link de download, que ficam no Serviço de Usuários, na TASK-USER-005;
 - a negação das rotas protegidas com HTTP 403 e `AUTH_PASSWORD_CHANGE_REQUIRED` na sessão restrita (`RN-AUTH-38`), que depende da segunda pendência da TASK-AUTH-036;
 - a criação da marcação de sessão restrita e do campo `passwordChangeRequired`, entregues pela TASK-AUTH-036;
-- a troca de senha pela `changePassword` e seus efeitos sobre a senha temporária e as demais sessões, tratados na [TASK-AUTH-032](task-auth-032-alterar-senha-autenticada.md) e no ADR-026;
+- a troca de senha pela `changePassword` e seus efeitos sobre a senha temporária e as demais sessões, tratados na [TASK-AUTH-039 — Concluir a troca de senha no primeiro acesso](task-auth-039-concluir-a-troca-de-senha-no-primeiro-acesso.md) e no ADR-026;
 - a passagem do convite para `convite expirado` no Serviço de Usuários, que usa o `expiresAt` devolvido pela emissão, na TASK-USER-005;
 - a definição da autenticação entre serviços, que depende de ADR próprio ainda não criado.
 
