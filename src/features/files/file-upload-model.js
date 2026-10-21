@@ -103,8 +103,11 @@ export function describeSendError(error, file) {
   return { kind: "failure" };
 }
 
-/** Textos do resultado da verificação (ARQ 02.9 a 02.11). */
-export function describeVerification(status, name) {
+/**
+ * Textos do resultado da verificação (ARQ 02.9 a 02.11). Com `isUnconfirmed`,
+ * a consulta terminou sem resultado e a tela deixa de prometer o aviso.
+ */
+export function describeVerification(status, name, { isUnconfirmed = false } = {}) {
   if (status === FILE_STATUS.RELEASED) {
     return {
       tone: "success",
@@ -120,6 +123,17 @@ export function describeVerification(status, name) {
       icon: "close",
       title: "Arquivo recusado",
       description: `A verificação não aprovou "${name}". Envie outro arquivo.`,
+    };
+  }
+
+  // Mensagem proposta, sem frame: a especificação de UX/UI de Arquivos (seção
+  // 5.4) não define o que a tela mostra quando a consulta termina sem resultado.
+  if (isUnconfirmed) {
+    return {
+      tone: "warning",
+      icon: "alert",
+      title: "Arquivo enviado",
+      description: `Ainda não foi possível confirmar a verificação de "${name}". Consulte a lista de arquivos mais tarde.`,
     };
   }
 

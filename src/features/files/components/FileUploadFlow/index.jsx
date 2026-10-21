@@ -1,5 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import BackButton from "@/components/ui/BackButton";
@@ -21,7 +21,7 @@ import {
 } from "@/features/files/file-upload-model";
 import useFileVerification from "@/features/files/useFileVerification";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import { sendFile } from "@/services/files/files-service";
+import { readLocalFileSize, sendFile } from "@/services/files/files-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 const LIBRARY_PERMISSION_MESSAGE =
@@ -57,9 +57,21 @@ export default function FileUploadFlow({
   const [sent, setSent] = useState(null);
   const [modal, setModal] = useState(null);
   const isPickingRef = useRef(false);
-  const status = useFileVerification(sent?.fileId, context);
+  // Registro criado numa tentativa que falhou no envio do binário, com o
+  // arquivo e o nome usados nele: só a repetição com os mesmos dados o reutiliza.
+  const pendingUploadRef = useRef(null);
+  // O envio pode terminar depois de a tela sair; aí nada mais é atualizado.
+  const isMountedRef = useRef(true);
+  const verification = useFileVerification(sent?.fileId, context);
 
   const hasDraft = Boolean(file) || Boolean(name.trim());
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   function reset() {
     setStep(UPLOAD_STEP.FILE);
@@ -71,13 +83,17 @@ export default function FileUploadFlow({
     setStepError(null);
     setSendFailed(false);
     setSent(null);
+    pendingUploadRef.current = null;
   }
 
   const requestExit = useCallback(() => {
+    // Durante o envio não há como sair: o registro e o binário já estão a
+    // caminho do servidor (ARQ 02.8).
+    if (isSending) return;
     // Só confirma o descarte quando há algo a perder (ARQ 02.4).
     if (hasDraft && !sent) setModal("discard");
     else onExit();
-  }, [hasDraft, onExit, sent]);
+  }, [hasDraft, isSending, onExit, sent]);
 
   useHardwareBack(
     useCallback(() => {
@@ -107,12 +123,19 @@ export default function FileUploadFlow({
       });
       if (result.canceled || !result.assets?.[0]) return;
 
-      const selected = toSelectedFile(result.assets[0]);
+      const picked = toSelectedFile(result.assets[0]);
+      // O seletor nem sempre informa o tamanho; sem ele, o próprio arquivo o
+      // informa, para a recusa por tamanho acontecer já nesta etapa.
+      const selected =
+        picked.sizeBytes === null
+          ? { ...picked, sizeBytes: await readLocalFileSize(picked.uri) }
+          : picked;
       const nextRejection = validateSelectedFile(selected);
       setFile(selected);
       setRejection(nextRejection);
       setFileError(null);
       setSendFailed(false);
+      pendingUploadRef.current = null;
       // O nome vem do arquivo escolhido e pode ser alterado na etapa seguinte.
       if (!nextRejection) {
         setName(selected.fileName);
@@ -148,21 +171,36 @@ export default function FileUploadFlow({
     setIsSending(true);
     setSendFailed(false);
 
+    const trimmedName = name.trim();
+    const pending = pendingUploadRef.current;
+    const pendingUpload =
+      pending?.uri === file.uri && pending?.name === trimmedName ? pending.upload : undefined;
+
     try {
       const result = await sendFile(
         {
           uri: file.uri,
-          name: name.trim(),
+          name: trimmedName,
           contentType: file.contentType,
-          sizeBytes: file.sizeBytes ?? undefined,
+          sizeBytes: file.sizeBytes,
         },
         context,
+        { pendingUpload },
       );
-      setSent({ ...result, name: name.trim() });
+      pendingUploadRef.current = null;
       onSent?.(result);
+      if (!isMountedRef.current) return;
+      setSent({ ...result, name: trimmedName });
     } catch (error) {
+      pendingUploadRef.current = error?.pendingUpload
+        ? { upload: error.pendingUpload, uri: file.uri, name: trimmedName }
+        : null;
+      if (!isMountedRef.current) return;
+
       const outcome = describeSendError(error, file);
 
+      // O cliente HTTP já levou o app ao login; a tela não mostra outro erro.
+      if (outcome.kind === "session-ended") return;
       if (outcome.kind === "forbidden") setModal("forbidden");
       else if (outcome.kind === "type" || outcome.kind === "size") {
         setRejection(outcome);
@@ -175,7 +213,7 @@ export default function FileUploadFlow({
         setStep(UPLOAD_STEP.DETAILS);
       } else if (outcome.kind === "failure") setSendFailed(true);
     } finally {
-      setIsSending(false);
+      if (isMountedRef.current) setIsSending(false);
     }
   }
 
@@ -189,7 +227,8 @@ export default function FileUploadFlow({
         file={{ name: sent.name, contentType: file.contentType, sizeBytes: file.sizeBytes }}
         onSendAnother={reset}
         onViewFiles={onViewFiles}
-        status={status}
+        isUnconfirmed={verification.isUnconfirmed}
+        status={verification.status}
       />
     );
   }

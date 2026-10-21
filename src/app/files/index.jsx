@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
@@ -21,11 +21,9 @@ import {
 } from "@/features/files/file-list-model";
 import { findUploaderName } from "@/features/files/file-presentation";
 import useFileServiceContext from "@/features/files/useFileServiceContext";
+import useFileUploaderOptions from "@/features/files/useFileUploaderOptions";
 import useHardwareBack from "@/hooks/useHardwareBack";
-import {
-  getFileUploaderOptions,
-  searchFiles,
-} from "@/services/files/files-service";
+import { searchFiles } from "@/services/files/files-service";
 import { colors, fontVariants, typography } from "@/theme";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -41,49 +39,50 @@ export default function FilesScreen() {
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILE_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILE_FILTERS);
   const [filterErrors, setFilterErrors] = useState({});
-  const [uploaderOptions, setUploaderOptions] = useState([]);
   const [response, setResponse] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
-  useEffect(() => {
-    const timeoutId = setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timeoutId);
-  }, [search]);
+  const uploaderOptions = useFileUploaderOptions(context);
+  // Só a consulta mais recente atualiza a tela.
+  const latestRequestRef = useRef(0);
 
+  // A página volta à primeira junto do novo termo, e não a cada tecla: assim
+  // não sai uma consulta da página 1 com o termo anterior.
   useEffect(() => {
-    let isMounted = true;
-    getFileUploaderOptions(context)
-      .then((options) => {
-        if (isMounted) setUploaderOptions(options);
-      })
-      .catch(() => {});
-    return () => {
-      isMounted = false;
-    };
-  }, [context]);
+    if (search === debouncedSearch) return undefined;
+
+    const timeoutId = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timeoutId);
+  }, [debouncedSearch, search]);
 
   // Devolve quem descarta a resposta, para a consulta de uma busca antiga não
-  // sobrescrever a da atual.
+  // sobrescrever a da atual. Cada chamada, inclusive "Tentar novamente",
+  // invalida as anteriores.
   const loadFiles = useCallback(() => {
-    let isCurrent = true;
+    const requestId = latestRequestRef.current + 1;
+    latestRequestRef.current = requestId;
+    const isCurrent = () => latestRequestRef.current === requestId;
     const { params } = toSearchParams(appliedFilters);
     setIsLoading(true);
     setLoadError(null);
 
     searchFiles({ page, search: debouncedSearch.trim(), ...params }, context)
       .then((nextResponse) => {
-        if (isCurrent) setResponse(nextResponse);
+        if (isCurrent()) setResponse(nextResponse);
       })
       .catch((error) => {
-        if (isCurrent) setLoadError(error ?? new Error());
+        if (isCurrent()) setLoadError(error ?? new Error());
       })
       .finally(() => {
-        if (isCurrent) setIsLoading(false);
+        if (isCurrent()) setIsLoading(false);
       });
 
     return () => {
-      isCurrent = false;
+      if (isCurrent()) latestRequestRef.current += 1;
     };
   }, [appliedFilters, context, debouncedSearch, page]);
 
@@ -98,11 +97,6 @@ export default function FilesScreen() {
   }, []);
 
   useHardwareBack(handleHardwareBack);
-
-  function handleSearchChange(value) {
-    setSearch(value);
-    setPage(1);
-  }
 
   function handleFilterChange(key, value) {
     setDraftFilters((current) => ({ ...current, [key]: value }));
@@ -250,7 +244,7 @@ export default function FilesScreen() {
         />
         <SearchFilterBar
           filtersVisible={filtersVisible}
-          onChangeText={handleSearchChange}
+          onChangeText={setSearch}
           onFilterPress={() => setFiltersVisible((visible) => !visible)}
           placeholder="Buscar arquivo"
           value={search}

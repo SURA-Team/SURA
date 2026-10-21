@@ -23,12 +23,12 @@ import {
   getFileDisplayName,
 } from "@/features/files/file-presentation";
 import useFileServiceContext from "@/features/files/useFileServiceContext";
+import useFileUploaderOptions from "@/features/files/useFileUploaderOptions";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import {
   FILE_STATUS,
   getFile,
   getFilePreviewUrl,
-  getFileUploaderOptions,
 } from "@/services/files/files-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
@@ -73,20 +73,7 @@ export default function FilePreviewScreen() {
   // O acesso de leitura vive só em memória e sai ao expirar (ADR-015).
   const [readAccess, setReadAccess] = useState(null);
   const [loadCount, setLoadCount] = useState(0);
-  const [uploaderOptions, setUploaderOptions] = useState([]);
-
-  // Só para o nome do responsável: falhar aqui não impede a pré-visualização.
-  useEffect(() => {
-    let isMounted = true;
-    getFileUploaderOptions(context)
-      .then((options) => {
-        if (isMounted) setUploaderOptions(options);
-      })
-      .catch(() => {});
-    return () => {
-      isMounted = false;
-    };
-  }, [context]);
+  const uploaderOptions = useFileUploaderOptions(context);
 
   const leavePreview = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -226,7 +213,12 @@ export default function FilePreviewScreen() {
               accessibilityLabel={`Pré-visualização de ${getFileDisplayName(file)}`}
               cachePolicy="none"
               contentFit="contain"
-              onError={() => setState(PREVIEW_STATE.ERROR)}
+              onError={() => {
+                // Sem o acesso, o temporizador de expiração não troca o erro
+                // por "acesso expirado".
+                setReadAccess(null);
+                setState(PREVIEW_STATE.ERROR);
+              }}
               source={{ uri: readAccess.url }}
               style={styles.previewImage}
             />

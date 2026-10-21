@@ -332,6 +332,53 @@ describe("envio de arquivo (FEAT-ARQ-001)", () => {
     expect(visibleModal("Sem permissão para enviar")).toBeDefined();
   });
 
+  it("sem tamanho no seletor, lê o tamanho e recusa acima de 10 MB (ARQ 02.6)", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn(() =>
+      Promise.resolve({ blob: () => Promise.resolve({ size: 11 * 1024 * 1024 }) }),
+    );
+    try {
+      await render(UploadFileScreen);
+      pickNext({ ...PHOTO, fileSize: undefined });
+      await press("Selecionar arquivo");
+
+      expect(hasText("Arquivo acima do tamanho máximo")).toBe(true);
+      expect(hasText('O arquivo "Fachada nova.jpg" tem 11 MB.')).toBe(true);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it("deixa de prometer o aviso quando a verificação não se confirma no prazo", async () => {
+    jest.useFakeTimers();
+    const filesMock = require("@/services/files/files-service.mock");
+    await render(UploadFileScreen);
+    pickNext(PHOTO);
+    await press("Selecionar arquivo");
+    await press("Próximo");
+    await press("Próximo");
+    await press("Enviar arquivo");
+
+    const getFileSpy = jest
+      .spyOn(filesMock, "getFile")
+      .mockRejectedValue(Object.assign(new Error("x"), { code: "NETWORK_ERROR" }));
+    try {
+      // Prazo do ADR-023 (15 min) mais a margem de 1 min, em rodadas de 5 s.
+      for (let round = 0; round < (16 * 60 * 1000) / FILE_STATUS_POLL_MS + 1; round += 1) {
+        await act(async () => {
+          jest.advanceTimersByTime(FILE_STATUS_POLL_MS);
+        });
+      }
+      await flush();
+
+      expect(hasText("Ainda não foi possível confirmar a verificação")).toBe(true);
+      expect(hasText("Você será avisado")).toBe(false);
+      expect(hasText("Em verificação")).toBe(true);
+    } finally {
+      getFileSpy.mockRestore();
+    }
+  });
+
   it("pede confirmação para descartar um envio em andamento (ARQ 02.4)", async () => {
     await render(UploadFileScreen);
     pickNext(PHOTO);

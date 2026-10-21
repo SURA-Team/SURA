@@ -183,6 +183,59 @@ describe("sendFile (FEAT-ARQ-001, ADR-015 e ADR-023)", () => {
     ).rejects.toMatchObject({ code: "NETWORK_ERROR" });
   });
 
+  it("repete o envio do conteúdo sobre o mesmo registro enquanto a URL vale", async () => {
+    const failing = { ...PHOTO, name: "falha-envio.jpg" };
+    const first = await sendFile(failing, ADMIN).catch((error) => error);
+    expect(first.pendingUpload.fileId).toBeTruthy();
+
+    const second = await sendFile(failing, ADMIN, {
+      pendingUpload: first.pendingUpload,
+    }).catch((error) => error);
+    expect(second.pendingUpload.fileId).toBe(first.pendingUpload.fileId);
+  });
+
+  it("cria outro registro quando a URL de escrita está para vencer", async () => {
+    const failing = { ...PHOTO, name: "falha-envio.jpg" };
+    const first = await sendFile(failing, ADMIN).catch((error) => error);
+    const expiring = {
+      ...first.pendingUpload,
+      uploadUrlExpiresAt: new Date(Date.now() + 30 * 1000).toISOString(),
+    };
+
+    const second = await sendFile(failing, ADMIN, { pendingUpload: expiring }).catch(
+      (error) => error,
+    );
+    expect(second.pendingUpload.fileId).not.toBe(first.pendingUpload.fileId);
+  });
+
+  it("lê o tamanho do próprio arquivo quando o seletor não o informa", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn(() =>
+      Promise.resolve({ blob: () => Promise.resolve({ size: 2048, type: "image/jpeg" }) }),
+    );
+    try {
+      const { fileId } = await sendFile({ ...PHOTO, sizeBytes: null }, ADMIN);
+      expect(global.fetch).toHaveBeenCalledWith(PHOTO.uri);
+      await expect(getFile(fileId, ADMIN)).resolves.toMatchObject({
+        status: FILE_STATUS.QUARANTINED,
+      });
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it("sem tamanho legível, falha antes de criar o registro", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn(() => Promise.reject(new Error("sem acesso")));
+    try {
+      await expect(
+        sendFile({ ...PHOTO, sizeBytes: undefined }, ADMIN),
+      ).rejects.toMatchObject({ code: "FILE_READ_FAILED" });
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
   it("foto de perfil nunca aparece na busca", async () => {
     const { fileId } = await sendFile({ ...PHOTO, purpose: "profilePhoto" }, ADMIN);
     finishVerification();

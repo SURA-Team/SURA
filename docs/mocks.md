@@ -473,6 +473,7 @@ src/services/files/
   files-service.api.js                implementação real (HTTP e envio pela URL assinada)
   files-service.mock.js               implementação mockada
   file-types.js                       vocabulário do contrato (situações, tipos, limites)
+  local-file.js                       leitura do arquivo escolhido no aparelho (conteúdo e tamanho)
 ```
 
 A decisão entre mock e API real acontece **apenas** em
@@ -498,7 +499,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `searchFiles(params, { roles })`
 - `getFile(fileId, { roles })`
 - `getFilePreviewUrl(fileId, { roles })`
-- `sendFile({ uri, name, contentType, sizeBytes, purpose }, { roles, userId })`
+- `sendFile({ uri, name, contentType, sizeBytes, purpose }, { roles, userId }, { pendingUpload })`
 - `getFileUploaderOptions({ roles })`
 - `getPropertyTypeSectors(type)`
 - `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`

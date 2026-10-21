@@ -22,8 +22,6 @@ export const DATE_RANGE_ERROR = "A data inicial não pode ser maior que a final.
 // Sem frame na especificação de UX/UI: data incompleta ou inexistente.
 export const INVALID_DATE_ERROR = "Informe a data no formato dd/mm/aaaa.";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** Máscara dd/mm/aaaa aplicada enquanto a data é digitada. */
 export function maskDate(text) {
   const digits = String(text ?? "").replace(/\D/g, "").slice(0, 8);
@@ -46,6 +44,12 @@ export function parseDisplayDate(text) {
     date.getDate() === day;
 
   return exists ? date : null;
+}
+
+// Pelo calendário, e não por 24 h fixas: no dia de mudança de horário de verão
+// o dia local tem 23 ou 25 horas.
+function startOfNextDay(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
 }
 
 /**
@@ -74,7 +78,7 @@ export function toSearchParams(draft) {
       contentType: draft.contentType || undefined,
       uploadedById: draft.uploadedById || undefined,
       uploadedFrom: from ? from.toISOString() : undefined,
-      uploadedTo: to ? new Date(to.getTime() + DAY_MS).toISOString() : undefined,
+      uploadedTo: to ? startOfNextDay(to).toISOString() : undefined,
     },
   };
 }

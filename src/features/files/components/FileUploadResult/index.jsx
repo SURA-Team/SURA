@@ -22,9 +22,17 @@ const TONE_COLORS = Object.freeze({
  *
  * @param {{ name: string, contentType: string, sizeBytes: number | null }} file
  * @param {string} status situação atual, informada pelo servidor.
+ * @param {boolean} [isUnconfirmed] a consulta terminou sem o servidor
+ *   confirmar a liberação nem a recusa.
  */
-export default function FileUploadResult({ file, status, onSendAnother, onViewFiles }) {
-  const verification = describeVerification(status, file.name);
+export default function FileUploadResult({
+  file,
+  status,
+  isUnconfirmed = false,
+  onSendAnother,
+  onViewFiles,
+}) {
+  const verification = describeVerification(status, file.name, { isUnconfirmed });
   const tone = TONE_COLORS[verification.tone];
 
   return (

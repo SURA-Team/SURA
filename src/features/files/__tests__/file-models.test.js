@@ -142,6 +142,11 @@ describe("envio de arquivo (FEAT-ARQ-001)", () => {
   it("descreve cada resultado da verificação (ARQ 02.9 a 02.11)", () => {
     expect(describeVerification("quarantined", "a.jpg").title).toBe("Arquivo enviado");
     expect(describeVerification("released", "a.jpg").title).toBe("Arquivo liberado");
+    expect(
+      describeVerification("quarantined", "a.jpg", { isUnconfirmed: true }).description,
+    ).toBe(
+      'Ainda não foi possível confirmar a verificação de "a.jpg". Consulte a lista de arquivos mais tarde.',
+    );
     expect(describeVerification("removed", "a.jpg").description).toBe(
       'A verificação não aprovou "a.jpg". Envie outro arquivo.',
     );
