@@ -2,7 +2,7 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-016
-execucao:
+execucao: concluida
 modulo:
   - estrutura-organizacional
   - usuarios
@@ -16,6 +16,7 @@ tags:
   - area/ux-ui
   - modulo/estrutura-organizacional
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-UX-016 — Especificar as telas de Vínculos
@@ -87,6 +88,8 @@ Desbloqueia: [TASK-ORG-018 — Implementar as telas de Vínculos](../frontend/ta
 - [x] O aviso de perfis do cargo não gravados tem texto.
 - [x] Nenhuma mensagem repete o valor digitado nem mostra o nome técnico de uma permissão.
 - [x] As pendências da FEAT-ORG-008 sobre os filtros e sobre a leitura parcial de Vínculos → Cargos estão resolvidas ou registradas com o documento que as decide.
+
+Evidência: [Especificação de UX/UI — Vínculos](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md) e [Conteúdo e Mensagens — Vínculos](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md), entregues no PR #141.
 
 ## Pendências
 
