@@ -270,6 +270,16 @@ class PostgresInvitationRepository:
                 # repetiria a resposta antiga, sem revogar a senha nova. Uma nova a substitui.
                 session.delete(pending)
 
+            # Envio pendente (reenvio que falhou) nao sobrevive ao cancelamento: a chave dele,
+            # retomada depois de um novo convite, devolveria a senha ja revogada, e o envio
+            # aberto impediria a expiracao.
+            session.execute(
+                delete(InvitationSendModel).where(
+                    InvitationSendModel.user_id == user_id,
+                    InvitationSendModel.completed_at.is_(None),
+                )
+            )
+
             # Antes da revogacao: o login ja e negado desde aqui (RN-AUTH-01, ADR-026).
             user.status = UserStatus.INVITATION_CANCELLED.value
             cancellation = InvitationCancellationModel(

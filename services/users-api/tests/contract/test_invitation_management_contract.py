@@ -556,6 +556,25 @@ def test_cancelamento_pendente_antes_de_um_novo_convite_usa_chave_nova(api: Api)
     assert [c.id for c in cancellations] == [fresh] and cancellations[0].revoked_at is not None
 
 
+def test_cancelamento_descarta_o_reenvio_pendente(api: Api) -> None:
+    api.email.failing = True
+    assert api.call("POST", _resend("conv-2")).status_code == 503
+    api.email.failing = False
+    [(_, stale)] = api.issuer.calls
+
+    assert api.call("POST", _cancel("conv-2")).status_code == 200
+    assert api.invite("conv-2@exemplo.com").status_code == 201
+    assert api.call("POST", _resend("conv-2")).status_code == 200
+
+    # A chave do reenvio que falhou ja foi usada na Auth API: repeti-la devolveria a senha
+    # revogada no cancelamento.
+    keys = [key for _, key in api.issuer.calls]
+    assert len(keys) == 3 and keys.count(stale) == 1
+    with api.factory() as session:
+        sends = list(session.scalars(select(InvitationSendModel).where(InvitationSendModel.user_id == "conv-2")))
+    assert all(send.completed_at is not None for send in sends)
+
+
 def test_cancelamento_com_estrutura_indisponivel_nao_muda_nada(api: Api) -> None:
     api.structure.error = StructureUnavailableError()
 
