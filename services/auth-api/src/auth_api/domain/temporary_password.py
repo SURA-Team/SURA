@@ -11,6 +11,8 @@ TEMPORARY_PASSWORD_TTL = timedelta(hours=24)
 # Motivos de invalidacao gravados no registro.
 REISSUED_REASON = "reissued"
 INVITATION_CANCELLED_REASON = "invitation_cancelled"
+# Troca concluida no primeiro acesso; tambem e o motivo das sessoes revogadas (TASK-AUTH-039).
+PASSWORD_CHANGED_REASON = "password_changed"
 
 
 @dataclass(frozen=True, slots=True)
