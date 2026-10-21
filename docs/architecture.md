@@ -43,19 +43,40 @@ Fachada dos serviços (escolhe a implementação)
   `structures.properties.update`.
 - `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
   busca, filtros, paginação e exportação do relatório.
+- `src/app/users/index.jsx`: lista de usuários com busca, filtros e paginação
+  (TASK-USER-008). Exige `users.users.read`; sem ela mostra o estado de acesso
+  negado.
+- `src/app/users/invite.jsx`: convite de funcionário, com os campos travados pelo
+  escopo da permissão de convite e a tela de convite enviado.
+- `src/app/users/invitations.jsx`: convites pendentes de quem convidou, com
+  reenvio e cancelamento.
+- `src/app/users/[id]/index.jsx`: detalhe do usuário.
+- `src/app/users/[id]/inactivate.jsx`: inativação com motivo e confirmação.
 - `src/app/files/index.jsx`: lista e busca de arquivos.
 - `src/app/files/upload.jsx`: envio de arquivo, sobre o componente reutilizável
   `features/files/components/FileUploadFlow`.
 - `src/app/files/[id]/index.jsx`: pré-visualização e detalhe do arquivo.
 
-Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
-abre expandida quando a rota atual é uma das suas. "Arquivos" é um item de
-primeiro nível; um item de primeiro nível com `permission` some do menu sem
-ela, como os filhos de uma seção.
+- `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
+  (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
+- `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
+  (FEAT-USER-013), com a tela de conclusão.
 
-As rotas de propriedades e de arquivos são empilhadas sobre a lista (as demais
-navegam com `replace`), então mantêm a animação padrão da pilha e voltam com
-`router.back()`.
+O `AuthProvider` guarda a etapa do acesso (`accessStage`, em
+`services/auth/access-stage.js`): `password-change` quando a sessão vem com
+`passwordChangeRequired`, `registration` quando o perfil está em cadastro
+pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
+`first-access`; o restante do app fica bloqueado até a etapa terminar.
+
+Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
+abre expandida quando a rota atual é uma das suas. "Usuários" e "Arquivos" são
+itens de primeiro nível; um item de primeiro nível com `permission` some do menu
+sem ela, como os filhos de uma seção ("Usuários" exige `users.users.read`, e
+"Arquivos", `files.files.read`).
+
+As rotas de propriedades, de usuários e de arquivos são as únicas empilhadas
+sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
+pilha e voltam com `router.back()`.
 
 `FileUploadFlow` concentra as três etapas, o envio em duas etapas e o
 acompanhamento da verificação (`useFileVerification`), e recebe de quem o usa

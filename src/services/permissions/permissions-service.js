@@ -20,6 +20,12 @@ export const PERMISSIONS = Object.freeze({
   // CPF e e-mail dos colaboradores. Dado pessoal: quem nao tem a permissao nem
   // recebe esses campos do servico.
   COLLABORATORS_PERSONAL_DATA_READ: "people.collaborators.personal-data.read",
+  // Usuarios, conforme o contrato de Usuarios (`x-sura-permissao`).
+  USERS_READ: "users.users.read",
+  USERS_INACTIVATE: "users.users.inactivate",
+  USERS_INVITATIONS_CREATE: "users.invitations.create",
+  // CPF e endereco de outro usuario. Sem ela, o servidor omite os campos.
+  USERS_PERSONAL_DATA_READ: "users.personalData.read",
   // Arquivos, conforme o contrato de Arquivos (`x-sura-permissao`).
   FILES_READ: "files.files.read",
   FILES_CREATE: "files.files.create",

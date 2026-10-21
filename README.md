@@ -180,6 +180,7 @@ descrevem somente o código deste repositório.
 - [Estado do produto](docs/product-status.md)
 - [Testes](docs/testing.md)
 - [Releases](docs/release.md)
+- [Skills de agentes](docs/skills.md)
 - [Como contribuir](CONTRIBUTING.md)
 - [Registros de decisões arquiteturais](docs/adr/README.md)
 

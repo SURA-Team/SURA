@@ -76,7 +76,12 @@ const colors = {
     neutralBackground: "#ECEEF1",
     neutralText: "#5E6470",
     danger: "#D93E39",
+    // Fundo de selos e alertas de erro, como o convite "Expirado" (USR 08).
+    dangerBackground: "#FDEDEC",
     dangerText: "#DE1F4A",
+    // Fundo dos avisos informativos, como o dos campos travados (USR 02.7).
+    infoBackground: "#F0EFFF",
+    infoBorder: "#4A45C0",
     dangerBorder: "#D93E39",
     online: "#49D17D",
   },

@@ -35,12 +35,18 @@ sempre que um fluxo mudar de estado.
 | Inativação de propriedade | Simulado | Confirmação digitando o nome; exige desvincular os colaboradores antes |
 | Colaboradores vinculados | Simulado | Lista, busca, mover e inativar colaboradores; abre pelos detalhes e pela inativação. Esboço, ainda sem desenho |
 | Listagem de setores | Simulado | Gráfico de presença (propriedades ou colaboradores), busca, filtros, paginação e exportação em CSV sobre dados locais; "Ver detalhes" aguarda a tela de detalhes |
+| Lista e detalhe de usuários | Simulado | Busca, filtros (situação, propriedade, setor, cargo e data de cadastro), paginação e detalhe com CPF e endereço só com `users.personalData.read` (TASK-USER-008); dados locais até a TASK-USER-006 |
+| Convite de funcionário | Simulado | Formulário com campos travados pelo escopo, confirmação do ano de admissão, e-mail em uso e falha no envio; dados locais até a TASK-USER-005. O escopo da permissão vem do mock: o contrato ainda não tem a operação |
+| Convites pendentes | Simulado | Lista de quem convidou, com reenvio e cancelamento sobre dados locais |
+| Primeiro acesso com senha temporária | Parcial | Login com `passwordChangeRequired` leva à troca obrigatória ("Crie uma nova senha"), que chama `changePassword` da Auth API no modo real; no mock, a senha temporária é `Convite@2026` |
+| Autocadastro | Simulado | Quatro etapas (Dados, Endereço, Perfil e Revisão), consulta de CEP, foto e conclusão sobre dados locais; o app fica bloqueado até concluir |
+| Inativação de usuário | Simulado | Motivo obrigatório e confirmação; dados locais até a TASK-USER-007 |
 | Lista e busca de arquivos | Implementado | Busca por nome, filtros de tipo, responsável e data de envio, chips e paginação; o cartão mostra quem enviou (TASK-ARQ-005). Sem backend de busca ainda; o nome do responsável, no filtro e no cartão, só vem no mock |
 | Envio de arquivo | Implementado | Três etapas, envio em duas etapas pela URL assinada e acompanhamento até liberado ou recusado (TASK-ARQ-005). Só imagens, como o contrato; o aviso ao fim da verificação fora da tela ainda não foi definido |
 | Pré-visualização de arquivo | Implementado | Imagem pelo acesso de leitura de 15 minutos, tipo, data e responsável pelo envio (o nome só vem no mock), com os estados em verificação, sem permissão, acesso expirado, indisponível e erro (TASK-ARQ-005) |
 | Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
 | Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram e editam propriedades |
-| Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades, setores e arquivos pela sessão; autorização de operações continua no servidor |
+| Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades, setores, usuários e arquivos pela sessão; autorização de operações continua no servidor |
 | Refresh de token e desbloqueio local | Parcial | Retomada com biometria ou PIN e renovação única (TASK-AUTH-019); contra a API real só funciona com a sessão ainda ativa até a TASK-AUTH-015. Web sem identificador de dispositivo |
 | Deep link de reset | Planejado | O scheme existe, sem rota de conclusão |
 

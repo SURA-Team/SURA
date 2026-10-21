@@ -48,6 +48,13 @@ const AVAILABLE_SCREENS = [
     ],
   },
   {
+    key: "users",
+    label: "Usuários",
+    icon: "users",
+    path: "/users",
+    permission: "users.users.read",
+  },
+  {
     key: "files",
     label: "Arquivos",
     icon: "file",
