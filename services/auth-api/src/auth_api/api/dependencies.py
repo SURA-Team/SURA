@@ -585,16 +585,46 @@ async def authentication_required_exception_handler(
     )
 
 
+AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
+AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE = "Troque sua senha para continuar."
+
+
+class PasswordChangeRequiredError(Exception):
+    """Sessao restrita numa rota que ela nao pode usar (`RN-AUTH-38`, ADR-026)."""
+
+
+async def password_change_required_exception_handler(
+    request: Request,
+    exc: PasswordChangeRequiredError,
+) -> JSONResponse:
+    """HTTP 403 sem `requiredPermission`: excecao do ADR-026 ao ADR-019."""
+
+    del request, exc
+
+    return JSONResponse(
+        status_code=status.HTTP_403_FORBIDDEN,
+        content=jsonable_encoder(
+            build_error_response(
+                code=AUTH_PASSWORD_CHANGE_REQUIRED_CODE,
+                message=AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE,
+            )
+        ),
+    )
+
+
 AUTHENTICATED_SESSION_ID_STATE = "authenticated_session_id"
 AUTHENTICATED_ACTIVITY_RECORDER_STATE = "authenticated_activity_recorder"
 
 
-def get_current_auth_context(
+def get_auth_context_allowing_restricted_session(
     request: Request,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     authorization: Annotated[str | None, Header(alias="Authorization")] = None,
 ) -> AuthenticatedContext:
-    """Valida o Bearer e marca a requisicao; o middleware grava a atividade depois da resposta."""
+    """Valida o Bearer e marca a requisicao; o middleware grava a atividade depois da resposta.
+
+    Aceita a sessao restrita: use so nas rotas liberadas a ela (`RN-AUTH-38`).
+    """
 
     access_token = _extract_bearer_token(authorization)
 
@@ -612,6 +642,24 @@ def get_current_auth_context(
         AUTHENTICATED_ACTIVITY_RECORDER_STATE,
         auth_service.record_authenticated_activity,
     )
+
+    return context
+
+
+def get_current_auth_context(
+    context: Annotated[
+        AuthenticatedContext,
+        Depends(get_auth_context_allowing_restricted_session),
+    ],
+) -> AuthenticatedContext:
+    """Contexto de toda rota protegida: a sessao restrita e negada por padrao (TASK-AUTH-039).
+
+    So `getCurrentUser`, `logout` e `changePassword` usam a dependencia que a aceita. A
+    restricao e lida da propria sessao, sem consulta a outro servico (ADR-026).
+    """
+
+    if context.session.password_change_required:
+        raise PasswordChangeRequiredError
 
     return context
 

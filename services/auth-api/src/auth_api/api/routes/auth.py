@@ -28,6 +28,7 @@ from sura_common.responses import (
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from auth_api.api.dependencies import (
+    get_auth_context_allowing_restricted_session,
     get_auth_service,
     get_auth_settings,
     get_authorization_service,
@@ -219,13 +220,16 @@ def refresh(
 
 @router.get("/me", response_model=None)
 def me(
-    auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
+    auth_context: Annotated[
+        AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
+    ],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> SuccessResponse | JSONResponse:
     """`getCurrentUser`: usuario e sessao do access token validado (TASK-AUTH-026).
 
     O usuario e o mesmo objeto `User` do login (ADR-013). O e-mail vem de `getUserIdentity`,
-    sem cache (ADR-025); sem o Servico de Usuarios, a resposta e HTTP 503.
+    sem cache (ADR-025); sem o Servico de Usuarios, a resposta e HTTP 503. Liberada a
+    sessao restrita (`RN-AUTH-38`).
     """
 
     try:
@@ -270,10 +274,12 @@ def my_permissions(
 
 @router.post("/logout", response_model=None)
 def logout(
-    auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
+    auth_context: Annotated[
+        AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
+    ],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> SuccessResponse | JSONResponse:
-    """Revoga a sessao autenticada atual."""
+    """Revoga a sessao autenticada atual; liberada a sessao restrita (`RN-AUTH-38`)."""
 
     response = auth_service.logout(auth_context)
 
