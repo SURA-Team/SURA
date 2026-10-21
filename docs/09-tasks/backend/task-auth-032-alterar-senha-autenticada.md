@@ -2,6 +2,7 @@
 tipo: task
 status: aprovado
 identificador: TASK-AUTH-032
+execucao: concluida
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-10-21
@@ -12,6 +13,7 @@ tags:
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-AUTH-032 — Implementar a alteração de senha autenticada
@@ -73,10 +75,10 @@ Depende de: TASK-AUTH-039, que cria a rota e a troca na sessão comum ([SURA-Tea
 
 ## Critérios de aceite
 
-- [ ] Após a alteração numa sessão comum, a sessão atual continua ativa, e a renovação de outra sessão do mesmo usuário retorna HTTP 401.
-- [ ] Uma falha simulada durante a revogação mantém a senha anterior e as demais sessões ativas, e a rota retorna HTTP 503.
-- [ ] O evento de auditoria da alteração informa quantas sessões e refresh tokens foram revogados, sem nenhuma das senhas.
-- [ ] Os testes da TASK-AUTH-039 continuam passando, inclusive a troca numa sessão restrita e a troca numa sessão comum.
+- [x] Após a alteração numa sessão comum, a sessão atual continua ativa, e a renovação de outra sessão do mesmo usuário retorna HTTP 401.
+- [x] Uma falha simulada durante a revogação mantém a senha anterior e as demais sessões ativas, e a rota retorna HTTP 503.
+- [x] O evento de auditoria da alteração informa quantas sessões e refresh tokens foram revogados, sem nenhuma das senhas.
+- [x] Os testes da TASK-AUTH-039 continuam passando, inclusive a troca numa sessão restrita e a troca numa sessão comum.
 
 ## Decisões
 
@@ -88,4 +90,4 @@ Decisões de João Emanuel Danielski, responsável por esta Task, em 2026-10-21:
 
 ## Pendências
 
-> **PENDENTE:** registrar a decisão sobre as sessões em `RN-AUTH-10`, cuja pendência pergunta se a regra da redefinição vale para a alteração autenticada, e no contrato (`changePassword`). Fica para o pull request irmão desta Task.
+Nenhuma. A decisão sobre as demais sessões está em `RN-AUTH-10`, nas [Regras de negócio de Autenticação e Acessos](../../03-modulos/autenticacao-e-acessos/regras-de-negocio.md), e no [Contrato OpenAPI — Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), na operação `changePassword`, registrados junto com a entrega ([SURA-Team/SURA#88](https://github.com/SURA-Team/SURA/pull/88)).
