@@ -67,7 +67,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-032](backend/task-auth-032-alterar-senha-autenticada.md) | Backend | Implementar a alteração de senha autenticada | `aprovado` |
 | [TASK-AUTH-033](frontend/task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md) | Frontend | Implementar no aplicativo a redefinição de senha em três etapas | `aprovado` |
 | [TASK-AUTH-034](backend/task-auth-034-gravar-auditoria-em-log-estruturado.md) | Backend | Gravar a auditoria em log estruturado, e não no PostgreSQL | `aprovado` · execução `concluida` |
-| [TASK-AUTH-036](backend/task-auth-036-devolver-password-change-required-no-login-e-no-refresh.md) | Backend | Devolver `passwordChangeRequired` no login e na renovação | `aprovado` |
+| [TASK-AUTH-036](backend/task-auth-036-devolver-password-change-required-no-login-e-no-refresh.md) | Backend | Devolver `passwordChangeRequired` no login e na renovação | `aprovado` · execução `concluida` |
 | [TASK-AUTH-037](backend/task-auth-037-emitir-e-revogar-credencial-temporaria.md) | Backend | Emitir e revogar a credencial temporária do convite | `aprovado` |
 | [TASK-DOC-015](documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md) | Documentação | Decidir e formalizar os ADRs propostos | `aprovado` · execução `concluida` |
 | [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
@@ -112,6 +112,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-INFRA-013](infraestrutura/task-infra-013-definir-repositorio-e-ci-cd.md) | Infraestrutura | Definir e contratar a plataforma de repositórios e CI/CD | `aprovado` |
 | [TASK-INFRA-014](infraestrutura/task-infra-014-definir-plano-de-suporte-aws.md) | Infraestrutura | Definir e contratar o plano de suporte da AWS | `aprovado` |
 | [TASK-INFRA-015](infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md) | Infraestrutura | Ponto de entrada único no ambiente de desenvolvimento local | `aprovado` · execução `concluida` |
+| [TASK-INFRA-016](infraestrutura/task-infra-016-servico-de-arquivos-no-ambiente-local.md) | Infraestrutura | Serviço de Arquivos e rotina da quarentena no ambiente local | `aprovado` · execução `concluida` |
 | [TASK-INFRA-017](infraestrutura/task-infra-017-remover-o-frontend-web-desatualizado.md) | Infraestrutura | Remover do `SURA` o frontend web desatualizado | `aprovado` |
 | [TASK-INFRA-018](infraestrutura/task-infra-018-autenticacao-e-cors-no-ponto-de-entrada-local.md) | Infraestrutura | Encaminhar a autenticação e liberar o CORS no ponto de entrada local | `aprovado` · execução `concluida` |
 | [TASK-ORG-001](backend/task-org-001-foto-da-propriedade-por-filed.md) | Backend | Vincular a foto da propriedade por `photoFileId` | `aprovado` |
@@ -138,6 +139,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-006](backend/task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md) | Backend | Implementar a listagem, o detalhe e a busca de usuários | `aprovado` |
 | [TASK-USER-007](backend/task-user-007-registrar-motivo-na-inativacao.md) | Backend | Registrar o motivo na inativação de usuário | `aprovado` |
 | [TASK-USER-008](frontend/task-user-008-telas-de-usuarios.md) | Frontend | Implementar as telas de usuários | `aprovado` |
+| [TASK-USER-010](backend/task-user-010-manter-perfis-do-cargo.md) | Backend | Manter os perfis do cargo | `aprovado` · execução `concluida` |
 | [TASK-USER-011](backend/task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md) | Backend | Expor a busca de candidatos a responsável de propriedade no Serviço de Usuários | `aprovado` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `aprovado` |
 | [TASK-UX-010](ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) | UX/UI | Disponibilizar no repositório as referências do Figma e os wireframes | `aprovado` · execução `concluida` |
