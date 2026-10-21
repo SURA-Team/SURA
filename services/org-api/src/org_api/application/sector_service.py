@@ -68,6 +68,8 @@ _PRESENCE_OF = {
     PropertyType.HOTEL: SectorPresence.HOTELS,
     PropertyType.HEADQUARTERS: SectorPresence.HEADQUARTERS,
 }
+# Tipo de propriedade que cada presenca indica: o inverso de `_PRESENCE_OF`.
+_PROPERTY_TYPE_OF = {presence: property_type for property_type, presence in _PRESENCE_OF.items()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -407,7 +409,7 @@ class SectorService:
         """Rotulos de presenca de cada setor, derivados dos vinculos por tipo de propriedade."""
 
         by_sector: dict[str, list[str]] = {}
-        for presence in (SectorPresence.HOTELS, SectorPresence.HEADQUARTERS):
+        for presence in _PROPERTY_TYPE_OF:
             for sector_id in self._sector_ids_of(presence):
                 by_sector.setdefault(sector_id, []).append(SECTOR_PRESENCE_LABELS[presence])
 
@@ -416,11 +418,7 @@ class SectorService:
     def _sector_ids_of(self, presence: SectorPresence) -> tuple[str, ...]:
         """Setores vinculados ao tipo de propriedade que a presenca indica."""
 
-        property_type = (
-            PropertyType.HOTEL if presence is SectorPresence.HOTELS else PropertyType.HEADQUARTERS
-        )
-
-        return self._property_type_sectors.get(property_type).sector_ids
+        return self._property_type_sectors.get(_PROPERTY_TYPE_OF[presence]).sector_ids
 
     def _get_existing(self, sector_id: str) -> Sector:
         sector = self._repository.get_by_id(sector_id)
