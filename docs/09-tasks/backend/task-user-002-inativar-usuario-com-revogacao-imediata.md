@@ -48,7 +48,7 @@ A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../.
 - transferência de propriedade ou setor;
 - reativação do usuário;
 - definir a autenticação entre serviços, que depende de ADR próprio ainda não criado;
-- o bloqueio da inativação por integridade organizacional, como o do último responsável de propriedade ou setor (`RN-USER-85`), que depende de uma operação de Estrutura Organizacional ainda inexistente. Por decisão de Eduardo Kipper em 2026-10-21, registrada no [SURA#80](https://github.com/SURA-Team/SURA/pull/80#issuecomment-6301974520), esse critério sai desta Task, como saiu o critério 18 da TASK-USER-004 (ver Pendências).
+- o bloqueio da inativação por integridade organizacional, como o do último responsável de propriedade (`RN-USER-85`), que depende de uma operação de Estrutura Organizacional ainda inexistente. Por decisão de Eduardo Kipper em 2026-10-21, registrada no [SURA#80](https://github.com/SURA-Team/SURA/pull/80#issuecomment-6301974520), o critério de aceite correspondente sai desta Task (ver Pendências).
 
 ## Regras e referências
 
@@ -56,7 +56,7 @@ A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../.
 - [ADR-005 — Ciclo de vida dos tokens e sessões](../../../docs/02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), seção "Mudança durante a sessão";
 - [ADR-025 — Dados de usuário na autenticação](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), seção "Inativação e revogação imediata";
 - [Regras de negócio de Autenticação e Acessos](../../../docs/03-modulos/autenticacao-e-acessos/regras-de-negocio.md), `RN-AUTH-03`;
-- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), quanto aos efeitos e bloqueios da inativação sobre vínculos e responsabilidades.
+- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), quanto aos efeitos da inativação sobre vínculos e responsabilidades (o bloqueio pelo último responsável está fora do escopo).
 
 ## Requisitos técnicos
 
@@ -79,8 +79,8 @@ A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../.
 
 ## Pendências
 
-> **PENDENTE:** definir o status HTTP e o código público retornados quando a Auth API estiver indisponível durante a inativação, no contrato do Serviço de Usuários e no catálogo transversal de erros.
+> **PENDENTE:** registrar no catálogo transversal de erros o HTTP 503 com `SERVICE_UNAVAILABLE` que o contrato do Serviço de Usuários já define para a indisponibilidade da Auth API durante a inativação.
 
 > **PENDENTE:** criar e aprovar o ADR de autenticação entre serviços antes de habilitar a integração fora do ambiente local.
 
-> **PENDENTE:** definir no contrato de Estrutura Organizacional a operação que informa se o usuário é o último responsável de uma propriedade ou de um setor (`RN-USER-85`), e a Task que aplica esse bloqueio na inativação: uma tentativa bloqueada não altera a situação nem solicita revogação à Auth API. O critério saiu desta Task por decisão de Eduardo Kipper em 2026-10-21.
+> **PENDENTE:** definir no contrato de Estrutura Organizacional a operação que informa se o usuário é o último responsável de uma propriedade (`RN-USER-85`), e a Task que aplica esse bloqueio na inativação, nova ou a TASK-USER-007, que já referencia a `RN-USER-85`: uma tentativa bloqueada não altera a situação nem solicita revogação à Auth API. Até lá, `POST /users/{id}/inactivate` não aplica o bloqueio que o contrato de Usuários descreve. O critério saiu desta Task por decisão de Eduardo Kipper em 2026-10-21.
