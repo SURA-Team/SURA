@@ -21,11 +21,6 @@ Os arquivos importados acima constituem as instruções oficiais deste repositó
 - Mantenha o plano curto e não transforme tarefas documentais simples em processos desnecessariamente extensos.
 - Ao concluir, informe de forma breve os arquivos alterados, as validações realizadas e as pendências encontradas.
 
-## Gestão de tarefas
-
-- Para consultar as tarefas de uma pessoa, use o Suricato (ferramentas `mcp__Suricato__*`), e não o ClickUp.
-- Para listar as tarefas da pessoa conectada, use `buscar_tarefas` com `minhas: true`.
-
 ## Verificação do carregamento
 
 Em caso de dúvida, utilize `/context` e confirme que este `CLAUDE.md` aparece entre os arquivos de memória carregados. Os imports devem ser interpretados como conteúdo, e não apenas como referências de leitura.
