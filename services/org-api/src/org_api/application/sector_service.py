@@ -38,6 +38,7 @@ from org_api.application.ports.sector_link_inspector import (
     SectorLinkInspector,
 )
 from org_api.application.ports.sector_repository import SectorQuery, SectorRepository
+from org_api.application.sector_job_title_service import resolve_listed_job_titles
 from org_api.domain.audit import AuditAction, AuditCategory, AuditEvent
 from org_api.domain.csv_report import build_csv
 from org_api.domain.job_title import JobTitle, JobTitleRef
@@ -340,10 +341,9 @@ class SectorService:
         if self._sector_job_titles is None or self._job_titles is None:
             return None
 
-        job_title_ids = self._sector_job_titles.get(sector_id).job_title_ids
-        found = self._job_titles.get_by_ids(job_title_ids)
-
-        return tuple(found[job_title_id] for job_title_id in job_title_ids if job_title_id in found)
+        return resolve_listed_job_titles(
+            self._job_titles, self._sector_job_titles.get(sector_id).job_title_ids
+        )
 
     def export_report(
         self,

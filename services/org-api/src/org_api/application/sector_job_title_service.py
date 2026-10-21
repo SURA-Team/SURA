@@ -101,8 +101,6 @@ class SectorJobTitleService:
         So o cargo que entra na lista agora precisa estar ativo (400, `RN-ORG-98`: cargo
         inativo nao entra em novos vinculos). O cargo inativado depois de entrar na lista
         pode continuar nela (`RN-ORG-99`), para que a lista do setor continue editavel.
-        PENDENTE: confirmar com o responsavel, porque o contrato fala so em "cargo
-        inativo" na recusa.
 
         PENDENTE: recusar a retirada de cargo com ocupantes ativos ou convites pendentes
         no setor (409 `JOB_TITLE_HAS_LINKED_USERS`) depende das contagens por cargo do
@@ -130,11 +128,6 @@ class SectorJobTitleService:
 
         return self._view(replaced)
 
-    def job_titles_of(self, sector_id: str) -> tuple[JobTitle, ...]:
-        """Cargos completos da lista do setor, na ordem gravada, para o detalhe do setor."""
-
-        return self._resolve(self._repository.get(sector_id).job_title_ids)
-
     def _get_sector(self, sector_id: str) -> Sector:
         sector = self._sectors.get_by_id(sector_id)
         if sector is None:
@@ -153,15 +146,10 @@ class SectorJobTitleService:
             if not job_title.is_active and job_title_id not in kept:
                 raise UnknownJobTitlesError
 
-    def _resolve(self, job_title_ids: tuple[str, ...]) -> tuple[JobTitle, ...]:
-        found = self._job_titles.get_by_ids(job_title_ids)
-
-        return tuple(found[job_title_id] for job_title_id in job_title_ids if job_title_id in found)
-
     def _view(self, job_titles: SectorJobTitles) -> SectorJobTitlesView:
         return SectorJobTitlesView(
             sector_id=job_titles.sector_id,
-            job_titles=self._resolve(job_titles.job_title_ids),
+            job_titles=resolve_listed_job_titles(self._job_titles, job_titles.job_title_ids),
             version=job_titles.version,
         )
 
@@ -184,3 +172,17 @@ class SectorJobTitleService:
 def _require(principal: Principal, permission: str) -> None:
     if not principal.has_unrestricted(permission):
         raise PermissionDeniedError(permission)
+
+
+def resolve_listed_job_titles(
+    job_titles: JobTitleRepository, job_title_ids: tuple[str, ...]
+) -> tuple[JobTitle, ...]:
+    """Cargos completos da lista do setor, na ordem gravada, em uma unica consulta.
+
+    E a unica resolucao da lista: `getSectorJobTitles` e o detalhe do setor
+    (`getSector.jobTitles`) a usam, para devolverem sempre a mesma lista.
+    """
+
+    found = job_titles.get_by_ids(job_title_ids)
+
+    return tuple(found[job_title_id] for job_title_id in job_title_ids if job_title_id in found)
