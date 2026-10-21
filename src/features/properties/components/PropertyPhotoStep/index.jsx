@@ -1,111 +1,200 @@
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import AppModal from "@/components/ui/AppModal";
+import FieldError from "@/components/ui/FieldError";
 import FormSection from "@/components/ui/FormSection";
 import Icon from "@/components/ui/Icon";
-import ImagePickerField from "@/components/ui/ImagePickerField";
-import TextField from "@/components/ui/TextField";
+import ImagePickerSheet from "@/components/ui/ImagePickerSheet";
+import InlineNotice from "@/components/ui/InlineNotice";
+import PhotoField, { PHOTO_FIELD_MODES } from "@/components/ui/PhotoField";
+import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
+import {
+  cancelPhotoUploads,
+  isLatestPhotoUpload,
+  startPhotoUpload,
+} from "@/features/properties/photo-upload-sequence";
+import { removePhotoDialog } from "@/features/properties/property-dialogs";
 import { PHOTO_DESCRIPTION_MAX_LENGTH } from "@/features/properties/property-form-model";
-import { getPropertyImageSource } from "@/features/properties/property-images";
+import {
+  PROPERTY_PHOTO_CACHE_POLICY,
+  getPhotoSource,
+} from "@/features/properties/property-images";
+import {
+  FILE_MAX_SIZE_BYTES,
+  isAcceptedImageContentType,
+  uploadImage,
+} from "@/services/files/files-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+// Recusas do `createFile` que dizem à pessoa o que trocar.
+const UPLOAD_FIELD_MESSAGES = Object.freeze({
+  sizeBytes: "O arquivo tem mais de 10 MB.",
+  contentType: "Use uma imagem JPG, PNG, WebP ou HEIC.",
+});
 
-// Anunciadas abaixo do seletor. O limite de tamanho precisa bater com o que o
-// `ImagePickerField` recusa, então os dois saem da mesma constante.
 const PHOTO_GUIDELINES = [
-  `Use JPG ou PNG de até ${PHOTO_MAX_BYTES / 1024 / 1024} MB`,
+  "Use JPG ou PNG de até 10 MB",
   "Prefira formato horizontal",
   "Evite textos dentro da imagem",
 ];
 
+/**
+ * Foto da propriedade (PROP 02.4 a 02.6, 04.4, 04.7 e 04.9).
+ *
+ * A foto é enviada ao Serviço de Arquivos assim que é escolhida (ADR-015): o
+ * formulário guarda só o `fileId`, que vai como `photoFileId` ao salvar. Com o
+ * envio em andamento ou com falha, a etapa não deixa concluir.
+ */
 export default function PropertyPhotoStep({
   values,
   errors,
-  isEditing,
   onChange,
+  isEditing,
+  notice,
 }) {
-  // A foto que já estava gravada não é um arquivo escolhido agora: ela pode vir
-  // de um asset do próprio aplicativo, então quem sabe resolvê-la é a
-  // propriedade, não o seletor.
-  const isCurrentPhoto = Boolean(values.photo?.isCurrent);
-  const currentPhotoSource = isCurrentPhoto
-    ? getPropertyImageSource({
-        photoKey: values.photo.key,
-        photoUri: values.photo.uri,
-      })
+  const appearance = isEditing ? FIELD_APPEARANCES.EDIT : FIELD_APPEARANCES.DEFAULT;
+  const [isSheetVisible, setIsSheetVisible] = useState(false);
+  const [uploadError, setUploadError] = useState(null);
+  const [removeDialog, setRemoveDialog] = useState(null);
+  const photo = values.photo;
+  const isUploading = Boolean(photo && !photo.fileId);
+
+  async function handlePick(asset) {
+    setUploadError(null);
+
+    if (asset.fileSize && asset.fileSize > FILE_MAX_SIZE_BYTES) {
+      setUploadError({ title: "Não foi possível enviar", message: "O arquivo tem mais de 10 MB." });
+      return;
+    }
+
+    if (asset.mimeType && !isAcceptedImageContentType(asset.mimeType)) {
+      setUploadError({ title: "Não foi possível enviar", message: "Use uma imagem JPG, PNG, WebP ou HEIC." });
+      return;
+    }
+
+    // Trocar de foto no meio de um envio descarta o resultado do anterior.
+    const uploadId = startPhotoUpload();
+    const draft = {
+      fileId: null,
+      uri: asset.uri,
+      name: asset.fileName,
+      sizeBytes: asset.fileSize,
+    };
+    onChange("photo", draft);
+
+    try {
+      const { fileId } = await uploadImage({
+        uri: asset.uri,
+        name: asset.fileName ?? undefined,
+        contentType: asset.mimeType,
+        sizeBytes: asset.fileSize,
+      });
+
+      if (isLatestPhotoUpload(uploadId)) onChange("photo", { ...draft, fileId });
+    } catch (error) {
+      if (!isLatestPhotoUpload(uploadId)) return;
+
+      onChange("photo", null);
+      setUploadError({
+        title: "Não foi possível enviar",
+        message: UPLOAD_FIELD_MESSAGES[error?.details?.field] ??
+          "Não foi possível enviar a foto. Tente novamente.",
+      });
+    }
+  }
+
+  function removePhoto() {
+    cancelPhotoUploads();
+    setUploadError(null);
+    onChange({ photo: null, photoDescription: "" });
+  }
+
+  const fieldPhoto = photo
+    ? {
+        source: getPhotoSource(photo.uri),
+        cachePolicy: PROPERTY_PHOTO_CACHE_POLICY,
+        name: photo.name,
+        sizeBytes: photo.sizeBytes,
+        isCurrent: photo.isCurrent,
+      }
     : null;
-  const replaceLabel = isEditing ? "Substituir foto" : "Trocar foto";
+  // Na edição sem foto, a descrição some (PROP 04.9): ela descreve a foto.
+  const showsDescription = !isEditing || Boolean(photo);
 
   return (
     <FormSection
-      description={
-        isEditing
-          ? "Substitua ou remova a imagem que identifica a propriedade."
-          : "Adicione uma imagem para identificar a propriedade."
-      }
+      appearance={appearance}
+      description="Adicione uma imagem para identificar a propriedade."
       title="Foto da propriedade"
     >
-      <ImagePickerField
-        accessibilityLabel={
-          values.photo
-            ? `${replaceLabel} da propriedade`
-            : "Adicione uma foto"
-        }
-        badgeLabel={isCurrentPhoto ? "Foto atual" : null}
-        dismissLabel="Fechar opções de foto"
-        emptyTitle="Adicione uma foto"
-        genericErrorMessage="Não foi possível abrir a foto. Tente novamente."
-        image={values.photo}
-        imageSource={currentPhotoSource}
-        inlineActions={isEditing}
-        maxBytes={PHOTO_MAX_BYTES}
-        onChange={(photo) => onChange("photo", photo)}
-        removeLabel="Remover foto"
-        replaceLabel={replaceLabel}
-        selectLabel="Selecionar foto"
-        sheetTitle="Foto da propriedade"
-        sizeErrorMessage="A imagem deve ter no máximo 5 MB. Escolha outra foto."
-      />
+      {notice ? <InlineNotice message={notice} /> : null}
 
-      <TextField
-        error={errors.photoDescription}
-        hint={`Até ${PHOTO_DESCRIPTION_MAX_LENGTH} caracteres, será utilizado como alt text`}
-        label="Descrição da foto"
-        maxLength={PHOTO_DESCRIPTION_MAX_LENGTH}
-        onChangeText={(value) => onChange("photoDescription", value)}
-        placeholder="Ex.: Fachada principal da propriedade"
-        value={values.photoDescription}
+      <PhotoField
+        description={values.photoDescription}
+        error={uploadError}
+        isUploading={isUploading}
+        mode={isEditing ? PHOTO_FIELD_MODES.EDIT : PHOTO_FIELD_MODES.CREATE}
+        onPick={() => setIsSheetVisible(true)}
+        onRemove={() =>
+          isEditing ? setRemoveDialog(removePhotoDialog(removePhoto)) : removePhoto()
+        }
+        photo={fieldPhoto}
       />
+      <FieldError message={errors.photo} />
+
+      {showsDescription ? (
+        <TextField
+          appearance={appearance}
+          error={errors.photoDescription}
+          hint="Até 500 caracteres; o texto será usado como descrição acessível."
+          label="Descrição da foto"
+          maxLength={PHOTO_DESCRIPTION_MAX_LENGTH}
+          onChangeText={(value) => onChange("photoDescription", value)}
+          placeholder="Ex.: Fachada principal da propriedade"
+          value={values.photoDescription}
+        />
+      ) : null}
 
       <View style={styles.guidelines}>
         <Text style={styles.guidelinesTitle}>Orientações da imagem</Text>
         {PHOTO_GUIDELINES.map((guideline) => (
           <View key={guideline} style={styles.guideline}>
-            <Icon color={colors.brand.primary} name="check" size={12} />
+            <Icon color={colors.brand.primary} name="check" size={14} />
             <Text style={styles.guidelineText}>{guideline}</Text>
           </View>
         ))}
       </View>
+
+      <ImagePickerSheet
+        dismissLabel="Fechar opções de foto"
+        onClose={() => setIsSheetVisible(false)}
+        onError={(message) => setUploadError({ title: "Não foi possível abrir a foto", message })}
+        onPick={handlePick}
+        title="Foto da propriedade"
+        visible={isSheetVisible}
+      />
+
+      <AppModal
+        {...(removeDialog ?? {})}
+        onRequestClose={() => setRemoveDialog(null)}
+        visible={Boolean(removeDialog)}
+      />
     </FormSection>
   );
 }
 
 const styles = StyleSheet.create({
-  guidelines: { gap: 8 },
+  guidelines: { gap: 10 },
   guidelinesTitle: {
     ...typography.p,
     ...fontVariants.inter.semiBold,
-    color: colors.text.input,
+    color: colors.palette.grey[900],
   },
-  guideline: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
+  guideline: { flexDirection: "row", alignItems: "center", gap: 8 },
   guidelineText: {
-    ...typography.small,
+    ...typography.p,
     ...fontVariants.inter.regular,
-    fontSize: 13,
     flex: 1,
-    color: colors.text.secondary,
+    color: colors.palette.grey[800],
   },
 });

@@ -37,6 +37,8 @@ export default function Button({
   iconSize,
   disabled = false,
   loading = false,
+  // Texto ao lado do indicador enquanto `loading`, como "Enviando…" (PROP 02.6).
+  loadingLabel,
   style,
   textStyle,
   accessibilityLabel,
@@ -69,6 +71,7 @@ export default function Button({
         isIconOnly && sizeConfig.iconOnly,
         pressed && !isDisabled && styles.pressed,
         disabled && !loading && styles.disabled,
+        loading && loadingLabel && styles.loadingWithLabel,
         style,
       ]}
       accessibilityRole="button"
@@ -79,11 +82,21 @@ export default function Button({
       {...pressableProps}
     >
       {loading ? (
-        <Loading
-          accessible={false}
-          color={resolvedIconColor}
-          size={resolvedIconSize}
-        />
+        <>
+          <Loading
+            accessible={false}
+            color={resolvedIconColor}
+            size={loadingLabel ? 18 : resolvedIconSize}
+          />
+          {loadingLabel ? (
+            <Text
+              numberOfLines={1}
+              style={[styles.text, sizeConfig.text, buttonStyleConfig.text, textStyle]}
+            >
+              {loadingLabel}
+            </Text>
+          ) : null}
+        </>
       ) : isIconOnly ? (
         iconOnlyName && (
           <Icon
@@ -144,6 +157,10 @@ const styles = StyleSheet.create({
   },
   disabled: {
     opacity: 0.45,
+  },
+  loadingWithLabel: {
+    gap: 4,
+    opacity: 0.85,
   },
   text: {
     ...fontVariants.montserrat.semiBold,

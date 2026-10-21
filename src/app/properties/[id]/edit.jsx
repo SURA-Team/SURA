@@ -4,73 +4,77 @@ import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
-import BackButton from "@/components/ui/BackButton";
-import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Loading from "@/components/ui/Loading";
-import LoadingOverlay from "@/components/ui/LoadingOverlay";
+import Card, { CARD_VARIANTS } from "@/components/ui/Card";
+import InlineNotice, { NOTICE_TONES } from "@/components/ui/InlineNotice";
+import PageHeading from "@/components/ui/PageHeading";
+import SkeletonList from "@/components/ui/SkeletonList";
+import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
 import PropertyEditForm from "@/features/properties/components/PropertyEditForm";
 import {
-  filterStatusOptionsForEditing,
-  isReactivation,
+  changesDialog,
+  conflictDialog,
+  discardChangesDialog,
+  forbiddenDialog,
+} from "@/features/properties/property-dialogs";
+import {
   PROPERTY_EDIT_SECTIONS,
+  filterStatusOptionsForEditing,
   toPropertyFormValues,
+  toPropertyUpdateInput,
 } from "@/features/properties/property-form-model";
-import { getPropertyTypeLabel } from "@/features/properties/property-presentation";
+import {
+  describePropertyChanges,
+  formatPropertyMeta,
+} from "@/features/properties/property-presentation";
 import useAuth from "@/hooks/useAuth";
 import {
   PERMISSIONS,
   getUserPermissions,
 } from "@/services/permissions/permissions-service";
 import {
-  PROPERTY_STATUS_LABELS,
-  getPropertyById,
+  getProperty,
   getPropertyFormOptions,
   updateProperty,
 } from "@/services/properties/properties-service";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
-/**
- * O que a tela diz que dá para fazer em cada seção. "de" e não "da": o nome
- * pode ser de um hotel, e o artigo não acompanharia.
- */
-function describeSection(sectionKey, propertyName) {
+/** Subtítulo de cada seção, como nos frames PROP 04.1 a 04.4 e 04.9. */
+function describeSection(sectionKey, property) {
   switch (sectionKey) {
     case "address":
-      return `Atualize a localização de ${propertyName}.`;
+      return `Atualize a localização da ${property.name}.`;
     case "contact":
       return "Atualize o responsável e as informações de contato.";
     case "photo":
-      return "Atualize a imagem de identificação da propriedade.";
+      return property.photoFileId
+        ? "Atualize a imagem de identificação da propriedade."
+        : "Esta propriedade ainda não tem foto.";
     default:
-      return `Atualize as informações cadastrais de ${propertyName}.`;
+      return `Atualize as informações cadastrais da ${property.name}.`;
   }
 }
 
+/**
+ * Edição de propriedade por seção (TASK-ORG-012; PROP 04.1 a 04.9).
+ *
+ * Salva com o `ETag` da leitura em `If-Match`; com HTTP 412, nada foi salvo e
+ * a tela recarrega antes de nova tentativa, sem repetir o envio (ADR-017).
+ */
 export default function EditPropertyScreen() {
   const { id } = useLocalSearchParams();
   const propertyId = Array.isArray(id) ? id[0] : id;
   const { user } = useAuth();
   const roles = user?.roles;
   const insets = useSafeAreaInsets();
-  // `null` enquanto carrega: sem isso a tela mostraria "sem permissão" ou "não
-  // encontrada" por um instante antes de as respostas chegarem.
   const [permissions, setPermissions] = useState(null);
   const [options, setOptions] = useState(null);
-  const [property, setProperty] = useState(null);
-  const [loadError, setLoadError] = useState(false);
+  const [record, setRecord] = useState(null);
+  const [loadState, setLoadState] = useState("loading");
+  const [reloadKey, setReloadKey] = useState(0);
   const [section, setSection] = useState(PROPERTY_EDIT_SECTIONS[0].key);
   const [isDirty, setIsDirty] = useState(false);
-  // Enquanto a gravação está em curso, a tela inteira fica coberta: o que fosse
-  // digitado depois do envio seria apagado pela resposta, e sair da tela não
-  // impediria a alteração de ser gravada.
-  const [isSaving, setIsSaving] = useState(false);
-  // O rótulo da seção vai junto com o resultado, para a mensagem sempre falar
-  // da seção que foi de fato salva.
-  const [saveResult, setSaveResult] = useState(null);
-  const [isDiscardModalVisible, setIsDiscardModalVisible] = useState(false);
-  // Guarda a decisão pendente sobre reativar: `resolve` devolve a resposta a
-  // quem está esperando em `handleSubmit`.
-  const [reactivation, setReactivation] = useState(null);
+  const [showSaved, setShowSaved] = useState(false);
+  const [dialog, setDialog] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -78,119 +82,153 @@ export default function EditPropertyScreen() {
     Promise.all([
       getUserPermissions({ roles }),
       getPropertyFormOptions(),
-      getPropertyById(propertyId),
+      getProperty(propertyId),
     ])
-      .then(([nextPermissions, nextOptions, nextProperty]) => {
+      .then(([nextPermissions, nextOptions, nextRecord]) => {
         if (!isMounted) return;
-
         setPermissions(nextPermissions);
         setOptions(nextOptions);
-        setProperty(nextProperty);
+        setRecord(nextRecord);
+        setLoadState("ready");
       })
-      .catch(() => {
-        if (isMounted) setLoadError(true);
+      .catch((error) => {
+        if (!isMounted) return;
+        if (error?.code === "FORBIDDEN") {
+          // Cai no cartão "Sem permissão" de `renderBlocked`.
+          setLoadState("forbidden");
+          return;
+        }
+        setLoadState(error?.code === "PROPERTY_NOT_FOUND" ? "not-found" : "error");
       });
 
     return () => {
       isMounted = false;
     };
-  }, [propertyId, roles]);
+  }, [propertyId, reloadKey, roles]);
 
-  // As três respostas chegam juntas, então basta uma delas para saber se ainda
-  // está carregando.
-  const isLoading = !loadError && permissions === null;
-  const isMissing = !loadError && !isLoading && !property;
-  // A rota é alcançável por link direto, então repete a verificação que já
-  // esconde o lápis na listagem e nos detalhes. A decisão final continua sendo
-  // do serviço, que confere a permissão de novo.
-  const canUpdateProperty = Boolean(
-    permissions?.includes(PERMISSIONS.PROPERTIES_UPDATE),
-  );
-
-  // Inativar é a ação da tela de detalhes, não uma escolha do formulário — nem
-  // para o administrador. O serviço recusa a transição de qualquer forma;
-  // esconder a opção evita oferecer o que vai ser negado. Uma propriedade que já
-  // está inativa mantém a opção, que é o seu valor atual.
+  const property = record?.property;
+  const canUpdate = Boolean(permissions?.includes(PERMISSIONS.PROPERTIES_UPDATE));
   const formOptions = useMemo(
     () =>
       options && {
         ...options,
-        statuses: filterStatusOptionsForEditing(
-          options.statuses,
-          property?.status,
-        ),
+        statuses: filterStatusOptionsForEditing(options.statuses, property?.status),
       },
     [options, property?.status],
   );
-
   const savedValues = useMemo(
     () => (property ? toPropertyFormValues(property) : null),
     [property],
   );
+
+  function retryLoad() {
+    setLoadState("loading");
+    setReloadKey((key) => key + 1);
+  }
 
   const leaveForm = useCallback(() => {
     if (router.canGoBack()) router.back();
     else router.replace(`/properties/${propertyId}`);
   }, [propertyId]);
 
-  function goToProperties() {
-    router.dismissTo("/properties");
-  }
-
   const handleCancel = useCallback(() => {
-    // Só confirma o descarte quando há algo a perder.
-    if (isDirty) setIsDiscardModalVisible(true);
+    if (isDirty) setDialog(discardChangesDialog(leaveForm));
     else leaveForm();
   }, [isDirty, leaveForm]);
 
-  /**
-   * Pergunta antes de devolver a propriedade ao ar e espera a resposta.
-   *
-   * A promessa fica pendente enquanto o modal está aberto; o botão "Salvar
-   * alterações" segue em carregamento até a decisão, o que também impede um
-   * segundo envio por baixo do modal.
-   */
-  function confirmReactivation(statusLabel) {
-    return new Promise((resolve) => setReactivation({ resolve, statusLabel }));
-  }
+  // Voltar a editar tira o aviso de "Alterações salvas".
+  const handleDirtyChange = useCallback((dirty) => {
+    setIsDirty(dirty);
+    if (dirty) setShowSaved(false);
+  }, []);
 
-  function settleReactivation(isConfirmed) {
-    // O `AppModal` chama `onRequestClose` depois da ação, então este caminho
-    // roda duas vezes ao confirmar. Resolver de novo não muda a resposta.
-    reactivation?.resolve(isConfirmed);
-    setReactivation(null);
-  }
-
-  // Cada seção é salva sozinha, assim que o usuário confirma; a tela continua
-  // aberta para quem quiser editar outra.
-  async function handleSubmit(values) {
-    if (isReactivation(property?.status, values.status)) {
-      const isConfirmed = await confirmReactivation(
-        PROPERTY_STATUS_LABELS[values.status] ?? values.status,
-      );
-
-      // Desistir não desfaz o que está no formulário: o status escolhido
-      // continua lá, só não foi salvo.
-      if (!isConfirmed) return;
-    }
-
-    // O overlay só aparece aqui, depois da confirmação: antes disso cobriria o
-    // modal de reativação.
-    setIsSaving(true);
-    let updated;
+  // Recarrega a versão atual: o formulário recomeça a partir dela. Devolve a
+  // propriedade recarregada, ou `null` quando a leitura falha.
+  async function reloadProperty() {
     try {
-      updated = await updateProperty(propertyId, values, { roles });
-    } finally {
-      setIsSaving(false);
+      const latest = await getProperty(propertyId);
+      setRecord(latest);
+      return latest.property;
+    } catch {
+      retryLoad();
+      return null;
     }
-
-    setProperty(updated);
-    setSaveResult({ name: updated.name, sectionLabel });
   }
 
-  const sectionLabel =
-    PROPERTY_EDIT_SECTIONS.find((item) => item.key === section)?.label ?? "";
-  const canShowForm = !loadError && !isLoading && property && canUpdateProperty;
+  async function handleSubmit(values) {
+    setShowSaved(false);
+
+    try {
+      const result = await updateProperty(propertyId, toPropertyUpdateInput(values), {
+        etag: record.etag,
+        roles,
+      });
+
+      setRecord(result);
+      setShowSaved(true);
+    } catch (error) {
+      // 428 chega quando a leitura não trouxe `ETag` (ADR-017); recarregar
+      // também resolve.
+      if (error?.code === "PRECONDITION_FAILED" || error?.code === "PRECONDITION_REQUIRED") {
+        // PROP 04.6. Recarrega antes do pop-up, como na inativação: fechar o
+        // pop-up não deixa o `ETag` antigo para a próxima tentativa.
+        const edited = record.property;
+        const latest = await reloadProperty();
+        setDialog(
+          conflictDialog({
+            onShowChanges: () =>
+              setDialog(changesDialog(describePropertyChanges(edited, latest))),
+          }),
+        );
+        return;
+      }
+
+      if (error?.code === "FORBIDDEN") {
+        setDialog(forbiddenDialog("editar"));
+        return;
+      }
+
+      throw error;
+    }
+  }
+
+  function renderBlocked() {
+    if (loadState === "loading") return <SkeletonList count={3} label="Carregando" />;
+
+    if (loadState === "not-found") {
+      return (
+        <StateCard
+          action={{ label: "Voltar à lista", onPress: () => router.dismissTo("/properties") }}
+          description="Não encontramos este registro. Volte à lista e tente de novo."
+          icon="building"
+          title="Propriedade não encontrada"
+        />
+      );
+    }
+
+    if (loadState === "error") {
+      return (
+        <StateCard
+          action={{ label: "Tentar novamente", onPress: retryLoad }}
+          description="Verifique sua conexão e tente novamente."
+          icon="alert-circle"
+          title="Não foi possível carregar a propriedade"
+          tone={STATE_CARD_TONES.WARNING}
+        />
+      );
+    }
+
+    return (
+      <StateCard
+        action={{ label: "Voltar à propriedade", onPress: leaveForm }}
+        description="Seu perfil não permite editar propriedades. Fale com o administrador do SURA."
+        icon="lock"
+        title="Sem permissão para esta ação"
+      />
+    );
+  }
+
+  const canShowForm = loadState === "ready" && canUpdate;
 
   return (
     <View style={styles.screen}>
@@ -199,62 +237,36 @@ export default function EditPropertyScreen() {
         extraBottomInset={Math.max(insets.bottom, 24)}
         showsVerticalScrollIndicator={false}
       >
-        <BackButton
-          accessibilityLabel="Voltar para a propriedade"
-          onPress={handleCancel}
+        <PageHeading
+          backAccessibilityLabel="Voltar para a propriedade"
+          onBack={handleCancel}
+          subtitle={canShowForm ? describeSection(section, property) : undefined}
+          title="Editar propriedade"
         />
-        <View style={styles.header}>
-          <Text style={styles.title}>Editar propriedade</Text>
-          {canShowForm ? (
-            <Text style={styles.subtitle}>
-              {describeSection(section, property.name)}
-            </Text>
-          ) : null}
-        </View>
 
-        {loadError ? (
-          <Text style={styles.errorText}>
-            Não foi possível carregar a propriedade. Tente novamente em alguns
-            instantes.
-          </Text>
-        ) : isMissing ? (
-          <View style={styles.feedbackContainer}>
-            <Text style={styles.feedbackText}>
-              Propriedade não encontrada. O registro pode ter sido removido ou o
-              endereço acessado não existe.
-            </Text>
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              label="Voltar para propriedades"
-              onPress={goToProperties}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.feedbackButton}
-            />
-          </View>
-        ) : isLoading ? (
-          <View style={styles.feedbackContainer}>
-            <Loading accessibilityLabel="Carregando o formulário" />
-          </View>
-        ) : canUpdateProperty ? (
+        {canShowForm ? (
           <>
-            <View style={styles.summary}>
+            {showSaved ? (
+              <InlineNotice
+                message="O histórico da propriedade foi atualizado."
+                title="Alterações salvas"
+                tone={NOTICE_TONES.SUCCESS}
+              />
+            ) : null}
+
+            <Card style={styles.summary} variant={CARD_VARIANTS.WARM}>
               <Text numberOfLines={2} style={styles.summaryTitle}>
                 {property.name}
               </Text>
-              <Text style={styles.summaryDescription}>
-                {[
-                  getPropertyTypeLabel(property.type),
-                  [property.city, property.state].filter(Boolean).join(", "),
-                  PROPERTY_STATUS_LABELS[property.status],
-                ]
-                  .filter(Boolean)
-                  .join(" • ")}
+              <Text style={styles.summaryMeta}>
+                {formatPropertyMeta(property, { withStatus: true })}
               </Text>
-            </View>
+            </Card>
 
             <PropertyEditForm
+              currentStatus={property.status}
               onCancel={handleCancel}
-              onDirtyChange={setIsDirty}
+              onDirtyChange={handleDirtyChange}
               onSectionChange={setSection}
               onSubmit={handleSubmit}
               options={formOptions}
@@ -263,66 +275,14 @@ export default function EditPropertyScreen() {
             />
           </>
         ) : (
-          <View style={styles.feedbackContainer}>
-            <Text style={styles.feedbackText}>
-              Seu perfil não tem permissão para editar propriedades. Fale com um
-              administrador se precisar desse acesso.
-            </Text>
-            <Button
-              buttonStyle={BUTTON_STYLES.OUTLINE}
-              label="Voltar para a propriedade"
-              onPress={leaveForm}
-              size={BUTTON_SIZES.LARGE}
-              style={styles.feedbackButton}
-            />
-          </View>
+          renderBlocked()
         )}
       </KeyboardAwareScrollView>
 
       <AppModal
-        description={
-          reactivation
-            ? `${property?.name} volta a constar como ${reactivation.statusLabel} na listagem e para todos os setores vinculados.`
-            : ""
-        }
-        iconName="alert"
-        onRequestClose={() => settleReactivation(false)}
-        primaryAction={{
-          label: "Reativar",
-          onPress: () => settleReactivation(true),
-        }}
-        secondaryAction={{ label: "Cancelar" }}
-        title="Reativar a propriedade?"
-        visible={Boolean(reactivation)}
-      />
-
-      <AppModal
-        description="As alterações feitas nesta seção serão perdidas."
-        iconName="error"
-        onRequestClose={() => setIsDiscardModalVisible(false)}
-        primaryAction={{ label: "Descartar", onPress: leaveForm }}
-        secondaryAction={{ label: "Continuar editando" }}
-        title="Descartar alterações?"
-        visible={isDiscardModalVisible}
-      />
-
-      <AppModal
-        description={
-          saveResult
-            ? `A seção ${saveResult.sectionLabel} de ${saveResult.name} foi atualizada. Você pode continuar editando as demais.`
-            : ""
-        }
-        iconName="confirmed"
-        onRequestClose={() => setSaveResult(null)}
-        primaryAction={{ label: "Continuar editando" }}
-        secondaryAction={{ label: "Ver propriedade", onPress: leaveForm }}
-        title="Alterações salvas"
-        visible={Boolean(saveResult)}
-      />
-
-      <LoadingOverlay
-        accessibilityLabel="Salvando alterações"
-        visible={isSaving}
+        {...(dialog ?? {})}
+        onRequestClose={() => setDialog(null)}
+        visible={Boolean(dialog)}
       />
     </View>
   );
@@ -338,53 +298,15 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  header: { gap: 4 },
-  title: {
-    ...typography.h3,
-    ...fontVariants.inter.bold,
-    color: colors.text.input,
-  },
-  subtitle: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    color: colors.text.secondary,
-  },
-  summary: {
-    padding: 16,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 12,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
-  },
+  summary: { gap: 6 },
   summaryTitle: {
     ...typography.h4,
-    ...fontVariants.inter.bold,
-    color: colors.text.input,
+    ...fontVariants.inter.semiBold,
+    color: colors.wireframe.heading,
   },
-  summaryDescription: {
+  summaryMeta: {
     ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.text.secondary,
-  },
-  feedbackContainer: {
-    minHeight: 260,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-  },
-  feedbackText: {
-    ...typography.body,
-    ...fontVariants.inter.regular,
-    color: colors.text.secondary,
-    textAlign: "center",
-  },
-  feedbackButton: { borderRadius: 8 },
-  errorText: {
-    ...typography.body,
-    ...fontVariants.inter.regular,
-    color: colors.status.dangerText,
-    textAlign: "center",
+    color: colors.palette.grey[800],
   },
 });

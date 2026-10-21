@@ -29,11 +29,39 @@ export function getSectorStatusPresentation(status) {
   );
 }
 
-export function getSectorPresenceLabel(presence) {
-  return (
-    SECTOR_PRESENCE_OPTIONS.find((option) => option.value === presence)
-      ?.label ?? "Nenhuma propriedade"
+// Texto de "Presente em" para o setor sem vínculo com tipo de propriedade
+// (seção 5.1 das Mensagens de Estrutura Organizacional).
+export const SECTOR_WITHOUT_PRESENCE_LABEL = "Não vinculado a hotéis nem a sedes";
+
+/** Valores conhecidos da lista `presence`, sem repetição, na ordem das opções. */
+function presenceValuesOf(presence) {
+  const values = Array.isArray(presence) ? presence : [];
+
+  return SECTOR_PRESENCE_OPTIONS.map((option) => option.value).filter((value) =>
+    values.includes(value),
   );
+}
+
+/**
+ * "Hotéis", "Sedes" ou "Hotéis e sedes"; lista vazia, que é estado válido
+ * (ADR-017), tem texto próprio.
+ */
+export function getSectorPresenceLabel(presence) {
+  const labels = presenceValuesOf(presence).map(
+    (value) => SECTOR_PRESENCE_OPTIONS.find((option) => option.value === value).label,
+  );
+
+  if (labels.length === 0) return SECTOR_WITHOUT_PRESENCE_LABEL;
+
+  return labels
+    .map((label, index) => (index === 0 ? label : label.toLowerCase()))
+    .join(" e ");
+}
+
+/** Presença só em sedes: o gráfico usa a série das sedes. */
+export function isHeadquartersOnly(presence) {
+  const values = presenceValuesOf(presence);
+  return values.length === 1 && values[0] === SECTOR_PRESENCE.HEADQUARTERS;
 }
 
 export function getSectorTypeLabel(type) {
@@ -52,9 +80,10 @@ const PROPERTY_NOUNS = Object.freeze({
   [SECTOR_PRESENCE.HEADQUARTERS]: ["sede", "sedes"],
 });
 
-/** "24 hotéis", "1 sede"; sem presença, "propriedades". */
+/** "24 hotéis", "1 sede"; nos dois tipos ou em nenhum, "propriedades". */
 export function formatSectorPropertiesCount(count, presence) {
-  const [singular, plural] = PROPERTY_NOUNS[presence] ?? [
+  const values = presenceValuesOf(presence);
+  const [singular, plural] = (values.length === 1 && PROPERTY_NOUNS[values[0]]) || [
     "propriedade",
     "propriedades",
   ];

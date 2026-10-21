@@ -48,14 +48,34 @@ Cobertos hoje em `src/services/__tests__`:
 - normalização da sessão entregue ao `AuthProvider`;
 - recuperação de senha, incluindo o cenário determinístico de erro;
 - redefinição de senha com token válido, inválido e expirado;
-- paginação, pesquisa e filtros de propriedades;
-- cadastro e edição de propriedade: validação de campo, autorização por papel,
-  CNPJ duplicado e os cenários determinísticos de erro;
-- regra do arrasto dos colaboradores vinculados (limite, arrasto rápido e
-  desistência) e a linha do colaborador, com Gesture Handler e Reanimated
-  mockados;
-- inativação de propriedade e desvínculo de usuários (mover e inativar),
-  incluindo a recusa enquanto houver usuários vinculados;
+- mock de propriedades conforme o contrato (TASK-ORG-012): lista sem as
+  inativas por padrão, filtro de situação, busca pelo CNPJ com e sem máscara,
+  campos obrigatórios (RN-ORG-198), situação do cadastro (RN-ORG-199), campos
+  desconhecidos, `FORBIDDEN`, `ETag` com 428 e 412, foto por `photoFileId` e a
+  inativação bloqueada por usuários e convites;
+- chamadas da API real de propriedades: caminho, método, corpo e `If-Match`;
+- conversão do formulário para o contrato, mensagens de campo e leitura das
+  recusas do servidor;
+- filtros e chips da lista, texto do bloqueio da inativação, tamanho do arquivo
+  e iniciais do avatar;
+- mock do setor na propriedade (responsáveis, histórico, exportação e
+  inativação);
+- mock de setores conforme o contrato (TASK-ORG-006, `sectors-service.test.js`):
+  presença em lista, com setor nos dois tipos e setor sem vínculo com lista
+  vazia; inativos só com `status`; relatório como bytes em UTF-8 com BOM, `;`,
+  rótulos em português e erro determinístico; setores do tipo com lista completa,
+  repetidos como conjunto, reflexo na presença e nas propriedades, 400, 403, 409
+  `SECTOR_HAS_LINKED_USERS`, 428 e 412;
+- chamadas da API real de setores (`sectors-service.api.test.js`): caminho sem o
+  prefixo, query, download como arquivo sem token na URL, `PUT` com `sectorIds`
+  e `If-Match`;
+- catálogo de cargos (`job-titles-service.test.js`): `/job-titles`, busca,
+  `sectorType`, `descendantOf`, 400, 403, 500 e ausência de `role` nos itens;
+- cliente HTTP com `responseType: "file"` (`http-client-file.test.js`):
+  `Authorization` no cabeçalho, bytes crus com o BOM, nome de
+  `Content-Disposition` e erro no envelope JSON;
+- entrega do arquivo (`deliver-file.test.js`): gravação dos bytes no cache e
+  folha de compartilhamento no Android e no iOS; `Blob` local na web;
 - permissões do usuário;
 - garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
   acontece quando os mocks estão desligados.
@@ -82,6 +102,26 @@ Os de `src/features/auth/__tests__/password-policy.test.js` cobrem a política d
 senha da TASK-AUTH-020: medição em bytes UTF-8 com caracteres de um e de vários
 bytes, limite de 72 bytes no login sem truncagem, regras de composição da nova
 senha e o indicador `PasswordRequirements`.
+
+`src/features/properties/__tests__/property-list-states.test.js` cobre os estados
+da lista de propriedades (seção 4.1 da especificação de UX/UI): carregando,
+preenchido, vazio, nenhum resultado, erro de carregamento e sem permissão,
+inclusive os que o mock não reproduz. `property-routes-without-permission.test.js`
+abre o cadastro e a edição com o perfil `manager` e confere "Sem permissão para
+esta ação" (PROP 07.1 e 07.2); na web, abrir essas URLs direto reinicia o app e
+pede login.
+
+`src/features/properties/__tests__/property-type-sectors-model.test.js` cobre as
+regras da tela dos setores do tipo: opções, contadores, texto do bloqueio com
+até 3 propriedades, o que mudou no conflito, mensagens de 400 e 403 e os
+pop-ups de alcance, conflito e bloqueio.
+
+`src/features/properties/__tests__/property-photo-cache.test.js` confere que o
+detalhe e a edição exibem a `photoUrl` sem cache do `expo-image`.
+
+`src/features/sectors/__tests__/sector-card.test.js` confere a presença do cartão
+de setor ("Hotéis e sedes", "Sedes" e "Não vinculado a hotéis nem a sedes") e
+que o código interno não aparece.
 
 Cobrir validação dos formulários, visibilidade da senha, navegação do `AuthFlow`,
 mensagens, estados de loading e filtros de menu por permissão.
@@ -166,54 +206,68 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 
 ### Propriedades
 
-- [ ] Sem `structures.properties.update`, o lápis da listagem e as ações dos
-      detalhes não aparecem.
-- [ ] A edição abre com todos os campos preenchidos, inclusive responsável e
-      foto atual.
-- [ ] O seletor de status não oferece "Inativa", exceto quando a propriedade já
-      está inativa.
-- [ ] Passar de inativa para ativa ou em implantação pede confirmação, e
-      cancelar não salva nada.
-- [ ] Salvar mostra a confirmação e os detalhes já refletem a alteração.
-- [ ] Sair com alterações pendentes pede confirmação de descarte.
-- [ ] "Inativar" não aparece para uma propriedade já inativa.
-- [ ] Sem colaboradores vinculados, "Inativar propriedade" só habilita com o nome
-      completo: aceita qualquer combinação de maiúsculas e minúsculas e ignora
-      espaços sobrando (nas pontas ou repetidos entre as palavras), mas exige
-      as mesmas letras, acentos e o espaço entre as palavras; cancelar não
-      inativa nada.
-- [ ] Após inativar, o selo e o histórico dos detalhes já mostram "Inativa".
-- [ ] Com colaboradores vinculados, o aviso aparece e "Continuar" abre a tela de
-      colaboradores vinculados, com o lembrete de que ninguém pode ficar
-      vinculado.
-- [ ] O botão "Colaboradores vinculados" do resumo organizacional abre a mesma tela,
-      sem o lembrete da inativação, e só aparece para quem pode editar.
-- [ ] Na tela de colaboradores vinculados, "Selecionar todos" respeita a busca e
-      "Limpar seleção" desmarca inclusive o que a busca esconde.
-- [ ] Como RH ou admin, a lista mostra CPF e e-mail, e a busca encontra por
-      CPF com ou sem pontuação. Para os demais perfis, CPF e e-mail não
-      aparecem nem vêm na resposta do serviço.
-- [ ] Arrastar um colaborador para a esquerda revela, desde o primeiro
-      movimento, o fundo vermelho com o ícone de inativar; para a direita, o
-      fundo da marca com o ícone de mover.
-- [ ] Ao abrir a tela, o primeiro colaborador faz uma vez um vai e volta curto
-      mostrando as duas cores, sem abrir modal. Não repete ao buscar, rolar ou
-      voltar à lista, e não acontece com redução de movimento ligada.
-- [ ] Soltar antes do limite devolve o card; soltar depois abre o modal da
-      ação só para aquele colaborador, com o card fora do lugar. Cancelar o
-      modal traz o card de volta, e a seleção não muda.
-- [ ] Rolar a lista na vertical não arrasta cards sem querer.
-- [ ] Com leitor de tela, as ações "Inativar" e "Mover para outra propriedade"
-      aparecem no card.
-- [ ] A lista começa com 10 usuários, cada "Ver mais" acrescenta 10, o botão
-      some quando não há mais ninguém e uma busca nova volta aos 10 primeiros.
-- [ ] Mover e inativar usuários atualizam a contagem. Quando a ação leva o
-      último usuário, aparece a pergunta de voltar para a propriedade — exceto
-      se a tela veio da inativação: aí abre direto a confirmação da inativação,
-      e ao concluir o aviso "Propriedade inativada" volta para os detalhes, já
-      como "Inativa". Cancelar a confirmação mantém na tela.
-- [ ] Abrir a tela de uma propriedade que já não tem usuários mostra só
-      "Nenhum colaborador vinculado", sem a pergunta de voltar.
+Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
+[inventário de wireframes](https://github.com/SURA-Team/docs-sura/blob/main/docs/05-experiencia-do-usuario/figma/inventario-de-wireframes.md):
+
+- [ ] Abrir, buscar, filtrar e trocar de página mostram os cartões em esqueleto
+      e "Carregando propriedades…" (PROP 01.5).
+- [ ] As inativas só aparecem com "Situação: Inativas"; os filtros aplicados
+      viram chips com "Limpar filtros" (PROP 01.8).
+- [ ] Buscar um nome inexistente mostra "Nenhuma propriedade encontrada", e
+      "Limpar busca" limpa a busca e os filtros (PROP 01.2).
+- [ ] O CNPJ é encontrado com e sem máscara.
+- [ ] Com o perfil `employee`, não aparecem "Adicionar propriedade", o lápis nem
+      as ações do detalhe.
+- [ ] Avançar uma etapa com campo vazio mostra o aviso e as mensagens dos campos
+      (PROP 02.5); o "Status" do cadastro só oferece Ativa e Em implantação.
+- [ ] Concluir com o CNPJ de outra propriedade volta à etapa 1 com o campo em
+      destaque (PROP 02.7).
+- [ ] Uma foto acima de 10 MB mostra "Não foi possível enviar" (PROP 02.6); uma
+      válida mostra a pré-visualização com nome e tamanho (PROP 02.5).
+- [ ] "Concluir" mostra "Enviando…" e, ao terminar, o pop-up "Propriedade
+      cadastrada" com "Ver propriedade" (PROP 02.8).
+- [ ] O código interno (`PRO-0001`) não aparece em nenhuma tela.
+- [ ] Na edição, o tipo aparece com cadeado e "O tipo não pode ser alterado
+      depois do cadastro." (PROP 04.1); salvar mostra "Alterações salvas"
+      (PROP 04.5).
+- [ ] Salvar com o nome `conflito` mostra "Edição em conflito", e "Recarregar
+      versão atual" traz os valores gravados (PROP 04.6).
+- [ ] Remover a foto pede confirmação (PROP 04.7); sem foto, a seção mostra
+      "Nenhuma foto adicionada" e o "Salvar alterações" esmaecido (PROP 04.9).
+- [ ] Sair com alterações pendentes pede "Descartar alterações?" (PROP 04.8).
+- [ ] "Inativar" na Sede Curitiba pede confirmação e depois mostra "Não é
+      possível inativar" com a soma de usuários e convites (PROP 03.1 e 03.2);
+      uma propriedade recém-cadastrada é inativada.
+- [ ] Tocar num setor do detalhe abre "Detalhes do setor" (PROP 05); "Editar
+      setor" troca o responsável (PROP 05.1) e "Ver histórico" filtra e exporta
+      (PROP 05.2).
+
+### Setores
+
+Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
+
+- [ ] O cartão de Manutenção mostra "Presente em: Hotéis e sedes", e o de
+      Qualidade, "Não vinculado a hotéis nem a sedes"; Marketing (inativo) não
+      aparece na lista.
+- [ ] "Exportar relatório" na web baixa `relatorio-setores-<data>.csv` sem abrir
+      outra página; no Android e no iOS, abre a folha de compartilhamento com o
+      arquivo. Em seguida aparece "Relatório de setores baixado.".
+- [ ] O arquivo abre com duplo clique no Excel em português com seis colunas
+      (Setor, Tipo, Presença, Propriedades, Colaboradores e Status) e os acentos
+      corretos ("Recepção", "Hotéis, Sedes").
+- [ ] Buscar `erro` e exportar mostra "Não foi possível exportar".
+- [ ] Com a API real, a requisição de `/api/v1/sectors/report` leva o cabeçalho
+      `Authorization` e a URL não tem token.
+- [ ] Num hotel, "Alterar setores do tipo" abre "Setores do tipo de
+      propriedade"; marcar Qualidade e salvar pede "Alterar o tipo Hotel?" e,
+      com "Aplicar a todas", mostra "Setores atualizados." (PROP 06.1).
+- [ ] Desmarcar Recepção e aplicar mostra "Não é possível remover", com até 3
+      propriedades nomeadas e "e mais N propriedades" (PROP 06.2).
+- [ ] "Limpar seleção" e salvar mostra "Selecione ao menos um setor para o
+      tipo.", sem pop-up (PROP 06.3).
+- [ ] Numa sede, marcar Qualidade e aplicar mostra "Edição em conflito"; "Ver
+      alterações" diz "Setores incluídos: Qualidade" (4.3).
+- [ ] Com o perfil `manager`, o link "Alterar setores do tipo" não aparece.
 
 ### Arquivos
 
@@ -236,8 +290,8 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
 ### Teclado
 
 - [ ] Em toda tela ou modal com campo, focar um campo (texto e numérico) o
-      centraliza na faixa acima do teclado — inclusive o nome no modal de
-      inativação e a busca da tela de colaboradores vinculados.
+      centraliza na faixa acima do teclado — inclusive a busca da lista de
+      propriedades e o responsável no cadastro.
 - [ ] Trocar de um campo alfabético para um numérico, com o teclado aberto,
       mantém o campo novo centralizado.
 - [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no

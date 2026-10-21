@@ -1,7 +1,16 @@
 import { useRef } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
+import FieldError from "@/components/ui/FieldError";
+import Icon from "@/components/ui/Icon";
 import useKeyboardAwareInput from "@/hooks/useKeyboardAwareInput";
 import { colors, fontVariants, typography } from "@/theme";
+
+export const FIELD_APPEARANCES = Object.freeze({
+  // Cadastro: borda clara (PROP 02.x).
+  DEFAULT: "default",
+  // Edição: campo já preenchido, com a borda mais escura (PROP 04.x).
+  EDIT: "edit",
+});
 
 /**
  * Campo de texto com rótulo, mensagem de erro e texto de apoio.
@@ -12,13 +21,15 @@ import { colors, fontVariants, typography } from "@/theme";
  * Aceita as props nativas do `TextInput` — `keyboardType`, `maxLength`,
  * `autoCapitalize`, `onBlur` e afins chegam direto nele.
  *
- * @param {string} label rótulo acima do campo, também usado como
+ * @param {string} label rótulo acima do campo, em caixa alta, também usado como
  *   `accessibilityLabel` do input.
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
  * @param {"error" | "warning"} [errorTone] "warning" troca o vermelho pelo
  *   destaque de aviso, para recusas que pedem outra ação e não uma correção
  *   de digitação (e-mail com convite pendente, por exemplo).
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
+ * @param {boolean} [locked] valor só para leitura, com cadeado (PROP 04.1).
+ * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
  */
 export default function TextField({
   label,
@@ -29,6 +40,8 @@ export default function TextField({
   errorTone = "error",
   hint,
   multiline = false,
+  locked = false,
+  appearance = FIELD_APPEARANCES.DEFAULT,
   accessibilityState,
   inputRef,
   onFocus,
@@ -43,32 +56,42 @@ export default function TextField({
     <View style={[styles.container, style]}>
       <Text style={styles.label}>{label}</Text>
 
-      <TextInput
-        accessibilityLabel={label}
-        accessibilityState={{ ...accessibilityState, invalid: Boolean(error) }}
-        multiline={multiline}
-        onChangeText={onChangeText}
-        onFocus={handleFocus}
-        placeholder={placeholder}
-        placeholderTextColor={colors.text.subtle}
-        ref={effectiveRef}
-        style={[
-          styles.input,
-          multiline && styles.inputMultiline,
-          error && styles.inputError,
-          error && errorTone === "warning" && styles.inputWarning,
-        ]}
-        value={value}
-        {...textInputProps}
-      />
+      {locked ? (
+        <View
+          accessibilityLabel={`${label}: ${value}. Não pode ser alterado.`}
+          accessible
+          style={[styles.input, styles.locked]}
+        >
+          <Text numberOfLines={1} style={styles.lockedText}>
+            {value}
+          </Text>
+          <Icon color={colors.palette.grey[500]} name="lock" size={16} />
+        </View>
+      ) : (
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityState={{ ...accessibilityState, invalid: Boolean(error) }}
+          multiline={multiline}
+          onChangeText={onChangeText}
+          onFocus={handleFocus}
+          placeholder={placeholder}
+          placeholderTextColor={colors.palette.grey[500]}
+          ref={effectiveRef}
+          style={[
+            styles.input,
+            styles.inputText,
+            appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
+            multiline && styles.inputMultiline,
+            error && styles.inputError,
+            error && errorTone === "warning" && styles.inputWarning,
+          ]}
+          value={value}
+          {...textInputProps}
+        />
+      )}
 
       {error ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[styles.errorText, errorTone === "warning" && styles.warningText]}
-        >
-          {error}
-        </Text>
+        <FieldError message={error} tone={errorTone} />
       ) : hint ? (
         <Text style={styles.hintText}>{hint}</Text>
       ) : null}
@@ -76,47 +99,57 @@ export default function TextField({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { gap: 6 },
+export const fieldStyles = StyleSheet.create({
   label: {
-    ...typography.p,
+    ...typography.label,
     ...fontVariants.inter.semiBold,
-    color: colors.text.input,
+    color: colors.palette.grey[900],
   },
   input: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
     height: 46,
     paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     borderRadius: 8,
     backgroundColor: colors.surface.default,
-    color: colors.text.input,
   },
-  inputMultiline: {
-    height: 86,
-    paddingTop: 11,
-    paddingBottom: 11,
-    textAlignVertical: "top",
+  inputEdit: { borderColor: colors.palette.grey[400] },
+  inputError: { borderColor: colors.wireframe.errorStrong },
+  inputWarning: { borderColor: colors.status.warningText },
+  locked: {
+    borderColor: colors.palette.grey[200],
+    backgroundColor: colors.palette.grey[100],
   },
-  inputError: {
-    borderColor: colors.status.dangerBorder,
-  },
-  inputWarning: {
-    borderColor: colors.status.warningText,
-  },
-  errorText: {
-    ...typography.small,
+  lockedText: {
+    ...typography.p,
     ...fontVariants.inter.regular,
-    color: colors.status.dangerText,
-  },
-  warningText: {
-    color: colors.status.warningText,
+    flex: 1,
+    color: colors.palette.grey[500],
   },
   hintText: {
-    ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.text.subtle,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.palette.grey[500],
+  },
+});
+
+const styles = StyleSheet.create({
+  container: { gap: 6 },
+  ...fieldStyles,
+  inputText: {
+    ...typography.p,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[800],
+  },
+  inputMultiline: {
+    height: 96,
+    paddingTop: 12,
+    paddingBottom: 12,
+    alignItems: "flex-start",
+    textAlignVertical: "top",
   },
 });

@@ -17,9 +17,11 @@ export const PERMISSIONS = Object.freeze({
   PROPERTIES_UPDATE: "structures.properties.update",
   SECTORS_READ: "structures.sectors.read",
   SECTORS_CREATE: "structures.sectors.create",
-  // CPF e e-mail dos colaboradores. Dado pessoal: quem nao tem a permissao nem
-  // recebe esses campos do servico.
-  COLLABORATORS_PERSONAL_DATA_READ: "people.collaborators.personal-data.read",
+  SECTORS_UPDATE: "structures.sectors.update",
+  // Nome do ADR-017 aprovado. O docs-sura#126 (TASK-DOC-045), ainda sem merge,
+  // o renomeia para `structures.propertyTypeSectors.update`.
+  PROPERTY_TYPE_SECTORS_UPDATE: "structures.propertyTypes.sectors.update",
+  JOB_TITLES_READ: "structures.jobTitles.read",
   // Usuarios, conforme o contrato de Usuarios (`x-sura-permissao`).
   USERS_READ: "users.users.read",
   USERS_INACTIVATE: "users.users.inactivate",

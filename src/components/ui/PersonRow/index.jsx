@@ -1,0 +1,76 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Avatar from "@/components/ui/Avatar";
+import { colors, fontVariants, typography } from "@/theme";
+
+/**
+ * Pessoa numa lista: avatar, nome e uma linha de apoio (o cargo, por exemplo).
+ *
+ * - Sem `bordered`, é a linha da equipe do setor (PROP 05).
+ * - Com `bordered`, é o cartão do responsável na edição (PROP 05.1), que
+ *   costuma levar a ação "Remover".
+ *
+ * @param {{ label: string, onPress: () => void }} [action] ação de risco à
+ *   direita, em vermelho.
+ */
+export default function PersonRow({
+  name,
+  subtitle,
+  uri,
+  bordered = false,
+  action,
+  style,
+}) {
+  return (
+    <View style={[styles.row, bordered && styles.bordered, style]}>
+      <Avatar name={name} size={bordered ? 38 : 36} uri={uri} />
+      <View style={styles.texts}>
+        <Text numberOfLines={1} style={styles.name}>
+          {name}
+        </Text>
+        {subtitle ? (
+          <Text numberOfLines={1} style={styles.subtitle}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {action ? (
+        <Pressable
+          accessibilityLabel={`${action.label} ${name}`}
+          accessibilityRole="button"
+          hitSlop={10}
+          onPress={action.onPress}
+        >
+          <Text style={styles.action}>{action.label}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 10 },
+  bordered: {
+    minHeight: 66,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.palette.grey[300],
+    borderRadius: 8,
+    backgroundColor: colors.surface.default,
+  },
+  texts: { flex: 1, minWidth: 0 },
+  name: {
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
+    color: colors.wireframe.heading,
+  },
+  subtitle: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[800],
+  },
+  action: {
+    ...typography.small,
+    ...fontVariants.inter.medium,
+    color: colors.palette.red[900],
+  },
+});

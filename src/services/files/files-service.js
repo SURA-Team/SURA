@@ -55,6 +55,14 @@ export async function sendFile(
   return { fileId: created.fileId, status: created.status };
 }
 
+/**
+ * Envia uma imagem e devolve `{ fileId }`, para ser informado à entidade que a
+ * usa (por exemplo, `photoFileId` da propriedade).
+ */
+export async function uploadImage({ uri, name, contentType, sizeBytes }) {
+  return implementation().uploadImage({ uri, name, contentType, sizeBytes });
+}
+
 export {
   ACCEPTED_CONTENT_TYPES,
   FILE_CONTENT_TYPES,
@@ -66,3 +74,9 @@ export {
   isAcceptedContentType,
   resolveContentType,
 } from "./file-types";
+
+export {
+  ACCEPTED_IMAGE_CONTENT_TYPES,
+  FILE_MAX_SIZE_BYTES,
+  isAcceptedImageContentType,
+} from "./file-rules";

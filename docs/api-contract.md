@@ -57,7 +57,11 @@ Em uma falha de negócio, espera:
 ```
 
 Uma resposta HTTP não bem-sucedida também é convertida em erro. Respostas que não
-sejam JSON são descartadas pelo parser atual.
+sejam JSON são descartadas pelo parser atual, exceto nos downloads com
+`responseType: "file"`: a resposta de sucesso é lida em bytes, sem conversão (o
+BOM do CSV é preservado), e devolvida como `{ bytes, contentType, fileName }`,
+com o nome tirado de `Content-Disposition`; o erro continua no envelope JSON
+(ADR-018 e ADR-011).
 
 ## Login
 
@@ -169,56 +173,117 @@ define a política de senha.
 
 ## Propriedades e permissões
 
-O aplicativo ainda consome os contratos abaixo por uma implementação local. O
-contrato vigente dessas operações é o
-[contrato de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml);
-os ajustes do app a ele estão na
-[TASK-ORG-006](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md):
+As telas de propriedades consomem o
+[contrato de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml)
+pela fachada `services/properties/properties-service.js`, que escolhe entre
+`properties-service.api.js` e o mock (TASK-ORG-012). Todas as chamadas são
+autenticadas.
 
-- `listProperties({ page, pageSize, search, filters })` devolve `items` e
-  `pagination` (`page`, `pageSize`, `totalItems`, `totalPages`).
-- `getPropertyFormOptions()` devolve as listas de `types`, `statuses` e `states`,
-  cada opção no formato `{ label, value }`. Responsáveis **não** vêm daqui: são
-  buscados por nome, no contrato abaixo.
-- `searchPropertyManagers({ query, limit })` devolve os responsáveis cujo nome
-  casa com `query`, no máximo `limit` deles (padrão 8). A comparação ignora caixa
-  e acento, e `query` vazia devolve o começo da lista, para o campo já sugerir ao
-  receber o foco. Cada item:
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listProperties({ page, pageSize, search, filters })` | `GET /properties?page=&pageSize=&search=&type=&region=&status=` |
+| `getProperty(id)` | `GET /properties/{id}`, devolve `{ property, etag }` |
+| `getPropertyFormOptions()` | `GET /properties/form-options` |
+| `listPropertyManagers({ query, limit })` | `GET /properties/managers?query=&limit=`, devolve `{ items }` |
+| `createProperty(input)` | `POST /properties` com `PropertyInput` |
+| `updateProperty(id, input, { etag })` | `PUT /properties/{id}` com `PropertyUpdateInput` e `If-Match` |
+| `inactivateProperty(id, { etag })` | `POST /properties/{id}/inactivate` com `If-Match` |
 
-  ```json
-  {
-    "id": "...",
-    "name": "Ana Prado",
-    "phone": "41999990001",
-    "email": "ana-prado@redeandrade.com.br"
-  }
-  ```
+Como o app monta os corpos (`features/properties/property-form-model.js`):
 
-  O telefone vem só com dígitos; quem exibe aplica a máscara. Telefone e e-mail
-  viajam junto com o resultado de propósito, para o formulário preencher o
-  contato sem uma segunda chamada.
+- CNPJ, CEP e telefone vão só com dígitos; a máscara é da interface;
+- a UF vai em `stateCode`; a região é derivada pelo servidor;
+- opcionais vazios (telefone, e-mail, observações, foto) ficam fora do corpo;
+- `type` nunca vai na edição (ADR-017), e `code` e `photoUrl` nunca vão;
+- a edição envia todos os dados editáveis, com só a seção aberta alterada,
+  porque o `PUT /properties/{id}` substitui a propriedade inteira: o opcional
+  omitido é apagado, e sem `photoFileId` a foto é removida;
+- os setores da propriedade são os do seu tipo e aparecem no detalhe só para
+  leitura; nenhuma tela de propriedade os altera.
 
-  **URL pendente** — o backend ainda não definiu o caminho. Quando definir,
-  espera-se algo como `GET /properties/managers?query=&limit=`, com a busca
-  acontecendo no banco e não no cliente. Confirmar também se a resposta é
-  paginada e se há um teto de `limit` imposto pelo servidor.
-- `createProperty(values, { roles })` recebe os campos das quatro etapas do
-  cadastro e devolve a propriedade criada no mesmo formato de `items`. Falhas de
-  negócio são `ApiRequestError` com `details.field` apontando o campo recusado, o
-  que permite ao formulário voltar até ele. Pendentes: como a foto é enviada
-  (upload direto ou URL assinada) e os códigos de erro oficiais.
+`apiRequest(path, { withEtag: true })` devolve `{ data, etag }`, com o header
+`ETag`. Com HTTP 412 (`PRECONDITION_FAILED`) ou 428 (`PRECONDITION_REQUIRED`,
+quando a leitura não trouxe `ETag`), a tela não repete o envio: recarrega a
+propriedade antes de mostrar o pop-up de conflito, e a próxima tentativa já
+usa o `ETag` novo. "Ver alterações" lista os campos que mudaram entre a versão
+editada e a recarregada (`describePropertyChanges`); o texto desse pop-up é
+provisório, porque não está nos frames nem no Conteúdo e Mensagens. Na web, o servidor precisa expor o header `ETag` por CORS
+(`Access-Control-Expose-Headers`); sem isso, o app não o lê e toda edição cai
+no 428. Com HTTP 403 (`FORBIDDEN`) ao abrir o detalhe ou a edição, a tela
+mostra o estado de sem permissão. Com HTTP 503 (`SERVICE_UNAVAILABLE`, quando o
+servidor não consegue resolver as permissões), a tela mostra o estado de erro
+com a opção de tentar de novo.
 
-  O `status` aceita `active`, `implementation` ou `inactive`. Criar já com
-  `inactive` exige o papel `admin`; o mock responde 403
-  `PROPERTY_STATUS_FORBIDDEN`. **No endpoint real essa verificação é do
-  servidor**, que deriva os papéis do token e ignora o contexto enviado pelo
-  cliente — o argumento existe só porque o mock não tem sessão para consultar.
-- `getUserPermissions({ roles })` devolve a lista de permissões. No endpoint real
-  os papéis virão do token, e o argumento deixa de existir.
+A foto vai antes de salvar, pelo
+[contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
+(`services/files/files-service.api.js`): `POST /files` com `contentType`,
+`sizeBytes` e `purpose: "general"`, depois o binário na `uploadUrl`, e o
+`fileId` volta como `photoFileId`. O tipo vai em minúsculas e com `image/jpg`
+convertido para `image/jpeg`; tipo vazio ou fora de `FileContentType` é recusado
+no aparelho com `VALIDATION_ERROR`, sem chamar o `POST /files`. O contrato não fixa o método da URL
+assinada; o app usa `PUT`.
 
-As permissões são strings no formato `dominio.recurso.acao` — hoje
-`structures.properties.read` e `structures.properties.create`. A interface só
-esconde o que não foi concedido; recusar a operação continua sendo do servidor.
+A `photoUrl` vale 15 minutos (ADR-015). O app não a guarda: cada leitura da
+propriedade traz uma nova, e as imagens dela usam `cachePolicy="none"` no
+`expo-image` (`PROPERTY_PHOTO_CACHE_POLICY`, em
+`features/properties/property-images.js`), sem cache em memória nem em disco
+(TASK-ORG-006).
+
+`getUserPermissions({ roles })` ainda é só mock. As permissões são strings no
+formato `dominio.recurso.acao` (`structures.properties.read`, `.create` e
+`.update`; `structures.sectors.read`, `.create` e `.update`;
+`structures.propertyTypes.sectors.update`; `structures.jobTitles.read`). A
+interface só esconde o que não foi concedido; recusar a operação é do servidor.
+O nome `structures.propertyTypes.sectors.update` é o do ADR-017 aprovado; o
+docs-sura#126 (TASK-DOC-045), ainda sem merge, o renomeia para
+`structures.propertyTypeSectors.update`.
+
+## Setores e setores do tipo de propriedade
+
+A fachada `services/sectors/sectors-service.js` escolhe entre
+`sectors-service.api.js` e o mock (TASK-ORG-006). Todas as chamadas são
+autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listSectors({ page, pageSize, search, filters, sortOrder })` | `GET /sectors?page=&pageSize=&sortOrder=&status=&search=&presence=&type=` |
+| `getSectorPresenceRanking({ metric, limit })` | `GET /sectors/presence-ranking?metric=&limit=` |
+| `exportSectorsReport({ search, filters })` | `GET /sectors/report?status=&search=&presence=&type=`, como arquivo |
+| `getPropertyTypeSectors(type)` | `GET /property-types/{type}/sectors`, devolve `{ type, sectors, etag }` |
+| `replacePropertyTypeSectors(type, { sectorIds }, { etag })` | `PUT /property-types/{type}/sectors` com `{ sectorIds }` e `If-Match` |
+
+- `presence` é uma lista (ADR-017). A tela mostra "Hotéis", "Sedes" ou "Hotéis
+  e sedes", e a lista vazia, que é estado válido, como "Não vinculado a hotéis
+  nem a sedes" (seção 5.1 das Mensagens de Estrutura Organizacional).
+- O relatório é baixado pela requisição autenticada, com o cabeçalho
+  `Authorization` e `Accept: text/csv, application/json`; nenhum token vai na
+  URL e o navegador não navega até a rota. O arquivo é entregue a partir dos
+  bytes recebidos (`services/files/deliver-file.js`): no Android e no iOS, pela
+  folha de compartilhamento, como `text/csv` (UTI
+  `public.comma-separated-values-text`); na web, por download de um `Blob`
+  local. O formato (`;`, UTF-8 com BOM, rótulos em português) é do servidor
+  (ADR-018); o app não converte o conteúdo.
+- `replacePropertyTypeSectors` envia sempre a lista completa pretendida, e não a
+  diferença, com o `ETag` da leitura em `If-Match`. Com HTTP 412, quem chamar
+  deve recarregar a lista com `getPropertyTypeSectors` antes de nova tentativa.
+  A tela `/properties/types/[type]/sectors` usa as duas operações. Com HTTP
+  409 `SECTOR_HAS_LINKED_USERS`, o pop-up cita os setores e as 3 primeiras
+  propriedades de `details`, com as contagens não zeradas, e resume as demais
+  ("e mais N propriedades"). O ponto de entrada é provisório, porque o lugar da
+  tela na navegação está pendente na especificação de UX/UI (seção 5.6), que a
+  leva ao menu Vínculos (TASK-DOC-043).
+
+## Cargos
+
+`services/job-titles/job-titles-service.js` consome `GET /job-titles` (ADR-020)
+com `page`, `pageSize`, `sortOrder`, `descendantOf`, `status`, `search` e
+`sectorType`. O cargo é `jobTitle`; `role` designa só o papel de autorização
+(`user.roles`). Nenhuma tela consome o catálogo ainda: as telas de cargos e do
+vínculo de cargos ao setor são da TASK-ORG-013.
+
+O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
+contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
+de setor do detalhe não abrem essas telas (`isPropertySectorDetailAvailable`).
 
 ## Arquivos
 
@@ -348,5 +413,8 @@ código ainda precisa mudar.
 | 2026-09-11 | `User.Roles` no login e contratos de propriedades/permissões | Compatível: `Roles` ausente vira lista vazia |
 | 2026-09-30 | Contrato passa a ser a OpenAPI do `docs-sura`; divergências registradas | Sem mudança de código |
 | 2026-10-01 | Login e refresh em `camelCase`, `deviceIdentifier` no login, uso de `/auth/refresh` (TASK-AUTH-019) | Incompatível com a Auth API anterior à TASK-AUTH-016 |
+| 2026-10-14 | Propriedades pela API do contrato de Estrutura Organizacional, com `ETag`/`If-Match`, e foto pelo Serviço de Arquivos (TASK-ORG-012) | Incompatível com o formato antigo do mock: CNPJ, CEP e telefone só com dígitos, `stateCode`, `photoFileId`/`photoUrl`, `sectors` como `{ id, name }` |
 | 2026-10-19 | Prefixo `/api/v1` em `API_PATH_PREFIX`, recuperação de senha em `camelCase` e fim da leitura de `SessionExpiresAt`/`SessionExpiresIn` (TASK-AUTH-024) | Incompatível com a Auth API anterior à TASK-AUTH-023 |
+| 2026-10-19 | Conferência com o contrato de Estrutura Organizacional aprovado em 2026-10-18: `PUT /properties/{id}` como substituição completa, bloqueio da inativação com `pendingInvitationsCount` e 503 `SERVICE_UNAVAILABLE` (TASK-ORG-012) | Compatível: o app já enviava o corpo completo; o mock passou a dar a cada propriedade os setores do seu tipo |
+| 2026-10-20 | Setores pela API do contrato, com `presence` em lista, relatório como arquivo baixado com `Authorization`, setores do tipo com `If-Match` e catálogo em `/job-titles` (TASK-ORG-006) | Incompatível com o mock anterior: `presence` deixa de ser texto único e o relatório deixa de vir em JSON |
 | 2026-10-20 | Consumo do contrato de Arquivos: busca, detalhe, acesso de leitura e envio em duas etapas (TASK-ARQ-005) | Sem impacto nas operações existentes |

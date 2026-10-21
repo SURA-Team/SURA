@@ -70,6 +70,8 @@ export default function Pagination({
   return (
     <View style={styles.container}>
       <Text style={styles.summary}>{summary}</Text>
+      {/* Com uma página só, fica o resumo, sem os controles (PROP 01.8). */}
+      {totalPages > 1 ? (
       <View style={styles.controls}>
         <Pressable
           accessibilityLabel="Página anterior"
@@ -84,7 +86,7 @@ export default function Pagination({
             pressed && styles.pressed,
           ]}
         >
-          <Icon color={colors.brand.primaryAlt} name="chevron-left" size={18} />
+          <Icon color={colors.palette.grey[900]} name="chevron-left" size={24} />
         </Pressable>
         {visiblePages.map((pageNumber) => (
           <PageButton
@@ -107,40 +109,41 @@ export default function Pagination({
             pressed && styles.pressed,
           ]}
         >
-          <Icon color={colors.brand.primaryAlt} name="chevron-right" size={18} />
+          <Icon color={colors.brand.primary} name="chevron-right" size={24} />
         </Pressable>
       </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // Valores do PROP 01: itens circulares de 48, página atual em primary/900.
   container: {
-    paddingTop: 16,
     paddingBottom: 24,
     alignItems: "center",
-    gap: 12,
+    gap: 16,
   },
-  summary: { ...typography.p, ...fontVariants.inter.regular, color: colors.text.muted },
+  summary: { ...typography.p, ...fontVariants.inter.regular, color: colors.palette.grey[800] },
   controls: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: 8,
   },
   pageButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
   },
-  pageButtonSelected: { backgroundColor: colors.brand.primaryAlt },
-  pageText: { ...typography.p, ...fontVariants.inter.medium, color: colors.brand.primaryAlt },
-  pageTextSelected: { ...fontVariants.inter.semiBold, color: colors.text.onBrand },
+  pageButtonSelected: { backgroundColor: colors.brand.deep },
+  pageText: { ...typography.h6, ...fontVariants.inter.regular, color: colors.palette.grey[900] },
+  pageTextSelected: { color: colors.text.onBrand },
   arrowButton: {
-    width: 34,
-    height: 36,
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
   },

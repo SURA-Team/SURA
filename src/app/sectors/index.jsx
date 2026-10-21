@@ -13,6 +13,7 @@ import SearchFilterBar from "@/components/ui/SearchFilterBar";
 import SectorList from "@/features/sectors/components/SectorList";
 import SectorPresenceCard from "@/features/sectors/components/SectorPresenceCard";
 import useHardwareBack from "@/hooks/useHardwareBack";
+import { deliverFile } from "@/services/files/deliver-file";
 import {
   SECTOR_PRESENCE_METRICS,
   SECTOR_PRESENCE_OPTIONS,
@@ -24,6 +25,9 @@ import {
 import { colors, fontVariants, typography } from "@/theme";
 
 const EMPTY_FILTERS = Object.freeze({ presence: "", type: "" });
+
+// Quando a resposta não traz `Content-Disposition`.
+const SECTORS_REPORT_FALLBACK_FILE_NAME = "relatorio-setores.csv";
 
 const FILTER_FIELDS = [
   {
@@ -124,7 +128,9 @@ export default function SectorsScreen() {
     setPage(1);
   }
 
-  // Mesma busca e filtros da lista, sem paginação.
+  // Mesma busca e filtros da lista, sem paginação. O CSV vem na resposta da
+  // requisição autenticada e é entregue daqui, sem navegar até a rota nem pôr
+  // token em URL (ADR-018).
   async function handleExport() {
     if (isExporting) return;
 
@@ -134,9 +140,17 @@ export default function SectorsScreen() {
         search,
         filters: appliedFilters,
       });
-      setExportResult({ report });
-    } catch {
-      setExportResult({ error: true });
+      await deliverFile({
+        bytes: report.bytes,
+        fileName: report.fileName ?? SECTORS_REPORT_FALLBACK_FILE_NAME,
+        mimeType: "text/csv",
+        uti: "public.comma-separated-values-text",
+        dialogTitle: "Relatório de setores",
+      });
+      setExportResult({ done: true });
+    } catch (error) {
+      // Sessão encerrada: o app já foi para o login.
+      if (error?.code !== "SESSION_ENDED") setExportResult({ error: true });
     } finally {
       setIsExporting(false);
     }
@@ -158,11 +172,11 @@ export default function SectorsScreen() {
         description: "Tente novamente em alguns instantes.",
       }
     : {
+        // Seção 5.3 das Mensagens de Estrutura Organizacional, que não repete os
+        // filtros.
         iconName: "confirmed",
-        title: "Relatório gerado",
-        description: exportResult
-          ? `${exportResult.report.fileName} com ${exportResult.report.totalItems} setor${exportResult.report.totalItems === 1 ? "" : "es"}.`
-          : "",
+        title: "Relatório de setores baixado.",
+        description: "",
       };
 
   return (

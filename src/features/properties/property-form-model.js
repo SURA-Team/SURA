@@ -1,20 +1,42 @@
-// Modelo do cadastro de propriedades: etapas, mascaras e validacao por etapa.
+// Modelo do cadastro e da edição de propriedades (TASK-ORG-012): etapas,
+// máscaras, validação por etapa e conversão para o contrato.
 //
-// A validacao daqui e a do formulario: roda a cada "Proximo" para bloquear o
-// avanco e apontar o campo com erro. Ela nao substitui a validacao do servico
-// (`createProperty`), que continua sendo a regra de negocio e responde com
-// `ApiRequestError` como o backend real responderia.
+// A validação daqui é a do formulário: roda a cada "Próximo" para bloquear o
+// avanço e apontar o campo com erro. O servidor continua validando e responde
+// `VALIDATION_ERROR` com `details.field` (ADR-011). Os textos seguem a seção
+// 3.4 do Conteúdo e Mensagens de Estrutura Organizacional.
 
 import { ApiRequestError } from "@/services/http/errors";
 import { MOCK_PHOTO_DESCRIPTION_MAX_LENGTH } from "@/services/mocks/fixtures/property-form-fixtures";
-import { isAdmin } from "@/services/permissions/permissions-service";
 import { PROPERTY_STATUS } from "@/services/properties/properties-service";
 
 export const PHOTO_DESCRIPTION_MAX_LENGTH = MOCK_PHOTO_DESCRIPTION_MAX_LENGTH;
 
+export const PROPERTY_FIELD_MESSAGES = Object.freeze({
+  required: "Campo obrigatório.",
+  invalidOption: "Selecione uma opção válida.",
+  email: "Informe um e-mail válido.",
+  document: "Informe um CNPJ válido.",
+  zipCode: "Informe um CEP válido.",
+  phone: "Informe um telefone válido.",
+  photoDescription: "A descrição pode ter até 500 caracteres.",
+  photoPending: "Aguarde o envio da foto ou escolha outra.",
+  documentTaken: "Este CNPJ já está cadastrado em outra propriedade.",
+});
+
+/** Aviso acima do formulário, conforme a quantidade de campos recusados. */
+export function getFormErrorNotice(errors) {
+  const count = Object.keys(errors ?? {}).length;
+
+  if (count === 0) return null;
+  return count === 1
+    ? "Corrija o campo destacado para continuar."
+    : "Corrija os campos destacados para continuar.";
+}
+
 export const PROPERTY_FORM_STEPS = Object.freeze([
   Object.freeze({ key: "data", label: "Dados", fields: ["name", "type", "document", "status"] }),
-  Object.freeze({ key: "address", label: "Endereço", fields: ["zipCode", "state", "city", "addressLine"] }),
+  Object.freeze({ key: "address", label: "Endereço", fields: ["zipCode", "stateCode", "city", "addressLine"] }),
   Object.freeze({
     key: "contact",
     label: "Contato",
@@ -23,70 +45,7 @@ export const PROPERTY_FORM_STEPS = Object.freeze([
   Object.freeze({ key: "photo", label: "Foto", fields: ["photo", "photoDescription"] }),
 ]);
 
-/**
- * Status que o usuário pode escolher **no cadastro**.
- *
- * Nascer inativa é privilégio de administrador: poder criar propriedades não
- * basta, então o RH cadastra, mas só como ativa ou em implantação. Papéis
- * ausentes ou em formato inesperado contam como não administrador.
- *
- * Devolve sempre uma lista nova: a recebida do serviço é congelada e
- * compartilhada.
- */
-export function filterStatusOptionsForRoles(statusOptions = [], roles) {
-  if (isAdmin(roles)) return [...statusOptions];
-
-  return statusOptions.filter(
-    (option) => option.value !== PROPERTY_STATUS.INACTIVE,
-  );
-}
-
-/**
- * Status que o usuário pode escolher **na edição**, qualquer que seja o papel.
- *
- * Inativar não se faz pelo formulário: é a ação "Inativar" da tela de detalhes,
- * que tem o seu próprio fluxo. Desativar uma unidade no meio de uma correção de
- * telefone seria um efeito colateral escondido dentro de "Salvar alterações".
- *
- * "Inativa" continua na lista quando esse já é o status gravado — é o valor
- * selecionado, e tirá-lo deixaria o seletor vazio e obrigaria a reativar a
- * propriedade só para poder corrigir qualquer outro campo. Reativar, esse sim,
- * o formulário permite.
- *
- * @param {string} [currentStatus] status já gravado na propriedade em edição.
- */
-export function filterStatusOptionsForEditing(statusOptions = [], currentStatus) {
-  if (currentStatus === PROPERTY_STATUS.INACTIVE) return [...statusOptions];
-
-  return statusOptions.filter(
-    (option) => option.value !== PROPERTY_STATUS.INACTIVE,
-  );
-}
-
-/**
- * Se salvar com este status tira a propriedade da inatividade.
- *
- * Devolver uma unidade ao ar tem consequências fora do cadastro — ela volta à
- * listagem, aos relatórios e à escala de quem depende dela —, então a edição
- * pede confirmação antes de fazê-lo. Manter o status ou mexer entre "ativa" e
- * "em implantação" não é reativação e passa direto.
- */
-export function isReactivation(currentStatus, nextStatus) {
-  return (
-    currentStatus === PROPERTY_STATUS.INACTIVE &&
-    nextStatus !== PROPERTY_STATUS.INACTIVE
-  );
-}
-
-/** Etapa que contém o campo informado, ou `-1` quando ele não é do formulário. */
-export function findStepByField(field) {
-  return PROPERTY_FORM_STEPS.findIndex((step) => step.fields.includes(field));
-}
-
-/**
- * Seções da edição. São as mesmas etapas do cadastro — os campos e a validação
- * de cada uma não mudam —, só que escolhidas uma por vez e salvas em separado.
- */
+/** Seções da edição: as mesmas etapas, salvas uma de cada vez. */
 export const PROPERTY_EDIT_SECTIONS = Object.freeze([
   Object.freeze({ step: 0, key: "data", label: "Dados gerais" }),
   Object.freeze({ step: 1, key: "address", label: "Endereço" }),
@@ -94,12 +53,39 @@ export const PROPERTY_EDIT_SECTIONS = Object.freeze([
   Object.freeze({ step: 3, key: "photo", label: "Foto" }),
 ]);
 
+/** No cadastro, só Ativa e Em implantação (RN-ORG-199). */
+export const CREATE_STATUS_VALUES = Object.freeze([
+  PROPERTY_STATUS.ACTIVE,
+  PROPERTY_STATUS.IMPLEMENTATION,
+]);
+
+export function filterStatusOptionsForCreate(statusOptions = []) {
+  return statusOptions.filter((option) => CREATE_STATUS_VALUES.includes(option.value));
+}
+
 /**
- * Se algum campo da etapa difere do que está gravado.
- *
- * A comparação é por identidade: a foto atual é o mesmo objeto enquanto não for
- * trocada nem removida, e os demais campos são texto.
+ * Situações oferecidas na edição. Inativar é a ação própria do detalhe
+ * (`inactivateProperty`), e a reativação ainda não existe no contrato
+ * (RN-ORG-10, pendência da seção 5.4 da especificação). Por isso a propriedade
+ * inativa mostra a situação só para leitura (`isStatusEditable`).
  */
+export function filterStatusOptionsForEditing(statusOptions = [], currentStatus) {
+  if (currentStatus === PROPERTY_STATUS.INACTIVE) {
+    return statusOptions.filter((option) => option.value === PROPERTY_STATUS.INACTIVE);
+  }
+
+  return filterStatusOptionsForCreate(statusOptions);
+}
+
+export function isStatusEditable(currentStatus) {
+  return currentStatus !== PROPERTY_STATUS.INACTIVE;
+}
+
+export function findStepByField(field) {
+  return PROPERTY_FORM_STEPS.findIndex((step) => step.fields.includes(field));
+}
+
+/** Se algum campo da etapa difere do que está gravado. */
 export function hasStepChanges(stepIndex, values, savedValues) {
   const fields = PROPERTY_FORM_STEPS[stepIndex]?.fields ?? [];
 
@@ -108,11 +94,7 @@ export function hasStepChanges(stepIndex, values, savedValues) {
 
 /**
  * O que a edição envia ao salvar uma seção: o que está gravado, com os campos
- * dessa seção por cima.
- *
- * O serviço grava a propriedade inteira, então as demais seções precisam ir
- * junto — mas sempre como estão gravadas, para que salvar o endereço nunca leve
- * de carona algo digitado em outra seção.
+ * dessa seção por cima. `updateProperty` substitui os dados editáveis inteiros.
  */
 export function mergeStepValues(stepIndex, values, savedValues) {
   const fields = PROPERTY_FORM_STEPS[stepIndex]?.fields ?? [];
@@ -129,26 +111,27 @@ export const INITIAL_PROPERTY_FORM_VALUES = Object.freeze({
   name: "",
   type: "",
   document: "",
-  status: "active",
+  status: PROPERTY_STATUS.ACTIVE,
   zipCode: "",
-  state: "",
+  stateCode: "",
   city: "",
   addressLine: "",
   managerId: "",
-  // O texto do campo de busca e o nome de quem foi escolhido são coisas
-  // distintas: só `managerId` identifica o responsável, e texto solto não vale.
+  // Só `managerId` identifica o responsável; o texto da busca não vale.
   managerQuery: "",
   managerName: "",
   phone: "",
   email: "",
   notes: "",
+  // `{ fileId, uri, name?, sizeBytes?, isCurrent? }`: a foto já enviada ao
+  // Serviço de Arquivos (ADR-015). `uri` é só para a pré-visualização.
   photo: null,
   photoDescription: "",
 });
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function digitsOf(value) {
+export function digitsOf(value) {
   return String(value ?? "").replace(/\D/g, "");
 }
 
@@ -186,23 +169,11 @@ export function maskPhone(value) {
 }
 
 /**
- * Valores iniciais do formulário para editar uma propriedade que já existe.
- *
- * O responsável aparece duas vezes de propósito: `managerQuery` é o texto que o
- * campo de busca mostra e `managerId` é o que identifica a pessoa. Sem os dois, o
- * campo abriria vazio ou mostraria um nome sem valer como escolha.
- *
- * A foto entra marcada como a atual. Enquanto ela não for trocada nem removida,
- * o serviço mantém a imagem que já está gravada — o formulário não tem como
- * reenviar o que nunca saiu do servidor.
- *
- * As máscaras são reaplicadas porque o que vem do serviço pode estar em formato
- * cru, como o telefone só com dígitos.
+ * Valores do formulário a partir de uma `Property` do contrato. As máscaras são
+ * reaplicadas porque o contrato guarda CNPJ, CEP e telefone só com dígitos.
  */
 export function toPropertyFormValues(property) {
   if (!property) return { ...INITIAL_PROPERTY_FORM_VALUES };
-
-  const hasPhoto = Boolean(property.photoKey || property.photoUri);
 
   return {
     ...INITIAL_PROPERTY_FORM_VALUES,
@@ -211,9 +182,7 @@ export function toPropertyFormValues(property) {
     document: maskDocument(property.document),
     status: property.status ?? "",
     zipCode: maskZipCode(property.zipCode),
-    // A listagem guarda a sigla em `stateCode`; `state` é o nome por extenso, que
-    // não é o valor da opção.
-    state: property.stateCode ?? "",
+    stateCode: property.stateCode ?? "",
     city: property.city ?? "",
     addressLine: property.addressLine ?? "",
     managerId: property.managerId ?? "",
@@ -222,41 +191,76 @@ export function toPropertyFormValues(property) {
     phone: maskPhone(property.phone),
     email: property.email ?? "",
     notes: property.notes ?? "",
-    photo: hasPhoto
-      ? {
-          isCurrent: true,
-          key: property.photoKey ?? null,
-          uri: property.photoUri ?? null,
-        }
+    photo: property.photoFileId
+      ? { fileId: property.photoFileId, uri: property.photoUrl ?? null, isCurrent: true }
       : null,
     photoDescription: property.photoDescription ?? "",
   };
 }
 
+function optionalText(value) {
+  const text = String(value ?? "").trim();
+  return text ? text : undefined;
+}
+
+/** Campos comuns a `PropertyInput` e `PropertyUpdateInput`, sem os vazios. */
+function toEditableInput(values) {
+  const input = {
+    name: values.name.trim(),
+    document: digitsOf(values.document),
+    status: values.status,
+    zipCode: digitsOf(values.zipCode),
+    stateCode: values.stateCode,
+    city: values.city.trim(),
+    addressLine: values.addressLine.trim(),
+    managerId: values.managerId,
+    phone: optionalText(digitsOf(values.phone)),
+    email: optionalText(values.email),
+    notes: optionalText(values.notes),
+    photoFileId: values.photo?.fileId ?? undefined,
+    photoDescription: values.photo ? optionalText(values.photoDescription) : undefined,
+  };
+
+  return Object.fromEntries(
+    Object.entries(input).filter(([, value]) => value !== undefined),
+  );
+}
+
+/** Corpo do `createProperty` (`PropertyInput`). */
+export function toPropertyInput(values) {
+  return { type: values.type, ...toEditableInput(values) };
+}
+
+/**
+ * Corpo do `updateProperty` (`PropertyUpdateInput`). Nunca leva `type`, que é
+ * imutável e recusado com 400 (ADR-017). Sem `photoFileId`, a foto é removida.
+ */
+export function toPropertyUpdateInput(values) {
+  return toEditableInput(values);
+}
+
 const STEP_VALIDATORS = [
   function validateDataStep(values) {
     const errors = {};
+    const documentDigits = digitsOf(values.document);
 
-    if (!values.name.trim()) errors.name = "Informe o nome da propriedade.";
-    if (!values.type) errors.type = "Selecione o tipo de propriedade.";
-    if (digitsOf(values.document).length !== 14) {
-      errors.document = "Informe um CNPJ com 14 dígitos.";
-    }
-    if (!values.status) errors.status = "Selecione o status.";
+    if (!values.name.trim()) errors.name = PROPERTY_FIELD_MESSAGES.required;
+    if (!values.type) errors.type = PROPERTY_FIELD_MESSAGES.invalidOption;
+    if (!documentDigits) errors.document = PROPERTY_FIELD_MESSAGES.required;
+    else if (documentDigits.length !== 14) errors.document = PROPERTY_FIELD_MESSAGES.document;
+    if (!values.status) errors.status = PROPERTY_FIELD_MESSAGES.invalidOption;
 
     return errors;
   },
   function validateAddressStep(values) {
     const errors = {};
+    const zipDigits = digitsOf(values.zipCode);
 
-    if (digitsOf(values.zipCode).length !== 8) {
-      errors.zipCode = "Informe um CEP com 8 dígitos.";
-    }
-    if (!values.state) errors.state = "Selecione o estado.";
-    if (!values.city.trim()) errors.city = "Informe a cidade.";
-    if (!values.addressLine.trim()) {
-      errors.addressLine = "Informe o endereço completo.";
-    }
+    if (!zipDigits) errors.zipCode = PROPERTY_FIELD_MESSAGES.required;
+    else if (zipDigits.length !== 8) errors.zipCode = PROPERTY_FIELD_MESSAGES.zipCode;
+    if (!values.stateCode) errors.stateCode = PROPERTY_FIELD_MESSAGES.invalidOption;
+    if (!values.city.trim()) errors.city = PROPERTY_FIELD_MESSAGES.required;
+    if (!values.addressLine.trim()) errors.addressLine = PROPERTY_FIELD_MESSAGES.required;
 
     return errors;
   },
@@ -265,21 +269,13 @@ const STEP_VALIDATORS = [
     const phoneDigits = digitsOf(values.phone);
     const email = values.email.trim();
 
-    // Texto digitado não identifica ninguém: só vale o que veio de uma sugestão
-    // escolhida. Por isso a mensagem muda conforme o campo esteja vazio ou
-    // preenchido com um nome que ficou pelo caminho.
-    if (!values.managerId) {
-      errors.managerId = values.managerQuery.trim()
-        ? "Escolha um responsável entre as sugestões."
-        : "Busque e selecione o responsável.";
-    }
-    // Telefone e e-mail sao opcionais, mas quando preenchidos precisam ser
-    // utilizaveis: um contato pela metade nao serve para ninguem.
+    // Responsável obrigatório desde o cadastro (RN-ORG-32 e RN-ORG-198).
+    if (!values.managerId) errors.managerId = PROPERTY_FIELD_MESSAGES.invalidOption;
     if (phoneDigits.length > 0 && phoneDigits.length < 10) {
-      errors.phone = "Informe o DDD e o número completo.";
+      errors.phone = PROPERTY_FIELD_MESSAGES.phone;
     }
     if (email.length > 0 && !EMAIL_PATTERN.test(email)) {
-      errors.email = "Informe um e-mail válido.";
+      errors.email = PROPERTY_FIELD_MESSAGES.email;
     }
 
     return errors;
@@ -287,8 +283,11 @@ const STEP_VALIDATORS = [
   function validatePhotoStep(values) {
     const errors = {};
 
+    if (values.photo && !values.photo.fileId) {
+      errors.photo = PROPERTY_FIELD_MESSAGES.photoPending;
+    }
     if (values.photoDescription.length > PHOTO_DESCRIPTION_MAX_LENGTH) {
-      errors.photoDescription = `Use no máximo ${PHOTO_DESCRIPTION_MAX_LENGTH} caracteres.`;
+      errors.photoDescription = PROPERTY_FIELD_MESSAGES.photoDescription;
     }
 
     return errors;
@@ -300,27 +299,63 @@ export function validatePropertyFormStep(stepIndex, values) {
   return STEP_VALIDATORS[stepIndex]?.(values) ?? {};
 }
 
-/**
- * Mensagem mostrada quando o serviço recusa o envio do formulário, no cadastro
- * ou na edição.
- */
-export function getSubmitErrorMessage(error, fallbackMessage) {
-  if (!(error instanceof ApiRequestError)) return fallbackMessage;
-
-  // 400, 403, 404 e 409 são recusas de negócio: a mensagem do serviço já diz o
-  // que está errado, o que não é permitido ou o que não existe mais.
-  if ([400, 403, 404, 409].includes(error.status)) return error.message;
-
-  if (error.status === 0) {
-    return "Não foi possível conectar. Verifique sua internet e tente novamente.";
-  }
-
-  return fallbackMessage;
-}
-
-/** Indice da primeira etapa com erro, ou `-1` quando o formulario esta valido. */
+/** Índice da primeira etapa com erro, ou `-1` quando o formulário é válido. */
 export function findFirstInvalidStep(values) {
   return STEP_VALIDATORS.findIndex(
     (validator) => Object.keys(validator(values)).length > 0,
   );
+}
+
+// Campo do contrato -> campo do formulário, para apontar o erro do servidor.
+const FORM_FIELD_BY_API_FIELD = Object.freeze({ photoFileId: "photo" });
+const SELECT_FIELDS = Object.freeze(["type", "status", "stateCode", "managerId"]);
+const FIELD_FORMAT_MESSAGES = Object.freeze({
+  document: PROPERTY_FIELD_MESSAGES.document,
+  zipCode: PROPERTY_FIELD_MESSAGES.zipCode,
+  phone: PROPERTY_FIELD_MESSAGES.phone,
+  email: PROPERTY_FIELD_MESSAGES.email,
+  photoDescription: PROPERTY_FIELD_MESSAGES.photoDescription,
+});
+
+/**
+ * Traduz a recusa do servidor para o formulário:
+ *
+ * - `PROPERTY_ALREADY_EXISTS` aponta o CNPJ (PROP 02.7);
+ * - `VALIDATION_ERROR` com `details.field` aponta o campo;
+ * - o resto vira uma mensagem geral.
+ *
+ * Devolve `{ field, fieldMessage, message }`.
+ */
+export function readSubmitError(error) {
+  if (!(error instanceof ApiRequestError)) {
+    return { message: "Não foi possível salvar. Tente novamente." };
+  }
+
+  if (error.code === "PROPERTY_ALREADY_EXISTS") {
+    return { field: "document", fieldMessage: PROPERTY_FIELD_MESSAGES.documentTaken };
+  }
+
+  if (error.code === "VALIDATION_ERROR") {
+    const apiField = error.details?.field;
+    const field = FORM_FIELD_BY_API_FIELD[apiField] ?? apiField;
+
+    if (field && findStepByField(field) >= 0) {
+      return {
+        field,
+        fieldMessage:
+          FIELD_FORMAT_MESSAGES[field] ??
+          (SELECT_FIELDS.includes(field)
+            ? PROPERTY_FIELD_MESSAGES.invalidOption
+            : PROPERTY_FIELD_MESSAGES.required),
+      };
+    }
+
+    return { message: "Confira os campos preenchidos e tente de novo." };
+  }
+
+  if (error.status === 0) {
+    return { message: "Não foi possível conectar. Verifique sua internet e tente novamente." };
+  }
+
+  return { message: "Não foi possível salvar. Tente novamente." };
 }

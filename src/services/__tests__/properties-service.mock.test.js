@@ -1,0 +1,425 @@
+// Mock de propriedades conforme o contrato `estrutura-organizacional.openapi.yaml`
+// (TASK-ORG-012): formatos, códigos de erro e controle otimista por `ETag`.
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+
+const {
+  createProperty,
+  getProperty,
+  getPropertyFormOptions,
+  inactivateProperty,
+  listProperties,
+  listPropertyManagers,
+  updateProperty,
+} = require("../properties/properties-service");
+const { uploadImage } = require("../files/files-service");
+const {
+  MOCK_PROPERTIES,
+  sectorsOfType,
+} = require("../mocks/fixtures/properties-fixtures");
+const {
+  MOCK_PROPERTY_CONFLICT_NAME,
+  MOCK_PROPERTY_ERROR_NAME,
+} = require("../mocks/fixtures/property-form-fixtures");
+const { ROLES } = require("../permissions/roles");
+
+const HR = { roles: [ROLES.HR] };
+const MANAGER = { roles: [ROLES.MANAGER] };
+
+let documentCounter = 0;
+
+/** `PropertyInput` válido, com um CNPJ inédito por chamada. */
+function buildInput(overrides = {}) {
+  documentCounter += 1;
+
+  return {
+    name: `Rede Andrade Teste ${documentCounter}`,
+    type: "hotel",
+    document: `9999999${String(documentCounter).padStart(7, "0")}`,
+    status: "active",
+    zipCode: "80420100",
+    stateCode: "PR",
+    city: "Curitiba",
+    addressLine: "R. Bento Viana, 1250 — Batel",
+    managerId: "manager-ana-prado",
+    ...overrides,
+  };
+}
+
+async function createInactivatable() {
+  return createProperty(buildInput(), HR);
+}
+
+describe("listProperties", () => {
+  it("devolve `{ items, pagination }` sem as inativas por padrão (RN-ORG-167)", async () => {
+    const { items, pagination } = await listProperties({ pageSize: 100 });
+
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((item) => item.status !== "inactive")).toBe(true);
+    expect(pagination).toEqual({
+      page: 1,
+      pageSize: 100,
+      totalItems: items.length,
+      totalPages: 1,
+    });
+  });
+
+  it("devolve as inativas com `status: inactive`", async () => {
+    const { items } = await listProperties({
+      pageSize: 100,
+      filters: { status: "inactive" },
+    });
+
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((item) => item.status === "inactive")).toBe(true);
+  });
+
+  it("busca pelo CNPJ com ou sem máscara", async () => {
+    const target = MOCK_PROPERTIES[0];
+    const masked = "46.905.193/0001-20";
+
+    const byDigits = await listProperties({ search: target.document });
+    const byMask = await listProperties({ search: masked });
+
+    expect(byDigits.items.map((item) => item.id)).toContain(target.id);
+    expect(byMask.items.map((item) => item.id)).toContain(target.id);
+  });
+
+  it("busca pelo nome sem diferenciar caixa e acento", async () => {
+    const { items } = await listProperties({ search: "SAO PAULO" });
+
+    expect(items.map((item) => item.name)).toContain("Sede São Paulo");
+  });
+
+  it("devolve a última página quando a pedida passa do fim", async () => {
+    const { pagination } = await listProperties({ page: 999, pageSize: 6 });
+
+    expect(pagination.page).toBe(pagination.totalPages);
+  });
+
+  it("omite `history` e `sectors` e resolve a `photoUrl`", async () => {
+    const { items } = await listProperties({ pageSize: 100 });
+    const withPhoto = items.find((item) => item.photoFileId);
+
+    expect(items[0].history).toBeUndefined();
+    expect(items[0].sectors).toBeUndefined();
+    expect(withPhoto.photoUrl).toEqual(expect.any(String));
+  });
+});
+
+describe("getProperty", () => {
+  it("devolve a propriedade completa e o ETag", async () => {
+    const { property, etag } = await getProperty(MOCK_PROPERTIES[0].id);
+
+    expect(etag).toEqual(expect.any(String));
+    expect(property).toEqual(
+      expect.objectContaining({
+        id: MOCK_PROPERTIES[0].id,
+        code: "PRO-0001",
+        document: "46905193000120",
+        sectors: expect.arrayContaining([
+          { id: expect.any(String), name: expect.any(String) },
+        ]),
+        jobTitlesCount: expect.any(Number),
+      }),
+    );
+    expect(property.history[0].occurredAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+
+  it("recusa id inexistente com `PROPERTY_NOT_FOUND`", async () => {
+    await expect(getProperty("nao-existe")).rejects.toMatchObject({
+      status: 404,
+      code: "PROPERTY_NOT_FOUND",
+    });
+  });
+});
+
+describe("opções e responsáveis", () => {
+  it("entrega tipos, situações e estados", async () => {
+    const options = await getPropertyFormOptions();
+
+    expect(options.types).toEqual([
+      { label: "Hotel", value: "hotel" },
+      { label: "Sede", value: "headquarters" },
+    ]);
+    expect(options.states).toHaveLength(27);
+  });
+
+  it("`listPropertyManagers` devolve `{ items }` limitado e sem acento", async () => {
+    const { items } = await listPropertyManagers({ query: "jose", limit: 3 });
+    const all = await listPropertyManagers({ query: "", limit: 3 });
+
+    expect(Array.isArray(items)).toBe(true);
+    expect(all.items).toHaveLength(3);
+  });
+});
+
+describe("createProperty", () => {
+  it("cria com código interno, sem colaboradores e com os setores do tipo (ADR-017)", async () => {
+    const property = await createProperty(buildInput(), HR);
+
+    expect(property).toEqual(
+      expect.objectContaining({
+        code: expect.stringMatching(/^PRO-\d{4}$/),
+        status: "active",
+        region: "south",
+        state: "Paraná",
+        collaboratorsCount: 0,
+        sectors: sectorsOfType("hotel"),
+      }),
+    );
+    expect(property.sectors.length).toBeGreaterThan(0);
+  });
+
+  it("toda propriedade do tipo tem os mesmos setores (ADR-017)", () => {
+    MOCK_PROPERTIES.forEach((property) => {
+      expect(property.sectors).toEqual(sectorsOfType(property.type));
+    });
+  });
+
+  it("só aceita as situações Ativa e Em implantação (RN-ORG-199)", async () => {
+    await expect(
+      createProperty(buildInput({ status: "implementation" }), HR),
+    ).resolves.toMatchObject({ status: "implementation" });
+
+    await expect(
+      createProperty(buildInput({ status: "inactive" }), HR),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: { field: "status" },
+    });
+  });
+
+  it.each([
+    "name",
+    "type",
+    "document",
+    "zipCode",
+    "stateCode",
+    "city",
+    "addressLine",
+    "managerId",
+  ])("exige `%s` (RN-ORG-198)", async (field) => {
+    await expect(
+      createProperty(buildInput({ [field]: "" }), HR),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: { field } });
+  });
+
+  it("recusa campo desconhecido, como `photoUrl` ou `code` (ADR-011)", async () => {
+    await expect(
+      createProperty(buildInput({ photoUrl: "https://x" }), HR),
+    ).rejects.toMatchObject({ details: { field: "photoUrl" } });
+    await expect(
+      createProperty(buildInput({ code: "PRO-9999" }), HR),
+    ).rejects.toMatchObject({ details: { field: "code" } });
+  });
+
+  it("recusa CNPJ com máscara: o contrato recebe só dígitos", async () => {
+    await expect(
+      createProperty(buildInput({ document: "46.905.193/0001-20" }), HR),
+    ).rejects.toMatchObject({ details: { field: "document" } });
+  });
+
+  it("recusa CNPJ repetido com `PROPERTY_ALREADY_EXISTS`", async () => {
+    await expect(
+      createProperty(buildInput({ document: MOCK_PROPERTIES[0].document }), HR),
+    ).rejects.toMatchObject({ status: 409, code: "PROPERTY_ALREADY_EXISTS" });
+  });
+
+  it("recusa quem não pode cadastrar com `FORBIDDEN`", async () => {
+    await expect(createProperty(buildInput(), MANAGER)).rejects.toMatchObject({
+      status: 403,
+      code: "FORBIDDEN",
+      details: { requiredPermission: "structures.properties.create" },
+    });
+  });
+
+  it("dispara o erro interno pelo nome reservado", async () => {
+    await expect(
+      createProperty(buildInput({ name: MOCK_PROPERTY_ERROR_NAME }), HR),
+    ).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("devolve a `photoUrl` da foto enviada antes (ADR-015)", async () => {
+    const { fileId } = await uploadImage({
+      uri: "file:///foto.jpg",
+      contentType: "image/jpeg",
+      sizeBytes: 1024,
+    });
+
+    const property = await createProperty(
+      buildInput({ photoFileId: fileId, photoDescription: "Fachada" }),
+      HR,
+    );
+
+    expect(property).toMatchObject({
+      photoFileId: fileId,
+      photoUrl: "file:///foto.jpg",
+      photoDescription: "Fachada",
+    });
+  });
+});
+
+describe("updateProperty", () => {
+  function toUpdateInput(property, overrides = {}) {
+    return {
+      name: property.name,
+      document: property.document,
+      status: property.status,
+      zipCode: property.zipCode,
+      stateCode: property.stateCode,
+      city: property.city,
+      addressLine: property.addressLine,
+      managerId: property.managerId,
+      ...overrides,
+    };
+  }
+
+  it("salva com o ETag da leitura e devolve um ETag novo", async () => {
+    const created = await createInactivatable();
+    const { property, etag } = await getProperty(created.id);
+
+    const result = await updateProperty(
+      created.id,
+      toUpdateInput(property, { city: "Londrina" }),
+      { etag, ...HR },
+    );
+
+    expect(result.property.city).toBe("Londrina");
+    expect(result.etag).not.toBe(etag);
+  });
+
+  it("recusa `type`, que é imutável (ADR-017)", async () => {
+    const { property, etag } = await getProperty(MOCK_PROPERTIES[1].id);
+
+    await expect(
+      updateProperty(property.id, toUpdateInput(property, { type: "hotel" }), {
+        etag,
+        ...HR,
+      }),
+    ).rejects.toMatchObject({ status: 400, details: { field: "type" } });
+  });
+
+  it("exige `If-Match` (428) e recusa versão antiga (412)", async () => {
+    const created = await createInactivatable();
+    const { property, etag } = await getProperty(created.id);
+
+    await expect(
+      updateProperty(created.id, toUpdateInput(property), HR),
+    ).rejects.toMatchObject({ status: 428, code: "PRECONDITION_REQUIRED" });
+
+    await updateProperty(created.id, toUpdateInput(property), { etag, ...HR });
+
+    await expect(
+      updateProperty(created.id, toUpdateInput(property), { etag, ...HR }),
+    ).rejects.toMatchObject({ status: 412, code: "PRECONDITION_FAILED" });
+  });
+
+  it("simula a edição concorrente pelo nome reservado", async () => {
+    const created = await createInactivatable();
+    const { property, etag } = await getProperty(created.id);
+
+    await expect(
+      updateProperty(
+        created.id,
+        toUpdateInput(property, { name: MOCK_PROPERTY_CONFLICT_NAME }),
+        { etag, ...HR },
+      ),
+    ).rejects.toMatchObject({ status: 412 });
+  });
+
+  it("remove a foto quando `photoFileId` não vai no corpo", async () => {
+    const { property, etag } = await getProperty(MOCK_PROPERTIES[0].id);
+    expect(property.photoFileId).toBeTruthy();
+
+    const result = await updateProperty(property.id, toUpdateInput(property), {
+      etag,
+      ...HR,
+    });
+
+    expect(result.property.photoFileId).toBeUndefined();
+    expect(result.property.photoUrl).toBeUndefined();
+  });
+
+  it("apaga o opcional omitido, porque o `PUT` substitui a propriedade inteira", async () => {
+    const { property, etag } = await getProperty(MOCK_PROPERTIES[3].id);
+    expect(property.phone).toBeTruthy();
+    expect(property.email).toBeTruthy();
+
+    const result = await updateProperty(
+      property.id,
+      toUpdateInput(property, { email: property.email }),
+      { etag, ...HR },
+    );
+
+    expect(result.property.phone).toBeUndefined();
+    expect(result.property.email).toBe(property.email);
+  });
+
+  it("recusa quem não pode editar com `FORBIDDEN`", async () => {
+    const { property, etag } = await getProperty(MOCK_PROPERTIES[2].id);
+
+    await expect(
+      updateProperty(property.id, toUpdateInput(property), { etag, ...MANAGER }),
+    ).rejects.toMatchObject({
+      status: 403,
+      code: "FORBIDDEN",
+      details: { requiredPermission: "structures.properties.update" },
+    });
+  });
+});
+
+describe("inactivateProperty", () => {
+  it("inativa a propriedade sem vínculos", async () => {
+    const created = await createInactivatable();
+    const { etag } = await getProperty(created.id);
+
+    const result = await inactivateProperty(created.id, { etag, ...HR });
+
+    expect(result.property.status).toBe("inactive");
+  });
+
+  it("bloqueia com as contagens de usuários e de convites (RN-ORG-13 e RN-ORG-16)", async () => {
+    const { property, etag } = await getProperty("property-3");
+
+    await expect(
+      inactivateProperty(property.id, { etag, ...HR }),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: "PROPERTY_HAS_LINKED_USERS",
+      details: {
+        linkedUsersCount: property.collaboratorsCount,
+        pendingInvitationsCount: 2,
+      },
+    });
+  });
+
+  it("recusa a propriedade já inativa", async () => {
+    const inactive = MOCK_PROPERTIES.find((item) => item.status === "inactive");
+    const { etag } = await getProperty(inactive.id);
+
+    await expect(
+      inactivateProperty(inactive.id, { etag, ...HR }),
+    ).rejects.toMatchObject({ status: 409, code: "PROPERTY_ALREADY_INACTIVE" });
+  });
+
+  it("exige `If-Match`", async () => {
+    const created = await createInactivatable();
+
+    await expect(inactivateProperty(created.id, HR)).rejects.toMatchObject({
+      status: 428,
+    });
+  });
+});
+
+describe("uploadImage (mock do Serviço de Arquivos)", () => {
+  it("recusa acima de 10 MB e tipo não aceito, como o `createFile`", async () => {
+    await expect(
+      uploadImage({ uri: "x", contentType: "image/jpeg", sizeBytes: 10485761 }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: { field: "sizeBytes" } });
+    await expect(
+      uploadImage({ uri: "x", contentType: "image/gif", sizeBytes: 10 }),
+    ).rejects.toMatchObject({ details: { field: "contentType" } });
+  });
+});

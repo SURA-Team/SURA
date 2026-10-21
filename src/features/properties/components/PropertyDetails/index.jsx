@@ -1,409 +1,344 @@
 import { Image } from "expo-image";
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
-import Icon from "@/components/ui/Icon";
-import StatTile from "@/components/ui/StatTile";
+import Card from "@/components/ui/Card";
+import Chip from "@/components/ui/Chip";
+import LabeledValue from "@/components/ui/LabeledValue";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { getPropertyImageSource } from "@/features/properties/property-images";
-import { canInactivateProperty } from "@/features/properties/property-inactivation";
 import {
+  PROPERTY_PHOTO_CACHE_POLICY,
+  getPropertyImageSource,
+} from "@/features/properties/property-images";
+import {
+  formatDate,
+  formatDocument,
+  formatPhone,
   getPropertyStatusPresentation,
   getPropertyTypeLabel,
 } from "@/features/properties/property-presentation";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { PROPERTY_STATUS } from "@/services/properties/properties-service";
+import { colors, fontVariants, typography } from "@/theme";
 
-function SectionCard({ children, description, title }) {
+// Quantos setores e entradas do histórico aparecem antes de expandir.
+const VISIBLE_SECTORS = 3;
+const VISIBLE_HISTORY = 3;
+
+function SummaryTile({ label, value }) {
   return (
-    <View style={styles.card}>
-      <View style={styles.sectionHeading}>
-        <Text style={styles.sectionTitle}>{title}</Text>
-        {description ? (
-          <Text style={styles.sectionDescription}>{description}</Text>
-        ) : null}
-      </View>
-      {children}
+    <View style={styles.tile}>
+      <Text style={styles.tileValue}>{value}</Text>
+      <Text style={styles.tileLabel}>{label}</Text>
     </View>
   );
 }
 
-function DetailItem({ label, value }) {
+function HistoryItem({ entry, isLast }) {
   return (
-    <View style={styles.detailItem}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text selectable style={styles.detailValue}>
-        {value || "Não informado"}
-      </Text>
-    </View>
-  );
-}
-
-function SummaryMetric({ label, value }) {
-  return <StatTile label={label} style={styles.metric} value={value} />;
-}
-
-function PropertyPhoto({ property }) {
-  const source = getPropertyImageSource(property);
-
-  if (!source) {
-    return (
-      <View
-        accessibilityLabel={`Sem imagem cadastrada para ${property.name}`}
-        style={styles.emptyPhoto}
-      >
-        <View style={styles.emptyPhotoIcon}>
-          <Icon color={colors.brand.primary} name="building" size={34} />
-        </View>
-        <Text style={styles.emptyPhotoTitle}>Sem imagem cadastrada</Text>
-        <Text style={styles.emptyPhotoDescription}>
-          Esta propriedade ainda não possui uma foto de identificação.
-        </Text>
+    <View style={styles.historyItem}>
+      <View style={styles.timeline}>
+        <View style={styles.timelineDot} />
+        {!isLast ? <View style={styles.timelineLine} /> : null}
       </View>
-    );
-  }
-
-  return (
-    <Image
-      accessible
-      accessibilityLabel={
-        property.photoDescription || `Foto da propriedade ${property.name}`
-      }
-      contentFit="cover"
-      source={source}
-      style={styles.photo}
-      transition={180}
-    />
+      <View style={styles.historyTexts}>
+        <Text style={styles.historyDate}>{formatDate(entry.occurredAt)}</Text>
+        <Text style={styles.historyDescription}>{entry.description}</Text>
+      </View>
+    </View>
   );
 }
 
 /**
- * Ações do cartão de resumo.
+ * Detalhe da propriedade (PROP 03; seção 5.3 da especificação de UX/UI).
  *
- * Só aparecem para quem pode editar a propriedade. "Inativar" some quando a
- * propriedade já está inativa: a volta é pela edição, que pede confirmação.
- */
-function PropertyActions({ canInactivate, onEdit, onInactivate }) {
-  return (
-    <View style={styles.actions}>
-      {canInactivate ? (
-        <Button
-          accessibilityHint="Pede confirmação antes de inativar"
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          iconColor={colors.status.danger}
-          iconLeft="minus-circle"
-          iconSize={16}
-          label="Inativar"
-          onPress={onInactivate}
-          size={BUTTON_SIZES.MEDIUM}
-          style={[styles.actionButton, styles.inactivateButton]}
-          textStyle={styles.inactivateText}
-        />
-      ) : null}
-      <Button
-        iconLeft="edit"
-        iconSize={14}
-        label="Editar"
-        onPress={onEdit}
-        size={BUTTON_SIZES.MEDIUM}
-        style={styles.actionButton}
-      />
-    </View>
-  );
-}
-
-/**
- * @param {boolean} [canManage] se o perfil pode editar esta propriedade. Sem
- *   isso as ações do cartão de resumo nem aparecem.
- * @param {() => void} [onInactivate] início do fluxo de inativação. A decisão
- *   entre confirmar e pedir o desvínculo dos usuários é de quem renderiza.
- * @param {() => void} [onOpenLinkedUsers] abre a tela de usuários vinculados.
+ * O código interno (`code`) nunca aparece (RN-ORG-02). Sem foto, o resumo
+ * aparece sem ela e sem erro; sem `collaboratorsCount` (Serviço de Usuários
+ * fora), a contagem de colaboradores é omitida.
+ *
+ * @param {boolean} [canManage] mostra "Editar" e "Inativar".
+ * @param {(sector: { id: string, name: string }) => void} [onOpenSector] abre o
+ *   setor na propriedade (PROP 05).
+ * @param {() => void} [onChangeTypeSectors] abre a alteração dos setores do
+ *   tipo (PROP 06). Ponto de entrada provisório: a especificação ainda não
+ *   define o lugar da tela na navegação (seção 5.6). Os setores da propriedade
+ *   continuam só para leitura.
  */
 export default function PropertyDetails({
   property,
   canManage,
   onEdit,
   onInactivate,
-  onOpenLinkedUsers,
+  onOpenSector,
+  onChangeTypeSectors,
 }) {
+  const [showAllSectors, setShowAllSectors] = useState(false);
+  const [showAllHistory, setShowAllHistory] = useState(false);
   const status = getPropertyStatusPresentation(property.status);
   const typeLabel = getPropertyTypeLabel(property.type);
   const location = [property.city, property.state].filter(Boolean).join(", ");
-  const address = [property.addressLine, location].filter(Boolean).join(" — ");
+  const photoSource = getPropertyImageSource(property);
+  const sectors = property.sectors ?? [];
+  const history = property.history ?? [];
+  const visibleSectors = showAllSectors ? sectors : sectors.slice(0, VISIBLE_SECTORS);
+  const hiddenSectors = sectors.length - visibleSectors.length;
+  const visibleHistory = showAllHistory ? history : history.slice(0, VISIBLE_HISTORY);
+  const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
 
-  const detailItems = [
-    ["CNPJ", property.document],
+  const details = [
+    ["CNPJ", formatDocument(property.document)],
     ["Tipo de propriedade", typeLabel],
-    ["Endereço completo", address],
-    ["CEP", property.zipCode],
+    ["Endereço completo", property.addressLine],
+    ["Cidade e estado", location],
     ["Responsável", property.managerName],
-    ["Telefone de contato", property.phone],
+    ["Telefone de contato", property.phone ? formatPhone(property.phone) : ""],
     ["E-mail", property.email],
   ];
 
   return (
     <View style={styles.container}>
-      <View style={styles.card}>
-        <PropertyPhoto property={property} />
-        <View style={styles.summaryContent}>
-          <View style={styles.summaryTitleRow}>
-            <Text style={styles.propertyName}>{property.name}</Text>
-            <StatusBadge
-              background={status.background}
-              color={status.color}
-              label={status.label}
-            />
-          </View>
-          <Text style={styles.propertyMeta}>
-            {typeLabel} {location ? `• ${location}` : ""}
-          </Text>
-          <Text style={styles.document}>CNPJ: {property.document}</Text>
-        </View>
-        {canManage ? (
-          <PropertyActions
-            canInactivate={canInactivateProperty(property)}
-            onEdit={onEdit}
-            onInactivate={onInactivate}
+      <Card elevated>
+        {photoSource ? (
+          <Image
+            accessibilityLabel={property.photoDescription || `Foto de ${property.name}`}
+            accessible
+            cachePolicy={PROPERTY_PHOTO_CACHE_POLICY}
+            contentFit="cover"
+            source={photoSource}
+            style={styles.photo}
+            transition={180}
           />
         ) : null}
-      </View>
+        <View style={styles.summary}>
+          <View style={styles.nameRow}>
+            <Text accessibilityRole="header" style={styles.name}>
+              {property.name}
+            </Text>
+            <StatusBadge background={status.background} color={status.color} label={status.label} />
+          </View>
+          <View style={styles.metaBlock}>
+            <Text style={styles.meta}>
+              <Text style={styles.metaType}>{typeLabel}</Text>
+              {location ? `  •  ${location}` : ""}
+            </Text>
+            <Text style={styles.document}>CNPJ: {formatDocument(property.document)}</Text>
+          </View>
+          {canManage ? (
+            <View style={styles.actions}>
+              {!isInactive ? (
+                <Button
+                  accessibilityHint="Pede confirmação antes de inativar"
+                  buttonStyle={BUTTON_STYLES.OUTLINE}
+                  iconColor={colors.palette.red[700]}
+                  iconLeft="minus-circle"
+                  iconSize={16}
+                  label="Inativar"
+                  onPress={onInactivate}
+                  size={BUTTON_SIZES.MEDIUM}
+                  style={[styles.actionButton, styles.inactivateButton]}
+                  textStyle={[styles.actionText, styles.inactivateText]}
+                />
+              ) : null}
+              <Button
+                iconLeft="edit"
+                iconSize={16}
+                label="Editar"
+                onPress={onEdit}
+                size={BUTTON_SIZES.MEDIUM}
+                style={styles.actionButton}
+                textStyle={styles.actionText}
+              />
+            </View>
+          ) : null}
+        </View>
+      </Card>
 
-      <SectionCard
-        description="Dados cadastrais e principais contatos."
-        title="Informações cadastrais"
-      >
+      <Card description="Dados cadastrais e principais contatos." elevated title="Informações cadastrais">
         <View style={styles.divider} />
-        <View>
-          {detailItems.map(([label, value]) => (
-            <DetailItem key={label} label={label} value={value} />
+        <View style={styles.details}>
+          {details.map(([label, value]) => (
+            <LabeledValue key={label} label={label} value={value} />
           ))}
         </View>
-      </SectionCard>
+      </Card>
 
-      <SectionCard
-        description={`${property.sectors.length} setor${property.sectors.length === 1 ? "" : "es"} associado${property.sectors.length === 1 ? "" : "s"} a esta propriedade`}
+      <Card
+        description={`${sectors.length} ${sectors.length === 1 ? "setor associado" : "setores associados"} a esta propriedade`}
+        headerRight={
+          onChangeTypeSectors ? (
+            <Pressable
+              accessibilityHint={`Os setores valem para todas as propriedades do tipo ${typeLabel}`}
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onChangeTypeSectors}
+            >
+              <Text style={styles.link}>Alterar setores do tipo</Text>
+            </Pressable>
+          ) : null
+        }
+        style={styles.compactCard}
         title="Setores vinculados"
       >
-        {property.sectors.length ? (
-          <View style={styles.sectors}>
-            {property.sectors.map((sector) => (
-              <View key={sector} style={styles.sectorChip}>
-                <Text style={styles.sectorText}>{sector}</Text>
-              </View>
+        {sectors.length > 0 ? (
+          <View style={styles.chips}>
+            {visibleSectors.map((sector) => (
+              <Chip
+                key={sector.id}
+                label={sector.name}
+                onPress={onOpenSector ? () => onOpenSector(sector) : undefined}
+              />
+            ))}
+            {hiddenSectors > 0 ? (
+              <Chip
+                label={`+${hiddenSectors} ${hiddenSectors === 1 ? "setor" : "setores"}`}
+                onPress={() => setShowAllSectors(true)}
+              />
+            ) : null}
+          </View>
+        ) : (
+          <Text style={styles.emptyText}>Nenhum setor vinculado.</Text>
+        )}
+      </Card>
+
+      <Card title="Resumo organizacional">
+        <View style={styles.tiles}>
+          {typeof property.collaboratorsCount === "number" ? (
+            <SummaryTile label="Colaboradores" value={property.collaboratorsCount} />
+          ) : null}
+          <SummaryTile label="Cargos" value={property.jobTitlesCount ?? 0} />
+          <SummaryTile label="Setores" value={sectors.length} />
+          <SummaryTile label="Situação" value={status.label} />
+        </View>
+      </Card>
+
+      {/* Histórico: fora do recorte do MVP na especificação; o frame o desenha
+          e o contrato traz `history`, então a tela só o exibe. */}
+      <Card
+        headerRight={
+          history.length > VISIBLE_HISTORY && !showAllHistory ? (
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setShowAllHistory(true)}>
+              <Text style={styles.link}>Ver mais</Text>
+            </Pressable>
+          ) : null
+        }
+        title="Histórico recente"
+      >
+        {visibleHistory.length > 0 ? (
+          <View style={styles.history}>
+            {visibleHistory.map((entry, index) => (
+              <HistoryItem
+                entry={entry}
+                isLast={index === visibleHistory.length - 1}
+                key={`${entry.occurredAt}-${entry.description}`}
+              />
             ))}
           </View>
         ) : (
-          <Text style={styles.emptySectionText}>
-            Nenhum setor vinculado até o momento.
-          </Text>
+          <Text style={styles.emptyText}>Nenhuma alteração registrada.</Text>
         )}
-      </SectionCard>
-
-      <SectionCard title="Resumo organizacional">
-        <View style={styles.metrics}>
-          <SummaryMetric
-            label="Colaboradores"
-            value={property.collaboratorsCount}
-          />
-          <SummaryMetric label="Cargos" value={property.rolesCount} />
-          <SummaryMetric label="Setores" value={property.sectors.length} />
-          <SummaryMetric label="Situação" value={status.label} />
-        </View>
-        {/* Mesma permissão das outras ações: a tela de usuários vinculados
-            também confere, e o serviço recusa por último. */}
-        {canManage ? (
-          <Button
-            accessibilityHint="Abre a lista para mover ou inativar colaboradores"
-            buttonStyle={BUTTON_STYLES.OUTLINE}
-            label="Colaboradores vinculados"
-            onPress={onOpenLinkedUsers}
-            size={BUTTON_SIZES.MEDIUM}
-            style={styles.linkedUsersButton}
-          />
-        ) : null}
-      </SectionCard>
-
-      <SectionCard title="Histórico recente">
-        <View style={styles.history}>
-          {property.history.length ? (
-            property.history.map((entry, index) => (
-              <View key={`${entry.date}-${entry.description}`} style={styles.historyItem}>
-                <View style={styles.timeline}>
-                  <View style={styles.timelineDot} />
-                  {index < property.history.length - 1 ? (
-                    <View style={styles.timelineLine} />
-                  ) : null}
-                </View>
-                <View style={styles.historyContent}>
-                  <Text style={styles.historyDate}>{entry.date}</Text>
-                  <Text style={styles.historyDescription}>
-                    {entry.description}
-                  </Text>
-                </View>
-              </View>
-            ))
-          ) : (
-            <Text style={styles.emptySectionText}>
-              Nenhuma alteração registrada.
-            </Text>
-          )}
-        </View>
-      </SectionCard>
+      </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { gap: 16 },
-  card: {
-    width: "100%",
-    padding: 16,
-    gap: 16,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 16,
-    backgroundColor: colors.surface.default,
-    ...shadows.card,
-  },
   photo: {
     width: "100%",
-    aspectRatio: 16 / 9,
-    minHeight: 166,
-    maxHeight: 310,
+    height: 166,
     borderRadius: 10,
-    backgroundColor: colors.surface.tint,
+    backgroundColor: colors.palette.primary[50],
   },
-  emptyPhoto: {
-    width: "100%",
-    minHeight: 190,
-    padding: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 10,
-    backgroundColor: colors.surface.tint,
-  },
-  emptyPhotoIcon: {
-    width: 64,
-    height: 64,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 32,
-    backgroundColor: colors.surface.default,
-  },
-  emptyPhotoTitle: {
-    ...typography.p,
-    ...fontVariants.inter.semiBold,
-    color: colors.text.primary,
-  },
-  emptyPhotoDescription: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    maxWidth: 300,
-    color: colors.text.subtle,
-    textAlign: "center",
-  },
-  // O `gap` do cartão já separa as ações do bloco de identificação.
-  actions: { flexDirection: "row", gap: 12 },
-  actionButton: { flex: 1, borderRadius: 8, paddingHorizontal: 10 },
-  inactivateButton: { borderColor: colors.status.dangerBorder },
-  inactivateText: { color: colors.status.danger },
-  summaryContent: { gap: 4 },
-  summaryTitleRow: {
+  summary: { gap: 12 },
+  nameRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
   },
-  propertyName: {
+  name: {
     ...typography.h4,
-    ...fontVariants.montserrat.bold,
+    ...fontVariants.inter.bold,
     flex: 1,
-    color: colors.text.input,
+    color: colors.palette.grey[900],
   },
-  propertyMeta: {
+  metaBlock: { gap: 4 },
+  meta: {
     ...typography.p,
-    ...fontVariants.inter.semiBold,
-    color: colors.text.primary,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[800],
   },
+  metaType: { ...fontVariants.inter.semiBold, color: colors.palette.grey[900] },
   document: {
     ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.text.subtle,
+    color: colors.palette.grey[800],
   },
-  sectionHeading: { gap: 3 },
-  sectionTitle: {
-    ...typography.h6,
-    ...fontVariants.montserrat.bold,
-    color: colors.text.input,
-  },
-  sectionDescription: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.text.subtle,
-  },
-  divider: { height: 1, backgroundColor: colors.border.subtle },
-  detailItem: { paddingVertical: 9, gap: 3 },
-  detailLabel: {
-    ...typography.small,
-    ...fontVariants.inter.medium,
-    color: colors.text.subtle,
-    textTransform: "uppercase",
-  },
-  detailValue: {
-    ...typography.p,
-    ...fontVariants.inter.semiBold,
-    fontSize: 15,
-    color: colors.text.input,
-  },
-  sectors: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  sectorChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 16,
-    backgroundColor: colors.surface.tintStrong,
-  },
-  sectorText: {
-    ...typography.small,
-    ...fontVariants.inter.semiBold,
-    fontSize: 13,
-    color: colors.brand.primary,
-  },
-  emptySectionText: {
+  actions: { paddingTop: 4, flexDirection: "row", gap: 10 },
+  actionButton: { flex: 1, height: 44, borderRadius: 8, paddingHorizontal: 16 },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  inactivateButton: { borderColor: colors.palette.red[700] },
+  inactivateText: { color: colors.palette.red[900] },
+  divider: { height: 1, backgroundColor: colors.palette.grey[200] },
+  details: { gap: 2 },
+  compactCard: { gap: 12 },
+  chips: { paddingTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  emptyText: {
     ...typography.p,
     ...fontVariants.inter.regular,
-    color: colors.text.subtle,
+    color: colors.palette.grey[500],
   },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  linkedUsersButton: { borderRadius: 8 },
-  metric: {
-    minWidth: "47%",
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tile: {
     flexGrow: 1,
-    flexBasis: 150,
+    flexBasis: "45%",
+    padding: 12,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.palette.primary[100],
+    borderRadius: 12,
+    backgroundColor: colors.palette.primary[50],
   },
-  history: { paddingLeft: 4, gap: 4 },
-  historyItem: { minHeight: 58, flexDirection: "row", gap: 12 },
-  timeline: { width: 14, alignItems: "center" },
+  tileValue: {
+    ...typography.h4,
+    ...fontVariants.inter.bold,
+    color: colors.palette.grey[900],
+  },
+  tileLabel: {
+    ...typography.small,
+    ...fontVariants.inter.regular,
+    color: colors.palette.grey[800],
+  },
+  link: {
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
+    color: colors.brand.primary,
+    textDecorationLine: "underline",
+  },
+  history: { paddingLeft: 4 },
+  historyItem: { flexDirection: "row", gap: 12 },
+  timeline: { width: 16, alignItems: "center" },
   timelineDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 8,
+    height: 8,
+    marginTop: 4,
+    borderRadius: 4,
     backgroundColor: colors.brand.primary,
   },
   timelineLine: {
     width: 2,
     flex: 1,
-    marginVertical: 3,
-    backgroundColor: colors.border.lavenderStrong,
+    marginTop: 4,
+    backgroundColor: colors.palette.primary[100],
   },
-  historyContent: { flex: 1, gap: 2 },
+  historyTexts: { flex: 1, gap: 2, paddingBottom: 16 },
   historyDate: {
     ...typography.small,
     ...fontVariants.inter.regular,
-    color: colors.text.subtle,
+    color: colors.palette.grey[800],
   },
   historyDescription: {
     ...typography.p,
     ...fontVariants.inter.medium,
-    fontSize: 13,
-    color: colors.text.input,
+    color: colors.palette.grey[900],
   },
 });

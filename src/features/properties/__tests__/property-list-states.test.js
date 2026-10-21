@@ -1,0 +1,169 @@
+// Estados da lista de propriedades (seção 4.1 da especificação de UX/UI de
+// Estrutura Organizacional; PROP 01 a 01.6; TASK-ORG-012): carregando,
+// preenchido, vazio, nenhum resultado, erro de carregamento e sem permissão.
+// Vazio, erro e sem permissão não têm cenário no mock de cliente; aqui eles são
+// provocados pelo serviço e pelas permissões simulados.
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+  };
+});
+jest.mock("expo-image", () => ({ Image: "ExpoImage" }));
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
+  const { View } = require("react-native");
+  return ({ children }) => require("react").createElement(View, null, children);
+});
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
+jest.mock("@/hooks/useUserPermissions", () => ({ useUserPermissionsState: jest.fn() }));
+jest.mock("@/services/properties/properties-service", () => ({
+  ...jest.requireActual("@/services/properties/properties-service"),
+  listProperties: jest.fn(),
+}));
+
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const { useUserPermissionsState } = require("@/hooks/useUserPermissions");
+const { listProperties } = require("@/services/properties/properties-service");
+const PropertiesScreen = require("../../../app/properties/index").default;
+
+const READER = ["structures.properties.read"];
+const MANAGER = ["structures.properties.read", "structures.properties.create"];
+
+function permissionsState(permissions, overrides = {}) {
+  return { permissions, isLoaded: true, hasError: false, reload: jest.fn(), ...overrides };
+}
+
+function page(items, totalItems = items.length) {
+  return {
+    items,
+    pagination: { page: 1, pageSize: 6, totalItems, totalPages: Math.max(1, Math.ceil(totalItems / 6)) },
+  };
+}
+
+const PROPERTY = {
+  id: "property-1",
+  name: "Sede Curitiba",
+  type: "headquarters",
+  status: "active",
+  document: "46905193000120",
+  city: "Curitiba",
+  state: "Paraná",
+  collaboratorsCount: 120,
+};
+
+let renderer;
+
+async function render() {
+  await act(async () => {
+    renderer = create(React.createElement(PropertiesScreen));
+  });
+}
+
+function texts() {
+  return renderer.root
+    .findAll((node) => typeof node.props.children === "string")
+    .map((node) => node.props.children);
+}
+
+function hasText(text) {
+  return texts().some((value) => value.includes(text));
+}
+
+afterEach(() => {
+  act(() => renderer?.unmount());
+  jest.clearAllMocks();
+});
+
+describe("estados da lista de propriedades", () => {
+  it("carregando: esqueleto com \"Carregando propriedades…\" e a busca visível", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockReturnValue(new Promise(() => {}));
+
+    await render();
+
+    expect(
+      renderer.root.findAll((node) => node.props.accessibilityLabel === "Carregando propriedades…").length,
+    ).toBeGreaterThan(0);
+    expect(renderer.root.findAll((node) => node.props.placeholder === "Buscar propriedade").length).toBeGreaterThan(0);
+  });
+
+  it("preenchido: cartões e contagem da paginação", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockResolvedValue(page([PROPERTY]));
+
+    await render();
+
+    expect(hasText("Sede Curitiba")).toBe(true);
+    expect(hasText("Mostrando")).toBe(true);
+  });
+
+  it("vazio: bloco com o botão de adicionar dentro, sem o botão do topo", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(MANAGER));
+    listProperties.mockResolvedValue(page([]));
+
+    await render();
+
+    expect(hasText("Nenhuma propriedade cadastrada ainda")).toBe(true);
+    // Um único ponto de "Adicionar propriedade": o do cartão (PROP 01.3).
+    const Button = require("@/components/ui/Button").default;
+    const addButtons = renderer.root.findAll(
+      (node) => node.type === Button && node.props.label === "Adicionar propriedade",
+    );
+    expect(addButtons).toHaveLength(1);
+  });
+
+  it("nenhum resultado: repete o termo buscado e oferece \"Limpar busca\"", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockResolvedValue(page([]));
+
+    await render();
+    const searchInput = renderer.root.find((node) => node.props.placeholder === "Buscar propriedade" && node.props.onChangeText);
+    await act(async () => {
+      searchInput.props.onChangeText("inexistente");
+    });
+
+    expect(hasText("Nenhuma propriedade encontrada")).toBe(true);
+    expect(hasText("“inexistente”")).toBe(true);
+    expect(hasText("Limpar busca")).toBe(true);
+    expect(hasText("Mostrando")).toBe(false);
+  });
+
+  it("erro de carregamento: \"Tentar novamente\" repete a consulta", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState(READER));
+    listProperties.mockRejectedValueOnce(Object.assign(new Error("x"), { code: "NETWORK_ERROR" }));
+
+    await render();
+
+    expect(hasText("Não foi possível carregar as propriedades")).toBe(true);
+    expect(hasText("Verifique sua conexão e tente novamente.")).toBe(true);
+
+    listProperties.mockResolvedValue(page([PROPERTY]));
+    const retry = renderer.root.findAll(
+      (node) => node.props.accessibilityLabel === "Tentar novamente" || node.props.label === "Tentar novamente",
+    )[0];
+    await act(async () => {
+      retry.props.onPress();
+    });
+
+    expect(listProperties).toHaveBeenCalledTimes(2);
+    expect(hasText("Sede Curitiba")).toBe(true);
+  });
+
+  it("sem permissão: sem lista nem busca, com \"Voltar ao início\"", async () => {
+    useUserPermissionsState.mockReturnValue(permissionsState([]));
+
+    await render();
+
+    expect(hasText("Você não tem acesso a esta área")).toBe(true);
+    expect(hasText("Fale com um administrador para liberar a visualização de propriedades.")).toBe(true);
+    expect(hasText("Voltar ao início")).toBe(true);
+    expect(renderer.root.findAll((node) => node.props.placeholder === "Buscar propriedade")).toHaveLength(0);
+    expect(listProperties).not.toHaveBeenCalled();
+  });
+});

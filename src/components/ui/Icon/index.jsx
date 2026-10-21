@@ -545,6 +545,33 @@ const icons = {
       <Path d="M9.5 6.5L15 12L9.5 17.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
     ),
   },
+  "chevron-down": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M6.5 9.5L12 15L17.5 9.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    ),
+  },
+  // Lupa com sinal de menos: a busca não encontrou nada.
+  "search-minus": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={10.5} cy={10.5} r={6.5} stroke={color} strokeWidth={1.8} />
+        <Path d="M8 10.5H13M15.5 15.5L20 20" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      </>
+    ),
+  },
+  // Moldura de imagem com montanha e sol: foto ausente ou em pré-visualização.
+  image: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Rect x={3.5} y={4.5} width={17} height={15} rx={3} stroke={color} strokeWidth={1.6} fill="none" />
+        <Circle cx={9} cy={9.5} r={1.6} stroke={color} strokeWidth={1.4} />
+        <Path d="M4 17L9.5 12.5L13 15.5L16 13L20 16.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
 };
 
 export const iconNames = Object.keys(icons);

@@ -6,11 +6,9 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import {
   formatCollaboratorsCount,
   formatSectorPropertiesCount,
+  isHeadquartersOnly,
 } from "@/features/sectors/sector-presentation";
-import {
-  SECTOR_PRESENCE,
-  SECTOR_PRESENCE_METRICS,
-} from "@/services/sectors/sectors-service";
+import { SECTOR_PRESENCE_METRICS } from "@/services/sectors/sectors-service";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
 // Linhas de altura fixa: a área visível do gráfico é a de 6 linhas, e o resto
@@ -35,9 +33,12 @@ const HEADQUARTERS_SERIES = {
   text: colors.chart.secondaryText,
 };
 
+// `presence` é uma lista (ADR-017). Só a presença exclusiva em sedes usa a série
+// das sedes; a cor de um setor presente nos dois tipos não está definida nos
+// frames, e ele fica na série dos hotéis.
 function seriesOf(metric, item) {
   return metric === SECTOR_PRESENCE_METRICS.PROPERTIES &&
-    item.presence === SECTOR_PRESENCE.HEADQUARTERS
+    isHeadquartersOnly(item.presence)
     ? HEADQUARTERS_SERIES
     : HOTEL_SERIES;
 }

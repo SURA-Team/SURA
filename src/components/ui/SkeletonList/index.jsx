@@ -1,70 +1,84 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants } from "@/theme";
 
-function SkeletonCard({ lines }) {
-  return (
-    <View style={styles.card}>
-      <View style={styles.row}>
-        <View style={styles.avatar} />
-        <View style={styles.lines}>
-          {Array.from({ length: lines }, (_, index) => (
-            <View
-              key={index}
-              style={[styles.line, { width: index === 0 ? "60%" : "85%" }]}
-            />
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
+// Larguras da primeira linha de cada cartão, como no PROP 01.5: os tamanhos
+// diferentes evitam que o esqueleto pareça uma tabela vazia.
+const TITLE_WIDTHS = [180, 170, 160, 150, 140];
 
 /**
- * Cartões em esqueleto no lugar dos registros enquanto a lista carrega, com o
- * texto do estado para quem não enxerga os blocos.
+ * Carregamento de uma lista: cartões em esqueleto e o texto do que está sendo
+ * carregado (PROP 01.5, SET 01.5 e CARG 01.5).
+ *
+ * @param {string} label texto abaixo dos cartões, como "Carregando propriedades…".
+ * @param {number} [lines] linhas de cada cartão: a primeira é o título, e as
+ *   demais, o texto de apoio.
  */
-export default function SkeletonList({ count = 3, lines = 2, label, style }) {
+export default function SkeletonList({ label, count = 5, lines = 2, style }) {
   return (
     <View
       accessibilityLabel={label}
+      accessibilityLiveRegion="polite"
       accessibilityRole="progressbar"
       accessibilityState={{ busy: true }}
       style={[styles.container, style]}
     >
-      {label ? <Text style={styles.label}>{label}</Text> : null}
       {Array.from({ length: count }, (_, index) => (
-        <SkeletonCard key={index} lines={lines} />
+        <View importantForAccessibility="no-hide-descendants" key={index} style={styles.card}>
+          <View style={styles.icon} />
+          <View style={styles.texts}>
+            <View
+              style={[
+                styles.lineStrong,
+                { width: TITLE_WIDTHS[index % TITLE_WIDTHS.length] },
+              ]}
+            />
+            {Array.from({ length: Math.max(lines - 1, 0) }, (_, line) => (
+              <View key={line} style={styles.lineSoft} />
+            ))}
+          </View>
+        </View>
       ))}
+      {label ? <Text style={styles.label}>{label}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 12 },
-  label: {
-    ...typography.p,
-    ...fontVariants.inter.regular,
-    color: colors.text.muted,
-  },
+  container: { gap: 16 },
   card: {
-    padding: 15,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
     borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 17,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
     backgroundColor: colors.surface.default,
-    ...shadows.card,
   },
-  row: { flexDirection: "row", gap: 12 },
-  avatar: {
+  icon: {
     width: 40,
     height: 40,
     borderRadius: 8,
-    backgroundColor: colors.status.neutralBackground,
+    backgroundColor: colors.wireframe.skeletonStrong,
   },
-  lines: { flex: 1, gap: 10, paddingTop: 4 },
-  line: {
+  texts: { flex: 1, gap: 8, overflow: "hidden" },
+  lineStrong: {
+    maxWidth: "100%",
+    height: 14,
+    borderRadius: 4,
+    backgroundColor: colors.wireframe.skeletonStrong,
+  },
+  lineSoft: {
+    width: 120,
     height: 12,
-    borderRadius: 6,
-    backgroundColor: colors.status.neutralBackground,
+    borderRadius: 4,
+    backgroundColor: colors.wireframe.skeletonSoft,
+  },
+  label: {
+    ...fontVariants.inter.medium,
+    fontSize: 13,
+    lineHeight: 16,
+    color: colors.palette.grey[500],
+    textAlign: "center",
   },
 });
