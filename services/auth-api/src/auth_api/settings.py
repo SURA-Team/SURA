@@ -20,19 +20,22 @@ DEFAULT_JWT_SECRET = "dev-only-jwt-secret"
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
 DEFAULT_REFRESH_TOKEN_PEPPER = "dev-only-refresh-token-pepper"
 DEFAULT_DATABASE_URL = ""
+# Seleciona so onde fica a credencial local; e-mail e situacao vem sempre do Servico de
+# Usuarios (ADR-025, TASK-AUTH-030).
 DEFAULT_USER_REPOSITORY_BACKEND = "memory"
 DEFAULT_SESSION_REPOSITORY_BACKEND = "memory"
 DEFAULT_REFRESH_TOKEN_REPOSITORY_BACKEND = "memory"
-DEFAULT_AUDIT_REPOSITORY_BACKEND = "memory"
+DEFAULT_AUDIT_REPOSITORY_BACKEND = "stdout"
 DEFAULT_PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND = "memory"
 DEFAULT_RATE_LIMIT_BACKEND = "redis"
+# Cache de autorizacao (TASK-AUTH-018, ADR-009); usa o mesmo REDIS_URL do rate limit.
+DEFAULT_AUTHORIZATION_CACHE_BACKEND = "redis"
 DEFAULT_REDIS_URL = "redis://localhost:6379/0"
 DEFAULT_AUTH_DEV_USER_ENABLED = False
-DEFAULT_AUTH_DEV_USER_ID = "dev-user"
-DEFAULT_AUTH_DEV_USER_EMAIL = ""
+# Identificador dos exemplos do contrato de Usuarios, devolvido pelo mock (TASK-AUTH-030).
+DEFAULT_AUTH_DEV_USER_ID = "user-1"
 DEFAULT_AUTH_DEV_USER_PASSWORD = ""
 DEFAULT_AUTH_DEV_USER_ROLES: tuple[str, ...] = ()
-DEFAULT_AUTH_DEV_USER_STATUS = "ACTIVE"
 DEFAULT_LOGIN_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS = 10
@@ -55,6 +58,12 @@ DEFAULT_SMTP_PASSWORD = ""
 DEFAULT_SMTP_USE_TLS = False
 DEFAULT_SMTP_STARTTLS = False
 DEFAULT_SMTP_TIMEOUT_SECONDS = 10
+# Servico de Usuarios (ADR-025): mesmos nomes e padroes do org-api (HLD 5.4).
+DEFAULT_USERS_API_BASE_URL = "http://localhost:8020/api/v1"
+DEFAULT_USERS_API_TIMEOUT_SECONDS = 2.0
+DEFAULT_USERS_API_MAX_RETRIES = 1
+DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD = 5
+DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS = 30.0
 
 
 @dataclass(frozen=True)
@@ -78,16 +87,15 @@ class AuthSettings:
     jwt_algorithm: str = DEFAULT_JWT_ALGORITHM
     refresh_rotation_enabled: bool = DEFAULT_REFRESH_ROTATION_ENABLED
     rate_limit_backend: str = DEFAULT_RATE_LIMIT_BACKEND
+    authorization_cache_backend: str = DEFAULT_AUTHORIZATION_CACHE_BACKEND
     redis_url: str = DEFAULT_REDIS_URL
     auth_dev_user_enabled: bool = DEFAULT_AUTH_DEV_USER_ENABLED
     auth_dev_user_id: str = DEFAULT_AUTH_DEV_USER_ID
-    auth_dev_user_email: str = DEFAULT_AUTH_DEV_USER_EMAIL
     auth_dev_user_password: str = field(
         default=DEFAULT_AUTH_DEV_USER_PASSWORD,
         repr=False,
     )
     auth_dev_user_roles: tuple[str, ...] = DEFAULT_AUTH_DEV_USER_ROLES
-    auth_dev_user_status: str = DEFAULT_AUTH_DEV_USER_STATUS
     login_rate_limit_max_requests: int = DEFAULT_LOGIN_RATE_LIMIT_MAX_REQUESTS
     login_rate_limit_window_seconds: int = DEFAULT_LOGIN_RATE_LIMIT_WINDOW_SECONDS
     refresh_rate_limit_max_requests: int = DEFAULT_REFRESH_RATE_LIMIT_MAX_REQUESTS
@@ -114,6 +122,11 @@ class AuthSettings:
     smtp_use_tls: bool = DEFAULT_SMTP_USE_TLS
     smtp_starttls: bool = DEFAULT_SMTP_STARTTLS
     smtp_timeout_seconds: int = DEFAULT_SMTP_TIMEOUT_SECONDS
+    users_api_base_url: str = DEFAULT_USERS_API_BASE_URL
+    users_api_timeout_seconds: float = DEFAULT_USERS_API_TIMEOUT_SECONDS
+    users_api_max_retries: int = DEFAULT_USERS_API_MAX_RETRIES
+    users_api_circuit_failure_threshold: int = DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD
+    users_api_circuit_reset_seconds: float = DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS
 
 
 def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
@@ -124,11 +137,6 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         source,
         "AUTH_DEV_USER_ENABLED",
         DEFAULT_AUTH_DEV_USER_ENABLED,
-    )
-    auth_dev_user_email = _read_string(
-        source,
-        "AUTH_DEV_USER_EMAIL",
-        DEFAULT_AUTH_DEV_USER_EMAIL,
     )
     auth_dev_user_password = _read_string(
         source,
@@ -161,7 +169,6 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
 
     _validate_auth_dev_user_settings(
         enabled=auth_dev_user_enabled,
-        email=auth_dev_user_email,
         password=auth_dev_user_password,
     )
     _validate_user_repository_settings(
@@ -179,10 +186,6 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
     _validate_session_and_refresh_token_backends_match(
         session_backend=session_repository_backend,
         refresh_token_backend=refresh_token_repository_backend,
-    )
-    _validate_audit_repository_settings(
-        backend=audit_repository_backend,
-        database_url=database_url,
     )
     _validate_password_reset_token_repository_settings(
         backend=password_reset_token_repository_backend,
@@ -246,6 +249,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             DEFAULT_REFRESH_ROTATION_ENABLED,
         ),
         rate_limit_backend=_read_rate_limit_backend(source),
+        authorization_cache_backend=_read_authorization_cache_backend(source),
         redis_url=_read_string(source, "REDIS_URL", DEFAULT_REDIS_URL),
         auth_dev_user_enabled=auth_dev_user_enabled,
         auth_dev_user_id=_read_string(
@@ -253,14 +257,12 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "AUTH_DEV_USER_ID",
             DEFAULT_AUTH_DEV_USER_ID,
         ),
-        auth_dev_user_email=auth_dev_user_email,
         auth_dev_user_password=auth_dev_user_password,
         auth_dev_user_roles=_read_csv_tuple(
             source,
             "AUTH_DEV_USER_ROLES",
             DEFAULT_AUTH_DEV_USER_ROLES,
         ),
-        auth_dev_user_status=_read_auth_dev_user_status(source),
         login_rate_limit_max_requests=_read_positive_int(
             source,
             "LOGIN_RATE_LIMIT_MAX_REQUESTS",
@@ -335,6 +337,31 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "SMTP_TIMEOUT_SECONDS",
             DEFAULT_SMTP_TIMEOUT_SECONDS,
         ),
+        users_api_base_url=_read_string(
+            source,
+            "USERS_API_BASE_URL",
+            DEFAULT_USERS_API_BASE_URL,
+        ),
+        users_api_timeout_seconds=_read_positive_float(
+            source,
+            "USERS_API_TIMEOUT_SECONDS",
+            DEFAULT_USERS_API_TIMEOUT_SECONDS,
+        ),
+        users_api_max_retries=_read_non_negative_int(
+            source,
+            "USERS_API_MAX_RETRIES",
+            DEFAULT_USERS_API_MAX_RETRIES,
+        ),
+        users_api_circuit_failure_threshold=_read_positive_int(
+            source,
+            "USERS_API_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD,
+        ),
+        users_api_circuit_reset_seconds=_read_positive_float(
+            source,
+            "USERS_API_CIRCUIT_RESET_SECONDS",
+            DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS,
+        ),
     )
 
 
@@ -373,6 +400,40 @@ def _read_positive_int(source: Mapping[str, str], name: str, default: int) -> in
     return value
 
 
+def _read_non_negative_int(source: Mapping[str, str], name: str, default: int) -> int:
+    raw_value = source.get(name)
+
+    if raw_value is None or not raw_value.strip():
+        return default
+
+    try:
+        value = int(raw_value)
+    except ValueError as exc:
+        raise ValueError(f"{name} deve ser um inteiro nao negativo.") from exc
+
+    if value < 0:
+        raise ValueError(f"{name} deve ser um inteiro nao negativo.")
+
+    return value
+
+
+def _read_positive_float(source: Mapping[str, str], name: str, default: float) -> float:
+    raw_value = source.get(name)
+
+    if raw_value is None or not raw_value.strip():
+        return default
+
+    try:
+        value = float(raw_value)
+    except ValueError as exc:
+        raise ValueError(f"{name} deve ser um numero positivo.") from exc
+
+    if value <= 0:
+        raise ValueError(f"{name} deve ser um numero positivo.")
+
+    return value
+
+
 def _read_bool(source: Mapping[str, str], name: str, default: bool) -> bool:
     raw_value = source.get(name)
 
@@ -397,6 +458,19 @@ def _read_rate_limit_backend(source: Mapping[str, str]) -> str:
         return backend
 
     raise ValueError("RATE_LIMIT_BACKEND deve ser 'memory' ou 'redis'.")
+
+
+def _read_authorization_cache_backend(source: Mapping[str, str]) -> str:
+    backend = _read_string(
+        source,
+        "AUTHORIZATION_CACHE_BACKEND",
+        DEFAULT_AUTHORIZATION_CACHE_BACKEND,
+    ).lower()
+
+    if backend in {"memory", "redis"}:
+        return backend
+
+    raise ValueError("AUTHORIZATION_CACHE_BACKEND deve ser 'memory' ou 'redis'.")
 
 
 def _read_user_repository_backend(source: Mapping[str, str]) -> str:
@@ -445,10 +519,11 @@ def _read_audit_repository_backend(source: Mapping[str, str]) -> str:
         DEFAULT_AUDIT_REPOSITORY_BACKEND,
     ).lower()
 
-    if backend in {"memory", "postgres"}:
+    # A auditoria nao e gravada no PostgreSQL (ADR-008, TASK-AUTH-034).
+    if backend in {"stdout", "memory"}:
         return backend
 
-    raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'.")
+    raise ValueError("AUDIT_REPOSITORY_BACKEND deve ser 'stdout' ou 'memory'.")
 
 
 def _read_password_reset_token_repository_backend(source: Mapping[str, str]) -> str:
@@ -492,30 +567,13 @@ def _read_csv_tuple(
     return tuple(part.strip() for part in raw_value.split(",") if part.strip())
 
 
-def _read_auth_dev_user_status(source: Mapping[str, str]) -> str:
-    status = _read_string(
-        source,
-        "AUTH_DEV_USER_STATUS",
-        DEFAULT_AUTH_DEV_USER_STATUS,
-    ).upper()
-
-    if status in {"ACTIVE", "INACTIVE", "BLOCKED"}:
-        return status
-
-    raise ValueError("AUTH_DEV_USER_STATUS deve ser ACTIVE, INACTIVE ou BLOCKED.")
-
-
 def _validate_auth_dev_user_settings(
     *,
     enabled: bool,
-    email: str,
     password: str,
 ) -> None:
     if not enabled:
         return
-
-    if not email:
-        raise ValueError("AUTH_DEV_USER_EMAIL deve ser informado quando AUTH_DEV_USER_ENABLED=true.")
 
     if not password:
         raise ValueError(
@@ -562,14 +620,6 @@ def _validate_refresh_token_repository_settings(*, backend: str, database_url: s
         raise ValueError(
             "DATABASE_URL deve ser informado quando REFRESH_TOKEN_REPOSITORY_BACKEND=postgres."
         )
-
-
-def _validate_audit_repository_settings(*, backend: str, database_url: str) -> None:
-    if backend != "postgres":
-        return
-
-    if not database_url:
-        raise ValueError("DATABASE_URL deve ser informado quando AUDIT_REPOSITORY_BACKEND=postgres.")
 
 
 def _validate_password_reset_token_repository_settings(

@@ -1,36 +1,28 @@
-"""Modelo SQLAlchemy de usuario autenticavel."""
+"""Modelo SQLAlchemy da credencial do usuario autenticavel."""
 
 from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, String, func
+from sqlalchemy import JSON, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from auth_api.domain.user import UserStatus
 from auth_api.infrastructure.database.base import Base
 
 
 class UserModel(Base):
-    """Tabela de usuarios autenticaveis do auth-api."""
+    """Tabela de credenciais do auth-api.
+
+    E-mail e situacao ficam no Servico de Usuarios (ADR-025, TASK-AUTH-030); os papeis
+    permanecem aqui temporariamente.
+    """
 
     __tablename__ = "users"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('ATIVO', 'INATIVO', 'BLOQUEADO')",
-            name="ck_users_status",
-        ),
-    )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True, index=True)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(32),
-        nullable=False,
-        default=UserStatus.ACTIVE.value,
-    )
+    # Nulo para o convidado, que so tem a senha temporaria (TASK-AUTH-037).
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     roles: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -58,36 +50,26 @@ class UserModel(Base):
         cls,
         *,
         user_id: str,
-        email: str,
-        password_hash: str,
-        status: UserStatus,
+        password_hash: str | None,
         roles: tuple[str, ...],
     ) -> UserModel:
         return cls(
             id=user_id,
-            email=email.strip().lower(),
             password_hash=password_hash,
-            status=status.value,
             roles=list(roles),
         )
 
     def update_from_domain(
         self,
         *,
-        email: str,
-        password_hash: str,
-        status: UserStatus,
+        password_hash: str | None,
         roles: tuple[str, ...],
     ) -> None:
-        self.email = email.strip().lower()
         self.password_hash = password_hash
-        self.status = status.value
         self.roles = list(roles)
 
     def to_dict_without_sensitive_fields(self) -> dict[str, Any]:
         return {
             "id": self.id,
-            "email": self.email,
-            "status": self.status,
             "roles": list(self.normalized_roles()),
         }

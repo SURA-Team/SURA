@@ -1,0 +1,134 @@
+"""Schemas HTTP de propriedade, em camelCase (ADR-010) e sem campos extras (ADR-011).
+
+A edicao nao aceita `type`, que e imutavel depois do cadastro (ADR-017).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import asdict
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
+from org_api.application.ports.listing import ListSortBy
+from org_api.domain.brazilian_states import find_state
+from org_api.domain.property import (
+    PropertyData,
+    PropertyStatus,
+    PropertyType,
+    PropertyUpdate,
+)
+
+_EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_CNPJ_PATTERN = r"^\d{14}$"
+
+
+class PropertyUpdateInput(BaseModel):
+    """Corpo da edicao de propriedade: os campos do `PropertyInput`, exceto `type`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Os limites de tamanho acompanham as colunas da tabela properties, para que um
+    # valor longo demais seja recusado com HTTP 400, e nao no banco.
+    name: str = Field(min_length=1, max_length=255)
+    document: str = Field(pattern=_CNPJ_PATTERN, description="CNPJ, somente digitos.")
+    status: PropertyStatus | None = None
+    zipCode: str = Field(min_length=1, max_length=16)
+    stateCode: str = Field(min_length=2, max_length=2)
+    city: str = Field(min_length=1, max_length=255)
+    addressLine: str = Field(min_length=1, max_length=500)
+    managerId: str | None = Field(default=None, max_length=64)
+    phone: str | None = Field(default=None, max_length=32)
+    email: str | None = Field(default=None, max_length=254)
+    notes: str | None = None
+    photoFileId: str | None = Field(default=None, max_length=64)
+    photoDescription: str | None = Field(default=None, max_length=500)
+
+    @field_validator("name", "city", "addressLine", "zipCode")
+    @classmethod
+    def _recusar_somente_espacos(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("O campo nao pode ficar vazio.")
+        return stripped
+
+    @field_validator("stateCode")
+    @classmethod
+    def _validar_uf(cls, value: str) -> str:
+        state = find_state(value)
+        if state is None:
+            raise ValueError("stateCode deve ser a sigla de uma unidade federativa.")
+        return state.code
+
+    @field_validator("email")
+    @classmethod
+    def _validar_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = value.strip().lower()
+        if not _EMAIL_PATTERN.fullmatch(normalized):
+            raise ValueError("email deve ter um formato valido.")
+        return normalized
+
+    def to_domain(self) -> PropertyUpdate:
+        return PropertyUpdate(
+            name=self.name,
+            document=self.document,
+            status=self.status,
+            state_code=self.stateCode,
+            city=self.city,
+            zip_code=self.zipCode,
+            address_line=self.addressLine,
+            manager_id=self.managerId,
+            phone=self.phone,
+            email=self.email,
+            notes=self.notes,
+            photo_file_id=self.photoFileId,
+            photo_description=self.photoDescription,
+        )
+
+
+class PropertyInput(PropertyUpdateInput):
+    """Corpo do cadastro de propriedade (`PropertyInput`), unico momento em que o tipo
+    e informado.
+
+    A situacao e o responsavel sao obrigatorios (`RN-ORG-198`), e a propriedade nao
+    nasce inativa (`RN-ORG-199`). O `code` e gerado pelo sistema e, como qualquer campo
+    desconhecido, e recusado na entrada (`RN-ORG-02`).
+    """
+
+    type: PropertyType
+    status: PropertyStatus
+    managerId: str = Field(min_length=1, max_length=64)
+
+    @field_validator("status")
+    @classmethod
+    def _recusar_cadastro_inativo(cls, value: PropertyStatus) -> PropertyStatus:
+        if value is PropertyStatus.INACTIVE:
+            raise ValueError("status deve ser active ou implementation no cadastro.")
+        return value
+
+    def to_domain(self) -> PropertyData:  # type: ignore[override]
+        return PropertyData(type=self.type, **asdict(super().to_domain()))
+
+
+class PropertyListQuery(BaseModel):
+    """Parametros da listagem de propriedades; os desconhecidos sao recusados (ADR-011).
+
+    `search` procura o nome ou o CNPJ, sem diferenciar caixa, acento e mascara. Sem
+    `status`, as propriedades inativas nao sao devolvidas (`RN-ORG-169`). O vocabulario de
+    `region` esta PENDENTE no contrato; aceita as cinco regioes do IBGE em ingles
+    (`north`, `northeast`, `center_west`, `southeast` e `south`), como a resposta as devolve.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: int = Field(default=1, ge=1)
+    pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
+    sortBy: ListSortBy = ListSortBy.NAME
+    sortOrder: SortOrder = SortOrder.ASC
+    status: PropertyStatus | None = None
+    search: str | None = Field(default=None, max_length=255)
+    type: PropertyType | None = None
+    region: str | None = Field(default=None, max_length=32)

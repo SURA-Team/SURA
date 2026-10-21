@@ -1,0 +1,51 @@
+"""Port de persistencia do catalogo de cargos."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+from typing import Protocol
+
+from org_api.domain.job_title import JobTitle, JobTitleStatus
+
+
+class JobTitleSortBy(str, Enum):
+    """Campos de ordenacao aceitos pelo contrato (`sortBy`)."""
+
+    NAME = "name"
+    CREATED_AT = "createdAt"
+
+
+@dataclass(frozen=True, slots=True)
+class JobTitleQuery:
+    """Filtros, ordenacao e fatia da listagem de cargos."""
+
+    status: JobTitleStatus
+    search: str | None
+    sort_by: JobTitleSortBy
+    descending: bool
+    offset: int
+    limit: int
+
+
+@dataclass(frozen=True, slots=True)
+class JobTitlePage:
+    """Fatia paginada de cargos e o total de itens que atendem aos filtros."""
+
+    items: tuple[JobTitle, ...]
+    total_items: int
+
+
+class JobTitleRepository(Protocol):
+    """Persistencia dos cargos; o nome e unico em todo o catalogo (`RN-ORG-78`)."""
+
+    def save(self, job_title: JobTitle) -> None:
+        """Grava o cargo; recusa com `JobTitleAlreadyExistsError` se o nome ja e de outro."""
+
+    def get_by_id(self, job_title_id: str) -> JobTitle | None: ...
+
+    def get_by_name_key(self, name_key: str) -> JobTitle | None: ...
+
+    def list_page(self, query: JobTitleQuery) -> JobTitlePage: ...
+
+    def delete(self, job_title_id: str) -> None: ...

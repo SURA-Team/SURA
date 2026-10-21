@@ -1,0 +1,67 @@
+"""Repositorio em memoria de cargos, para testes e ambiente local."""
+
+from __future__ import annotations
+
+from org_api.application.errors import JobTitleAlreadyExistsError
+from org_api.application.ports.job_title_repository import (
+    JobTitlePage,
+    JobTitleQuery,
+    JobTitleSortBy,
+)
+from org_api.domain.job_title import JobTitle
+
+
+class InMemoryJobTitleRepository:
+    """Guarda os cargos em dicionario, com a filtragem e a ordenacao da listagem."""
+
+    def __init__(self, job_titles: list[JobTitle] | None = None) -> None:
+        self._job_titles: dict[str, JobTitle] = {}
+        for job_title in job_titles or []:
+            self.save(job_title)
+
+    def save(self, job_title: JobTitle) -> None:
+        owner = self.get_by_name_key(job_title.name_key)
+        if owner is not None and owner.job_title_id != job_title.job_title_id:
+            raise JobTitleAlreadyExistsError
+
+        self._job_titles[job_title.job_title_id] = job_title
+
+    def get_by_id(self, job_title_id: str) -> JobTitle | None:
+        return self._job_titles.get(job_title_id)
+
+    def get_by_name_key(self, name_key: str) -> JobTitle | None:
+        for job_title in self._job_titles.values():
+            if job_title.name_key == name_key:
+                return job_title
+
+        return None
+
+    def list_page(self, query: JobTitleQuery) -> JobTitlePage:
+        matching = [
+            job_title
+            for job_title in self._job_titles.values()
+            if job_title.status is query.status and _matches_search(job_title, query.search)
+        ]
+        matching.sort(key=_sort_key(query.sort_by), reverse=query.descending)
+
+        return JobTitlePage(
+            items=tuple(matching[query.offset : query.offset + query.limit]),
+            total_items=len(matching),
+        )
+
+    def delete(self, job_title_id: str) -> None:
+        self._job_titles.pop(job_title_id, None)
+
+
+def _matches_search(job_title: JobTitle, search: str | None) -> bool:
+    if not search:
+        return True
+
+    return search.casefold() in job_title.name.casefold()
+
+
+def _sort_key(sort_by: JobTitleSortBy):
+    if sort_by is JobTitleSortBy.CREATED_AT:
+        return lambda job_title: (job_title.created_at, job_title.job_title_id)
+
+    return lambda job_title: (job_title.name.casefold(), job_title.job_title_id)

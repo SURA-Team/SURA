@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session as OrmSession
@@ -14,6 +14,7 @@ from auth_api.application.ports.session_refresh_unit import (
     RefreshTarget,
     SessionRefreshOutcome,
     SessionRefreshRequest,
+    UserRevocationOutcome,
 )
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
@@ -100,6 +101,8 @@ class PostgresSessionRefreshUnit:
                 inactivity_timeout_seconds=self._inactivity_timeout_seconds,
                 absolute_timeout_seconds=self._absolute_timeout_seconds,
                 device_id=request.device_id,
+                # A troca obrigatoria nao se perde quando a sessao vence (decisao de 2026-10-20).
+                password_change_required=current_session.password_change_required,
             )
             # A sessao sucessora precisa existir antes do refresh token que a referencia.
             db_session.add(SessionModel.create(successor_session))
@@ -122,6 +125,71 @@ class PostgresSessionRefreshUnit:
                 artifacts,
                 session_expired_now=session_expired_now,
             )
+
+    def revoke_user(self, user_id: str, reason: str) -> UserRevocationOutcome:
+        """Revoga sessoes e refresh tokens do usuario em uma transacao (TASK-AUTH-031).
+
+        Trava antes as sessoes do usuario, como o refresh trava a sua: uma renovacao em
+        andamento termina primeiro e os UPDATEs abaixo alcancam o que ela criou; uma que
+        chega depois encontra o refresh token ja revogado. A ordem fixa evita deadlock
+        entre duas revogacoes do mesmo usuario.
+        """
+
+        with self._session_factory.begin() as db_session:
+            db_session.execute(
+                select(SessionModel.session_id)
+                .where(SessionModel.user_id == user_id)
+                .order_by(SessionModel.session_id)
+                .with_for_update()
+            ).all()
+            # Lido depois do lock, pelo mesmo motivo do refresh.
+            revoked_at = self._clock()
+            sessions_revoked = self._revoke_active_sessions(db_session, user_id, revoked_at, reason)
+            refresh_tokens_revoked = db_session.execute(
+                update(RefreshTokenModel)
+                .where(
+                    RefreshTokenModel.user_id == user_id,
+                    RefreshTokenModel.status == RefreshTokenStatus.ACTIVE.value,
+                    RefreshTokenModel.expires_at > revoked_at,
+                )
+                .values(
+                    status=RefreshTokenStatus.REVOKED.value,
+                    revoked_at=revoked_at,
+                    updated_at=revoked_at,
+                )
+                .execution_options(synchronize_session=False)
+            ).rowcount
+
+        return UserRevocationOutcome(revoked_at, sessions_revoked, refresh_tokens_revoked)
+
+    def _revoke_active_sessions(
+        self,
+        db_session: OrmSession,
+        user_id: str,
+        revoked_at: datetime,
+        reason: str,
+    ) -> int:
+        """Mesma regra temporal de `PostgresSessionRepository.revoke_active_by_user`."""
+
+        absolute_threshold = revoked_at - timedelta(seconds=self._absolute_timeout_seconds)
+        inactivity_threshold = revoked_at - timedelta(seconds=self._inactivity_timeout_seconds)
+
+        return db_session.execute(
+            update(SessionModel)
+            .where(
+                SessionModel.user_id == user_id,
+                SessionModel.status == SessionStatus.ACTIVE.value,
+                SessionModel.started_at > absolute_threshold,
+                SessionModel.last_activity_at > inactivity_threshold,
+            )
+            .values(
+                status=SessionStatus.REVOKED.value,
+                ended_at=revoked_at,
+                end_reason=reason,
+                updated_at=revoked_at,
+            )
+            .execution_options(synchronize_session=False)
+        ).rowcount
 
     @staticmethod
     def _build_artifacts(

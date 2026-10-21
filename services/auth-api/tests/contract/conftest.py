@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -16,6 +17,7 @@ from auth_api.api.dependencies import (
     get_rate_limiter,
 )
 from auth_api.application.auth_service import AuthService
+from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
@@ -25,6 +27,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    StdoutAuditRepository,
     build_session_refresh_unit,
 )
 from auth_api.main import app
@@ -124,7 +127,7 @@ class AuthHttpContext:
         device_identifier: str = "dispositivo-teste",
     ) -> dict[str, Any]:
         response = self.Client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={
                 "email": email or self.User.email,
                 "password": password,
@@ -167,10 +170,23 @@ def auth_http_request_scoped_context_without_roles() -> AuthHttpContext:
         app.dependency_overrides.clear()
 
 
+@pytest.fixture
+def auth_http_stdout_audit_context() -> tuple[AuthHttpContext, io.StringIO]:
+    # TASK-AUTH-034: auditoria emitida em JSON numa saida capturada pelo teste.
+    stream = io.StringIO()
+    audit_repository = StdoutAuditRepository(env="test", stream=stream)
+    try:
+        yield _build_auth_http_context(audit_repository=audit_repository), stream
+    finally:
+        audit_repository.close()
+        app.dependency_overrides.clear()
+
+
 def _build_auth_http_context(
     *,
-    user_roles: tuple[str, ...] = ("OPERADOR",),
+    user_roles: tuple[str, ...] = ("operador",),
     service_per_request: bool = False,
+    audit_repository: AuditRepository | None = None,
 ) -> AuthHttpContext:
     settings = AuthSettings()
     user = User(
@@ -190,7 +206,7 @@ def _build_auth_http_context(
     device_repository = InMemoryDeviceRepository()
     password_reset_token_repository = InMemoryPasswordResetTokenRepository()
     password_reset_email_sender = ContractPasswordResetEmailSender()
-    audit_repository = InMemoryAuditRepository()
+    audit_repository = audit_repository or InMemoryAuditRepository()
     rate_limiter = InMemoryRateLimiter()
     token_service = JwtTokenService(
         settings=settings,

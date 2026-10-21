@@ -1,0 +1,405 @@
+"""Conversao dos erros do org-api em respostas HTTP no envelope padrao.
+
+Codigos do catalogo do ADR-019; as mensagens nunca ecoam o valor recebido (ADR-011).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
+from sura_common.responses import build_error_response
+
+from org_api.application.errors import (
+    DependencyUnavailableError,
+    InvalidStatusChangeError,
+    JobTitleAlreadyExistsError,
+    JobTitleHasLinkedUsersError,
+    JobTitleInUseError,
+    JobTitleNotFoundError,
+    PermissionDeniedError,
+    PreconditionFailedError,
+    PreconditionRequiredError,
+    PropertyAlreadyExistsError,
+    PropertyHasLinkedUsersError,
+    PropertyNotFoundError,
+    PropertyTypeSectorRemovalBlockedError,
+    SectorAlreadyExistsError,
+    SectorHasLinkedUsersError,
+    SectorNotFoundError,
+    UnknownJobTitlesError,
+    UnknownSectorsError,
+)
+from org_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PasswordChangeRequiredError,
+    PermissionResolutionUnavailableError,
+)
+from org_api.domain.job_title import (
+    JobTitleAlreadyActiveError,
+    JobTitleAlreadyInactiveError,
+)
+from org_api.domain.property import PropertyAlreadyInactiveError
+from org_api.domain.sector import SectorAlreadyInactiveError
+
+VALIDATION_ERROR_CODE = "VALIDATION_ERROR"
+VALIDATION_ERROR_MESSAGE = "Um ou mais campos são inválidos."
+AUTH_ACCESS_TOKEN_FAILED_CODE = "AUTH_ACCESS_TOKEN_FAILED"
+AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Não foi possível autenticar com o token informado."
+AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
+AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE = "Troque sua senha para continuar."
+FORBIDDEN_CODE = "FORBIDDEN"
+FORBIDDEN_MESSAGE = "Você não tem permissão para esta ação."
+PROPERTY_NOT_FOUND_CODE = "PROPERTY_NOT_FOUND"
+PROPERTY_NOT_FOUND_MESSAGE = "Propriedade não encontrada."
+PROPERTY_ALREADY_EXISTS_CODE = "PROPERTY_ALREADY_EXISTS"
+PROPERTY_ALREADY_EXISTS_MESSAGE = "Já existe uma propriedade cadastrada com este CNPJ."
+PROPERTY_ALREADY_INACTIVE_CODE = "PROPERTY_ALREADY_INACTIVE"
+PROPERTY_ALREADY_INACTIVE_MESSAGE = "A propriedade já está inativa."
+PROPERTY_HAS_LINKED_USERS_CODE = "PROPERTY_HAS_LINKED_USERS"
+PROPERTY_HAS_LINKED_USERS_MESSAGE = "A propriedade possui colaboradores vinculados."
+SECTOR_ALREADY_EXISTS_CODE = "SECTOR_ALREADY_EXISTS"
+SECTOR_ALREADY_EXISTS_MESSAGE = "Já existe um setor cadastrado com este nome."
+SECTOR_NOT_FOUND_CODE = "SECTOR_NOT_FOUND"
+SECTOR_NOT_FOUND_MESSAGE = "Setor não encontrado."
+SECTOR_ALREADY_INACTIVE_CODE = "SECTOR_ALREADY_INACTIVE"
+SECTOR_ALREADY_INACTIVE_MESSAGE = "O setor já está inativo."
+SECTOR_HAS_LINKED_USERS_CODE = "SECTOR_HAS_LINKED_USERS"
+SECTOR_HAS_LINKED_USERS_MESSAGE = "O setor possui vínculos ativos."
+PRECONDITION_FAILED_CODE = "PRECONDITION_FAILED"
+PRECONDITION_FAILED_MESSAGE = "O registro foi alterado por outra pessoa. Recarregue e tente novamente."
+PRECONDITION_REQUIRED_CODE = "PRECONDITION_REQUIRED"
+PRECONDITION_REQUIRED_MESSAGE = "Informe a versão do registro no header If-Match."
+PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_CODE = "SECTOR_HAS_LINKED_USERS"
+PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_MESSAGE = (
+    "O setor possui colaboradores vinculados em propriedades do tipo."
+)
+JOB_TITLE_NOT_FOUND_CODE = "JOB_TITLE_NOT_FOUND"
+JOB_TITLE_NOT_FOUND_MESSAGE = "Cargo não encontrado."
+JOB_TITLE_ALREADY_EXISTS_CODE = "JOB_TITLE_ALREADY_EXISTS"
+JOB_TITLE_ALREADY_EXISTS_MESSAGE = "Já existe um cargo com este nome."
+JOB_TITLE_ALREADY_ACTIVE_CODE = "JOB_TITLE_ALREADY_ACTIVE"
+JOB_TITLE_ALREADY_ACTIVE_MESSAGE = "O cargo já está ativo."
+JOB_TITLE_ALREADY_INACTIVE_CODE = "JOB_TITLE_ALREADY_INACTIVE"
+JOB_TITLE_ALREADY_INACTIVE_MESSAGE = "O cargo já está inativo."
+JOB_TITLE_HAS_LINKED_USERS_CODE = "JOB_TITLE_HAS_LINKED_USERS"
+JOB_TITLE_HAS_LINKED_USERS_MESSAGE = "O cargo possui ocupantes ativos."
+JOB_TITLE_IN_USE_CODE = "JOB_TITLE_IN_USE"
+JOB_TITLE_IN_USE_MESSAGE = "O cargo está em uso e não pode ser excluído. Inative-o."
+SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
+SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente mais tarde."
+
+
+def error_response(
+    status_code: int,
+    code: str,
+    message: str,
+    details: dict[str, Any] | None = None,
+) -> JSONResponse:
+    """Monta uma resposta de erro no envelope padrao."""
+
+    return JSONResponse(
+        status_code=status_code,
+        content=jsonable_encoder(build_error_response(code, message, details)),
+    )
+
+
+def validation_error_response(errors: list[Any]) -> JSONResponse:
+    """HTTP 400 `VALIDATION_ERROR`, informando o campo recusado sem o valor."""
+
+    field = _first_field(errors)
+
+    return error_response(
+        status.HTTP_400_BAD_REQUEST,
+        VALIDATION_ERROR_CODE,
+        VALIDATION_ERROR_MESSAGE,
+        {"field": field} if field else None,
+    )
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    """Registra no app a conversao de cada erro conhecido em resposta HTTP."""
+
+    async def on_request_validation(request: Request, exc: RequestValidationError) -> JSONResponse:
+        del request
+        return validation_error_response(list(exc.errors()))
+
+    async def on_validation(request: Request, exc: ValidationError) -> JSONResponse:
+        del request
+        return validation_error_response(list(exc.errors()))
+
+    async def on_invalid_status(request: Request, exc: InvalidStatusChangeError) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("body", "status")}])
+
+    async def on_token_rejected(request: Request, exc: AccessTokenRejectedError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_401_UNAUTHORIZED,
+            AUTH_ACCESS_TOKEN_FAILED_CODE,
+            AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+        )
+
+    async def on_password_change_required(
+        request: Request, exc: PasswordChangeRequiredError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            AUTH_PASSWORD_CHANGE_REQUIRED_CODE,
+            AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE,
+        )
+
+    async def on_forbidden(request: Request, exc: PermissionDeniedError) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            FORBIDDEN_CODE,
+            FORBIDDEN_MESSAGE,
+            {"requiredPermission": exc.required_permission},
+        )
+
+    async def on_not_found(request: Request, exc: PropertyNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            PROPERTY_NOT_FOUND_CODE,
+            PROPERTY_NOT_FOUND_MESSAGE,
+        )
+
+    async def on_already_exists(request: Request, exc: PropertyAlreadyExistsError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            PROPERTY_ALREADY_EXISTS_CODE,
+            PROPERTY_ALREADY_EXISTS_MESSAGE,
+        )
+
+    async def on_already_inactive(
+        request: Request,
+        exc: PropertyAlreadyInactiveError,
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            PROPERTY_ALREADY_INACTIVE_CODE,
+            PROPERTY_ALREADY_INACTIVE_MESSAGE,
+        )
+
+    async def on_linked_users(request: Request, exc: PropertyHasLinkedUsersError) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            PROPERTY_HAS_LINKED_USERS_CODE,
+            PROPERTY_HAS_LINKED_USERS_MESSAGE,
+            {"linkedUsersCount": exc.linked_users_count},
+        )
+
+    async def on_sector_already_exists(
+        request: Request,
+        exc: SectorAlreadyExistsError,
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            SECTOR_ALREADY_EXISTS_CODE,
+            SECTOR_ALREADY_EXISTS_MESSAGE,
+        )
+
+    async def on_sector_not_found(request: Request, exc: SectorNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            SECTOR_NOT_FOUND_CODE,
+            SECTOR_NOT_FOUND_MESSAGE,
+        )
+
+    async def on_sector_already_inactive(
+        request: Request,
+        exc: SectorAlreadyInactiveError,
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            SECTOR_ALREADY_INACTIVE_CODE,
+            SECTOR_ALREADY_INACTIVE_MESSAGE,
+        )
+
+    async def on_sector_linked_users(
+        request: Request,
+        exc: SectorHasLinkedUsersError,
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            SECTOR_HAS_LINKED_USERS_CODE,
+            SECTOR_HAS_LINKED_USERS_MESSAGE,
+            exc.details,
+        )
+
+    async def on_precondition_failed(
+        request: Request,
+        exc: PreconditionFailedError,
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_412_PRECONDITION_FAILED,
+            PRECONDITION_FAILED_CODE,
+            PRECONDITION_FAILED_MESSAGE,
+        )
+
+    async def on_precondition_required(
+        request: Request,
+        exc: PreconditionRequiredError,
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_428_PRECONDITION_REQUIRED,
+            PRECONDITION_REQUIRED_CODE,
+            PRECONDITION_REQUIRED_MESSAGE,
+        )
+
+    async def on_unknown_job_titles(
+        request: Request,
+        exc: UnknownJobTitlesError,
+    ) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("body", "jobTitleIds")}])
+
+    async def on_unknown_sectors(request: Request, exc: UnknownSectorsError) -> JSONResponse:
+        del request, exc
+        return validation_error_response([{"loc": ("body", "sectorIds")}])
+
+    async def on_sector_removal_blocked(
+        request: Request,
+        exc: PropertyTypeSectorRemovalBlockedError,
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_CODE,
+            PROPERTY_TYPE_SECTOR_REMOVAL_BLOCKED_MESSAGE,
+            exc.details,
+        )
+
+    async def on_job_title_not_found(request: Request, exc: JobTitleNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            JOB_TITLE_NOT_FOUND_CODE,
+            JOB_TITLE_NOT_FOUND_MESSAGE,
+        )
+
+    async def on_job_title_already_exists(
+        request: Request, exc: JobTitleAlreadyExistsError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_ALREADY_EXISTS_CODE,
+            JOB_TITLE_ALREADY_EXISTS_MESSAGE,
+        )
+
+    async def on_job_title_already_active(
+        request: Request, exc: JobTitleAlreadyActiveError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_ALREADY_ACTIVE_CODE,
+            JOB_TITLE_ALREADY_ACTIVE_MESSAGE,
+        )
+
+    async def on_job_title_already_inactive(
+        request: Request, exc: JobTitleAlreadyInactiveError
+    ) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_ALREADY_INACTIVE_CODE,
+            JOB_TITLE_ALREADY_INACTIVE_MESSAGE,
+        )
+
+    async def on_job_title_linked_users(
+        request: Request, exc: JobTitleHasLinkedUsersError
+    ) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_HAS_LINKED_USERS_CODE,
+            JOB_TITLE_HAS_LINKED_USERS_MESSAGE,
+            {
+                "linkedUsersCount": exc.linked_users_count,
+                "pendingInvitationsCount": exc.pending_invitations_count,
+            },
+        )
+
+    async def on_job_title_in_use(request: Request, exc: JobTitleInUseError) -> JSONResponse:
+        del request
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            JOB_TITLE_IN_USE_CODE,
+            JOB_TITLE_IN_USE_MESSAGE,
+            {
+                "sectorsCount": exc.sectors_count,
+                "linkedUsersCount": exc.linked_users_count,
+            },
+        )
+
+    async def on_permission_unavailable(request: Request, exc: Exception) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            SERVICE_UNAVAILABLE_CODE,
+            SERVICE_UNAVAILABLE_MESSAGE,
+        )
+
+    async def on_dependency_unavailable(request: Request, exc: Exception) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            SERVICE_UNAVAILABLE_CODE,
+            SERVICE_UNAVAILABLE_MESSAGE,
+        )
+
+    app.add_exception_handler(RequestValidationError, on_request_validation)
+    app.add_exception_handler(ValidationError, on_validation)
+    app.add_exception_handler(InvalidStatusChangeError, on_invalid_status)
+    app.add_exception_handler(AccessTokenRejectedError, on_token_rejected)
+    app.add_exception_handler(PasswordChangeRequiredError, on_password_change_required)
+    app.add_exception_handler(PermissionDeniedError, on_forbidden)
+    app.add_exception_handler(PropertyNotFoundError, on_not_found)
+    app.add_exception_handler(PropertyAlreadyExistsError, on_already_exists)
+    app.add_exception_handler(PropertyAlreadyInactiveError, on_already_inactive)
+    app.add_exception_handler(PropertyHasLinkedUsersError, on_linked_users)
+    app.add_exception_handler(SectorAlreadyExistsError, on_sector_already_exists)
+    app.add_exception_handler(UnknownJobTitlesError, on_unknown_job_titles)
+    app.add_exception_handler(SectorNotFoundError, on_sector_not_found)
+    app.add_exception_handler(SectorAlreadyInactiveError, on_sector_already_inactive)
+    app.add_exception_handler(SectorHasLinkedUsersError, on_sector_linked_users)
+    app.add_exception_handler(PreconditionFailedError, on_precondition_failed)
+    app.add_exception_handler(PreconditionRequiredError, on_precondition_required)
+    app.add_exception_handler(UnknownSectorsError, on_unknown_sectors)
+    app.add_exception_handler(PropertyTypeSectorRemovalBlockedError, on_sector_removal_blocked)
+    app.add_exception_handler(JobTitleNotFoundError, on_job_title_not_found)
+    app.add_exception_handler(JobTitleAlreadyExistsError, on_job_title_already_exists)
+    app.add_exception_handler(JobTitleAlreadyActiveError, on_job_title_already_active)
+    app.add_exception_handler(JobTitleAlreadyInactiveError, on_job_title_already_inactive)
+    app.add_exception_handler(JobTitleHasLinkedUsersError, on_job_title_linked_users)
+    app.add_exception_handler(JobTitleInUseError, on_job_title_in_use)
+    app.add_exception_handler(DependencyUnavailableError, on_dependency_unavailable)
+    app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
+
+
+def _first_field(errors: list[Any]) -> str | None:
+    for error in errors:
+        location = [part for part in error.get("loc", ()) if isinstance(part, str)]
+        names = [part for part in location if part not in {"body", "query", "path", "header"}]
+        if names:
+            return names[-1]
+
+    return None

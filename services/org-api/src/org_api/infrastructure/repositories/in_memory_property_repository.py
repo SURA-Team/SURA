@@ -1,0 +1,88 @@
+"""Repositorio em memoria de propriedades, para testes e ambiente local."""
+
+from __future__ import annotations
+
+from org_api.application.errors import PreconditionFailedError
+from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
+from org_api.domain.property import Property
+from org_api.domain.search_text import normalize_search_text
+
+
+class InMemoryPropertyRepository:
+    """Guarda as propriedades em dicionario, com a ordenacao da listagem."""
+
+    def __init__(self, properties: list[Property] | None = None) -> None:
+        self._properties: dict[str, Property] = {}
+        for prop in properties or []:
+            self.save(prop)
+
+    def save(self, prop: Property) -> None:
+        stored = self._properties.get(prop.property_id)
+        if stored is not None and stored.version != prop.version - 1:
+            raise PreconditionFailedError
+
+        self._properties[prop.property_id] = prop
+
+    def get_by_id(self, property_id: str) -> Property | None:
+        return self._properties.get(property_id)
+
+    def get_by_document(self, document: str) -> Property | None:
+        for prop in self._properties.values():
+            if prop.document == document:
+                return prop
+
+        return None
+
+    def list_page(self, query: PropertyQuery) -> PropertyPage:
+        matching = [prop for prop in self._properties.values() if _matches(prop, query)]
+        matching.sort(key=_sort_key(query.sort_by), reverse=query.descending)
+
+        return PropertyPage(
+            items=tuple(matching[query.offset : query.offset + query.limit]),
+            total_items=len(matching),
+        )
+
+    def list_selectable(self) -> tuple[Property, ...]:
+        return tuple(
+            prop
+            for prop in sorted(self._properties.values(), key=_listing_order)
+            if prop.accepts_new_links
+        )
+
+
+def _listing_order(prop: Property) -> tuple[str, str]:
+    return (prop.data.name.casefold(), prop.property_id)
+
+
+def _matches(prop: Property, query: PropertyQuery) -> bool:
+    if query.status is None:
+        if prop.is_inactive:
+            return False
+    elif prop.status is not query.status:
+        return False
+
+    if query.property_type is not None and prop.data.type is not query.property_type:
+        return False
+
+    if query.state_codes is not None and prop.data.state_code not in query.state_codes:
+        return False
+
+    return _matches_search(prop, query)
+
+
+def _matches_search(prop: Property, query: PropertyQuery) -> bool:
+    if query.search_text is None:
+        return True
+
+    if query.search_text in normalize_search_text(prop.data.name):
+        return True
+
+    return query.document_digits is not None and query.document_digits in prop.document
+
+
+def _sort_key(sort_by: ListSortBy):
+    if sort_by is ListSortBy.CREATED_AT:
+        return lambda prop: (prop.created_at, prop.property_id)
+
+    return _listing_order

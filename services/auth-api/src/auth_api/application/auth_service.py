@@ -25,6 +25,10 @@ from sura_common.responses import (
 
 from auth_api.application.password_service import PasswordService, validate_new_password
 from auth_api.application.ports.audit_repository import AuditRepository
+from auth_api.application.ports.authorization import (
+    UserAuthorization,
+    UserNotAuthorizableError,
+)
 from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
@@ -40,12 +44,20 @@ from auth_api.application.ports.session_refresh_unit import (
     SessionRefreshUnit,
 )
 from auth_api.application.ports.session_repository import SessionRepository
-from auth_api.domain.audit import AuditEvent, AuditEventType
+from auth_api.application.ports.temporary_password_repository import (
+    TemporaryPasswordRepository,
+)
+from auth_api.domain.audit import (
+    SENSITIVE_AUDIT_METADATA_KEYS,
+    AuditEvent,
+    AuditEventType,
+)
 from auth_api.domain.device import Device
 from auth_api.domain.password_reset_token import PasswordResetToken
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
-from auth_api.domain.user import User, UserStatus
+from auth_api.domain.temporary_password import TemporaryPassword
+from auth_api.domain.user import User, UserStatus, normalize_role_codes
 from auth_api.settings import AuthSettings, load_auth_settings
 
 logger = logging.getLogger(__name__)
@@ -65,31 +77,11 @@ AUTH_PASSWORD_FORGOT_MESSAGE = (
 AUTH_PASSWORD_RESET_FAILED_CODE = "AUTH_PASSWORD_RESET_FAILED"
 AUTH_PASSWORD_RESET_FAILED_MESSAGE = "Nao foi possivel redefinir a senha."
 AUTH_PASSWORD_RESET_MESSAGE = "Senha redefinida com sucesso."
-_SENSITIVE_AUDIT_METADATA_KEYS = {
-    "accesstoken",
-    "access_token",
-    "authorization",
-    "cookie",
-    "cookies",
-    "database_url",
-    "headers",
-    "jwt_secret",
-    "password",
-    "passwordhash",
-    "password_hash",
-    "redis_key",
-    "redis_url",
-    "refresh_secret",
-    "refreshtoken",
-    "refresh_token",
-    "reset_token",
-    "resettoken",
-    "reset_token_hash",
-    "resettokenhash",
-    "token",
-    "tokenhash",
-    "token_hash",
-}
+AUTH_TEMPORARY_PASSWORD_EXPIRED_CODE = "AUTH_TEMPORARY_PASSWORD_EXPIRED"
+AUTH_TEMPORARY_PASSWORD_EXPIRED_MESSAGE = (
+    "Sua senha temporaria venceu. Peca um novo convite ao seu gestor ou a quem cuidou "
+    "da sua contratacao."
+)
 
 
 class UserRepository(Protocol):
@@ -100,6 +92,16 @@ class UserRepository(Protocol):
     def get_by_id(self, user_id: str) -> User | None: ...
 
     def save(self, user: User) -> None: ...
+
+
+class RolesResolver(Protocol):
+    """Fonte dos perfis do usuario para o access token (TASK-AUTH-018, ADR-007).
+
+    Lanca AuthorizationUnavailableError quando a fonte ou o cache nao respondem, e
+    UserNotAuthorizableError quando o usuario nao existe ou nao tem acesso.
+    """
+
+    def resolve(self, user_id: str) -> UserAuthorization: ...
 
 
 class TokenService(Protocol):
@@ -160,6 +162,15 @@ class AuthenticatedContext:
 
 
 @dataclass(frozen=True, slots=True)
+class CurrentUser:
+    """Usuario autenticado devolvido por `GET /auth/me`, igual ao do login (ADR-013)."""
+
+    user_id: str
+    email: str
+    roles: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class RevocationResult:
     """Resultado de uma revogacao de sessao, dispositivo ou usuario (TASK-AUTH-016)."""
 
@@ -186,6 +197,8 @@ class AuthService:
         audit_repository: AuditRepository | None = None,
         clock: Callable[[], datetime] | None = None,
         session_refresh_unit: SessionRefreshUnit | None = None,
+        roles_resolver: RolesResolver | None = None,
+        temporary_password_repository: TemporaryPasswordRepository | None = None,
     ) -> None:
         auth_settings = settings or load_auth_settings()
 
@@ -214,6 +227,10 @@ class AuthService:
         self._password_reset_email_sender = password_reset_email_sender
         self._audit_repository = audit_repository
         self._session_refresh_unit = session_refresh_unit
+        # Sem resolvedor, os perfis vem da credencial local; o servico HTTP sempre o recebe.
+        self._roles_resolver = roles_resolver
+        # Sem repositorio, o login so aceita a senha definitiva (TASK-AUTH-037).
+        self._temporary_password_repository = temporary_password_repository
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def request_password_reset(self, email: str) -> SuccessResponse:
@@ -237,7 +254,10 @@ class AuthService:
 
         user = self._user_repository.get_by_email(normalized_email)
 
-        if user is None or user.status != UserStatus.ACTIVE:
+        # O convidado so tem a senha temporaria (password_hash nulo) e nao redefine senha:
+        # a troca e pela `changePassword` (ADR-026), como antes da TASK-AUTH-037 criar a
+        # credencial dele na emissao.
+        if user is None or user.status != UserStatus.ACTIVE or user.password_hash is None:
             self._record_audit_event(
                 AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
                 user_id=user.user_id if user is not None else None,
@@ -294,7 +314,7 @@ class AuthService:
                 user_id=user.user_id,
                 reason="email_send_failed",
                 success=False,
-                metadata={"reset_token_id": reset_token.reset_token_id},
+                metadata={"resetTokenId": reset_token.reset_token_id},
             )
             return self._build_password_forgot_response()
 
@@ -304,8 +324,8 @@ class AuthService:
             reason="password_reset_token_created",
             success=True,
             metadata={
-                "reset_token_id": reset_token.reset_token_id,
-                "revoked_previous_reset_tokens": revoked_previous_tokens,
+                "resetTokenId": reset_token.reset_token_id,
+                "revokedPreviousResetTokens": revoked_previous_tokens,
             },
         )
 
@@ -364,10 +384,10 @@ class AuthService:
             reason="password_reset_completed",
             success=True,
             metadata={
-                "reset_token_id": reset_token.reset_token_id,
-                "sessions_revoked": revocation.sessions_revoked,
-                "refresh_tokens_revoked": revocation.refresh_tokens_revoked,
-                "reset_tokens_revoked": revoked_reset_tokens,
+                "resetTokenId": reset_token.reset_token_id,
+                "sessionsRevoked": revocation.sessions_revoked,
+                "refreshTokensRevoked": revocation.refresh_tokens_revoked,
+                "resetTokensRevoked": revoked_reset_tokens,
             },
         )
 
@@ -400,7 +420,7 @@ class AuthService:
             session_id=session_id,
             reason=reason,
             success=True,
-            metadata={"revoked_refresh_tokens": refresh_tokens_revoked},
+            metadata={"revokedRefreshTokens": refresh_tokens_revoked},
         )
 
         return RevocationResult(
@@ -453,9 +473,9 @@ class AuthService:
             reason=reason,
             success=True,
             metadata={
-                "device_id": device.device_id,
-                "sessions_revoked": sessions_revoked,
-                "refresh_tokens_revoked": refresh_tokens_revoked,
+                "deviceId": device.device_id,
+                "sessionsRevoked": sessions_revoked,
+                "refreshTokensRevoked": refresh_tokens_revoked,
             },
         )
 
@@ -465,25 +485,66 @@ class AuthService:
             refresh_tokens_revoked=refresh_tokens_revoked,
         )
 
-    def revoke_user(self, user_id: str, *, reason: str) -> RevocationResult:
-        """Revoga todas as sessoes e refresh tokens ativos do usuario (TASK-AUTH-016).
+    def revoke_user_on_inactivation(self, user_id: str, *, idempotency_key: str) -> RevocationResult:
+        """Revogacao interna pedida pelo Servico de Usuarios na inativacao (TASK-AUTH-031, ADR-025).
 
-        Usado pela redefinicao de senha. A inativacao do usuario tambem deve usa-lo, mas o
-        disparo pelo Servico de Usuarios ainda nao tem contrato.
+        Idempotente: repetir com a mesma chave, inclusive depois de um timeout, mantem o
+        usuario sem sessoes ativas. A chave vai so para a auditoria. A falha e auditada e
+        sobe como excecao, para nunca ser confirmada como revogacao concluida.
         """
 
-        now = self._clock()
-        sessions_revoked = 0
-        if self._session_repository is not None:
-            sessions_revoked = self._session_repository.revoke_active_by_user(user_id, now, reason)
+        request_metadata = {"idempotencyKey": idempotency_key, "requestedBy": "usuarios"}
 
-        refresh_tokens_revoked = 0
-        if self._refresh_token_repository is not None:
-            refresh_tokens_revoked = self._refresh_token_repository.revoke_active_by_user(
+        try:
+            return self.revoke_user(
                 user_id,
-                now,
-                reason,
+                reason="user_inactivated",
+                audit_metadata=request_metadata,
             )
+        except Exception:
+            logger.warning("Falha ao revogar as sessoes do usuario na inativacao.", exc_info=True)
+            self._record_audit_event(
+                AuditEventType.USER_SESSIONS_REVOKED,
+                user_id=user_id,
+                reason="user_inactivated",
+                success=False,
+                metadata=request_metadata,
+            )
+            raise
+
+    def revoke_user(
+        self,
+        user_id: str,
+        *,
+        reason: str,
+        audit_metadata: dict[str, Any] | None = None,
+    ) -> RevocationResult:
+        """Revoga todas as sessoes e refresh tokens ativos do usuario (TASK-AUTH-016).
+
+        Usado pela redefinicao de senha e pela inativacao (TASK-AUTH-031). Com a unidade
+        transacional, sessoes e refresh tokens sao revogados juntos, sem renovacao
+        concorrente no meio. Uma falha de persistencia sobe como excecao.
+        """
+
+        sessions_revoked = 0
+        refresh_tokens_revoked = 0
+
+        if self._session_refresh_unit is not None:
+            outcome = self._session_refresh_unit.revoke_user(user_id, reason)
+            sessions_revoked = outcome.sessions_revoked
+            refresh_tokens_revoked = outcome.refresh_tokens_revoked
+        else:
+            now = self._clock()
+
+            if self._session_repository is not None:
+                sessions_revoked = self._session_repository.revoke_active_by_user(user_id, now, reason)
+
+            if self._refresh_token_repository is not None:
+                refresh_tokens_revoked = self._refresh_token_repository.revoke_active_by_user(
+                    user_id,
+                    now,
+                    reason,
+                )
 
         self._record_audit_event(
             AuditEventType.USER_SESSIONS_REVOKED,
@@ -491,8 +552,9 @@ class AuthService:
             reason=reason,
             success=True,
             metadata={
-                "sessions_revoked": sessions_revoked,
-                "refresh_tokens_revoked": refresh_tokens_revoked,
+                **(audit_metadata or {}),
+                "sessionsRevoked": sessions_revoked,
+                "refreshTokensRevoked": refresh_tokens_revoked,
             },
         )
 
@@ -529,17 +591,49 @@ class AuthService:
             return self._deny_login()
 
         if user.status != UserStatus.ACTIVE:
+            # Convite expirado nao inicia sessao (RN-AUTH-01), mas a senha temporaria correta
+            # e vencida ainda recebe a resposta propria, para orientar o reenvio (RN-AUTH-39).
+            # O Servico de Usuarios passa o convite a `invitation_expired` quando o
+            # `expiresAt` passa, entao sem isto a resposta nunca chegaria ao convidado.
+            if self._is_expired_temporary_password(user.user_id, password):
+                return self._deny_expired_temporary_password(user.user_id)
+
             return self._deny_login()
+
+        # Login com a senha temporaria abre sessao restrita (ADR-026, alternativa (a) da
+        # TASK-AUTH-036): `passwordChangeRequired: true` ate a troca.
+        password_change_required = False
 
         if not self._password_service.verify_password(password, user.password_hash):
+            temporary_password = self._matching_temporary_password(user.user_id, password)
+
+            if temporary_password is None:
+                return self._deny_login()
+
+            if temporary_password.is_expired(self._clock()):
+                return self._deny_expired_temporary_password(user.user_id)
+
+            password_change_required = True
+
+        user = self._with_current_roles(user)
+
+        if user is None:
             return self._deny_login()
 
-        if PasswordService.needs_rehash(user.password_hash):
-            user = replace(user, password_hash=self._password_service.hash_password(password))
-            self._user_repository.save(user)
+        # A senha temporaria nunca substitui o hash da senha definitiva (ADR-026).
+        if not password_change_required:
+            user = self._rehash_outdated_password(user, password)
 
         if self._session_repository is not None and self._refresh_token_repository is not None:
-            return self._login_with_session(user, device_identifier)
+            return self._login_with_session(
+                user,
+                device_identifier,
+                password_change_required=password_change_required,
+            )
+
+        # Sem sessao nao ha onde marcar a restricao: a senha temporaria nao emite token livre.
+        if password_change_required:
+            return self._deny_login()
 
         response = self._build_success_token_response(user)
         self._record_audit_event(
@@ -549,6 +643,33 @@ class AuthService:
         )
 
         return response
+
+    def _rehash_outdated_password(self, user: User, password: str) -> User:
+        """Regrava em custo 12 o hash com custo defasado, apos a senha conferir (ADR-006).
+
+        A regravacao e transparente ao usuario (TASK-AUTH-017): se a gravacao falhar, o
+        login segue com o hash antigo e a proxima entrada tenta de novo. O log leva so o
+        tipo do erro, porque a mensagem do banco pode conter o hash gravado.
+        """
+
+        if not user.password_hash or not PasswordService.needs_rehash(user.password_hash):
+            return user
+
+        rehashed_user = replace(
+            user,
+            password_hash=self._password_service.hash_password(password),
+        )
+
+        try:
+            self._user_repository.save(rehashed_user)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "Falha ao regravar o hash da senha com o custo vigente; login mantido.",
+                extra={"user_id": user.user_id, "error_type": type(exc).__name__},
+            )
+            return user
+
+        return rehashed_user
 
     def refresh(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
         """Renova os tokens a partir de um refresh token valido."""
@@ -569,9 +690,15 @@ class AuthService:
         if user is None:
             return self._deny_refresh("invalid_refresh_token")
 
-        if user.status != UserStatus.ACTIVE:
+        if not self._current_status_allows_session(user.user_id):
             return self._deny_refresh("inactive_user", user_id=user.user_id)
 
+        current_user = self._with_current_roles(user)
+
+        if current_user is None:
+            return self._deny_refresh("user_not_authorizable", user_id=user.user_id)
+
+        user = current_user
         response = self._build_success_token_response(user)
         self._record_audit_event(
             AuditEventType.TOKEN_REFRESH_SUCCEEDED,
@@ -640,6 +767,28 @@ class AuthService:
             session_inactivity_timeout_seconds=self._session_inactivity_timeout_seconds,
             session_absolute_timeout_seconds=self._session_absolute_timeout_seconds,
         )
+
+    def get_current_user(self, auth_context: AuthenticatedContext) -> CurrentUser | None:
+        """`getCurrentUser`: o mesmo objeto `User` do login (ADR-013, TASK-AUTH-026).
+
+        `roles` vem do access token, sem consulta por requisicao (ADR-013). O e-mail pertence
+        ao Servico de Usuarios e e lido em `getUserIdentity` a cada chamada, sem cache
+        (ADR-025); sem resposta, UserDirectoryUnavailableError sobe ate a rota, que responde
+        HTTP 503. Devolve None quando o token nao traz perfil valido ou o usuario nao existe
+        mais ou nao tem situacao que permita sessao: a credencial deixa de valer.
+        """
+
+        roles = normalize_role_codes(auth_context.roles)
+
+        if not roles:
+            return None
+
+        user = self._user_repository.get_by_id(auth_context.user_id)
+
+        if user is None or user.status != UserStatus.ACTIVE:
+            return None
+
+        return CurrentUser(user_id=user.user_id, email=user.email, roles=roles)
 
     def record_authenticated_activity(self, session_id: str) -> bool:
         """Registra a atividade; roda depois da resposta, entao uma falha so vai para o log."""
@@ -713,7 +862,7 @@ class AuthService:
             session_id=session.session_id,
             reason="logout",
             success=True,
-            metadata={"revoked_refresh_tokens": revoked_refresh_tokens},
+            metadata={"revokedRefreshTokens": revoked_refresh_tokens},
         )
         self._record_audit_event(
             AuditEventType.LOGOUT_SUCCEEDED,
@@ -733,6 +882,8 @@ class AuthService:
         self,
         user: User,
         device_identifier: str | None = None,
+        *,
+        password_change_required: bool = False,
     ) -> SuccessResponse:
         """Cria sessao e emite tokens vinculados a ela e ao dispositivo."""
 
@@ -741,7 +892,12 @@ class AuthService:
         now = self._clock()
         device = self._register_device_login(user, device_identifier, now)
         device_id = device.device_id if device is not None else None
-        session = self._build_session(user_id=user.user_id, started_at=now, device_id=device_id)
+        session = self._build_session(
+            user_id=user.user_id,
+            started_at=now,
+            device_id=device_id,
+            password_change_required=password_change_required,
+        )
         self._session_repository.save(session)
 
         access_token = self._token_service.generate_access_token(
@@ -767,7 +923,7 @@ class AuthService:
             user_id=user.user_id,
             session_id=session.session_id,
             success=True,
-            metadata={"device_id": device_id} if device_id is not None else None,
+            metadata={"deviceId": device_id} if device_id is not None else None,
         )
         self._record_audit_event(
             AuditEventType.LOGIN_SUCCEEDED,
@@ -780,6 +936,7 @@ class AuthService:
             access_token=access_token,
             refresh_token=refresh_token,
             user=user,
+            password_change_required=session.password_change_required,
         )
 
     def _build_session(
@@ -788,8 +945,13 @@ class AuthService:
         user_id: str,
         started_at: datetime,
         device_id: str | None,
+        password_change_required: bool = False,
     ) -> Session:
-        """Monta em memoria uma sessao com a politica da sessao deslizante (ADR-005)."""
+        """Monta em memoria uma sessao com a politica da sessao deslizante (ADR-005).
+
+        `password_change_required` e preenchido pelo login com a senha temporaria
+        (TASK-AUTH-037); nos demais logins, a sessao nao e restrita.
+        """
 
         return Session.create(
             session_id=str(uuid4()),
@@ -798,6 +960,7 @@ class AuthService:
             inactivity_timeout_seconds=self._session_inactivity_timeout_seconds,
             absolute_timeout_seconds=self._session_absolute_timeout_seconds,
             device_id=device_id,
+            password_change_required=password_change_required,
         )
 
     def _refresh_with_rotation(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
@@ -876,7 +1039,8 @@ class AuthService:
 
         user = self._read_user_from_refresh_token(refresh_token, refresh_token_record, now)
 
-        if user.status != UserStatus.ACTIVE:
+        # Fora da unidade de refresh: a consulta vai a rede e nao pode acontecer sob lock.
+        if not self._current_status_allows_session(refresh_token_record.user_id):
             return self._deny_refresh(
                 "inactive_user",
                 user_id=refresh_token_record.user_id,
@@ -884,6 +1048,18 @@ class AuthService:
                 refresh_token_id=refresh_token_record.refresh_token_id,
             )
 
+        # Perfis atuais, e nao os gravados no refresh token; tambem fora da unidade.
+        current_user = self._with_current_roles(user)
+
+        if current_user is None:
+            return self._deny_refresh(
+                "user_not_authorizable",
+                user_id=refresh_token_record.user_id,
+                session_id=refresh_token_record.session_id,
+                refresh_token_id=refresh_token_record.refresh_token_id,
+            )
+
+        user = current_user
         device_denial_reason = self._check_refresh_device(refresh_token_record)
 
         if device_denial_reason is not None:
@@ -960,11 +1136,11 @@ class AuthService:
                 session_id=target_session.session_id,
                 success=True,
                 metadata={
-                    "device_id": target_session.device_id,
-                    "replaced_session_id": session.session_id,
+                    "deviceId": target_session.device_id,
+                    "replacedSessionId": session.session_id,
                 }
                 if target_session.device_id is not None
-                else {"replaced_session_id": session.session_id},
+                else {"replacedSessionId": session.session_id},
             )
 
         self._record_audit_event(
@@ -974,7 +1150,7 @@ class AuthService:
             refresh_token_id=refresh_token_record.refresh_token_id,
             success=True,
             metadata={
-                "replaced_by_refresh_token_id": new_refresh_token_record.refresh_token_id,
+                "replacedByRefreshTokenId": new_refresh_token_record.refresh_token_id,
             },
         )
         self._record_audit_event(
@@ -989,6 +1165,49 @@ class AuthService:
             access_token=new_access_token,
             refresh_token=new_refresh_token,
             user=None,
+            # Da sessao renovada ou da sucessora, que herda a restricao.
+            password_change_required=target_session.password_change_required,
+        )
+
+    def _current_status_allows_session(self, user_id: str) -> bool:
+        """Consulta a situacao atual a cada renovacao, nunca a gravada no token (RN-AUTH-03).
+
+        Sem resposta do Servico de Usuarios, UserDirectoryUnavailableError sobe ate a rota.
+        """
+
+        current_user = self._user_repository.get_by_id(user_id)
+
+        return current_user is not None and current_user.status == UserStatus.ACTIVE
+
+    def _with_current_roles(self, user: User) -> User | None:
+        """Troca os perfis do usuario pelos do Servico de Usuarios (`getUserAuthorization`).
+
+        Devolve None quando o usuario nao existe ou esta em `USER_INVALID_STATE`: o login
+        e a renovacao sao recusados com 401, como a situacao vinda da identidade (ADR-025).
+        Sem resposta da fonte ou do cache, AuthorizationUnavailableError sobe ate a rota,
+        que responde HTTP 503, sem token emitido (ADR-007).
+        """
+
+        if self._roles_resolver is None:
+            roles = normalize_role_codes(user.roles)
+        else:
+            try:
+                authorization = self._roles_resolver.resolve(user.user_id)
+            except UserNotAuthorizableError:
+                return None
+
+            roles = normalize_role_codes(authorization.roles)
+
+        # Sem ao menos um perfil valido, nenhum token e emitido (RN-AUTH-12, TASK-AUTH-026).
+        if not roles:
+            return None
+
+        return User(
+            user_id=user.user_id,
+            email=user.email,
+            password_hash=user.password_hash,
+            status=user.status,
+            roles=roles,
         )
 
     def _issue_replacement_refresh_token(
@@ -1267,7 +1486,7 @@ class AuthService:
             refresh_token_id=refresh_token_record.refresh_token_id,
             reason="refresh_token_reuse_detected",
             success=False,
-            metadata={"compromised_sessions": len(affected_session_ids)},
+            metadata={"compromisedSessions": len(affected_session_ids)},
         )
 
         for affected_session_id in affected_session_ids:
@@ -1289,6 +1508,50 @@ class AuthService:
                 reason="refresh_token_reuse_detected",
                 success=False,
             )
+
+    def _matching_temporary_password(self, user_id: str, password: str) -> TemporaryPassword | None:
+        """Senha temporaria vigente que confere com a informada (ADR-026, TASK-AUTH-037).
+
+        A invalidada (reenvio ou cancelamento) nunca confere: cai na resposta neutra.
+        """
+
+        if self._temporary_password_repository is None:
+            return None
+
+        temporary_password = self._temporary_password_repository.find_active(user_id)
+
+        if temporary_password is None or not self._password_service.verify_password(
+            password, temporary_password.password_hash
+        ):
+            return None
+
+        return temporary_password
+
+    def _is_expired_temporary_password(self, user_id: str, password: str) -> bool:
+        """A senha informada e a temporaria vigente do usuario, mas ja vencida."""
+
+        temporary_password = self._matching_temporary_password(user_id, password)
+
+        return temporary_password is not None and temporary_password.is_expired(self._clock())
+
+    def _deny_expired_temporary_password(self, user_id: str) -> ErrorResponse:
+        """Senha temporaria correta, mas vencida: 401 proprio, para orientar o reenvio.
+
+        So ocorre com a senha correta, entao nao revela o e-mail a quem nao foi convidado
+        (`RN-AUTH-39`, decisao de 2026-10-07 registrada no contrato).
+        """
+
+        self._record_audit_event(
+            AuditEventType.TEMPORARY_PASSWORD_EXPIRED,
+            user_id=user_id,
+            reason="temporary_password_expired",
+            success=False,
+        )
+
+        return build_error_response(
+            code=AUTH_TEMPORARY_PASSWORD_EXPIRED_CODE,
+            message=AUTH_TEMPORARY_PASSWORD_EXPIRED_MESSAGE,
+        )
 
     def _deny_login(self) -> ErrorResponse:
         """Audita falha de login sem revelar se o usuario existe."""
@@ -1395,7 +1658,7 @@ class AuthService:
         return {
             key: value
             for key, value in metadata.items()
-            if key.lower() not in _SENSITIVE_AUDIT_METADATA_KEYS
+            if key.lower() not in SENSITIVE_AUDIT_METADATA_KEYS
         }
 
     def _generate_password_reset_token(self) -> str:
@@ -1419,7 +1682,7 @@ class AuthService:
 
         metadata: dict[str, Any] = {}
         if reset_token_id is not None:
-            metadata["reset_token_id"] = reset_token_id
+            metadata["resetTokenId"] = reset_token_id
 
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_DENIED,
@@ -1445,8 +1708,10 @@ class AuthService:
         access_token: str,
         refresh_token: str,
         user: User | None,
+        password_change_required: bool,
     ) -> SuccessResponse:
-        """Monta a resposta com os tokens e os dois limites da janela de sessao (politica, nao estado)."""
+        """Monta a resposta com os tokens, os dois limites da janela de sessao (politica, nao
+        estado) e a restricao lida da propria sessao (TASK-AUTH-036)."""
 
         data: dict[str, Any] = {
             "access_token": access_token,
@@ -1454,17 +1719,24 @@ class AuthService:
             "token_type": "Bearer",
             "expires_in": self._access_token_expires_in,
             "refresh_expires_in": self._refresh_token_expires_in,
+            "password_change_required": password_change_required,
             "session_inactivity_timeout": self._session_inactivity_timeout_seconds,
             "session_absolute_timeout": self._session_absolute_timeout_seconds,
         }
 
         if user is not None:
-            data["user"] = {
-                "id": user.user_id,
-                "email": user.email,
-            }
+            data["user"] = self._build_user_payload(user)
 
         return build_success_response(data)
+
+    def _build_user_payload(self, user: User) -> dict[str, Any]:
+        """Objeto `User` do contrato: os mesmos `roles` gravados no access token (ADR-013)."""
+
+        return {
+            "id": user.user_id,
+            "email": user.email,
+            "roles": list(user.roles),
+        }
 
     def _build_success_token_response(self, user: User) -> SuccessResponse:
         """Centraliza o payload padrao de sucesso para emissao de tokens."""
@@ -1475,10 +1747,7 @@ class AuthService:
                 "refresh_token": self._token_service.generate_refresh_token(user),
                 "token_type": "Bearer",
                 "expires_in": self._access_token_expires_in,
-                "user": {
-                    "id": user.user_id,
-                    "email": user.email,
-                },
+                "user": self._build_user_payload(user),
             }
         )
 

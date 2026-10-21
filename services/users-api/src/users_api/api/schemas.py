@@ -1,0 +1,102 @@
+"""Parametros e corpos aceitos, estritos conforme o ADR-011."""
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+
+from users_api.domain.authorization import PermissionScope
+
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+SERVICE_PREFIX_PATTERN = r"^[a-z][a-zA-Z]*$"
+PERMISSION_CODE_PATTERN = r"^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$"
+# `RoleCode` do contrato de Usuarios (ADR-013).
+ROLE_CODE_PATTERN = r"^[a-z][a-z0-9-]{1,49}$"
+# Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`).
+MAX_PAGE = 2_147_483_647
+MAX_PAGE_SIZE = 100
+MAX_PROPERTY_IDS = 100
+
+# Sem caracteres de controle: o PostgreSQL recusa NUL em texto.
+PropertyId = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00-\x1f\x7f]+$")]
+
+
+class UserLinksQuery(BaseModel):
+    """`listPropertyUserLinks`: propriedade obrigatoria e paginacao padrao 20."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    propertyId: PropertyId
+    page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
+    pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
+
+
+class UserLinkCountsQuery(BaseModel):
+    """`countPropertyUserLinks`: `propertyId` repetido, de 1 a 100 vezes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+class IdentityByEmailQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: Annotated[str, StringConstraints(max_length=254, pattern=EMAIL_PATTERN)]
+
+
+class NoQuery(BaseModel):
+    """Rotas sem parametro de consulta: qualquer parametro e desconhecido."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class PermissionCatalogItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: Annotated[str, StringConstraints(max_length=150, pattern=PERMISSION_CODE_PATTERN)]
+    description: Annotated[str, StringConstraints(min_length=1)]
+    allowedScopes: list[PermissionScope]
+
+    @field_validator("allowedScopes")
+    @classmethod
+    def _unique_scopes(cls, value: list[PermissionScope]) -> list[PermissionScope]:
+        if len(set(value)) != len(value):
+            raise ValueError("Escopo repetido.")
+        return value
+
+
+class PermissionCatalogInput(BaseModel):
+    """`PermissionCatalogInput` do contrato de Usuarios: o catalogo completo do servico."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    permissions: list[PermissionCatalogItem]
+
+
+class InactivationInput(BaseModel):
+    """`InactivationInput` do contrato de Usuarios: motivo obrigatorio, em texto livre."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Motivo so com espacos conta como vazio.
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class RoleCodesInput(BaseModel):
+    """`RoleCodesInput` do contrato de Usuarios: a lista completa, sem repeticao.
+
+    A lista vazia passa aqui e e recusada no servico, com `details.field` igual a `roles`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    roles: list[Annotated[str, StringConstraints(pattern=ROLE_CODE_PATTERN)]]
+
+    @field_validator("roles")
+    @classmethod
+    def _sem_repeticao(cls, value: list[str]) -> list[str]:
+        if len(set(value)) != len(value):
+            raise ValueError("Perfil repetido.")
+        return value

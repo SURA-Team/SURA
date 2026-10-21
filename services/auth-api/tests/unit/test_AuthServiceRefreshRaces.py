@@ -16,11 +16,14 @@ from sqlalchemy.pool import StaticPool
 import auth_api.application.auth_service as auth_service_module
 import auth_api.application.token_service as token_service_module
 from auth_api.application.auth_service import AuthService
+from auth_api.application.directory_user_repository import DirectoryUserRepository
+from auth_api.application.ports.user_directory import UserIdentity
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.audit import AuditEventType
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import SessionStatus
 from auth_api.domain.user import User, UserStatus
+from auth_api.infrastructure.clients import InMemoryUserDirectory
 from auth_api.infrastructure.database import (
     Base,
     create_database_engine,
@@ -33,10 +36,10 @@ from auth_api.infrastructure.repositories import (
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryUserRepository,
+    PostgresCredentialRepository,
     PostgresDeviceRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
-    PostgresUserRepository,
     build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings
@@ -85,6 +88,9 @@ class Gate:
             callback()
 
         return self.inner.refresh(request)
+
+    def revoke_user(self, user_id: str, reason: str):
+        return self.inner.revoke_user(user_id, reason)
 
 
 @dataclass
@@ -140,7 +146,7 @@ def build_ctx(backend: str) -> Ctx:
         email=EMAIL,
         password_hash="hash-original",
         status=UserStatus.ACTIVE,
-        roles=("OPERADOR",),
+        roles=("operador",),
     )
     factory = None
 
@@ -164,7 +170,10 @@ def build_ctx(backend: str) -> Ctx:
 
         Base.metadata.create_all(engine)
         factory = create_session_factory(engine)
-        users = PostgresUserRepository(factory)
+        users = DirectoryUserRepository(
+            InMemoryUserDirectory([UserIdentity(USER_ID, EMAIL, "active")]),
+            PostgresCredentialRepository(factory),
+        )
         users.save(user)
         devices = PostgresDeviceRepository(factory)
         sessions = PostgresSessionRepository(factory)
@@ -328,8 +337,45 @@ def test_RefreshPrimeiroDepoisRevokeDeviceAlcancaSessaoEToken(ctx: Ctx, Ramo: st
 
 
 # --------------------------------------------------------------------------------------
-# revoke_user sequencial; a concorrencia com revogacao por usuario esta fora do escopo.
+# revoke_user x refresh, nas duas ordens, em uma unica transacao (TASK-AUTH-031)
 # --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("Ramo", ["S0", "S1"])
+def test_RevokeUserPrimeiroDepoisORefreshPausadoNegaESemCriarSessao(ctx: Ctx, Ramo: str) -> None:
+    dados = login(ctx)
+    ctx.clock.current = em(segundos_do_ramo(Ramo))
+    ctx.gate.before = lambda: ctx.service.revoke_user(USER_ID, reason="user_inactivated")
+
+    resposta = ctx.service.refresh(dados["refresh_token"])
+
+    # Em S1 a sessao ja venceu por tempo: o refresh token revogado impede a sucessora.
+    assert resposta["success"] is False
+    assert len(ctx.todas_sessoes()) == 1
+    assert [t.status for t in ctx.todos_tokens()] == [RefreshTokenStatus.REVOKED]
+    assert not ctx.autentica(dados["access_token"])
+
+
+def test_FalhaNaRevogacaoDosTokensDesfazARevogacaoDasSessoes(monkeypatch: pytest.MonkeyPatch) -> None:
+    ctx = build_ctx("postgres")
+    dados = login(ctx)
+
+    def falhar_no_update_dos_tokens(conn, cursor, statement, *args) -> None:
+        if statement.lstrip().upper().startswith("UPDATE REFRESH_TOKENS"):
+            raise RuntimeError("falha injetada: refresh tokens")
+
+    event.listen(ctx.factory.kw["bind"], "before_cursor_execute", falhar_no_update_dos_tokens)
+
+    with pytest.raises(RuntimeError, match="falha injetada"):
+        ctx.service.revoke_user(USER_ID, reason="user_inactivated")
+
+    event.remove(ctx.factory.kw["bind"], "before_cursor_execute", falhar_no_update_dos_tokens)
+
+    # Nada foi confirmado: a sessao continua ativa, o token tambem, e nao ha auditoria de sucesso.
+    assert [s.status for s in ctx.todas_sessoes()] == [SessionStatus.ACTIVE]
+    assert [t.status for t in ctx.todos_tokens()] == [RefreshTokenStatus.ACTIVE]
+    assert AuditEventType.USER_SESSIONS_REVOKED not in ctx.tipos_de_evento()
+    assert ctx.autentica(dados["access_token"])
 
 
 @pytest.mark.parametrize("Ramo", ["S0", "S1"])

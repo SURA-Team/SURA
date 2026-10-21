@@ -3,10 +3,20 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Iterable
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Path,
+    Request,
+    Response,
+    status,
+)
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from sura_common.responses import (
@@ -15,29 +25,64 @@ from sura_common.responses import (
     build_error_response,
     build_success_response,
 )
+from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from auth_api.api.dependencies import (
     get_auth_service,
     get_auth_settings,
+    get_authorization_service,
+    get_current_access_token,
     get_current_auth_context,
     get_rate_limiter,
+    get_temporary_password_service,
 )
 from auth_api.api.schemas import (
+    AuthorizationCacheInvalidationRequest,
     LoginRequest,
     PasswordForgotRequest,
     PasswordResetRequest,
     RefreshTokenRequest,
 )
-from auth_api.application.auth_service import AuthenticatedContext, AuthService
+from auth_api.api.validation import StrictQueryRoute
+from auth_api.application.auth_service import (
+    AUTH_ACCESS_TOKEN_FAILED_CODE,
+    AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+    AuthenticatedContext,
+    AuthService,
+    CurrentUser,
+)
+from auth_api.application.authorization_service import AuthorizationService
+from auth_api.application.ports.authorization import (
+    AuthorizationCacheUnavailableError,
+    AuthorizationUnavailableError,
+    Permission,
+    UserNotAuthorizableError,
+)
 from auth_api.application.ports.rate_limiter import RateLimiter
+from auth_api.application.ports.user_directory import UserDirectoryUnavailableError
+from auth_api.application.temporary_password_service import (
+    TemporaryPasswordInvalidStateError,
+    TemporaryPasswordService,
+    TemporaryPasswordUserNotFoundError,
+)
 from auth_api.settings import AuthSettings
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/auth", tags=["auth"], route_class=StrictQueryRoute)
 
 AUTH_RATE_LIMIT_EXCEEDED_CODE = "AUTH_RATE_LIMIT_EXCEEDED"
 AUTH_RATE_LIMIT_EXCEEDED_MESSAGE = "Muitas tentativas. Tente novamente mais tarde."
 AUTH_RATE_LIMIT_UNAVAILABLE_CODE = "AUTH_RATE_LIMIT_UNAVAILABLE"
 AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE = "Nao foi possivel validar tentativas agora."
+SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
+SERVICE_UNAVAILABLE_MESSAGE = "Servico temporariamente indisponivel."
+USER_NOT_FOUND_CODE = "USER_NOT_FOUND"
+USER_NOT_FOUND_MESSAGE = "Usuario nao encontrado."
+USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
+USER_INVALID_STATE_MESSAGE = "Esta acao nao esta disponivel para a situacao atual do usuario."
+# Ate o ADR de autenticacao entre servicos, operacoes internas nao saem do ambiente local.
+INTERNAL_OPERATION_ENVIRONMENTS = frozenset({"local", "test"})
 
 
 @router.post("/login", response_model=None)
@@ -60,11 +105,16 @@ def login(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.login(
-        request.email,
-        request.password,
-        device_identifier=request.deviceIdentifier,
-    )
+    try:
+        response = auth_service.login(
+            request.email,
+            request.password,
+            device_identifier=request.deviceIdentifier,
+        )
+    # Sem o Servico de Usuarios ou o cache dos perfis, nenhum token e emitido
+    # (ADR-025, ADR-007, TASK-AUTH-030, TASK-AUTH-018).
+    except (UserDirectoryUnavailableError, AuthorizationUnavailableError):
+        return _service_unavailable_response()
 
     return _auth_http_response(response, _to_auth_token_payload)
 
@@ -82,7 +132,7 @@ def forgot_password(
     rate_limit_response = _enforce_password_forgot_rate_limits(
         rate_limiter,
         http_request=http_request,
-        email=request.Email,
+        email=request.email,
         max_requests=settings.password_forgot_rate_limit_max_requests,
         window_seconds=settings.password_forgot_rate_limit_window_seconds,
     )
@@ -90,7 +140,11 @@ def forgot_password(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.request_password_reset(request.Email)
+    try:
+        response = auth_service.request_password_reset(request.email)
+    # Sem o Servico de Usuarios, nenhum codigo e enviado.
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
 
     return build_success_response(_to_password_forgot_payload(response["data"]))
 
@@ -108,7 +162,7 @@ def reset_password(
     rate_limit_response = _enforce_password_reset_rate_limits(
         rate_limiter,
         http_request=http_request,
-        reset_token=request.ResetToken,
+        reset_token=request.resetToken,
         max_requests=settings.password_reset_rate_limit_max_requests,
         window_seconds=settings.password_reset_rate_limit_window_seconds,
     )
@@ -116,7 +170,11 @@ def reset_password(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.confirm_password_reset(request.ResetToken, request.NewPassword)
+    try:
+        response = auth_service.confirm_password_reset(request.resetToken, request.newPassword)
+    # A situacao atual tambem e conferida na confirmacao; sem ela, a senha nao muda.
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
 
     if response["success"]:
         return build_success_response(_to_password_reset_payload(response["data"]))
@@ -151,7 +209,10 @@ def refresh(
     if rate_limit_response is not None:
         return rate_limit_response
 
-    response = auth_service.refresh(request.refreshToken)
+    try:
+        response = auth_service.refresh(request.refreshToken)
+    except (UserDirectoryUnavailableError, AuthorizationUnavailableError):
+        return _service_unavailable_response()
 
     return _auth_http_response(response, _to_auth_token_payload)
 
@@ -159,10 +220,52 @@ def refresh(
 @router.get("/me", response_model=None)
 def me(
     auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
-) -> SuccessResponse:
-    """Retorna usuario e sessao associados ao access token validado."""
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+) -> SuccessResponse | JSONResponse:
+    """`getCurrentUser`: usuario e sessao do access token validado (TASK-AUTH-026).
 
-    return build_success_response(_to_current_user_payload(auth_context))
+    O usuario e o mesmo objeto `User` do login (ADR-013). O e-mail vem de `getUserIdentity`,
+    sem cache (ADR-025); sem o Servico de Usuarios, a resposta e HTTP 503.
+    """
+
+    try:
+        current_user = auth_service.get_current_user(auth_context)
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
+
+    if current_user is None:
+        return _access_token_failed_response()
+
+    return build_success_response(_to_current_user_payload(auth_context, current_user))
+
+
+@router.get("/me/permissions", response_model=None)
+def my_permissions(
+    auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
+    access_token: Annotated[str | None, Depends(get_current_access_token)],
+    authorization_service: Annotated[AuthorizationService, Depends(get_authorization_service)],
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+) -> SuccessResponse | JSONResponse:
+    """`getCurrentUserPermissions`: permissoes efetivas do usuario (TASK-AUTH-018, ADR-019).
+
+    Sem a resolucao, a resposta e HTTP 503, nunca uma lista concedida por omissao (ADR-007).
+    """
+
+    try:
+        authorization = authorization_service.resolve(
+            auth_context.user_id,
+            correlation_id=get_or_create_correlation_id(correlation_id),
+            access_token=access_token,
+        )
+    except AuthorizationUnavailableError:
+        return _service_unavailable_response()
+    except UserNotAuthorizableError:
+        # O usuario nao existe mais ou nao tem acesso: a credencial deixa de valer.
+        return _access_token_failed_response()
+
+    return build_success_response(
+        {"permissions": [_to_permission_payload(permission) for permission in authorization.permissions]}
+    )
 
 
 @router.post("/logout", response_model=None)
@@ -177,11 +280,159 @@ def logout(
     return _auth_http_response(response, _to_logout_payload)
 
 
+def _require_internal_operation_environment(
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+) -> None:
+    """Fora dos ambientes permitidos, a operacao interna responde como rota inexistente."""
+
+    if settings.sura_env not in INTERNAL_OPERATION_ENVIRONMENTS:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
+
+@router.post(
+    "/users/{userId}/sessions/revoke",
+    response_model=None,
+    dependencies=[Depends(_require_internal_operation_environment)],
+)
+def revoke_user_sessions(
+    user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+) -> SuccessResponse | JSONResponse:
+    """Operacao interna: revoga todas as sessoes do usuario na inativacao (TASK-AUTH-031).
+
+    Chamada apenas pelo Servico de Usuarios (ADR-025). A resposta e a mesma em toda
+    repeticao, haja ou nao sessao ativa.
+    """
+
+    try:
+        auth_service.revoke_user_on_inactivation(user_id, idempotency_key=idempotency_key)
+    # A falha ja foi auditada; o chamador nunca recebe uma confirmacao que nao ocorreu.
+    except Exception:  # noqa: BLE001
+        return _service_unavailable_response()
+
+    return build_success_response({"userId": user_id})
+
+
+@router.post(
+    "/users/{userId}/temporary-password",
+    response_model=None,
+    dependencies=[Depends(_require_internal_operation_environment)],
+)
+def issue_temporary_password(
+    user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
+    service: Annotated[TemporaryPasswordService, Depends(get_temporary_password_service)],
+) -> SuccessResponse | JSONResponse:
+    """Operacao interna `issueTemporaryPassword` (TASK-AUTH-037, ADR-026).
+
+    Chamada apenas pelo Servico de Usuarios no envio e no reenvio do convite. Devolve a
+    validade em `expiresAt`, nunca a senha.
+    """
+
+    try:
+        issued = service.issue(user_id, idempotency_key=idempotency_key)
+    except TemporaryPasswordUserNotFoundError:
+        return _error_response(status.HTTP_404_NOT_FOUND, USER_NOT_FOUND_CODE, USER_NOT_FOUND_MESSAGE)
+    except TemporaryPasswordInvalidStateError:
+        return _error_response(
+            status.HTTP_409_CONFLICT, USER_INVALID_STATE_CODE, USER_INVALID_STATE_MESSAGE
+        )
+    # Servico de Usuarios ou envio de e-mail fora: nenhuma senha nova ficou valida.
+    except Exception:
+        logger.warning("Falha ao emitir a senha temporaria.", exc_info=True)
+        return _service_unavailable_response()
+
+    return build_success_response(
+        {"userId": user_id, "expiresAt": issued.expires_at.isoformat().replace("+00:00", "Z")}
+    )
+
+
+@router.post(
+    "/users/{userId}/temporary-password/revoke",
+    response_model=None,
+    dependencies=[Depends(_require_internal_operation_environment)],
+)
+def revoke_temporary_password(
+    user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
+    service: Annotated[TemporaryPasswordService, Depends(get_temporary_password_service)],
+) -> SuccessResponse | JSONResponse:
+    """Operacao interna `revokeTemporaryPassword` (TASK-AUTH-037, ADR-026).
+
+    Chamada apenas pelo Servico de Usuarios no cancelamento do convite. A resposta e a
+    mesma em toda repeticao.
+    """
+
+    try:
+        service.revoke(user_id, idempotency_key=idempotency_key)
+    # A falha ja foi auditada; o chamador nunca recebe uma confirmacao que nao ocorreu.
+    except Exception:  # noqa: BLE001
+        return _service_unavailable_response()
+
+    return build_success_response({"userId": user_id})
+
+
+@router.post(
+    "/authorization-cache/invalidations",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    dependencies=[Depends(_require_internal_operation_environment)],
+)
+def invalidate_authorization_cache(
+    request: AuthorizationCacheInvalidationRequest,
+    authorization_service: Annotated[AuthorizationService, Depends(get_authorization_service)],
+) -> Response:
+    """Operacao interna `invalidateAuthorizationCache` (TASK-AUTH-018, ADR-007, ADR-009).
+
+    Chamada apenas pelo Servico de Usuarios depois de uma mudanca de perfis ou permissoes.
+    Idempotente: invalidar um usuario sem cache nao e erro. Sem o Redis, responde HTTP 503,
+    e o Servico de Usuarios nao conclui a mudanca.
+    """
+
+    try:
+        if request.all:
+            authorization_service.invalidate_all()
+        else:
+            authorization_service.invalidate_users(tuple(request.userIds or ()))
+    except AuthorizationCacheUnavailableError:
+        return _service_unavailable_response()
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _service_unavailable_response() -> JSONResponse:
+    return _error_response(
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        SERVICE_UNAVAILABLE_CODE,
+        SERVICE_UNAVAILABLE_MESSAGE,
+    )
+
+
+def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=status_code,
+        content=jsonable_encoder(build_error_response(code=code, message=message)),
+    )
+
+
+def _access_token_failed_response() -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content=jsonable_encoder(
+            build_error_response(
+                code=AUTH_ACCESS_TOKEN_FAILED_CODE,
+                message=AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
+            )
+        ),
+    )
+
+
 def _auth_http_response(
     response: SuccessResponse | ErrorResponse,
     mapper: Callable[[dict[str, Any]], dict[str, Any]],
 ) -> SuccessResponse | JSONResponse:
-    """Converte resposta interna em contrato HTTP PascalCase."""
+    """Converte resposta interna no contrato HTTP."""
 
     if response["success"]:
         return build_success_response(mapper(response["data"]))
@@ -377,11 +628,7 @@ def _safe_token_fingerprint(token: str) -> str:
 
 
 def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de tokens para o formato publico.
-
-    Os campos de token seguem o camelCase do contrato (TASK-AUTH-016); os campos de
-    janela de sessao continuam em PascalCase ate a TASK-AUTH-015.
-    """
+    """Converte payload interno de tokens para o formato publico."""
 
     payload = {
         "accessToken": data["access_token"],
@@ -389,51 +636,72 @@ def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
         "tokenType": data["token_type"],
         "expiresIn": data["expires_in"],
         "refreshExpiresIn": data["refresh_expires_in"],
+        "passwordChangeRequired": data["password_change_required"],
         "sessionInactivityTimeout": data["session_inactivity_timeout"],
         "sessionAbsoluteTimeout": data["session_absolute_timeout"],
     }
 
     if "user" in data:
-        payload["user"] = {
-            "id": data["user"]["id"],
-            "email": data["user"]["email"],
-        }
+        payload["user"] = _to_user_payload(
+            user_id=data["user"]["id"],
+            email=data["user"]["email"],
+            roles=data["user"]["roles"],
+        )
 
     return payload
 
 
-def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, Any]:
-    """Converte o contexto no payload de /auth/me; o que nao e janela de sessao segue em PascalCase ate a TASK-AUTH-023."""
+def _to_user_payload(*, user_id: str, email: str, roles: Iterable[str]) -> dict[str, Any]:
+    """Objeto `User` do contrato, unico para login e /auth/me (ADR-013, TASK-AUTH-026)."""
+
+    return {"id": user_id, "email": email, "roles": list(roles)}
+
+
+def _to_current_user_payload(
+    auth_context: AuthenticatedContext,
+    current_user: CurrentUser,
+) -> dict[str, Any]:
+    """Converte o contexto no payload de /api/v1/auth/me."""
 
     return {
-        "User": {
-            "Id": auth_context.user_id,
-            "Roles": list(auth_context.roles),
-        },
-        "Session": {
-            "SessionId": auth_context.session_id,
+        "user": _to_user_payload(
+            user_id=current_user.user_id,
+            email=current_user.email,
+            roles=current_user.roles,
+        ),
+        "session": {
+            "sessionId": auth_context.session_id,
             "sessionInactivityTimeout": auth_context.session_inactivity_timeout_seconds,
             "sessionAbsoluteTimeout": auth_context.session_absolute_timeout_seconds,
         },
     }
 
 
+def _to_permission_payload(permission: Permission) -> dict[str, str]:
+    """`Permission` do contrato: `scope` so aparece na permissao condicional."""
+
+    if permission.scope is None:
+        return {"code": permission.code}
+
+    return {"code": permission.code, "scope": permission.scope}
+
+
 def _to_logout_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de logout para PascalCase."""
+    """Converte payload interno de logout para o formato publico."""
 
     return {
-        "LoggedOut": data["logged_out"],
-        "SessionId": data["session_id"],
+        "loggedOut": data["logged_out"],
+        "sessionId": data["session_id"],
     }
 
 
 def _to_password_forgot_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de forgot password para PascalCase."""
+    """Converte payload interno de forgot password para o formato publico."""
 
-    return {"Message": data["message"]}
+    return {"message": data["message"]}
 
 
 def _to_password_reset_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Converte payload interno de reset de senha para PascalCase."""
+    """Converte payload interno de reset de senha para o formato publico."""
 
-    return {"Message": data["message"]}
+    return {"message": data["message"]}

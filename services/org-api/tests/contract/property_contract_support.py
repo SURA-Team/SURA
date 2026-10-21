@@ -1,0 +1,295 @@
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from org_api.api.dependencies import (
+    get_audit_trail,
+    get_collaborator_counter,
+    get_job_title_catalog,
+    get_permission_resolver,
+    get_photo_url_resolver,
+    get_property_code_sequence,
+    get_property_repository,
+    get_property_type_sector_repository,
+    get_sector_link_inspector,
+    get_sector_repository,
+)
+from org_api.application.ports.collaborator_counter import (
+    CollaboratorCountUnavailableError,
+)
+from org_api.application.ports.permission_resolver import (
+    AccessTokenRejectedError,
+    PasswordChangeRequiredError,
+    PermissionResolutionUnavailableError,
+)
+from org_api.application.ports.photo_url_resolver import PhotoUrlUnavailableError
+from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
+from org_api.domain.job_title import JobTitleRef
+from org_api.domain.permissions import (
+    PROPERTIES_CREATE,
+    PROPERTIES_READ,
+    PROPERTIES_UPDATE,
+    SECTORS_CREATE,
+    SECTORS_READ,
+    SECTORS_UPDATE,
+    GrantedPermission,
+    Principal,
+)
+from org_api.infrastructure.audit import InMemoryAuditTrail
+from org_api.infrastructure.repositories import (
+    InMemoryCodeSequence,
+    InMemoryPropertyRepository,
+    InMemoryPropertyTypeSectorRepository,
+    InMemorySectorRepository,
+)
+from org_api.main import app
+
+ADMIN_TOKEN = "token-admin"
+READER_TOKEN = "token-leitura"
+SCOPED_TOKEN = "token-escopo-propriedade"
+INVALID_TOKEN = "token-invalido"
+UNAVAILABLE_TOKEN = "token-indisponivel"
+PASSWORD_CHANGE_TOKEN = "token-senha-temporaria"
+
+
+@dataclass
+class ContractPermissionResolver:
+    """Substitui a Auth API: cada token representa um cenario de autorizacao."""
+
+    calls: list[tuple[str, str | None]] = field(default_factory=list)
+
+    def resolve(self, access_token: str, correlation_id: str | None) -> Principal:
+        self.calls.append((access_token, correlation_id))
+
+        if access_token == INVALID_TOKEN:
+            raise AccessTokenRejectedError
+        if access_token == UNAVAILABLE_TOKEN:
+            raise PermissionResolutionUnavailableError
+        if access_token == PASSWORD_CHANGE_TOKEN:
+            raise PasswordChangeRequiredError
+        if access_token == ADMIN_TOKEN:
+            return _principal(
+                "admin-1",
+                PROPERTIES_READ,
+                PROPERTIES_CREATE,
+                PROPERTIES_UPDATE,
+                SECTORS_READ,
+                SECTORS_CREATE,
+                SECTORS_UPDATE,
+            )
+        if access_token == READER_TOKEN:
+            return _principal("reader-1", PROPERTIES_READ, SECTORS_READ)
+        if access_token == SCOPED_TOKEN:
+            return Principal(
+                user_id="scoped-1",
+                permissions=(
+                    GrantedPermission(PROPERTIES_READ),
+                    GrantedPermission(PROPERTIES_UPDATE, scope="property"),
+                ),
+            )
+
+        raise AccessTokenRejectedError
+
+
+@dataclass
+class ContractCollaboratorCounter:
+    counts: dict[str, int] = field(default_factory=dict)
+    available: bool = True
+    calls: list[list[str]] = field(default_factory=list)
+    cache_uses: list[bool] = field(default_factory=list)
+
+    def count_active_collaborators(
+        self, property_ids: Sequence[str], use_cache: bool = True
+    ) -> dict[str, int]:
+        self.calls.append(list(property_ids))
+        self.cache_uses.append(use_cache)
+        if not self.available:
+            raise CollaboratorCountUnavailableError
+
+        return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
+
+
+_WRITE_PATH = re.compile(r"^/api/v1/properties/(?P<id>[^/]+)(/inactivate)?$")
+
+
+class ClientQueLeAVersao(TestClient):
+    """Cliente que age como a tela: antes de editar ou inativar, usa o `ETag` que leu.
+
+    Os testes que verificam o `If-Match` usam o `raw_client`, que nao completa nada.
+    """
+
+    repository: InMemoryPropertyRepository
+
+    def request(self, method, url, **kwargs):  # type: ignore[no-untyped-def]
+        headers = dict(kwargs.get("headers") or {})
+        match = _WRITE_PATH.match(str(url))
+        writes = (method == "PUT" and match is not None) or (
+            method == "POST" and str(url).endswith("/inactivate") and match is not None
+        )
+        if writes and "If-Match" not in headers and match is not None:
+            current = self.repository.get_by_id(match.group("id"))
+            if current is not None:
+                headers["If-Match"] = f'"v{current.version}"'
+                kwargs["headers"] = headers
+
+        return super().request(method, url, **kwargs)
+
+
+@dataclass
+class ContractJobTitleCatalog:
+    """Catalogo de cargos dos testes, no lugar do que a TASK-ORG-004 vai entregar."""
+
+    job_titles: dict[str, JobTitleRef] = field(default_factory=dict)
+    job_titles_by_sector: dict[str, list[str]] = field(default_factory=dict)
+    inactivated: list[str] = field(default_factory=list)
+
+    def find_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitleRef]:
+        return {
+            job_title_id: self.job_titles[job_title_id]
+            for job_title_id in job_title_ids
+            if job_title_id in self.job_titles
+        }
+
+    def inactivate_by_sector(self, sector_id: str) -> tuple[str, ...]:
+        ids = tuple(self.job_titles_by_sector.pop(sector_id, []))
+        self.inactivated.extend(ids)
+        return ids
+
+
+@dataclass
+class ContractSectorLinkInspector:
+    """Vinculos do setor nos testes, no lugar das fontes que ainda nao existem."""
+
+    links: dict[str, SectorBlockingLinks] = field(default_factory=dict)
+
+    def find_blocking_links(self, sector_id: str) -> SectorBlockingLinks:
+        return self.links.get(sector_id, SectorBlockingLinks())
+
+
+@dataclass
+class ContractPhotoUrlResolver:
+    """Substitui o Servico de Arquivos: emite uma URL de leitura por `photoFileId`."""
+
+    available: bool = True
+    calls: list[str] = field(default_factory=list)
+
+    def resolve_read_url(self, file_id: str) -> str | None:
+        self.calls.append(file_id)
+        if not self.available:
+            raise PhotoUrlUnavailableError
+
+        return photo_url_for(file_id)
+
+
+def photo_url_for(file_id: str) -> str:
+    return f"https://armazenamento.exemplo.com/arquivos/{file_id}?assinatura=exemplo"
+
+
+@dataclass
+class ContractContext:
+    client: TestClient
+    raw_client: TestClient
+    resolver: ContractPermissionResolver
+    counter: ContractCollaboratorCounter
+    files: ContractPhotoUrlResolver
+    repository: InMemoryPropertyRepository
+    audit: InMemoryAuditTrail
+    sector_repository: InMemorySectorRepository
+    job_title_catalog: ContractJobTitleCatalog
+    sector_links: ContractSectorLinkInspector
+    type_sectors: InMemoryPropertyTypeSectorRepository
+
+    def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
+        return {"Authorization": f"Bearer {token}"}
+
+    def create(self, **overrides: Any) -> dict[str, Any]:
+        response = self.client.post(
+            "/api/v1/properties",
+            json=property_body(**overrides),
+            headers=self.headers(),
+        )
+        assert response.status_code == 201, response.text
+        return response.json()["data"]
+
+
+def property_body(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "name": "Rede Andrade Curitiba",
+        "document": "46905193000120",
+        "type": "hotel",
+        "status": "active",
+        "zipCode": "80000100",
+        "stateCode": "PR",
+        "city": "Curitiba",
+        "addressLine": "Avenida Central, 120 — Centro",
+        "managerId": "user-10",
+        "phone": "41999990001",
+        "email": "ana.prado@exemplo.com",
+    }
+    body.update(overrides)
+    return body
+
+
+def property_update_body(**overrides: Any) -> dict[str, Any]:
+    """Corpo da edicao: o do cadastro sem `type`, imutavel depois dele (ADR-017)."""
+
+    body = property_body(**overrides)
+    body.pop("type", None)
+    return body
+
+
+def _principal(user_id: str, *codes: str) -> Principal:
+    return Principal(
+        user_id=user_id,
+        permissions=tuple(GrantedPermission(code) for code in codes),
+    )
+
+
+def contract_context() -> Iterator[ContractContext]:
+    resolver = ContractPermissionResolver()
+    counter = ContractCollaboratorCounter()
+    files = ContractPhotoUrlResolver()
+    audit = InMemoryAuditTrail()
+    repository = InMemoryPropertyRepository()
+    sector_repository = InMemorySectorRepository()
+    type_sectors = InMemoryPropertyTypeSectorRepository()
+    job_title_catalog = ContractJobTitleCatalog()
+    sector_links = ContractSectorLinkInspector()
+
+    app.dependency_overrides[get_permission_resolver] = lambda: resolver
+    app.dependency_overrides[get_collaborator_counter] = lambda: counter
+    app.dependency_overrides[get_photo_url_resolver] = lambda: files
+    app.dependency_overrides[get_property_repository] = lambda: repository
+    # Uma sequencia por teste, para que o primeiro cadastro de cada um seja PRO-0001.
+    code_sequence = InMemoryCodeSequence()
+    app.dependency_overrides[get_property_code_sequence] = lambda: code_sequence
+    app.dependency_overrides[get_audit_trail] = lambda: audit
+    app.dependency_overrides[get_sector_repository] = lambda: sector_repository
+    app.dependency_overrides[get_property_type_sector_repository] = lambda: type_sectors
+    app.dependency_overrides[get_job_title_catalog] = lambda: job_title_catalog
+    app.dependency_overrides[get_sector_link_inspector] = lambda: sector_links
+
+    client = ClientQueLeAVersao(app)
+    client.repository = repository
+
+    try:
+        yield ContractContext(
+            client=client,
+            raw_client=TestClient(app),
+            resolver=resolver,
+            counter=counter,
+            files=files,
+            repository=repository,
+            audit=audit,
+            sector_repository=sector_repository,
+            type_sectors=type_sectors,
+            job_title_catalog=job_title_catalog,
+            sector_links=sector_links,
+        )
+    finally:
+        app.dependency_overrides.clear()

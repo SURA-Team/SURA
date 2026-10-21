@@ -1,0 +1,46 @@
+"""Formato `JobTitle` do contrato nas respostas."""
+
+from __future__ import annotations
+
+from job_title_fixtures import make_job_title
+
+from org_api.api.job_title_presenters import present_job_title, present_job_title_list
+from org_api.application.job_title_service import JobTitleListResult
+from org_api.domain.job_title import JobTitleStatus
+
+
+def test_CargoComDescricaoTemTodosOsCampos() -> None:
+    body = present_job_title(make_job_title(1, name="Recepcionista", description="Atende."))
+
+    assert body == {
+        "id": "job-title-1",
+        "code": "CAR-0001",
+        "name": "Recepcionista",
+        "description": "Atende.",
+        "status": "active",
+    }
+
+
+def test_CargoSemDescricaoOmiteOCampo() -> None:
+    assert "description" not in present_job_title(make_job_title(1))
+
+
+def test_CargoInativoApresentaASituacao() -> None:
+    assert present_job_title(make_job_title(1, status=JobTitleStatus.INACTIVE))["status"] == (
+        "inactive"
+    )
+
+
+def test_ListagemTemItensEPaginacao() -> None:
+    result = JobTitleListResult(
+        items=(make_job_title(1), make_job_title(2)),
+        page=1,
+        page_size=20,
+        total_items=2,
+        total_pages=1,
+    )
+
+    body = present_job_title_list(result)
+
+    assert [item["id"] for item in body["items"]] == ["job-title-1", "job-title-2"]
+    assert body["pagination"] == {"page": 1, "pageSize": 20, "totalItems": 2, "totalPages": 1}

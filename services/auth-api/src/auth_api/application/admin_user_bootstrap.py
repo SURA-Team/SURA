@@ -1,12 +1,16 @@
-"""Helpers para bootstrap operacional de usuario administrador."""
+"""Helpers para bootstrap operacional de usuario administrador.
+
+A Auth API grava somente a credencial do identificador configurado. O usuario precisa
+existir no Servico de Usuarios, que guarda o e-mail e a situacao (ADR-025, TASK-AUTH-030).
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from auth_api.application.auth_service import UserRepository
 from auth_api.application.password_service import PasswordService, validate_new_password
-from auth_api.domain.user import User, UserStatus
+from auth_api.application.ports.credential_repository import CredentialRepository
+from auth_api.domain.user import UserCredential
 from auth_api.settings import DEFAULT_AUTH_DEV_USER_ID, AuthSettings
 
 ADMIN_ROLE = "admin"
@@ -17,50 +21,48 @@ class AdminUserBootstrapResult:
     """Resultado idempotente do bootstrap do usuario administrador."""
 
     created: bool
-    user: User
+    credential: UserCredential
 
 
 def ensure_admin_user(
     settings: AuthSettings,
-    user_repository: UserRepository,
+    credential_repository: CredentialRepository,
     password_service: PasswordService,
 ) -> AdminUserBootstrapResult:
-    """Cria o admin se ele ainda nao existir para o e-mail configurado."""
+    """Cria a credencial do admin se ela ainda nao existir para o identificador configurado."""
 
     validate_admin_user_settings(settings)
 
-    existing_user = user_repository.get_by_email(settings.auth_dev_user_email)
-
-    if existing_user is not None:
-        return AdminUserBootstrapResult(created=False, user=existing_user)
-
-    admin_user = build_configured_user(
+    admin_credential = build_configured_credential(
         settings,
         password_service,
         ensure_admin_role=True,
     )
-    user_repository.save(admin_user)
-    return AdminUserBootstrapResult(created=True, user=admin_user)
+    existing_credential = credential_repository.get_by_id(admin_credential.user_id)
+
+    if existing_credential is not None:
+        return AdminUserBootstrapResult(created=False, credential=existing_credential)
+
+    credential_repository.save(admin_credential)
+    return AdminUserBootstrapResult(created=True, credential=admin_credential)
 
 
-def build_configured_user(
+def build_configured_credential(
     settings: AuthSettings,
     password_service: PasswordService,
     *,
     ensure_admin_role: bool = False,
-) -> User:
-    """Materializa um usuario a partir das configuracoes compartilhadas."""
+) -> UserCredential:
+    """Materializa a credencial a partir das configuracoes compartilhadas."""
 
-    normalized_email = settings.auth_dev_user_email.strip().lower()
     normalized_user_id = settings.auth_dev_user_id.strip() or DEFAULT_AUTH_DEV_USER_ID
 
+    # A senha configurada e uma senha nova e passa pela politica (TASK-AUTH-017).
     validate_new_password(settings.auth_dev_user_password)
 
-    return User(
+    return UserCredential(
         user_id=normalized_user_id,
-        email=normalized_email,
         password_hash=password_service.hash_password(settings.auth_dev_user_password),
-        status=map_configured_user_status(settings.auth_dev_user_status),
         roles=normalize_configured_roles(
             settings.auth_dev_user_roles,
             ensure_admin_role=ensure_admin_role,
@@ -74,30 +76,8 @@ def validate_admin_user_settings(settings: AuthSettings) -> None:
     if not settings.database_url.strip():
         raise ValueError("DATABASE_URL deve ser informado para criar o usuario admin.")
 
-    if not settings.auth_dev_user_email.strip():
-        raise ValueError("AUTH_DEV_USER_EMAIL deve ser informado para criar o usuario admin.")
-
     if not settings.auth_dev_user_password.strip():
         raise ValueError("AUTH_DEV_USER_PASSWORD deve ser informado para criar o usuario admin.")
-
-    map_configured_user_status(settings.auth_dev_user_status)
-
-
-def map_configured_user_status(status: str) -> UserStatus:
-    """Mapeia o status textual configurado para o enum de dominio."""
-
-    normalized_status = status.strip().upper()
-
-    try:
-        return {
-            "ACTIVE": UserStatus.ACTIVE,
-            "INACTIVE": UserStatus.INACTIVE,
-            "BLOCKED": UserStatus.BLOCKED,
-        }[normalized_status]
-    except KeyError as exc:
-        raise ValueError(
-            "AUTH_DEV_USER_STATUS deve ser ACTIVE, INACTIVE ou BLOCKED."
-        ) from exc
 
 
 def normalize_configured_roles(

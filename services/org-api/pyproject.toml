@@ -1,0 +1,39 @@
+[project]
+name = "sura-org-api"
+version = "0.0.1"
+description = "Servico de Estrutura Organizacional do S.U.R.A."
+requires-python = ">=3.12.10,<3.13"
+dependencies = [
+  "alembic>=1.13.0,<2.0.0",
+  "fastapi>=0.115.0,<1.0.0",
+  "httpx>=0.27.0,<1.0.0",
+  "psycopg[binary]>=3.2.0,<4.0.0",
+  "SQLAlchemy>=2.0.0,<3.0.0",
+  "sura-common",
+  "uvicorn[standard]>=0.30.0,<1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=9.0.0,<10.0.0",
+  "ruff>=0.16.9,<0.17.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/org_api"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "../../packages/python/sura-common/src", "tests/support"]
+testpaths = ["tests"]
+
+[tool.uv.sources]
+sura-common = { path = "../../packages/python/sura-common", editable = true }
+
+[tool.ruff]
+# Fixa a raiz do projeto para o ruff: o lint da o mesmo resultado rodando
+# da raiz do monorepo ou de dentro do pacote.
+src = ["src"]

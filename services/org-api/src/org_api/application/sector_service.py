@@ -1,0 +1,457 @@
+"""Casos de uso de cadastro, detalhe, edicao, listagem e inativacao de setores.
+
+FEAT-ORG-003 e TASK-ORG-009. A edicao e a inativacao exigem a versao lida
+(`If-Match`, ADR-017). Os vinculos que impedem a inativacao e os cargos inativados com
+o setor vem de portas cujas fontes ainda nao existem: o vinculo ao tipo de propriedade,
+as contagens por setor do Servico de Usuarios e o catalogo de cargos (TASK-ORG-004).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from org_api.application.errors import (
+    PermissionDeniedError,
+    PreconditionFailedError,
+    PreconditionRequiredError,
+    SectorAlreadyExistsError,
+    SectorHasLinkedUsersError,
+    SectorNotFoundError,
+    UnknownJobTitlesError,
+)
+from org_api.application.pagination import Slice, paginate
+from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.job_title_catalog import JobTitleCatalog
+from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.property_type_sector_repository import (
+    PropertyTypeSectorRepository,
+)
+from org_api.application.ports.sector_link_inspector import (
+    SectorBlockingLinks,
+    SectorLinkInspector,
+)
+from org_api.application.ports.sector_repository import SectorQuery, SectorRepository
+from org_api.domain.audit import AuditAction, AuditCategory, AuditEvent
+from org_api.domain.csv_report import build_csv
+from org_api.domain.job_title import JobTitleRef
+from org_api.domain.permissions import (
+    SECTORS_CREATE,
+    SECTORS_READ,
+    SECTORS_UPDATE,
+    Principal,
+)
+from org_api.domain.property import PropertyType
+from org_api.domain.search_text import normalize_search_text
+from org_api.domain.sector import Sector, SectorPresence, SectorStatus, SectorType
+from org_api.domain.sector_name import normalize_sector_name
+
+SECTOR_RESOURCE_TYPE = "sector"
+SECTORS_REPORT_RESOURCE_ID = "sectors-report"
+REPORT_BLOCK_SIZE = 500
+REPORT_HEADER = ("Setor", "Tipo", "Presença", "Propriedades", "Colaboradores", "Status")
+SECTOR_TYPE_LABELS = {
+    SectorType.OPERATIONAL: "Operacional",
+    SectorType.ADMINISTRATIVE: "Administrativo",
+    SectorType.SUPPORT: "Suporte",
+}
+SECTOR_STATUS_LABELS = {SectorStatus.ACTIVE: "Ativo", SectorStatus.INACTIVE: "Inativo"}
+SECTOR_PRESENCE_LABELS = {
+    SectorPresence.HOTELS: "Hotéis",
+    SectorPresence.HEADQUARTERS: "Sedes",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class SectorView:
+    """Setor com os dados que vem de fora do proprio cadastro.
+
+    `properties_count` e 0 enquanto o vinculo de setores a propriedade (TASK-ORG-002)
+    nao existe. `collaborators_count` e None: a contagem por setor vem do Servico de
+    Usuarios (ADR-016), ainda sem cliente. `job_titles` so e preenchido na resposta de
+    cadastro, como diz o contrato.
+    """
+
+    sector: Sector
+    properties_count: int = 0
+    collaborators_count: int | None = None
+    job_titles: tuple[JobTitleRef, ...] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SectorListResult:
+    """Pagina de setores no formato de `Pagination` do contrato."""
+
+    items: tuple[SectorView, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
+def _new_sector_id() -> str:
+    return f"sector-{uuid4()}"
+
+
+def _new_audit_event_id() -> str:
+    return f"audit-{uuid4()}"
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+class SectorService:
+    """Orquestra autorizacao, regras, persistencia e auditoria dos setores."""
+
+    def __init__(
+        self,
+        repository: SectorRepository,
+        job_title_catalog: JobTitleCatalog,
+        audit_trail: AuditTrail,
+        link_inspector: SectorLinkInspector,
+        property_type_sectors: PropertyTypeSectorRepository,
+        sector_id_factory: Callable[[], str] = _new_sector_id,
+        audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
+        clock: Callable[[], datetime] = _utc_now,
+    ) -> None:
+        self._repository = repository
+        self._job_title_catalog = job_title_catalog
+        self._audit_trail = audit_trail
+        self._link_inspector = link_inspector
+        self._property_type_sectors = property_type_sectors
+        self._sector_id_factory = sector_id_factory
+        self._audit_event_id_factory = audit_event_id_factory
+        self._clock = clock
+
+    def create(
+        self,
+        principal: Principal,
+        name: str,
+        sector_type: SectorType,
+        job_title_ids: tuple[str, ...],
+        correlation_id: str | None = None,
+    ) -> SectorView:
+        """Cadastra um setor com nome inedito, ativo e sem presenca.
+
+        Lanca UnknownJobTitlesError quando algum cargo nao existe no catalogo e
+        SectorAlreadyExistsError quando o nome ja e usado, sem diferenciar maiusculas e
+        acentos (`RN-ORG-67`). Gravar o vinculo dos cargos ao setor e a TASK-ORG-010.
+        """
+
+        _require(principal, SECTORS_CREATE)
+
+        job_titles = self._resolve_job_titles(job_title_ids)
+
+        if self._repository.get_by_normalized_name(normalize_sector_name(name)) is not None:
+            raise SectorAlreadyExistsError
+
+        sector = Sector.new(
+            sector_id=self._sector_id_factory(),
+            name=name,
+            sector_type=sector_type,
+            created_at=self._clock(),
+        )
+        self._repository.save(sector)
+        self._audit(AuditAction.SECTOR_CREATED, sector, principal, correlation_id)
+
+        return SectorView(sector=sector, job_titles=job_titles)
+
+    def get(self, principal: Principal, sector_id: str) -> SectorView:
+        """Consulta um setor, ativo ou inativo (`getSector`)."""
+
+        _require(principal, SECTORS_READ)
+
+        return SectorView(sector=self._get_existing(sector_id))
+
+    def update(
+        self,
+        principal: Principal,
+        sector_id: str,
+        name: str,
+        sector_type: SectorType,
+        expected_version: int | None,
+        correlation_id: str | None = None,
+    ) -> SectorView:
+        """Substitui o nome e o tipo do setor (`updateSector`).
+
+        `expected_version` e a versao do `If-Match`; None quando o header nao veio.
+        O nome continua unico entre os setores, sem diferenciar maiusculas e acentos.
+        """
+
+        _require(principal, SECTORS_UPDATE)
+        current = self._get_for_write(sector_id, expected_version)
+
+        same_name = self._repository.get_by_normalized_name(normalize_sector_name(name))
+        if same_name is not None and same_name.sector_id != current.sector_id:
+            raise SectorAlreadyExistsError
+
+        updated = current.edited(name, sector_type, self._clock())
+        self._repository.save(updated)
+        self._audit(AuditAction.SECTOR_UPDATED, updated, principal, correlation_id)
+
+        return SectorView(sector=updated)
+
+    def inactivate(
+        self,
+        principal: Principal,
+        sector_id: str,
+        expected_version: int | None,
+        correlation_id: str | None = None,
+    ) -> SectorView:
+        """Inativa o setor e, depois dele, os cargos ativos do setor (`inactivateSector`).
+
+        Recusa a inativacao enquanto houver vinculos ativos (`RN-ORG-61` a
+        `RN-ORG-64`). Os cargos so sao inativados depois dessa verificacao e da gravacao
+        do setor (`RN-ORG-94`).
+        """
+
+        _require(principal, SECTORS_UPDATE)
+        current = self._get_for_write(sector_id, expected_version)
+
+        inactive = current.inactivated(self._clock())
+
+        links = self._link_inspector.find_blocking_links(current.sector_id)
+        if links.any:
+            raise SectorHasLinkedUsersError(_blocking_details(links))
+
+        self._repository.save(inactive)
+        self._job_title_catalog.inactivate_by_sector(inactive.sector_id)
+        self._audit(AuditAction.SECTOR_INACTIVATED, inactive, principal, correlation_id)
+
+        return SectorView(sector=inactive)
+
+    def list(
+        self,
+        principal: Principal,
+        page: int,
+        page_size: int,
+        status: SectorStatus | None = None,
+        search: str | None = None,
+        presence: SectorPresence | None = None,
+        sector_type: SectorType | None = None,
+        sort_by: ListSortBy = ListSortBy.NAME,
+        descending: bool = False,
+    ) -> SectorListResult:
+        """Lista os setores paginados, ordenados por nome e ascendentes por padrao.
+
+        Sem `status`, so os ativos aparecem; com `inactive`, so os inativos
+        (`RN-ORG-167`, `RN-ORG-168` e `RN-ORG-170`). A busca procura o nome sem
+        diferenciar caixa e acento. `presence` seleciona os setores vinculados ao tipo de
+        propriedade correspondente (`hotels` e `headquarters`, ADR-017). Quando a pagina pedida passa da ultima e ha
+        resultados, devolve a ultima pagina e o numero dela, como descreve o parametro
+        `page` do contrato.
+        """
+
+        _require(principal, SECTORS_READ)
+
+        search_text = normalize_search_text(search) if search else ""
+        presence_ids = self._sector_ids_of(presence) if presence is not None else None
+
+        def fetch(offset: int, limit: int) -> Slice[Sector]:
+            result = self._repository.list_page(
+                SectorQuery(
+                    status=status,
+                    search_text=search_text or None,
+                    sector_type=sector_type,
+                    sector_ids=presence_ids,
+                    sort_by=sort_by,
+                    descending=descending,
+                    offset=offset,
+                    limit=limit,
+                )
+            )
+
+            return Slice(items=result.items, total_items=result.total_items)
+
+        paged = paginate(fetch, page, page_size)
+
+        return SectorListResult(
+            items=tuple(SectorView(sector=sector) for sector in paged.items),
+            page=paged.page,
+            page_size=paged.page_size,
+            total_items=paged.total_items,
+            total_pages=paged.total_pages,
+        )
+
+    def export_report(
+        self,
+        principal: Principal,
+        correlation_id: str | None = None,
+        status: SectorStatus | None = None,
+        search: str | None = None,
+        presence: SectorPresence | None = None,
+        sector_type: SectorType | None = None,
+    ) -> bytes:
+        """Gera o CSV localizado de todos os setores que casam com os filtros.
+
+        Usa os mesmos filtros da listagem, mas sem paginacao: o relatorio traz todas as
+        linhas, lidas em blocos. As colunas Propriedades e Colaboradores saem vazias
+        enquanto o vinculo de setores a propriedade (TASK-ORG-002) e a contagem por
+        setor do Servico de Usuarios (ADR-016) nao alimentam o relatorio. A exportacao
+        gera evento de auditoria da categoria Seguranca (ADR-008) com os filtros e o
+        numero de linhas, depois que o arquivo esta pronto.
+        """
+
+        _require(principal, SECTORS_READ)
+
+        search_text = normalize_search_text(search) if search else ""
+        presence_ids = self._sector_ids_of(presence) if presence is not None else None
+        sectors: list[Sector] = []
+        offset = 0
+
+        while True:
+            result = self._repository.list_page(
+                SectorQuery(
+                    status=status,
+                    search_text=search_text or None,
+                    sector_type=sector_type,
+                    sector_ids=presence_ids,
+                    sort_by=ListSortBy.NAME,
+                    descending=False,
+                    offset=offset,
+                    limit=REPORT_BLOCK_SIZE,
+                )
+            )
+            sectors.extend(result.items)
+            offset += REPORT_BLOCK_SIZE
+            if not result.items or offset >= result.total_items:
+                break
+
+        presence_by_sector = self._presence_by_sector()
+        rows = [
+            (
+                sector.name,
+                SECTOR_TYPE_LABELS[sector.type],
+                ", ".join(presence_by_sector.get(sector.sector_id, ())),
+                "",
+                "",
+                SECTOR_STATUS_LABELS[sector.status],
+            )
+            for sector in sectors
+        ]
+        content = build_csv(REPORT_HEADER, rows)
+
+        filters = {
+            key: value
+            for key, value in (
+                ("status", status.value if status else None),
+                ("search", search),
+                ("presence", presence.value if presence else None),
+                ("type", sector_type.value if sector_type else None),
+            )
+            if value is not None
+        }
+        self._audit_trail.record(
+            AuditEvent(
+                event_id=self._audit_event_id_factory(),
+                action=AuditAction.SECTORS_REPORT_EXPORTED,
+                resource_type=SECTOR_RESOURCE_TYPE,
+                resource_id=SECTORS_REPORT_RESOURCE_ID,
+                user_id=principal.user_id,
+                correlation_id=correlation_id,
+                category=AuditCategory.SECURITY,
+                metadata={"filters": filters, "rowCount": len(rows)},
+                created_at=self._clock(),
+            )
+        )
+
+        return content
+
+    def _presence_by_sector(self) -> dict[str, tuple[str, ...]]:
+        """Rotulos de presenca de cada setor, derivados dos vinculos por tipo de propriedade."""
+
+        by_sector: dict[str, list[str]] = {}
+        for presence in (SectorPresence.HOTELS, SectorPresence.HEADQUARTERS):
+            for sector_id in self._sector_ids_of(presence):
+                by_sector.setdefault(sector_id, []).append(SECTOR_PRESENCE_LABELS[presence])
+
+        return {sector_id: tuple(labels) for sector_id, labels in by_sector.items()}
+
+    def _sector_ids_of(self, presence: SectorPresence) -> tuple[str, ...]:
+        """Setores vinculados ao tipo de propriedade que a presenca indica."""
+
+        property_type = (
+            PropertyType.HOTEL if presence is SectorPresence.HOTELS else PropertyType.HEADQUARTERS
+        )
+
+        return self._property_type_sectors.get(property_type).sector_ids
+
+    def _get_existing(self, sector_id: str) -> Sector:
+        sector = self._repository.get_by_id(sector_id)
+        if sector is None:
+            raise SectorNotFoundError
+
+        return sector
+
+    def _get_for_write(self, sector_id: str, expected_version: int | None) -> Sector:
+        """Exige o `If-Match` (428), o setor (404) e a versao lida igual a atual (412)."""
+
+        if expected_version is None:
+            raise PreconditionRequiredError
+
+        sector = self._get_existing(sector_id)
+        if sector.version != expected_version:
+            raise PreconditionFailedError
+
+        return sector
+
+    def _resolve_job_titles(self, job_title_ids: tuple[str, ...]) -> tuple[JobTitleRef, ...]:
+        unique_ids = tuple(dict.fromkeys(job_title_ids))
+        found = self._job_title_catalog.find_by_ids(unique_ids)
+
+        if any(job_title_id not in found for job_title_id in unique_ids):
+            raise UnknownJobTitlesError
+
+        return tuple(found[job_title_id] for job_title_id in unique_ids)
+
+    def _audit(
+        self,
+        action: AuditAction,
+        sector: Sector,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
+
+        self._audit_trail.record(self._audit_event(action, sector, principal, correlation_id))
+
+    def _audit_event(
+        self,
+        action: AuditAction,
+        sector: Sector,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> AuditEvent:
+        return AuditEvent(
+            event_id=self._audit_event_id_factory(),
+            action=action,
+            resource_type=SECTOR_RESOURCE_TYPE,
+            resource_id=sector.sector_id,
+            user_id=principal.user_id,
+            correlation_id=correlation_id,
+            created_at=self._clock(),
+        )
+
+
+def _blocking_details(links: SectorBlockingLinks) -> dict[str, object]:
+    """Monta `details` do `SECTOR_HAS_LINKED_USERS` so com o que bloqueou."""
+
+    details: dict[str, object] = {}
+    if links.property_types:
+        details["propertyTypes"] = list(links.property_types)
+    if links.linked_users_count:
+        details["linkedUsersCount"] = links.linked_users_count
+    if links.pending_invitations_count:
+        details["pendingInvitationsCount"] = links.pending_invitations_count
+    if links.active_responsibilities_count:
+        details["activeResponsibilitiesCount"] = links.active_responsibilities_count
+
+    return details
+
+
+def _require(principal: Principal, permission: str) -> None:
+    if not principal.has_unrestricted(permission):
+        raise PermissionDeniedError(permission)

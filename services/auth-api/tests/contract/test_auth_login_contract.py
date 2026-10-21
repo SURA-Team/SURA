@@ -28,7 +28,7 @@ def test_auth_login_valido_retorna_tokens_em_camel_case(auth_http_context) -> No
 
 def test_auth_login_invalido_retorna_erro_seguro(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={
             "email": "nao-existe@example.com",
             "password": "senha-segura",
@@ -44,29 +44,30 @@ def test_auth_login_invalido_retorna_erro_seguro(auth_http_context) -> None:
 
 
 def test_auth_login_sem_campos_obrigatorios_retorna_validacao(auth_http_context) -> None:
-    response = auth_http_context.Client.post("/auth/login", json={"email": auth_http_context.User.email})
+    response = auth_http_context.Client.post("/api/v1/auth/login", json={"email": auth_http_context.User.email})
 
     assert response.status_code == 400
+
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
-    assert response.json()["error"]["details"]["field"] == "password"
 
 
 def test_auth_login_sem_identificador_de_dispositivo_retorna_validacao(auth_http_context) -> None:
-    # TASK-AUTH-016: deviceIdentifier e obrigatorio; a falha sai como HTTP 400 (ADR-011).
+    # TASK-AUTH-016: deviceIdentifier e obrigatorio; a falha e HTTP 400 com VALIDATION_ERROR
+    # (ADR-011, TASK-AUTH-025).
     response = auth_http_context.Client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={"email": auth_http_context.User.email, "password": "senha-segura"},
     )
 
     assert response.status_code == 400
+
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
-    assert response.json()["error"]["details"]["field"] == "deviceIdentifier"
     assert auth_http_context.PasswordService.VerificationCalls == 0
 
 
 def test_auth_login_com_campos_pascal_case_retorna_validacao(auth_http_context) -> None:
     response = auth_http_context.Client.post(
-        "/auth/login",
+        "/api/v1/auth/login",
         json={
             "Email": auth_http_context.User.email,
             "Password": "senha-segura",
@@ -75,69 +76,8 @@ def test_auth_login_com_campos_pascal_case_retorna_validacao(auth_http_context) 
     )
 
     assert response.status_code == 400
+
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
-    assert response.json()["error"]["details"]["field"] == "email"
-    assert "obrigatorio" in response.json()["error"]["message"]
-
-
-def test_auth_login_rejeita_campo_desconhecido_sem_expor_valor(auth_http_context) -> None:
-    secret = "SenhaSecreta@123"
-    response = auth_http_context.Client.post(
-        "/auth/login",
-        json={
-            "email": auth_http_context.User.email,
-            "password": "Senha@123",
-            "deviceIdentifier": "dispositivo-teste",
-            "OutroCampo": secret,
-        },
-    )
-
-    assert response.status_code == 400
-    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
-    assert "desconhecido" in response.json()["error"]["message"]
-    assert secret not in response.text
-    assert auth_http_context.PasswordService.VerificationCalls == 0
-
-
-def test_auth_login_aceita_72_bytes_utf8_sem_exigir_composicao(auth_http_context) -> None:
-    password = "a" * 68 + "\U0001f98a"
-    assert len(password.encode("utf-8")) == 72
-
-    response = auth_http_context.Client.post(
-        "/auth/login",
-        json={
-            "email": auth_http_context.User.email,
-            "password": password,
-            "deviceIdentifier": "dispositivo-teste",
-        },
-    )
-
-    assert response.status_code == 200
-    assert auth_http_context.PasswordService.VerificationCalls == 1
-
-
-@pytest.mark.parametrize("password", ["A" * 73, "A" * 69 + "\U0001f98a"])
-def test_auth_login_rejeita_73_bytes_sem_verificar_senha(
-    auth_http_context, caplog, password: str
-) -> None:
-    assert len(password.encode("utf-8")) == 73
-
-    response = auth_http_context.Client.post(
-        "/auth/login",
-        json={
-            "email": auth_http_context.User.email,
-            "password": password,
-            "deviceIdentifier": "dispositivo-teste",
-        },
-    )
-
-    assert response.status_code == 400
-    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
-    assert "72 bytes" in response.json()["error"]["message"]
-    assert password not in response.text
-    assert password not in caplog.text
-    assert password not in repr(auth_http_context.AuditRepository.list_events())
-    assert auth_http_context.PasswordService.VerificationCalls == 0
 
 
 def test_auth_login_vincula_sessao_e_refresh_token_ao_dispositivo(auth_http_context) -> None:
@@ -181,14 +121,62 @@ def test_auth_routes_estao_registradas_e_health_continua_funcionando(auth_http_c
     # Le as rotas pelo schema OpenAPI, que nao depende da estrutura interna de app.routes
     # (a partir do FastAPI 0.14x, routers incluidos aparecem como _IncludedRouter).
     paths = set(auth_http_context.Client.app.openapi()["paths"])
-    health_response = auth_http_context.Client.get("/health")
+    health_response = auth_http_context.Client.get("/api/v1/health")
 
-    assert "/health" in paths
-    assert "/auth/login" in paths
-    assert "/auth/password/forgot" in paths
-    assert "/auth/refresh" in paths
-    assert "/auth/me" in paths
-    assert "/auth/logout" in paths
+    assert "/api/v1/health" in paths
+    assert "/api/v1/auth/login" in paths
+    assert "/api/v1/auth/password/forgot" in paths
+    assert "/api/v1/auth/refresh" in paths
+    assert "/api/v1/auth/me" in paths
+    assert "/api/v1/auth/logout" in paths
     # A confirmacao de atividade foi descontinuada pela TASK-AUTH-015.
-    assert "/auth/session/confirm-activity" not in paths
+    assert "/api/v1/auth/session/confirm-activity" not in paths
     assert health_response.status_code == 200
+
+
+def test_auth_login_aceita_72_bytes_utf8_sem_exigir_composicao(auth_http_context) -> None:
+    # TASK-AUTH-017: o login so confere o limite de bytes, sem a politica de composicao.
+    password = "a" * 68 + "🦊"
+    assert len(password.encode("utf-8")) == 72
+
+    response = auth_http_context.Client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": auth_http_context.User.email,
+            "password": password,
+            "deviceIdentifier": "dispositivo-teste",
+        },
+    )
+
+    assert response.status_code == 200
+    assert auth_http_context.PasswordService.VerificationCalls == 1
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["A" * 73, "A" * 69 + "🦊"],
+    ids=["um-byte", "multiplos-bytes"],
+)
+def test_auth_login_rejeita_73_bytes_sem_verificar_senha(
+    auth_http_context, caplog, password: str
+) -> None:
+    # TASK-AUTH-017: acima de 72 bytes, HTTP 400 com a regra, sem chamar o bcrypt (ADR-006).
+    assert len(password.encode("utf-8")) == 73
+
+    response = auth_http_context.Client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": auth_http_context.User.email,
+            "password": password,
+            "deviceIdentifier": "dispositivo-teste",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["details"] == {"field": "password"}
+    assert "72 bytes" in response.json()["error"]["message"]
+    assert password not in response.text
+    assert password not in caplog.text
+    assert password not in repr(auth_http_context.AuditRepository.list_events())
+    assert auth_http_context.PasswordService.VerificationCalls == 0

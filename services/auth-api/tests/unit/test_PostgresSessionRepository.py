@@ -11,7 +11,7 @@ from auth_api.domain.session import (
     Session,
     SessionStatus,
 )
-from auth_api.domain.user import User, UserStatus
+from auth_api.domain.user import UserCredential
 from auth_api.infrastructure.database import (
     Base,
     create_database_engine,
@@ -19,8 +19,8 @@ from auth_api.infrastructure.database import (
 )
 from auth_api.infrastructure.database.models import SessionModel
 from auth_api.infrastructure.repositories import (
+    PostgresCredentialRepository,
     PostgresSessionRepository,
-    PostgresUserRepository,
 )
 
 
@@ -218,12 +218,10 @@ def _build_repository(
 ) -> PostgresSessionRepository:
     engine = _build_engine()
     session_factory = create_session_factory(engine)
-    PostgresUserRepository(session_factory).save(
-        User(
+    PostgresCredentialRepository(session_factory).save(
+        UserCredential(
             user_id="user-001",
-            email="admin@sura.local",
             password_hash="hash-seguro",
-            status=UserStatus.ACTIVE,
             roles=("admin",),
         )
     )

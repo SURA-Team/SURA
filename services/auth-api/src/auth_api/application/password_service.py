@@ -61,12 +61,15 @@ class PasswordService:
         )
         return password_hash.decode("utf-8")
 
-    def verify_password(self, plain_password: str, stored_password_hash: str) -> bool:
+    def verify_password(self, plain_password: str, stored_password_hash: str | None) -> bool:
         """Compara a senha informada com o hash persistido.
 
-        Em caso de hash invalido, o servico retorna `False` para manter o fluxo
-        de autenticacao previsivel.
+        Em caso de hash invalido ou ausente (convidado sem senha definitiva), o servico
+        retorna `False` para manter o fluxo de autenticacao previsivel.
         """
+
+        if not stored_password_hash:
+            return False
 
         try:
             password_bytes = _encode_password(plain_password)

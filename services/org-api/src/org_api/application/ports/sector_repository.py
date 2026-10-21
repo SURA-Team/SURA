@@ -1,0 +1,63 @@
+"""Port de persistencia de setores."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Protocol
+
+from org_api.application.ports.listing import ListSortBy
+from org_api.domain.sector import Sector, SectorStatus, SectorType
+
+
+@dataclass(frozen=True, slots=True)
+class SectorQuery:
+    """Filtros, ordenacao e fatia da listagem de setores (FEAT-ORG-007).
+
+    Sem `status`, so os setores ativos; com `inactive`, so os inativos (`RN-ORG-167`,
+    `RN-ORG-168` e `RN-ORG-170`). `search_text` ja chega normalizado (sem caixa e sem
+    acento). `sector_ids` restringe a listagem aos setores indicados, e e como o filtro de
+    presenca chega ao repositorio: o servico resolve os setores vinculados ao tipo de
+    propriedade e passa os identificadores.
+    """
+
+    status: SectorStatus | None
+    search_text: str | None
+    sector_type: SectorType | None
+    sector_ids: tuple[str, ...] | None
+    sort_by: ListSortBy
+    descending: bool
+    offset: int
+    limit: int
+
+
+@dataclass(frozen=True, slots=True)
+class SectorPage:
+    """Fatia paginada de setores e o total de itens da colecao."""
+
+    items: tuple[Sector, ...]
+    total_items: int
+
+
+class SectorRepository(Protocol):
+    """Contrato de persistencia dos setores.
+
+    A listagem filtra, ordena e pagina conforme `SectorQuery`: sem o filtro `status`, os
+    inativos nao sao devolvidos (`listSectors`, `RN-ORG-167` e `RN-ORG-168`).
+    """
+
+    def save(self, sector: Sector) -> None:
+        """Grava o setor.
+
+        Lanca SectorAlreadyExistsError quando o nome normalizado ja existe e
+        PreconditionFailedError quando o setor gravado nao esta na versao anterior a do
+        setor recebido, isto e, quando outra escrita aconteceu desde a leitura (ADR-017).
+        """
+        ...
+
+    def get_by_id(self, sector_id: str) -> Sector | None: ...
+
+    def get_by_normalized_name(self, normalized_name: str) -> Sector | None:
+        """Procura o setor pelo nome sem caixa e sem acento (`RN-ORG-67`)."""
+        ...
+
+    def list_page(self, query: SectorQuery) -> SectorPage: ...

@@ -73,7 +73,8 @@ OpenAPI e Tasks — é o repositório
 [`docs-sura`](https://github.com/SURA-Team/docs-sura). Este README descreve
 somente como trabalhar no código deste repositório. A pasta `docs/dev/` é
 documentação legada e não deve ser usada como fonte; as instruções para agentes
-de IA estão em [`AGENTS.md`](AGENTS.md).
+de IA estão em [`AGENTS.md`](AGENTS.md) e o uso das skills dos agentes está em
+[`docs/skills.md`](docs/skills.md).
 
 ---
 
@@ -126,6 +127,50 @@ a persistência somente do hash e o tratamento do reuso de um token já rotacion
 como suspeita de comprometimento. O frontend pode exibir cronômetro de sessão
 apenas como UX; o backend é a fonte de verdade sobre a validade da sessão.
 
+#### Permissões no `auth-api`
+
+A [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)
+implementa no `auth-api`:
+
+- `GET /api/v1/auth/me/permissions`: consulta `getUserAuthorization` no Serviço de Usuários,
+  guarda o resultado no Redis (`AUTHORIZATION_CACHE_BACKEND`, com o mesmo `REDIS_URL` do
+  rate limit) e responde HTTP 503 com `SERVICE_UNAVAILABLE` quando o Serviço de Usuários
+  ou o Redis não respondem;
+- `POST /api/v1/auth/authorization-cache/invalidations`: operação interna, chamada pelo
+  Serviço de Usuários com `userIds` ou `all`. Como a revogação de sessões, só responde
+  com `SURA_ENV` `local` ou `test` até o ADR de autenticação entre serviços.
+
+A entrada de cache vale até ser invalidada. Os `roles` do access token também vêm de
+`getUserAuthorization`, pelo mesmo cache, no login e em cada renovação. Sem resposta do
+Serviço de Usuários ou do Redis, nenhum token é emitido e a resposta é HTTP 503 com
+`SERVICE_UNAVAILABLE`. Um usuário inexistente ou em `USER_INVALID_STATE` recebe HTTP 401,
+como na consulta de identidade. As colunas locais de papéis ainda existem, mas não chegam
+mais ao token.
+
+#### Usuário autenticado no `auth-api`
+
+A [TASK-AUTH-026](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md)
+faz `POST /api/v1/auth/login` e `GET /api/v1/auth/me` devolverem o mesmo objeto `user`,
+com exatamente `id`, `email` e `roles`, conforme o esquema `User` do contrato e o
+[ADR-013](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md):
+
+```json
+{"id": "dev-user-local", "email": "admin@sura.local", "roles": ["admin"]}
+```
+
+- `roles` são os mesmos códigos gravados no access token emitido: em minúsculas, sem
+  repetição e nunca vazios. Um código desconhecido pela Auth API é devolvido normalmente;
+- um usuário sem perfil válido não conclui o login e recebe HTTP 401 com
+  `AUTH_LOGIN_FAILED` (`RN-AUTH-12`);
+- em `GET /api/v1/auth/me`, `roles` vem do access token apresentado, sem nova consulta, e
+  o `email` vem de `getUserIdentity` no Serviço de Usuários a cada chamada, sem cache
+  ([ADR-025](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)).
+  Sem resposta do Serviço de Usuários, a rota responde HTTP 503 com `SERVICE_UNAVAILABLE`;
+  usuário inexistente ou sem situação que permita sessão recebe HTTP 401 com
+  `AUTH_ACCESS_TOKEN_FAILED`;
+- as permissões ficam só em `GET /api/v1/auth/me/permissions`; `/me/permissions` não
+  existe e responde HTTP 404.
+
 Comandos úteis do backend:
 
 ```bash
@@ -157,6 +202,12 @@ Copy-Item infra/compose/.env.example infra/compose/.env
 O arquivo `infra/compose/.env` e ignorado pelo Git e deve conter apenas valores
 locais, nunca credenciais reais de ambientes compartilhados ou produtivos.
 
+Os mocks de dependência exigem o `docs-sura` clonado ao lado deste repositório
+(`../docs-sura`) ou o caminho do clone em `DOCS_SURA_DIR` (veja
+[Mocks de dependência](#mocks-de-dependência)). Sem ele, o `up` para e mostra o
+caminho que falta. Mantenha o clone atualizado: se faltar algum dos contratos
+usados pelos mocks, o Toxiproxy não sobe e nenhum mock fica disponível.
+
 Para subir a stack local:
 
 ```powershell
@@ -174,9 +225,277 @@ Portas locais:
 | Servico | Porta | Health check |
 | --- | --- | --- |
 | Web | `5173` | `http://localhost:5173` |
+| Ponto de entrada (gateway) | `8080` (`GATEWAY_PORT`) | Veja [Ponto de entrada único](#ponto-de-entrada-único) |
 | Auth API | `8000` | `http://localhost:8000/health` |
+| Org API | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8010` |
+| Serviço de Usuários (`users-api`) | `8020` | `http://localhost:8020/health` |
+| Files API | sem porta publicada; acesso pelo gateway | `/health` interno, na porta `8030` |
+| Rotina da quarentena (`files-quarantine`) | sem porta | Log da passagem (`quarantine_pass_finished`) |
 | PostgreSQL | `5432` | `pg_isready` interno |
 | Redis | `6379` | `redis-cli ping` interno |
+| Armazenamento S3 (SeaweedFS) | `9000` | `http://localhost:9000/healthz` |
+| Toxiproxy (API de controle) | `8474` | `toxiproxy-cli list` interno |
+| Mock de Estrutura Organizacional (via Toxiproxy) | `8666` | Prism na porta interna `4010` |
+| Mock de Usuários (via Toxiproxy) | `8667` | Prism na porta interna `4010` |
+| Mock de Arquivos (via Toxiproxy) | `8668` | Prism na porta interna `4010` |
+| Mock de Autenticação e Acessos (via Toxiproxy) | `8669` | Prism na porta interna `4010` |
+| Mailpit | `1025` (SMTP) e `8025` (interface) | `http://localhost:8025` |
+
+O ambiente segue o
+[ADR-022](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md):
+não usa credencial da AWS e sobe sem conexão com a internet depois que as
+imagens foram baixadas uma vez (`up -d --pull never` com a interface de rede desligada).
+
+#### Atualizando um ambiente existente
+
+Quem já tinha o ambiente antes dos bancos por serviço precisa, uma única vez:
+
+1. atualizar o clone do `docs-sura`;
+2. copiar as novas chaves do `infra/compose/.env.example` para o
+   `infra/compose/.env` (senhas `*_DB_PASSWORD`, `S3_*` e `DOCS_SURA_DIR`);
+3. recriar os volumes, porque os bancos por serviço só são criados com o volume
+   vazio. **Isso apaga os dados locais do PostgreSQL, do Redis e do S3:**
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml down -v
+```
+
+#### Bancos por serviço
+
+O PostgreSQL tem um banco lógico e um usuário por serviço, conforme o
+[ADR-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md).
+O script `infra/compose/postgres/init/01-bancos-por-servico.sh` cria os bancos
+`sura_auth`, `sura_usuarios`, `sura_org`, `sura_arquivos`, `sura_chat` e
+`sura_tarefas`, cada um acessível somente pelo usuário de mesmo nome. As senhas
+vêm das variáveis `<SERVICO>_DB_PASSWORD` do `infra/compose/.env`.
+
+O script roda apenas quando o volume do banco está vazio. Depois de mudar as
+senhas ou a lista de serviços, recrie o volume (isso apaga os dados locais):
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml down -v
+```
+
+Para conferir o isolamento, tente abrir o banco de outro serviço com o usuário
+do `auth-api`. O comando deve falhar com `permission denied for database`:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec postgres psql -U sura_auth -d sura_usuarios -c "select 1"
+```
+
+#### Armazenamento de arquivos
+
+O contêiner `s3` roda o [SeaweedFS](https://github.com/seaweedfs/seaweedfs),
+compatível com a API do S3, na porta `9000`. Ele não reproduz Object Lock nem
+políticas de ciclo de vida. A imagem comunitária do MinIO deixou de ser
+publicada, por isso ele não é usado; para trocar a imagem, defina `S3_IMAGE`.
+
+As credenciais são geradas na inicialização por `infra/compose/s3/iniciar-s3.sh`,
+a partir do `infra/compose/.env`:
+
+- `S3_ROOT_USER`/`S3_ROOT_PASSWORD`: administrador, só para preparar o ambiente;
+- `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`: Serviço de Arquivos, com leitura,
+  escrita e listagem apenas nos buckets `S3_BUCKET_ARQUIVOS` e `S3_BUCKET_QUARENTENA`.
+
+O contêiner `s3-init` cria os dois buckets e encerra: `S3_BUCKET_QUARENTENA` recebe
+os envios até a verificação de conteúdo, e `S3_BUCKET_ARQUIVOS` guarda só o conteúdo
+liberado. Detalhes em [`services/files-api/README.md`](services/files-api/README.md).
+
+Os serviços acessam o armazenamento por `S3_ENDPOINT_URL` (`http://s3:9000`). As
+URLs assinadas entregues ao navegador ou ao aplicativo devem ser geradas com
+`S3_PUBLIC_ENDPOINT_URL` (`http://localhost:9000`), porque a assinatura inclui o
+endereço.
+
+Para verificar as URLs assinadas de leitura e de escrita sem depender de um
+serviço (a primeira execução baixa o `boto3`):
+
+```powershell
+docker run --rm --network sura-local_default --env-file infra/compose/.env -e S3_PUBLIC_ENDPOINT_URL=http://s3:9000 -v ./infra/compose/s3:/s3:ro python:3.12-slim sh -c "pip install -q boto3 && python /s3/verificar_url_assinada.py"
+```
+
+#### Mocks de dependência
+
+Quando um serviço depende de outro que ainda não existe, ele consome um mock
+gerado do contrato OpenAPI, conforme o
+[ADR-021](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md):
+
+```text
+serviço consumidor  ->  Toxiproxy  ->  Prism (mock gerado do contrato)
+```
+
+- O **Prism** responde com os exemplos declarados no contrato. O mock não é
+  escrito à mão: para mudar uma resposta, mude o contrato no `docs-sura`.
+- O **Toxiproxy** fica entre o consumidor e o mock e simula latência, queda e
+  reset de conexão, para exercitar timeout e circuit breaker.
+
+Os contratos são lidos do clone local do `docs-sura` (`../docs-sura`), na branch
+que estiver em checkout. Se ele estiver em outro lugar, ajuste `DOCS_SURA_DIR` no
+`infra/compose/.env`.
+
+| Dependência | Contrato | Consumidor dentro do Compose | Consumidor fora do Docker |
+| --- | --- | --- | --- |
+| Estrutura Organizacional | `estrutura-organizacional.openapi.yaml` | `http://toxiproxy:8666` | `http://localhost:8666` |
+| Usuários | `usuarios.openapi.yaml` | `http://toxiproxy:8667` | `http://localhost:8667` |
+| Arquivos | `arquivos.openapi.yaml` | `http://toxiproxy:8668` | `http://localhost:8668` |
+| Autenticação e Acessos | `autenticacao-e-acessos.openapi.yaml` | `http://toxiproxy:8669` | `http://localhost:8669` |
+
+O `org-api` da composição usa os mocks de Autenticação e Acessos e de Usuários,
+e o `files-api` usa o de Autenticação e Acessos. Desde a TASK-INFRA-016, o
+`org-api` chama o `files-api` real, e não o mock de Arquivos, que continua
+disponível para serviços fora do Docker. O de Autenticação e Acessos responde `GET /auth/me/permissions`
+enquanto a
+[TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)
+não implementa a operação no `auth-api`.
+
+O mock serve as rotas sem o prefixo `/api/v1` (por exemplo,
+`http://localhost:8666/job-titles`), porque o contrato declara o servidor como
+caminho relativo.
+
+Para escolher outra resposta declarada no contrato, envie o cabeçalho
+`Prefer`, por exemplo `Prefer: code=404` ou `Prefer: example=<nome>`.
+
+Para simular falhas de rede, use o `toxiproxy-cli` do contêiner:
+
+```powershell
+# Latência de 3 segundos em cada resposta
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toxic add -t latency -a latency=3000 -n lentidao mock-org
+# Remove a latência
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toxic remove -n lentidao mock-org
+# Derruba e restabelece a conexão (execute duas vezes)
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toggle mock-org
+```
+
+Para incluir um mock, adicione um serviço `mock-<nome>` no `docker-compose.yml`
+apontando para o contrato e uma entrada em `infra/compose/mocks/toxiproxy.json`
+com uma porta nova.
+
+Os mocks existem só no ambiente local. A pasta `infra/compose/` está no
+`.dockerignore`, então nenhuma configuração de mock entra nas imagens dos
+serviços que vão para homologação ou produção.
+
+#### Ponto de entrada único
+
+O contêiner `gateway` (Nginx) é o equivalente local do API Gateway
+([HLD geral, seção 5.2](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/hld/hld-geral-sura.md#52-camada-de-entrada)),
+entregue pela
+[TASK-INFRA-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md).
+Ele escuta na porta `8080` do host (`GATEWAY_PORT`) e encaminha cada
+`/api/v1/<recurso>` ao serviço dono, com o mesmo caminho e com o
+`X-Correlation-ID` recebido. As rotas ficam em `infra/compose/gateway/nginx.conf`.
+
+URL base a configurar nos clientes, que acrescentam `/api/v1/...`:
+
+| Cliente | Variável | Valor |
+| --- | --- | --- |
+| Frontend web | `VITE_API_BASE_URL` | `http://localhost:8080` |
+| Aplicativo no navegador (`npm run web`) | `EXPO_PUBLIC_API_BASE_URL` | `http://localhost:8080` |
+| Aplicativo no emulador Android | `EXPO_PUBLIC_API_BASE_URL` | `http://10.0.2.2:8080` |
+| Aplicativo em aparelho físico | `EXPO_PUBLIC_API_BASE_URL` | `http://<IP do computador na rede local>:8080` |
+
+Por padrão o gateway só escuta em `127.0.0.1` (`GATEWAY_BIND`), o que atende o
+navegador e o emulador Android no mesmo computador. Para o aparelho físico, ou
+para abrir o aplicativo pelo IP, defina `GATEWAY_BIND=0.0.0.0` no `.env`. Isso
+expõe na rede local serviços que aceitam token de teste sem assinatura: use só
+em rede confiável e volte ao padrão depois.
+
+| Caminho | Destino |
+| --- | --- |
+| `/api/v1/auth/login`, `refresh`, `logout`, `me`, `me/permissions` e `password/(forgot\|verify-code\|reset\|change)` | `auth-api` |
+| `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
+| `/api/v1/files` | `files-api` |
+| Qualquer outro | HTTP 404 |
+
+As operações de consumo interno do `auth-api` (`x-sura-consumidor` no contrato),
+como `POST /api/v1/auth/users/{userId}/sessions/revoke` e
+`POST /api/v1/auth/authorization-cache/invalidations`, não passam pelo gateway:
+os serviços as chamam pela rede interna da composição.
+
+O CORS dos clientes de navegador é respondido só pelo gateway
+([TASK-INFRA-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-018-autenticacao-e-cors-no-ponto-de-entrada-local.md)),
+em `infra/compose/gateway/cors.conf`. O preflight (`OPTIONS`) é respondido sem
+chegar ao serviço, e os cabeçalhos CORS dos serviços são descartados. As origens
+aceitas ficam em `GATEWAY_CORS_ALLOWED_ORIGINS`, separadas por vírgula e sem
+curinga; o padrão é `http://localhost:8081` (aplicativo no navegador) e
+`http://localhost:5173`. Origem fora da lista não recebe
+`Access-Control-Allow-Origin`, e o navegador bloqueia a resposta. Para abrir o
+aplicativo pelo IP, acrescente a origem e recrie o gateway:
+
+```powershell
+# infra/compose/.env
+GATEWAY_CORS_ALLOWED_ORIGINS=http://localhost:8081,http://<IP>:8081
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d gateway
+```
+
+O `CORS_ALLOWED_ORIGINS` do `auth-api` só vale para quem chama a porta `8000`
+diretamente.
+
+Limites atuais:
+
+- **Usuários:** passa a ser encaminhado quando o serviço real entrar na
+  composição. Até lá, responde HTTP 404 no gateway.
+
+Para testar o `org-api` pelo gateway, use um access token de teste. O `org-api`
+só lê a claim `sub` e delega as permissões ao mock, que devolve os exemplos do
+contrato (`structures.properties.read` e `structures.properties.update`). O
+token abaixo não tem assinatura válida e só serve para o ambiente local
+(`sub` = `usuario-local`):
+
+```powershell
+$token = "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJ1c3VhcmlvLWxvY2FsIn0.teste"
+curl.exe -i http://localhost:8080/api/v1/properties -H "Authorization: Bearer $token" -H "X-Correlation-ID: teste-gateway-1"
+```
+
+Para ver a falha de resolução de permissão, derrube o mock de Autenticação e
+Acessos. A mesma requisição passa a responder HTTP 503 com
+`AUTH_PERMISSION_RESOLUTION_UNAVAILABLE`. Execute o `toggle` de novo para
+restabelecer:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toggle mock-auth
+```
+
+#### Serviço de Arquivos e rotina da quarentena
+
+Entregue pela TASK-INFRA-016. O `files-api` sobe com o banco `sura_arquivos`,
+aplica as migrations ao subir e usa os dois buckets do S3 local e a varredura
+simulada (`FILES_SCAN_BACKEND=simulated`, com `SURA_ENV=local`). O contêiner
+`files-quarantine` usa a mesma imagem e roda
+`python -m files_api.jobs.verify_quarantine` em laço, a cada
+`FILES_QUARANTINE_INTERVAL_SECONDS` segundos (padrão `30`). Assim, um arquivo
+enviado pela URL assinada passa a `released` sozinho, em até um intervalo depois
+do envio, sem execução manual da rotina. O comportamento da rotina está em
+[`services/files-api/README.md`](services/files-api/README.md#rotina-da-quarentena).
+
+Para acompanhar as passagens:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml logs -f files-quarantine
+```
+
+Para testar a reprovação ou o prazo de 15 minutos, mude
+`FILES_SCAN_SIMULATED_RESULT` (`reject`, `no_response` ou `unavailable`) no
+`infra/compose/.env` e recrie os dois contêineres com
+`up -d files-api files-quarantine`.
+
+Limites atuais:
+
+- O exemplo de `GET /auth/me/permissions` do contrato de Autenticação e Acessos
+  não traz `files.files.create`, então `POST /api/v1/files` pelo mock responde
+  HTTP 403. Até o exemplo mudar no `docs-sura` ou a TASK-AUTH-018 entregar a
+  operação no `auth-api`, o envio só funciona com um contrato local que inclua a
+  permissão (`DOCS_SURA_DIR` apontando para uma cópia ajustada).
+- As URLs assinadas usam `S3_PUBLIC_ENDPOINT_URL` (`http://localhost:9000`). O
+  aplicativo no emulador Android ou em aparelho físico não alcança esse endereço:
+  ajuste a variável para `http://10.0.2.2:9000` ou para o IP do computador e
+  recrie o `files-api`.
+- Com `SURA_ENV=local`, as operações internas do `files-api` (`read-url` e
+  vínculos) também respondem pelo gateway.
+
+#### WSL
+
+Quando o Docker roda dentro do WSL, o Ubuntu é desligado alguns segundos depois
+que o último terminal dele é fechado, e os contêineres param junto. Mantenha um
+terminal do Ubuntu aberto enquanto usa o ambiente.
 
 ### CI/CD
 
@@ -193,6 +512,8 @@ Jobs principais:
 - `Python lint/test sura-common`: roda quando `packages/python/sura-common/`
   muda.
 - `Python lint/test auth-api`: roda quando `services/auth-api/` ou
+  `packages/python/sura-common/` muda.
+- `Python lint/test users-api`: roda quando `services/users-api/` ou
   `packages/python/sura-common/` muda.
 - `Testes de contrato`: roda quando contratos, rotas HTTP ou envelopes de
   resposta mudam.
@@ -227,6 +548,9 @@ SURA/
 |-- docs/
 |-- infra/
 |   |-- compose/
+|   |   |-- postgres/init/
+|   |   |-- mocks/
+|   |   |-- s3/
 |   |   |-- .env.example
 |   |   `-- docker-compose.yml
 |   `-- docker/
@@ -257,3 +581,12 @@ SURA/
 |-- .env.example
 `-- README.md
 ```
+
+---
+
+## Licença
+
+Este é um projeto proprietário e confidencial da Rede Andrade Administracao de Hoteis LTDA. O código-fonte não
+é open source e não pode ser copiado, modificado, distribuído ou utilizado sem
+autorização expressa do titular. Consulte o arquivo [LICENSE](LICENSE) e os
+[avisos de terceiros](THIRD_PARTY_NOTICES.md).

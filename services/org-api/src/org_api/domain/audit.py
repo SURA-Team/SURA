@@ -1,0 +1,54 @@
+"""Eventos de auditoria de Estrutura Organizacional.
+
+O evento registra usuario, acao, recurso, resultado, data e hora e identificador de
+correlacao, conforme a secao 7 do HLD geral e o ADR-008. Nunca recebe token, senha ou
+outro segredo.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from enum import Enum
+from typing import Any
+
+
+class AuditCategory(str, Enum):
+    """Categorias de auditoria do ADR-008 usadas por este servico."""
+
+    REGISTRATION_CHANGES = "registration_changes"
+    SECURITY = "security"
+
+
+class AuditAction(str, Enum):
+    """Acoes auditadas sobre propriedades, setores, cargos e os setores de um tipo de propriedade."""
+
+    PROPERTY_CREATED = "PropertyCreated"
+    PROPERTY_UPDATED = "PropertyUpdated"
+    PROPERTY_INACTIVATED = "PropertyInactivated"
+    JOB_TITLE_CREATED = "JobTitleCreated"
+    JOB_TITLE_UPDATED = "JobTitleUpdated"
+    JOB_TITLE_ACTIVATED = "JobTitleActivated"
+    JOB_TITLE_INACTIVATED = "JobTitleInactivated"
+    JOB_TITLE_DELETED = "JobTitleDeleted"
+    SECTOR_CREATED = "SectorCreated"
+    SECTOR_UPDATED = "SectorUpdated"
+    SECTOR_INACTIVATED = "SectorInactivated"
+    PROPERTY_TYPE_SECTORS_REPLACED = "PropertyTypeSectorsReplaced"
+    SECTORS_REPORT_EXPORTED = "SectorsReportExported"
+
+
+@dataclass(frozen=True, slots=True)
+class AuditEvent:
+    """Evento de auditoria; por padrao, da categoria "Alteracoes de cadastro"."""
+
+    event_id: str
+    action: AuditAction
+    resource_type: str
+    resource_id: str
+    user_id: str | None
+    correlation_id: str | None
+    success: bool = True
+    category: AuditCategory = AuditCategory.REGISTRATION_CHANGES
+    metadata: dict[str, Any] = field(default_factory=dict)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))

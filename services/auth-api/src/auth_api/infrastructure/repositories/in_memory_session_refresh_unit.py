@@ -10,6 +10,7 @@ from auth_api.application.ports.session_refresh_unit import (
     RefreshTarget,
     SessionRefreshOutcome,
     SessionRefreshRequest,
+    UserRevocationOutcome,
 )
 from auth_api.domain.session import Session, SessionStatus
 from auth_api.infrastructure.repositories.in_memory_refresh_token_repository import (
@@ -42,6 +43,16 @@ class InMemorySessionRefreshUnit:
             decision_now = self._clock()
 
             return self._decide_and_apply(request, decision_now)
+
+    def revoke_user(self, user_id: str, reason: str) -> UserRevocationOutcome:
+        """Revoga sessoes e refresh tokens sob o lock do refresh, sem renovacao no meio (TASK-AUTH-031)."""
+
+        with self._lock:
+            revoked_at = self._clock()
+            sessions_revoked = self._sessions.revoke_active_by_user(user_id, revoked_at, reason)
+            refresh_tokens_revoked = self._refresh_tokens.revoke_active_by_user(user_id, revoked_at, reason)
+
+        return UserRevocationOutcome(revoked_at, sessions_revoked, refresh_tokens_revoked)
 
     @staticmethod
     def _build_artifacts(
@@ -130,6 +141,8 @@ class InMemorySessionRefreshUnit:
             inactivity_timeout_seconds=current_session.inactivity_timeout_seconds,
             absolute_timeout_seconds=current_session.absolute_timeout_seconds,
             device_id=request.device_id,
+            # A troca obrigatoria nao se perde quando a sessao vence (decisao de 2026-10-20).
+            password_change_required=current_session.password_change_required,
         )
         self._sessions.save(successor_session)
         rotated = self._refresh_tokens.rotate_active_by_hash(

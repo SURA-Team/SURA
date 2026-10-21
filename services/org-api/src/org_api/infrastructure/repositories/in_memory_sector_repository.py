@@ -1,0 +1,68 @@
+"""Repositorio em memoria de setores, para testes e ambiente local."""
+
+from __future__ import annotations
+
+from org_api.application.errors import PreconditionFailedError
+from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.sector_repository import SectorPage, SectorQuery
+from org_api.domain.sector import Sector, SectorStatus
+
+
+class InMemorySectorRepository:
+    """Guarda os setores em dicionario, com a ordenacao da listagem."""
+
+    def __init__(self, sectors: list[Sector] | None = None) -> None:
+        self._sectors: dict[str, Sector] = {}
+        for sector in sectors or []:
+            self.save(sector)
+
+    def save(self, sector: Sector) -> None:
+        current = self._sectors.get(sector.sector_id)
+        if current is not None and current.version != sector.version - 1:
+            raise PreconditionFailedError
+
+        self._sectors[sector.sector_id] = sector
+
+    def get_by_id(self, sector_id: str) -> Sector | None:
+        return self._sectors.get(sector_id)
+
+    def get_by_normalized_name(self, normalized_name: str) -> Sector | None:
+        for sector in self._sectors.values():
+            if sector.normalized_name == normalized_name:
+                return sector
+
+        return None
+
+    def list_page(self, query: SectorQuery) -> SectorPage:
+        matching = [sector for sector in self._sectors.values() if _matches(sector, query)]
+        matching.sort(key=_sort_key(query.sort_by), reverse=query.descending)
+
+        return SectorPage(
+            items=tuple(matching[query.offset : query.offset + query.limit]),
+            total_items=len(matching),
+        )
+
+def _listing_order(sector: Sector) -> tuple[str, str]:
+    return (sector.normalized_name, sector.sector_id)
+
+
+def _matches(sector: Sector, query: SectorQuery) -> bool:
+    wanted = query.status or SectorStatus.ACTIVE
+
+    if sector.status is not wanted:
+        return False
+
+    if query.sector_type is not None and sector.type is not query.sector_type:
+        return False
+
+    if query.sector_ids is not None and sector.sector_id not in query.sector_ids:
+        return False
+
+    return query.search_text is None or query.search_text in sector.normalized_name
+
+
+def _sort_key(sort_by: ListSortBy):
+    if sort_by is ListSortBy.CREATED_AT:
+        return lambda sector: (sector.created_at, sector.sector_id)
+
+    return _listing_order

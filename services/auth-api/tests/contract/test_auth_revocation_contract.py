@@ -1,12 +1,19 @@
 from __future__ import annotations
 
-from auth_api.api.dependencies import get_auth_service
+import logging
+from dataclasses import replace
+
+import pytest
+
+from auth_api.api.dependencies import get_auth_service, get_auth_settings
 from auth_api.domain.audit import AuditEventType
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.main import app
 
-# TASK-AUTH-016: revogacao por sessao, dispositivo e usuario (ADR-005). Os casos de uso
-# nao tem rota; o disparo por outra rota ou servico fica para outra Task.
+# TASK-AUTH-016: revogacao por sessao, dispositivo e usuario (ADR-005). A revogacao por
+# usuario tem a rota interna da TASK-AUTH-031, chamada pelo Servico de Usuarios.
+
+REVOKE_PATH = "/api/v1/auth/users/{user_id}/sessions/revoke"
 
 
 def _auth_service():
@@ -15,7 +22,7 @@ def _auth_service():
 
 def _refresh(auth_http_context, refresh_token: str) -> int:
     return auth_http_context.Client.post(
-        "/auth/refresh",
+        "/api/v1/auth/refresh",
         json={"refreshToken": refresh_token},
     ).status_code
 
@@ -63,7 +70,7 @@ def test_revogar_dispositivo_alcanca_so_as_sessoes_e_tokens_dele(auth_http_conte
     assert device.is_revoked() is True
     events = _events(auth_http_context, AuditEventType.DEVICE_REVOKED)
     assert len(events) == 1
-    assert events[0].metadata["device_id"] == device.device_id
+    assert events[0].metadata["deviceId"] == device.device_id
 
 
 def test_revogar_dispositivo_inexistente_nao_altera_nada(auth_http_context) -> None:
@@ -111,12 +118,12 @@ def test_revogar_usuario_alcanca_todos_os_dispositivos(auth_http_context) -> Non
 def test_redefinicao_de_senha_revoga_tokens_de_todos_os_dispositivos(auth_http_context) -> None:
     primeiro = auth_http_context.login(device_identifier="aparelho-001")
     segundo = auth_http_context.login(device_identifier="aparelho-002")
-    auth_http_context.Client.post("/auth/password/forgot", json={"Email": auth_http_context.User.email})
+    auth_http_context.Client.post("/api/v1/auth/password/forgot", json={"email": auth_http_context.User.email})
     raw_token = auth_http_context.PasswordResetEmailSender.Emails[-1].RawToken
 
     response = auth_http_context.Client.post(
-        "/auth/password/reset",
-        json={"ResetToken": raw_token, "NewPassword": "NovaSenha@123"},
+        "/api/v1/auth/password/reset",
+        json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
     )
 
     assert response.status_code == 200
@@ -125,3 +132,144 @@ def test_redefinicao_de_senha_revoga_tokens_de_todos_os_dispositivos(auth_http_c
     events = _events(auth_http_context, AuditEventType.USER_SESSIONS_REVOKED)
     assert len(events) == 1
     assert events[0].reason == "password_reset"
+
+
+# --------------------------------------------------------------------------------------
+# TASK-AUTH-031: rota interna de revogacao por usuario
+# --------------------------------------------------------------------------------------
+
+
+def _revoke(auth_http_context, *, key: str = "inativacao-001", user_id: str | None = None):
+    return auth_http_context.Client.post(
+        REVOKE_PATH.format(user_id=user_id or auth_http_context.User.user_id),
+        headers={"Idempotency-Key": key},
+    )
+
+
+def _me(auth_http_context, access_token: str) -> int:
+    return auth_http_context.Client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {access_token}"},
+    ).status_code
+
+
+def test_rota_interna_revoga_duas_sessoes_e_todos_os_refresh_tokens(auth_http_context) -> None:
+    primeiro = auth_http_context.login(device_identifier="aparelho-001")
+    segundo = auth_http_context.login(device_identifier="aparelho-002")
+
+    response = _revoke(auth_http_context)
+
+    assert response.status_code == 200
+    assert response.json() == {"success": True, "data": {"userId": auth_http_context.User.user_id}}
+    for dados in (primeiro, segundo):
+        assert _refresh_record(auth_http_context, dados["refreshToken"]).status == RefreshTokenStatus.REVOKED
+        # Assinatura valida e `exp` futuro nao bastam: a sessao revogada barra o access token.
+        assert _me(auth_http_context, dados["accessToken"]) == 401
+
+    refresh_response = auth_http_context.Client.post(
+        "/api/v1/auth/refresh",
+        json={"refreshToken": primeiro["refreshToken"]},
+    )
+    assert refresh_response.status_code == 401
+    assert refresh_response.json()["error"]["code"] == "AUTH_REFRESH_FAILED"
+
+
+def test_rota_interna_repetida_com_a_mesma_chave_devolve_o_mesmo_resultado(auth_http_context) -> None:
+    dados = auth_http_context.login()
+
+    primeira = _revoke(auth_http_context, key="inativacao-001")
+    repetida = _revoke(auth_http_context, key="inativacao-001")
+
+    assert primeira.status_code == repetida.status_code == 200
+    assert primeira.json() == repetida.json()
+    assert _me(auth_http_context, dados["accessToken"]) == 401
+    assert _refresh(auth_http_context, dados["refreshToken"]) == 401
+
+
+def test_rota_interna_sem_sessao_ativa_e_sucesso_idempotente(auth_http_context) -> None:
+    response = _revoke(auth_http_context, user_id="usuario-sem-sessao")
+
+    assert response.status_code == 200
+    assert response.json()["data"] == {"userId": "usuario-sem-sessao"}
+
+
+def test_rota_interna_audita_a_solicitacao_e_o_resultado(auth_http_context) -> None:
+    auth_http_context.login()
+
+    _revoke(auth_http_context, key="inativacao-042")
+
+    events = _events(auth_http_context, AuditEventType.USER_SESSIONS_REVOKED)
+    assert len(events) == 1
+    assert events[0].success is True
+    assert events[0].reason == "user_inactivated"
+    assert events[0].metadata == {
+        "idempotencyKey": "inativacao-042",
+        "requestedBy": "usuarios",
+        "sessionsRevoked": 1,
+        "refreshTokensRevoked": 1,
+    }
+
+
+def test_falha_de_persistencia_nao_confirma_a_revogacao(
+    auth_http_context,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dados = auth_http_context.login()
+
+    def falhar(user_id: str, reason: str):
+        raise RuntimeError("falha injetada")
+
+    monkeypatch.setattr(_auth_service()._session_refresh_unit, "revoke_user", falhar)
+
+    response = _revoke(auth_http_context)
+
+    assert response.status_code == 503
+    assert response.json()["success"] is False
+    assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+    events = _events(auth_http_context, AuditEventType.USER_SESSIONS_REVOKED)
+    assert [event.success for event in events] == [False]
+    assert _me(auth_http_context, dados["accessToken"]) == 200
+
+
+def test_logs_e_auditoria_da_revogacao_nao_contem_tokens(
+    auth_http_context,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    dados = auth_http_context.login()
+    caplog.set_level(logging.DEBUG)
+
+    def falhar(user_id: str, reason: str):
+        raise RuntimeError("falha injetada")
+
+    # Sucesso e falha: os dois caminhos gravam auditoria, e a falha tambem gera log.
+    _revoke(auth_http_context, key="inativacao-001")
+    monkeypatch.setattr(_auth_service()._session_refresh_unit, "revoke_user", falhar)
+    _revoke(auth_http_context, key="inativacao-002")
+
+    registros = caplog.text + repr(auth_http_context.AuditRepository.list_events())
+    assert dados["accessToken"] not in registros
+    assert dados["refreshToken"] not in registros
+
+
+def test_rota_interna_sem_chave_idempotente_e_recusada(auth_http_context) -> None:
+    response = auth_http_context.Client.post(
+        REVOKE_PATH.format(user_id=auth_http_context.User.user_id),
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert _events(auth_http_context, AuditEventType.USER_SESSIONS_REVOKED) == []
+
+
+@pytest.mark.parametrize("ambiente", ["development", "production"])
+def test_rota_interna_nao_existe_fora_de_local_e_teste(auth_http_context, ambiente: str) -> None:
+    dados = auth_http_context.login()
+    settings = app.dependency_overrides[get_auth_settings]()
+    app.dependency_overrides[get_auth_settings] = lambda: replace(settings, sura_env=ambiente)
+
+    sem_chave = auth_http_context.Client.post(REVOKE_PATH.format(user_id="user-001"))
+    com_chave = _revoke(auth_http_context)
+
+    assert sem_chave.status_code == com_chave.status_code == 404
+    assert _refresh(auth_http_context, dados["refreshToken"]) == 200

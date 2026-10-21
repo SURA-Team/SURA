@@ -7,31 +7,72 @@ from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
+# Chaves de metadados que nunca entram em um evento de auditoria (ADR-008),
+# comparadas em minusculas.
+SENSITIVE_AUDIT_METADATA_KEYS = frozenset(
+    {
+        "accesstoken",
+        "access_token",
+        "authorization",
+        "cookie",
+        "cookies",
+        "database_url",
+        "headers",
+        "jwt_secret",
+        "password",
+        "passwordhash",
+        "password_hash",
+        "recoverycode",
+        "recovery_code",
+        "redis_key",
+        "redis_url",
+        "refresh_secret",
+        "refreshtoken",
+        "refresh_token",
+        "reset_token",
+        "resettoken",
+        "reset_token_hash",
+        "resettokenhash",
+        "token",
+        "tokenhash",
+        "token_hash",
+    }
+)
+
 
 class AuditEventType(str, Enum):
-    """Tipos de eventos de seguranca/autenticacao emitidos pelo auth-api."""
+    """Tipos de eventos de seguranca/autenticacao emitidos pelo auth-api.
 
-    LOGIN_SUCCEEDED = "LoginSucceeded"
-    LOGIN_FAILED = "LoginFailed"
-    SESSION_CREATED = "SessionCreated"
-    SESSION_EXPIRED = "SessionExpired"
-    SESSION_LOGGED_OUT = "SessionLoggedOut"
-    SESSION_REVOKED = "SessionRevoked"
-    SESSION_COMPROMISED = "SessionCompromised"
-    DEVICE_REVOKED = "DeviceRevoked"
-    USER_SESSIONS_REVOKED = "UserSessionsRevoked"
-    TOKEN_REFRESH_SUCCEEDED = "TokenRefreshSucceeded"
-    TOKEN_REFRESH_DENIED = "TokenRefreshDenied"
-    REFRESH_TOKEN_ROTATED = "RefreshTokenRotated"
-    REFRESH_TOKEN_REUSE_DETECTED = "RefreshTokenReuseDetected"
-    LOGOUT_SUCCEEDED = "LogoutSucceeded"
-    LOGOUT_FAILED = "LogoutFailed"
-    ACCESS_TOKEN_VALIDATION_FAILED = "AccessTokenValidationFailed"
-    PASSWORD_RESET_REQUESTED = "PasswordResetRequested"
-    PASSWORD_RESET_REQUEST_DENIED = "PasswordResetRequestDenied"
-    PASSWORD_RESET_TOKEN_CREATED = "PasswordResetTokenCreated"
-    PASSWORD_RESET_SUCCEEDED = "PasswordResetSucceeded"
-    PASSWORD_RESET_DENIED = "PasswordResetDenied"
+    Nomes em camelCase desde a TASK-AUTH-023 (ADR-010), sem renomear conceitos. Eventos
+    gravados antes disso mantem o nome em PascalCase e sao lidos como `str`.
+    """
+
+    LOGIN_SUCCEEDED = "loginSucceeded"
+    LOGIN_FAILED = "loginFailed"
+    SESSION_CREATED = "sessionCreated"
+    SESSION_EXPIRED = "sessionExpired"
+    SESSION_LOGGED_OUT = "sessionLoggedOut"
+    SESSION_REVOKED = "sessionRevoked"
+    SESSION_COMPROMISED = "sessionCompromised"
+    DEVICE_REVOKED = "deviceRevoked"
+    USER_SESSIONS_REVOKED = "userSessionsRevoked"
+    TOKEN_REFRESH_SUCCEEDED = "tokenRefreshSucceeded"
+    TOKEN_REFRESH_DENIED = "tokenRefreshDenied"
+    REFRESH_TOKEN_ROTATED = "refreshTokenRotated"
+    REFRESH_TOKEN_REUSE_DETECTED = "refreshTokenReuseDetected"
+    LOGOUT_SUCCEEDED = "logoutSucceeded"
+    LOGOUT_FAILED = "logoutFailed"
+    ACCESS_TOKEN_VALIDATION_FAILED = "accessTokenValidationFailed"
+    PASSWORD_RESET_REQUESTED = "passwordResetRequested"
+    PASSWORD_RESET_REQUEST_DENIED = "passwordResetRequestDenied"
+    PASSWORD_RESET_TOKEN_CREATED = "passwordResetTokenCreated"
+    PASSWORD_RESET_SUCCEEDED = "passwordResetSucceeded"
+    PASSWORD_RESET_DENIED = "passwordResetDenied"
+    # Senha temporaria do convite (ADR-026, TASK-AUTH-037).
+    TEMPORARY_PASSWORD_ISSUED = "temporaryPasswordIssued"
+    TEMPORARY_PASSWORD_REISSUED = "temporaryPasswordReissued"
+    TEMPORARY_PASSWORD_REVOKED = "temporaryPasswordRevoked"
+    TEMPORARY_PASSWORD_EXPIRED = "temporaryPasswordExpired"
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,7 +80,8 @@ class AuditEvent:
     """Evento de auditoria sem tokens, hashes ou credenciais."""
 
     event_id: str
-    # `str` so para ler linhas antigas com tipo removido do catalogo (TASK-AUTH-015).
+    # `str` so para ler linhas antigas: tipo removido do catalogo (TASK-AUTH-015) ou
+    # nome anterior ao camelCase (TASK-AUTH-023).
     event_type: AuditEventType | str
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     user_id: str | None = None

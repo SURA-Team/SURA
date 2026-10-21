@@ -3,6 +3,12 @@
 from auth_api.infrastructure.repositories.in_memory_audit_repository import (
     InMemoryAuditRepository,
 )
+from auth_api.infrastructure.repositories.in_memory_authorization_cache import (
+    InMemoryAuthorizationCache,
+)
+from auth_api.infrastructure.repositories.in_memory_credential_repository import (
+    InMemoryCredentialRepository,
+)
 from auth_api.infrastructure.repositories.in_memory_device_repository import (
     InMemoryDeviceRepository,
 )
@@ -21,11 +27,14 @@ from auth_api.infrastructure.repositories.in_memory_session_refresh_unit import 
 from auth_api.infrastructure.repositories.in_memory_session_repository import (
     InMemorySessionRepository,
 )
+from auth_api.infrastructure.repositories.in_memory_temporary_password_repository import (
+    InMemoryTemporaryPasswordRepository,
+)
 from auth_api.infrastructure.repositories.in_memory_user_repository import (
     InMemoryUserRepository,
 )
-from auth_api.infrastructure.repositories.postgres_audit_repository import (
-    PostgresAuditRepository,
+from auth_api.infrastructure.repositories.postgres_credential_repository import (
+    PostgresCredentialRepository,
 )
 from auth_api.infrastructure.repositories.postgres_device_repository import (
     PostgresDeviceRepository,
@@ -42,30 +51,41 @@ from auth_api.infrastructure.repositories.postgres_session_refresh_unit import (
 from auth_api.infrastructure.repositories.postgres_session_repository import (
     PostgresSessionRepository,
 )
-from auth_api.infrastructure.repositories.postgres_user_repository import (
-    PostgresUserRepository,
+from auth_api.infrastructure.repositories.postgres_temporary_password_repository import (
+    PostgresTemporaryPasswordRepository,
+)
+from auth_api.infrastructure.repositories.redis_authorization_cache import (
+    RedisAuthorizationCache,
 )
 from auth_api.infrastructure.repositories.redis_rate_limiter import RedisRateLimiter
 from auth_api.infrastructure.repositories.session_refresh_unit_factory import (
     build_session_refresh_unit,
 )
+from auth_api.infrastructure.repositories.stdout_audit_repository import (
+    StdoutAuditRepository,
+)
 
 __all__ = [
     "InMemoryAuditRepository",
+    "InMemoryAuthorizationCache",
+    "InMemoryCredentialRepository",
     "InMemoryDeviceRepository",
     "InMemoryPasswordResetTokenRepository",
     "InMemoryRateLimiter",
     "InMemoryRefreshTokenRepository",
     "InMemorySessionRefreshUnit",
     "InMemorySessionRepository",
+    "InMemoryTemporaryPasswordRepository",
     "InMemoryUserRepository",
-    "PostgresAuditRepository",
+    "PostgresCredentialRepository",
     "PostgresDeviceRepository",
     "PostgresPasswordResetTokenRepository",
     "PostgresRefreshTokenRepository",
     "PostgresSessionRefreshUnit",
     "PostgresSessionRepository",
-    "PostgresUserRepository",
+    "PostgresTemporaryPasswordRepository",
+    "RedisAuthorizationCache",
     "RedisRateLimiter",
+    "StdoutAuditRepository",
     "build_session_refresh_unit",
 ]
