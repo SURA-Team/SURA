@@ -8,8 +8,8 @@ modulo:
   - estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-21
-aprovado_por:
-aprovado_em:
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-21
 tags:
   - tipo/task
   - status/rascunho
