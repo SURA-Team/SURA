@@ -12,6 +12,7 @@ from org_api.domain.permissions import (
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
     PROPERTY_TYPES_SECTORS_UPDATE,
+    SECTOR_JOB_TITLES_UPDATE,
     SECTORS_CREATE,
     SECTORS_READ,
     SECTORS_UPDATE,
@@ -33,6 +34,7 @@ def test_CatalogoDeclaraAsPermissoesDePropriedadeCargoESetor() -> None:
         PROPERTY_TYPES_SECTORS_UPDATE,
         SECTORS_CREATE,
         SECTORS_UPDATE,
+        SECTOR_JOB_TITLES_UPDATE,
     )
 
 

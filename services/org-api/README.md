@@ -5,6 +5,7 @@ Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa:
 - o cadastro e a manutenção de propriedades da [TASK-ORG-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md), conforme a [FEAT-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md);
 - o cadastro, o detalhe, a edição, a listagem e a inativação de setores da [TASK-ORG-009](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), conforme a [FEAT-ORG-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md).
 - o catálogo de cargos em rota própria da [TASK-ORG-004](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), conforme o [ADR-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
+- a lista de cargos do setor da [TASK-ORG-010](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), conforme a [FEAT-ORG-004](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md);
 - a foto da propriedade por `photoFileId` da [TASK-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md).
 
 As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
@@ -30,6 +31,8 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | `getSector` | `GET /api/v1/sectors/{id}` |
 | `updateSector` | `PUT /api/v1/sectors/{id}` |
 | `inactivateSector` | `POST /api/v1/sectors/{id}/inactivate` |
+| `getSectorJobTitles` | `GET /api/v1/sectors/{id}/job-titles` |
+| `replaceSectorJobTitles` | `PUT /api/v1/sectors/{id}/job-titles` |
 | `exportSectorsReport` | `GET /api/v1/sectors/report` |
 | `getPropertyTypeSectors` | `GET /api/v1/property-types/{type}/sectors` |
 | `replacePropertyTypeSectors` | `PUT /api/v1/property-types/{type}/sectors` |
@@ -57,7 +60,7 @@ O catálogo é único em todo o SURA: o cargo não pertence a um setor, e os set
 - **Código:** `CAR-NNNN`, gerado por uma `SEQUENCE` do PostgreSQL (`job_titles_code_seq`). Um número consumido nunca volta, mesmo que o cadastro falhe, e um nome repetido recusado antes de gravar não gasta número. Sem PostgreSQL (backend em memória), um contador do processo faz esse papel.
 - **Listagem:** paginada por `page` e `pageSize` (até 100), com `search` por trecho do nome sem diferenciar caixa, `sortBy` (`name` ou `createdAt`, padrão `name`), `sortOrder` (`asc` ou `desc`) e `status`. Sem `status`, os cargos inativos não aparecem; com `status=inactive`, só eles aparecem. Parâmetro desconhecido ou inválido responde HTTP 400.
 - **Situação:** ativar um cargo ativo e inativar um inativo respondem HTTP 409 (`JOB_TITLE_ALREADY_ACTIVE` e `JOB_TITLE_ALREADY_INACTIVE`).
-- **Exclusão:** HTTP 204 sem corpo, só para cargo que nunca entrou em uso. Um cargo em uso responde HTTP 409 com `JOB_TITLE_IN_USE`, e a saída é inativá-lo.
+- **Exclusão:** HTTP 204 sem corpo, só para cargo que nunca entrou em uso. Um cargo que consta da lista de algum setor responde HTTP 409 com `JOB_TITLE_IN_USE` e `details.sectorsCount`, e a saída é retirá-lo das listas ou inativá-lo.
 
 Permissões (ADR-007): `structures.jobTitles.read` para consultar, `structures.jobTitles.create` para cadastrar, `structures.jobTitles.update` para editar, ativar e inativar, e `structures.jobTitles.delete` para excluir. Sem a permissão, a resposta é HTTP 403 com `details.requiredPermission`.
 
@@ -103,6 +106,15 @@ A permissão (403), o corpo inválido (400) e a propriedade inexistente (404) re
 - **Auditoria:** cada exportação gera o evento `SectorsReportExported`, da categoria Segurança (retida por 5 anos, ADR-008), com o usuário, o instante, os filtros e o número de linhas em `metadata`.
 - **Colunas sem fonte ainda:** `Propriedades` e `Colaboradores` saem vazias enquanto o vínculo de setores a propriedade (TASK-ORG-002) e a contagem por setor do Serviço de Usuários (ADR-016) não alimentam o relatório. O contrato ainda não define colunas de data ou decimal, então a formatação pt-BR dessas células existe em `csv_report.py`, mas nenhuma coluna a usa.
 - **Pendência do contrato:** a autenticação do download acionado diretamente pelo navegador (sem `Authorization`) e a codificação para abertura direta no Excel continuam em aberto no contrato (`x-sura-pendencia`). A rota exige o token no cabeçalho.
+
+## Cargos do setor
+
+Pela [TASK-ORG-010](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), cada setor tem uma lista de cargos escolhidos no catálogo de `GET /job-titles` (ADR-020). Um mesmo cargo pode constar da lista de vários setores, conforme o modelo decidido em 2026-10-06 na TASK-DOC-038.
+
+- **Consulta:** `GET /sectors/{id}/job-titles` devolve `sectorId` e `jobTitles`, com o `JobTitle` completo de cada cargo, e o `ETag` da versão da lista. Um setor sem vínculo devolve a lista vazia na versão 1. Setor inexistente responde HTTP 404. Exige `structures.sectors.read`, desenho provisório do contrato.
+- **Substituição:** `PUT /sectors/{id}/job-titles` troca a lista completa de uma vez, ou não muda nada. Exige o `If-Match` (428 e 412). `jobTitleIds` pode ser vazio, e repetidos são tratados como conjunto. Setor inativo responde HTTP 409 com `SECTOR_ALREADY_INACTIVE`. Cargo inexistente responde HTTP 400 em `jobTitleIds`, e cargo inativo também, mas só quando entra na lista agora (`RN-ORG-98`): o cargo inativado depois de entrar na lista pode continuar nela (`RN-ORG-99`), para a lista seguir editável. Essa leitura foi confirmada por Eduardo Kipper em 2026-10-21; o contrato ainda fala só em "cargo inativo". Exige `structures.sectorJobTitles.update`, o nome de três partes da TASK-DOC-045. A alteração emite `SectorJobTitlesReplaced`.
+- **Banco:** tabelas `sector_job_titles` e `sector_job_title_versions` (migration `20261020_org010a`), com chaves estrangeiras para `sectors` e `job_titles`. A gravação bloqueia o setor e os cargos para leitura e confere de novo, na mesma transação, que estão ativos.
+- **Detalhe do setor:** `getSector` não traz os cargos. O schema `Sector` do contrato não tem `jobTitles` desde a TASK-DOC-043, e os cargos do setor são consultados só em `getSectorJobTitles`.
 
 ## Setores por tipo de propriedade
 
@@ -154,7 +166,7 @@ Sem a variável, esses testes aparecem como ignorados (`skipped`).
 
 ## Auditoria
 
-Cadastro, edição e inativação de propriedade, as operações de setor (`SectorCreated`, `SectorUpdated` e `SectorInactivated`), a substituição dos setores de um tipo (`PropertyTypeSectorsReplaced`) e as cinco operações de cargo (`JobTitleCreated`, `JobTitleUpdated`, `JobTitleActivated`, `JobTitleInactivated` e `JobTitleDeleted`) emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional do ADR-029 não faz parte desta versão.
+Cadastro, edição e inativação de propriedade, as operações de setor (`SectorCreated`, `SectorUpdated` e `SectorInactivated`), a substituição dos setores de um tipo (`PropertyTypeSectorsReplaced`), a substituição dos cargos de um setor (`SectorJobTitlesReplaced`) e as cinco operações de cargo (`JobTitleCreated`, `JobTitleUpdated`, `JobTitleActivated`, `JobTitleInactivated` e `JobTitleDeleted`) emitem um evento da categoria "Alterações de cadastro" do [ADR-008](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md) como uma linha JSON na saída padrão, pelo logger `org_api.audit`, com `sura_common.logging`. O evento não é gravado no banco: o ADR-008 rejeita a tabela de auditoria no PostgreSQL, e o [ADR-029](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-029-historico-funcional-separado-da-auditoria.md) confirma que a trilha vai para a saída do processo. O histórico funcional do ADR-029 não faz parte desta versão.
 
 Exemplo de evento:
 
@@ -194,7 +206,7 @@ Este serviço só consulta: nenhuma rota altera lotação ou situação de usuá
 - A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
 - No Docker Compose local, o serviço sobe com PostgreSQL e os mocks de dependência e é acessado pelo ponto de entrada único (TASK-INFRA-015); veja a seção "Ponto de entrada único" do [`README.md`](../../README.md#ponto-de-entrada-único) da raiz.
-- **Cargos nos setores:** o catálogo de cargos (TASK-ORG-004) existe, mas o cadastro de setores ainda não o usa: `EmptyJobTitleCatalog` continua ligado ao `SectorService`. Por isso `createSector` aceita só `jobTitleIds` vazio e responde HTTP 400 no campo `jobTitleIds` para qualquer cargo informado. A lista de cargos do setor é da TASK-ORG-010, e o tratamento de `jobTitleIds` no cadastro aguarda decisão (veja o PR da TASK-ORG-015).
+- **Cargos nos setores:** o catálogo de cargos (TASK-ORG-004) existe, mas o cadastro de setores ainda não o usa: `EmptyJobTitleCatalog` continua ligado ao `SectorService`. Por isso `createSector` aceita só `jobTitleIds` vazio e responde HTTP 400 no campo `jobTitleIds` para qualquer cargo informado. A lista de cargos do setor é mantida por `PUT /sectors/{id}/job-titles` (TASK-ORG-010), e o tratamento de `jobTitleIds` no cadastro aguarda decisão (veja o PR da TASK-ORG-015).
 - **`collaboratorsCount` do setor:** fica de fora da resposta, porque a contagem por setor depende do Serviço de Usuários (TASK-ORG-005).
 
 ### Limites do catálogo de cargos
@@ -203,7 +215,7 @@ O contrato marca estes pontos como provisórios ou PENDENTES, e esta versão nã
 
 - **Filtro `sectorType`:** é aceito e validado, mas **não filtra**. O cargo não tem tipo de setor, e o contrato ainda não define a base do filtro (pendência de `createJobTitle`).
 - **Formato do código:** `CAR-NNNN` segue o exemplo do contrato, que marca o formato como PENDENTE.
-- **Uso do cargo:** a exclusão e a inativação dependem de saber em quais setores o cargo está listado (TASK-ORG-009 e TASK-ORG-010) e de quantos ocupantes e convites pendentes ele tem no Serviço de Usuários, e o contrato de Usuários ainda não conta isso por cargo. Enquanto não há fonte, `NoJobTitleUsageInspector` informa que o cargo não está em uso, e **nem a exclusão nem a inativação são bloqueadas por uso**.
+- **Uso do cargo:** a exclusão conta os setores que listam o cargo (`SectorListJobTitleUsageInspector`, TASK-ORG-010). Os ocupantes e convites pendentes pertencem ao Serviço de Usuários, e o contrato de Usuários ainda não os conta por cargo: até a TASK-ORG-005, **a inativação não é bloqueada por ocupantes**, e a retirada de um cargo da lista do setor não é recusada com `JOB_TITLE_HAS_LINKED_USERS`.
 - **Histórico da renomeação** (`RN-ORG-90`): a troca de nome emite o evento `JobTitleUpdated`, mas o histórico funcional (ADR-029) não faz parte desta versão.
 - **Permissão de ativar e inativar:** usa `structures.jobTitles.update`, o desenho provisório do contrato; a Matriz de permissões (em revisão) diferencia essas ações da edição.
 - **Renomeação de `roleIds`, `roles` e `rolesCount`:** o campo `jobTitlesCount` da propriedade segue como `0`, sem fonte para a contagem.

@@ -15,9 +15,11 @@ from sura_common.responses import SuccessResponse, build_success_response
 from org_api.api.dependencies import (
     get_correlation_id,
     get_principal,
+    get_sector_job_title_service,
     get_sector_service,
 )
 from org_api.api.etag import format_etag, parse_if_match
+from org_api.api.job_title_presenters import present_sector_job_titles
 from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.sector import (
     SectorFormOptionsQuery,
@@ -26,10 +28,15 @@ from org_api.api.schemas.sector import (
     SectorReportQuery,
     SectorUpdateInput,
 )
+from org_api.api.schemas.sector_job_titles import SectorJobTitlesInput
 from org_api.api.sector_presenters import (
     present_sector,
     present_sector_form_options,
     present_sector_list,
+)
+from org_api.application.sector_job_title_service import (
+    SectorJobTitleService,
+    SectorJobTitlesView,
 )
 from org_api.application.sector_service import SectorService, SectorView
 from org_api.domain.csv_report import CSV_MEDIA_TYPE
@@ -38,6 +45,7 @@ from org_api.domain.permissions import Principal
 router = APIRouter(prefix="/api/v1/sectors", tags=["Setores"])
 
 ServiceDep = Annotated[SectorService, Depends(get_sector_service)]
+JobTitlesServiceDep = Annotated[SectorJobTitleService, Depends(get_sector_job_title_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
 IfMatchDep = Annotated[str | None, Header(alias="If-Match")]
@@ -171,6 +179,45 @@ def inactivate_sector(
     )
 
     return _with_etag(response, view)
+
+
+@router.get("/{sector_id}/job-titles", operation_id="getSectorJobTitles")
+def get_sector_job_titles(
+    sector_id: str,
+    response: Response,
+    service: JobTitlesServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    return _with_job_titles_etag(response, service.get(principal, sector_id))
+
+
+@router.put("/{sector_id}/job-titles", operation_id="replaceSectorJobTitles")
+def replace_sector_job_titles(
+    sector_id: str,
+    body: SectorJobTitlesInput,
+    response: Response,
+    service: JobTitlesServiceDep,
+    principal: PrincipalDep,
+    correlation_id: CorrelationDep,
+    if_match: IfMatchDep = None,
+) -> SuccessResponse:
+    view = service.replace(
+        principal,
+        sector_id,
+        body.jobTitleIds,
+        expected_version=parse_if_match(if_match),
+        correlation_id=correlation_id,
+    )
+
+    return _with_job_titles_etag(response, view)
+
+
+def _with_job_titles_etag(response: Response, view: SectorJobTitlesView) -> SuccessResponse:
+    """O `ETag` e a versao da lista de cargos, separada da versao do setor (ADR-017)."""
+
+    response.headers["ETag"] = format_etag(view.version)
+
+    return build_success_response(present_sector_job_titles(view))
 
 
 def _with_etag(response: Response, view: SectorView) -> SuccessResponse:

@@ -180,7 +180,11 @@ class SectorService:
         return tuple(SectorType)
 
     def get(self, principal: Principal, sector_id: str) -> SectorView:
-        """Consulta um setor, ativo ou inativo (`getSector`)."""
+        """Consulta um setor, ativo ou inativo (`getSector`).
+
+        Sem `jobTitles`: o schema `Sector` do contrato nao tem o campo desde a TASK-DOC-043.
+        Os cargos do setor sao consultados em `getSectorJobTitles` (TASK-ORG-010).
+        """
 
         _require(principal, SECTORS_READ)
 

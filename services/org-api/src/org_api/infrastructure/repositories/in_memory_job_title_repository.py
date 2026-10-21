@@ -29,6 +29,13 @@ class InMemoryJobTitleRepository:
     def get_by_id(self, job_title_id: str) -> JobTitle | None:
         return self._job_titles.get(job_title_id)
 
+    def get_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitle]:
+        return {
+            job_title_id: self._job_titles[job_title_id]
+            for job_title_id in job_title_ids
+            if job_title_id in self._job_titles
+        }
+
     def get_by_name_key(self, name_key: str) -> JobTitle | None:
         for job_title in self._job_titles.values():
             if job_title.name_key == name_key:

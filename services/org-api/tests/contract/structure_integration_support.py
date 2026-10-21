@@ -22,6 +22,7 @@ from org_api.api.dependencies import (
     get_permission_resolver,
     get_property_repository,
     get_property_type_sector_repository,
+    get_sector_job_title_repository,
     get_sector_repository,
 )
 from org_api.domain.job_title import JobTitleRef
@@ -31,6 +32,7 @@ from org_api.domain.permissions import (
     JOB_TITLES_READ,
     JOB_TITLES_UPDATE,
     PROPERTY_TYPES_SECTORS_UPDATE,
+    SECTOR_JOB_TITLES_UPDATE,
     SECTORS_CREATE,
     SECTORS_READ,
     SECTORS_UPDATE,
@@ -43,6 +45,7 @@ from org_api.infrastructure.repositories import (
     InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
+    InMemorySectorJobTitleRepository,
     InMemorySectorRepository,
 )
 from org_api.main import app
@@ -60,6 +63,7 @@ ADMIN = Principal(
             JOB_TITLES_CREATE,
             JOB_TITLES_UPDATE,
             JOB_TITLES_DELETE,
+            SECTOR_JOB_TITLES_UPDATE,
         )
     ),
 )
@@ -75,9 +79,9 @@ class _Resolver:
 class SectorJobTitleCatalog:
     """Catalogo de cargos sobre o repositorio de cargos, que guarda os cargos de cada setor.
 
-    A lista de cargos do setor e da TASK-ORG-010 e ainda nao existe no `org-api`. Ate la,
-    este catalogo resolve os cargos ativos do cadastro de setor e guarda a relacao com o
-    setor criado. `inactivate_by_sector` e a operacao da `RN-ORG-94`, descontinuada:
+    O cadastro de setor nao grava `jobTitleIds` na lista de cargos do setor
+    (TASK-ORG-010), e a TASK-ORG-021 retira o campo. Este catalogo resolve os cargos ativos
+    do cadastro de setor e guarda a relacao com o setor criado. `inactivate_by_sector` e a operacao da `RN-ORG-94`, descontinuada:
     inativa de verdade os cargos do setor. Se a inativacao em cascata voltar a ser
     chamada, os cargos mudam, e o teste que confere que eles continuam ativos falha.
     """
@@ -111,6 +115,7 @@ class IntegrationContext:
     sectors: InMemorySectorRepository
     property_type_sectors: InMemoryPropertyTypeSectorRepository
     properties: InMemoryPropertyRepository
+    audit: InMemoryAuditTrail
     job_title_catalog: SectorJobTitleCatalog
 
     headers: ClassVar[dict[str, str]] = {"Authorization": "Bearer token-admin"}
@@ -136,6 +141,35 @@ class IntegrationContext:
             headers={**self.headers, "If-Match": etag},
         )
 
+    def create_job_title(self, name: str) -> dict[str, Any]:
+        response = self.client.post("/api/v1/job-titles", json={"name": name}, headers=self.headers)
+        assert response.status_code == 201, response.text
+        return response.json()["data"]
+
+    def inactivate_job_title(self, job_title_id: str):
+        return self.client.post(
+            f"/api/v1/job-titles/{job_title_id}/inactivate", headers=self.headers
+        )
+
+    def get_sector_job_titles(self, sector_id: str):
+        return self.client.get(f"/api/v1/sectors/{sector_id}/job-titles", headers=self.headers)
+
+    def replace_sector_job_titles(
+        self, sector_id: str, job_title_ids: list[str], if_match: str | None = "atual"
+    ):
+        """Substitui a lista; `if_match="atual"` usa o `ETag` lido na hora."""
+
+        headers = dict(self.headers)
+        if if_match == "atual":
+            if_match = self.get_sector_job_titles(sector_id).headers["ETag"]
+        if if_match is not None:
+            headers["If-Match"] = if_match
+        return self.client.put(
+            f"/api/v1/sectors/{sector_id}/job-titles",
+            json={"jobTitleIds": job_title_ids},
+            headers=headers,
+        )
+
     def replace_type_sectors(self, property_type: str, sector_ids: list[str]):
         etag = self.client.get(
             f"/api/v1/property-types/{property_type}/sectors", headers=self.headers
@@ -153,6 +187,7 @@ def integration_context() -> Iterator[IntegrationContext]:
     properties = InMemoryPropertyRepository()
     job_titles = InMemoryJobTitleRepository()
     job_title_codes = InMemoryCodeSequence()
+    sector_job_titles = InMemorySectorJobTitleRepository()
     audit = InMemoryAuditTrail()
     job_title_catalog = SectorJobTitleCatalog(job_titles)
 
@@ -163,6 +198,7 @@ def integration_context() -> Iterator[IntegrationContext]:
     app.dependency_overrides[get_property_repository] = lambda: properties
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
     app.dependency_overrides[get_job_title_code_sequence] = lambda: job_title_codes
+    app.dependency_overrides[get_sector_job_title_repository] = lambda: sector_job_titles
     app.dependency_overrides[get_job_title_catalog] = lambda: job_title_catalog
 
     try:
@@ -171,6 +207,7 @@ def integration_context() -> Iterator[IntegrationContext]:
             sectors=sectors,
             property_type_sectors=property_type_sectors,
             properties=properties,
+            audit=audit,
             job_title_catalog=job_title_catalog,
         )
     finally:

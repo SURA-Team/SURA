@@ -18,6 +18,9 @@ from org_api.infrastructure.repositories.in_memory_property_repository import (
 from org_api.infrastructure.repositories.in_memory_property_type_sector_repository import (
     InMemoryPropertyTypeSectorRepository,
 )
+from org_api.infrastructure.repositories.in_memory_sector_job_title_repository import (
+    InMemorySectorJobTitleRepository,
+)
 from org_api.infrastructure.repositories.in_memory_sector_repository import (
     InMemorySectorRepository,
 )
@@ -33,6 +36,9 @@ from org_api.infrastructure.repositories.postgres_property_repository import (
 from org_api.infrastructure.repositories.postgres_property_type_sector_repository import (
     PostgresPropertyTypeSectorRepository,
 )
+from org_api.infrastructure.repositories.postgres_sector_job_title_repository import (
+    PostgresSectorJobTitleRepository,
+)
 from org_api.infrastructure.repositories.postgres_sector_repository import (
     PostgresSectorRepository,
 )
@@ -42,6 +48,9 @@ from org_api.infrastructure.repositories.property_type_sector_link_inspector imp
 from org_api.infrastructure.repositories.repository_sector_catalog import (
     RepositorySectorCatalog,
 )
+from org_api.infrastructure.repositories.sector_list_job_title_usage_inspector import (
+    SectorListJobTitleUsageInspector,
+)
 
 __all__ = [
     "EmptyJobTitleCatalog",
@@ -50,12 +59,15 @@ __all__ = [
     "InMemoryPropertyRepository",
     "InMemoryPropertyTypeSectorRepository",
     "InMemorySectorCatalog",
+    "InMemorySectorJobTitleRepository",
     "InMemorySectorRepository",
     "PostgresCodeSequence",
     "PostgresJobTitleRepository",
     "PostgresPropertyRepository",
     "PostgresPropertyTypeSectorRepository",
+    "PostgresSectorJobTitleRepository",
     "PostgresSectorRepository",
     "PropertyTypeSectorLinkInspector",
     "RepositorySectorCatalog",
+    "SectorListJobTitleUsageInspector",
 ]
