@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-AUTH-005
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-19
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-02
+aprovado_em: 2026-10-19
 tags:
   - tipo/feature
   - status/aprovado
@@ -70,8 +70,9 @@ Requisitos: ver pendência abaixo. Esta capacidade ainda não possui requisito f
 
 | Elemento | Comportamento |
 | --- | --- |
-| Identidade devolvida | Identificador, e-mail e papéis do usuário autenticado |
-| Papéis | Sempre presentes; lista vazia quando não houver papel atribuído |
+| Identidade devolvida | Identificador, e-mail e papéis do usuário autenticado, no mesmo objeto `User` devolvido pelo login, conforme o [ADR-013](../../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) |
+| Papéis | Sempre presentes, como lista nunca vazia, lidos do access token apresentado, conforme o ADR-013 e `RN-AUTH-12`. Usuário sem papel válido não autentica |
+| E-mail | Consultado no Serviço de Usuários a cada requisição, sem cache, conforme o [ADR-025](../../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md). Sem resposta do Serviço de Usuários, a consulta falha com HTTP 503 |
 | Janela da sessão | Identificador da sessão, expiração e tempo restante. O instante da solicitação de confirmação e o indicador de confirmação necessária deixam de existir com a descontinuação da confirmação de atividade pelo [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) |
 | Tokens | Nunca aparecem na resposta |
 | Sessão | Não é estendida por esta operação |
@@ -90,8 +91,8 @@ Requisitos: ver pendência abaixo. Esta capacidade ainda não possui requisito f
 
 | # | Ajuste | Motivo | Task |
 | --- | --- | --- | --- |
-| 1 | A resposta devolve apenas identificador e papéis do usuário, sem o e-mail | O schema `User` do contrato exige `id`, `email` e `roles` | Não registrada |
-| 2 | Os nomes dos campos do payload não seguem a convenção do contrato | Divergência de convenção entre implementação e contrato publicado | Não registrada |
+| 1 | A resposta devolve apenas identificador e papéis do usuário, sem o e-mail | O schema `User` do contrato exige `id`, `email` e `roles` | [TASK-AUTH-026](../../../09-tasks/backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md) |
+| 2 | Os nomes dos campos do payload não seguem a convenção do contrato | Divergência de convenção entre implementação e contrato publicado | [TASK-AUTH-023](../../../09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md) |
 | 3 | Os papéis vêm da credencial apresentada e não são reconferidos na fonte de verdade a cada consulta | Papéis alterados durante a validade do token continuam valendo até a próxima emissão | Comportamento aceito pelos ADRs [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md) e [ADR-007](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) |
 
 A falha de autenticação não gera evento de auditoria nesta operação, embora o tipo de evento correspondente exista no serviço. O item é tratado em [FEAT-AUTH-008](feat-auth-008-auditoria-dos-eventos-de-autenticacao.md).
@@ -107,7 +108,7 @@ A falha de autenticação não gera evento de auditoria nesta operação, embora
 
 > **PENDENTE:** validar com Produto a capacidade de consultar a identidade do usuário autenticado e criar o requisito funcional correspondente, conforme a pendência registrada em [Requisitos funcionais de Autenticação e Acessos](../requisitos-funcionais.md). A operação já está implementada e publicada no contrato.
 
-> **PENDENTE:** definir a raiz do recurso do usuário autenticado, conforme a pendência da [seção 7 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#7-interfaces).
+> **Registro — raiz do recurso.** O [ADR-013](../../../02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md) definiu `/auth/me` como raiz do usuário autenticado, com as permissões em `/auth/me/permissions`. O registro de `GET /auth/me` na [seção 7 do HLD do módulo de Autenticação e Acessos](../hld-do-modulo.md#7-interfaces) continua pendente naquele documento.
 
 > **PENDENTE:** alinhar o contrato e a implementação às claims `sub`, `sessionId`, `roles`, `iat`, `exp`, `iss` e `aud` definidas no [ADR-005](../../../02-arquitetura/adrs/ADR-005-ciclo-de-vida-dos-tokens-e-sessoes.md), conforme a mesma seção do HLD e `TASK-AUTH-014`. O arquivo dessa Task não está presente no acervo atual.
 
