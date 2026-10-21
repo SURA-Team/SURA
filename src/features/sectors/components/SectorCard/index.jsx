@@ -8,7 +8,10 @@ import {
 } from "@/features/sectors/sector-presentation";
 import { colors, fontVariants, shadows, typography } from "@/theme";
 
-/** Sem `onPress`, "Ver detalhes" não aparece (a tela ainda não existe). */
+/**
+ * Card da lista de setores (SET 01). Sem `onPress`, "Ver detalhes" não
+ * aparece. O código interno não vai para a tela (RN-ORG-66).
+ */
 export default function SectorCard({ sector, onPress }) {
   const status = getSectorStatusPresentation(sector.status);
 
