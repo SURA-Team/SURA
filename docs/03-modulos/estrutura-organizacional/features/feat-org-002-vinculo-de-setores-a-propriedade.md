@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-002
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+aprovado_em: 2026-10-16
 tags:
   - tipo/feature
   - status/aprovado
@@ -31,8 +31,8 @@ Permitir definir quais setores existem em cada tipo de propriedade — Hotel ou 
 
 ## Fluxo principal
 
-1. O colaborador abre os setores de um tipo de propriedade e escolhe editá-los.
-2. O colaborador marca e desmarca setores e confirma.
+1. O colaborador abre Vínculos → Propriedades, escolhe o tipo de propriedade, Sede ou Hotéis, e vê os setores dele, conforme a [FEAT-ORG-008 — Vínculos](feat-org-008-vinculos.md). A alteração dos setores do tipo é feita só nessa tela, e não no cadastro da propriedade nem no do setor.
+2. O colaborador marca e desmarca setores e confirma, depois do aviso de que a lista vale para todas as propriedades do tipo.
 3. O sistema substitui de uma vez a lista de setores do tipo, conforme o [ADR-017](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
 4. Todas as propriedades do tipo passam a ter exatamente esses setores, com os cargos vinculados a cada um. Uma propriedade cadastrada depois já começa com os setores do seu tipo.
 5. A presença de cada setor, em hotéis ou na sede, é recalculada a partir dos vínculos.
@@ -84,10 +84,12 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] A presença do setor muda conforme os tipos de propriedade aos quais ele está vinculado.
 - [ ] Uma edição feita sobre uma versão desatualizada dos setores do tipo é recusada.
 - [ ] Não há opção de alterar os setores de uma única propriedade nem o tipo de uma propriedade já cadastrada.
+- [ ] Os setores do tipo só são alterados em Vínculos → Propriedades; os cadastros de propriedade e de setor não oferecem essa alteração.
 - [ ] O detalhe do setor na propriedade mostra responsáveis específicos, usuários ativos e cargos.
 
 ## Referências
 
+- [FEAT-ORG-008 — Vínculos](feat-org-008-vinculos.md)
 - [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), a ser atualizado pela [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md)
 - [Casos de uso de Estrutura Organizacional](../casos-de-uso.md), "Vincular Setor à Propriedade" e "Definir Responsável pelo Setor" (status: em revisão)
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md)

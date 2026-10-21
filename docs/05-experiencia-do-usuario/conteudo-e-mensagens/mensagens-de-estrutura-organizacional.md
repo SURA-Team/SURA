@@ -3,12 +3,12 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-16
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-16
+atualizado_em: 2026-10-18
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-20
 tags:
-  - tipo/ux
   - status/aprovado
+  - tipo/ux
   - modulo/estrutura-organizacional
   - area/ux-ui
 ---
@@ -36,7 +36,8 @@ Os textos dos estados que o Figma desenha foram transcritos dos frames em 2026-1
 
 - Títulos, rótulos, placeholders e textos de ajuda dos campos, e os estados de lista vazia, sem resultados e erro de carregamento, que estão nos frames e na especificação;
 - propriedades visuais, posicionamento e componentes, que pertencem ao Figma e ao Design System;
-- mensagens do histórico, da hierarquia e das transferências de usuários, cujo recorte é `posterior`.
+- mensagens do histórico, da hierarquia e das transferências de usuários, cujo recorte é `posterior`;
+- mensagens das telas do menu Vínculos que ainda não existem neste documento, como a retirada de cargo do setor, os perfis e o cargo superior do cargo, as permissões do perfil e o aviso de cargo sem perfil, definidas na [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). As mensagens dos setores do tipo de propriedade, na seção 4.5, continuam valendo e passam a ser usadas em Vínculos → Propriedades, conforme a [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md).
 
 ## 2. Princípios obrigatórios
 
@@ -90,7 +91,7 @@ A ação do registro não encontrado é **Voltar à lista**.
 | --- | --- | --- |
 | Propriedade cadastrada | Pop-up **Propriedade cadastrada** / **<nome> foi cadastrada e já aparece na lista de propriedades.**, com a ação **Ver propriedade** | PROP 02.8 |
 | Setor cadastrado | Pop-up **Setor cadastrado** / **<nome> foi criado e já aparece na lista de setores.**, com as ações **Ver setor** e **Voltar à lista** | SET 02.8 |
-| Cargo cadastrado | Pop-up **Cargo cadastrado** / **<nome> foi criado no setor <setor>.**, com as ações **Ver cargo** e **Voltar à lista** | CARG 02.8 |
+| Cargo cadastrado | Pop-up **Cargo cadastrado** / **<nome> foi criado e já aparece na lista de cargos.**, com as ações **Ver cargo** e **Voltar à lista**. Texto proposto: o frame diz "<nome> foi criado no setor <setor>.", mas o cargo não tem setor (`RN-ORG-107` e `RN-ORG-201`) | CARG 02.8, a ajustar |
 | Edição salva | Aviso **Alterações salvas** / **O histórico da propriedade foi atualizado.** (ou "do setor", ou "do cargo") | PROP 04.5, SET 04.5 e CARG 04.1 |
 | Propriedade inativada | **Propriedade inativada.** | sem frame |
 | Setor inativado | **Setor inativado.** | sem frame |
@@ -276,9 +277,8 @@ O relatório da lista usa os filtros aplicados, e a mensagem de sucesso não rep
 | Situação | Mensagem | Frames |
 | --- | --- | --- |
 | Nome já usado (`JOB_TITLE_ALREADY_EXISTS`), no campo Nome | **Já existe um cargo com este nome no SURA.** | CARG 02.7 |
-| Setor inativo escolhido | **Escolha um setor ativo.** | sem frame |
 
-A mensagem de nome já usado vale para o cadastro e para a troca de nome, inclusive quando o outro cargo é de outro setor, conforme `RN-ORG-78` e `RN-ORG-81`. A troca de nome de um cargo com colaboradores ativos é permitida e não gera aviso (`RN-ORG-103`).
+A mensagem de nome já usado vale para o cadastro e para a troca de nome, conforme `RN-ORG-78` e `RN-ORG-81`: o nome é único em todo o SURA. O cadastro do cargo não tem setor (`RN-ORG-201`), e por isso não há mensagem de setor inativo. A troca de nome de um cargo com colaboradores ativos é permitida e não gera aviso (`RN-ORG-103`).
 
 ### 6.2 Inativação
 
@@ -310,7 +310,7 @@ O restante do detalhe do cargo aparece normalmente.
 
 ## 7. Textos que o Figma ainda não desenha
 
-Os estados abaixo têm texto proposto neste documento, mas ainda não têm frame: carregamento de detalhe, falha genérica ao salvar, registro não encontrado, validação de e-mail, CNPJ, CEP e telefone, limite da descrição da foto, erro do servidor sem campo identificado, confirmação de inativação concluída, setores do tipo atualizados, erros 400 e 403 dos setores do tipo, foto enviada sem salvar, serviços vizinhos indisponíveis, setor sem presença, setor inativo escolhido e relatório baixado.
+Os estados abaixo têm texto proposto neste documento, mas ainda não têm frame: carregamento de detalhe, falha genérica ao salvar, registro não encontrado, validação de e-mail, CNPJ, CEP e telefone, limite da descrição da foto, erro do servidor sem campo identificado, confirmação de inativação concluída, setores do tipo atualizados, erros 400 e 403 dos setores do tipo, foto enviada sem salvar, serviços vizinhos indisponíveis, setor sem presença, setor inativo escolhido e relatório baixado. O texto do cargo cadastrado, na seção 3.3, também é proposto, porque o frame CARG 02.8 cita o setor do cargo.
 
 ## 8. Pendências
 
@@ -323,7 +323,7 @@ Decididos desde a versão anterior, e registrados na [TASK-DOC-042](../../09-tas
 
 > **PENDENTE:** o código `JOB_TITLE_HAS_LINKED_USERS`, na inativação do cargo e na retirada do cargo da lista do setor, ainda é desenho provisório no contrato, conforme a [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A mensagem de 6.2 segue esse código até a decisão.
 
-> **PENDENTE:** redigir a mensagem de retirada de cargo de um setor com ocupantes ativos ou convites pendentes (`JOB_TITLE_HAS_LINKED_USERS`). A lista de cargos do setor passa para o menu Vínculos, tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+A lista de cargos do setor passou para o menu Vínculos, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A mensagem de retirada de cargo de um setor com ocupantes ativos ou convites pendentes (`JOB_TITLE_HAS_LINKED_USERS`) é redigida na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
 
 > **PENDENTE:** o frame PROP 06.2 não desenha a lista de propriedades que impediram a retirada do setor do tipo, que a seção 4.5 inclui na mensagem conforme o ADR-017 e o contrato. Atualizar o frame e definir a redação de cada item da lista.
 
