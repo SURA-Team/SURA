@@ -115,4 +115,4 @@ Contratos `usuarios.openapi.yaml` e `estrutura-organizacional.openapi.yaml` atua
 - **Base:** os cargos de quem tem vínculo oficial na propriedade, com o mesmo critério de colaborador de `countPropertyUserLinks`.
 - **Cargo repetido:** conta uma vez.
 - **Cargo inativo:** fica de fora, e quem o retira é o org-api, porque a situação do cargo pertence a Estrutura Organizacional (ADR-020).
-- **Setor:** não entra no filtro, porque a inativação do setor já é recusada enquanto ele tiver pessoas ativas.
+- **Setor:** não entra no filtro, porque a inativação do setor já é recusada enquanto ele tiver pessoas ativas. Esta decisão substitui a parte dos setores inativos da decisão de 2026-10-16 registrada na [TASK-ORG-010](../backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), cujo critério 5 e cuja pendência sobre o setor inativo serão revistos em rascunho.
