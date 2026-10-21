@@ -5,7 +5,7 @@ identificador: TASK-ORG-010
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-21
 aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-16
 tags:
@@ -70,10 +70,10 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 
 ## Critérios de aceite
 
-- [ ] Um cargo ativo vinculado a um setor ativo aparece no detalhe do setor.
-- [ ] O vínculo a um setor inativo é recusado.
-- [ ] O vínculo de um cargo inativo é recusado.
-- [ ] A alteração do vínculo gera evento de auditoria.
+- [x] Um cargo ativo vinculado a um setor ativo aparece no detalhe do setor.
+- [x] O vínculo a um setor inativo é recusado.
+- [x] O vínculo de um cargo inativo é recusado.
+- [x] A alteração do vínculo gera evento de auditoria.
 - [ ] A propriedade devolve `jobTitlesCount` com a quantidade de cargos distintos de quem tem vínculo oficial nela, contando uma vez o cargo repetido e deixando de fora os cargos e os setores inativos, e não fixo em `0`. (Vindo da TASK-ORG-004; a decisão está registrada em Pendências.)
 
 ## Pendências
