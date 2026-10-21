@@ -14,7 +14,7 @@ from threading import Barrier
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 
 from org_api.application.errors import (
@@ -135,6 +135,17 @@ def test_BancoRecusaVinculoComSetorQueNaoExiste(banco) -> None:
                 " values ('hotel', 'setor-inexistente', 0)"
             )
         )
+
+
+def test_VinculoTemIndicePorSetor(banco) -> None:
+    """As consultas so por `sector_id` usam indice proprio (TASK-ORG-015)."""
+
+    indexes = {
+        index["name"]: index["column_names"]
+        for index in inspect(banco).get_indexes("property_type_sectors")
+    }
+
+    assert indexes["ix_property_type_sectors_sector_id"] == ["sector_id"]
 
 
 def test_SetorVinculadoNaoPodeSerApagadoDoBanco(banco) -> None:

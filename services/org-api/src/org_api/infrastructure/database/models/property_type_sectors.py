@@ -28,10 +28,12 @@ class PropertyTypeSectorModel(Base):
     __tablename__ = "property_type_sectors"
 
     property_type: Mapped[str] = mapped_column(String(32), primary_key=True)
-    # O setor precisa existir no cadastro de setores (TASK-ORG-015).
+    # O setor precisa existir no cadastro de setores (TASK-ORG-015). O indice proprio
+    # serve as consultas so por setor, que a chave primaria (tipo, setor) nao cobre.
     sector_id: Mapped[str] = mapped_column(
         String(64),
         ForeignKey("sectors.id", ondelete="RESTRICT", name="fk_property_type_sectors_sector_id_sectors"),
         primary_key=True,
+        index=True,
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False)
