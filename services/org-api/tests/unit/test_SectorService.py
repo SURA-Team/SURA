@@ -12,7 +12,8 @@ from org_api.application.errors import (
 from org_api.domain.audit import AuditAction, AuditCategory
 from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import SECTORS_CREATE, SECTORS_READ
-from org_api.domain.sector import SectorStatus, SectorType
+from org_api.domain.property import PropertyType
+from org_api.domain.sector import SectorPresence, SectorStatus, SectorType
 
 RECEPTIONIST = JobTitleRef("job-title-receptionist", "Recepcionista")
 CONCIERGE = JobTitleRef("job-title-concierge", "Concierge")
@@ -158,3 +159,54 @@ def test_FormOptionsSemLeituraDeSetoresERecusado(sector_ctx: SectorContext) -> N
         sector_ctx.service.form_options(sector_principal(SECTORS_CREATE))
 
     assert error.value.required_permission == SECTORS_READ
+
+
+class _Contagem:
+    """Conta as chamadas a um metodo e repassa ao original."""
+
+    def __init__(self, original) -> None:
+        self._original = original
+        self.chamadas = 0
+
+    def __call__(self, *args, **kwargs):
+        self.chamadas += 1
+        return self._original(*args, **kwargs)
+
+
+def _espionar(sector_ctx: SectorContext, monkeypatch: pytest.MonkeyPatch):
+    leituras_por_setor = _Contagem(sector_ctx.type_sectors.types_of_sector)
+    leituras_por_tipo = _Contagem(sector_ctx.type_sectors.get)
+    contagens = _Contagem(sector_ctx.properties.count_by_type)
+    monkeypatch.setattr(sector_ctx.type_sectors, "types_of_sector", leituras_por_setor)
+    monkeypatch.setattr(sector_ctx.type_sectors, "get", leituras_por_tipo)
+    monkeypatch.setattr(sector_ctx.properties, "count_by_type", contagens)
+    return leituras_por_setor, leituras_por_tipo, contagens
+
+
+def test_ListLeOsVinculosUmaVezPorPaginaEContaSoComSetorVinculado(
+    sector_ctx: SectorContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TASK-ORG-015: sem N+1; uma leitura por tipo de propriedade, e nenhuma por setor."""
+
+    ids = [
+        sector_ctx.service.create(SECTOR_ADMIN, f"Setor {index}", SectorType.SUPPORT, ()).sector.sector_id
+        for index in range(5)
+    ]
+    leituras_por_setor, leituras_por_tipo, contagens = _espionar(sector_ctx, monkeypatch)
+
+    sector_ctx.service.list(SECTOR_ADMIN, page=1, page_size=10)
+
+    assert leituras_por_setor.chamadas == 0
+    assert leituras_por_tipo.chamadas == len(PropertyType)
+    assert contagens.chamadas == 0
+
+    sector_ctx.type_sectors.replace(PropertyType.HOTEL, (ids[2],), expected_version=1)
+    leituras_por_tipo.chamadas = 0
+    result = sector_ctx.service.list(SECTOR_ADMIN, page=1, page_size=10)
+
+    assert leituras_por_setor.chamadas == 0
+    assert leituras_por_tipo.chamadas == len(PropertyType)
+    assert contagens.chamadas == 1
+    assert [view.sector.presence for view in result.items if view.sector.sector_id == ids[2]] == [
+        (SectorPresence.HOTELS,)
+    ]

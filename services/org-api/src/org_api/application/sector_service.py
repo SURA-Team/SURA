@@ -292,39 +292,43 @@ class SectorService:
 
         paged = paginate(fetch, page, page_size)
 
-        counts = self._property_counter.count_by_type() if paged.items else {}
+        # Uma leitura dos vinculos por pagina, e a contagem so quando algum setor da
+        # pagina esta vinculado, em vez de uma consulta por setor.
+        types_by_sector = self._types_by_sector() if paged.items else {}
+        linked = any(sector.sector_id in types_by_sector for sector in paged.items)
+        counts = self._property_counter.count_by_type() if linked else {}
 
         return SectorListResult(
-            items=tuple(self._view(sector, counts) for sector in paged.items),
+            items=tuple(
+                _derived_view(sector, types_by_sector.get(sector.sector_id, ()), counts)
+                for sector in paged.items
+            ),
             page=paged.page,
             page_size=paged.page_size,
             total_items=paged.total_items,
             total_pages=paged.total_pages,
         )
 
-    def _view(
-        self,
-        sector: Sector,
-        counts: dict[PropertyType, int] | None = None,
-    ) -> SectorView:
+    def _view(self, sector: Sector) -> SectorView:
         """Setor com a presenca e o `propertiesCount` derivados dos vinculos (ADR-017).
 
-        O setor esta em todas as propriedades dos tipos aos quais esta vinculado, entao
-        a contagem soma as propriedades nao inativas desses tipos. `counts` evita contar
-        de novo a cada setor da listagem.
+        Conta as propriedades so quando o setor esta vinculado a algum tipo.
         """
 
         types = self._property_type_sectors.types_of_sector(sector.sector_id)
-        if not types:
-            return SectorView(sector=sector)
+        counts = self._property_counter.count_by_type() if types else {}
 
-        if counts is None:
-            counts = self._property_counter.count_by_type()
+        return _derived_view(sector, types, counts)
 
-        return SectorView(
-            sector=replace(sector, presence=tuple(_PRESENCE_OF[item] for item in types)),
-            properties_count=sum(counts.get(item, 0) for item in types),
-        )
+    def _types_by_sector(self) -> dict[str, tuple[PropertyType, ...]]:
+        """Tipos de propriedade de cada setor vinculado, com uma leitura por tipo."""
+
+        by_sector: dict[str, list[PropertyType]] = {}
+        for property_type in PropertyType:
+            for sector_id in self._property_type_sectors.get(property_type).sector_ids:
+                by_sector.setdefault(sector_id, []).append(property_type)
+
+        return {sector_id: tuple(types) for sector_id, types in by_sector.items()}
 
     def export_report(
         self,
@@ -370,12 +374,15 @@ class SectorService:
             if not result.items or offset >= result.total_items:
                 break
 
-        presence_by_sector = self._presence_by_sector()
+        types_by_sector = self._types_by_sector()
         rows = [
             (
                 sector.name,
                 SECTOR_TYPE_LABELS[sector.type],
-                ", ".join(presence_by_sector.get(sector.sector_id, ())),
+                ", ".join(
+                    SECTOR_PRESENCE_LABELS[_PRESENCE_OF[item]]
+                    for item in types_by_sector.get(sector.sector_id, ())
+                ),
                 "",
                 "",
                 SECTOR_STATUS_LABELS[sector.status],
@@ -409,16 +416,6 @@ class SectorService:
         )
 
         return content
-
-    def _presence_by_sector(self) -> dict[str, tuple[str, ...]]:
-        """Rotulos de presenca de cada setor, derivados dos vinculos por tipo de propriedade."""
-
-        by_sector: dict[str, list[str]] = {}
-        for presence in _PROPERTY_TYPE_OF:
-            for sector_id in self._sector_ids_of(presence):
-                by_sector.setdefault(sector_id, []).append(SECTOR_PRESENCE_LABELS[presence])
-
-        return {sector_id: tuple(labels) for sector_id, labels in by_sector.items()}
 
     def _sector_ids_of(self, presence: SectorPresence) -> tuple[str, ...]:
         """Setores vinculados ao tipo de propriedade que a presenca indica."""
@@ -480,6 +477,26 @@ class SectorService:
             correlation_id=correlation_id,
             created_at=self._clock(),
         )
+
+
+def _derived_view(
+    sector: Sector,
+    types: tuple[PropertyType, ...],
+    counts: dict[PropertyType, int],
+) -> SectorView:
+    """Setor com a presenca dos tipos vinculados e a soma das propriedades desses tipos.
+
+    O setor esta em todas as propriedades dos tipos aos quais esta vinculado (ADR-017),
+    entao o `propertiesCount` soma as propriedades nao inativas desses tipos.
+    """
+
+    if not types:
+        return SectorView(sector=sector)
+
+    return SectorView(
+        sector=replace(sector, presence=tuple(_PRESENCE_OF[item] for item in types)),
+        properties_count=sum(counts.get(item, 0) for item in types),
+    )
 
 
 def _blocking_details(links: SectorBlockingLinks) -> dict[str, object]:
