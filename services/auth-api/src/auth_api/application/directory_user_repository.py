@@ -24,6 +24,16 @@ class DirectoryUserRepository:
         self._directory = directory
         self._credentials = credentials
 
+    @property
+    def directory(self) -> UserDirectory:
+        """O mesmo cliente do Servico de Usuarios, para um so circuit breaker (HLD 5.4)."""
+
+        return self._directory
+
+    @property
+    def credentials(self) -> CredentialRepository:
+        return self._credentials
+
     def get_by_email(self, email: str) -> User | None:
         normalized_email = email.strip().lower()
 

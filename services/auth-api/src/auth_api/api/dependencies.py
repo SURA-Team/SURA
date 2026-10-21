@@ -27,6 +27,7 @@ from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.ports.authorization import AuthorizationCache
 from auth_api.application.ports.credential_repository import CredentialRepository
 from auth_api.application.ports.device_repository import DeviceRepository
+from auth_api.application.ports.first_access_email_sender import FirstAccessEmailSender
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
 )
@@ -36,6 +37,10 @@ from auth_api.application.ports.password_reset_token_repository import (
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_repository import SessionRepository
+from auth_api.application.ports.temporary_password_repository import (
+    TemporaryPasswordRepository,
+)
+from auth_api.application.temporary_password_service import TemporaryPasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.infrastructure.clients import build_users_api_user_directory
 from auth_api.infrastructure.database import (
@@ -43,7 +48,10 @@ from auth_api.infrastructure.database import (
     create_session_factory,
 )
 from auth_api.infrastructure.email_senders import (
+    NoOpFirstAccessEmailSender,
     NoOpPasswordResetEmailSender,
+    SmtpFirstAccessEmailSender,
+    SmtpMailer,
     SmtpPasswordResetEmailSender,
 )
 from auth_api.infrastructure.repositories import (
@@ -55,11 +63,13 @@ from auth_api.infrastructure.repositories import (
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
+    InMemoryTemporaryPasswordRepository,
     PostgresCredentialRepository,
     PostgresDeviceRepository,
     PostgresPasswordResetTokenRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
+    PostgresTemporaryPasswordRepository,
     RedisAuthorizationCache,
     RedisRateLimiter,
     StdoutAuditRepository,
@@ -92,6 +102,9 @@ _rate_limiter_lock = RLock()
 _authorization_service: AuthorizationService | None = None
 _authorization_service_config: tuple[object, ...] | None = None
 _authorization_service_lock = RLock()
+_temporary_password_repository: TemporaryPasswordRepository | None = None
+_temporary_password_repository_owner: UserRepository | None = None
+_temporary_password_repository_lock = RLock()
 # Sessoes e refresh tokens compartilham o sessionmaker para o refresh caber em uma transacao.
 _session_refresh_session_factory: sessionmaker[OrmSession] | None = None
 _session_refresh_session_factory_url: str | None = None
@@ -117,9 +130,16 @@ def get_auth_service() -> AuthService:
     )
 
     device_repository = _get_or_create_device_repository(settings)
+    user_repository = _get_or_create_user_repository(settings, password_service)
+    # O login aceita a senha temporaria do convite (TASK-AUTH-037).
+    temporary_password_repository = (
+        _get_or_create_temporary_password_repository(settings, user_repository)
+        if isinstance(user_repository, DirectoryUserRepository)
+        else None
+    )
 
     return AuthService(
-        _get_or_create_user_repository(settings, password_service),
+        user_repository,
         password_service,
         token_service,
         settings=settings,
@@ -136,6 +156,81 @@ def get_auth_service() -> AuthService:
         audit_repository=_get_or_create_audit_repository(settings),
         # Perfis do access token vem do Servico de Usuarios, com o mesmo cache (TASK-AUTH-018).
         roles_resolver=get_authorization_service(),
+        temporary_password_repository=temporary_password_repository,
+    )
+
+
+def get_temporary_password_service() -> TemporaryPasswordService:
+    """Emissao e revogacao da senha temporaria do convite (TASK-AUTH-037)."""
+
+    settings = get_auth_settings()
+    password_service = PasswordService()
+    user_repository = _get_or_create_user_repository(settings, password_service)
+
+    if not isinstance(user_repository, DirectoryUserRepository):
+        raise TypeError("A senha temporaria exige o repositorio de usuarios do diretorio.")
+
+    return TemporaryPasswordService(
+        directory=user_repository.directory,
+        repository=_get_or_create_temporary_password_repository(settings, user_repository),
+        password_service=password_service,
+        email_sender=_build_first_access_email_sender(settings),
+        auth_service=get_auth_service(),
+        audit_repository=_get_or_create_audit_repository(settings),
+    )
+
+
+def _get_or_create_temporary_password_repository(
+    settings: AuthSettings,
+    user_repository: DirectoryUserRepository,
+) -> TemporaryPasswordRepository:
+    """Mesmo backend e, em memoria, a mesma credencial do repositorio de usuarios."""
+
+    global _temporary_password_repository, _temporary_password_repository_owner
+
+    with _temporary_password_repository_lock:
+        if (
+            _temporary_password_repository is None
+            or _temporary_password_repository_owner is not user_repository
+        ):
+            if settings.user_repository_backend == "postgres":
+                engine = create_database_engine(settings.database_url)
+                _temporary_password_repository = PostgresTemporaryPasswordRepository(
+                    create_session_factory(engine)
+                )
+            else:
+                _temporary_password_repository = InMemoryTemporaryPasswordRepository(
+                    user_repository.credentials
+                )
+            _temporary_password_repository_owner = user_repository
+
+        return _temporary_password_repository
+
+
+def _build_first_access_email_sender(settings: AuthSettings) -> FirstAccessEmailSender:
+    """O e-mail de primeiro acesso usa o mesmo envio do reset (ADR-026): mesmo backend,
+    SMTP e remetente, sem configuracao propria."""
+
+    if settings.password_reset_email_sender_backend == "noop":
+        if settings.sura_env == "production":
+            raise ValueError(
+                "NoOpFirstAccessEmailSender nao e permitido em SURA_ENV=production. "
+                "Configure PASSWORD_RESET_EMAIL_SENDER_BACKEND=smtp antes de habilitar producao."
+            )
+
+        return NoOpFirstAccessEmailSender()
+
+    return SmtpFirstAccessEmailSender(
+        mailer=SmtpMailer(
+            host=settings.smtp_host,
+            port=settings.smtp_port,
+            username=settings.smtp_username,
+            password=settings.smtp_password,
+            use_tls=settings.smtp_use_tls,
+            starttls=settings.smtp_starttls,
+            timeout_seconds=settings.smtp_timeout_seconds,
+        ),
+        sender_address=settings.password_reset_email_from,
     )
 
 

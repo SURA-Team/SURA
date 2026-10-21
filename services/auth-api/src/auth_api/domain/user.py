@@ -24,7 +24,8 @@ class User:
 
     user_id: str
     email: str
-    password_hash: str
+    # Nulo enquanto o convidado so tem a senha temporaria (TASK-AUTH-037).
+    password_hash: str | None
     status: UserStatus = UserStatus.ACTIVE
     roles: tuple[str, ...] = field(default_factory=tuple)
 
@@ -57,5 +58,5 @@ class UserCredential:
     """
 
     user_id: str
-    password_hash: str
+    password_hash: str | None
     roles: tuple[str, ...] = field(default_factory=tuple)

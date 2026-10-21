@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from collections.abc import Callable, Iterable
 from typing import Annotated, Any
 
@@ -33,6 +34,7 @@ from auth_api.api.dependencies import (
     get_current_access_token,
     get_current_auth_context,
     get_rate_limiter,
+    get_temporary_password_service,
 )
 from auth_api.api.schemas import (
     AuthorizationCacheInvalidationRequest,
@@ -58,7 +60,14 @@ from auth_api.application.ports.authorization import (
 )
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.user_directory import UserDirectoryUnavailableError
+from auth_api.application.temporary_password_service import (
+    TemporaryPasswordInvalidStateError,
+    TemporaryPasswordService,
+    TemporaryPasswordUserNotFoundError,
+)
 from auth_api.settings import AuthSettings
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"], route_class=StrictQueryRoute)
 
@@ -68,6 +77,10 @@ AUTH_RATE_LIMIT_UNAVAILABLE_CODE = "AUTH_RATE_LIMIT_UNAVAILABLE"
 AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE = "Nao foi possivel validar tentativas agora."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Servico temporariamente indisponivel."
+USER_NOT_FOUND_CODE = "USER_NOT_FOUND"
+USER_NOT_FOUND_MESSAGE = "Usuario nao encontrado."
+USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
+USER_INVALID_STATE_MESSAGE = "Esta acao nao esta disponivel para a situacao atual do usuario."
 # Ate o ADR de autenticacao entre servicos, operacoes internas nao saem do ambiente local.
 INTERNAL_OPERATION_ENVIRONMENTS = frozenset({"local", "test"})
 
@@ -302,6 +315,65 @@ def revoke_user_sessions(
 
 
 @router.post(
+    "/users/{userId}/temporary-password",
+    response_model=None,
+    dependencies=[Depends(_require_internal_operation_environment)],
+)
+def issue_temporary_password(
+    user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
+    service: Annotated[TemporaryPasswordService, Depends(get_temporary_password_service)],
+) -> SuccessResponse | JSONResponse:
+    """Operacao interna `issueTemporaryPassword` (TASK-AUTH-037, ADR-026).
+
+    Chamada apenas pelo Servico de Usuarios no envio e no reenvio do convite. Devolve a
+    validade em `expiresAt`, nunca a senha.
+    """
+
+    try:
+        issued = service.issue(user_id, idempotency_key=idempotency_key)
+    except TemporaryPasswordUserNotFoundError:
+        return _error_response(status.HTTP_404_NOT_FOUND, USER_NOT_FOUND_CODE, USER_NOT_FOUND_MESSAGE)
+    except TemporaryPasswordInvalidStateError:
+        return _error_response(
+            status.HTTP_409_CONFLICT, USER_INVALID_STATE_CODE, USER_INVALID_STATE_MESSAGE
+        )
+    # Servico de Usuarios ou envio de e-mail fora: nenhuma senha nova ficou valida.
+    except Exception:
+        logger.warning("Falha ao emitir a senha temporaria.", exc_info=True)
+        return _service_unavailable_response()
+
+    return build_success_response(
+        {"userId": user_id, "expiresAt": issued.expires_at.isoformat().replace("+00:00", "Z")}
+    )
+
+
+@router.post(
+    "/users/{userId}/temporary-password/revoke",
+    response_model=None,
+    dependencies=[Depends(_require_internal_operation_environment)],
+)
+def revoke_temporary_password(
+    user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
+    service: Annotated[TemporaryPasswordService, Depends(get_temporary_password_service)],
+) -> SuccessResponse | JSONResponse:
+    """Operacao interna `revokeTemporaryPassword` (TASK-AUTH-037, ADR-026).
+
+    Chamada apenas pelo Servico de Usuarios no cancelamento do convite. A resposta e a
+    mesma em toda repeticao.
+    """
+
+    try:
+        service.revoke(user_id, idempotency_key=idempotency_key)
+    # A falha ja foi auditada; o chamador nunca recebe uma confirmacao que nao ocorreu.
+    except Exception:  # noqa: BLE001
+        return _service_unavailable_response()
+
+    return build_success_response({"userId": user_id})
+
+
+@router.post(
     "/authorization-cache/invalidations",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
@@ -330,14 +402,17 @@ def invalidate_authorization_cache(
 
 
 def _service_unavailable_response() -> JSONResponse:
+    return _error_response(
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        SERVICE_UNAVAILABLE_CODE,
+        SERVICE_UNAVAILABLE_MESSAGE,
+    )
+
+
+def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(
-        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-        content=jsonable_encoder(
-            build_error_response(
-                code=SERVICE_UNAVAILABLE_CODE,
-                message=SERVICE_UNAVAILABLE_MESSAGE,
-            )
-        ),
+        status_code=status_code,
+        content=jsonable_encoder(build_error_response(code=code, message=message)),
     )
 
 
