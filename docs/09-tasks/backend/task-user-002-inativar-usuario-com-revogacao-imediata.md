@@ -2,19 +2,21 @@
 tipo: task
 status: aprovado
 identificador: TASK-USER-002
+execucao: concluida
 modulo:
   - usuarios
   - autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-29
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-29
+atualizado_em: 2026-10-21
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-21
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-USER-002 — Inativar usuário com revogação imediata
@@ -32,7 +34,7 @@ A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../.
 ## Escopo
 
 - Implementar `POST /users/{id}/inactivate` no Serviço de Usuários;
-- aplicar as validações de inativação e de integridade organizacional já documentadas para o usuário;
+- aplicar as validações de inativação já documentadas para o usuário, exceto o bloqueio por integridade organizacional (ver Fora do escopo);
 - persistir uma situação incompatível com login e renovação;
 - solicitar de forma síncrona e idempotente à Auth API a revogação de todas as sessões e refresh tokens do usuário;
 - informar sucesso somente depois que a situação estiver persistida e a Auth API confirmar a revogação;
@@ -45,7 +47,8 @@ A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../.
 - consultas por e-mail e por identificador, tratadas na TASK-USER-001;
 - transferência de propriedade ou setor;
 - reativação do usuário;
-- definir a autenticação entre serviços, que depende de ADR próprio ainda não criado.
+- definir a autenticação entre serviços, que depende de ADR próprio ainda não criado;
+- o bloqueio da inativação por integridade organizacional, como o do último responsável de propriedade ou setor (`RN-USER-85`), que depende de uma operação de Estrutura Organizacional ainda inexistente. Por decisão de Eduardo Kipper em 2026-10-21, registrada no [SURA#80](https://github.com/SURA-Team/SURA/pull/80#issuecomment-6301974520), esse critério sai desta Task, como saiu o critério 18 da TASK-USER-004 (ver Pendências).
 
 ## Regras e referências
 
@@ -72,7 +75,6 @@ A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../.
 - [x] Depois da inativação, login e renovação são negados pela situação persistida no Serviço de Usuários.
 - [x] Se a Auth API estiver indisponível, a operação não retorna sucesso nem apresenta a inativação como concluída.
 - [x] Repetir uma solicitação cujo resultado anterior ficou desconhecido converge para usuário inativo e acesso revogado, sem duplicar efeitos funcionais.
-- [ ] Uma tentativa bloqueada por regra de integridade organizacional não altera a situação e não solicita revogação à Auth API.
 - [x] A inativação e o resultado da revogação produzem registros de auditoria correlacionáveis, sem registrar tokens.
 
 ## Pendências
@@ -80,3 +82,5 @@ A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../.
 > **PENDENTE:** definir o status HTTP e o código público retornados quando a Auth API estiver indisponível durante a inativação, no contrato do Serviço de Usuários e no catálogo transversal de erros.
 
 > **PENDENTE:** criar e aprovar o ADR de autenticação entre serviços antes de habilitar a integração fora do ambiente local.
+
+> **PENDENTE:** definir no contrato de Estrutura Organizacional a operação que informa se o usuário é o último responsável de uma propriedade ou de um setor (`RN-USER-85`), e a Task que aplica esse bloqueio na inativação: uma tentativa bloqueada não altera a situação nem solicita revogação à Auth API. O critério saiu desta Task por decisão de Eduardo Kipper em 2026-10-21.
