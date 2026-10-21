@@ -5,9 +5,9 @@ identificador: TASK-ORG-013
 execucao:
 modulo: estrutura-organizacional
 area: frontend
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-20
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+aprovado_em: 2026-10-20
 tags:
   - tipo/task
   - status/aprovado
@@ -25,7 +25,7 @@ Implementar no aplicativo as telas de setores, com relatório, e as telas do cat
 
 Categoria: frontend. Módulo: Estrutura Organizacional.
 
-As telas de setores e cargos existem no aplicativo React Native sobre um mock, ajustado pela [TASK-ORG-006](task-org-006-ajustes-do-aplicativo-de-estrutura.md). Esta Task as completa para as operações da [TASK-ORG-004](../backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), da [TASK-ORG-009](../backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), da [TASK-USER-004](../backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), quanto aos perfis gravados no cadastro do cargo, e da [TASK-ORG-011](../backend/task-org-011-implementar-busca-na-estrutura-organizacional.md), conforme a especificação da [TASK-UX-011](../ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md).
+As telas de setores e cargos existem no aplicativo React Native sobre um mock, ajustado pela [TASK-ORG-006](task-org-006-ajustes-do-aplicativo-de-estrutura.md). Esta Task as completa para as operações da [TASK-ORG-004](../backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), da [TASK-ORG-009](../backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), da [TASK-USER-010](../backend/task-user-010-manter-perfis-do-cargo.md), quanto aos perfis gravados no cadastro do cargo, e da [TASK-ORG-011](../backend/task-org-011-implementar-busca-na-estrutura-organizacional.md), conforme a especificação da [TASK-UX-011](../ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md).
 
 ## Repositório e branch
 
@@ -64,7 +64,7 @@ As telas de setores e cargos existem no aplicativo React Native sobre um mock, a
 
 ## Dependências
 
-Bloqueada por: [TASK-UX-011](../ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md), [TASK-ORG-004](../backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), [TASK-ORG-009](../backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), [TASK-ORG-010](../backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), quanto à consulta dos cargos no detalhe do setor, [TASK-ORG-011](../backend/task-org-011-implementar-busca-na-estrutura-organizacional.md) e [TASK-USER-004](../backend/task-user-004-manter-perfis-e-expor-a-auth-api.md).
+Bloqueada por: [TASK-UX-011](../ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md), [TASK-ORG-004](../backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), [TASK-ORG-009](../backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), [TASK-ORG-010](../backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), quanto à consulta dos cargos no detalhe do setor, [TASK-ORG-011](../backend/task-org-011-implementar-busca-na-estrutura-organizacional.md) e [TASK-USER-010 — Manter os perfis do cargo](../backend/task-user-010-manter-perfis-do-cargo.md), quanto a `replaceJobTitleRoles`.
 
 ## Critérios de aceite
 
@@ -83,5 +83,7 @@ Bloqueada por: [TASK-UX-011](../ux-ui/task-ux-011-especificar-telas-de-estrutura
 ## Pendências
 
 > **PENDENTE:** definir o repositório e a branch base do aplicativo.
+
+> **PENDENTE:** nenhuma Task de backend implementa `listRoles`, usada no cadastro do cargo para oferecer os perfis. A [TASK-USER-004](../backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), concluída, deixa a gestão de perfis fora do escopo, e a [TASK-USER-010](../backend/task-user-010-manter-perfis-do-cargo.md) registra a mesma pendência.
 
 O modelo do vínculo de cargos foi decidido por Eduardo Kipper em 2026-10-06, na [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md): catálogo de cargos e lista de cargos no setor (`RN-ORG-201`). A passagem do vínculo de cargos para o menu Vínculos e o cargo sem setor e com ao menos um perfil foram decididos em 2026-10-09 e registrados na [TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
