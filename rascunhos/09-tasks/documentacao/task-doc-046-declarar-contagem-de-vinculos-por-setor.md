@@ -34,7 +34,7 @@ O [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) e a
 
 Pelo [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), essas contagens pertencem ao Serviço de Usuários. Hoje o [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) só conta por propriedade, em `countPropertyUserLinks`. A pendência do próprio contrato registra que a contagem por setor "não é coberta por este contrato".
 
-O `jobTitlesCount` da propriedade é o critério 5 da [TASK-ORG-010 — Implementar o vínculo de cargos ao setor](../backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md): a quantidade de cargos distintos de quem tem vínculo oficial na propriedade. O vínculo oficial e o cargo de cada pessoa pertencem ao Serviço de Usuários (ADR-016), e a situação de cada cargo pertence a Estrutura Organizacional ([ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md)). Em 2026-10-21, Guilherme Fischer propôs que o Serviço de Usuários devolva os cargos distintos por propriedade e que o org-api retire os inativos e conte, sem filtrar pelo setor; a proposta está na Pendência 1 do PR #82 do `SURA-Team/SURA`, para a confirmação de Eduardo Kipper.
+O `jobTitlesCount` da propriedade é o critério 5 da [TASK-ORG-010 — Implementar o vínculo de cargos ao setor](../backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md): a quantidade de cargos distintos de quem tem vínculo oficial na propriedade. O vínculo oficial e o cargo de cada pessoa pertencem ao Serviço de Usuários (ADR-016), e a situação de cada cargo pertence a Estrutura Organizacional ([ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md)). Em 2026-10-21, Guilherme Fischer decidiu que o Serviço de Usuários devolve os cargos distintos por propriedade e que o org-api retira os inativos e conta, sem filtrar pelo setor. A decisão está registrada em Pendências e passa pela revisão de Eduardo Kipper no pull request desta Task.
 
 Em 2026-10-15, Guilherme Fischer decidiu que o contrato de Usuários vai trazer essa contagem. A decisão está registrada na [TASK-ORG-005](../../09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md). Sem a operação, o org-api usa um adaptador que sempre informa "sem vínculos", e a retirada de setor nunca é bloqueada.
 
@@ -90,8 +90,8 @@ Contrato `usuarios.openapi.yaml` atualizado, em `rascunhos/04-contratos/openapi/
 - [ ] O contrato de Usuários declara a operação de contagem por setor e propriedade, somente leitura, com `x-sura-consumidor: estrutura-organizacional`.
 - [ ] A operação devolve, para cada par setor e propriedade, a contagem de usuários ativos e a de convites pendentes, com os critérios de contagem descritos no contrato.
 - [ ] O contrato define que setor ou propriedade sem vínculos ou desconhecidos devolve contagem zero, e não erro.
-- [ ] O contrato declara a consulta que devolve, por propriedade, os `jobTitleId` distintos das pessoas com vínculo oficial, com `x-sura-consumidor: estrutura-organizacional`, sem filtrar pela situação do cargo nem do setor. Depende da confirmação de Eduardo Kipper registrada na pendência da base do `jobTitlesCount`; sem ela, este critério sai desta Task.
-- [ ] O contrato define que propriedade sem vínculos ou desconhecida devolve lista vazia de cargos, e não erro. Depende da confirmação de Eduardo Kipper registrada na pendência da base do `jobTitlesCount`; sem ela, este critério sai desta Task.
+- [ ] O contrato declara a consulta que devolve, por propriedade, os `jobTitleId` distintos das pessoas com vínculo oficial, com `x-sura-consumidor: estrutura-organizacional`, sem filtrar pela situação do cargo nem do setor.
+- [ ] O contrato define que propriedade sem vínculos ou desconhecida devolve lista vazia de cargos, e não erro.
 - [ ] A operação declara a permissão em `x-sura-permissao`, e os códigos de erro constam do catálogo do ADR-019.
 - [ ] O caminho começa com `/api/v1`, e todas as chaves estão em `camelCase`.
 - [ ] A pendência do contrato que dizia que a contagem por setor não é coberta foi substituída.
@@ -105,5 +105,8 @@ Contrato `usuarios.openapi.yaml` atualizado, em `rascunhos/04-contratos/openapi/
 > **PENDENTE:** permissão exigida. `countPropertyUserLinks` usa `users.links.read`; reaproveitá-la ou criar outra é decisão do contrato.
 > - **O que destrava:** decisão do responsável pela Task, com a revisão de Eduardo Kipper.
 
-> **PENDENTE:** confirmação da base do `jobTitlesCount` por Eduardo Kipper: cargos distintos de quem tem vínculo oficial na propriedade, sem filtrar pelo setor, com os cargos inativos retirados pelo org-api. A proposta está na Pendência 1 do PR #82 do `SURA-Team/SURA`.
-> - **O que destrava:** a confirmação de Eduardo Kipper na revisão. Sem ela, a consulta de cargos fica fora do contrato, e os dois critérios da consulta de cargos saem desta Task.
+**Base do `jobTitlesCount` (decisão de Guilherme Fischer em 2026-10-21, sob revisão de Eduardo Kipper no pull request desta Task).**
+- **Base:** os cargos de quem tem vínculo oficial na propriedade, com o mesmo critério de colaborador de `countPropertyUserLinks`.
+- **Cargo repetido:** conta uma vez.
+- **Cargo inativo:** fica de fora, e quem o retira é o org-api, porque a situação do cargo pertence a Estrutura Organizacional (ADR-020).
+- **Setor:** não entra no filtro, porque a inativação do setor já é recusada enquanto ele tiver pessoas ativas.

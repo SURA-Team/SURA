@@ -90,13 +90,17 @@ Desbloqueia: o critério 5 da TASK-ORG-010 (`jobTitlesCount`).
 - [ ] A operação não altera nenhum registro.
 - [ ] A substituição dos setores de um tipo de propriedade que retira um setor com usuários ativos ou convites pendentes em alguma propriedade do tipo retorna HTTP 409 com `SECTOR_HAS_LINKED_USERS` e os detalhes do contrato, e nenhum vínculo é alterado. (Vindo da TASK-ORG-005, decisão de 2026-10-21.)
 - [ ] A substituição que retira só setores sem usuários ativos nem convites pendentes nas propriedades do tipo é aplicada.
-- [ ] A consulta de cargos do users-api devolve, por propriedade, os `jobTitleId` distintos das pessoas com vínculo oficial, conforme o contrato da TASK-DOC-046, contando uma vez o cargo repetido. Depende da confirmação de Eduardo Kipper registrada na TASK-DOC-046 (base do `jobTitlesCount`); sem ela, este critério sai desta Task.
-- [ ] Propriedade sem vínculos ou desconhecida devolve lista vazia de cargos, e não erro. Depende da confirmação de Eduardo Kipper registrada na TASK-DOC-046 (base do `jobTitlesCount`); sem ela, este critério sai desta Task.
+- [ ] Com o Serviço de Usuários indisponível, a substituição que retira algum setor retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e nenhum vínculo é alterado.
+- [ ] Com o Serviço de Usuários indisponível, a substituição que só acrescenta setores é aplicada.
+- [ ] A consulta de cargos do users-api devolve, por propriedade, os `jobTitleId` distintos das pessoas com vínculo oficial, conforme o contrato da TASK-DOC-046, contando uma vez o cargo repetido.
+- [ ] Propriedade sem vínculos ou desconhecida devolve lista vazia de cargos, e não erro.
 
 ## Pendências
 
-> **PENDENTE:** comportamento da substituição dos setores do tipo quando o Serviço de Usuários estiver indisponível: recusar a substituição que retira setores, ou aplicá-la sem a verificação. Se for recusada, falta definir o código de erro e o HTTP: o contrato de `replacePropertyTypeSectors` declara 503 só para a resolução de permissões (`PermissionResolutionUnavailable`).
-> - **O que destrava:** decisão de Eduardo Kipper, registrada no contrato de Estrutura Organizacional. Depois dela, entra o critério de aceite correspondente.
+**Serviço de Usuários indisponível (decisão de Guilherme Fischer em 2026-10-21, sob revisão de Eduardo Kipper no pull request desta Task).** A substituição que retira algum setor é recusada com HTTP 503 e `SERVICE_UNAVAILABLE`, código transversal do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), e nenhum vínculo é alterado. A substituição que só acrescenta setores não depende da contagem e é aplicada.
+
+> **PENDENTE:** declarar no contrato de Estrutura Organizacional o HTTP 503 `SERVICE_UNAVAILABLE` de `replacePropertyTypeSectors` para o Serviço de Usuários indisponível. Hoje o contrato declara o 503 da operação só para a resolução de permissões (`PermissionResolutionUnavailable`).
+> - **O que destrava:** a atualização do contrato de Estrutura Organizacional, que não faz parte desta Task nem da TASK-DOC-046.
 
 > **PENDENTE:** uso de cache na contagem por setor. Na inativação de propriedade, a TASK-ORG-005 consulta a contagem sem cache porque a decisão bloqueia uma escrita (revisão de Eduardo Kipper no SURA#57); aplicar a mesma regra aqui depende de decisão.
 > - **O que destrava:** decisão do responsável pela Task, com a revisão de Eduardo Kipper.
