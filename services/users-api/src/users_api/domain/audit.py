@@ -17,6 +17,9 @@ class AuditCategory(StrEnum):
 
 class AuditAction(StrEnum):
     PERMISSION_CATALOG_REGISTERED = "PermissionCatalogRegistered"
+    USER_INACTIVATED = "UserInactivated"
+    USER_SESSIONS_REVOKED = "UserSessionsRevoked"
+    JOB_TITLE_ROLES_REPLACED = "JobTitleRolesReplaced"
 
 
 @dataclass(frozen=True, slots=True)

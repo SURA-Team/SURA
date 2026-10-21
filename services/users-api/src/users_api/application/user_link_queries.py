@@ -10,7 +10,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from users_api.application.errors import PermissionDeniedError
+from users_api.application.permission_checks import require_unrestricted
 from users_api.application.ports.user_link_repository import UserLinkRepository
 from users_api.domain.permissions import LINKS_READ, Principal
 from users_api.domain.user import UserLink
@@ -38,7 +38,7 @@ class UserLinkQueries:
     ) -> UserLinkListResult:
         """Pagina alem da ultima devolve a ultima, como o parametro `page` do contrato."""
 
-        _require(principal, LINKS_READ)
+        require_unrestricted(principal, LINKS_READ)
 
         effective_page = page
         result = self._repository.list_by_property(property_id, (page - 1) * page_size, page_size)
@@ -61,14 +61,9 @@ class UserLinkQueries:
     def count_links(self, principal: Principal, property_ids: Sequence[str]) -> dict[str, int]:
         """Um item por `propertyId` distinto, na ordem recebida; desconhecida conta zero."""
 
-        _require(principal, LINKS_READ)
+        require_unrestricted(principal, LINKS_READ)
 
         unique_ids = list(dict.fromkeys(property_ids))
         counts = self._repository.count_by_properties(unique_ids)
 
         return {property_id: counts.get(property_id, 0) for property_id in unique_ids}
-
-
-def _require(principal: Principal, permission: str) -> None:
-    if not principal.has_unrestricted(permission):
-        raise PermissionDeniedError(permission)

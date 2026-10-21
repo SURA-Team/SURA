@@ -87,7 +87,7 @@ def CriarUsuario(
         email=Email,
         password_hash="hashed-password",
         status=Status,
-        roles=("OPERADOR",),
+        roles=("operador",),
     )
 
 

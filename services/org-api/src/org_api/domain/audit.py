@@ -17,6 +17,7 @@ class AuditCategory(str, Enum):
     """Categorias de auditoria do ADR-008 usadas por este servico."""
 
     REGISTRATION_CHANGES = "registration_changes"
+    SECURITY = "security"
 
 
 class AuditAction(str, Enum):
@@ -35,11 +36,12 @@ class AuditAction(str, Enum):
     SECTOR_INACTIVATED = "SectorInactivated"
     PROPERTY_TYPE_SECTORS_REPLACED = "PropertyTypeSectorsReplaced"
     SECTOR_JOB_TITLES_REPLACED = "SectorJobTitlesReplaced"
+    SECTORS_REPORT_EXPORTED = "SectorsReportExported"
 
 
 @dataclass(frozen=True, slots=True)
 class AuditEvent:
-    """Evento de auditoria da categoria "Alteracoes de cadastro"."""
+    """Evento de auditoria; por padrao, da categoria "Alteracoes de cadastro"."""
 
     event_id: str
     action: AuditAction

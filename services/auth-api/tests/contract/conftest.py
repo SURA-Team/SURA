@@ -184,7 +184,7 @@ def auth_http_stdout_audit_context() -> tuple[AuthHttpContext, io.StringIO]:
 
 def _build_auth_http_context(
     *,
-    user_roles: tuple[str, ...] = ("OPERADOR",),
+    user_roles: tuple[str, ...] = ("operador",),
     service_per_request: bool = False,
     audit_repository: AuditRepository | None = None,
 ) -> AuthHttpContext:

@@ -62,7 +62,7 @@ def CriarUsuario(
     UserId: str = "user-001",
     Email: str = "alice@example.com",
     Status: UserStatus = UserStatus.ACTIVE,
-    Roles: tuple[str, ...] = ("OPERADOR",),
+    Roles: tuple[str, ...] = ("operador",),
 ) -> User:
     return User(
         user_id=UserId,
