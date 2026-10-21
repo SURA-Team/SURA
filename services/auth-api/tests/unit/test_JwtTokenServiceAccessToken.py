@@ -19,7 +19,7 @@ def CriarUsuario(
         user_id=UserId,
         email=Email,
         password_hash="hashed-password",
-        roles=("OPERADOR",),
+        roles=("operador",),
     )
 
 
@@ -66,7 +66,7 @@ def test_GenerateAccessTokenIncluiUsuarioSessaoRolesETipo() -> None:
     assert payload["sub"] == usuario.user_id
     assert payload["user_id"] == usuario.user_id
     assert payload["session_id"] == "session-001"
-    assert payload["roles"] == ["OPERADOR"]
+    assert payload["roles"] == ["operador"]
     assert payload["token_type"] == "access"
 
 

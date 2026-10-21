@@ -73,7 +73,8 @@ OpenAPI e Tasks — é o repositório
 [`docs-sura`](https://github.com/SURA-Team/docs-sura). Este README descreve
 somente como trabalhar no código deste repositório. A pasta `docs/dev/` é
 documentação legada e não deve ser usada como fonte; as instruções para agentes
-de IA estão em [`AGENTS.md`](AGENTS.md).
+de IA estão em [`AGENTS.md`](AGENTS.md) e o uso das skills dos agentes está em
+[`docs/skills.md`](docs/skills.md).
 
 ---
 
@@ -139,9 +140,36 @@ implementa no `auth-api`:
   Serviço de Usuários com `userIds` ou `all`. Como a revogação de sessões, só responde
   com `SURA_ENV` `local` ou `test` até o ADR de autenticação entre serviços.
 
-A entrada de cache vale até ser invalidada. Os `roles` do access token ainda vêm da
-tabela local de usuários; a troca pelo Serviço de Usuários no login e na renovação
-fica para depois da TASK-AUTH-030.
+A entrada de cache vale até ser invalidada. Os `roles` do access token também vêm de
+`getUserAuthorization`, pelo mesmo cache, no login e em cada renovação. Sem resposta do
+Serviço de Usuários ou do Redis, nenhum token é emitido e a resposta é HTTP 503 com
+`SERVICE_UNAVAILABLE`. Um usuário inexistente ou em `USER_INVALID_STATE` recebe HTTP 401,
+como na consulta de identidade. As colunas locais de papéis ainda existem, mas não chegam
+mais ao token.
+
+#### Usuário autenticado no `auth-api`
+
+A [TASK-AUTH-026](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md)
+faz `POST /api/v1/auth/login` e `GET /api/v1/auth/me` devolverem o mesmo objeto `user`,
+com exatamente `id`, `email` e `roles`, conforme o esquema `User` do contrato e o
+[ADR-013](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-013-identidade-e-papeis-na-autenticacao.md):
+
+```json
+{"id": "dev-user-local", "email": "admin@sura.local", "roles": ["admin"]}
+```
+
+- `roles` são os mesmos códigos gravados no access token emitido: em minúsculas, sem
+  repetição e nunca vazios. Um código desconhecido pela Auth API é devolvido normalmente;
+- um usuário sem perfil válido não conclui o login e recebe HTTP 401 com
+  `AUTH_LOGIN_FAILED` (`RN-AUTH-12`);
+- em `GET /api/v1/auth/me`, `roles` vem do access token apresentado, sem nova consulta, e
+  o `email` vem de `getUserIdentity` no Serviço de Usuários a cada chamada, sem cache
+  ([ADR-025](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)).
+  Sem resposta do Serviço de Usuários, a rota responde HTTP 503 com `SERVICE_UNAVAILABLE`;
+  usuário inexistente ou sem situação que permita sessão recebe HTTP 401 com
+  `AUTH_ACCESS_TOKEN_FAILED`;
+- as permissões ficam só em `GET /api/v1/auth/me/permissions`; `/me/permissions` não
+  existe e responde HTTP 404.
 
 Comandos úteis do backend:
 
@@ -360,28 +388,49 @@ URL base a configurar nos clientes, que acrescentam `/api/v1/...`:
 | Cliente | Variável | Valor |
 | --- | --- | --- |
 | Frontend web | `VITE_API_BASE_URL` | `http://localhost:8080` |
+| Aplicativo no navegador (`npm run web`) | `EXPO_PUBLIC_API_BASE_URL` | `http://localhost:8080` |
 | Aplicativo no emulador Android | `EXPO_PUBLIC_API_BASE_URL` | `http://10.0.2.2:8080` |
 | Aplicativo em aparelho físico | `EXPO_PUBLIC_API_BASE_URL` | `http://<IP do computador na rede local>:8080` |
 
 Por padrão o gateway só escuta em `127.0.0.1` (`GATEWAY_BIND`), o que atende o
-frontend web e o emulador Android. Para o aparelho físico, defina
-`GATEWAY_BIND=0.0.0.0` no `.env`. Isso expõe na rede local serviços que aceitam
-token de teste sem assinatura: use só em rede confiável e volte ao padrão depois.
+navegador e o emulador Android no mesmo computador. Para o aparelho físico, ou
+para abrir o aplicativo pelo IP, defina `GATEWAY_BIND=0.0.0.0` no `.env`. Isso
+expõe na rede local serviços que aceitam token de teste sem assinatura: use só
+em rede confiável e volte ao padrão depois.
 
 | Caminho | Destino |
 | --- | --- |
+| `/api/v1/auth/login`, `refresh`, `logout`, `me`, `me/permissions` e `password/(forgot\|verify-code\|reset\|change)` | `auth-api` |
 | `/api/v1/properties`, `/api/v1/sectors`, `/api/v1/job-titles`, `/api/v1/property-types` | `org-api` |
 | `/api/v1/files` | `files-api` |
 | Qualquer outro | HTTP 404 |
 
+As operações de consumo interno do `auth-api` (`x-sura-consumidor` no contrato),
+como `POST /api/v1/auth/users/{userId}/sessions/revoke` e
+`POST /api/v1/auth/authorization-cache/invalidations`, não passam pelo gateway:
+os serviços as chamam pela rede interna da composição.
+
+O CORS dos clientes de navegador é respondido só pelo gateway
+([TASK-INFRA-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/infraestrutura/task-infra-018-autenticacao-e-cors-no-ponto-de-entrada-local.md)),
+em `infra/compose/gateway/cors.conf`. O preflight (`OPTIONS`) é respondido sem
+chegar ao serviço, e os cabeçalhos CORS dos serviços são descartados. As origens
+aceitas ficam em `GATEWAY_CORS_ALLOWED_ORIGINS`, separadas por vírgula e sem
+curinga; o padrão é `http://localhost:8081` (aplicativo no navegador) e
+`http://localhost:5173`. Origem fora da lista não recebe
+`Access-Control-Allow-Origin`, e o navegador bloqueia a resposta. Para abrir o
+aplicativo pelo IP, acrescente a origem e recrie o gateway:
+
+```powershell
+# infra/compose/.env
+GATEWAY_CORS_ALLOWED_ORIGINS=http://localhost:8081,http://<IP>:8081
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d gateway
+```
+
+O `CORS_ALLOWED_ORIGINS` do `auth-api` só vale para quem chama a porta `8000`
+diretamente.
+
 Limites atuais:
 
-- **Autenticação:** o `auth-api` ainda serve as rotas sem `/api/v1`, e o
-  gateway não reescreve caminhos
-  ([ADR-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md)).
-  As rotas de autenticação entram no gateway depois da
-  [TASK-AUTH-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-023-migrar-para-camelcase-e-api-v1.md).
-  Até lá, o login continua em `http://localhost:8000`.
 - **Usuários:** passa a ser encaminhado quando o serviço real entrar na
   composição. Até lá, responde HTTP 404 no gateway.
 
@@ -532,3 +581,12 @@ SURA/
 |-- .env.example
 `-- README.md
 ```
+
+---
+
+## Licença
+
+Este é um projeto proprietário e confidencial da Rede Andrade Administracao de Hoteis LTDA. O código-fonte não
+é open source e não pode ser copiado, modificado, distribuído ou utilizado sem
+autorização expressa do titular. Consulte o arquivo [LICENSE](LICENSE) e os
+[avisos de terceiros](THIRD_PARTY_NOTICES.md).

@@ -146,7 +146,7 @@ def build_ctx(backend: str) -> Ctx:
         email=EMAIL,
         password_hash="hash-original",
         status=UserStatus.ACTIVE,
-        roles=("OPERADOR",),
+        roles=("operador",),
     )
     factory = None
 

@@ -41,6 +41,7 @@ Regras:
 - [`README.md`](README.md): comandos, infraestrutura local, portas e CI.
 - [`apps/web/README.md`](apps/web/README.md): frontend web.
 - [`scripts/README.md`](scripts/README.md): scripts auxiliares.
+- [`docs/skills.md`](docs/skills.md): skills dos agentes em `.claude/skills/`. São referência técnica; os ADRs, os contratos do `docs-sura` e este arquivo prevalecem sobre elas.
 - `docs/dev/`: documentação legada, anterior ao `docs-sura`. **Não use como fonte** de requisito, regra, contrato ou decisão. A classificação desses arquivos é feita pela [TASK-DOC-028](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/documentacao/task-doc-028-incorporar-documentacao-do-backend-e-do-aplicativo.md); não os altere nem os remova fora dela.
 
 Os identificadores antigos que aparecem no código e em `docs/dev/` (`RF-A01`, `RB-AUT-001` e semelhantes) não são os do acervo. Em código novo, use os identificadores do `docs-sura` (`RF-AUTH-NN`, `RN-AUTH-NN`).

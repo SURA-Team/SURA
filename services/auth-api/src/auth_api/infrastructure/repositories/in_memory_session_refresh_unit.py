@@ -141,6 +141,8 @@ class InMemorySessionRefreshUnit:
             inactivity_timeout_seconds=current_session.inactivity_timeout_seconds,
             absolute_timeout_seconds=current_session.absolute_timeout_seconds,
             device_id=request.device_id,
+            # A troca obrigatoria nao se perde quando a sessao vence (decisao de 2026-10-20).
+            password_change_required=current_session.password_change_required,
         )
         self._sessions.save(successor_session)
         rotated = self._refresh_tokens.rotate_active_by_hash(

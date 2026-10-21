@@ -2,9 +2,11 @@
 
 from users_api.infrastructure.database.base import Base
 from users_api.infrastructure.database.models import (
+    JobTitleRoleModel,
     PermissionModel,
     RoleModel,
     RolePermissionModel,
+    UserInactivationModel,
     UserModel,
     UserOfficialLinkModel,
     UserRoleModel,
@@ -16,9 +18,11 @@ from users_api.infrastructure.database.session import (
 
 __all__ = [
     "Base",
+    "JobTitleRoleModel",
     "PermissionModel",
     "RoleModel",
     "RolePermissionModel",
+    "UserInactivationModel",
     "UserModel",
     "UserOfficialLinkModel",
     "UserRoleModel",

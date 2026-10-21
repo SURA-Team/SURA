@@ -1,0 +1,35 @@
+LICENÇA PROPRIETÁRIA DE CÓDIGO-FONTE
+
+Copyright (c) 2026 Rede Andrade Administracao de Hoteis LTDA. Todos os direitos reservados.
+
+Este software, o SURA — Sistema Unificado Rede Andrade, incluindo seus
+microsserviços, pacotes compartilhados, aplicação web, arquivos de
+infraestrutura e de implantação, scripts, contratos de API, código-fonte,
+documentação, identidade visual e demais materiais associados (o "Software"),
+é proprietário e confidencial.
+
+Nenhum direito de uso, cópia, modificação, adaptação, distribuição,
+publicação, sublicenciamento, venda, cessão, disponibilização ou criação de
+obras derivadas é concedido, salvo quando expressamente autorizado pelo
+titular dos direitos em contrato escrito.
+
+O acesso ao repositório ou ao código-fonte não transfere direitos de
+propriedade intelectual e não constitui autorização para utilizar o Software
+fora das atividades profissionais expressamente aprovadas pelo titular.
+
+Pessoas autorizadas a acessar o Software devem preservar sua
+confidencialidade, adotar medidas razoáveis de segurança e não disponibilizar
+o código-fonte, credenciais, segredos de configuração, dados de ambientes,
+documentação interna ou informações técnicas a terceiros não autorizados.
+
+Componentes de terceiros incorporados ao Software permanecem sujeitos às
+suas respectivas licenças. Nada nesta licença restringe os direitos concedidos
+pelos titulares desses componentes. Consulte também THIRD_PARTY_NOTICES.md.
+
+O SOFTWARE É FORNECIDO "NO ESTADO EM QUE SE ENCONTRA", SEM GARANTIAS DE
+QUALQUER NATUREZA, EXPRESSAS OU IMPLÍCITAS, NA MÁXIMA EXTENSÃO PERMITIDA PELA
+LEI APLICÁVEL. EM NENHUMA HIPÓTESE O TITULAR SERÁ RESPONSÁVEL POR DANOS
+DECORRENTES DO USO NÃO AUTORIZADO DO SOFTWARE.
+
+Para solicitar autorização de uso, distribuição ou licenciamento, entre em
+contato com o titular dos direitos.

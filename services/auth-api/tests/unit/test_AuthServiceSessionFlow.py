@@ -53,7 +53,7 @@ def CriarUsuario(
     UserId: str = "user-001",
     Email: str = "alice@example.com",
     Status: UserStatus = UserStatus.ACTIVE,
-    Roles: tuple[str, ...] = ("OPERADOR",),
+    Roles: tuple[str, ...] = ("operador",),
 ) -> User:
     return User(
         user_id=UserId,
@@ -229,9 +229,9 @@ def test_RefreshValidoRotacionaRefreshTokenSemEstenderSessao() -> None:
     assert refresh_record_antigo_atualizado.status == RefreshTokenStatus.ROTATED
     assert refresh_record_antigo_atualizado.replaced_by_token_id == refresh_record_novo.refresh_token_id
     assert refresh_record_novo.status == RefreshTokenStatus.ACTIVE
-    assert refresh_record_novo.user_roles == ("OPERADOR",)
+    assert refresh_record_novo.user_roles == ("operador",)
     assert access_payload_novo is not None
-    assert access_payload_novo["roles"] == ["OPERADOR"]
+    assert access_payload_novo["roles"] == ["operador"]
     assert session_apos_refresh is not None
     # Mesma sessao: o teto nao se move e a inatividade avanca.
     assert session_apos_refresh.session_id == session_original.session_id
@@ -412,7 +412,7 @@ def test_RefreshValidoPreservaRolesComRepositorioEstruturado() -> None:
     )
 
     assert payload is not None
-    assert payload["roles"] == ["OPERADOR"]
+    assert payload["roles"] == ["operador"]
 
 
 def test_RefreshPreservaRolesQuandoAuthServiceETokenServiceSaoRecriadosEntreRequests() -> None:
@@ -428,7 +428,7 @@ def test_RefreshPreservaRolesQuandoAuthServiceETokenServiceSaoRecriadosEntreRequ
         login_data["refresh_token"],
     )
 
-    assert refresh_record_original.user_roles == ("OPERADOR",)
+    assert refresh_record_original.user_roles == ("operador",)
 
     relogio.CurrentTime += timedelta(minutes=10)
 
@@ -460,31 +460,22 @@ def test_RefreshPreservaRolesQuandoAuthServiceETokenServiceSaoRecriadosEntreRequ
     )
 
     assert payload is not None
-    assert payload["roles"] == ["OPERADOR"]
-    assert refresh_record_novo.user_roles == ("OPERADOR",)
+    assert payload["roles"] == ["operador"]
+    assert refresh_record_novo.user_roles == ("operador",)
 
 
-def test_RefreshNaoInventaRolesQuandoUsuarioNaoTemRoles() -> None:
+def test_UsuarioSemPerfilNaoConcluiLoginNemRecebeRolesInventados() -> None:
+    # RN-AUTH-12 e TASK-AUTH-026: sem perfil valido, nenhum token e emitido.
     usuario = CriarUsuario(Roles=())
-    auth_service, token_service, _, _, relogio, _ = CriarAuthService(
+    auth_service, _, _, _, _, _ = CriarAuthService(
         Usuario=usuario,
         TokenServiceUsesRefreshRepository=True,
     )
-    login_data = LoginValido(auth_service, usuario)
-    relogio.CurrentTime += timedelta(minutes=10)
 
-    response = auth_service.refresh(login_data["refresh_token"])
+    response = auth_service.login(usuario.email, "senha-segura")
 
-    assert response["success"] is True
-
-    payload = token_service.validate_access_token(
-        response["data"]["access_token"],
-        user_id=usuario.user_id,
-        current_time=relogio.CurrentTime,
-    )
-
-    assert payload is not None
-    assert payload["roles"] == []
+    assert response["success"] is False
+    assert response["error"]["code"] == "AUTH_LOGIN_FAILED"
 
 
 def test_RefreshTokenExpiradoBloqueiaRefresh() -> None:

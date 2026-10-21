@@ -60,7 +60,7 @@ def test_auth_me_com_access_token_valido_retorna_contexto_pascal_case(auth_http_
     assert response.status_code == 200
     assert body["success"] is True
     assert data["user"]["id"] == auth_http_context.User.user_id
-    assert data["user"]["roles"] == ["OPERADOR"]
+    assert data["user"]["roles"] == ["operador"]
     # Janela de sessao pelo contrato (TASK-AUTH-015); o resto em PascalCase ate a TASK-AUTH-023.
     assert data["session"]["sessionId"] == session_id
     assert data["session"]["sessionInactivityTimeout"] == 1800
@@ -96,7 +96,7 @@ def test_auth_me_com_access_token_do_refresh_preserva_roles(auth_http_context) -
 
     assert me_response.status_code == 200
     assert me_data["user"]["id"] == auth_http_context.User.user_id
-    assert me_data["user"]["roles"] == ["OPERADOR"]
+    assert me_data["user"]["roles"] == ["operador"]
 
 
 def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_request(
@@ -109,7 +109,7 @@ def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_reque
     )
 
     assert access_me_response.status_code == 200
-    assert access_me_response.json()["data"]["user"]["roles"] == ["OPERADOR"]
+    assert access_me_response.json()["data"]["user"]["roles"] == ["operador"]
 
     auth_http_request_scoped_context.Clock.CurrentTime += timedelta(minutes=10)
     refresh_response = auth_http_request_scoped_context.Client.post(
@@ -128,29 +128,25 @@ def test_auth_me_apos_refresh_preserva_roles_com_auth_service_recriado_por_reque
 
     assert refreshed_me_response.status_code == 200
     assert refreshed_me_data["user"]["id"] == auth_http_request_scoped_context.User.user_id
-    assert refreshed_me_data["user"]["roles"] == ["OPERADOR"]
+    assert refreshed_me_data["user"]["roles"] == ["operador"]
 
 
-def test_auth_me_apos_refresh_nao_inventa_roles_com_auth_service_recriado_por_request(
+def test_usuario_sem_perfil_nao_conclui_o_login_nem_inventa_roles(
     auth_http_request_scoped_context_without_roles,
 ) -> None:
-    login_data = auth_http_request_scoped_context_without_roles.login()
-    auth_http_request_scoped_context_without_roles.Clock.CurrentTime += timedelta(minutes=10)
-    refresh_response = auth_http_request_scoped_context_without_roles.Client.post(
-        "/api/v1/auth/refresh",
-        json={"refreshToken": login_data["refreshToken"]},
+    # RN-AUTH-12 e TASK-AUTH-026: sem perfil valido, nenhum token e emitido.
+    response = auth_http_request_scoped_context_without_roles.Client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": auth_http_request_scoped_context_without_roles.User.email,
+            "password": "senha-segura",
+            "deviceIdentifier": "dispositivo-teste",
+        },
     )
 
-    assert refresh_response.status_code == 200
-
-    refresh_data = refresh_response.json()["data"]
-    me_response = auth_http_request_scoped_context_without_roles.Client.get(
-        "/api/v1/auth/me",
-        headers=_bearer(refresh_data["accessToken"]),
-    )
-
-    assert me_response.status_code == 200
-    assert me_response.json()["data"]["user"]["roles"] == []
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "AUTH_LOGIN_FAILED"
+    assert "accessToken" not in response.text
 
 
 @pytest.mark.parametrize(
@@ -377,7 +373,7 @@ def test_auth_me_rejeita_user_id_divergente_da_sessao(auth_http_context) -> None
         user_id="user-002",
         email="bob@example.com",
         password_hash="hashed-password",
-        roles=("OPERADOR",),
+        roles=("operador",),
     )
     access_token = auth_http_context.TokenService.generate_access_token(
         usuario_divergente,
