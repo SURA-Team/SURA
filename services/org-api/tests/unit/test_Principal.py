@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from org_api.domain.permissions import (
     JOB_TITLES_CREATE,
     JOB_TITLES_DELETE,
@@ -32,6 +34,15 @@ def test_CatalogoDeclaraAsPermissoesDePropriedadeCargoESetor() -> None:
         SECTORS_CREATE,
         SECTORS_UPDATE,
     )
+
+
+# `PermissionCode` do contrato de Usuarios: exatamente tres partes. Recurso aninhado usa
+# nome composto em camelCase, sem quarta parte (TASK-DOC-045).
+PERMISSION_CODE = re.compile(r"^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$")
+
+
+def test_TodoCodigoDoCatalogoTemTresPartes() -> None:
+    assert [code for code in PERMISSION_CATALOG if not PERMISSION_CODE.fullmatch(code)] == []
 
 
 def test_HasUnrestrictedAceitaPermissaoSemEscopo() -> None:
