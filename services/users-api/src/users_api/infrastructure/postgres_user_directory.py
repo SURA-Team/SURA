@@ -6,13 +6,26 @@ consultar o banco de outro servico (ADR-001).
 
 from __future__ import annotations
 
-from sqlalchemy import ColumnElement, Select, and_, not_, select
+from datetime import UTC, date, datetime, time, timedelta
+
+from sqlalchemy import ColumnElement, Select, and_, exists, func, not_, or_, select
 from sqlalchemy.orm import Session, aliased, sessionmaker
 
 from users_api.domain.user import UserStatus
-from users_api.domain.user_query import OfficialLinkIds, UserRecord
-from users_api.infrastructure.database import UserModel, UserOfficialLinkModel
+from users_api.domain.user_query import (
+    OfficialLinkIds,
+    UserPage,
+    UserRecord,
+    UserSearch,
+    UserSortField,
+)
+from users_api.infrastructure.database import (
+    UserModel,
+    UserOfficialLinkModel,
+    UserRoleModel,
+)
 from users_api.infrastructure.postgres_invitation_repository import inviter_of
+from users_api.infrastructure.postgres_user_link_repository import FULL_NAME
 
 _Inviter = aliased(UserModel)
 
@@ -33,6 +46,22 @@ class PostgresUserDirectory:
 
         return _record(*row) if row is not None else None
 
+    def list(self, search: UserSearch, offset: int, limit: int) -> UserPage:
+        conditions = _conditions(search)
+        with self._session_factory() as session:
+            # Mesmo filtro e mesma juncao na contagem e na pagina, para o total bater.
+            total = session.scalar(
+                select(func.count())
+                .select_from(UserModel)
+                .outerjoin(UserOfficialLinkModel, UserOfficialLinkModel.user_id == UserModel.id)
+                .where(*conditions)
+            )
+            rows = session.execute(
+                _rows().where(*conditions).order_by(*_order(search)).offset(offset).limit(limit)
+            ).all()
+
+        return UserPage(items=tuple(_record(*row) for row in rows), total_items=total or 0)
+
 
 def _rows() -> Select:
     """Usuario, vinculo e quem convidou, sem perder quem nao tem um deles."""
@@ -42,6 +71,69 @@ def _rows() -> Select:
         .outerjoin(UserOfficialLinkModel, UserOfficialLinkModel.user_id == UserModel.id)
         .outerjoin(_Inviter, _Inviter.id == UserModel.invited_by)
     )
+
+
+def _conditions(search: UserSearch) -> list[ColumnElement[bool]]:
+    conditions = [_VISIBLE]
+    if search.status is None:
+        # Sem o filtro de situacao, os inativos ficam de fora (RN-ORG-167).
+        conditions.append(UserModel.status != UserStatus.INACTIVE.value)
+    else:
+        conditions.append(UserModel.status == search.status.value)
+
+    if search.text is not None:
+        pattern = f"%{_escape_like(search.text)}%"
+        conditions.append(
+            or_(
+                FULL_NAME.ilike(pattern, escape="\\"),
+                UserModel.email.ilike(pattern, escape="\\"),
+            )
+        )
+
+    if search.role is not None:
+        conditions.append(
+            exists().where(UserRoleModel.user_id == UserModel.id, UserRoleModel.role_code == search.role)
+        )
+
+    link_filters = [
+        (UserOfficialLinkModel.property_id, search.property_id),
+        (UserOfficialLinkModel.sector_id, search.sector_id),
+        (UserOfficialLinkModel.job_title_id, search.job_title_id),
+    ]
+    if any(value is not None for _, value in link_filters):
+        # O inativo nao tem vinculo (RN-USER-82), embora os ids continuem guardados.
+        conditions.append(UserModel.status != UserStatus.INACTIVE.value)
+        conditions += [column == value for column, value in link_filters if value is not None]
+
+    # Dias em UTC, inclusive nas duas pontas (decisao de 2026-10-21).
+    if search.created_from is not None:
+        conditions.append(UserModel.created_at >= _start_of(search.created_from))
+    if search.created_to is not None:
+        conditions.append(UserModel.created_at < _start_of(search.created_to + timedelta(days=1)))
+
+    return conditions
+
+
+def _order(search: UserSearch) -> list[ColumnElement]:
+    """Ordem pedida e, no desempate, o id, para a paginacao ser estavel. Na ordem por nome,
+    quem ainda nao tem nome fica no fim nos dois sentidos (decisao de 2026-10-21)."""
+
+    if search.sort_by is UserSortField.CREATED_AT:
+        column = UserModel.created_at.desc() if search.descending else UserModel.created_at.asc()
+    else:
+        column = (FULL_NAME.desc() if search.descending else FULL_NAME.asc()).nulls_last()
+
+    return [column, UserModel.id.asc()]
+
+
+def _escape_like(text: str) -> str:
+    """`%` e `_` da busca sao texto, e nao curingas."""
+
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _start_of(day: date) -> datetime:
+    return datetime.combine(day, time.min, tzinfo=UTC)
 
 
 def _record(

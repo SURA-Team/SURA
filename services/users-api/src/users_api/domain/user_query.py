@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from enum import StrEnum
 
 from users_api.domain.invitation import Inviter
 from users_api.domain.user import UserStatus
@@ -41,3 +42,36 @@ class UserRecord:
     # Ultimo envio concluido do convite; nulos se nenhum foi concluido.
     sent_at: datetime | None
     expires_at: datetime | None
+
+
+class UserSortField(StrEnum):
+    """Campos de ordenacao de `listUsers` (decisao de Eduardo Kipper de 2026-10-06)."""
+
+    NAME = "name"
+    CREATED_AT = "createdAt"
+
+
+@dataclass(frozen=True, slots=True)
+class UserSearch:
+    """Busca, filtros e ordenacao de `listUsers`; os filtros informados se combinam."""
+
+    # Contido no nome ou no e-mail, sem diferenciar maiusculas.
+    text: str | None = None
+    # Sem situacao, os inativos ficam de fora (RN-ORG-167 e RN-ORG-168).
+    status: UserStatus | None = None
+    role: str | None = None
+    # Vinculo oficial guardado; o inativo nao tem vinculo e nao e encontrado por eles.
+    property_id: str | None = None
+    sector_id: str | None = None
+    job_title_id: str | None = None
+    # Dias em UTC, inclusive nas duas pontas (decisao de 2026-10-21).
+    created_from: date | None = None
+    created_to: date | None = None
+    sort_by: UserSortField = UserSortField.NAME
+    descending: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class UserPage:
+    items: tuple[UserRecord, ...]
+    total_items: int

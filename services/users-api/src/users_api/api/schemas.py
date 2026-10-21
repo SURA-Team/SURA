@@ -5,9 +5,17 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationInfo,
+    field_validator,
+)
 
 from users_api.domain.authorization import PermissionScope
+from users_api.domain.user import UserStatus
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 SERVICE_PREFIX_PATTERN = r"^[a-z][a-zA-Z]*$"
@@ -21,6 +29,8 @@ MAX_PROPERTY_IDS = 100
 
 # Sem caracteres de controle: o PostgreSQL recusa NUL em texto.
 PropertyId = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00-\x1f\x7f]+$")]
+# Texto de busca e identificadores dos filtros de `listUsers`, com a mesma restricao.
+FilterText = PropertyId
 
 
 class UserLinksQuery(BaseModel):
@@ -41,6 +51,34 @@ class InvitationListQuery(BaseModel):
     page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
     pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
     status: Literal["invited", "invitation_expired"] | None = None
+
+
+class UserListQuery(BaseModel):
+    """`listUsers`: busca, filtros, ordenacao (padrao `name asc`) e paginacao padrao 20."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
+    pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
+    search: FilterText | None = None
+    status: UserStatus | None = None
+    role: Annotated[str, StringConstraints(pattern=ROLE_CODE_PATTERN)] | None = None
+    propertyId: FilterText | None = None
+    sectorId: FilterText | None = None
+    jobTitleId: FilterText | None = None
+    # `createdTo` vem antes, para a validacao de `createdFrom` ja o conhecer.
+    createdTo: date | None = None
+    createdFrom: date | None = None
+    sortBy: Literal["name", "createdAt"] = "name"
+    sortOrder: Literal["asc", "desc"] = "asc"
+
+    @field_validator("createdFrom")
+    @classmethod
+    def _not_after_created_to(cls, value: date | None, info: ValidationInfo) -> date | None:
+        created_to = info.data.get("createdTo")
+        if value is not None and created_to is not None and value > created_to:
+            raise ValueError("createdFrom posterior a createdTo.")
+        return value
 
 
 class UserLinkCountsQuery(BaseModel):

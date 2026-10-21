@@ -43,6 +43,7 @@ from users_api.api.schemas import (
     RoleCodesInput,
     UserLinkCountsQuery,
     UserLinksQuery,
+    UserListQuery,
 )
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
@@ -58,7 +59,7 @@ from users_api.domain.invitation import InvitationRequest
 from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.permissions import Principal
 from users_api.domain.user import UserIdentity, UserLink, UserStatus
-from users_api.domain.user_query import INVITATION_STATUSES
+from users_api.domain.user_query import INVITATION_STATUSES, UserSearch, UserSortField
 
 router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
 catalog_router = APIRouter(prefix="/api/v1/permission-catalogs", tags=["Interno"])
@@ -311,6 +312,51 @@ def inactivate_user(
     user = service.inactivate(principal, user_id, body.reason, correlation_id)
 
     return build_success_response(_present_inactivated(user))
+
+
+@router.get("", operation_id="listUsers")
+def list_users(
+    request: Request,
+    principal: PrincipalDep,
+    access_token: AccessTokenDep,
+    queries: UserQueriesDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Listagem paginada com busca e filtros; sem `status`, sem os inativos (RN-ORG-167)."""
+
+    query = _validate_query(UserListQuery, request)
+    result = queries.list(
+        principal,
+        UserSearch(
+            text=query.search,
+            status=query.status,
+            role=query.role,
+            property_id=query.propertyId,
+            sector_id=query.sectorId,
+            job_title_id=query.jobTitleId,
+            created_from=query.createdFrom,
+            created_to=query.createdTo,
+            sort_by=UserSortField(query.sortBy),
+            descending=query.sortOrder == "desc",
+        ),
+        query.page,
+        query.pageSize,
+        access_token,
+        correlation_id,
+    )
+
+    return build_success_response(
+        {
+            # O contrato permite omitir `manager` nos itens da lista.
+            "items": [_present_user(item, with_manager=False) for item in result.items],
+            "pagination": {
+                "page": result.page,
+                "pageSize": result.page_size,
+                "totalItems": result.total_items,
+                "totalPages": result.total_pages,
+            },
+        }
+    )
 
 
 # Depois das rotas fixas de `GET /users/...`, para `{id}` nao capturar `invitations`,

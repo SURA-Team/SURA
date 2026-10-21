@@ -365,3 +365,247 @@ def test_detalhe_sem_token_retorna_401(api: Api) -> None:
     response = api.client.get(f"{PATH}/user-ana")
 
     assert response.status_code == 401
+
+
+# Lista -------------------------------------------------------------------------------
+# Visiveis sem filtro, por nome: Ana Prado, Bruno Carvalho, Zeca Admin e, sem nome, por id,
+# conv-1, conv-vencido e user-pend. Ficam de fora a Carla (inativa) e o conv-pendente.
+DEFAULT_ORDER = ["user-ana", "user-bruno", "admin-inicial", "conv-1", "conv-vencido", "user-pend"]
+
+
+def _ids(response) -> list[str]:
+    assert response.status_code == 200, response.json()
+    return [item["id"] for item in response.json()["data"]["items"]]
+
+
+# Criterio 1
+
+
+@pytest.mark.parametrize("text", ["prado", "PRADO", "Ana Pr"])
+def test_busca_por_nome_devolve_quem_contem_o_texto_sem_diferenciar_maiusculas(api: Api, text: str) -> None:
+    assert _ids(api.get(search=text)) == ["user-ana"]
+
+
+def test_busca_tambem_procura_no_email_e_encontra_convidados(api: Api) -> None:
+    assert _ids(api.get(search="conv-1@")) == ["conv-1"]
+
+
+def test_busca_trata_curingas_como_texto(api: Api) -> None:
+    assert _ids(api.get(search="%")) == []
+    assert _ids(api.get(search="_")) == []
+
+
+# Criterio 2
+
+
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+        ({"status": "active"}, ["user-ana", "user-bruno", "admin-inicial"]),
+        ({"role": "admin"}, ["user-ana", "admin-inicial"]),
+        ({"propertyId": "property-1"}, ["user-ana", "user-pend"]),
+        ({"sectorId": "sector-kitchen"}, ["user-bruno", "conv-1", "conv-vencido"]),
+        ({"jobTitleId": "jt-recep"}, ["user-ana", "user-pend"]),
+        ({"createdFrom": "2026-10-05"}, ["user-bruno", "conv-1", "conv-vencido", "user-pend"]),
+        ({"createdTo": "2026-09-30"}, ["admin-inicial"]),
+        ({"createdFrom": "2026-10-01", "createdTo": "2026-10-01"}, ["user-ana"]),
+    ],
+    ids=["status", "role", "propriedade", "setor", "cargo", "desde", "ate-inclusive", "um-dia"],
+)
+def test_cada_filtro_restringe_ao_valor_escolhido(api: Api, params: dict, expected: list[str]) -> None:
+    assert _ids(api.get(**params)) == expected
+
+
+def test_filtros_se_combinam(api: Api) -> None:
+    assert _ids(api.get(propertyId="property-2", search="conv-1")) == ["conv-1"]
+
+
+def test_admins_ativos_sao_contados_pelo_total(api: Api) -> None:
+    pagination = api.get(role="admin", status="active").json()["data"]["pagination"]
+
+    assert pagination["totalItems"] == 2
+
+
+# Criterio 3
+
+
+def test_sem_filtro_de_situacao_inativos_nao_sao_devolvidos(api: Api) -> None:
+    assert _ids(api.get()) == DEFAULT_ORDER
+
+
+def test_inativos_aparecem_com_o_filtro_de_situacao_e_sem_vinculo(api: Api) -> None:
+    response = api.get(status="inactive")
+
+    assert _ids(response) == ["user-carla"]
+    assert "officialLink" not in response.json()["data"]["items"][0]
+
+
+def test_filtro_de_vinculo_nao_encontra_o_inativo(api: Api) -> None:
+    assert _ids(api.get(status="inactive", propertyId="property-1")) == []
+
+
+# Criterio 6
+
+
+def test_resposta_informa_pagina_tamanho_total_de_itens_e_total_de_paginas(api: Api) -> None:
+    response = api.get(page="2", pageSize="2")
+
+    assert _ids(response) == ["admin-inicial", "conv-1"]
+    assert response.json()["data"]["pagination"] == {
+        "page": 2,
+        "pageSize": 2,
+        "totalItems": 6,
+        "totalPages": 3,
+    }
+
+
+def test_pagina_padrao_e_1_com_20_itens(api: Api) -> None:
+    assert api.get().json()["data"]["pagination"] == {
+        "page": 1,
+        "pageSize": 20,
+        "totalItems": 6,
+        "totalPages": 1,
+    }
+
+
+def test_pagina_alem_da_ultima_devolve_a_ultima(api: Api) -> None:
+    response = api.get(page="9", pageSize="4")
+
+    assert _ids(response) == ["conv-vencido", "user-pend"]
+    assert response.json()["data"]["pagination"]["page"] == 2
+
+
+def test_lista_vazia_nao_consulta_estrutura(api: Api) -> None:
+    response = api.get(search="ninguem")
+
+    assert response.json()["data"] == {
+        "items": [],
+        "pagination": {"page": 1, "pageSize": 20, "totalItems": 0, "totalPages": 0},
+    }
+    assert api.structure.calls == []
+
+
+# Ordenacao e convidados
+
+
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+        (
+            {"sortOrder": "desc"},
+            ["admin-inicial", "user-bruno", "user-ana", "conv-1", "conv-vencido", "user-pend"],
+        ),
+        (
+            {"sortBy": "createdAt"},
+            ["admin-inicial", "user-ana", "user-bruno", "user-pend", "conv-1", "conv-vencido"],
+        ),
+        (
+            {"sortBy": "createdAt", "sortOrder": "desc"},
+            ["conv-1", "conv-vencido", "user-pend", "user-bruno", "user-ana", "admin-inicial"],
+        ),
+    ],
+    ids=["nome-desc", "cadastro-asc", "cadastro-desc"],
+)
+def test_ordenacao(api: Api, params: dict, expected: list[str]) -> None:
+    assert _ids(api.get(**params)) == expected
+
+
+def test_convidados_sem_nome_ficam_no_fim_da_ordem_por_nome_nos_dois_sentidos(api: Api) -> None:
+    nameless = ["conv-1", "conv-vencido", "user-pend"]
+
+    assert _ids(api.get(sortOrder="asc"))[-3:] == nameless
+    assert _ids(api.get(sortOrder="desc"))[-3:] == nameless
+
+
+def test_item_da_lista_e_o_user_do_contrato_sem_gestor(api: Api) -> None:
+    items = {item["id"]: item for item in api.get().json()["data"]["items"]}
+
+    assert items["user-ana"]["officialLink"]["property"] == {"id": "property-1", "name": "Sede Curitiba"}
+    assert "manager" not in items["user-ana"]
+    assert "name" not in items["conv-1"]
+    assert items["conv-1"]["invitation"]["invitedBy"] == {"id": "user-ana", "name": "Ana Prado"}
+    assert "officialLink" not in items["admin-inicial"]
+
+
+def test_lista_expira_antes_os_convites_vencidos(api: Api) -> None:
+    assert _ids(api.get(status="invitation_expired")) == ["conv-vencido"]
+    assert _ids(api.get(status="invited")) == ["conv-1"]
+
+
+def test_nomes_da_pagina_sao_buscados_numa_chamada_com_o_token(api: Api) -> None:
+    api.get()
+
+    assert api.structure.calls == [
+        (
+            ["property-1", "property-2"],
+            ["sector-kitchen", "sector-reception"],
+            ["jt-cook", "jt-recep"],
+            "pode-ler",
+            "corr-1",
+        )
+    ]
+
+
+# Erros da lista
+
+
+@pytest.mark.parametrize(
+    ("params", "field_name"),
+    [
+        ({"extra": "1"}, "extra"),
+        ({"pageSize": "101"}, "pageSize"),
+        ({"pageSize": "0"}, "pageSize"),
+        ({"page": "0"}, "page"),
+        ({"search": ""}, "search"),
+        ({"status": "deleted"}, "status"),
+        ({"role": "Admin"}, "role"),
+        ({"sortBy": "email"}, "sortBy"),
+        ({"sortOrder": "up"}, "sortOrder"),
+        ({"createdFrom": "2026-13-01"}, "createdFrom"),
+        ({"createdFrom": "2026-10-02", "createdTo": "2026-10-01"}, "createdFrom"),
+    ],
+    ids=[
+        "desconhecido",
+        "pagina-acima-do-maximo",
+        "pagina-zero-itens",
+        "pagina-zero",
+        "busca-vazia",
+        "situacao",
+        "perfil",
+        "ordenacao",
+        "sentido",
+        "data-invalida",
+        "desde-depois-de-ate",
+    ],
+)
+def test_parametro_invalido_na_lista_retorna_400(api: Api, params: dict, field_name: str) -> None:
+    response = api.get(**params)
+
+    assert response.status_code == 400
+    assert _error(response)["code"] == "VALIDATION_ERROR"
+    assert _error(response)["details"] == {"field": field_name}
+
+
+def test_parametro_repetido_na_lista_retorna_400(api: Api) -> None:
+    response = api.client.get(
+        f"{PATH}?status=active&status=inactive", headers={"Authorization": "Bearer pode-ler"}
+    )
+
+    assert response.status_code == 400
+
+
+def test_estrutura_indisponivel_na_lista_retorna_503(api: Api) -> None:
+    api.structure.error = StructureUnavailableError()
+
+    response = api.get()
+
+    assert response.status_code == 503
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+
+
+@pytest.mark.parametrize("token", ["sem-permissao", "com-escopo"])
+def test_lista_sem_permissao_irrestrita_retorna_403(api: Api, token: str) -> None:
+    response = api.get(token=token)
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": USERS_READ}

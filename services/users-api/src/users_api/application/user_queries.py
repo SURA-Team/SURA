@@ -15,6 +15,7 @@ servico.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -30,7 +31,7 @@ from users_api.application.ports.invitation import (
 from users_api.application.ports.user_directory import UserDirectory
 from users_api.domain.invitation import NamedRef, OfficialLinkNames
 from users_api.domain.permissions import USERS_READ, Principal
-from users_api.domain.user_query import UserRecord
+from users_api.domain.user_query import UserRecord, UserSearch
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +42,15 @@ class UserView:
     link: OfficialLinkNames | None
     # Nulo sem vinculo ou quando a propriedade nao tem responsavel.
     manager: NamedRef | None
+
+
+@dataclass(frozen=True, slots=True)
+class UserListResult:
+    items: tuple[UserView, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
 
 
 class UserQueries:
@@ -76,6 +86,36 @@ class UserQueries:
         [view] = self._present((record,), access_token, correlation_id)
 
         return view
+
+    def list(
+        self,
+        principal: Principal,
+        search: UserSearch,
+        page: int,
+        page_size: int,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> UserListResult:
+        """Pagina de usuarios. Pagina alem da ultima devolve a ultima, como o parametro
+        `page` do contrato."""
+
+        require_unrestricted(principal, USERS_READ)
+        self._expire(correlation_id)
+
+        effective_page = page
+        result = self._users.list(search, (page - 1) * page_size, page_size)
+        total_pages = math.ceil(result.total_items / page_size)
+        if total_pages and page > total_pages:
+            effective_page = total_pages
+            result = self._users.list(search, (total_pages - 1) * page_size, page_size)
+
+        return UserListResult(
+            items=self._present(result.items, access_token, correlation_id),
+            page=effective_page,
+            page_size=page_size,
+            total_items=result.total_items,
+            total_pages=total_pages,
+        )
 
     def _present(
         self,

@@ -17,8 +17,9 @@ from users_api.infrastructure.database import UserModel, UserOfficialLinkModel
 
 _COLLABORATOR_STATUS_VALUES = sorted(status.value for status in COLLABORATOR_STATUSES)
 # Nulo so quando nao ha nome nenhum (o usuario ainda nao concluiu o autocadastro). Com so
-# um dos dois campos preenchido, devolve o que existe, e nao o trata como sem nome.
-_FULL_NAME = func.nullif(
+# um dos dois campos preenchido, devolve o que existe, e nao o trata como sem nome. Tambem
+# usado na busca e na ordenacao de `listUsers` (TASK-USER-006).
+FULL_NAME = func.nullif(
     func.trim(
         func.coalesce(UserModel.first_name, "").concat(" ").concat(func.coalesce(UserModel.last_name, ""))
     ),
@@ -37,10 +38,10 @@ class PostgresUserLinkRepository:
                 .where(UserOfficialLinkModel.property_id == property_id)
             )
             rows = session.execute(
-                _collaborators(select(UserModel, UserOfficialLinkModel, _FULL_NAME))
+                _collaborators(select(UserModel, UserOfficialLinkModel, FULL_NAME))
                 .where(UserOfficialLinkModel.property_id == property_id)
                 # Por nome; os ainda sem nome por ultimo, por id (paginacao estavel).
-                .order_by(_FULL_NAME.asc().nulls_last(), UserModel.id)
+                .order_by(FULL_NAME.asc().nulls_last(), UserModel.id)
                 .offset(offset)
                 .limit(limit)
             ).all()
