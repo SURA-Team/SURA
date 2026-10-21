@@ -45,7 +45,7 @@ Os dois critérios do código saíram da TASK-ORG-009 e vieram para esta Task, p
 ## O que não deve ser feito (fora do escopo)
 
 - Código interno da propriedade, tratado na TASK-ORG-014, e do cargo, tratado na [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md);
-- demais campos do cadastro do setor, entregues pela TASK-ORG-009, e `jobTitleIds`, pendente de decisão na [TASK-ORG-009](task-org-009-implementar-cadastro-e-manutencao-de-setores.md);
+- demais campos do cadastro do setor, entregues pela TASK-ORG-009, e a retirada de `jobTitleIds` do cadastro, tratada na [TASK-ORG-021 — Retirar os cargos do cadastro de setor no `org-api`](task-org-021-retirar-cargos-do-cadastro-de-setor.md);
 - exibição do código em tela.
 
 ## Regras e referências
