@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-046
 execucao:
 modulo:
@@ -12,7 +12,7 @@ aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-21
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/usuarios
   - modulo/estrutura-organizacional
@@ -28,11 +28,11 @@ Declarar no contrato de Usuários uma operação de consumo interno, somente lei
 
 Categoria: documentação. Módulo: Usuários, a serviço de Estrutura Organizacional.
 
-O [ADR-017](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) e a operação `replacePropertyTypeSectors` do [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) recusam com HTTP 409 `SECTOR_HAS_LINKED_USERS` a retirada de um setor que tem usuários ativos ou convites pendentes em alguma propriedade do tipo. A resposta informa, em `details.sectors`, cada setor bloqueado e, em `properties`, as propriedades com `linkedUsersCount` e `pendingInvitationsCount`.
+O [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) e a operação `replacePropertyTypeSectors` do [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) recusam com HTTP 409 `SECTOR_HAS_LINKED_USERS` a retirada de um setor que tem usuários ativos ou convites pendentes em alguma propriedade do tipo. A resposta informa, em `details.sectors`, cada setor bloqueado e, em `properties`, as propriedades com `linkedUsersCount` e `pendingInvitationsCount`.
 
-Pelo [ADR-001](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), essas contagens pertencem ao Serviço de Usuários. Hoje o [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) só conta por propriedade, em `countPropertyUserLinks`. A pendência do próprio contrato registra que a contagem por setor "não é coberta por este contrato".
+Pelo [ADR-001](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md), essas contagens pertencem ao Serviço de Usuários. Hoje o [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) só conta por propriedade, em `countPropertyUserLinks`. A pendência do próprio contrato registra que a contagem por setor "não é coberta por este contrato".
 
-Em 2026-10-15, Guilherme Fischer decidiu que o contrato de Usuários vai trazer essa contagem. A decisão está registrada na [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md). Sem a operação, o org-api usa um adaptador que sempre informa "sem vínculos", e a retirada de setor nunca é bloqueada.
+Em 2026-10-15, Guilherme Fischer decidiu que o contrato de Usuários vai trazer essa contagem. A decisão está registrada na [TASK-ORG-005](../../09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md). Sem a operação, o org-api usa um adaptador que sempre informa "sem vínculos", e a retirada de setor nunca é bloqueada.
 
 ## Repositório e branch
 
@@ -53,19 +53,19 @@ Em 2026-10-15, Guilherme Fischer decidiu que o contrato de Usuários vai trazer 
 ## O que não deve ser feito (fora do escopo)
 
 - A implementação no Serviço de Usuários e o consumo pelo org-api, tratados na [TASK-USER-012](../backend/task-user-012-contar-vinculos-por-setor.md);
-- `Sector.collaboratorsCount`, a métrica `collaborators` do ranking de presença e a coluna Colaboradores do relatório de setores ([TASK-ORG-003](../../../docs/09-tasks/backend/task-org-003-exportacao-csv-localizada.md)), que também dependem de contagem por setor, mas não do par setor e propriedade;
-- o bloqueio da inativação de setor por vínculos (`RN-ORG-61` a `RN-ORG-64`), tratado na [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md);
+- `Sector.collaboratorsCount`, a métrica `collaborators` do ranking de presença e a coluna Colaboradores do relatório de setores ([TASK-ORG-003](../../09-tasks/backend/task-org-003-exportacao-csv-localizada.md)), que também dependem de contagem por setor, mas não do par setor e propriedade;
+- o bloqueio da inativação de setor por vínculos (`RN-ORG-61` a `RN-ORG-64`), tratado na [TASK-ORG-015](../../09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md);
 - as responsabilidades ativas (`activeResponsibilitiesCount`) do `SECTOR_HAS_LINKED_USERS` da inativação de setor;
 - `pendingInvitationsCount` por propriedade em `countPropertyUserLinks`, tratado na TASK-USER-009, ainda em rascunho.
 
 ## Regras e referências
 
-- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
-- [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
-- [ADR-010](../../../docs/02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), [ADR-011](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), [ADR-012](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) e [ADR-019](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), quanto às convenções do contrato;
-- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `countPropertyUserLinks` e pendências do documento;
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `replacePropertyTypeSectors`, resposta 409;
-- [Convenções dos contratos OpenAPI](../../../docs/04-contratos/openapi/README.md).
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
+- [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
+- [ADR-010](../../02-arquitetura/adrs/ADR-010-camel-case-contratos-publicos.md), [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md) e [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md), quanto às convenções do contrato;
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operação `countPropertyUserLinks` e pendências do documento;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `replacePropertyTypeSectors`, resposta 409;
+- [Convenções dos contratos OpenAPI](../../04-contratos/openapi/README.md).
 
 ## Dependências
 

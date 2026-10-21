@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-012
 execucao:
 modulo:
@@ -12,7 +12,7 @@ aprovado_por: Guilherme Fischer
 aprovado_em: 2026-10-21
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
   - modulo/estrutura-organizacional
@@ -28,9 +28,9 @@ Implementar no Serviço de Usuários a contagem por setor e propriedade declarad
 
 Categoria: backend. Módulos: Usuários e Estrutura Organizacional.
 
-O [ADR-017](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) exige o bloqueio. O código do org-api já tem o erro e o formato do 409 de `replacePropertyTypeSectors`, e o serviço de vínculo de setores por tipo já consulta um inspetor (`PropertyTypeSectorInspector.inspect_removal`). O inspetor ligado hoje é o `NoPropertyTypeSectorInspector`, que sempre responde "sem vínculos", porque o Serviço de Usuários não tem contagem por setor.
+O [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) exige o bloqueio. O código do org-api já tem o erro e o formato do 409 de `replacePropertyTypeSectors`, e o serviço de vínculo de setores por tipo já consulta um inspetor (`PropertyTypeSectorInspector.inspect_removal`). O inspetor ligado hoje é o `NoPropertyTypeSectorInspector`, que sempre responde "sem vínculos", porque o Serviço de Usuários não tem contagem por setor.
 
-Este critério veio da [TASK-ORG-002](../../../docs/09-tasks/backend/task-org-002-controle-otimista-e-vinculo-de-setores.md) para a [TASK-ORG-005](../../../docs/09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md) (decisão P4 de 2026-10-15). Em 2026-10-21, Guilherme Fischer decidiu transferi-lo da TASK-ORG-005 para esta Task. A TASK-USER-003, que a TASK-ORG-005 apontava como entrega da contagem, foi concluída só com a contagem por propriedade.
+Este critério veio da [TASK-ORG-002](../../09-tasks/backend/task-org-002-controle-otimista-e-vinculo-de-setores.md) para a [TASK-ORG-005](../../09-tasks/backend/task-org-005-consulta-de-vinculos-e-contagens.md) (decisão P4 de 2026-10-15). Em 2026-10-21, Guilherme Fischer decidiu transferi-lo da TASK-ORG-005 para esta Task. A TASK-USER-003, que a TASK-ORG-005 apontava como entrega da contagem, foi concluída só com a contagem por propriedade.
 
 ## Repositório e branch
 
@@ -50,18 +50,18 @@ Este critério veio da [TASK-ORG-002](../../../docs/09-tasks/backend/task-org-00
 ## O que não deve ser feito (fora do escopo)
 
 - A elaboração do contrato, tratada na TASK-DOC-046;
-- o bloqueio da inativação de setor por vínculos (`NoSectorLinksInspector`, `RN-ORG-61` a `RN-ORG-64`), tratado na [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md);
+- o bloqueio da inativação de setor por vínculos (`NoSectorLinksInspector`, `RN-ORG-61` a `RN-ORG-64`), tratado na [TASK-ORG-015](../../09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md);
 - `Sector.collaboratorsCount`, o ranking de presença e a coluna Colaboradores do relatório de setores;
 - `pendingInvitationsCount` por propriedade, tratado na TASK-USER-009, ainda em rascunho.
 
 ## Regras e referências
 
-- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
-- [ADR-001 — Persistência por microsserviço](../../../docs/02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
-- [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), quanto à verificação contra o serviço real;
-- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), na versão da TASK-DOC-046;
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `replacePropertyTypeSectors`, resposta 409;
-- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md), seção 5.4.
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
+- [ADR-001 — Persistência por microsserviço](../../02-arquitetura/adrs/ADR-001-persistencia-por-microsservico.md) e [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
+- [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), quanto à verificação contra o serviço real;
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), na versão da TASK-DOC-046;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operação `replacePropertyTypeSectors`, resposta 409;
+- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md), seção 5.4.
 
 ## Dependências
 
@@ -75,7 +75,7 @@ Desbloqueia: nenhuma task.
 
 - A operação do users-api é somente leitura e idempotente, e lê apenas o banco do Serviço de Usuários;
 - o org-api não grava nem deriva dado de usuário em seu banco;
-- as respostas de erro seguem o catálogo do [ADR-019](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
+- as respostas de erro seguem o catálogo do [ADR-019](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
 - os critérios que dependem da integração são verificados contra o Serviço de Usuários real, e não só contra mock (seção 5.4 do HLD geral).
 
 ## Critérios de aceite
