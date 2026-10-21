@@ -28,7 +28,7 @@ Implementar no aplicativo o menu **Vínculos**, com as telas de lista e de sele�
 
 Categoria: frontend. Módulos: Estrutura Organizacional e Usuários.
 
-Por decisão de Eduardo Kipper com Produto e UX/UI de 2026-10-09, registrada na [TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), os setores de cada tipo de propriedade, os cargos de cada setor, os perfis e o cargo superior de cada cargo e as permissões de cada perfil são mantidos no menu Vínculos, e não nos cadastros. As telas de propriedades e de setores e cargos, na [TASK-ORG-012](task-org-012-telas-de-propriedades.md) e na [TASK-ORG-013](task-org-013-telas-de-setores-e-cargos.md), deixam de manter esses vínculos.
+Por decisão de Eduardo Kipper com Produto e UX/UI de 2026-10-09, registrada na [TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), os setores de cada tipo de propriedade, os cargos de cada setor, os perfis e o cargo superior de cada cargo e as permissões de cada perfil são mantidos no menu Vínculos, e não nos cadastros. As telas de setores e cargos da [TASK-ORG-013](task-org-013-telas-de-setores-e-cargos.md) já nascem sem esses vínculos. A [TASK-ORG-012](task-org-012-telas-de-propriedades.md), já entregue, mantém o vínculo de setores na tela de propriedade, e esta Task o retira de lá.
 
 Cada gravação envia a seleção completa de uma vez. Em Cargos, os perfis e o cargo superior são gravados separadamente, cada um com a própria ação de salvar, por decisão de Eduardo Kipper de 2026-10-18, registrada na TASK-DOC-043:
 
@@ -55,7 +55,8 @@ Cada gravação envia a seleção completa de uma vez. Em Cargos, os perfis e o 
 - em Perfis, as permissões agrupadas pelo módulo que as declarou e o escopo de cada uma, só entre os escopos que a permissão aceita (`allowedScopes`), e o `admin` sem edição;
 - botão "adicionar" que abre os cadastros de setor, de cargo e de perfil, só para quem tem a permissão de cadastro;
 - estados de carregando, vazio, nenhum resultado, erro, sem permissão, alterações salvas e descartar alterações; nos setores do tipo e nos cargos do setor, o conflito de edição;
-- bloqueios da retirada de setor e de cargo, com as propriedades ou os cargos que impediram a retirada.
+- bloqueios da retirada de setor e de cargo, com as propriedades ou os cargos que impediram a retirada;
+- retirada da edição dos setores na tela de propriedade entregue pela TASK-ORG-012: o detalhe da propriedade mostra os setores só para leitura, e a alteração passa a Vínculos → Propriedades.
 
 ## O que não deve ser feito (fora do escopo)
 
@@ -104,6 +105,7 @@ Bloqueada por:
 - [ ] Em Cargos, salvar os perfis não envia o cargo superior, e salvar o cargo superior não envia os perfis nem o nome do cargo.
 - [ ] Em Perfis, cada permissão só oferece os escopos que aceita, e as permissões do `admin` não são editáveis.
 - [ ] Uma edição sobre versão desatualizada dos setores do tipo ou dos cargos do setor recarrega a lista, sem sobrescrever a alteração de outra pessoa.
+- [ ] A tela de propriedade não oferece a edição dos setores, e o detalhe da propriedade mostra os setores só para leitura.
 - [ ] O botão "adicionar" abre o cadastro correspondente e não aparece para quem não tem a permissão de cadastro.
 - [ ] Cada estado especificado na TASK-UX-016 aparece na situação correspondente.
 

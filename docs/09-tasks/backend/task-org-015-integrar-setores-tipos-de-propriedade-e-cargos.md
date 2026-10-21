@@ -5,9 +5,9 @@ identificador: TASK-ORG-015
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-15
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+aprovado_em: 2026-10-15
 tags:
   - tipo/task
   - status/aprovado
@@ -39,8 +39,6 @@ As três Tasks foram desenvolvidas em paralelo, cada uma com substitutos provis�
 
 Quatro critérios vêm das Tasks de origem, que não puderam cumpri-los sem o cadastro real de setores e de cargos: da TASK-ORG-002, o `sectorId` repetido aceito como conjunto e a recusa de `presence` na entrada; da TASK-ORG-004, `/sectors/form-options` sem cargos e o cadastro de setor com `jobTitleIds`. A decisão é do responsável por elas, Guilherme Fischer, em 2026-10-15 (decisão P2 dos rascunhos de conclusão das duas Tasks).
 
-Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), o cadastro de setor deixa de aceitar cargos: a lista de cargos do setor é mantida só por `PUT /sectors/{id}/job-titles`, em Vínculos → Setores. Por isso, o critério do cadastro de setor com `jobTitleIds`, levado da TASK-ORG-004, passa a ser a recusa do campo.
-
 Esta Task trata somente o que depende de dados do próprio serviço de Estrutura Organizacional. O que depende do Serviço de Usuários fica com a TASK-ORG-005.
 
 ## Repositório e branch
@@ -57,7 +55,7 @@ Esta Task trata somente o que depende de dados do próprio serviço de Estrutura
 - bloquear a inativação do setor vinculado a algum tipo de propriedade com HTTP 409 `SECTOR_HAS_LINKED_USERS`, informando os tipos em `details`, conforme `RN-ORG-61` e `inactivateSector`;
 - retirar da inativação do setor a inativação dos cargos do setor, porque a `RN-ORG-94` foi descontinuada: a inativação do setor não altera os cargos do catálogo nem a lista de cargos do setor;
 - recusar com HTTP 409 `JOB_TITLE_IN_USE` a exclusão de cargo que consta da lista de cargos de algum setor, conforme `RN-ORG-96` e `deleteJobTitle`;
-- retirar do cadastro de setor o catálogo vazio de cargos e o campo `jobTitleIds`: `createSector` recusa `jobTitleIds` com HTTP 400 `VALIDATION_ERROR`, como qualquer campo desconhecido, e o setor nasce sem cargos;
+- substituir o catálogo vazio de cargos usado no cadastro de setor por uma consulta ao catálogo de cargos, aceitando em `jobTitleIds` somente cargos ativos, conforme `createSector`;
 - confirmar, com o cadastro real de setores e de cargos, os comportamentos levados da TASK-ORG-002 e da TASK-ORG-004: `sectorId` repetido tratado como conjunto, `presence` recusada na entrada e `getSectorFormOptions` sem cargos ([ADR-020](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md)).
 
 ## O que não deve ser feito (fora do escopo)
@@ -104,7 +102,7 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 - [ ] Uma lista com `sectorId` repetido em `replacePropertyTypeSectors` é aceita, e o vínculo resultante contém o setor uma única vez.
 - [ ] Enviar `presence` na entrada do cadastro ou da edição de setor retorna HTTP 400.
 - [ ] `/sectors/form-options` não devolve cargos.
-- [ ] O cadastro de setor recusa `jobTitleIds` e `roleIds` com HTTP 400 `VALIDATION_ERROR`, e o setor criado não tem cargos.
+- [ ] O cadastro de setor aceita `jobTitleIds` de cargos ativos do catálogo, recusa com HTTP 400 um identificador inexistente ou de cargo inativo e recusa `roleIds` com HTTP 400.
 - [ ] `alembic upgrade head` roda sem erro de múltiplas heads.
 
 ## Pendências
