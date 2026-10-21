@@ -33,6 +33,7 @@ from auth_api.infrastructure.clients import InMemoryUserDirectory
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryCredentialRepository,
+    InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
@@ -77,6 +78,15 @@ class SpyFirstAccessSender:
 
 
 @dataclass
+class SpyPasswordResetSender:
+    sent: list[str] = field(default_factory=list)
+
+    def send_password_reset_email(self, *, email: str, raw_token: str, expires_at: datetime) -> None:
+        del raw_token, expires_at
+        self.sent.append(email)
+
+
+@dataclass
 class Harness:
     client: TestClient
     directory: InMemoryUserDirectory
@@ -85,6 +95,7 @@ class Harness:
     sender: SpyFirstAccessSender
     audit: InMemoryAuditRepository
     clock: Clock
+    reset_sender: SpyPasswordResetSender
 
     def issue(self, key: str = "convite-1"):
         return self.client.post(ISSUE_PATH, headers={"Idempotency-Key": key})
@@ -116,6 +127,7 @@ def harness() -> Iterator[Harness]:
     sessions = InMemorySessionRepository()
     refresh_tokens = InMemoryRefreshTokenRepository()
     sender = SpyFirstAccessSender()
+    reset_sender = SpyPasswordResetSender()
     audit = InMemoryAuditRepository()
     auth_service = AuthService(
         DirectoryUserRepository(directory, credentials),
@@ -125,6 +137,8 @@ def harness() -> Iterator[Harness]:
         session_repository=sessions,
         refresh_token_repository=refresh_tokens,
         session_refresh_unit=build_session_refresh_unit(sessions, refresh_tokens),
+        password_reset_token_repository=InMemoryPasswordResetTokenRepository(),
+        password_reset_email_sender=reset_sender,
         audit_repository=audit,
         clock=clock,
         roles_resolver=FakeRolesResolver(),
@@ -145,7 +159,9 @@ def harness() -> Iterator[Harness]:
     app.dependency_overrides[get_temporary_password_service] = lambda: service
 
     try:
-        yield Harness(TestClient(app), directory, credentials, repository, sender, audit, clock)
+        yield Harness(
+            TestClient(app), directory, credentials, repository, sender, audit, clock, reset_sender
+        )
     finally:
         app.dependency_overrides.clear()
 
@@ -401,6 +417,77 @@ def test_SenhaIncorretaDepoisDoVencimentoContinuaNeutra(harness: Harness) -> Non
 
     assert response.status_code == 401
     assert _error_code(response) == "AUTH_LOGIN_FAILED"
+
+
+def test_ConviteJaExpiradoNoServicoDeUsuariosAindaOrientaOReenvio(harness: Harness) -> None:
+    # O Servico de Usuarios passa o convite a `invitation_expired` quando o `expiresAt`
+    # passa; a resposta propria continua chegando ao convidado (RN-AUTH-39).
+    harness.issue()
+    password = harness.last_password()
+    harness.clock.now = START + timedelta(hours=24)
+    harness.directory.put(UserIdentity(USER_ID, EMAIL, "invitation_expired"))
+
+    response = harness.login(password)
+
+    assert response.status_code == 401
+    assert _error_code(response) == "AUTH_TEMPORARY_PASSWORD_EXPIRED"
+    assert len(harness.events(AuditEventType.TEMPORARY_PASSWORD_EXPIRED)) == 1
+
+
+@pytest.mark.parametrize(
+    ("password", "elapsed"),
+    [("Outra#Senha99", timedelta(hours=25)), (None, timedelta(hours=1))],
+    ids=["senha-incorreta", "senha-ainda-no-prazo"],
+)
+def test_ConviteExpiradoSemSenhaVencidaContinuaNeutro(
+    harness: Harness, password: str | None, elapsed: timedelta
+) -> None:
+    # Fora da senha correta e vencida, `invitation_expired` nao inicia sessao (RN-AUTH-01).
+    harness.issue()
+    harness.clock.now = START + elapsed
+    harness.directory.put(UserIdentity(USER_ID, EMAIL, "invitation_expired"))
+
+    response = harness.login(password or harness.last_password())
+
+    assert response.status_code == 401
+    assert _error_code(response) == "AUTH_LOGIN_FAILED"
+
+
+def test_ConvidadoSoComSenhaTemporariaNaoRecebeCodigoDeRedefinicao(harness: Harness) -> None:
+    # A credencial criada na emissao nao abre a redefinicao de senha: a troca e pela
+    # `changePassword` (ADR-026).
+    harness.issue()
+
+    response = harness.client.post("/api/v1/auth/password/forgot", json={"email": EMAIL})
+
+    assert response.status_code == 200
+    assert harness.reset_sender.sent == []
+    # Com senha definitiva, a redefinicao volta a valer.
+    harness.credentials.save(
+        UserCredential(USER_ID, PasswordService().hash_password("Definitiva#2026"))
+    )
+    harness.client.post("/api/v1/auth/password/forgot", json={"email": EMAIL})
+    assert harness.reset_sender.sent == [EMAIL]
+
+
+def test_SemRepositorioDeSessaoASenhaTemporariaNaoEmiteToken(harness: Harness) -> None:
+    # Sem sessao nao ha onde marcar a restricao (TASK-AUTH-036): o login e recusado.
+    harness.issue()
+    settings = AuthSettings(sura_env="test")
+    auth_service = AuthService(
+        DirectoryUserRepository(harness.directory, harness.credentials),
+        PasswordService(),
+        JwtTokenService(settings=settings),
+        settings=settings,
+        clock=harness.clock,
+        roles_resolver=FakeRolesResolver(),
+        temporary_password_repository=harness.repository,
+    )
+
+    response = auth_service.login(EMAIL, harness.last_password(), device_identifier="celular-1")
+
+    assert response["success"] is False
+    assert response["error"]["code"] == "AUTH_LOGIN_FAILED"
 
 
 # --------------------------------------------------------------------------------------

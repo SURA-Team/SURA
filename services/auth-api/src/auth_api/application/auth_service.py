@@ -254,7 +254,10 @@ class AuthService:
 
         user = self._user_repository.get_by_email(normalized_email)
 
-        if user is None or user.status != UserStatus.ACTIVE:
+        # O convidado so tem a senha temporaria (password_hash nulo) e nao redefine senha:
+        # a troca e pela `changePassword` (ADR-026), como antes da TASK-AUTH-037 criar a
+        # credencial dele na emissao.
+        if user is None or user.status != UserStatus.ACTIVE or user.password_hash is None:
             self._record_audit_event(
                 AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
                 user_id=user.user_id if user is not None else None,
@@ -586,6 +589,13 @@ class AuthService:
             return self._deny_login()
 
         if user.status != UserStatus.ACTIVE:
+            # Convite expirado nao inicia sessao (RN-AUTH-01), mas a senha temporaria correta
+            # e vencida ainda recebe a resposta propria, para orientar o reenvio (RN-AUTH-39).
+            # O Servico de Usuarios passa o convite a `invitation_expired` quando o
+            # `expiresAt` passa, entao sem isto a resposta nunca chegaria ao convidado.
+            if self._is_expired_temporary_password(user.user_id, password):
+                return self._deny_expired_temporary_password(user.user_id)
+
             return self._deny_login()
 
         # Login com a senha temporaria abre sessao restrita (ADR-026, alternativa (a) da
@@ -614,6 +624,10 @@ class AuthService:
                 device_identifier,
                 password_change_required=password_change_required,
             )
+
+        # Sem sessao nao ha onde marcar a restricao: a senha temporaria nao emite token livre.
+        if password_change_required:
+            return self._deny_login()
 
         response = self._build_success_token_response(user)
         self._record_audit_event(
@@ -1479,6 +1493,13 @@ class AuthService:
             return None
 
         return temporary_password
+
+    def _is_expired_temporary_password(self, user_id: str, password: str) -> bool:
+        """A senha informada e a temporaria vigente do usuario, mas ja vencida."""
+
+        temporary_password = self._matching_temporary_password(user_id, password)
+
+        return temporary_password is not None and temporary_password.is_expired(self._clock())
 
     def _deny_expired_temporary_password(self, user_id: str) -> ErrorResponse:
         """Senha temporaria correta, mas vencida: 401 proprio, para orientar o reenvio.

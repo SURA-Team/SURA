@@ -78,6 +78,9 @@ class PostgresTemporaryPasswordRepository:
 
     def invalidate_active(self, user_id: str, invalidated_at: datetime, reason: str) -> int:
         with self._session_factory.begin() as session:
+            # Mesma trava da emissao: um cancelamento durante um reenvio espera o reenvio
+            # confirmar e invalida tambem a senha nova, que o UPDATE sozinho nao enxergaria.
+            session.get(UserModel, user_id, with_for_update=True)
             result = session.execute(
                 update(TemporaryPasswordModel)
                 .where(
