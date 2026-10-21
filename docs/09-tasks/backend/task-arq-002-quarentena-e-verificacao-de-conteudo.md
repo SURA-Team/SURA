@@ -2,14 +2,16 @@
 tipo: task
 status: aprovado
 identificador: TASK-ARQ-002
+execucao: concluida
 modulo: arquivos
 area: backend
-atualizado_em: 2026-10-13
+atualizado_em: 2026-10-18
 aprovado_por: Henrique Gravi
-aprovado_em: 2026-10-13
+aprovado_em: 2026-10-18
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/backend
   - modulo/arquivos
 ---
@@ -75,7 +77,7 @@ A [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](.
 | Situação | Tratamento |
 |---|---|
 | Reprovado pela varredura | Removido e registrado como evento de segurança |
-| Conteúdo inválido, fora dos limites ou não convertível | Removido, com erro devolvido ao consumidor |
+| Conteúdo inválido, fora dos limites ou não convertível | Removido, com erro devolvido ao consumidor (ver a decisão abaixo dos critérios de aceite) |
 | Sem resultado da varredura em 15 minutos | Tratado como reprovado e removido |
 
 - O modo é *fail closed*: ausência de resultado nunca libera o arquivo;
@@ -89,26 +91,32 @@ A [TASK-INFRA-006 — Definir e contratar o serviço de varredura antimalware](.
 
 ## Critérios de aceite
 
-- [ ] Um arquivo recém-enviado não recebe URL assinada de leitura enquanto estiver em quarentena.
-- [ ] Um arquivo renomeado para `.jpg` mas cujo conteúdo não é imagem é recusado com HTTP 400 e `VALIDATION_ERROR`.
-- [ ] Uma imagem com dimensões acima do limite é recusada.
-- [ ] Um HEIC válido é convertido para JPEG, e o arquivo servido não contém metadados EXIF do original.
-- [ ] Um HEIC enviado é armazenado como JPEG, e o original não permanece no bucket.
-- [ ] Com a varredura simulada aprovando, o arquivo passa a receber URL assinada de leitura.
-- [ ] Com a varredura simulada reprovando, o arquivo é removido e gera evento de segurança com usuário e motivo.
-- [ ] Com a varredura simulada sem responder, o arquivo é removido após 15 minutos.
-- [ ] Com a varredura simulada indisponível, nenhum arquivo é liberado.
-- [ ] Nenhum evento de auditoria contém o conteúdo do arquivo.
-- [ ] A rotina de limpeza de órfãos não remove arquivo que esteja em quarentena há menos de 24 horas.
-- [ ] Trocar a implementação de varredura altera apenas a variável de ambiente, sem mudança no fluxo de quarentena.
-- [ ] Nenhum arquivo de configuração de homologação ou produção seleciona a implementação simulada.
+- [x] Um arquivo recém-enviado não recebe URL assinada de leitura enquanto estiver em quarentena.
+- [x] Um arquivo renomeado para `.jpg` cujo conteúdo não é imagem é removido na quarentena, passa à situação `removed`, nunca recebe URL assinada de leitura e tem o motivo registrado no log técnico.
+- [x] Uma imagem com dimensões acima do limite é recusada.
+- [x] Um HEIC válido é convertido para JPEG, e o arquivo servido não contém metadados EXIF do original.
+- [x] Um HEIC enviado é armazenado como JPEG, e o original não permanece no bucket.
+- [x] Com a varredura simulada aprovando, o arquivo passa a receber URL assinada de leitura.
+- [x] Com a varredura simulada reprovando, o arquivo é removido e gera evento de segurança com usuário e motivo.
+- [x] Com a varredura simulada sem responder, o arquivo é removido após 15 minutos.
+- [x] Com a varredura simulada indisponível, nenhum arquivo é liberado.
+- [x] Nenhum evento de auditoria contém o conteúdo do arquivo.
+- [x] A rotina de limpeza de órfãos não remove arquivo que esteja em quarentena há menos de 24 horas.
+- [x] Trocar a implementação de varredura altera apenas a variável de ambiente, sem mudança no fluxo de quarentena.
+- [x] Nenhum arquivo de configuração de homologação ou produção seleciona a implementação simulada.
+
+> **Decisão de execução (Henrique Gravi, 2026-10-18):** o critério original, "recusado com HTTP 400 e `VALIDATION_ERROR`", foi reescrito conforme a proposta de Eduardo Kipper na revisão do PR irmão. A recusa por conteúdo acontece na quarentena, depois do envio direto ao armazenamento ([ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)), quando já não há requisição HTTP do consumidor a responder. O critério reescrito cobre o desfecho "removido imediatamente" do [ADR-023](../../02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md). A parte "com erro devolvido ao consumidor" da tabela de requisitos técnicos fica coberta pela pendência já registrada no contrato de Arquivos (`x-sura-pendencias`): definir como o motivo da remoção é informado ao consumidor, já que a reprovação é assíncrona. O critério de informar o consumidor entra na Task que alterar o contrato.
 
 ## Pendências
 
-> **PENDENTE:** definir no contrato do Serviço de Arquivos os limites de dimensões aceitos para imagens. O ADR-023 exige a validação, mas não fixa os valores numéricos; esta task não deve escolhê-los silenciosamente. O registro é tratado na [TASK-DOC-033](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md).
+> **RESOLVIDA NO CONTRATO:** o contrato de Arquivos aprovado em 2026-10-13 já fixa largura e altura de no máximo 8000 px, sem mínimo, por decisão de Eduardo Kipper de 2026-10-06. Texto original da pendência: definir no contrato do Serviço de Arquivos os limites de dimensões aceitos para imagens. O ADR-023 exige a validação, mas não fixa os valores numéricos; esta task não deve escolhê-los silenciosamente. O registro é tratado na [TASK-DOC-033](../documentacao/task-doc-033-elaborar-contrato-openapi-de-arquivos.md).
 
 > **PENDENTE:** criar a Task que implementa a interface de varredura para o serviço escolhido na TASK-INFRA-006 e verifica contra ele os critérios de aprovação, reprovação, ausência de resultado e indisponibilidade. Eduardo Kipper cria essa Task depois da entrega de 23/10/2026. Pela seção 5.4 do HLD geral e pelo limite de uso 3 do ADR-021, o resultado obtido contra a simulação não satisfaz sozinho um critério que dependa do serviço real, e o arquivo não pode ser liberado fora do ambiente local antes dessa verificação.
 
-> **PENDENTE:** definir como o Serviço de Arquivos sabe que o envio terminou, o gatilho que inicia a verificação da quarentena e, com ela, a conversão de HEIC. O binário vai direto ao armazenamento pela URL assinada ([ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)), e nenhum documento aprovado define esse gatilho. A conversão ficou implementada na TASK-ARQ-001, pronta para ser chamada por ele.
+> **PENDENTE:** definir como o Serviço de Arquivos sabe que o envio terminou, o gatilho que inicia a verificação da quarentena. O binário vai direto ao armazenamento pela URL assinada ([ADR-015](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md)), e nenhum documento aprovado define esse gatilho. Como mecanismo provisório, a rotina `verify_quarantine` procura os envios concluídos a cada execução (polling); ela continua necessária para o prazo de 15 minutos. A conversão de HEIC, antes isolada, foi absorvida pelo reprocessamento da quarentena, que vale para toda imagem. Alternativas a decidir: notificação de evento do bucket; operação síncrona de "envio concluído" chamada pelo cliente, que muda o contrato e também permitiria devolver ao consumidor o motivo da recusa (ver a decisão sobre o critério do HTTP 400); ou manter a rotina.
 
-> **PENDENTE:** definir como a URL assinada de escrita deixa de valer depois do envio. Hoje ela pode ser usada de novo durante toda a validade, e o cliente poderia regravar o conteúdo de um arquivo já verificado ou liberado. O ponto foi levantado na revisão de código da TASK-ARQ-001.
+> **PENDENTE (resolvida em parte):** definir como a URL assinada de escrita deixa de valer depois do envio. O ponto foi levantado na revisão de código da TASK-ARQ-001. Com os buckets separados implementados no PR de código, a URL de escrita só alcança a chave do envio no bucket de quarentena, e o reenvio durante a validade não altera o conteúdo reprocessado, o varrido nem o liberado. Essa resolução depende do registro dos buckets separados (pendência abaixo). Continua pendente definir se um reenvio depois da verificação deve disparar uma nova verificação ou ser ignorado, e se a URL deve ser invalidada após o primeiro envio.
+
+> **PENDENTE (levantada na execução):** a separação do conteúdo em dois buckets, um de quarentena e outro de liberados, foi implementada no PR de código, mas não está registrada em documento aprovado. O ADR-023 define a quarentena como situação do arquivo, sem dizer onde o conteúdo fica. Avaliar registro em ADR, junto com a política de ciclo de vida do bucket de quarentena na AWS.
+
+> **PENDENTE (levantada na execução):** o "formato padronizado" do reprocessamento não está definido para PNG e WebP. O PR de código reprocessa toda imagem para JPEG, o que descarta a transparência do PNG.
