@@ -18,7 +18,7 @@ tags:
 
 ## Objetivo
 
-Implementar na Auth API a troca de senha do primeiro acesso pela operação `changePassword`, com a senha temporária como senha atual. Concluída a troca, a senha temporária deixa de valer, a sessão atual deixa de ser restrita e as demais sessões abertas com a senha temporária são revogadas (`RF-AUTH-26`, `RN-AUTH-39`). Enquanto a troca não for concluída, a sessão restrita só aceita a troca, a identidade do usuário autenticado e o encerramento da sessão (`RN-AUTH-38`).
+Implementar na Auth API a troca de senha do primeiro acesso pela operação `changePassword`, com a senha temporária como senha atual. Concluída a troca, a senha temporária deixa de valer, a sessão atual deixa de ser restrita e as demais sessões abertas com a senha temporária são revogadas (`RF-AUTH-26`, `RN-AUTH-39`). Enquanto a troca não for concluída, a sessão restrita só aceita a troca, a identidade do usuário autenticado e o encerramento da sessão (`RN-AUTH-38`). Numa sessão comum, a mesma rota aceita a troca com a senha definitiva como senha atual.
 
 ## Contexto
 
@@ -36,7 +36,7 @@ O segundo ponto foi levantado em 2026-10-21, na revisão do pull request de cód
 
 Os demais serviços (Serviço de Usuários, Estrutura Organizacional e Arquivos) resolvem as permissões pela `getCurrentUserPermissions` (`GET /api/v1/auth/me/permissions`) e já repassam ao cliente o HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED` quando a Auth API o devolve. Por isso, a negação da sessão restrita é feita só na Auth API.
 
-Esta Task cobre só a troca feita numa sessão restrita. A alteração de senha comum, numa sessão aberta com a senha definitiva, continua na TASK-AUTH-032, com as pendências dela.
+Esta Task cobre a troca numa sessão restrita e também a troca numa sessão comum, aberta com a senha definitiva, que é quase o mesmo caminho e evita uma segunda exceção ao ADR-019. Na sessão comum, a troca grava a nova senha e, por enquanto, não mexe nas demais sessões: o efeito sobre elas fica na TASK-AUTH-032 (`RN-AUTH-10`). Decisão de Eduardo Kipper de 2026-10-21, na revisão do docs-sura#140.
 
 ## Repositório e branch
 
@@ -49,17 +49,17 @@ Esta Task cobre só a troca feita numa sessão restrita. A alteração de senha 
 
 - Expor `POST /api/v1/auth/password/change` (`changePassword`), protegida por access token válido, com `currentPassword` e `newPassword` conforme `ChangePasswordRequest`;
 - numa sessão restrita, aceitar em `currentPassword` a senha temporária vigente do usuário;
-- numa sessão que não é restrita, recusar a troca com HTTP 403 e `FORBIDDEN`, sem alterar nada, até a execução da TASK-AUTH-032;
+- numa sessão que não é restrita, aceitar a troca com a senha definitiva em `currentPassword`: grava a nova senha e não mexe nas demais sessões, cujo efeito é da TASK-AUTH-032;
 - validar a nova senha pela política do ADR-006 e recusar a nova senha igual à senha temporária (`RN-AUTH-40`);
 - gravar o hash da nova senha como senha definitiva;
 - na mesma confirmação, invalidar a senha temporária, retirar a restrição da sessão atual e revogar as demais sessões e refresh tokens abertos com a senha temporária;
-- numa sessão restrita, negar as demais rotas protegidas da Auth API com HTTP 403 e `AUTH_PASSWORD_CHANGE_REQUIRED`, inclusive a `getCurrentUserPermissions`, e aceitar só `changePassword`, `getCurrentUser` e `logout` (`RN-AUTH-38`, ADR-026);
-- limitar as requisições da rota com o mesmo mecanismo e os mesmos valores de `forgotPassword` e `resetPassword`: 5 requisições a cada 300 segundos;
+- numa sessão restrita, negar as demais rotas protegidas da Auth API com HTTP 403 e `AUTH_PASSWORD_CHANGE_REQUIRED`, inclusive a `getCurrentUserPermissions`, e aceitar só `changePassword`, `getCurrentUser` e `logout` (`RN-AUTH-38`, ADR-026). A renovação (`refreshSession`) não é negada, porque usa o refresh token e precisa devolver `passwordChangeRequired: true` (TASK-AUTH-036);
+- limitar as requisições da rota com o mesmo mecanismo e os mesmos valores de `forgotPassword` e `resetPassword`: 5 requisições a cada 300 segundos, contadas por IP e por usuário do access token;
 - registrar o evento de auditoria da troca obrigatória concluída, sem nenhuma das senhas.
 
 ## Fora do escopo
 
-- A alteração de senha numa sessão que não é restrita e o efeito dela sobre as sessões, que continuam na TASK-AUTH-032;
+- o efeito da troca numa sessão comum sobre as demais sessões e refresh tokens do usuário, que continua na TASK-AUTH-032;
 - a negação nos demais serviços, que já repassam o HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED` recebido da `getCurrentUserPermissions`;
 - a emissão, a revogação e o login com a senha temporária, entregues pela TASK-AUTH-037;
 - a tela de troca de senha no aplicativo.
@@ -79,13 +79,13 @@ Esta Task cobre só a troca feita numa sessão restrita. A alteração de senha 
 
 Depende de: TASK-AUTH-037, que cria a senha temporária e a sessão restrita. O pull request de código dela ([SURA-Team/SURA#80](https://github.com/SURA-Team/SURA/pull/80)) recebeu merge na `dev` em 2026-10-21.
 
-Relacionada a: [TASK-AUTH-032](task-auth-032-alterar-senha-autenticada.md), que implementa a mesma rota para a sessão comum. Quem executar a TASK-AUTH-032 deve reaproveitar a rota criada por esta Task e retirar a recusa da sessão comum.
+Relacionada a: [TASK-AUTH-032](task-auth-032-alterar-senha-autenticada.md), que acrescenta à troca na sessão comum o efeito sobre as demais sessões, reaproveitando a rota criada por esta Task.
 
 ## Requisitos técnicos
 
 - A rota exige access token válido; sem ele, responde HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED`;
 - senha atual incorreta, ou senha temporária invalidada ou vencida, responde HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED`, conforme o contrato, sem alterar nada;
-- numa sessão que não é restrita, a rota responde HTTP 403 com `FORBIDDEN` e `details` vazio, porque a recusa não decorre de uma permissão;
+- numa sessão que não é restrita, a senha atual é a definitiva; incorreta, ou sem senha definitiva, a resposta é HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED`, sem alterar nada;
 - nova senha igual à senha temporária responde HTTP 400 com `VALIDATION_ERROR` no campo `newPassword` (`RN-AUTH-40`);
 - `currentPassword` e `newPassword` acima de 72 bytes em UTF-8 são rejeitados com HTTP 400 e `VALIDATION_ERROR`, sem truncagem;
 - a gravação da senha definitiva, a invalidação da senha temporária, a retirada da restrição e a revogação das demais sessões ocorrem numa só transação: ou tudo é confirmado, ou nada muda;
@@ -104,7 +104,7 @@ Relacionada a: [TASK-AUTH-032](task-auth-032-alterar-senha-autenticada.md), que 
 - [ ] Uma nova senha igual à senha temporária retorna HTTP 400 com `VALIDATION_ERROR` no campo `newPassword`, e nada é alterado.
 - [ ] Uma nova senha sem alguma das quatro classes do ADR-006, ou acima de 72 bytes em UTF-8, retorna HTTP 400 com `VALIDATION_ERROR`, e nada é alterado.
 - [ ] Uma troca sem access token retorna HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED`.
-- [ ] Uma troca numa sessão que não é restrita retorna HTTP 403 com `FORBIDDEN`, e a senha do usuário não muda.
+- [ ] Uma troca numa sessão que não é restrita, com a senha atual correta, retorna HTTP 200 e grava a nova senha.
 - [ ] Numa sessão restrita, `getCurrentUserPermissions` retorna HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, enquanto `getCurrentUser` e `logout` retornam HTTP 200.
 - [ ] Depois da troca, `getCurrentUserPermissions` na sessão atual retorna HTTP 200.
 - [ ] A sexta requisição de troca em 300 segundos retorna HTTP 429.
@@ -117,11 +117,10 @@ Relacionada a: [TASK-AUTH-032](task-auth-032-alterar-senha-autenticada.md), que 
 Decisões de João Emanuel Danielski, responsável por esta Task, em 2026-10-21:
 
 - a negação das demais rotas protegidas na sessão restrita (`RN-AUTH-38`) entra nesta Task, para o primeiro acesso chegar completo à homologação, como pede a TASK-AUTH-037;
-- numa sessão que não é restrita, `changePassword` responde HTTP 403 com `FORBIDDEN` e `details` vazio até a execução da TASK-AUTH-032;
-- o limite de requisições da rota é o mesmo de `forgotPassword` e `resetPassword`: 5 a cada 300 segundos.
+- o limite de requisições da rota é o mesmo de `forgotPassword` e `resetPassword`: 5 a cada 300 segundos, por IP e por usuário.
+
+Decisão de Eduardo Kipper em 2026-10-21, na revisão do docs-sura#140 (opção 3 da revisão de Guilherme Fischer Mattos): numa sessão comum, `changePassword` aceita a troca, sem o HTTP 403 com `FORBIDDEN` e sem mudar nenhum ADR. A troca grava a nova senha e, por enquanto, não mexe nas demais sessões, cujo efeito fica na TASK-AUTH-032.
 
 ## Pendências
-
-> **PENDENTE:** declarar no contrato o HTTP 403 com `FORBIDDEN` de `changePassword` numa sessão que não é restrita, sem `details.requiredPermission`. É uma exceção ao ADR-019, que deixa de existir quando a TASK-AUTH-032 for executada.
 
 > **PENDENTE:** registrar no contrato os valores do limite de requisições de `changePassword`. O contrato prevê HTTP 429 e 503, mas não informa os valores. A mesma pendência está na TASK-AUTH-032.
