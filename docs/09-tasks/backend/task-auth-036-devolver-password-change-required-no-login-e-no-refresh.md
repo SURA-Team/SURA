@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-AUTH-036
+execucao: concluida
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-18
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-18
+atualizado_em: 2026-10-20
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-20
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-AUTH-036 — Devolver `passwordChangeRequired` no login e na renovação
@@ -33,6 +35,7 @@ Hoje não existe no acervo Task que implemente a emissão da senha temporária (
 - **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/auth-api`
 - **Branch base:** `dev`
 - **Branch de trabalho:** `backend/task-auth-036-devolver-password-change-required-no-login-e-no-refresh`
+- **Responsável:** João Emanuel Danielski
 
 ## Escopo
 
@@ -74,19 +77,20 @@ Hoje não existe no acervo Task que implemente a emissão da senha temporária (
 
 ## Critérios de aceite
 
-- [ ] O login bem-sucedido de um usuário cuja credencial não é temporária retorna HTTP 200 com `data.passwordChangeRequired` igual a `false`.
-- [ ] A renovação bem-sucedida de uma sessão aberta com uma credencial que não é temporária retorna HTTP 200 com `data.passwordChangeRequired` igual a `false`.
-- [ ] Um teste automatizado com uma sessão marcada como aberta com a senha temporária e sem troca concluída confirma que o login e a renovação retornam `data.passwordChangeRequired` igual a `true`.
-- [ ] Nenhuma resposta HTTP 200 do login ou da renovação omite `data.passwordChangeRequired` nem o devolve como `null`.
-- [ ] `LACUNAS_FORA_DO_ESCOPO` no teste de contrato não lista mais `data.passwordChangeRequired` para o login nem para o refresh, e o teste passa.
-- [ ] A resposta da renovação continua sem `user`, e o teste de contrato não aponta chave fora do contrato no login nem na renovação.
+- [x] O login bem-sucedido de um usuário cuja credencial não é temporária retorna HTTP 200 com `data.passwordChangeRequired` igual a `false`.
+- [x] A renovação bem-sucedida de uma sessão aberta com uma credencial que não é temporária retorna HTTP 200 com `data.passwordChangeRequired` igual a `false`.
+- [x] Um teste automatizado com uma sessão marcada como aberta com a senha temporária e sem troca concluída confirma que o login e a renovação retornam `data.passwordChangeRequired` igual a `true`.
+- [x] Nenhuma resposta HTTP 200 do login ou da renovação omite `data.passwordChangeRequired` nem o devolve como `null`.
+- [x] `LACUNAS_FORA_DO_ESCOPO` no teste de contrato não lista mais `data.passwordChangeRequired` para o login nem para o refresh, e o teste passa.
+- [x] A resposta da renovação continua sem `user`, e o teste de contrato não aponta chave fora do contrato no login nem na renovação.
 
 ## Pendências
 
-> **PENDENTE:** definir quem cria a marcação de credencial temporária que dá origem ao valor `true`. Sem a emissão de `RF-AUTH-27`, que ainda não tem Task, nenhuma credencial é temporária. As alternativas são: (a) esta Task cria apenas a marcação na sessão e o valor, e a Task de `RF-AUTH-27` passa a preenchê-la no login com a senha temporária; ou (b) esta Task também registra na credencial se ela é temporária e a sua validade. O terceiro critério de aceite assume a alternativa (a). Decisão do responsável pelo módulo de Autenticação e Acessos.
-
 > **PENDENTE:** definir se a negação das rotas protegidas com HTTP 403 e `AUTH_PASSWORD_CHANGE_REQUIRED` (`RN-AUTH-38`) entra nesta Task ou em Task própria. Enquanto o valor for sempre `false`, devolver o campo sem a negação não abre acesso indevido. Quando a emissão da senha temporária existir, uma sessão com `passwordChangeRequired: true` sem a negação das rotas contrariaria o ADR-026, e as duas entregas precisam chegar juntas a homologação.
 
-> **PENDENTE:** confirmar se a restrição passa para a nova sessão quando um refresh token ainda válido cria outra sessão depois do encerramento por inatividade ou pelo teto absoluto (ADR-005). A descrição de `refreshSession` no contrato diz que a renovação "de uma sessão aberta com a senha temporária mantém a restrição", mas não trata a sessão nova. O registro deve ficar no contrato e em `RN-AUTH-38`.
+> **PENDENTE:** registrar no contrato (`refreshSession`) e em `RN-AUTH-38` que a restrição passa para a nova sessão quando um refresh token ainda válido cria outra sessão depois do encerramento por inatividade ou pelo teto absoluto (ADR-005). Em 2026-10-20, João Emanuel Danielski, responsável por esta Task, decidiu que a sessão nova herda a restrição, para a troca obrigatória não se perder quando a sessão vence, e a implementação segue essa decisão.
 
-> **PENDENTE:** criar as Tasks de backend que ainda faltam para o primeiro acesso do ADR-026: emissão e revogação da credencial temporária (`RF-AUTH-27`, também apontada como sem Task na [TASK-USER-005](task-user-005-implementar-cadastro-de-usuario.md)) e recusa da senha temporária vencida com `AUTH_TEMPORARY_PASSWORD_EXPIRED` (`RN-AUTH-39`).
+Resolvidas:
+
+- **Quem cria a marcação:** alternativa (a), decidida por Eduardo Kipper em 2026-10-18. Esta Task cria a marcação na sessão e o valor, e o login com a senha temporária a preenche na [TASK-AUTH-037 — Emitir e revogar a credencial temporária do convite](task-auth-037-emitir-e-revogar-credencial-temporaria.md);
+- **Tasks que faltavam:** a emissão, a revogação e a recusa da senha temporária vencida ficaram na TASK-AUTH-037.

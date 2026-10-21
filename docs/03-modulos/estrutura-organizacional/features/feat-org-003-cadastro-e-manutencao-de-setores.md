@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-003
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-14
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-14
+aprovado_em: 2026-10-16
 tags:
   - tipo/feature
   - status/aprovado
@@ -34,7 +34,7 @@ Permitir cadastrar, consultar, editar e listar os setores da Rede Andrade, e exp
 
 Cadastrar:
 
-1. O colaborador informa o nome e o tipo do setor, que são obrigatórios. O cadastro não pede cargos: os cargos do setor são escolhidos no menu Vínculos, tratado na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+1. O colaborador informa o nome e o tipo do setor, que são obrigatórios. O cadastro não pede cargos: os cargos do setor são escolhidos em Vínculos → Setores, conforme a [FEAT-ORG-008 — Vínculos](feat-org-008-vinculos.md), e o setor nasce sem cargos.
 2. O sistema confere se já existe setor com o mesmo nome.
 3. O setor é criado ativo, com o código interno gerado pelo sistema e ainda sem presença em propriedades. O código não aparece nas telas.
 
@@ -42,7 +42,7 @@ Listar, consultar e editar:
 
 1. O colaborador abre a lista de setores, que mostra primeiro os ativos.
 2. O colaborador abre o detalhe, que mostra em quais propriedades o setor está ativo.
-3. O colaborador altera os dados do setor, e a alteração fica registrada no histórico, inclusive a troca de nome.
+3. O colaborador altera os dados do setor, e a alteração fica registrada no histórico, inclusive a troca de nome. A edição não altera os cargos do setor nem os tipos de propriedade em que ele está, mantidos em Vínculos.
 
 Relatório:
 
@@ -90,6 +90,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] Um setor com nome inédito é cadastrado ativo, com presença vazia.
 - [ ] Um setor com nome já existente, mesmo com outra combinação de maiúsculas ou acentos, é recusado.
 - [ ] Um cadastro sem nome ou sem tipo é recusado.
+- [ ] O cadastro e a edição do setor não pedem nem alteram cargos, e o contrato não aceita `jobTitleIds` no `createSector`.
 - [ ] O setor cadastrado recebe um código interno no formato `SET-0001`, que não aparece nas telas.
 - [ ] A troca de nome de um setor fica registrada no histórico, com o nome anterior e o novo.
 - [ ] O detalhe mostra as propriedades em que o setor está ativo.
@@ -101,6 +102,7 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 
 - [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listSectors`, `createSector`, `getSector`, `updateSector`, `inactivateSector` e `exportSectorsReport`
 - [Casos de uso de Estrutura Organizacional](../casos-de-uso.md), seção 5 (status: em revisão)
+- [FEAT-ORG-008 — Vínculos](feat-org-008-vinculos.md)
 - [ADR-018 — Exportação CSV direta e localizada](../../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md)
 - [TASK-ORG-003 — Exportação CSV localizada com auditoria](../../../09-tasks/backend/task-org-003-exportacao-csv-localizada.md)
 

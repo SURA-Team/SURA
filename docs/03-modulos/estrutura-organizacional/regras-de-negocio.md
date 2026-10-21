@@ -6,7 +6,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-14
+atualizado_em: 2026-10-16
 aprovado_por:
 aprovado_em:
 tags:
@@ -94,7 +94,7 @@ Um setor é um cadastro global da organização. O setor não pertence diretamen
 
 Um cargo representa a função ocupada pelo usuário dentro de um setor. O cargo:
 
-- pertence a exatamente um setor;
+- é cadastrado no catálogo de cargos, sem setor, e pode constar da lista de cargos de vários setores (`RN-ORG-201`);
 - não concede permissões;
 - não define, por si só, acesso ao sistema;
 - não determina, isoladamente, posição hierárquica.
@@ -540,21 +540,29 @@ A exclusão definitiva de setores pode existir exclusivamente em ambientes de de
 
 ## 8. Regras de Negócio — Cargos
 
-### RN-ORG-74 — Cargo pertence a setor
+### ~~RN-ORG-74 — Cargo pertence a setor~~ (descontinuada)
 
-Todo cargo deve estar obrigatoriamente vinculado a um setor.
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md): o cadastro do cargo não tem setor, e os setores escolhem o cargo no catálogo, conforme a `RN-ORG-201`. O identificador não deve ser reutilizado.
 
-### RN-ORG-75 — Cargo não pode ser criado sem setor
+Texto original, mantido por histórico: todo cargo deve estar obrigatoriamente vinculado a um setor.
 
-O sistema não deve permitir a criação de cargo sem a definição do setor ao qual pertence.
+### ~~RN-ORG-75 — Cargo não pode ser criado sem setor~~ (descontinuada)
+
+> **Descontinuada** junto com a `RN-ORG-74`, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: o sistema não deve permitir a criação de cargo sem a definição do setor ao qual pertence.
 
 ### RN-ORG-76 — Compatibilidade usuário × setor × cargo
 
-Um usuário somente pode ser vinculado a um cargo pertencente ao setor de seu vínculo organizacional.
+Um usuário somente pode ser vinculado a um cargo que conste da lista de cargos do setor de seu vínculo organizacional (`RN-ORG-201`).
+
+Texto anterior, mantido por histórico: um usuário somente pode ser vinculado a um cargo pertencente ao setor de seu vínculo organizacional. Alinhada ao catálogo de cargos na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 ### RN-ORG-77 — Disponibilidade do cargo na propriedade
 
-A disponibilidade de um cargo em uma propriedade depende da existência de vínculo ativo entre a propriedade e o setor ao qual o cargo pertence.
+A disponibilidade de um cargo em uma propriedade depende da existência de vínculo ativo entre a propriedade e um setor cuja lista de cargos contenha o cargo (`RN-ORG-201`).
+
+Texto anterior, mantido por histórico: a disponibilidade de um cargo em uma propriedade depende da existência de vínculo ativo entre a propriedade e o setor ao qual o cargo pertence. Alinhada ao catálogo de cargos na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 ### RN-ORG-78 — Nome único do cargo
 
@@ -568,7 +576,9 @@ Texto original, mantido por histórico: cada cargo deve estar vinculado a um ún
 
 ### RN-ORG-80 — Cargo compatível com o setor
 
-Um usuário somente pode ocupar um cargo pertencente ao setor ao qual está vinculado.
+Um usuário somente pode ocupar um cargo que conste da lista de cargos do setor ao qual está vinculado (`RN-ORG-201`).
+
+Texto anterior, mantido por histórico: um usuário somente pode ocupar um cargo pertencente ao setor ao qual está vinculado. Alinhada ao catálogo de cargos na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 ### RN-ORG-81 — Duplicidade de nome
 
@@ -627,11 +637,13 @@ Texto original, mantido por histórico: um cargo não deve ser transferido diret
 
 O cargo é cadastrado no catálogo de cargos e pode constar da lista de cargos de vários setores. A lista de cargos de cada setor é mantida pelo próprio setor, que inclui ou retira cargos ativos do catálogo, conforme o [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) e o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml). Fonte: decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md).
 
-> **PENDENTE:** a definição 4.3 e as `RN-ORG-74` a `RN-ORG-77`, `RN-ORG-80`, `RN-ORG-105` e `RN-ORG-107` ainda tratam o cargo como pertencente a um setor. O alinhamento delas ao catálogo, com o cargo sem setor, é feito na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+A lista de cargos do setor é mantida em Vínculos → Setores, e não no cadastro do setor (`RN-ORG-200`), conforme a [FEAT-ORG-008 — Vínculos](features/feat-org-008-vinculos.md). Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). A definição 4.3 e as `RN-ORG-74` a `RN-ORG-77`, `RN-ORG-80`, `RN-ORG-92`, `RN-ORG-105` e `RN-ORG-107` foram alinhadas ao catálogo na mesma Task.
 
 ### RN-ORG-92 — Novo cargo em transferência de setor
 
-Quando um usuário for transferido para outro setor, deve ser selecionado um cargo ativo previamente cadastrado no novo setor.
+Quando um usuário for transferido para outro setor, deve ser selecionado um cargo ativo que conste da lista de cargos do novo setor (`RN-ORG-201`).
+
+Texto anterior, mantido por histórico: deve ser selecionado um cargo ativo previamente cadastrado no novo setor. Alinhada ao catálogo de cargos na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 ### RN-ORG-93 — Histórico da transferência
 
@@ -694,9 +706,11 @@ A alteração do nome de um cargo deve ser permitida independentemente da quanti
 
 A alteração do nome não deve criar novo cargo nem alterar os vínculos existentes dos usuários.
 
-### RN-ORG-105 — Cargo somente em setor ativo
+### ~~RN-ORG-105 — Cargo somente em setor ativo~~ (descontinuada)
 
-Um cargo somente pode ser criado quando estiver associado a um setor Ativo.
+> **Descontinuada** por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md): o cargo é criado no catálogo, sem setor. A recusa de cargos em setor inativo fica na lista de cargos do setor, conforme a [FEAT-ORG-004](features/feat-org-004-vinculo-de-cargos-ao-setor.md). O identificador não deve ser reutilizado.
+
+Texto original, mantido por histórico: um cargo somente pode ser criado quando estiver associado a um setor Ativo.
 
 ### RN-ORG-106 — Status inicial
 
@@ -706,9 +720,12 @@ Todo novo cargo deve ser criado inicialmente com status Ativo.
 
 O cadastro do cargo deve possuir, obrigatoriamente:
 
-- código interno;
-- nome;
-- setor.
+- código interno, gerado pelo SURA (`RN-ORG-109`);
+- nome.
+
+O cadastro do cargo não tem setor (`RN-ORG-201`). A tela de cadastro exige ao menos um perfil do cargo, mantido no Serviço de Usuários e gravado em duas etapas, conforme o [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md). Fonte: decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+
+Texto anterior, mantido por histórico: código interno, nome e setor.
 
 ### RN-ORG-108 — Descrição opcional
 
@@ -1658,7 +1675,7 @@ Ainda falta definir:
 
 ### 23.2 Cadastros — campos e padrões ainda não fechados
 
-Os campos obrigatórios, a situação na criação e o código interno da propriedade e do setor estão decididos na `RN-ORG-02`, na `RN-ORG-66` e nas `RN-ORG-198` a `RN-ORG-200`, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O cargo já possui decisão de código automático, único e permanente (`RN-ORG-88`), nome, setor e descrição opcional.
+Os campos obrigatórios, a situação na criação e o código interno da propriedade e do setor estão decididos na `RN-ORG-02`, na `RN-ORG-66` e nas `RN-ORG-198` a `RN-ORG-200`, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O cargo já possui decisão de código automático, único e permanente (`RN-ORG-88`), nome e descrição opcional, sem setor (`RN-ORG-107`).
 
 Ainda precisa ser confirmada, quando aplicável:
 
