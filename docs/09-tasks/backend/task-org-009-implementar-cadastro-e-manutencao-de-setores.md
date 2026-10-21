@@ -97,8 +97,8 @@ Os campos obrigatórios e o código interno do setor foram decididos por Eduardo
 | # | Decisão |
 |---|---|
 | P1 | **Decidida:** os vínculos reais, as propriedades no detalhe do setor e a manutenção dos cargos na inativação passam para a TASK-ORG-015, sem mudar o escopo dela. Decisão de Eduardo Kipper em 2026-10-19 |
+| P2 | **Decidida:** o código interno do setor (`RN-ORG-66`) passa para a nova TASK-ORG-019, no modelo da [TASK-ORG-014](task-org-014-ajustar-cadastro-de-propriedades-as-decisoes-do-mvp.md). Decisão de Eduardo Kipper em 2026-10-19 |
 | P3 | **Reaberta em 2026-10-21:** a decisão de 2026-10-19 deixava `jobTitleIds` no cadastro de setor só na TASK-ORG-015, mas ela conflita com a `RN-ORG-200`. Ver a pendência de `jobTitleIds` abaixo |
-| P3 | **Decidida:** `jobTitleIds` no cadastro de setor fica só na TASK-ORG-015; esta Task e a TASK-ORG-010 apenas remetem a ela. Decisão de Eduardo Kipper em 2026-10-19 |
 | P4 | **Decidida:** a Task é concluída agora, com os critérios atendidos marcados e os demais registrados como transferidos. Decisão de Eduardo Kipper em 2026-10-19 |
 
 > **PENDENTE:** texto do critério do detalhe do setor. A TASK-ORG-009 pedia que o detalhe devolvesse "as propriedades em que ele está ativo", e a TASK-ORG-015 entrega os tipos de propriedade em `presence` e a contagem em `propertiesCount`, conforme o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), que vincula o setor ao tipo de propriedade.

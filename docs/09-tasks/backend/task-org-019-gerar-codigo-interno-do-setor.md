@@ -44,8 +44,8 @@ Os dois critérios do código saíram da TASK-ORG-009 e vieram para esta Task, p
 
 ## O que não deve ser feito (fora do escopo)
 
+- Código interno da propriedade, tratado na TASK-ORG-014, e do cargo, tratado na [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md);
 - demais campos do cadastro do setor, entregues pela TASK-ORG-009, e `jobTitleIds`, pendente de decisão na [TASK-ORG-009](task-org-009-implementar-cadastro-e-manutencao-de-setores.md);
-- demais campos do cadastro do setor, entregues pela TASK-ORG-009, e `jobTitleIds`, tratado na [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md);
 - exibição do código em tela.
 
 ## Regras e referências
@@ -63,8 +63,8 @@ Os dois critérios do código saíram da TASK-ORG-009 e vieram para esta Task, p
 - a migration parte da head vigente do Alembic na `dev`, sem criar uma segunda head.
 
 ## Dependências
+
 Bloqueada por: [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md), somente pela migration. O contrato já define o código, e o cadastro de setores já está na `dev`.
-Bloqueada por: nenhuma. O contrato já define o código, e o cadastro de setores já está na `dev`.
 
 Coordenação: a [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) altera as mesmas operações (`createSector`, `updateSector` e `SectorInput`) e também cria migration. Esta Task parte da `dev` depois do merge da TASK-ORG-015, ou parte da head que a TASK-ORG-015 criar, para a `dev` não ficar com duas heads do Alembic.
 
