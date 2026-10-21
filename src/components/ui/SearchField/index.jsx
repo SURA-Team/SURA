@@ -40,7 +40,7 @@ export default function SearchField({
         onSubmitEditing={() => onSubmit?.(value)}
         ref={effectiveRef}
         placeholder={placeholder}
-        placeholderTextColor={colors.text.placeholder}
+        placeholderTextColor={colors.palette.grey[800]}
         returnKeyType="search"
         style={styles.input}
         value={value}
@@ -60,8 +60,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 13,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 8,
     backgroundColor: colors.surface.default,
   },
   input: {
@@ -71,6 +71,6 @@ const styles = StyleSheet.create({
     flex: 1,
     height: "100%",
     paddingVertical: 0,
-    color: colors.text.primary,
+    color: colors.palette.grey[800],
   },
 });

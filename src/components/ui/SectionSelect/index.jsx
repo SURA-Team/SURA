@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 import SelectField from "@/components/ui/SelectField";
-import { colors, shadows } from "@/theme";
+import { colors } from "@/theme";
 
 /**
  * Cartão para escolher qual parte da tela está à vista — a seção de uma edição,
@@ -43,12 +43,12 @@ export default function SectionSelect({
 }
 
 const styles = StyleSheet.create({
+  // Cartão do "Seção da edição" (PROP 04.1): borda bege e sem sombra.
   card: {
     padding: 16,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.wireframe.cardBorderWarm,
     borderRadius: 12,
     backgroundColor: colors.surface.default,
-    ...shadows.card,
   },
 });

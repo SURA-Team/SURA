@@ -11,7 +11,7 @@ import {
 
 export const PROPERTY_TYPE_OPTIONS = Object.freeze([
   Object.freeze({ label: "Hotel", value: "hotel" }),
-  Object.freeze({ label: "Sede administrativa", value: "headquarters" }),
+  Object.freeze({ label: "Sede", value: "headquarters" }),
 ]);
 
 // Montadas a partir do vocabulario, e nao escritas a mao, para que o rotulo do
@@ -131,5 +131,9 @@ export const PROPERTY_MANAGER_OPTIONS = Object.freeze(
 // Cenario de erro deterministico do `createProperty`, equivalente ao
 // `erro@sura.test` do login. Ver `docs/mocks.md`.
 export const MOCK_PROPERTY_ERROR_NAME = "propriedade com erro";
+
+// Salvar a edição com este nome simula outra pessoa salvando antes: a resposta
+// é o HTTP 412 `PRECONDITION_FAILED` do controle otimista (ADR-017).
+export const MOCK_PROPERTY_CONFLICT_NAME = "conflito";
 
 export const MOCK_PHOTO_DESCRIPTION_MAX_LENGTH = 500;

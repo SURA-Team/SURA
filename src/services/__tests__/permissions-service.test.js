@@ -66,23 +66,20 @@ describe("getUserPermissions", () => {
     });
   });
 
-  describe("dados pessoais de colaboradores", () => {
-    const PERSONAL_DATA_PERMISSION = "people.collaborators.personal-data.read";
+  describe("edição de setores", () => {
+    const SECTORS_UPDATE_PERMISSION = "structures.sectors.update";
 
-    it.each([ROLES.ADMIN, ROLES.HR])("libera CPF e e-mail para %s", async (role) => {
+    it.each([ROLES.ADMIN, ROLES.HR])("libera para %s", async (role) => {
       await expect(getUserPermissions({ roles: [role] })).resolves.toContain(
-        PERSONAL_DATA_PERMISSION,
+        SECTORS_UPDATE_PERMISSION,
       );
     });
 
-    it.each([ROLES.MANAGER, ROLES.EMPLOYEE])(
-      "não libera CPF e e-mail para %s",
-      async (role) => {
-        await expect(
-          getUserPermissions({ roles: [role] }),
-        ).resolves.not.toContain(PERSONAL_DATA_PERMISSION);
-      },
-    );
+    it.each([ROLES.MANAGER, ROLES.EMPLOYEE])("não libera para %s", async (role) => {
+      await expect(
+        getUserPermissions({ roles: [role] }),
+      ).resolves.not.toContain(SECTORS_UPDATE_PERMISSION);
+    });
   });
 
   describe("edição de propriedades", () => {

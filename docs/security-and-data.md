@@ -14,14 +14,12 @@ O app pode processar:
 - identificador e e-mail do usuário autenticado;
 - e-mail, assunto e mensagem em um futuro chamado de suporte;
 - uma futura imagem anexada ao chamado;
-- nome, setor, CPF e e-mail de colaboradores vinculados a uma propriedade.
+- nome, telefone e e-mail do responsável e o contato de cada propriedade;
+- a foto da propriedade, enviada ao Serviço de Arquivos (ADR-015).
 
-CPF e e-mail de colaboradores só chegam a quem tem a permissão
-`people.collaborators.personal-data.read` (hoje, administrador e RH). Para os
-demais perfis o serviço omite os campos da resposta, em vez de a tela apenas
-escondê-los. Hoje isso é aplicado no mock; o endpoint real precisa aplicar a
-mesma regra no servidor. Confirmar com o jurídico a base legal e a necessidade
-de exibir o CPF completo, e não mascarado, para esses perfis.
+A `photoUrl` de uma propriedade é temporária (ADR-015): o app a usa direto na
+imagem e não a guarda. O envio do binário vai para a URL assinada devolvida
+pelo `createFile`, sem o access token.
 
 No estado atual, mensagens e anexos de suporte não são enviados a um serviço
 remoto pelo aplicativo.

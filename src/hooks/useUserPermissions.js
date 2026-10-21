@@ -1,43 +1,73 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import useAuth from "./useAuth";
 import { getUserPermissions } from "../services/permissions/permissions-service";
 
+const LOADING_STATE = Object.freeze({
+  permissions: [],
+  roles: undefined,
+  isLoaded: false,
+  hasError: false,
+});
+
 /**
- * Permissões da sessão e se elas ainda estão carregando.
+ * Permissões do usuário e se elas já chegaram.
  *
- * Telas que mostram um estado de "sem acesso" precisam distinguir "ainda não
- * sei" de "não tem": sem `isLoading`, o aviso piscaria antes de as permissões
- * chegarem.
+ * `isLoaded` separa "ainda carregando" de "sem permissão": sem ele, uma tela que
+ * mostra o estado de acesso negado o exibiria por um instante a todos.
+ * `hasError` separa "a consulta falhou" de "sem permissão": a falha pede o
+ * estado de erro com nova tentativa (`reload`), e não o de acesso negado.
  */
-export function usePermissionsState() {
+export function useUserPermissionsState() {
   const { user } = useAuth();
   const roles = user?.roles;
   // `roles` guarda para quais papéis a lista foi carregada: trocar de sessão
   // volta a "carregando" sem precisar limpar o estado dentro do efeito.
-  const [state, setState] = useState({ permissions: [], roles: undefined, loaded: false });
+  const [state, setState] = useState(LOADING_STATE);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
 
     getUserPermissions({ roles })
       .then((nextPermissions) => {
-        if (isMounted) setState({ permissions: nextPermissions, roles, loaded: true });
+        if (isMounted) {
+          setState({ permissions: nextPermissions, roles, isLoaded: true, hasError: false });
+        }
       })
       .catch(() => {
-        if (isMounted) setState({ permissions: [], roles, loaded: true });
+        if (isMounted) setState({ permissions: [], roles, isLoaded: true, hasError: true });
       });
 
     return () => {
       isMounted = false;
     };
-  }, [roles]);
+  }, [reloadKey, roles]);
+
+  const reload = useCallback(() => {
+    setState(LOADING_STATE);
+    setReloadKey((key) => key + 1);
+  }, []);
+
+  const isCurrent = state.roles === roles;
 
   return {
-    permissions: state.permissions,
-    isLoading: !state.loaded || state.roles !== roles,
+    permissions: isCurrent ? state.permissions : [],
+    isLoaded: state.isLoaded && isCurrent,
+    hasError: state.hasError && isCurrent,
+    reload,
   };
 }
 
+/**
+ * Permissões da sessão e se elas ainda estão carregando, para as telas que só
+ * distinguem "ainda não sei" de "não tem".
+ */
+export function usePermissionsState() {
+  const { permissions, isLoaded } = useUserPermissionsState();
+
+  return { permissions, isLoading: !isLoaded };
+}
+
 export default function useUserPermissions() {
-  return usePermissionsState().permissions;
+  return useUserPermissionsState().permissions;
 }

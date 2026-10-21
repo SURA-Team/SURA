@@ -94,6 +94,35 @@ const colors = {
     onDarkFill: "#FFFFFF1A",
   },
   avatarPalette: ["#E3B78C", "#6E8B82", "#8A6B65"],
+  // Escalas do DESIGN-SYSTEM do Figma (frame Colors), de 900 a 50.
+  palette: {
+    primary: { 900: "#1A1265", 800: "#2A2380", 700: "#3A34A0", 600: "#4A45C0", 500: "#5E5AD9", 400: "#7668FF", 300: "#9A94FF", 200: "#BDB9FF", 100: "#DEDDFE", 50: "#F1F0FF" },
+    grey: { 900: "#131927", 800: "#212936", 700: "#394050", 600: "#4D5461", 500: "#6D717F", 400: "#9EA2AE", 300: "#D2D5DB", 200: "#E5E7EA", 100: "#F3F4F6", 50: "#F9FAFB" },
+    green: { 900: "#1C4D27", 800: "#256533", 700: "#308242", 600: "#3DA755", 500: "#43B75D", 50: "#ECF8EF" },
+    red: { 900: "#641D1A", 800: "#832523", 700: "#A9302D", 600: "#D93E39", 500: "#EE443F", 50: "#FDECEC" },
+    yellow: { 900: "#6B4700", 800: "#8C5E00", 700: "#B57900", 600: "#E89B00", 500: "#FFAA00", 50: "#FFF7E6" },
+  },
+  // Valores dos wireframes de Estrutura Organizacional que não estão nas
+  // escalas acima (TASK-ORG-012).
+  wireframe: {
+    cardBorderWarm: "#E0DED6",
+    errorStrong: "#D92D20",
+    errorText: "#B42318",
+    errorSurface: "#FEF3F2",
+    errorBorder: "#FECDCA",
+    successBorder: "#BFE3C8",
+    skeletonStrong: "#ECEEF3",
+    skeletonSoft: "#F1F2F6",
+    photoPlaceholder: "#E9E7F7",
+    emptyPhotoSurface: "#F8F7FF",
+    emptyPhotoBorder: "#C7BFFF",
+    photoBadge: "rgba(26,18,101,0.88)",
+    divider: "#E3E3E8",
+    heading: "#212430",
+    avatarInitials: "#E8E5FF",
+    historyText: "#292B38",
+    filterBorder: "#C2C4D1",
+  },
   // Séries de gráfico: barra e texto de cada uma.
   chart: {
     primary: "#4A45C0",

@@ -1,4 +1,6 @@
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import InlineNotice from "@/components/ui/InlineNotice";
+import PageHeading from "@/components/ui/PageHeading";
 import Stepper from "@/components/ui/Stepper";
 import PropertyAddressStep from "@/features/properties/components/PropertyAddressStep";
 import PropertyContactStep from "@/features/properties/components/PropertyContactStep";
@@ -7,21 +9,21 @@ import PropertyPhotoStep from "@/features/properties/components/PropertyPhotoSte
 import {
   findFirstInvalidStep,
   findStepByField,
-  getSubmitErrorMessage,
+  getFormErrorNotice,
   INITIAL_PROPERTY_FORM_VALUES,
   PROPERTY_FORM_STEPS,
+  readSubmitError,
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useReducedMotion from "@/hooks/useReducedMotion";
-import { colors, fontVariants, typography } from "@/theme";
+import { fontVariants } from "@/theme";
 import { useCallback, useRef, useState } from "react";
 import {
   Animated,
   Easing,
   Keyboard,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -45,11 +47,11 @@ const STEP_COMPONENTS = [
  * @param {object} [initialValues] valores de partida. Por padrão, os vazios.
  */
 export default function PropertyForm({
+  title = "Cadastrar nova propriedade",
   options,
   initialValues = INITIAL_PROPERTY_FORM_VALUES,
   cancelLabel = "Cancelar",
   submitLabel = "Concluir",
-  submitErrorFallback = "Não foi possível cadastrar a propriedade. Tente novamente em alguns instantes.",
   onSubmit,
   onCancel,
   onDirtyChange,
@@ -170,15 +172,16 @@ export default function PropertyForm({
     try {
       await onSubmit(values);
     } catch (error) {
-      setSubmitError(getSubmitErrorMessage(error, submitErrorFallback));
-
-      // O serviço aponta o campo recusado; leva o usuário até ele.
-      const field = error?.details?.field;
+      // O serviço aponta o campo recusado (o CNPJ repetido, PROP 02.7); leva o
+      // usuário até ele. O resto vira aviso geral.
+      const { field, fieldMessage, message } = readSubmitError(error);
       const fieldStep = field ? findStepByField(field) : -1;
 
       if (fieldStep !== -1) {
-        setErrors({ [field]: error.message });
+        setErrors({ [field]: fieldMessage });
         goToStep(fieldStep);
+      } else {
+        setSubmitError(message);
       }
     } finally {
       isSubmittingRef.current = false;
@@ -234,7 +237,8 @@ export default function PropertyForm({
 
     return (
       <StepComponent
-        errors={errors}
+        errors={step === currentStep ? errors : {}}
+        notice={step === currentStep ? getFormErrorNotice(errors) : null}
         onChange={updateValue}
         options={options}
         values={values}
@@ -244,6 +248,8 @@ export default function PropertyForm({
 
   return (
     <View style={styles.container}>
+      {/* "Voltar" recua uma etapa; na primeira, sai como "Cancelar". */}
+      <PageHeading onBack={goBack} title={title} />
       <Stepper
         currentStep={currentStep}
         furthestStep={furthestStep}
@@ -271,11 +277,7 @@ export default function PropertyForm({
         </Animated.View>
       </View>
 
-      {submitError ? (
-        <Text accessibilityLiveRegion="polite" style={styles.submitError}>
-          {submitError}
-        </Text>
-      ) : null}
+      {submitError ? <InlineNotice message={submitError} /> : null}
 
       <View style={styles.actions}>
         <Button
@@ -284,14 +286,17 @@ export default function PropertyForm({
           label={cancelLabel}
           onPress={onCancel}
           size={BUTTON_SIZES.LARGE}
-          style={styles.actionButton}
+          style={[styles.actionButton, isSubmitting && styles.dimmed]}
+          textStyle={styles.actionText}
         />
         <Button
           label={currentStep === LAST_STEP ? submitLabel : "Próximo"}
           loading={isSubmitting}
+          loadingLabel="Enviando…"
           onPress={handleNext}
           size={BUTTON_SIZES.LARGE}
           style={styles.actionButton}
+          textStyle={styles.actionText}
         />
       </View>
     </View>
@@ -314,12 +319,6 @@ const styles = StyleSheet.create({
     right: 8,
     left: 8,
   },
-  submitError: {
-    ...typography.small,
-    ...fontVariants.inter.regular,
-    color: colors.status.dangerText,
-    textAlign: "center",
-  },
   actions: {
     flexDirection: "row",
     gap: 12,
@@ -328,4 +327,6 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 8,
   },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
+  dimmed: { opacity: 0.5 },
 });

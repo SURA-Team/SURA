@@ -1,0 +1,100 @@
+import { apiRequest } from "../http/client";
+
+// Implementação real do contrato `estrutura-organizacional.openapi.yaml`,
+// operações de propriedades (TASK-ORG-012). Os papéis do usuário não vão para o
+// servidor: ele os deriva do access token. Por isso `context` é ignorado aqui e
+// só existe na assinatura para o mock.
+
+function toQueryString(params) {
+  const query = Object.entries(params)
+    .filter(([, value]) => value !== undefined && value !== null && value !== "")
+    .map(
+      ([key, value]) =>
+        `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`,
+    )
+    .join("&");
+
+  return query ? `?${query}` : "";
+}
+
+/** `listProperties`: sem `status`, o servidor não devolve as inativas. */
+export async function listProperties({
+  page = 1,
+  pageSize,
+  search = "",
+  filters = {},
+} = {}) {
+  return apiRequest(
+    `/properties${toQueryString({
+      page,
+      pageSize,
+      search: search.trim(),
+      type: filters.type,
+      region: filters.region,
+      status: filters.status,
+    })}`,
+    { authenticated: true },
+  );
+}
+
+/** `getProperty`, com o `ETag` para a edição e a inativação (ADR-017). */
+export async function getProperty(id) {
+  const { data, etag } = await apiRequest(
+    `/properties/${encodeURIComponent(id)}`,
+    { authenticated: true, withEtag: true },
+  );
+
+  return { property: data, etag };
+}
+
+export async function getPropertyFormOptions() {
+  return apiRequest("/properties/form-options", { authenticated: true });
+}
+
+/** `listPropertyManagers`: devolve `{ items }`. */
+export async function listPropertyManagers({ query = "", limit } = {}) {
+  return apiRequest(
+    `/properties/managers${toQueryString({ query: query.trim(), limit })}`,
+    { authenticated: true },
+  );
+}
+
+/** `createProperty`: `input` já no formato de `PropertyInput`. */
+export async function createProperty(input) {
+  return apiRequest("/properties", {
+    method: "POST",
+    authenticated: true,
+    body: input,
+  });
+}
+
+/** `updateProperty`: `input` no formato de `PropertyUpdateInput`, sem `type`. */
+export async function updateProperty(id, input, { etag } = {}) {
+  const { data, etag: nextEtag } = await apiRequest(
+    `/properties/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      authenticated: true,
+      body: input,
+      headers: etag ? { "If-Match": etag } : undefined,
+      withEtag: true,
+    },
+  );
+
+  return { property: data, etag: nextEtag };
+}
+
+/** `inactivateProperty`: sem corpo, com `If-Match`. */
+export async function inactivateProperty(id, { etag } = {}) {
+  const { data, etag: nextEtag } = await apiRequest(
+    `/properties/${encodeURIComponent(id)}/inactivate`,
+    {
+      method: "POST",
+      authenticated: true,
+      headers: etag ? { "If-Match": etag } : undefined,
+      withEtag: true,
+    },
+  );
+
+  return { property: data, etag: nextEtag };
+}

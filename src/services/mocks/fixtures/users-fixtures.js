@@ -58,7 +58,7 @@ const SECTOR_BY_NAME = new Map(MOCK_SECTORS.map((sector) => [sector.name, sector
 
 function activeSectorsOf(property) {
   return property.sectors
-    .map((name) => SECTOR_BY_NAME.get(name))
+    .map(({ name }) => SECTOR_BY_NAME.get(name))
     .filter((sector) => sector && sector.status === SECTOR_STATUS.ACTIVE);
 }
 

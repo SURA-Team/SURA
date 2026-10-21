@@ -73,7 +73,7 @@ describe("coerência com as propriedades", () => {
   it("conta e localiza cada setor pelas propriedades que o listam", () => {
     MOCK_SECTORS.forEach((sector) => {
       const properties = MOCK_PROPERTIES.filter((property) =>
-        property.sectors.includes(sector.name),
+        property.sectors.some((item) => item.id === sector.id),
       );
       const types = new Set(properties.map((property) => property.type));
 
@@ -87,10 +87,11 @@ describe("coerência com as propriedades", () => {
   });
 
   it("todo setor listado numa propriedade existe na listagem de setores", () => {
-    const names = new Set(MOCK_SECTORS.map((sector) => sector.name));
+    // `SectorRef` do contrato: o id e o nome batem com o setor da listagem.
+    const sectorsById = new Map(MOCK_SECTORS.map((sector) => [sector.id, sector]));
 
-    MOCK_PROPERTIES.flatMap((property) => property.sectors).forEach((name) => {
-      expect(names.has(name)).toBe(true);
+    MOCK_PROPERTIES.flatMap((property) => property.sectors).forEach((ref) => {
+      expect(sectorsById.get(ref.id)?.name).toBe(ref.name);
     });
   });
 });

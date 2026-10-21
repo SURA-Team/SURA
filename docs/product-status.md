@@ -28,12 +28,12 @@ sempre que um fluxo mudar de estado.
 | Anexo de imagem | Simulado | Botão visual sem seleção ou upload |
 | Home autenticada | Simulado | Painel com quatro tarefas locais: cada toque alterna pendente, andamento e concluída; contadores e progresso refletem todas as tarefas, inclusive as recolhidas |
 | Lembretes, atividade recente, busca e notificações | Simulado | Conteúdo estático; busca e notificações são apenas visuais |
-| Listagem de propriedades | Simulado | Busca, filtros e paginação sobre dados locais |
-| Detalhes da propriedade | Simulado | Dados cadastrais, setores, resumo e histórico locais |
-| Cadastro de propriedades | Simulado | Quatro etapas com validação; grava só na memória da execução |
-| Edição de propriedades | Simulado | Por seção (dados gerais, endereço, contato ou foto), salva uma de cada vez; a alteração vive na memória da execução |
-| Inativação de propriedade | Simulado | Confirmação digitando o nome; exige desvincular os colaboradores antes |
-| Colaboradores vinculados | Simulado | Lista, busca, mover e inativar colaboradores; abre pelos detalhes e pela inativação. Esboço, ainda sem desenho |
+| Listagem de propriedades | Parcial | PROP 01 a 01.9: busca, filtros de tipo, região e situação, chips dos filtros aplicados, paginação e os estados de carregando, vazio, nenhum resultado, erro e sem permissão. Integrada ao contrato e ao mock; sem validação contra o backend real (TASK-ORG-012) |
+| Detalhes da propriedade | Parcial | PROP 03: resumo com foto, informações cadastrais, setores do tipo só para leitura, resumo organizacional e histórico; integrado ao contrato e ao mock |
+| Cadastro de propriedades | Parcial | PROP 02.1 a 02.8: quatro etapas, aviso de campos destacados, "Enviando…", CNPJ duplicado e pop-up de concluído; integrado ao contrato e ao mock |
+| Edição de propriedades | Parcial | PROP 04.1 a 04.9: por seção, tipo só leitura, `ETag`/`If-Match`, conflito (412), descarte e foto; integrada ao contrato e ao mock |
+| Inativação de propriedade | Parcial | PROP 03.1, 03.2 e 07: confirmação, bloqueio com usuários e convites, ação sem permissão; integrada ao contrato e ao mock |
+| Setor na propriedade | Simulado | PROP 05, 05.1 e 05.2 (detalhe, responsável e histórico) só sobre mock: o contrato não tem as operações |
 | Listagem de setores | Simulado | Gráfico de presença (propriedades ou colaboradores), busca, filtros, paginação e exportação em CSV sobre dados locais; "Ver detalhes" aguarda a tela de detalhes |
 | Lista e detalhe de usuários | Simulado | Busca, filtros (situação, propriedade, setor, cargo e data de cadastro), paginação e detalhe com CPF e endereço só com `users.personalData.read` (TASK-USER-008); dados locais até a TASK-USER-006 |
 | Convite de funcionário | Simulado | Formulário com campos travados pelo escopo, confirmação do ano de admissão, e-mail em uso e falha no envio; dados locais até a TASK-USER-005. O escopo da permissão vem do mock: o contrato ainda não tem a operação |
@@ -41,8 +41,8 @@ sempre que um fluxo mudar de estado.
 | Primeiro acesso com senha temporária | Parcial | Login com `passwordChangeRequired` leva à troca obrigatória ("Crie uma nova senha"), que chama `changePassword` da Auth API no modo real; no mock, a senha temporária é `Convite@2026` |
 | Autocadastro | Simulado | Quatro etapas (Dados, Endereço, Perfil e Revisão), consulta de CEP, foto e conclusão sobre dados locais; o app fica bloqueado até concluir |
 | Inativação de usuário | Simulado | Motivo obrigatório e confirmação; dados locais até a TASK-USER-007 |
-| Foto da propriedade | Parcial | Câmera e galeria reais via `expo-image-picker`; falta o upload |
-| Menu e permissões | Parcial | Permissões resolvidas por papel; `admin` e `hr` cadastram e editam propriedades |
+| Foto da propriedade | Parcial | Câmera e galeria via `expo-image-picker` e envio em duas etapas ao Serviço de Arquivos (ADR-015); sem validação contra o serviço real |
+| Menu e permissões | Parcial | Permissões resolvidas por papel no mock; `admin` e `hr` cadastram, editam e inativam propriedades e editam setores |
 | Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades, setores e usuários pela sessão; autorização de operações continua no servidor |
 | Refresh de token e desbloqueio local | Parcial | Retomada com biometria ou PIN e renovação única (TASK-AUTH-019); contra a API real só funciona com a sessão ainda ativa até a TASK-AUTH-015. Web sem identificador de dispositivo |
 | Deep link de reset | Planejado | O scheme existe, sem rota de conclusão |

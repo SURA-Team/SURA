@@ -119,26 +119,81 @@ fluxo de redefinição durante o desenvolvimento.
 
 Os códigos e status são os do contrato de Autenticação e Acessos.
 
-### `listProperties`, `getPropertyFormOptions` e `getUserPermissions`
+### Propriedades (TASK-ORG-012)
 
-Não possuem cenário de erro determinístico: sempre resolvem com sucesso após a
-latência configurada. A tela de propriedades trata rejeições mesmo assim, com
-`catch` e `finally`, exibindo mensagem de erro em vez de loading infinito.
+O mock segue o
+[contrato de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml):
+mesmos formatos (`Property`, `PropertyInput`, `PropertyUpdateInput`), mesmos
+códigos de erro e o mesmo controle otimista por `ETag` (ADR-017). O
+`context.roles` das escritas existe só no mock, que não tem sessão; a API real
+deriva as permissões do access token.
 
-`listProperties` também devolve o que foi criado por `createProperty` na
-execução atual, sempre no topo da lista, e já com as edições de `updateProperty`
-aplicadas.
+| Operação | Resultado |
+| --- | --- |
+| `listProperties({ page, pageSize, search, filters })` | `{ items, pagination }`. Sem `filters.status`, só `active` e `implementation`; `status: "inactive"` devolve as inativas. A busca ignora caixa, acento e a máscara do CNPJ. Os itens não trazem `history` nem `sectors`. Página além da última devolve a última. |
+| `getProperty(id)` | `{ property, etag }`. Inexistente: 404 `PROPERTY_NOT_FOUND`. |
+| `getPropertyFormOptions()` | `{ types, statuses, states }`, cada opção `{ label, value }`. |
+| `listPropertyManagers({ query, limit })` | `{ items }` com `id`, `name`, `phone` e `email`, no máximo `limit` (padrão 8). Ignora caixa e acento; `query` vazia devolve o início da lista. |
+| `createProperty(input, { roles })` | A propriedade criada, com `code` (`PRO-0001`), `collaboratorsCount: 0` e os setores do seu tipo. |
+| `updateProperty(id, input, { etag, roles })` | `{ property, etag }`, com uma entrada nova no histórico. Substitui os dados editáveis inteiros: o opcional omitido é apagado. |
+| `inactivateProperty(id, { etag, roles })` | `{ property, etag }` com `status: "inactive"`. |
 
-### `searchPropertyManagers({ query, limit })`
+Recusas, iguais às do contrato:
 
-Simula a consulta ao banco de responsáveis. Sempre resolve com sucesso após a
-latência configurada, devolvendo no máximo `limit` itens (padrão 8) com `id`,
-`name`, `phone` e `email`. A comparação ignora caixa e acento, então `joao`
-encontra `João Mendonça` e `mendonca` também.
+| Situação | Erro |
+| --- | --- |
+| Campo obrigatório ausente, inválido ou desconhecido (inclusive `photoUrl`, `code` e, na edição, `type`) | 400 `VALIDATION_ERROR`, com `details.field` |
+| CNPJ com máscara (o contrato recebe só dígitos) | 400 `VALIDATION_ERROR`, `details.field: "document"` |
+| Cadastro com `status: "inactive"` (RN-ORG-199) | 400 `VALIDATION_ERROR`, `details.field: "status"` |
+| CNPJ de outra propriedade | 409 `PROPERTY_ALREADY_EXISTS` |
+| Sem a permissão | 403 `FORBIDDEN`, com `details.requiredPermission` |
+| Edição ou inativação sem `etag` | 428 `PRECONDITION_REQUIRED` |
+| `etag` de uma versão anterior | 412 `PRECONDITION_FAILED` |
+| Inativar com colaboradores ou convites pendentes | 409 `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount` e `details.pendingInvitationsCount` |
+| Inativar a já inativa | 409 `PROPERTY_ALREADY_INACTIVE` |
 
-A fixture inteira nunca é exposta: mesmo sem texto, a resposta vem cortada pelo
-limite. O campo de responsável no cadastro consome só isto — não existe mais uma
-lista completa carregada de antemão.
+Cenários determinísticos:
+
+| Entrada | Resultado |
+| --- | --- |
+| Nome `Propriedade com erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
+| Nome `conflito` na edição | 412 `PRECONDITION_FAILED`, como se outra pessoa tivesse salvo antes |
+| `property-3` (Sede Recife) e `property-7` | Convites pendentes (2 e 1), que entram no bloqueio da inativação |
+
+Toda propriedade de um tipo tem exatamente os setores desse tipo
+(`sectorsOfType` em `properties-fixtures.js`), como no ADR-017. A presença de
+cada setor na listagem de setores é contada a partir dessas propriedades.
+
+Uma propriedade sem colaboradores e sem convites só existe depois de cadastrada
+na execução: as das fixtures que não estão inativas têm colaboradores.
+
+A foto segue o ADR-015. A tela envia a imagem ao mock do Serviço de Arquivos
+(`uploadImage`, em `services/files/`) assim que ela é escolhida e guarda o
+`fileId`, que vai como `photoFileId`. O mock recusa tipo fora de JPEG, PNG, WebP
+e HEIC e tamanho acima de 10 MB com 400 `VALIDATION_ERROR`, como o `createFile`.
+As propriedades devolvem `photoUrl`: para as fixtures, `mock-asset://<chave>`,
+que `features/properties/property-images.js` resolve para a imagem do bundle;
+para uma foto enviada na execução, a URI local. Sem `photoFileId` na edição, a
+foto é removida.
+
+### Setor na propriedade (PROP 05, 05.1 e 05.2)
+
+O contrato não tem essas operações (pendência da seção 5.7 da especificação de
+UX/UI de Estrutura Organizacional), então `property-sectors-service.js` usa o
+mock nos dois modos. A equipe, os responsáveis e o histórico são gerados em
+`fixtures/property-sector-fixtures.js` a partir do setor e da propriedade.
+
+- `getPropertySector(propertyId, sectorId)`: resumo, responsáveis, até 5
+  colaboradores e as 3 entradas mais recentes do histórico. Setor fora da
+  propriedade: 404 `SECTOR_NOT_FOUND`.
+- `listPropertySectorManagerCandidates` e `replacePropertySectorManagers`: a
+  equipe do setor e a troca da lista completa de responsáveis. Exige
+  `structures.sectors.update`.
+- `inactivatePropertySector`: inativa o setor na propriedade; a segunda vez
+  responde 409 `SECTOR_ALREADY_INACTIVE`.
+- `listPropertySectorHistory`, `exportPropertySectorHistory` e
+  `exportPropertySectorData`: histórico com os filtros de período, tipo de
+  alteração e responsável, e os CSVs (`;` e BOM) que a tela só confirma.
 
 ### `getUserPermissions({ roles })`
 
@@ -149,138 +204,23 @@ perfil comum.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `people.collaborators.personal-data.read`, `users.users.read`, `users.users.inactivate`, `users.invitations.create`, `users.personalData.read` |
+| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `structures.sectors.update`, `users.users.read`, `users.users.inactivate`, `users.invitations.create`, `users.personalData.read` |
 | `hr` | as mesmas do `admin` |
 | `manager` | `structures.properties.read`, `structures.sectors.read`, `users.users.read`, `users.invitations.create` |
 | `employee` | `structures.properties.read`, `structures.sectors.read` |
 | desconhecido | nenhuma |
 
-Sem `structures.properties.create`, o botão "Adicionar Propriedade" some da
-listagem e a rota `/properties/new` responde com um aviso de acesso negado. Sem
-`structures.properties.update`, o lápis do card e os botões de ação dos detalhes
-somem, e a rota `/properties/[id]/edit` responde com o mesmo aviso. A interface
-apenas esconde o que não foi concedido — recusar a operação continua sendo
-responsabilidade do servidor.
-
-### `createProperty(values)`
-
-Assinatura: `createProperty(values, { roles })`. O segundo argumento é o contexto
-de quem está criando.
-
-| Entrada | Resultado |
-| --- | --- |
-| Formulário completo e válido | A propriedade criada, no mesmo formato que a listagem consome. |
-| Campo obrigatório ausente ou inválido | `ApiRequestError` 400 `VALIDATION_ERROR`, com `details.field` apontando o campo. |
-| `status: "inactive"` sem o papel `admin` | `ApiRequestError` 403 `PROPERTY_STATUS_FORBIDDEN`, com `details.field: "status"`. |
-| CNPJ já cadastrado | `ApiRequestError` 409 `PROPERTY_ALREADY_EXISTS`, com `details.field: "document"`. |
-| Nome `Propriedade com erro` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
-
-A autorização roda depois de toda a validação de campo: primeiro o usuário fica
-sabendo o que está errado no formulário, depois o que não lhe é permitido.
-
-### `updateProperty(id, values)`
-
-Assinatura: `updateProperty(id, values, { roles })`. Grava exatamente os mesmos
-campos do cadastro e recusa as mesmas coisas — a validação é compartilhada.
-
-| Entrada | Resultado |
-| --- | --- |
-| Formulário completo e válido | A propriedade atualizada, no mesmo formato que a listagem consome. |
-| Identificador inexistente | `ApiRequestError` 404 `PROPERTY_NOT_FOUND`. |
-| Papel sem `structures.properties.update` | `ApiRequestError` 403 `PROPERTY_UPDATE_FORBIDDEN`. |
-| Campo obrigatório ausente ou inválido | `ApiRequestError` 400 `VALIDATION_ERROR`, com `details.field`. |
-| Levar o status para `inactive` | `ApiRequestError` 403 `PROPERTY_STATUS_TRANSITION_FORBIDDEN`, com `details.field: "status"`. Vale para qualquer papel. |
-| CNPJ de **outra** propriedade | `ApiRequestError` 409 `PROPERTY_ALREADY_EXISTS`. Salvar mantendo o próprio CNPJ é aceito. |
-| Nome `Propriedade com erro` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
-
-A permissão de editar é conferida **antes** da validação de campo: a recusa é da
-operação inteira, não de um campo. Já a restrição de transição de status vem
-depois, pela mesma razão do cadastro.
-
-Inativar não se faz pela edição, e por papel nenhum — nem o `admin`: é a ação
-"Inativar" da tela de detalhes, com o seu próprio fluxo (`inactivateProperty`). O que é recusado é
-a **transição** para `inactive`, não o status em si: uma propriedade que já está
-inativa continua podendo ser salva assim, senão corrigir o telefone de uma
-unidade desativada exigiria reativá-la. Reativar pela edição é livre — a regra
-protege a saída de serviço, não a volta. Coerente com isso, o formulário só
-mostra "Inativa" no seletor quando esse já é o status gravado.
-
-Colaboradores, setores e cargos não passam pelo formulário e são preservados. O
-histórico ganha uma entrada `Dados cadastrais atualizados no S.U.R.A.` na data
-corrente, sem apagar o que já havia.
-
-A foto segue o que o formulário devolve: `{ isCurrent: true }` mantém a imagem
-gravada, `{ uri }` troca por uma nova e `null` deixa a propriedade sem foto.
-
-As edições ficam num mapa em memória e substituem a fixture original em
-`listProperties` e `getPropertyById`. Recarregar o aplicativo volta ao estado
-inicial.
-
-### `inactivateProperty(id)`
-
-Assinatura: `inactivateProperty(id, { roles })`. É o único caminho para
-`inactive` depois do cadastro.
-
-| Entrada | Resultado |
-| --- | --- |
-| Propriedade ativa ou em implantação, sem usuários vinculados | A propriedade com `status: "inactive"` e a entrada `Propriedade inativada no S.U.R.A.` no histórico. |
-| Identificador inexistente | `ApiRequestError` 404 `PROPERTY_NOT_FOUND`. |
-| Papel sem `structures.properties.update` | `ApiRequestError` 403 `PROPERTY_INACTIVATE_FORBIDDEN`. |
-| Propriedade já inativa | `ApiRequestError` 409 `PROPERTY_ALREADY_INACTIVE`. |
-| Propriedade com usuários vinculados | `ApiRequestError` 409 `PROPERTY_HAS_LINKED_USERS`, com `details.linkedUsersCount`. |
-
-A confirmação digitando o nome da propriedade é só da interface: o serviço não
-recebe o texto. A recusa por usuários vinculados traz a contagem para que a tela
-leve ao desvínculo mesmo quando a sua cópia da propriedade está desatualizada.
-
-Por ora a inativação usa a mesma permissão da edição. **Se o produto decidir que
-inativar é mais restrito que editar**, basta criar uma permissão própria em
-`PERMISSIONS` e trocá-la em `inactivateProperty` e na tela de detalhes.
-
-### Colaboradores vinculados
-
-Na interface eles se chamam **colaboradores vinculados**; no código e no
-contrato continuam `linkedUsers`, `userIds` e afins.
-
-Assinaturas:
-
-- `listPropertyLinkedUsers(propertyId, { roles })`
-- `inactivateLinkedUsers(propertyId, userIds, { roles })`
-- `moveLinkedUsers(propertyId, userIds, targetPropertyId, { roles })`
-
-Os usuários são gerados em `fixtures/property-users-fixtures.js` a partir de
-`collaboratorsCount`, com `id`, `name`, `cpf`, `email` e `sector`. O CPF é
-fictício, mas tem dígitos verificadores válidos e não se repete dentro da mesma
-propriedade. A lista de cada propriedade nasce na primeira consulta e, a partir
-daí, é ela quem manda: mover ou inativar alguém atualiza `collaboratorsCount` e
-registra a operação no histórico (das duas propriedades, ao mover).
-
-**CPF e e-mail são dados pessoais.** `listPropertyLinkedUsers` só os devolve
-para quem tem `people.collaborators.personal-data.read` (`admin` e `hr`); para
-os demais papéis, e sem contexto, os dois campos não existem na resposta. A tela
-não mostra o que não veio e não oferece buscar por CPF ou e-mail. **No backend
-real essa omissão precisa acontecer no servidor** — filtrar no app deixaria o
-dado trafegando e em memória no aparelho.
-
-A busca da tela é local: nome, e-mail e setor ignoram caixa e acento; uma busca
-só com dígitos e pontuação de CPF procura apenas no CPF, inteiro ou pela metade.
-
-| Entrada | Resultado |
-| --- | --- |
-| Seleção válida | A propriedade de origem atualizada. |
-| Identificador inexistente | `ApiRequestError` 404 `PROPERTY_NOT_FOUND`. |
-| Papel sem `structures.properties.update` | `ApiRequestError` 403 `PROPERTY_USERS_UPDATE_FORBIDDEN`. |
-| Seleção vazia, fora do formato ou com usuário de outra propriedade | `ApiRequestError` 400 `VALIDATION_ERROR`, `details.field: "userIds"`. Nada é aplicado. |
-| Mover sem destino, para a própria ou para uma inexistente | `ApiRequestError` 400 `VALIDATION_ERROR`, `details.field: "targetPropertyId"`. |
-| Mover para uma propriedade inativa | `ApiRequestError` 409 `TARGET_PROPERTY_INACTIVE`. |
-
-No backend real, inativar um usuário é operação do cadastro de usuários, que o
-app ainda não tem; no mock a pessoa só deixa de constar na propriedade.
+Sem `structures.properties.read`, a lista mostra "Você não tem acesso a esta
+área". Sem `structures.properties.create`, o botão "Adicionar propriedade" some
+e a rota `/properties/new` mostra o aviso de ação sem permissão. Sem
+`structures.properties.update`, o lápis do card e as ações do detalhe somem, e a
+rota `/properties/[id]/edit` mostra o mesmo aviso. A interface só esconde o que
+não foi concedido; recusar a operação continua sendo do servidor.
 
 ### Status de uma propriedade
 
 Os três valores válidos vivem em `src/services/properties/property-status.js`,
-com os rótulos que o formulário e o card da listagem exibem:
+com os rótulos que o formulário e o card exibem:
 
 | Valor | Rótulo |
 | --- | --- |
@@ -288,26 +228,10 @@ com os rótulos que o formulário e o card da listagem exibem:
 | `implementation` | Em implantação |
 | `inactive` | Inativa |
 
-O valor `review` ("Em análise") não existe mais — não há dado antigo a preservar,
-porque as propriedades nunca saíram das fixtures locais. Quando o backend
-assumir, confirmar se ele usa este mesmo vocabulário.
-
-Duas regras diferentes cercam o status `inactive`, uma em cada operação:
-
-- **Cadastro**: nascer inativa é privilégio do papel `admin`. Permissão para
-  criar não basta — o RH cadastra apenas como `active` ou `implementation`.
-- **Edição**: ninguém leva uma propriedade para `inactive` pelo formulário, nem
-  o `admin`. Inativar é a ação "Inativar" da tela de detalhes
-  (`inactivateProperty`); desativar uma unidade de carona com a correção de
-  outro campo seria um efeito colateral escondido dentro de "Salvar alterações".
-
-Nos dois casos a interface esconde a opção e o serviço recusa, porque as funções
-são chamáveis direto. **No backend real essa autorização precisa ser validada no
-servidor** — o que o app faz aqui é só evitar oferecer o que seria negado.
-
-`details.field` é o que permite ao formulário levar o usuário de volta à etapa
-do campo recusado. A região não é preenchida pelo usuário: vem do estado
-escolhido, no mesmo vocabulário do filtro de região da listagem.
+O cadastro só oferece Ativa e Em implantação (RN-ORG-199). A edição não oferece
+Inativa: inativar é a ação própria do detalhe (`inactivateProperty`), e a
+propriedade inativa mostra a situação só para leitura, porque a reativação
+ainda não existe no contrato (RN-ORG-10).
 
 ### Setores
 
@@ -429,7 +353,7 @@ src/services/mocks/
   fixtures/properties-fixtures.js     dataset de propriedades
   fixtures/property-form-fixtures.js  opções do cadastro (tipos, status, estados, responsáveis)
   fixtures/permissions-fixtures.js    permissões por papel
-  fixtures/property-users-fixtures.js usuários vinculados, gerados pela contagem
+  fixtures/property-sector-fixtures.js equipe e histórico do setor na propriedade
   fixtures/sectors-fixtures.js        dataset de setores e vocabulário (tipo, presença, status)
   fixtures/users-fixtures.js          usuários, convites, cargos e escopo do convite
 src/services/auth/
@@ -438,8 +362,16 @@ src/services/auth/
   auth-service.mock.js                implementação mockada
   parse-session-response.js           montagem da sessão, compartilhada pelas duas
 src/services/properties/
-  properties-service.js               fachada pública
-  properties-service.mock.js          implementação local
+  properties-service.js               fachada pública: escolhe entre API e mock
+  properties-service.api.js           implementação real (contrato de Estrutura Organizacional)
+  properties-service.mock.js          implementação mockada
+src/services/files/
+  files-service.js                    fachada pública: escolhe entre API e mock
+  files-service.api.js                envio em duas etapas (`POST /files` e URL assinada)
+  files-service.mock.js               implementação mockada
+src/services/property-sectors/
+  property-sectors-service.js         fachada pública (só mock, sem contrato)
+  property-sectors-service.mock.js    implementação local
 src/services/permissions/
   permissions-service.js              fachada pública
   permissions-service.mock.js         implementação local
@@ -457,14 +389,13 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `forgotPassword({ email })`
 - `resetPassword({ resetToken, newPassword })`
 - `listProperties({ page, pageSize, search, filters })`
+- `getProperty(id)`
 - `getPropertyFormOptions()`
-- `searchPropertyManagers({ query, limit })`
-- `createProperty(values, { roles })`
-- `updateProperty(id, values, { roles })`
-- `inactivateProperty(id, { roles })`
-- `listPropertyLinkedUsers(propertyId, { roles })`
-- `inactivateLinkedUsers(propertyId, userIds, { roles })`
-- `moveLinkedUsers(propertyId, userIds, targetPropertyId, { roles })`
+- `listPropertyManagers({ query, limit })`
+- `createProperty(input, { roles })`
+- `updateProperty(id, input, { etag, roles })`
+- `inactivateProperty(id, { etag, roles })`
+- `uploadImage({ uri, name, contentType, sizeBytes })`
 - `getUserPermissions({ roles })`
 - `listSectors({ page, pageSize, search, filters })`
 - `getSectorPresenceRanking({ metric, limit })`
@@ -482,17 +413,11 @@ armazenamento local do dispositivo e não dependem de rede.
 
 ## Limitações conhecidas
 
-- O cadastro e a edição não enviam a foto a lugar nenhum: `createProperty` e
-  `updateProperty` guardam apenas os campos que a listagem consome, e a URI
-  escolhida pelo seletor fica na memória do formulário. O upload depende do
-  endpoint real.
-- `listProperties`, `getPropertyFormOptions`, `createProperty`,
-  `updateProperty`, `inactivateProperty`, as operações de usuários vinculados,
-  `getUserPermissions` e as operações de setores são dados locais: o backend
-  ainda não expõe esses endpoints. Por isso essas fachadas usam a implementação local nos dois modos,
-  e não alternam. Quando os endpoints existirem, basta criar `*-service.api.js` e
-  trocar o re-export por `selectServiceImplementation`, como em
-  `auth-service.js`. O contrato consumido pelas telas não muda.
+- No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
+- `getUserPermissions`, as operações de setores e as do setor na propriedade
+  ainda usam a implementação local nos dois modos. Quando os endpoints
+  existirem, basta criar `*-service.api.js` e trocar o re-export por
+  `selectServiceImplementation`, como em `properties-service.js`.
 - Não existe tela ou rota que receba o token de redefinição por deep link, então
   `resetPassword` ainda não é exercitado pela interface — apenas pelos testes.
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta

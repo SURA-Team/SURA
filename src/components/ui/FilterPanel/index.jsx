@@ -5,7 +5,7 @@ import Button, {
   BUTTON_STYLES,
 } from "@/components/ui/Button";
 import InlineSelect from "@/components/ui/InlineSelect";
-import { colors, fontVariants, shadows, typography } from "@/theme";
+import { colors, fontVariants, typography } from "@/theme";
 
 /**
  * Cartão de filtros: um `InlineSelect` por campo, com limpar e aplicar. `values`
@@ -73,19 +73,24 @@ export default function FilterPanel({
 }
 
 const styles = StyleSheet.create({
+  // Painel do PROP 01.1.
   container: {
-    padding: 15,
-    gap: 14,
+    padding: 16,
+    gap: 16,
     borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 17,
+    borderColor: colors.palette.grey[200],
+    borderRadius: 16,
     backgroundColor: colors.surface.default,
-    ...shadows.card,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
   },
   title: {
     ...typography.h6,
-    ...fontVariants.inter.bold,
-    color: colors.text.primary,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.grey[900],
   },
   actions: {
     paddingTop: 2,

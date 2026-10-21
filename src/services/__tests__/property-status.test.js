@@ -1,4 +1,5 @@
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 
 const {
   PROPERTY_STATUS,

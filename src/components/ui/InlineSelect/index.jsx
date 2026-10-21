@@ -78,9 +78,10 @@ export default function InlineSelect({
           {selectedOption?.label ?? placeholder}
         </Text>
         <Icon
-          color={colors.icon.faint}
-          name={isExpanded ? "arrow-up" : "arrow-down"}
-          size={20}
+          color={colors.palette.grey[500]}
+          name="chevron-down"
+          size={24}
+          style={isExpanded ? styles.chevronOpen : null}
         />
       </Pressable>
 
@@ -116,6 +117,9 @@ export default function InlineSelect({
                   >
                     {option.label}
                   </Text>
+                  {selected ? (
+                    <Icon color={colors.brand.primary} name="check" size={18} />
+                  ) : null}
                 </Pressable>
               );
             })
@@ -127,55 +131,66 @@ export default function InlineSelect({
 }
 
 const styles = StyleSheet.create({
-  fieldContainer: { gap: 7 },
+  // Seletor e lista de opções do painel de filtros (PROP 01.1 e 01.7).
+  fieldContainer: { gap: 6 },
   fieldLabel: {
-    ...typography.small,
-    ...fontVariants.inter.medium,
-    color: colors.text.primary,
+    ...typography.label,
+    ...fontVariants.inter.semiBold,
+    color: colors.palette.grey[900],
   },
   select: {
     minHeight: 46,
-    paddingHorizontal: 12,
+    padding: 12,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.border.default,
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: colors.palette.grey[200],
     borderRadius: 12,
     backgroundColor: colors.surface.default,
   },
   selectOpen: {
-    borderColor: colors.brand.primaryAlt,
+    borderColor: colors.brand.primary,
   },
+  chevronOpen: { transform: [{ rotate: "180deg" }] },
   selectText: {
-    ...typography.h6,
+    ...typography.p,
     ...fontVariants.inter.regular,
     minWidth: 0,
     flex: 1,
-    color: colors.text.primary,
+    color: colors.palette.grey[900],
   },
-  placeholderText: { color: colors.text.placeholder },
+  placeholderText: { color: colors.palette.grey[500] },
   options: {
-    overflow: "hidden",
+    padding: 4,
     borderWidth: 1,
-    borderColor: colors.border.default,
+    borderColor: colors.palette.grey[200],
     borderRadius: 12,
     backgroundColor: colors.surface.default,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 3,
   },
   option: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    justifyContent: "center",
+    minHeight: 44,
+    padding: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 8,
   },
-  optionSelected: { backgroundColor: colors.surface.tintAlt },
+  optionSelected: { backgroundColor: colors.palette.primary[50] },
   optionText: {
     ...typography.p,
     ...fontVariants.inter.regular,
-    color: colors.text.faint,
+    flex: 1,
+    color: colors.palette.grey[800],
   },
   optionTextSelected: {
     ...fontVariants.inter.semiBold,
-    color: colors.brand.primaryVivid,
+    color: colors.brand.deep,
   },
   pressed: { opacity: 0.72 },
 });

@@ -1,0 +1,33 @@
+// Só o envio de foto mais recente vale, mesmo entre instâncias da etapa de foto
+// (TASK-ORG-012).
+const {
+  cancelPhotoUploads,
+  isLatestPhotoUpload,
+  startPhotoUpload,
+} = require("../photo-upload-sequence");
+
+describe("sequência dos envios de foto", () => {
+  it("o envio mais recente vale", () => {
+    const upload = startPhotoUpload();
+
+    expect(isLatestPhotoUpload(upload)).toBe(true);
+  });
+
+  it("um envio novo invalida o anterior, mesmo vindo de outra instância da etapa", () => {
+    // Instância anterior da etapa, desmontada ao trocar de etapa.
+    const fromPreviousStep = startPhotoUpload();
+    // A etapa remonta, e a pessoa escolhe outra foto.
+    const fromCurrentStep = startPhotoUpload();
+
+    expect(isLatestPhotoUpload(fromPreviousStep)).toBe(false);
+    expect(isLatestPhotoUpload(fromCurrentStep)).toBe(true);
+  });
+
+  it("remover a foto descarta o envio em andamento", () => {
+    const upload = startPhotoUpload();
+
+    cancelPhotoUploads();
+
+    expect(isLatestPhotoUpload(upload)).toBe(false);
+  });
+});
