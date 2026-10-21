@@ -87,3 +87,18 @@ def test_SaveDeVersaoDesatualizadaLancaPreconditionFailed() -> None:
     stored = repository.get_by_id("s-1")
     assert stored is not None
     assert stored.name == "Reservas"
+
+
+def test_SaveNaoGravaQuandoAVerificacaoRecusa() -> None:
+    """TASK-ORG-015: `check` roda antes da gravacao e, se lancar, nada muda."""
+
+    sector = _sector("s-1", "Recepção")
+    repository = InMemorySectorRepository([sector])
+
+    def recusar() -> None:
+        raise RuntimeError("vinculado")
+
+    with pytest.raises(RuntimeError):
+        repository.save(sector.inactivated(NOW), check=recusar)
+
+    assert repository.get_by_id("s-1") == sector

@@ -20,12 +20,17 @@ from org_api.api.dependencies import (
 from org_api.api.etag import format_etag, parse_if_match
 from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.sector import (
+    SectorFormOptionsQuery,
     SectorInput,
     SectorListQuery,
     SectorReportQuery,
     SectorUpdateInput,
 )
-from org_api.api.sector_presenters import present_sector, present_sector_list
+from org_api.api.sector_presenters import (
+    present_sector,
+    present_sector_form_options,
+    present_sector_list,
+)
 from org_api.application.sector_service import SectorService, SectorView
 from org_api.domain.csv_report import CSV_MEDIA_TYPE
 from org_api.domain.permissions import Principal
@@ -103,6 +108,18 @@ def create_sector(
     )
 
     return build_success_response(present_sector(view))
+
+
+# Declarada antes de /{sector_id}, para "form-options" nao ser lido como identificador.
+@router.get("/form-options", operation_id="getSectorFormOptions")
+def get_sector_form_options(
+    request: Request,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    SectorFormOptionsQuery.model_validate(dict(request.query_params))
+
+    return build_success_response(present_sector_form_options(service.form_options(principal)))
 
 
 @router.get("/{sector_id}", operation_id="getSector")

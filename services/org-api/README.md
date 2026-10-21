@@ -70,7 +70,11 @@ O detalhe, a edição e a inativação devolvem o header `ETag` com a versão do
 - sem `If-Match`, HTTP 428 com `PRECONDITION_REQUIRED`;
 - com versão diferente da atual, ou fora do formato, HTTP 412 com `PRECONDITION_FAILED`. No PostgreSQL, a linha do setor fica bloqueada durante a gravação, para que duas escritas a partir da mesma versão não passem juntas.
 
-A edição usa o `SectorUpdateInput` (`name` e `type`) e exige `structures.sectors.update`. A inativação exige a mesma permissão e responde HTTP 409 com `SECTOR_ALREADY_INACTIVE` para setor já inativo e com `SECTOR_HAS_LINKED_USERS` enquanto houver vínculo ativo (`RN-ORG-61` a `RN-ORG-64`). Depois de inativar o setor, inativa os cargos ativos dele (`RN-ORG-94`). O tipo editável, o 409 para setor já inativo e a permissão da inativação seguem o desenho provisório do contrato.
+A edição usa o `SectorUpdateInput` (`name` e `type`) e exige `structures.sectors.update`. A inativação exige a mesma permissão e responde HTTP 409 com `SECTOR_ALREADY_INACTIVE` para setor já inativo e com `SECTOR_HAS_LINKED_USERS` enquanto houver vínculo ativo (`RN-ORG-61` a `RN-ORG-64`). Hoje o único vínculo com fonte é o do setor a um tipo de propriedade: o 409 traz os tipos em `details.propertyTypes`. A conferência roda uma vez, dentro da gravação e com o setor bloqueado contra o vínculo por tipo simultâneo: no PostgreSQL, na transação da gravação, com a linha do setor bloqueada; no backend em memória, sob a trava que o repositório de setores divide com o dos setores por tipo. A inativação não altera os cargos do catálogo nem a lista de cargos do setor, porque a `RN-ORG-94` foi descontinuada. O tipo editável, o 409 para setor já inativo e a permissão da inativação seguem o desenho provisório do contrato.
+
+`presence` e `propertiesCount` não são gravados no setor: são calculados a cada resposta a partir dos vínculos de setores por tipo (ADR-017, TASK-ORG-015). `presence` lista `hotels` e `headquarters` conforme os tipos aos quais o setor está vinculado, e `propertiesCount` soma as propriedades não inativas desses tipos. Na listagem, os vínculos são lidos uma vez por página (uma consulta por tipo de propriedade, nenhuma por setor), e a contagem por tipo roda no máximo uma vez por página, só quando algum setor da página está vinculado.
+
+`GET /sectors/form-options` devolve os tipos de setor, com rótulo e valor, e nenhum cargo: os cargos têm rota própria, `GET /job-titles` (ADR-020). Exige `structures.sectors.read`.
 
 ## Cadastro de propriedades
 
@@ -104,10 +108,10 @@ A permissão (403), o corpo inválido (400) e a propriedade inexistente (404) re
 
 Pelo ADR-017, os setores são vinculados ao **tipo** de propriedade (`hotel` e `headquarters`), e não a cada propriedade: toda propriedade de um tipo tem os setores desse tipo. `PUT /properties/{id}/sectors` não existe.
 
-- **Consulta:** `GET /property-types/{type}/sectors` devolve a lista, com o nome dos setores, e o `ETag` da versão da lista. Um tipo sem vínculo devolve a lista vazia na versão 1.
-- **Substituição:** `PUT /property-types/{type}/sectors` troca a lista completa de uma vez, ou não muda nada. Exige o `If-Match` (428 e 412, como acima). `sectorIds` pode ser vazio, e repetidos são tratados como conjunto, sem erro. Setor inexistente responde HTTP 400 em `sectorIds`. A retirada de um setor com usuários ativos ou convites pendentes em alguma propriedade do tipo responde HTTP 409 com `SECTOR_HAS_LINKED_USERS` e os detalhes do contrato.
+- **Consulta:** `GET /property-types/{type}/sectors` devolve a lista, com o nome dos setores, e o `ETag` da versão da lista. Um tipo sem vínculo devolve a lista vazia na versão 1. A lista mostra também o setor vinculado que ficou inativo; reenviá-la com ele responde HTTP 400.
+- **Substituição:** `PUT /property-types/{type}/sectors` troca a lista completa de uma vez, ou não muda nada. Exige o `If-Match` (428 e 412, como acima). `sectorIds` pode ser vazio, e repetidos são tratados como conjunto, sem erro. Só setores ativos do cadastro de setores são aceitos: setor inexistente ou inativo responde HTTP 400 em `sectorIds`. A gravação confere de novo que os setores estão ativos: no PostgreSQL, com os setores bloqueados para leitura; no backend em memória, sob a trava do repositório de setores. No PostgreSQL, a chave estrangeira de `property_type_sectors.sector_id` (migration `20261020_org015a`, com índice em `sector_id`) impede também vínculo com setor que não existe. A retirada de um setor com usuários ativos ou convites pendentes em alguma propriedade do tipo responde HTTP 409 com `SECTOR_HAS_LINKED_USERS` e os detalhes do contrato.
 - **Versões independentes:** a lista de cada tipo tem a própria versão (tabela `property_type_sector_versions`). Substituir os setores de um tipo não muda a versão das propriedades.
-- **Presença:** `presence` do setor não é gravada. O repositório calcula os tipos aos quais o setor está vinculado (`types_of_sector`), e um setor sem vínculo tem lista vazia.
+- **Presença:** `presence` do setor não é gravada. O detalhe e a edição de um setor leem os tipos aos quais ele está vinculado (`types_of_sector`); a listagem e o relatório leem a lista de cada tipo uma vez. Um setor sem vínculo tem lista vazia.
 - **Permissões:** `structures.sectors.read` para consultar e `structures.propertyTypes.sectors.update` para substituir.
 
 ## Foto da propriedade
@@ -190,8 +194,8 @@ Este serviço só consulta: nenhuma rota altera lotação ou situação de usuá
 - A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
 - No Docker Compose local, o serviço sobe com PostgreSQL e os mocks de dependência e é acessado pelo ponto de entrada único (TASK-INFRA-015); veja a seção "Ponto de entrada único" do [`README.md`](../../README.md#ponto-de-entrada-único) da raiz.
-- O filtro `presence` de `/sectors` já usa os setores vinculados a cada tipo de propriedade, mas a resposta do setor ainda devolve `presence` vazia e `propertiesCount` em 0, porque o cálculo a partir dos vínculos na resposta é da integração entre setores e tipos de propriedade. Com o catálogo de setores ainda vazio no vínculo por tipo (`EmptySectorCatalog`), o filtro só encontra setores quando os vínculos são gravados diretamente.
-- **Cargos nos setores:** o catálogo de cargos (TASK-ORG-004) existe, mas o cadastro de setores ainda não o usa: `EmptyJobTitleCatalog` continua ligado ao `SectorService`. Por isso `createSector` aceita só `jobTitleIds` vazio e responde HTTP 400 no campo `jobTitleIds` para qualquer cargo informado, e a inativação do setor não inativa cargos (`RN-ORG-94`), nem na mesma transação. A integração fica para uma entrega própria.
+- **Cargos nos setores:** o catálogo de cargos (TASK-ORG-004) existe, mas o cadastro de setores ainda não o usa: `EmptyJobTitleCatalog` continua ligado ao `SectorService`. Por isso `createSector` aceita só `jobTitleIds` vazio e responde HTTP 400 no campo `jobTitleIds` para qualquer cargo informado. A lista de cargos do setor é da TASK-ORG-010, e o tratamento de `jobTitleIds` no cadastro aguarda decisão (veja o PR da TASK-ORG-015).
+- **`collaboratorsCount` do setor:** fica de fora da resposta, porque a contagem por setor depende do Serviço de Usuários (TASK-ORG-005).
 
 ### Limites do catálogo de cargos
 
@@ -209,8 +213,6 @@ O contrato marca estes pontos como provisórios ou PENDENTES, e esta versão nã
 
 O contrato e a Task deixam estes pontos para outras entregas, e esta versão não escolhe por conta própria:
 
-- **Catálogo de setores:** o cadastro de setores é a TASK-ORG-009 e já está na `dev`, mas a ligação com este vínculo ainda não foi feita: `EmptySectorCatalog` não conhece setor algum, então só a lista vazia é aceita em `PUT /property-types/{type}/sectors` e qualquer setor informado responde HTTP 400 (falha fechada). Um adaptador sobre o repositório de setores substitui o catálogo vazio em uma entrega de integração.
-- **Presença na resposta do setor:** `sector.presence` é derivada dos vínculos por tipo e não é gravada. O cálculo existe aqui (`types_of_sector`) e é testado, mas a resposta de `/sectors` ainda não o usa.
 - **Setor não autorizado (HTTP 403):** depende de a Auth API resolver o escopo `sector` ([TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)). Uma permissão condicional a escopo ainda não autoriza a operação.
 - **Retirada com usuários ou convites:** as contagens por setor e por propriedade pertencem ao Serviço de Usuários, e o contrato de Usuários ainda não as traz. `NoPropertyTypeSectorInspector` informa que nenhum setor tem vínculo, e **a retirada não é bloqueada por usuários** até haver fonte. O formato do 409 já segue o contrato.
-- **Migrations:** `20261014_org002a` parte da `20261013_org009b` e `20261014_org002b` parte da `20261014_org002a`, em uma única cadeia do Alembic. A TASK-ORG-004 continua a cadeia depois delas.
+- **Migrations:** `20261014_org002a` parte da `20261013_org009b` e `20261014_org002b` parte da `20261014_org002a`, em uma única cadeia do Alembic. A TASK-ORG-004 continua a cadeia depois delas, e a `20261020_org015a`, da chave estrangeira do vínculo, parte da `20261018_org014a`, a head anterior.
