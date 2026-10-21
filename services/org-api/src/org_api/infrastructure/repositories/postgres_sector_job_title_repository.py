@@ -50,7 +50,7 @@ class PostgresSectorJobTitleRepository:
                 if version_row.version != expected_version:
                     raise PreconditionFailedError
 
-                _lock_active_job_titles(session, job_title_ids)
+                _lock_job_titles(session, sector_id, job_title_ids)
 
                 session.execute(
                     delete(SectorJobTitleModel).where(SectorJobTitleModel.sector_id == sector_id)
@@ -100,22 +100,35 @@ def _lock_active_sector(session: Session, sector_id: str) -> None:
         raise SectorAlreadyInactiveError
 
 
-def _lock_active_job_titles(session: Session, job_title_ids: tuple[str, ...]) -> None:
-    """Bloqueia os cargos para leitura e exige que existam e estejam ativos (`RN-ORG-98`)."""
+def _lock_job_titles(session: Session, sector_id: str, job_title_ids: tuple[str, ...]) -> None:
+    """Bloqueia os cargos para leitura, exige que existam e que os novos estejam ativos.
+
+    So o cargo que entra na lista agora precisa estar ativo (`RN-ORG-98`); o que ja
+    estava nela pode continuar mesmo inativo (`RN-ORG-99`).
+    """
 
     if not job_title_ids:
         return
 
-    active = set(
+    rows = session.execute(
+        select(JobTitleModel.id, JobTitleModel.status)
+        .where(JobTitleModel.id.in_(job_title_ids))
+        .with_for_update(read=True)
+    )
+    status_by_id = {job_title_id: status for job_title_id, status in rows}
+    kept = set(
         session.scalars(
-            select(JobTitleModel.id)
-            .where(JobTitleModel.id.in_(job_title_ids))
-            .where(JobTitleModel.status == JobTitleStatus.ACTIVE.value)
-            .with_for_update(read=True)
+            select(SectorJobTitleModel.job_title_id).where(
+                SectorJobTitleModel.sector_id == sector_id
+            )
         )
     )
-    if any(job_title_id not in active for job_title_id in job_title_ids):
-        raise UnknownJobTitlesError
+    for job_title_id in job_title_ids:
+        status = status_by_id.get(job_title_id)
+        if status is None:
+            raise UnknownJobTitlesError
+        if status != JobTitleStatus.ACTIVE.value and job_title_id not in kept:
+            raise UnknownJobTitlesError
 
 
 def _read(session: Session, sector_id: str) -> SectorJobTitles:

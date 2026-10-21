@@ -180,3 +180,29 @@ def test_PermissoesExigidasNaLeituraENaSubstituicao() -> None:
     with pytest.raises(PermissionDeniedError) as denied:
         context.service.get(Principal(user_id="n", permissions=()), "s1")
     assert denied.value.required_permission == SECTORS_READ
+
+
+def _inactivate_job_title(context: Context, job_title_id: str) -> None:
+    job_titles = context.service._job_titles
+    job_titles.save(job_titles.get_by_id(job_title_id).inactivate(NOW))
+
+
+def test_CargoInativadoDepoisDeEntrarNaListaPodeContinuarNela() -> None:
+    context = _context()
+    context.service.replace(ADMIN, "s1", ["a"], expected_version=1)
+    _inactivate_job_title(context, "a")
+
+    view = context.service.replace(ADMIN, "s1", ["a", "b"], expected_version=2)
+
+    assert _ids(view) == ["a", "b"]
+    assert view.job_titles[0].status.value == "inactive"
+
+
+def test_CargoInativoRetiradoDaListaNaoPodeVoltar() -> None:
+    context = _context()
+    context.service.replace(ADMIN, "s1", ["a"], expected_version=1)
+    _inactivate_job_title(context, "a")
+    context.service.replace(ADMIN, "s1", [], expected_version=2)
+
+    with pytest.raises(UnknownJobTitlesError):
+        context.service.replace(ADMIN, "s1", ["a"], expected_version=3)

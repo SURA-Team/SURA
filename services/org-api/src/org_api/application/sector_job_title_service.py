@@ -95,8 +95,14 @@ class SectorJobTitleService:
 
         Falha total, sem aplicacao parcial: sem `If-Match` (428), setor inexistente
         (404), setor inativo (409 `SECTOR_ALREADY_INACTIVE`), versao desatualizada (412)
-        ou cargo inexistente ou inativo (400, `RN-ORG-98`). Repetidos sao tratados como
-        conjunto, e um mesmo cargo pode constar da lista de varios setores.
+        ou cargo inexistente (400). Repetidos sao tratados como conjunto, e um mesmo cargo
+        pode constar da lista de varios setores.
+
+        So o cargo que entra na lista agora precisa estar ativo (400, `RN-ORG-98`: cargo
+        inativo nao entra em novos vinculos). O cargo inativado depois de entrar na lista
+        pode continuar nela (`RN-ORG-99`), para que a lista do setor continue editavel.
+        PENDENTE: confirmar com o responsavel, porque o contrato fala so em "cargo
+        inativo" na recusa.
 
         PENDENTE: recusar a retirada de cargo com ocupantes ativos ou convites pendentes
         no setor (409 `JOB_TITLE_HAS_LINKED_USERS`) depende das contagens por cargo do
@@ -117,7 +123,7 @@ class SectorJobTitleService:
             raise PreconditionFailedError
 
         wanted = unique_in_order(job_title_ids)
-        self._ensure_active_job_titles(wanted)
+        self._ensure_job_titles_allowed(wanted, kept=set(current.job_title_ids))
 
         replaced = self._repository.replace(sector_id, wanted, expected_version)
         self._audit(sector, principal, correlation_id)
@@ -136,10 +142,14 @@ class SectorJobTitleService:
 
         return sector
 
-    def _ensure_active_job_titles(self, job_title_ids: tuple[str, ...]) -> None:
+    def _ensure_job_titles_allowed(self, job_title_ids: tuple[str, ...], kept: set[str]) -> None:
+        """Todo cargo precisa existir; so o que entra na lista agora precisa estar ativo."""
+
         for job_title_id in job_title_ids:
             job_title = self._job_titles.get_by_id(job_title_id)
-            if job_title is None or not job_title.is_active:
+            if job_title is None:
+                raise UnknownJobTitlesError
+            if not job_title.is_active and job_title_id not in kept:
                 raise UnknownJobTitlesError
 
     def _resolve(self, job_title_ids: tuple[str, ...]) -> tuple[JobTitle, ...]:

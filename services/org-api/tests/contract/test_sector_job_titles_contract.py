@@ -183,3 +183,21 @@ def test_CargoRetiradoDeTodasAsListasPodeSerExcluido(integ: IntegrationContext) 
     response = integ.client.delete(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
 
     assert response.status_code == 204
+
+
+def test_CargoInativadoDepoisDeEntrarNaListaNaoImpedeEditarALista(
+    integ: IntegrationContext,
+) -> None:
+    sector = integ.create_sector()
+    old = integ.create_job_title("Recepcionista")
+    new = integ.create_job_title("Concierge")
+    integ.replace_sector_job_titles(sector["id"], [old["id"]])
+    assert integ.inactivate_job_title(old["id"]).status_code == 200
+
+    response = integ.replace_sector_job_titles(sector["id"], [old["id"], new["id"]])
+
+    assert response.status_code == 200, response.text
+    assert [item["status"] for item in response.json()["data"]["jobTitles"]] == [
+        "inactive",
+        "active",
+    ]

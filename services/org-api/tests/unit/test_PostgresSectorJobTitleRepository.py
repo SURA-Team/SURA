@@ -106,3 +106,16 @@ def test_CargoInativoOuInexistenteERecusadoNaGravacao(job_title_id: str) -> None
 
     stored = repository.get("s1")
     assert (stored.job_title_ids, stored.version) == ((), 1)
+
+
+def test_CargoInativadoDepoisDeEntrarNaListaPodeContinuarNaGravacao() -> None:
+    repository = _repository()
+    repository.replace("s1", ("a",), expected_version=1)
+    job_titles = PostgresJobTitleRepository(repository._session_factory)
+    job_titles.save(job_titles.get_by_id("a").inactivate(NOW))
+
+    replaced = repository.replace("s1", ("a", "b"), expected_version=2)
+
+    assert replaced.job_title_ids == ("a", "b")
+    with pytest.raises(UnknownJobTitlesError):
+        repository.replace("s2", ("a",), expected_version=1)
