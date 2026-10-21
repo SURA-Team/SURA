@@ -4,7 +4,7 @@
 # Status: aprovado
 # atualizado_em: 2026-10-21
 # aprovado_por: Guilherme Fischer
-# aprovado_em: 2026-10-19
+# aprovado_em: 2026-10-21
 # Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011 e TASK-DOC-045
 # Origem da alteração: decisões de Eduardo Kipper de 2026-10-19 (TASK-ORG-020): operação de consumo interno `listPropertyManagerCandidates`, que fornece a Estrutura Organizacional os candidatos a responsável de propriedade, sem credencial de usuário, como as consultas de identidade; decisão de Eduardo Kipper de 2026-10-20: o código de permissão continua com três partes, e o recurso aninhado recebe nome composto em camelCase (TASK-DOC-045)
 
