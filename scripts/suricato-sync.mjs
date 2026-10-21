@@ -1,7 +1,8 @@
 // Sincroniza as Tasks de docs/09-tasks com o Suricato.
 //
 // Lê cada arquivo task-*.md, extrai o bloco de propriedades, o título, as dependências
-// ("Bloqueada por") e converte o corpo em HTML. Envia tudo para a função repo_import do
+// ("Bloqueada por") e converte o corpo em HTML. Só entram Tasks com status aprovado ou
+// obsoleto (esta vira Cancelado no Suricato). Envia tudo para a função repo_import do
 // Suricato, autenticada pela chave SURICATO_SYNC_KEY (segredo do repositório). O Suricato
 // cria ou atualiza as tarefas e só altera as que mudaram.
 //
@@ -18,6 +19,9 @@ const TASKS_DIR = "docs/09-tasks";
 const REPO = process.env.GITHUB_REPOSITORY || "SURA-Team/docs-sura";
 const BRANCH = process.env.GITHUB_REF_NAME || "main";
 const DRY_RUN = !!process.env.DRY_RUN;
+
+// Tasks em-revisao ou rascunho ainda não foram validadas e ficam de fora.
+const SYNCED_STATUS = new Set(["aprovado", "obsoleto"]);
 
 const AREAS = {
   backend: "Backend",
@@ -87,6 +91,18 @@ function blockers(body, self) {
   return [...ids];
 }
 
+const escapeHtml = (text) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** decodeURI que mantém o caminho original quando um `%` malformado num link faria o envio todo falhar. */
+function decodePath(p) {
+  try {
+    return decodeURI(p);
+  } catch {
+    return p;
+  }
+}
+
 /** Markdown → HTML compatível com o editor do Suricato; links relativos apontam para o GitHub. */
 function toHtml(md, file) {
   const dir = path.posix.dirname(file);
@@ -96,48 +112,68 @@ function toHtml(md, file) {
     const href = token.href ?? "";
     if (href && !/^(https?:|mailto:)/i.test(href)) {
       const [p, hash] = href.split("#");
-      const target = p ? path.posix.normalize(path.posix.join(dir, decodeURI(p))) : file;
+      const target = p ? path.posix.normalize(path.posix.join(dir, decodePath(p))) : file;
       token.href = `https://github.com/${REPO}/blob/${BRANCH}/${encodeURI(target)}${hash ? `#${hash}` : ""}`;
     }
     return link(token);
   };
-  let html = marked.parse(md, { gfm: true, renderer, async: false });
-  // Listas de verificação no formato do editor (critérios de aceite).
-  html = html
-    .replace(/<li><input checked="" disabled="" type="checkbox">\s?/g, '<li data-type="taskItem" data-checked="true">')
-    .replace(/<li><input disabled="" type="checkbox">\s?/g, '<li data-type="taskItem" data-checked="false">')
-    .replace(/<ul>\s*(?=<li data-type="taskItem")/g, '<ul data-type="taskList">');
-  return html;
+  // Listas de verificação no formato do editor (critérios de aceite). O item é montado aqui, sem o
+  // <input> do marked, para valer também nas listas com linha em branco entre os itens.
+  const list = renderer.list.bind(renderer);
+  renderer.list = (token) => {
+    const html = list(token);
+    return !token.ordered && token.items[0]?.task ? html.replace(/^<ul>/, '<ul data-type="taskList">') : html;
+  };
+  const listitem = renderer.listitem.bind(renderer);
+  renderer.listitem = (item) =>
+    item.task
+      ? `<li data-type="taskItem" data-checked="${!!item.checked}">${renderer.parser.parse(item.tokens, !!item.loose)}</li>\n`
+      : listitem(item);
+  // HTML escrito direto no Markdown chega como texto: o Suricato só recebe o HTML gerado aqui.
+  renderer.html = ({ text, block }) => {
+    const plain = escapeHtml(text.replace(/<!--[\s\S]*?-->/g, ""));
+    if (!block) return plain;
+    return plain.trim() ? `<p>${plain.trim()}</p>\n` : "";
+  };
+  return marked.parse(md, { gfm: true, renderer, async: false });
 }
 
 async function main() {
   const files = (await walk(TASKS_DIR)).sort();
   const items = [];
+  const skipped = [];
   for (const file of files) {
     const text = (await readFile(file, "utf8")).replace(/^﻿/, "");
     const { props, body } = frontmatter(text);
     const key = props.identificador;
     if (props.tipo !== "task" || !key || !/^TASK-/i.test(key)) continue;
+    if (!SYNCED_STATUS.has(props.status)) {
+      skipped.push(`${key} (${props.status || "sem status"})`);
+      continue;
+    }
     const h1 = body.match(/^#\s+(.+)$/m);
     const title = (h1 ? h1[1] : key).trim();
     const rest = h1 ? body.replace(h1[0], "").trim() : body.trim();
     const area = AREAS[props.area] ?? (props.area ? titleCase(props.area) : "Outras");
-    items.push({
+    const item = {
       key,
       path: file,
       url: `https://github.com/${REPO}/blob/${BRANCH}/${encodeURI(file)}`,
-      sha: createHash("sha1").update(text).digest("hex"),
       title: title.startsWith(key) ? title : `${key} — ${title}`,
       html: toHtml(rest, file),
       area,
       module: props.modulo ? (MODULES[props.modulo] ?? titleCase(props.modulo)) : "",
-      status: props.status ?? "",
+      status: props.status,
       execucao: props.execucao ?? "",
       blockers: blockers(body, key),
-    });
+    };
+    // O sha cobre tudo o que é enviado, e não só o arquivo: renomear a Task ou mudar este script
+    // (conversão, áreas, módulos) também precisa chegar ao Suricato.
+    items.push({ ...item, sha: createHash("sha1").update(JSON.stringify(item)).digest("hex") });
   }
 
   console.log(`${items.length} tasks encontradas em ${TASKS_DIR}.`);
+  if (skipped.length) console.log(`${skipped.length} ignoradas por não estarem aprovadas: ${skipped.join(", ")}.`);
   if (DRY_RUN) {
     // Fora do repositório, para a prévia nunca entrar num commit.
     const preview = path.join(tmpdir(), "suricato-sync-preview.json");
@@ -165,8 +201,16 @@ async function main() {
     console.error(`::error::O Suricato recusou a sincronização (${res.status}): ${out}`);
     process.exit(1);
   }
-  const r = JSON.parse(out);
-  console.log(`Suricato: ${r.created} novas, ${r.updated} atualizadas, ${r.unchanged} sem mudança.`);
+  // A importação já foi aceita: uma resposta em formato inesperado vira aviso, não falha do job.
+  let r = null;
+  try {
+    r = JSON.parse(out);
+  } catch {}
+  if ([r?.created, r?.updated, r?.unchanged].every(Number.isFinite)) {
+    console.log(`Suricato: ${r.created} novas, ${r.updated} atualizadas, ${r.unchanged} sem mudança.`);
+  } else {
+    console.log(`::warning::O Suricato aceitou a sincronização (${res.status}), mas respondeu em formato inesperado: ${out}`);
+  }
 }
 
 main().catch((e) => {
