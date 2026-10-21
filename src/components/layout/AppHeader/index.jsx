@@ -45,6 +45,13 @@ const AVAILABLE_SCREENS = [
         path: "/sectors",
         permission: "structures.sectors.read",
       },
+      {
+        key: "job-titles",
+        label: "Cargos",
+        icon: "sector",
+        path: "/job-titles",
+        permission: "structures.jobTitles.read",
+      },
     ],
   },
 ];

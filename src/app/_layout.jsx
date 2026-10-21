@@ -73,6 +73,10 @@ function AppStack({ isAuthenticated }) {
           name="sectors"
           options={{ animation: "none", headerShown: false }}
         />
+        <Stack.Screen
+          name="job-titles"
+          options={{ animation: "none", headerShown: false }}
+        />
       </Stack.Protected>
     </Stack>
   );
