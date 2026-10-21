@@ -22,6 +22,10 @@ DEFAULT_USERS_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_USERS_API_MAX_RETRIES = 1
 DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS = 30.0
+# Validade do cache da contagem de colaboradores. O ADR-016 pede vida curta sem fixar o prazo;
+# 60 segundos foi decisao do responsavel pela TASK-ORG-005 em 2026-10-15. Com 0, o cache
+# fica desligado.
+DEFAULT_USERS_API_LINK_COUNT_CACHE_TTL_SECONDS = 60.0
 DEFAULT_FILES_API_BASE_URL = "http://localhost:8030/api/v1"
 DEFAULT_FILES_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_FILES_API_MAX_RETRIES = 1
@@ -46,6 +50,7 @@ class OrgSettings:
     users_api_max_retries: int = DEFAULT_USERS_API_MAX_RETRIES
     users_api_circuit_failure_threshold: int = DEFAULT_USERS_API_CIRCUIT_FAILURE_THRESHOLD
     users_api_circuit_reset_seconds: float = DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS
+    users_api_link_count_cache_ttl_seconds: float = DEFAULT_USERS_API_LINK_COUNT_CACHE_TTL_SECONDS
     files_api_base_url: str = DEFAULT_FILES_API_BASE_URL
     files_api_timeout_seconds: float = DEFAULT_FILES_API_TIMEOUT_SECONDS
     files_api_max_retries: int = DEFAULT_FILES_API_MAX_RETRIES
@@ -122,6 +127,11 @@ def load_org_settings(env: Mapping[str, str] | None = None) -> OrgSettings:
             "USERS_API_CIRCUIT_RESET_SECONDS",
             DEFAULT_USERS_API_CIRCUIT_RESET_SECONDS,
         ),
+        users_api_link_count_cache_ttl_seconds=_read_non_negative_float(
+            source,
+            "USERS_API_LINK_COUNT_CACHE_TTL_SECONDS",
+            DEFAULT_USERS_API_LINK_COUNT_CACHE_TTL_SECONDS,
+        ),
         files_api_base_url=_read_string(
             source,
             "FILES_API_BASE_URL",
@@ -170,6 +180,19 @@ def _read_positive_float(source: Mapping[str, str], name: str, default: float) -
         raise ValueError(f"{name} deve ser um numero positivo.") from exc
     if value <= 0:
         raise ValueError(f"{name} deve ser um numero positivo.")
+    return value
+
+
+def _read_non_negative_float(source: Mapping[str, str], name: str, default: float) -> float:
+    raw_value = source.get(name)
+    if raw_value is None or not raw_value.strip():
+        return default
+    try:
+        value = float(raw_value)
+    except ValueError as exc:
+        raise ValueError(f"{name} deve ser um numero nao negativo.") from exc
+    if value < 0:
+        raise ValueError(f"{name} deve ser um numero nao negativo.")
     return value
 
 
