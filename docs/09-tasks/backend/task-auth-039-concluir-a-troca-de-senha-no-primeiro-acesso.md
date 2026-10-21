@@ -2,6 +2,7 @@
 tipo: task
 status: aprovado
 identificador: TASK-AUTH-039
+execucao: concluida
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-10-21
@@ -12,6 +13,7 @@ tags:
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-AUTH-039 — Concluir a troca de senha no primeiro acesso
@@ -96,21 +98,21 @@ Relacionada a: [TASK-AUTH-032](task-auth-032-alterar-senha-autenticada.md), que 
 
 ## Critérios de aceite
 
-- [ ] Numa sessão restrita, a troca com a senha temporária vigente em `currentPassword` e uma nova senha válida retorna HTTP 200 com `MessageEnvelope`.
-- [ ] Depois da troca, o login com a senha temporária retorna HTTP 401 com `AUTH_LOGIN_FAILED`, e o login com a nova senha retorna HTTP 200 com `passwordChangeRequired: false`.
-- [ ] Depois da troca, a renovação da sessão atual devolve `passwordChangeRequired: false`.
-- [ ] Depois da troca, a renovação de outra sessão aberta com a mesma senha temporária retorna HTTP 401.
-- [ ] Uma troca com `currentPassword` incorreto retorna HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED`, e a senha temporária continua entrando.
-- [ ] Uma nova senha igual à senha temporária retorna HTTP 400 com `VALIDATION_ERROR` no campo `newPassword`, e nada é alterado.
-- [ ] Uma nova senha sem alguma das quatro classes do ADR-006, ou acima de 72 bytes em UTF-8, retorna HTTP 400 com `VALIDATION_ERROR`, e nada é alterado.
-- [ ] Uma troca sem access token retorna HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED`.
-- [ ] Uma troca numa sessão que não é restrita retorna HTTP 403 com `FORBIDDEN`, e a senha do usuário não muda.
-- [ ] Numa sessão restrita, `getCurrentUserPermissions` retorna HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, enquanto `getCurrentUser` e `logout` retornam HTTP 200.
-- [ ] Depois da troca, `getCurrentUserPermissions` na sessão atual retorna HTTP 200.
-- [ ] A sexta requisição de troca em 300 segundos retorna HTTP 429.
-- [ ] Uma falha simulada durante a confirmação mantém a senha temporária válida, a sessão restrita e as demais sessões ativas.
-- [ ] A troca concluída gera um evento de auditoria, e nenhum evento, log ou resposta contém as senhas ou os hashes.
-- [ ] O contrato de Autenticação e Acessos marca `changePassword` e a resposta `PasswordChangeRequired` conforme o que foi implementado, e o teste de contrato confirma que a implementação coincide com ele.
+- [x] Numa sessão restrita, a troca com a senha temporária vigente em `currentPassword` e uma nova senha válida retorna HTTP 200 com `MessageEnvelope`.
+- [x] Depois da troca, o login com a senha temporária retorna HTTP 401 com `AUTH_LOGIN_FAILED`, e o login com a nova senha retorna HTTP 200 com `passwordChangeRequired: false`.
+- [x] Depois da troca, a renovação da sessão atual devolve `passwordChangeRequired: false`.
+- [x] Depois da troca, a renovação de outra sessão aberta com a mesma senha temporária retorna HTTP 401.
+- [x] Uma troca com `currentPassword` incorreto retorna HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED`, e a senha temporária continua entrando.
+- [x] Uma nova senha igual à senha temporária retorna HTTP 400 com `VALIDATION_ERROR` no campo `newPassword`, e nada é alterado.
+- [x] Uma nova senha sem alguma das quatro classes do ADR-006, ou acima de 72 bytes em UTF-8, retorna HTTP 400 com `VALIDATION_ERROR`, e nada é alterado.
+- [x] Uma troca sem access token retorna HTTP 401 com `AUTH_ACCESS_TOKEN_FAILED`.
+- [x] Uma troca numa sessão que não é restrita retorna HTTP 403 com `FORBIDDEN`, e a senha do usuário não muda.
+- [x] Numa sessão restrita, `getCurrentUserPermissions` retorna HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, enquanto `getCurrentUser` e `logout` retornam HTTP 200.
+- [x] Depois da troca, `getCurrentUserPermissions` na sessão atual retorna HTTP 200.
+- [x] A sexta requisição de troca em 300 segundos retorna HTTP 429.
+- [x] Uma falha simulada durante a confirmação mantém a senha temporária válida, a sessão restrita e as demais sessões ativas.
+- [x] A troca concluída gera um evento de auditoria, e nenhum evento, log ou resposta contém as senhas ou os hashes.
+- [x] O contrato de Autenticação e Acessos marca `changePassword` e a resposta `PasswordChangeRequired` conforme o que foi implementado, e o teste de contrato confirma que a implementação coincide com ele.
 
 ## Decisões
 
@@ -118,10 +120,10 @@ Decisões de João Emanuel Danielski, responsável por esta Task, em 2026-10-21:
 
 - a negação das demais rotas protegidas na sessão restrita (`RN-AUTH-38`) entra nesta Task, para o primeiro acesso chegar completo à homologação, como pede a TASK-AUTH-037;
 - numa sessão que não é restrita, `changePassword` responde HTTP 403 com `FORBIDDEN` e `details` vazio até a execução da TASK-AUTH-032;
-- o limite de requisições da rota é o mesmo de `forgotPassword` e `resetPassword`: 5 a cada 300 segundos.
+- o limite de requisições da rota é o mesmo de `forgotPassword` e `resetPassword`: 5 a cada 300 segundos;
+- o validador da política do ADR-006 é criado nesta Task, com os nomes da TASK-AUTH-017 (`validate_new_password`), e usado só pela `changePassword`; o `resetPassword` continua com a TASK-AUTH-017;
+- uma falha durante a confirmação da troca responde HTTP 503 com `SERVICE_UNAVAILABLE`, sem nada alterado, e é auditada.
 
 ## Pendências
 
-> **PENDENTE:** declarar no contrato o HTTP 403 com `FORBIDDEN` de `changePassword` numa sessão que não é restrita, sem `details.requiredPermission`. É uma exceção ao ADR-019, que deixa de existir quando a TASK-AUTH-032 for executada.
-
-> **PENDENTE:** registrar no contrato os valores do limite de requisições de `changePassword`. O contrato prevê HTTP 429 e 503, mas não informa os valores. A mesma pendência está na TASK-AUTH-032.
+Nenhuma. O 403 da sessão comum, o 503 da confirmação e os valores do limite estão no [Contrato OpenAPI — Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), na operação `changePassword`, registrados junto com a entrega ([SURA-Team/SURA#86](https://github.com/SURA-Team/SURA/pull/86)).
