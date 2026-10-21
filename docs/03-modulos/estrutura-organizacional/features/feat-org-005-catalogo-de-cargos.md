@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-ORG-005
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-13
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-13
+aprovado_em: 2026-10-16
 tags:
   - tipo/feature
   - status/aprovado
@@ -34,8 +34,8 @@ Permitir listar, cadastrar, consultar, editar e inativar os cargos da Rede Andra
 ## Fluxo principal
 
 1. O colaborador abre o catálogo de cargos, paginado e ordenado por nome, conforme o [ADR-020](../../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md).
-2. Para cadastrar, o colaborador informa o nome, o setor e, se quiser, a descrição; o código é gerado pelo sistema.
-3. Para editar, o colaborador altera o nome ou a descrição, e a troca de nome fica registrada no histórico.
+2. Para cadastrar, o colaborador informa o nome, escolhe ao menos um perfil e, se quiser, informa a descrição; o código é gerado pelo sistema. O cargo não tem setor: os setores o escolhem no catálogo, em Vínculos → Setores. O cadastro grava em duas etapas, conforme o [ADR-030](../../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md): cria o cargo e, em seguida, grava os perfis dele no Serviço de Usuários.
+3. Para editar, o colaborador altera o nome ou a descrição, e a troca de nome fica registrada no histórico. Os perfis do cargo e o cargo superior na árvore de cargos são editados em Vínculos → Cargos, conforme a [FEAT-ORG-008 — Vínculos](feat-org-008-vinculos.md).
 4. Para inativar, o colaborador confirma, e o sistema verifica se o cargo não tem ocupantes ativos nem convites pendentes.
 5. Para excluir, o cargo precisa nunca ter entrado em uso: não constar da lista de cargos de nenhum setor e não ter ocupantes. O cargo em uso é inativado, e não excluído.
 6. No detalhe do cargo, o colaborador vê os colaboradores que o ocupam.
@@ -47,6 +47,9 @@ A edição e a inativação de cargo não têm controle otimista de concorrênci
 | Situação | Resultado esperado |
 | --- | --- |
 | Nome já usado por outro cargo | O cadastro é recusado, e o colaborador é informado da duplicidade |
+| Cadastro sem nenhum perfil | Não é possível concluir o cadastro |
+| Falha ao gravar os perfis, depois de criado o cargo | O cargo fica sem perfil; a tela avisa e oferece concluir em Vínculos → Cargos. Enquanto não tiver perfil, o cargo não recebe convite (ADR-030) |
+| Inativação ou exclusão de cargo com cargos inferiores ativos na árvore de cargos | É bloqueada (ADR-030) |
 | Inativação com ocupantes ativos | A inativação é bloqueada |
 | Inativação com convites pendentes | A inativação é bloqueada, com alerta |
 | Cargo inativo | Não aparece para seleção em novos vínculos e continua no histórico |
@@ -64,6 +67,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | `RN-ORG-88`, `RN-ORG-89` e `RN-ORG-90` | Código único e permanente, no formato `CAR-0001`, não exibido nas telas; troca de nome com histórico |
 | `RN-ORG-96`, `RN-ORG-98`, `RN-ORG-99` e `RN-ORG-100` | Exclusão só do cargo que nunca entrou em uso; efeitos do cargo inativo; convites pendentes bloqueiam a inativação |
 | ` | Nasce ativo; campos obrigatórios; código automático e nunca reutilizado |
+| `RN-ORG-107` e `RN-ORG-201` | O cadastro do cargo não tem setor e exige ao menos um perfil |
+| ADR-030 | Perfis do cargo como modelo para convites e transferências futuros; cargo nunca sem perfil; `admin` fora dos cargos; árvore de cargos |
 | `RN-ORG-165` | Consulta dos ocupantes |
 
 ## Estados e validações
@@ -72,7 +77,8 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 | --- | --- |
 | Código | Gerado pelo sistema no formato `CAR-0001`, único, permanente e nunca reutilizado; não é exibido nas telas |
 | Edição e inativação concorrentes | Sem controle otimista de concorrência |
-| Obrigatórios | Código, nome e setor; descrição opcional |
+| Obrigatórios | Nome e ao menos um perfil; código gerado pelo sistema; descrição opcional. Sem setor |
+| Perfis no cadastro | Qualquer perfil, exceto o `admin` |
 | Busca | Por trecho do nome, sem diferenciar maiúsculas, conforme o ADR-020 |
 | Termo | O cargo usa `jobTitle`; o termo `role` é reservado ao perfil de autorização, conforme o ADR-020 |
 
@@ -86,6 +92,10 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ ] Um cargo inativo não aparece para seleção em novos vínculos.
 - [ ] A exclusão de um cargo que consta da lista de algum setor ou tem ocupantes é recusada.
 - [ ] O detalhe do cargo mostra os colaboradores que o ocupam.
+- [ ] O cadastro do cargo não tem campo de setor.
+- [ ] O cadastro do cargo não é concluído sem ao menos um perfil, e o `admin` não é oferecido.
+- [ ] Se a gravação dos perfis falhar depois de criado o cargo, a tela avisa e oferece concluir em Vínculos → Cargos.
+- [ ] A edição do cargo não altera perfis nem cargo superior, mantidos em Vínculos → Cargos.
 
 ## Referências
 
@@ -94,11 +104,11 @@ As regras abaixo estão nas [Regras de negócio de Estrutura Organizacional](../
 - [ADR-020 — Catálogo de cargos em rota própria](../../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md)
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md)
 - [TASK-ORG-004 — Catálogo de cargos em rota própria com ciclo completo](../../../09-tasks/backend/task-org-004-catalogo-de-cargos-em-rota-propria.md)
+- [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml), operação `replaceJobTitleRoles`, segunda etapa do cadastro
+- [FEAT-ORG-008 — Vínculos](feat-org-008-vinculos.md)
 
 ## Pendências
 
-O ciclo completo do catálogo está no contrato desde a [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A exclusão só do cargo que nunca entrou em uso foi decidida por Eduardo Kipper em 2026-10-06, na TASK-DOC-038, e aplicada à `RN-ORG-96` na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md).
-
-> **PENDENTE:** o cadastro ainda pede o setor do cargo, e o contrato não tem setor no cargo. O cargo sem setor é tratado na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+O ciclo completo do catálogo está no contrato desde a [TASK-DOC-038](../../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md). A exclusão só do cargo que nunca entrou em uso foi decidida por Eduardo Kipper em 2026-10-06, na TASK-DOC-038, e aplicada à `RN-ORG-96` na [TASK-DOC-042](../../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md). O cargo sem setor e com ao menos um perfil foi decidido por Eduardo Kipper em 2026-10-09 e registrado na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 > **PENDENTE:** o Serviço de Usuários não tem operação para listar os ocupantes de um cargo. A TASK-USER-003 consulta vínculos por propriedade.

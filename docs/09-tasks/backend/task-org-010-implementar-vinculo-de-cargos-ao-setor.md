@@ -5,9 +5,9 @@ identificador: TASK-ORG-010
 execucao:
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-21
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-16
+aprovado_em: 2026-10-21
 tags:
   - tipo/task
   - status/aprovado
@@ -64,7 +64,7 @@ Bloqueada por:
 
 - [TASK-DOC-038 — Completar o contrato de Estrutura Organizacional para as features do MVP](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md);
 - [TASK-ORG-004 — Catálogo de cargos em rota própria com ciclo completo](task-org-004-catalogo-de-cargos-em-rota-propria.md);
-- [TASK-USER-003 — Expor a consulta de vínculos e contagens no Serviço de Usuários](task-user-003-consulta-de-vinculos-e-contagens.md), ou a Task própria da operação de cargos distintos por propriedade, só para o critério do `jobTitlesCount`.
+- [TASK-USER-012 — Contar usuários e convites por setor, consultar os cargos distintos por propriedade e bloquear a retirada de setor do tipo](task-user-012-contar-vinculos-por-setor.md), que implementa a consulta dos cargos distintos por propriedade declarada pela [TASK-DOC-046](../documentacao/task-doc-046-declarar-contagem-de-vinculos-por-setor.md), só para o critério do `jobTitlesCount`.
 
 Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.md).
 
@@ -74,7 +74,7 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 - [ ] O vínculo a um setor inativo é recusado.
 - [ ] O vínculo de um cargo inativo é recusado.
 - [ ] A alteração do vínculo gera evento de auditoria.
-- [ ] A propriedade devolve `jobTitlesCount` com a quantidade de cargos distintos de quem tem vínculo oficial nela, contando uma vez o cargo repetido e deixando de fora os cargos e os setores inativos, e não fixo em `0`. (Vindo da TASK-ORG-004; a decisão está registrada em Pendências.)
+- [ ] A propriedade devolve `jobTitlesCount` com a quantidade de cargos distintos de quem tem vínculo oficial nela, contando uma vez o cargo repetido, deixando de fora os cargos inativos e sem filtrar pelo setor, e não fixo em `0`. (Vindo da TASK-ORG-004; a decisão está registrada em Pendências.)
 
 ## Pendências
 
@@ -86,9 +86,10 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 - **Base:** os cargos de quem tem vínculo oficial na propriedade, isto é, os cargos de quem está lotado nela, e não os cargos dos setores do tipo da propriedade.
 - **Cargo repetido:** conta uma vez, ainda que várias pessoas ou vários setores o tenham.
 - **Inativos:** o cargo inativo fica de fora da contagem.
+- **Setor:** não entra no filtro. A parte desta decisão sobre os setores inativos foi substituída pela decisão de Guilherme Fischer de 2026-10-21, registrada na [TASK-DOC-046](../documentacao/task-doc-046-declarar-contagem-de-vinculos-por-setor.md), com a concordância de Eduardo Kipper no docs-sura#136: a inativação do setor já é recusada enquanto ele tiver pessoas ativas.
 
-> **PENDENTE:** confirmar com Eduardo Kipper o que sai da conta quando o setor está inativo: a pessoa lotada no setor inativo, o cargo que só aparece em setores inativos, ou os dois. A decisão informada diz apenas que os setores inativos ficam de fora.
+**Setor inativo (resolvida).** O setor não entra no filtro do `jobTitlesCount`, pela decisão de 2026-10-21 registrada na TASK-DOC-046.
 
 > **PENDENTE:** o contrato de Usuários traz a contagem de colaboradores por propriedade, mas não a de cargos distintos. Como o vínculo oficial pertence ao Serviço de Usuários (ADR-016), o cálculo precisa de uma operação desse serviço, e o contrato de Estrutura Organizacional ainda descreve `jobTitlesCount` apenas como "Quantidade de cargos".
-> - **O que destrava:** Eduardo Kipper incluir no contrato de Usuários a quantidade de cargos distintos por propriedade (com a regra dos inativos) e a entrega na [TASK-USER-003](task-user-003-consulta-de-vinculos-e-contagens.md) ou em Task própria; e registrar a definição do campo no contrato de Estrutura Organizacional.
+> - **O que destrava:** a [TASK-DOC-046](../documentacao/task-doc-046-declarar-contagem-de-vinculos-por-setor.md), que declara a consulta dos cargos distintos por propriedade no contrato de Usuários e descreve o `jobTitlesCount` no contrato de Estrutura Organizacional, e a [TASK-USER-012](task-user-012-contar-vinculos-por-setor.md), que implementa a consulta.
 > - **O que muda quando destravar:** o cálculo do `jobTitlesCount` passa a consultar o Serviço de Usuários, com cache e degradação como a contagem de colaboradores (TASK-ORG-005), e testes unitário e de contrato.

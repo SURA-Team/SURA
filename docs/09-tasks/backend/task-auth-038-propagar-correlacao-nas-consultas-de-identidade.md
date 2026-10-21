@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-038
 modulo: autenticacao-e-acessos
 area: backend
@@ -9,7 +9,7 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-21
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -18,13 +18,13 @@ tags:
 
 ## Objetivo
 
-Fazer a Auth API repassar o identificador de correlação da requisição, no cabeçalho `X-Correlation-ID`, em todas as consultas que faz ao Serviço de Usuários: `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization`. Isso vale para o login, a renovação, a recuperação e a redefinição de senha e o `GET /auth/me`, como já acontece em `GET /auth/me/permissions`, conforme a [seção 5.4 do HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
+Fazer a Auth API repassar o identificador de correlação da requisição, no cabeçalho `X-Correlation-ID`, em todas as consultas que faz ao Serviço de Usuários: `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization`. Isso vale para o login, a renovação, a recuperação e a redefinição de senha e o `GET /auth/me`, como já acontece em `GET /auth/me/permissions`, conforme a [seção 5.4 do HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
 
 ## Contexto
 
-Módulo de Autenticação e Acessos. A seção 5.4 do HLD geral do SURA (aprovado) inclui entre os padrões mínimos da comunicação entre serviços o "identificador de correlação propagado entre serviços". A [seção 9](../../../docs/02-arquitetura/hld/hld-geral-sura.md#9-observabilidade-e-auditoria) exige o identificador "em requisições e integrações", e o `RNF-AUD-07` pede que os eventos permitam correlacionar a sequência entre serviços e requisições.
+Módulo de Autenticação e Acessos. A seção 5.4 do HLD geral do SURA (aprovado) inclui entre os padrões mínimos da comunicação entre serviços o "identificador de correlação propagado entre serviços". A [seção 9](../../02-arquitetura/hld/hld-geral-sura.md#9-observabilidade-e-auditoria) exige o identificador "em requisições e integrações", e o `RNF-AUD-07` pede que os eventos permitam correlacionar a sequência entre serviços e requisições.
 
-Pelo [ADR-025](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), a Auth API consulta a identidade no Serviço de Usuários a cada login, renovação e recuperação de senha. A revisão de 2026-10-19 do ADR acrescentou a consulta em `GET /auth/me`. Pelo [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), a Auth API busca os papéis do token em `getUserAuthorization` no login e na renovação.
+Pelo [ADR-025](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), a Auth API consulta a identidade no Serviço de Usuários a cada login, renovação e recuperação de senha. A revisão de 2026-10-19 do ADR acrescentou a consulta em `GET /auth/me`. Pelo [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), a Auth API busca os papéis do token em `getUserAuthorization` no login e na renovação.
 
 O cliente `UsersApiUserDirectory` já aceita `correlation_id` nas três operações. Quando recebe um valor, ele envia o cabeçalho `X-Correlation-ID` (constante `CORRELATION_ID_HEADER` de `sura_common.tracing`) e grava o identificador nos logs de falha (`_log_failure`). Nos fluxos abaixo, porém, o valor não chega a ele. Situação na `dev` do `SURA` após o merge de SURA-Team/SURA#72 e SURA-Team/SURA#76:
 
@@ -39,7 +39,7 @@ O cliente `UsersApiUserDirectory` já aceita `correlation_id` nas três operaç�
 
 Nos cinco primeiros fluxos, as rotas não leem o cabeçalho, o `AuthService` não recebe o identificador e o `DirectoryUserRepository` (`application/directory_user_repository.py`) chama `find_by_email` e `get_by_id` do `UserDirectory` sem `correlation_id`. Como consequência, o Serviço de Usuários recebe as consultas sem o cabeçalho, e os logs de falha da Auth API registram `correlation_id=None`. Assim, não dá para ligar uma falha a uma requisição do cliente, por exemplo um HTTP 503 no login por indisponibilidade do Serviço de Usuários.
 
-A lacuna existe desde a [TASK-AUTH-030](../../../docs/09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md). Ela foi apontada na revisão do SURA-Team/SURA#72 e de novo na do SURA-Team/SURA#76 ([comentário 4327137305](https://github.com/SURA-Team/SURA/pull/76#issuecomment-4327137305)), que acrescentou o `GET /auth/me`. Nos dois casos, o tratamento ficou para uma Task separada, fora daqueles pull requests.
+A lacuna existe desde a [TASK-AUTH-030](../../09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md). Ela foi apontada na revisão do SURA-Team/SURA#72 e de novo na do SURA-Team/SURA#76 ([comentário 4327137305](https://github.com/SURA-Team/SURA/pull/76#issuecomment-4327137305)), que acrescentou o `GET /auth/me`. Nos dois casos, o tratamento ficou para uma Task separada, fora daqueles pull requests.
 
 ## Repositório e branch
 
@@ -57,21 +57,21 @@ A lacuna existe desde a [TASK-AUTH-030](../../../docs/09-tasks/backend/task-auth
 
 - Propagação do identificador nas demais chamadas entre serviços do SURA;
 - devolução do identificador ao cliente na resposta HTTP da Auth API;
-- inclusão do identificador nos eventos de auditoria da Auth API, tratados na [TASK-AUTH-034](../../../docs/09-tasks/backend/task-auth-034-gravar-auditoria-em-log-estruturado.md) e na [FEAT-AUTH-008](../../../docs/03-modulos/autenticacao-e-acessos/features/feat-auth-008-auditoria-dos-eventos-de-autenticacao.md);
+- inclusão do identificador nos eventos de auditoria da Auth API, tratados na [TASK-AUTH-034](../../09-tasks/backend/task-auth-034-gravar-auditoria-em-log-estruturado.md) e na [FEAT-AUTH-008](../../03-modulos/autenticacao-e-acessos/features/feat-auth-008-auditoria-dos-eventos-de-autenticacao.md);
 - alteração do comportamento do cliente `UsersApiUserDirectory` (timeout, retentativa, circuit breaker e envio do cabeçalho);
 - alteração das respostas, dos códigos de erro e das regras dos cinco fluxos.
 
 ## Regras e referências
 
-- [HLD geral do SURA](../../../docs/02-arquitetura/hld/hld-geral-sura.md): seção 5.4 (identificador de correlação propagado entre serviços), seção 5.2 (propagação pelo API Gateway) e seção 9 (identificador em requisições e integrações);
-- [Requisitos não funcionais de Autenticação e Acessos](../../../docs/02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-AUD-07`;
-- [ADR-025 — Dados de usuário na autenticação](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), inclusive a revisão de 2026-10-19 (`GET /auth/me`);
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (`getUserAuthorization`);
-- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operações `findUserIdentityByEmail` (`GET /users/identity`), `getUserIdentity` (`GET /users/{id}/identity`) e `getUserAuthorization` (`GET /users/{id}/authorization`);
-- [TASK-AUTH-030 — Separar a credencial e consultar o Serviço de Usuários](../../../docs/09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md);
-- [TASK-AUTH-018 — Resolver permissões no Serviço de Usuários com cache e fail closed](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md);
-- [TASK-AUTH-026 — Unificar o usuário autenticado e os papéis](../../../docs/09-tasks/backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md), que introduziu a consulta em `GET /auth/me`;
-- [TASK-INFRA-015 — Ponto de entrada único no ambiente de desenvolvimento local](../../../docs/09-tasks/infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md), que leva o identificador enviado pelo cliente até o serviço de destino.
+- [HLD geral do SURA](../../02-arquitetura/hld/hld-geral-sura.md): seção 5.4 (identificador de correlação propagado entre serviços), seção 5.2 (propagação pelo API Gateway) e seção 9 (identificador em requisições e integrações);
+- [Requisitos não funcionais de Autenticação e Acessos](../../02-arquitetura/requisitos-nao-funcionais/autenticacao-e-acessos.md), `RNF-AUD-07`;
+- [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), inclusive a revisão de 2026-10-19 (`GET /auth/me`);
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md) (`getUserAuthorization`);
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operações `findUserIdentityByEmail` (`GET /users/identity`), `getUserIdentity` (`GET /users/{id}/identity`) e `getUserAuthorization` (`GET /users/{id}/authorization`);
+- [TASK-AUTH-030 — Separar a credencial e consultar o Serviço de Usuários](../../09-tasks/backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md);
+- [TASK-AUTH-018 — Resolver permissões no Serviço de Usuários com cache e fail closed](../../09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md);
+- [TASK-AUTH-026 — Unificar o usuário autenticado e os papéis](../../09-tasks/backend/task-auth-026-unificar-usuario-autenticado-e-papeis.md), que introduziu a consulta em `GET /auth/me`;
+- [TASK-INFRA-015 — Ponto de entrada único no ambiente de desenvolvimento local](../../09-tasks/infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md), que leva o identificador enviado pelo cliente até o serviço de destino.
 
 ## Dependências
 
@@ -104,4 +104,4 @@ Nenhuma em aberto: SURA-Team/SURA#72 (TASK-AUTH-018) e SURA-Team/SURA#76 (TASK-A
 
 > **PENDENTE:** definir se o Serviço de Usuários deve registrar o identificador recebido nos próprios logs dessas três operações. As TASK-USER-003, TASK-USER-004 e TASK-ORG-007 exigem isso para as suas operações, mas o acervo não traz exigência equivalente para `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization`. Sem essa definição, esta Task garante apenas que o valor chega ao Serviço de Usuários.
 
-> **PENDENTE:** incluir esta Task nas [Tasks do SURA](../../../docs/09-tasks/README.md) na promoção.
+> **PENDENTE:** incluir esta Task nas [Tasks do SURA](../../09-tasks/README.md) na promoção.
