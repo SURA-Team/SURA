@@ -66,14 +66,14 @@ A revisão aprovada do [ADR-025 — Dados de usuário na autenticação](../../.
 
 ## Critérios de aceite
 
-- [ ] Ao inativar um usuário com duas sessões ativas, a resposta de sucesso só é enviada depois que ambas estiverem revogadas.
-- [ ] Imediatamente após a resposta de sucesso, requisições com access tokens anteriores do usuário retornam HTTP 401.
-- [ ] Imediatamente após a resposta de sucesso, renovações com refresh tokens anteriores retornam HTTP 401 com `AUTH_REFRESH_FAILED`.
-- [ ] Depois da inativação, login e renovação são negados pela situação persistida no Serviço de Usuários.
-- [ ] Se a Auth API estiver indisponível, a operação não retorna sucesso nem apresenta a inativação como concluída.
-- [ ] Repetir uma solicitação cujo resultado anterior ficou desconhecido converge para usuário inativo e acesso revogado, sem duplicar efeitos funcionais.
+- [x] Ao inativar um usuário com duas sessões ativas, a resposta de sucesso só é enviada depois que ambas estiverem revogadas.
+- [x] Imediatamente após a resposta de sucesso, requisições com access tokens anteriores do usuário retornam HTTP 401.
+- [x] Imediatamente após a resposta de sucesso, renovações com refresh tokens anteriores retornam HTTP 401 com `AUTH_REFRESH_FAILED`.
+- [x] Depois da inativação, login e renovação são negados pela situação persistida no Serviço de Usuários.
+- [x] Se a Auth API estiver indisponível, a operação não retorna sucesso nem apresenta a inativação como concluída.
+- [x] Repetir uma solicitação cujo resultado anterior ficou desconhecido converge para usuário inativo e acesso revogado, sem duplicar efeitos funcionais.
 - [ ] Uma tentativa bloqueada por regra de integridade organizacional não altera a situação e não solicita revogação à Auth API.
-- [ ] A inativação e o resultado da revogação produzem registros de auditoria correlacionáveis, sem registrar tokens.
+- [x] A inativação e o resultado da revogação produzem registros de auditoria correlacionáveis, sem registrar tokens.
 
 ## Pendências
 

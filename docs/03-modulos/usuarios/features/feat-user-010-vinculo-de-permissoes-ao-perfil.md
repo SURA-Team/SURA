@@ -4,9 +4,9 @@ status: aprovado
 identificador: FEAT-USER-010
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-16
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+aprovado_em: 2026-10-16
 tags:
   - tipo/feature
   - status/aprovado
@@ -32,9 +32,9 @@ Permitir escolher quais permissões cada perfil concede e com qual escopo.
 
 ## Fluxo principal
 
-1. O colaborador abre o perfil e escolhe editar as permissões.
+1. O colaborador abre o perfil em Vínculos → Perfis, conforme a [FEAT-ORG-008 — Vínculos](../../estrutura-organizacional/features/feat-org-008-vinculos.md). As permissões do perfil são editadas só nessa tela.
 2. O sistema mostra as permissões registradas, agrupadas pelo módulo que as declarou.
-3. O colaborador marca as permissões e define, para cada uma, se é irrestrita ou condicional a um escopo.
+3. O colaborador marca as permissões e define, para cada uma, se é irrestrita ou condicional a um dos escopos que ela aceita, conforme o [ADR-030](../../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md).
 4. O sistema salva o vínculo e registra no histórico do perfil.
 5. Os usuários do perfil passam a ter as novas permissões na requisição seguinte.
 
@@ -44,6 +44,7 @@ Permitir escolher quais permissões cada perfil concede e com qual escopo.
 | --- | --- |
 | Colaborador sem permissão | O vínculo não pode ser alterado |
 | Permissão ainda não registrada por nenhum serviço | Não aparece para seleção; não há cadastro manual de permissão |
+| Perfil `admin` | As permissões são exibidas sem edição, porque o `admin` tem todas as permissões registradas (ADR-030) |
 
 ## Regras relacionadas
 
@@ -66,12 +67,14 @@ Permitir escolher quais permissões cada perfil concede e com qual escopo.
 - [ ] Só é possível escolher um dos cinco escopos do ADR-007.
 - [ ] Depois de salvar, um usuário do perfil passa a ter a nova permissão na requisição seguinte.
 - [ ] A alteração fica registrada no histórico do perfil, com o antes e o depois.
+- [ ] As permissões do perfil só são editadas em Vínculos → Perfis, e as do `admin` não são editáveis.
 
 ## Referências
 
 - [ADR-007 — Modelo de autorização](../../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)
 - [ADR-019 — Respostas e erros de autorização](../../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)
 - [TASK-USER-004 — Manter perfis e expô-los à Auth API](../../../09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md)
+- [FEAT-ORG-008 — Vínculos](../../estrutura-organizacional/features/feat-org-008-vinculos.md)
 - [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 6.2 e 9.3 (status: em revisão)
 
 ## Pendências

@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-20
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-20
+atualizado_em: 2026-10-21
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-21
 tags:
   - tipo/ux
   - status/aprovado
@@ -24,7 +24,7 @@ Esta especificação define o comportamento, os estados, as validações e as me
 ### Incluído
 
 - Propriedades: lista com busca e filtros, cadastro, detalhe, edição e inativação, incluindo a foto e os setores vinculados ([FEAT-ORG-001](../../03-modulos/estrutura-organizacional/features/feat-org-001-cadastro-e-manutencao-de-propriedades.md) e [FEAT-ORG-002](../../03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md));
-- setores: lista com busca, filtros e relatório, cadastro, detalhe, edição e inativação, incluindo o vínculo de cargos ([FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md) e [FEAT-ORG-004](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md));
+- setores: lista com busca, filtros e relatório, cadastro, detalhe, edição e inativação ([FEAT-ORG-003](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md) e [FEAT-ORG-004](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md));
 - catálogo de cargos: lista com busca, cadastro, detalhe, edição e inativação ([FEAT-ORG-005](../../03-modulos/estrutura-organizacional/features/feat-org-005-catalogo-de-cargos.md));
 - busca e filtros de cada lista ([FEAT-ORG-007](../../03-modulos/estrutura-organizacional/features/feat-org-007-busca-na-estrutura-organizacional.md));
 - estados de carregando, vazio, nenhum resultado, erro, sem permissão, confirmação, alteração salva e conflito de edição concorrente.
@@ -32,6 +32,7 @@ Esta especificação define o comportamento, os estados, as validações e as me
 ### Fora do escopo
 
 - Histórico, ocupantes do cargo e transferência ou inativação de usuários pela propriedade, cujo recorte é `posterior`, conforme a TASK-UX-011;
+- as telas do menu Vínculos — setores do tipo de propriedade, cargos do setor, perfis e cargo superior do cargo e permissões do perfil —, descritas na [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md) e especificadas na [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), os cadastros de setor e de cargo não mantêm vínculos;
 - propriedades visuais, medidas, cores e tipografia, que permanecem no Figma e no Design System;
 - decisão das regras de negócio em aberto nas Feature Specs, que permanecem como pendências na seção 11.
 
@@ -53,7 +54,7 @@ Os frames foram consultados no Figma em 2026-10-08. Os textos entre aspas nesta 
 ## 3. Decisões de experiência
 
 1. **Listas mostram primeiro o que está em uso.** Propriedades em implantação e ativas, e setores e cargos ativos, aparecem por padrão; os inativos ficam acessíveis pelo filtro de situação (`RN-ORG-167` a `RN-ORG-170`).
-2. **Cadastros longos são divididos em etapas com revisão.** Propriedade em quatro etapas (Dados, Endereço, Contato, Foto); setor em três (Dados, Cargos, Revisão); cargo em duas (Dados, Revisão), conforme os frames.
+2. **Cadastros longos são divididos em etapas com revisão.** Propriedade em quatro etapas (Dados, Endereço, Contato, Foto); setor em duas (Dados, Revisão), sem a etapa Cargos dos frames; cargo em duas (Dados, Revisão).
 3. **A edição é feita por seção.** As telas de edição têm o seletor "Seção da edição" e salvam a seção aberta. Todas mostram a nota "As alterações serão registradas no histórico".
 4. **Os setores de uma propriedade são somente leitura.** Eles vêm do tipo de propriedade e são alterados em uma operação própria, que atinge todas as propriedades do tipo (ADR-017).
 5. **Edição sobre versão desatualizada nunca sobrescreve.** Ao receber HTTP 412, o aplicativo recarrega o registro e mostra o que mudou antes de nova tentativa (ADR-017 e [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md)).
@@ -293,7 +294,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **PENDENTE:** os frames não cobrem os erros de setor inexistente e sem permissão, e falta definir onde a tela fica na navegação.
 
-> O contrato tem `GET` e `PUT /property-types/{type}/sectors` (`getPropertyTypeSectors` e `replacePropertyTypeSectors`), conforme o ADR-017. A alteração dos setores do tipo passa para o menu Vínculos, tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), que também ajusta a "edição dos setores vinculados" da TASK-ORG-012.
+> O contrato tem `GET` e `PUT /property-types/{type}/sectors` (`getPropertyTypeSectors` e `replacePropertyTypeSectors`), conforme o ADR-017. A alteração dos setores do tipo é feita em Vínculos → Propriedades ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), e não na propriedade. O comportamento acima vale para essa tela, que é especificada na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md) e implementada na [TASK-ORG-018](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md).
 
 ### 5.7 Setor na propriedade
 
@@ -334,19 +335,20 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 ### 6.2 Cadastro de setor
 
-**Frames:** [SET 02.1 · Cadastrar — Dados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18764), [SET 02.2 · Cadastrar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18827) e [SET 02.3 · Cadastrar — Revisão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18925). Os estados estão em [SET 02.5 · Erros de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1705), [SET 02.6 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1783), [SET 02.7 · Nome duplicado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5296) e [SET 02.8 · Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5383).
+**Frames:** [SET 02.1 · Cadastrar — Dados](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18764) e [SET 02.3 · Cadastrar — Revisão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18925). Os estados estão em [SET 02.5 · Erros de validação](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1705), [SET 02.6 · Enviando](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1783), [SET 02.7 · Nome duplicado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5296) e [SET 02.8 · Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5383).
 
 | Etapa | Conteúdo | Validações e regras |
 | --- | --- | --- |
 | 1. Dados | Nome do setor ("Ex.: Financeiro"); Tipo do setor ("Selecione o tipo") | Nome e tipo obrigatórios (`RN-ORG-200`). Nome único, sem diferenciar maiúsculas e acentos (`RN-ORG-67`). Tipo: operacional, administrativo ou apoio, conforme o contrato |
-| 2. Cargos | "Cargos selecionados" com "Remover"; "Adicionar cargo" com seletor "Selecione o cargo" | Opcional: o contrato aceita `jobTitleIds` vazio ou ausente. Apenas cargos ativos aparecem para seleção (FEAT-ORG-004). A etapa sai do cadastro com o menu Vínculos, tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md) |
-| 3. Revisão | Nome, tipo e cargos selecionados; "Voltar" e "Cadastrar setor" | — |
+| 2. Revisão | Nome e tipo; "Voltar" e "Cadastrar setor" | — |
+
+O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no `createSector`: o setor nasce sem cargos, e eles são escolhidos em Vínculos → Setores ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)). O frame [SET 02.2 · Cadastrar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18827) deixa de ser usado, e o SET 02.3 deixa de mostrar os cargos selecionados; os ajustes de frame estão na [TASK-UX-015](../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md).
 
 | Resultado | Comportamento |
 | --- | --- |
 | Sucesso | O setor é criado ativo, com presença vazia e contagens em zero (FEAT-ORG-003). O pop-up "Setor cadastrado" / "<nome> foi criado e já aparece na lista de setores." oferece "Ver setor" e "Voltar à lista"; texto na seção 3.3 das Mensagens |
 | Nome já usado | `SECTOR_ALREADY_EXISTS`; volta à etapa Dados, com o campo Nome em destaque e a mensagem "Já existe um setor com este nome." |
-| Nome, tipo ou cargos inválidos | `VALIDATION_ERROR`; mensagem no campo; texto na seção 3.4 das Mensagens |
+| Nome ou tipo inválidos | `VALIDATION_ERROR`; mensagem no campo; texto na seção 3.4 das Mensagens |
 
 > Os campos obrigatórios e o código interno do setor foram decididos por Eduardo Kipper em 2026-10-09 (`RN-ORG-66` e `RN-ORG-200`). O código é gerado pelo sistema e não aparece no cadastro.
 
@@ -362,19 +364,19 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > O detalhe do setor vem de `getSector`, e os cargos do setor, de `getSectorJobTitles`.
 
-### 6.4 Edição de setor e vínculo de cargos
+### 6.4 Edição de setor
 
-**Frames:** [SET 04.1 · Editar — Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18413), [SET 04.4 · Editar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18483) e [SET 04 · Editar — Pop-up Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-19149). Os estados estão em [SET 04.5 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1865), [SET 04.6 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) e [SET 04.7 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5402).
+**Frames:** [SET 04.1 · Editar — Dados gerais](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18413) e [SET 04 · Editar — Pop-up Atenção](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-19149). Os estados estão em [SET 04.5 · Alterações salvas](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1865), [SET 04.6 · Conflito de edição](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2238-1942) e [SET 04.7 · Descartar alterações](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2253-5402).
 
 **Dados gerais:** nome e tipo do setor. A troca de nome é permitida e fica no histórico com o nome anterior e o novo (`RN-ORG-68` e `RN-ORG-69`); o nome continua único.
 
-**Cargos:** "Cargos vinculados" lista os cargos com a quantidade de colaboradores e "Remover"; "Adicionar cargo" inclui um cargo ativo. Um setor inativo não aceita novos cargos (FEAT-ORG-004).
+**Cargos:** a edição do setor não altera os cargos do setor. A lista de cargos do setor é mantida em Vínculos → Setores ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), especificada na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). O frame [SET 04.4 · Editar — Cargos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-18483) deixa de ser usado nesta tela, e o seletor "Seção da edição" do setor deixa de oferecer a seção Cargos.
 
 **Confirmação:** o pop-up "Antes de confirmar" / "A troca será registrada no histórico e pode alterar fluxos em andamento.", com "Confirmar mesmo assim" e "Cancelar".
 
-> A edição do setor usa `updateSector`, e a lista de cargos do setor é substituída por inteiro em `replaceSectorJobTitles`, ambas com `If-Match` (4.3).
+> A edição do setor usa `updateSector`, com `If-Match` (4.3).
 
-> O modelo do vínculo de cargos foi decidido por Eduardo Kipper em 2026-10-06, na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md): o cargo é do catálogo e pode constar da lista de cargos de vários setores (`RN-ORG-201`). "Remover" retira o cargo só da lista deste setor, e o cargo continua no catálogo. A retirada de cargo com ocupantes ativos ou convites pendentes no setor é recusada com `JOB_TITLE_HAS_LINKED_USERS`, código ainda provisório no contrato, e nada é alterado. A lista de cargos do setor passa para o menu Vínculos, tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+> O modelo do vínculo de cargos foi decidido por Eduardo Kipper em 2026-10-06, na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md): o cargo é do catálogo e pode constar da lista de cargos de vários setores (`RN-ORG-201`). A passagem da lista de cargos do setor para o menu Vínculos foi decidida em 2026-10-09 e registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 > **PENDENTE:** não está definida qual ação abre o pop-up SET 04.
 
@@ -420,7 +422,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 1. "Cargos" mostra indicadores ("Cargos ativos", "Total de cargos", "Cargos inativos" e "Colaboradores") e "Cargos cadastrados".
 2. O catálogo é paginado e ordenado por nome (ADR-020).
 3. "Buscar cargo" procura por trecho do nome, sem diferenciar maiúsculas. O painel "Filtrar cargos" oferece "Setor" ("Todos os setores") e "Situação" ("Todas", "Ativas" e "Inativas").
-4. Cada card mostra nome, setor, situação e a quantidade de colaboradores vinculados, e abre o detalhe.
+4. Cada card mostra nome, situação e a quantidade de colaboradores vinculados, e abre o detalhe. O "setor" do card nos frames deixa de existir, porque o cargo não tem setor (`RN-ORG-107` e `RN-ORG-201`).
 5. "Adicionar cargo" abre o cadastro.
 
 **Termo:** o cargo é sempre tratado como `jobTitle`, nunca como `role` (ADR-020).
@@ -433,22 +435,27 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 | Etapa | Campos | Validações e regras |
 | --- | --- | --- |
-| 1. Dados | Nome do cargo; Setor vinculado; Descrição do cargo | Nome obrigatório e único em todo o SURA, mesmo em outro setor (`RN-ORG-78` e `RN-ORG-81`). Setor obrigatório, só entre setores ativos (`RN-ORG-75` e `RN-ORG-105`; texto da recusa na seção 6.1 das Mensagens). Descrição opcional (`RN-ORG-108`) |
-| 2. Revisão | Nome, setor, situação "Ativo" e descrição; "Voltar" e "Cadastrar cargo" | — |
+| 1. Dados | Nome do cargo; Perfis do cargo; Descrição do cargo | Nome obrigatório e único em todo o SURA (`RN-ORG-78` e `RN-ORG-81`). Ao menos um perfil, sem o `admin` (`RN-ORG-107` e [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)). Descrição opcional (`RN-ORG-108`). Não há setor (`RN-ORG-201`) |
+| 2. Revisão | Nome, perfis, situação "Ativo" e descrição; "Voltar" e "Cadastrar cargo" | — |
 
 - O código é gerado pelo sistema, único e nunca reutilizado, e não aparece como campo nem em outra tela (`RN-ORG-109` e `RN-ORG-110`).
 - O cargo nasce ativo (`RN-ORG-106`).
+- O campo "Setor vinculado" dos frames deixa de existir, e o campo de perfis ainda não tem frame. Os ajustes de frame estão na [TASK-UX-015](../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md).
+- O cadastro grava em duas etapas, conforme o ADR-030: cria o cargo (`createJobTitle`) e, em seguida, grava os perfis dele no Serviço de Usuários (`replaceJobTitleRoles`).
 
 | Resultado | Comportamento |
 | --- | --- |
-| Sucesso | O cargo aparece no catálogo; o código gerado não aparece. O pop-up "Cargo cadastrado" / "<nome> foi criado no setor <setor>." oferece "Ver cargo" e "Voltar à lista"; texto na seção 3.3 das Mensagens |
+| Sucesso | O cargo aparece no catálogo, com os perfis gravados; o código gerado não aparece. O pop-up "Cargo cadastrado" oferece "Ver cargo" e "Voltar à lista", com o texto da seção 3.3 das Mensagens |
 | Nome já usado | `JOB_TITLE_ALREADY_EXISTS`; cadastro recusado, com o campo Nome em destaque e a mensagem "Já existe um cargo com este nome no SURA."; texto na seção 6.1 das Mensagens |
+| Cargo criado, perfis não gravados | O cargo fica sem perfil. A tela avisa e oferece concluir em Vínculos → Cargos; enquanto não tiver perfil, o cargo não recebe convite (ADR-030) |
+
+> O texto do pop-up "Cargo cadastrado" do frame, "<nome> foi criado no setor <setor>.", cita o setor, que o cargo não tem; o texto proposto está na seção 3.3 das Mensagens. **PENDENTE:** o texto do aviso de perfis não gravados é definido na [TASK-UX-016](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
 
 ### 7.3 Detalhe do cargo
 
 **Frame:** [CARG 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-20747).
 
-**Conteúdo:** "Detalhes do cargo", com nome, situação, setor, descrição ("Sobre o cargo") e data da última atualização (`RN-ORG-165`). Ações "Editar" e "Inativar cargo". Com o Serviço de Usuários indisponível, o restante do detalhe aparece normalmente, com o texto da seção 6.3 das Mensagens no lugar dos colaboradores.
+**Conteúdo:** "Detalhes do cargo", com nome, situação, descrição ("Sobre o cargo") e data da última atualização (`RN-ORG-165`). Ações "Editar" e "Inativar cargo". O "setor" do frame deixa de existir, porque o cargo não tem setor (`RN-ORG-201`). Com o Serviço de Usuários indisponível, o restante do detalhe aparece normalmente, com o texto da seção 6.3 das Mensagens no lugar dos colaboradores.
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o código do cargo, gerado pelo sistema, não aparece nas telas.
 
@@ -460,7 +467,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 **Comportamento:** o colaborador altera o nome ou a descrição (FEAT-ORG-005). A troca de nome é permitida mesmo com ocupantes ativos, não cria novo cargo e fica no histórico com o nome anterior e o novo (`RN-ORG-89`, `RN-ORG-90`, `RN-ORG-103` e `RN-ORG-104`). "Salvar alterações" registra no histórico do cargo.
 
-> **Decisão:** por Bianca Volpato em 2026-10-08, o "Status" do cargo é selecionável na edição, como o da propriedade. **PENDENTE:** o frame CARG 04 também permite alterar o "Setor vinculado", e o cargo do catálogo não tem setor: ele consta das listas de cargos dos setores (`RN-ORG-201`). O ajuste do cadastro e da edição do cargo é tratado na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
+> **Decisão:** por Bianca Volpato em 2026-10-08, o "Status" do cargo é selecionável na edição, como o da propriedade. O campo "Setor vinculado" do frame CARG 04 deixa de existir, porque o cargo do catálogo não tem setor (`RN-ORG-201`). Os perfis e o cargo superior do cargo são editados em Vínculos → Cargos ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), e não nesta tela, por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 
 A edição do cargo não tem controle otimista: não há estado de conflito de edição (4.3).
 
@@ -483,13 +490,13 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | Listar e consultar propriedades | `structures.properties.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar propriedade | `structures.properties.create` | RH e Administrador |
 | Editar e inativar propriedade | `structures.properties.update` | RH e Administrador; os perfis que inativam são definidos na homologação (5.5) |
-| Alterar setores do tipo de propriedade | `structures.propertyTypeSectors.update` | Não consta da Matriz |
+| Alterar setores do tipo de propriedade, em Vínculos → Propriedades | `structures.propertyTypeSectors.update` | Não consta da Matriz |
 | Listar, consultar setores e exportar relatório | `structures.sectors.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar setor | `structures.sectors.create` | RH e Administrador |
 | Editar e inativar setor | `structures.sectors.update` | Editar: RH e Administrador; inativar: Administrador |
-| Alterar a lista de cargos do setor | `structures.sectorJobTitles.update` | RH e Administrador |
+| Alterar a lista de cargos do setor, em Vínculos → Setores | `structures.sectorJobTitles.update` | RH e Administrador |
 | Consultar cargos | `structures.jobTitles.read` (ADR-020) | RH e Administrador; demais conforme escopo |
-| Cadastrar cargo | `structures.jobTitles.create` | RH e Administrador |
+| Cadastrar cargo | `structures.jobTitles.create` e, para gravar os perfis, `users.jobTitleRoles.update` (ADR-030) | RH e Administrador; a permissão dos perfis não consta da Matriz |
 | Editar, ativar e inativar cargo | `structures.jobTitles.update` | Editar: RH e Administrador; inativar: Administrador |
 
 > **PENDENTE:** no contrato, usar a permissão da edição para inativar setor (`structures.sectors.update`) e para ativar e inativar cargo (`structures.jobTitles.update`) ainda é desenho provisório, e a Matriz de permissões atribui essas ações só ao Administrador.
@@ -549,7 +556,9 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] A busca de propriedades encontra por CNPJ com ou sem máscara e por nome sem diferenciar maiúsculas nem acentos.
 - [ ] Cada lista apresenta os estados vazio, nenhum resultado e erro de carregamento conforme os frames 01.2 a 01.4.
 - [ ] O cadastro de propriedade não é enviado sem tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável, e oferece somente as situações "Ativa" e "Em implantação".
-- [ ] O cadastro de setor não é enviado sem nome ou sem tipo.
+- [ ] O cadastro de setor não é enviado sem nome ou sem tipo, e não tem etapa de cargos.
+- [ ] O cadastro de cargo não tem setor e não é enviado sem ao menos um perfil.
+- [ ] As edições de setor e de cargo não alteram cargos do setor, perfis do cargo nem cargo superior, mantidos no menu Vínculos.
 - [ ] O cadastro de propriedade envia a foto ao Serviço de Arquivos antes de salvar.
 - [ ] O cadastro com CNPJ já existente mostra a mensagem de duplicidade no campo CNPJ.
 - [ ] O tipo de uma propriedade cadastrada não pode ser alterado na edição.
@@ -560,7 +569,6 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] Uma retirada de setor bloqueada mostra as propriedades que impediram a retirada.
 - [ ] O cadastro de setor com nome já existente, mesmo com outra combinação de maiúsculas ou acentos, mostra mensagem de duplicidade.
 - [ ] O relatório de setores respeita os filtros aplicados e é baixado sem token em URL.
-- [ ] Apenas cargos ativos aparecem para seleção no setor, e apenas setores ativos no cargo.
 - [ ] Nenhum cadastro pede código, e nenhuma tela mostra o código interno da propriedade, do setor ou do cargo.
 - [ ] Nenhuma tela oferece exclusão de propriedade, setor ou cargo.
 - [ ] Com o Serviço de Arquivos indisponível, a propriedade aparece sem foto; com o Serviço de Usuários indisponível, as contagens não aparecem e a tela continua funcionando.
