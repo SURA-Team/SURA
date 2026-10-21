@@ -2,19 +2,21 @@
 tipo: task
 status: aprovado
 identificador: TASK-AUTH-037
+execucao: concluida
 modulo:
   - autenticacao-e-acessos
   - usuarios
 area: backend
-atualizado_em: 2026-10-19
+atualizado_em: 2026-10-21
 aprovado_por: João Emanuel Danielski
-aprovado_em: 2026-10-20
+aprovado_em: 2026-10-21
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-AUTH-037 — Emitir e revogar a credencial temporária do convite
@@ -62,9 +64,9 @@ O ADR-026 diz que o Serviço de Usuários chama a emissão informando o identifi
 ## Fora do escopo
 
 - O registro do convite, do vínculo, da situação e do e-mail com o link de download, que ficam no Serviço de Usuários, na TASK-USER-005;
-- a negação das rotas protegidas com HTTP 403 e `AUTH_PASSWORD_CHANGE_REQUIRED` na sessão restrita (`RN-AUTH-38`), que depende da segunda pendência da TASK-AUTH-036;
+- a negação das rotas protegidas com HTTP 403 e `AUTH_PASSWORD_CHANGE_REQUIRED` na sessão restrita (`RN-AUTH-38`), tratada na [TASK-AUTH-039 — Concluir a troca de senha no primeiro acesso](task-auth-039-concluir-a-troca-de-senha-no-primeiro-acesso.md);
 - a criação da marcação de sessão restrita e do campo `passwordChangeRequired`, entregues pela TASK-AUTH-036;
-- a troca de senha pela `changePassword` e seus efeitos sobre a senha temporária e as demais sessões, tratados na [TASK-AUTH-032](task-auth-032-alterar-senha-autenticada.md) e no ADR-026;
+- a troca de senha pela `changePassword` e seus efeitos sobre a senha temporária e as demais sessões, tratados na [TASK-AUTH-039 — Concluir a troca de senha no primeiro acesso](task-auth-039-concluir-a-troca-de-senha-no-primeiro-acesso.md) e no ADR-026;
 - a passagem do convite para `convite expirado` no Serviço de Usuários, que usa o `expiresAt` devolvido pela emissão, na TASK-USER-005;
 - a definição da autenticação entre serviços, que depende de ADR próprio ainda não criado.
 
@@ -98,15 +100,15 @@ Desbloqueia: [TASK-USER-005 — Implementar o convite de funcionário com víncu
 
 ## Critérios de aceite
 
-- [ ] A emissão para um usuário convidado grava somente o hash de uma senha que atende à política do ADR-006, com validade de 24 horas, envia o e-mail de primeiro acesso ao e-mail informado pelo Serviço de Usuários e só então confirma, devolvendo em `expiresAt` a mesma validade gravada.
-- [ ] Repetir a emissão com a mesma chave idempotente não gera uma segunda senha válida nem envia outro e-mail.
-- [ ] Uma nova emissão para o mesmo usuário invalida a senha temporária anterior: o login com a anterior falha, e o login com a nova funciona.
-- [ ] Com o envio de e-mail ou o Serviço de Usuários indisponível, a emissão retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e nenhuma senha temporária nova fica válida.
-- [ ] O login com a senha temporária dentro da validade abre a sessão do convidado marcada como restrita, e o login e a renovação dessa sessão devolvem `passwordChangeRequired: true`.
-- [ ] O login com a senha temporária correta, mas vencida, retorna HTTP 401 com `AUTH_TEMPORARY_PASSWORD_EXPIRED`; com senha incorreta, retorna a resposta neutra `AUTH_LOGIN_FAILED`.
-- [ ] A revogação invalida a senha temporária e revoga todas as sessões e refresh tokens do usuário, pelo mecanismo da TASK-AUTH-031; repeti-la não é erro e não muda mais nada.
-- [ ] A emissão, a reemissão, a revogação e o login recusado por vencimento geram eventos de auditoria, e nenhum evento, log ou resposta contém a senha temporária.
-- [ ] As duas operações estão documentadas no contrato de Autenticação e Acessos, e o teste de contrato confirma que a implementação coincide com ele.
+- [x] A emissão para um usuário convidado grava somente o hash de uma senha que atende à política do ADR-006, com validade de 24 horas, envia o e-mail de primeiro acesso ao e-mail informado pelo Serviço de Usuários e só então confirma, devolvendo em `expiresAt` a mesma validade gravada.
+- [x] Repetir a emissão com a mesma chave idempotente não gera uma segunda senha válida nem envia outro e-mail.
+- [x] Uma nova emissão para o mesmo usuário invalida a senha temporária anterior: o login com a anterior falha, e o login com a nova funciona.
+- [x] Com o envio de e-mail ou o Serviço de Usuários indisponível, a emissão retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e nenhuma senha temporária nova fica válida.
+- [x] O login com a senha temporária dentro da validade abre a sessão do convidado marcada como restrita, e o login e a renovação dessa sessão devolvem `passwordChangeRequired: true`.
+- [x] O login com a senha temporária correta, mas vencida, retorna HTTP 401 com `AUTH_TEMPORARY_PASSWORD_EXPIRED`; com senha incorreta, retorna a resposta neutra `AUTH_LOGIN_FAILED`.
+- [x] A revogação invalida a senha temporária e revoga todas as sessões e refresh tokens do usuário, pelo mecanismo da TASK-AUTH-031; repeti-la não é erro e não muda mais nada.
+- [x] A emissão, a reemissão, a revogação e o login recusado por vencimento geram eventos de auditoria, e nenhum evento, log ou resposta contém a senha temporária.
+- [x] As duas operações estão documentadas no contrato de Autenticação e Acessos, e o teste de contrato confirma que a implementação coincide com ele.
 
 ## Pendências
 

@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-043
-execucao:
+execucao: concluida
 modulo:
   - estrutura-organizacional
   - usuarios
 area: documentacao
-atualizado_em: 2026-10-09
+atualizado_em: 2026-10-21
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-09
+aprovado_em: 2026-10-21
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/estrutura-organizacional
   - modulo/usuarios
@@ -49,7 +50,7 @@ As regras de perfis, a árvore de cargos e as travas da transferência e da inat
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-doc-043-menu-de-vinculos`
 - **Branch base:** `main`, depois do merge do PR #55 e do PR #58
-- **Responsável:** PENDENTE
+- **Responsável:** Eduardo Kipper
 
 ## O que deve ser feito (escopo)
 
@@ -105,16 +106,33 @@ Os documentos com `status: aprovado` são alterados por rascunho e promoção, c
 
 ## Critérios de aceite
 
-- [ ] A FEAT-ORG-008 descreve o menu Vínculos, o acesso por permissão e os quatro tipos de vínculo, com critérios de aceite.
-- [ ] O Fluxo do usuário — Vínculos cobre a navegação de cada tipo de vínculo e o botão "adicionar".
-- [ ] A FEAT-ORG-003 não pede cargos no cadastro do setor, e o contrato de Estrutura Organizacional não aceita `jobTitleIds` no `createSector`.
-- [ ] A FEAT-ORG-005 não tem setor no cadastro do cargo e exige ao menos um perfil.
-- [ ] Nenhuma Feature Spec, especificação de UX/UI ou Task descreve a edição de setores do tipo, de cargos do setor, de perfis do cargo ou de permissões do perfil fora do menu Vínculos.
-- [ ] A Matriz de permissões e o Mapa do Módulo têm o menu Vínculos e a permissão de cada tipo de vínculo.
-- [ ] A TASK-ORG-010 não tem pendência sobre o modelo do vínculo de cargos.
-- [ ] Existem a Task de UX/UI de especificação e a Task de frontend das telas de Vínculos, em `rascunhos/` ou promovidas, e ambas citam os frames da TASK-UX-015.
-- [ ] O contrato de Estrutura Organizacional passa em `npx @redocly/cli lint`.
+- [x] A FEAT-ORG-008 descreve o menu Vínculos, o acesso por permissão e os quatro tipos de vínculo, com critérios de aceite.
+- [x] O Fluxo do usuário — Vínculos cobre a navegação de cada tipo de vínculo e o botão "adicionar".
+- [x] A FEAT-ORG-003 não pede cargos no cadastro do setor, e o contrato de Estrutura Organizacional não aceita `jobTitleIds` no `createSector`.
+- [x] A FEAT-ORG-005 não tem setor no cadastro do cargo e exige ao menos um perfil.
+- [x] Nenhuma Feature Spec, especificação de UX/UI ou Task ainda não entregue descreve a edição de setores do tipo, de cargos do setor, de perfis do cargo ou de permissões do perfil fora do menu Vínculos; nas Tasks já entregues, a retirada no código está na TASK-ORG-021 e na TASK-ORG-018.
+- [x] A Matriz de permissões e o Mapa do Módulo têm o menu Vínculos e a permissão de cada tipo de vínculo.
+- [x] A TASK-ORG-010 não tem pendência sobre o modelo do vínculo de cargos.
+- [x] Existem a Task de UX/UI de especificação e a Task de frontend das telas de Vínculos, em `rascunhos/` ou promovidas, e ambas citam os frames da TASK-UX-015.
+- [x] O contrato de Estrutura Organizacional passa em `npx @redocly/cli lint`.
+
+## Execução
+
+Entregue no [docs-sura#92](https://github.com/SURA-Team/docs-sura/pull/92), em 2026-10-21.
+
+- **Criados:** [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md), [Fluxo do Usuário — Vínculos](../../05-experiencia-do-usuario/userflows/fluxo-de-vinculos.md), [TASK-UX-016](../ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md), [TASK-ORG-018](../frontend/task-org-018-telas-de-vinculos.md) e [TASK-ORG-021](../backend/task-org-021-retirar-cargos-do-cadastro-de-setor.md).
+- **Promovidos:** FEAT-ORG-002, FEAT-ORG-003, FEAT-ORG-004, FEAT-ORG-005, FEAT-USER-009, FEAT-USER-010 e FEAT-USER-011; Contrato OpenAPI de Estrutura Organizacional, com o cargo superior em rota própria (`updateJobTitleParent`), por decisão de Eduardo Kipper de 2026-10-18; Especificação de UX/UI e Conteúdo e Mensagens de Estrutura Organizacional; TASK-ORG-013; Glossário; e o Inventário de funcionalidades.
+- **Editados no lugar (`em-revisao`):** Regras de negócio, Matriz de permissões, Mapa do Módulo e Fluxos principais de Estrutura Organizacional.
+- **Não alterados, por já estarem entregues:** TASK-ORG-009, TASK-ORG-010, TASK-ORG-012, TASK-ORG-015 e TASK-USER-004, por decisão de Eduardo Kipper de 2026-10-21. O ajuste do código ficou na TASK-ORG-021 (backend) e na TASK-ORG-018 (frontend). Os perfis do cargo, que o escopo atribuía à TASK-USER-004, estão na [TASK-USER-010 — Manter os perfis do cargo](../backend/task-user-010-manter-perfis-do-cargo.md).
+
+**Critério 5, reescrito.** Por decisão de Eduardo Kipper de 2026-10-21, o critério passou a excluir as Tasks já entregues. Três delas ainda descrevem vínculos editados fora do menu Vínculos e não foram alteradas:
+- a [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md), com a edição dos setores na tela de propriedade, cuja retirada no código está na TASK-ORG-018;
+- a [TASK-ORG-009](../backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md) e a [TASK-ORG-015](../backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md), com `jobTitleIds` aceito no cadastro de setor, cuja retirada no código está na TASK-ORG-021.
+
+O texto original do critério era: "Nenhuma Feature Spec, especificação de UX/UI ou Task descreve a edição de setores do tipo, de cargos do setor, de perfis do cargo ou de permissões do perfil fora do menu Vínculos."
 
 ## Pendências
 
-> **PENDENTE:** definir o responsável pela execução desta Task.
+**Aprovação de Bianca Volpato (resolvida).** Bianca Volpato, autora, aprovou as novas versões da especificação de UX/UI e do Conteúdo e Mensagens em 2026-10-21, na revisão do [docs-sura#92](https://github.com/SURA-Team/docs-sura/pull/92).
+
+> **PENDENTE:** nenhuma Task de backend implementa a árvore de cargos (`updateJobTitleParent`), a gestão de perfis (`listRoles`, `getRole`, `listPermissions` e `replaceRolePermissions`) nem o mínimo de dois administradores do ADR-030, que a [TASK-USER-004](../backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), concluída, deixa fora do escopo. As duas primeiras constam das pendências da TASK-ORG-013 e da TASK-ORG-018.

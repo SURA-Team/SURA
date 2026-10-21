@@ -9,7 +9,7 @@ modulo:
   - usuarios
   - arquivos
 area: ux-ui
-atualizado_em: 2026-10-13
+atualizado_em: 2026-10-16
 aprovado_por: Bianca Volpato
 aprovado_em: 2026-10-15
 tags:
@@ -74,9 +74,12 @@ Gestão de Cadastros, Acessos e Arquivos
 │   └── Usuários cadastrados
 ├── Estrutura Organizacional
 ├── Perfis e Permissões
+├── Vínculos
 ├── Controle de Arquivos
 └── Consultas
 ```
+
+> **Atualização de 2026-10-16:** por decisão de Eduardo Kipper com Produto e UX/UI de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), os setores de cada tipo de propriedade, os cargos de cada setor, os perfis e o cargo superior de cada cargo e as permissões de cada perfil passaram a ser mantidos no menu **Vínculos** (seção 6.6), e não mais nos cadastros. A fonte original em PDF não reflete essa mudança.
 
 ## 6. Mapa detalhado do módulo
 
@@ -121,12 +124,14 @@ Estrutura Organizacional
 | Detalhe da propriedade | Exibir dados da propriedade e usuários vinculados. |
 | Edição da propriedade | Permitir atualização dos dados da propriedade. |
 | Lista de setores | Exibir setores cadastrados. |
-| Cadastro de setor | Criar novo setor dentro da estrutura. |
+| Cadastro de setor | Criar novo setor dentro da estrutura, sem cargos. Os cargos do setor ficam em Vínculos → Setores. |
 | Edição de setor | Atualizar informações de um setor existente. |
 | Lista de cargos | Exibir cargos existentes. |
-| Cadastro de cargo | Criar novo cargo. |
+| Cadastro de cargo | Criar novo cargo, sem setor e com ao menos um perfil. Os perfis e o cargo superior ficam em Vínculos → Cargos. |
 | Edição de cargo | Atualizar informações de um cargo existente. |
 | Hierarquia organizacional | Visualizar relações entre propriedades, setores, cargos, gestores e usuários. |
+
+Os itens "Vínculos" da árvore acima tratam do vínculo oficial do usuário, que nasce do convite e muda pela transferência ([FEAT-USER-005](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md)). Eles não se confundem com o menu Vínculos da seção 6.6.
 
 ### 6.2 Perfis e Permissões
 
@@ -157,7 +162,7 @@ Perfis e Permissões
 | Lista de perfis | Exibir todos os perfis de acesso cadastrados. |
 | Cadastro de perfil | Criar um novo perfil de acesso. |
 | Detalhe do perfil | Exibir informações e permissões do perfil. |
-| Edição de perfil | Alterar permissões de um perfil existente. |
+| Edição de perfil | Alterar nome e descrição de um perfil existente. As permissões do perfil são alteradas em Vínculos → Perfis. |
 | Matriz de permissões | Visualizar e controlar permissões por módulo, funcionalidade e ação. |
 | Usuários vinculados ao perfil | Exibir quais usuários utilizam determinado perfil. |
 | Histórico de permissões | Registrar alterações feitas nos acessos. |
@@ -312,6 +317,38 @@ Gestão de Usuários
 | Histórico do usuário | Exibir registros de alterações e movimentações. |
 | Arquivos do usuário | Exibir documentos e arquivos vinculados ao cadastro. |
 
+### 6.6 Vínculos
+
+O menu Vínculos reúne a manutenção das relações entre os cadastros, conforme a [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md) e o [Fluxo do Usuário — Vínculos](../userflows/fluxo-de-vinculos.md). Ele aparece para quem tem ao menos uma permissão de vínculo e só mostra os tipos de vínculo que a pessoa pode ver ou editar (seção 14).
+
+```text
+Vínculos
+├── Propriedades
+│   ├── Tipo de propriedade: Sede ou Hotéis
+│   └── Setores do tipo (+ adicionar setor)
+├── Setores
+│   ├── Lista de setores, com filtro (+ adicionar setor)
+│   └── Cargos do setor (+ adicionar cargo)
+├── Cargos
+│   ├── Lista de cargos, com filtro (+ adicionar cargo)
+│   └── Perfis do cargo e cargo superior (+ adicionar perfil)
+└── Perfis
+    ├── Lista de perfis, com filtro (+ adicionar perfil)
+    └── Permissões do perfil
+```
+
+#### Telas previstas — Vínculos
+
+| Tela | Objetivo |
+|---|---|
+| Tipos de vínculo | Escolher entre Propriedades, Setores, Cargos e Perfis, conforme as permissões. |
+| Setores do tipo de propriedade | Escolher os setores de Sede ou de Hotéis, que valem para todas as propriedades do tipo. |
+| Cargos do setor | Escolher os cargos do catálogo que constam da lista de cargos do setor. |
+| Perfis e cargo superior do cargo | Escolher ao menos um perfil do cargo e o cargo superior na árvore de cargos. |
+| Permissões do perfil | Escolher as permissões do perfil e o escopo de cada uma. |
+
+O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil das seções 6.1 e 6.2.
+
 ## 7. Situações do convite e do primeiro acesso
 
 Antes de ficar ativo, o usuário convidado passa pelas situações abaixo. O ciclo é convidado → cadastro pendente → ativo, além de convite expirado e convite cancelado (FEAT-USER-012).
@@ -439,9 +476,12 @@ Menu Principal
     │   └── Usuários cadastrados
     ├── Estrutura Organizacional
     ├── Perfis e Permissões
+    ├── Vínculos
     ├── Arquivos
     └── Consultas
 ```
+
+O item Vínculos só aparece para quem tem ao menos uma permissão de vínculo (seção 14).
 
 O primeiro acesso e o autocadastro acontecem no aplicativo, logo após o login do novo usuário, e não são acessados pelo menu.
 
@@ -490,10 +530,10 @@ O primeiro acesso e o autocadastro acontecem no aplicativo, logo após o login d
 | Visualizar propriedade | Consultar dados da propriedade. |
 | Cadastrar propriedade | Criar nova propriedade no sistema. |
 | Editar propriedade | Atualizar dados da propriedade. |
-| Cadastrar setor | Criar novo setor. |
-| Editar setor | Atualizar informações de setor. |
-| Cadastrar cargo | Criar novo cargo. |
-| Editar cargo | Atualizar informações de cargo. |
+| Cadastrar setor | Criar novo setor, sem cargos. |
+| Editar setor | Atualizar informações de setor. Não altera os cargos do setor. |
+| Cadastrar cargo | Criar novo cargo, sem setor e com ao menos um perfil. |
+| Editar cargo | Atualizar informações de cargo. Não altera perfis nem cargo superior. |
 | Visualizar hierarquia | Consultar vínculos entre usuários, cargos, setores e propriedades. |
 
 ### 11.5 Perfis e Permissões
@@ -502,11 +542,11 @@ O primeiro acesso e o autocadastro acontecem no aplicativo, logo após o login d
 |---|---|
 | Visualizar perfil | Consultar perfil de acesso. |
 | Criar perfil | Criar novo perfil de permissão. |
-| Editar perfil | Alterar permissões de um perfil. |
-| Vincular usuário ao perfil | Associar usuários a determinado perfil. |
-| Remover usuário do perfil | Remover associação entre usuário e perfil. |
+| Editar perfil | Alterar nome e descrição de um perfil. |
+| Vincular usuário ao perfil | Associar usuários a determinado perfil, na tela do usuário. |
+| Remover usuário do perfil | Remover associação entre usuário e perfil, na tela do usuário. |
 | Visualizar matriz de permissões | Consultar permissões disponíveis. |
-| Alterar permissões | Liberar ou restringir ações dentro do sistema. |
+| Alterar permissões | Liberar ou restringir ações dentro do sistema, em Vínculos → Perfis. |
 | Ver histórico | Consultar alterações feitas em permissões. |
 
 ### 11.6 Controle de Arquivos
@@ -532,6 +572,18 @@ O primeiro acesso e o autocadastro acontecem no aplicativo, logo após o login d
 | Abrir detalhe | Acessar a página detalhada do item encontrado. |
 | Exportar resultado | Exportar lista, caso permitido. |
 
+### 11.8 Vínculos
+
+| Ação | Descrição |
+|---|---|
+| Escolher o tipo de vínculo | Abrir Propriedades, Setores, Cargos ou Perfis, conforme as permissões. |
+| Alterar os setores do tipo de propriedade | Marcar os setores de Sede ou de Hotéis, com aviso de que a lista vale para todas as propriedades do tipo. |
+| Alterar os cargos do setor | Marcar os cargos do catálogo que constam da lista de cargos do setor. |
+| Alterar os perfis do cargo | Marcar ao menos um perfil do cargo, sem o `admin`. Vale para convites e transferências futuros. |
+| Alterar o cargo superior | Posicionar o cargo na árvore de cargos, sem ciclo e só com cargo superior ativo. |
+| Alterar as permissões do perfil | Marcar as permissões do perfil e o escopo de cada uma. |
+| Adicionar | Abrir o cadastro de setor, de cargo ou de perfil. |
+
 ## 12. Hierarquia de telas
 
 ### Nível 1 — Entrada do módulo
@@ -546,6 +598,7 @@ Essa é a área principal do módulo, acessada pelo menu do S.U.R.A.
 - Usuários;
 - Estrutura Organizacional;
 - Perfis e Permissões;
+- Vínculos;
 - Arquivos;
 - Consultas.
 
@@ -614,6 +667,11 @@ Gestão de Cadastros, Acessos e Arquivos
 │   ├── Matriz de permissões
 │   ├── Usuários vinculados
 │   └── Histórico de alterações
+├── Vínculos
+│   ├── Propriedades → setores do tipo
+│   ├── Setores → cargos do setor
+│   ├── Cargos → perfis do cargo e cargo superior
+│   └── Perfis → permissões do perfil
 ├── Arquivos
 │   ├── Listar arquivos
 │   ├── Enviar arquivo
@@ -653,6 +711,7 @@ Não existem perfis padrão, exceto o `admin`. Perfis como RH ou Gerente são co
 | Reativar usuário | Permissão de reativação (nome técnico PENDENTE) | Fluxo próprio, ainda sem feature |
 | Definir perfil de acesso | Permissão de vincular perfil ao usuário | Conforme a [FEAT-USER-011](../../03-modulos/usuarios/features/feat-user-011-vinculo-de-perfil-ao-usuario.md) |
 | Alterar permissões | Permissão de vincular permissões ao perfil | Conforme a [FEAT-USER-010](../../03-modulos/usuarios/features/feat-user-010-vinculo-de-permissoes-ao-perfil.md) |
+| Abrir o menu Vínculos e cada tipo de vínculo | As permissões de ver ou editar cada tipo de vínculo | Conforme a seção 6 da [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão) |
 | Visualizar histórico | Permissão de consultar o histórico | Conforme a [FEAT-USER-007](../../03-modulos/usuarios/features/feat-user-007-historico-de-usuarios-e-perfis.md) |
 
 > **PENDENTE:** definir se outros colaboradores com `users.invitations.create` no mesmo escopo também podem ver, reenviar e cancelar os convites de quem convidou (FEAT-USER-012 e contrato de Usuários).
