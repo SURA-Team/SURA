@@ -175,14 +175,7 @@ class PostgresInvitationRepository:
             return None
 
         with self._session_factory() as session:
-            user = session.get(UserModel, user_id)
-            if user is None:
-                return None
-
-            # `UserRef.name` e obrigatorio; sem nome, vai o e-mail (decisao de 2026-10-20).
-            if user.first_name and user.last_name:
-                return Inviter(user_id=user.id, name=f"{user.first_name} {user.last_name}")
-            return Inviter(user_id=user.id, name=user.email)
+            return inviter_of(session.get(UserModel, user_id))
 
     def list_pending(
         self, inviter_id: str, status: UserStatus | None, offset: int, limit: int
@@ -315,6 +308,18 @@ class PostgresInvitationRepository:
                 cancellation.requested_by,
                 cancellationId=cancellation_id,
             )
+
+
+def inviter_of(user: UserModel | None) -> Inviter | None:
+    """Quem convidou (`UserRef`). O nome e obrigatorio; sem ele, vai o e-mail (decisao de
+    2026-10-20). Tambem usado no detalhe e na listagem de usuarios (TASK-USER-006)."""
+
+    if user is None:
+        return None
+    if user.first_name and user.last_name:
+        return Inviter(user_id=user.id, name=f"{user.first_name} {user.last_name}")
+
+    return Inviter(user_id=user.id, name=user.email)
 
 
 def _manageable(

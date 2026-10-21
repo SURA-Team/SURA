@@ -5,7 +5,8 @@ tem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao 
 as rotas nao podem ser expostas fora do ambiente local ate la. Por isso, a recusa de
 consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). As de vinculos,
 consumidas por Estrutura Organizacional, exigem o Bearer de quem chama e a permissao
-`users.links.read`; a inativacao exige `users.users.inactivate` (TASK-USER-002).
+`users.links.read`; a inativacao exige `users.users.inactivate` (TASK-USER-002), e o
+detalhe e a listagem de usuarios, `users.users.read` (TASK-USER-006).
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from users_api.api.dependencies import (
     get_principal,
     get_user_inactivation_service,
     get_user_link_queries,
+    get_user_queries,
 )
 from users_api.api.schemas import (
     SERVICE_PREFIX_PATTERN,
@@ -49,12 +51,14 @@ from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.permission_catalog_service import PermissionCatalogService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
+from users_api.application.user_queries import UserQueries, UserView
 from users_api.domain.authorization import PermissionDefinition, UserAuthorization
 from users_api.domain.inactivation import InactivatedUser
 from users_api.domain.invitation import InvitationRequest
 from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.permissions import Principal
 from users_api.domain.user import UserIdentity, UserLink, UserStatus
+from users_api.domain.user_query import INVITATION_STATUSES
 
 router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
 catalog_router = APIRouter(prefix="/api/v1/permission-catalogs", tags=["Interno"])
@@ -73,6 +77,7 @@ InactivationServiceDep = Annotated[
 ]
 JobTitleRolesServiceDep = Annotated[JobTitleRolesService, Depends(get_job_title_roles_service)]
 InvitationServiceDep = Annotated[InvitationService, Depends(get_invitation_service)]
+UserQueriesDep = Annotated[UserQueries, Depends(get_user_queries)]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
 
@@ -308,6 +313,25 @@ def inactivate_user(
     return build_success_response(_present_inactivated(user))
 
 
+# Depois das rotas fixas de `GET /users/...`, para `{id}` nao capturar `invitations`,
+# `identity`, `links` e `link-counts`.
+@router.get("/{id}", operation_id="getUser")
+def get_user(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    principal: PrincipalDep,
+    access_token: AccessTokenDep,
+    queries: UserQueriesDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Detalhe do usuario, inclusive inativo, com gestor derivado da estrutura (RN-ORG-113)."""
+
+    _validate_query(NoQuery, request)
+    view = queries.get(principal, user_id, access_token, correlation_id)
+
+    return build_success_response(_present_user(view, with_manager=True))
+
+
 @catalog_router.put("/{service}", operation_id="registerPermissionCatalog")
 def register_permission_catalog(
     request: Request,
@@ -398,6 +422,46 @@ def _present_invited(user: InvitedUser) -> dict[str, Any]:
         }
 
     return item | {"documentFileIds": [], "createdAt": _utc(user.created_at)}
+
+
+def _present_user(view: UserView, *, with_manager: bool) -> dict[str, Any]:
+    """`User` do contrato. CPF, endereco, telefone, foto e documentos ainda nao existem no
+    servico: ficam de fora, e `documentFileIds` vem vazio. O motivo da inativacao fica
+    para a TASK-USER-007."""
+
+    record = view.record
+    item: dict[str, Any] = {"id": record.user_id}
+    if record.first_name and record.last_name:
+        item |= {
+            "name": f"{record.first_name} {record.last_name}",
+            "firstName": record.first_name,
+            "lastName": record.last_name,
+        }
+    item |= {"email": record.email, "status": record.status.value}
+    if view.link is not None:
+        item["officialLink"] = {
+            "property": {"id": view.link.property.id, "name": view.link.property.name},
+            "sector": {"id": view.link.sector.id, "name": view.link.sector.name},
+            "jobTitle": {"id": view.link.job_title.id, "name": view.link.job_title.name},
+        }
+    if record.admission_date is not None:
+        item["admissionDate"] = record.admission_date.isoformat()
+    if with_manager and view.manager is not None:
+        item["manager"] = {"id": view.manager.id, "name": view.manager.name}
+    # `Invitation` so nas situacoes de convite e com um envio concluido.
+    if (
+        record.status in INVITATION_STATUSES
+        and record.inviter is not None
+        and record.sent_at is not None
+        and record.expires_at is not None
+    ):
+        item["invitation"] = {
+            "invitedBy": {"id": record.inviter.user_id, "name": record.inviter.name},
+            "sentAt": _utc(record.sent_at),
+            "expiresAt": _utc(record.expires_at),
+        }
+
+    return item | {"documentFileIds": [], "createdAt": _utc(record.created_at)}
 
 
 def _utc(value: datetime) -> str:

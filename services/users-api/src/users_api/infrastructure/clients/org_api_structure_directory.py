@@ -113,21 +113,32 @@ class OrgApiStructureDirectory:
 
         So os nomes, sem validar a situacao: um convite continua aparecendo depois que a
         propriedade, o setor ou o cargo e inativado. Um 404 aqui e dado inconsistente, e
-        nao campo recusado, e vira indisponibilidade.
+        nao campo recusado, e vira indisponibilidade. Do `getProperty` vem tambem o
+        responsavel da propriedade, sem outra consulta (TASK-USER-006).
         """
 
         call = _Call(self, access_token, correlation_id)
 
-        def resolve(kind: str, ids: Iterable[str], permission: str) -> dict[str, str]:
+        def fetch(kind: str, ids: Iterable[str], permission: str) -> dict[str, dict[str, Any]]:
             return {
-                item_id: _text(call.get(f"{kind}/{quote(item_id, safe='')}", permission, None) or {}, "name")
+                item_id: call.get(f"{kind}/{quote(item_id, safe='')}", permission, None) or {}
                 for item_id in dict.fromkeys(ids)
             }
 
+        def names_of(items: dict[str, dict[str, Any]]) -> dict[str, str]:
+            return {item_id: _text(data, "name") for item_id, data in items.items()}
+
+        properties = fetch("properties", property_ids, PROPERTIES_READ)
+
         return LinkNames(
-            properties=resolve("properties", property_ids, PROPERTIES_READ),
-            sectors=resolve("sectors", sector_ids, SECTORS_READ),
-            job_titles=resolve("job-titles", job_title_ids, JOB_TITLES_READ),
+            properties=names_of(properties),
+            sectors=names_of(fetch("sectors", sector_ids, SECTORS_READ)),
+            job_titles=names_of(fetch("job-titles", job_title_ids, JOB_TITLES_READ)),
+            managers={
+                item_id: manager
+                for item_id, data in properties.items()
+                if (manager := _manager(data)) is not None
+            },
         )
 
     def get_data(
@@ -256,6 +267,16 @@ def _text(data: dict[str, Any], key: str) -> str:
         raise StructureUnavailableError
 
     return value
+
+
+def _manager(prop: dict[str, Any]) -> NamedRef | None:
+    """Responsavel da propriedade; sem `managerId` ou `managerName`, nao ha gestor."""
+
+    manager_id, manager_name = prop.get("managerId"), prop.get("managerName")
+    if isinstance(manager_id, str) and manager_id and isinstance(manager_name, str) and manager_name:
+        return NamedRef(manager_id, manager_name)
+
+    return None
 
 
 def _error_code(response: httpx.Response) -> str | None:
