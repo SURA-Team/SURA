@@ -5,9 +5,9 @@ identificador: TASK-AUTH-036
 execucao: concluida
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-20
+atualizado_em: 2026-10-21
 aprovado_por: João Emanuel Danielski
-aprovado_em: 2026-10-20
+aprovado_em: 2026-10-21
 tags:
   - tipo/task
   - status/aprovado
@@ -49,9 +49,9 @@ Hoje não existe no acervo Task que implemente a emissão da senha temporária (
 
 - `data.user.roles` no login e `data.user.email` em `/auth/me`, tratados na [TASK-AUTH-026](task-auth-026-unificar-usuario-autenticado-e-papeis.md);
 - comandos internos de emissão e de revogação da credencial temporária (`RF-AUTH-27`), salvo decisão diferente na primeira pendência;
-- negação das rotas protegidas com HTTP 403 e `AUTH_PASSWORD_CHANGE_REQUIRED` durante a sessão restrita (`RN-AUTH-38`), salvo decisão diferente na segunda pendência;
+- negação das rotas protegidas com HTTP 403 e `AUTH_PASSWORD_CHANGE_REQUIRED` durante a sessão restrita (`RN-AUTH-38`), tratada na [TASK-AUTH-039 — Concluir a troca de senha no primeiro acesso](task-auth-039-concluir-a-troca-de-senha-no-primeiro-acesso.md);
 - recusa da senha temporária vencida com HTTP 401 e `AUTH_TEMPORARY_PASSWORD_EXPIRED` (`RN-AUTH-39`);
-- troca de senha pela operação `changePassword` e seus efeitos sobre a senha temporária e as demais sessões, tratados na [TASK-AUTH-032](task-auth-032-alterar-senha-autenticada.md) e no ADR-026;
+- troca de senha pela operação `changePassword` e seus efeitos sobre a senha temporária e as demais sessões, tratados na [TASK-AUTH-039 — Concluir a troca de senha no primeiro acesso](task-auth-039-concluir-a-troca-de-senha-no-primeiro-acesso.md) e no ADR-026;
 - leitura do campo pelo aplicativo e abertura da tela de troca de senha.
 
 ## Regras e referências
