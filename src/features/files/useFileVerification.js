@@ -36,25 +36,32 @@ export default function useFileVerification(fileId, context) {
     isUnconfirmed: false,
   });
 
-  // O prazo conta do envio, e não de cada vez que o efeito recomeça (o
-  // contexto muda de identidade quando a sessão é atualizada).
-  const startedRef = useRef({ fileId: null, at: 0 });
+  // Andamento da consulta do arquivo atual. Se o efeito recomeçar (o contexto
+  // muda quando a sessão é atualizada), o prazo continua contando do envio, a
+  // última situação é mantida e uma consulta encerrada não volta.
+  const progressRef = useRef({ fileId: null });
 
   useEffect(() => {
     if (!fileId) return undefined;
 
-    if (startedRef.current.fileId !== fileId) {
-      startedRef.current = { fileId, at: Date.now() };
+    if (progressRef.current.fileId !== fileId) {
+      progressRef.current = {
+        fileId,
+        startedAt: Date.now(),
+        status: FILE_STATUS.QUARANTINED,
+        isDone: false,
+      };
     }
+    const progress = progressRef.current;
+    if (progress.isDone) return undefined;
+
     let isActive = true;
     let timeoutId = null;
-    let lastStatus = FILE_STATUS.QUARANTINED;
-    const startedAt = startedRef.current.at;
 
     async function check() {
       let hasFinalError = false;
       try {
-        lastStatus = (await getFile(fileId, context)).status;
+        progress.status = (await getFile(fileId, context)).status;
       } catch (error) {
         // Mantém a última situação; tenta de novo na próxima rodada, salvo
         // quando a resposta não vai mudar.
@@ -62,14 +69,15 @@ export default function useFileVerification(fileId, context) {
       }
       if (!isActive) return;
 
-      const isSettled = lastStatus !== FILE_STATUS.QUARANTINED;
+      const isSettled = progress.status !== FILE_STATUS.QUARANTINED;
       const withinDeadline =
         !hasFinalError &&
-        Date.now() - startedAt < FILE_VERIFICATION_DEADLINE_MS + POLL_GRACE_MS;
+        Date.now() - progress.startedAt < FILE_VERIFICATION_DEADLINE_MS + POLL_GRACE_MS;
+      progress.isDone = isSettled || !withinDeadline;
 
       setChecked({
         fileId,
-        status: lastStatus,
+        status: progress.status,
         isUnconfirmed: !isSettled && !withinDeadline,
       });
       if (!isSettled && withinDeadline) {

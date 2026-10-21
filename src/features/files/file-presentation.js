@@ -59,8 +59,7 @@ export function formatFileSize(bytes) {
 export function getContentTypeLabel(contentType) {
   return (
     FILE_CONTENT_TYPE_LABELS[contentType] ??
-    String(contentType ?? "").split("/").pop()?.toUpperCase() ??
-    ""
+    String(contentType ?? "").split("/").pop().toUpperCase()
   );
 }
 

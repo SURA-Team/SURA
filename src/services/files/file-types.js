@@ -1,4 +1,9 @@
-import { FILE_MAX_SIZE_BYTES, normalizeImageContentType } from "./file-rules";
+import {
+  ACCEPTED_IMAGE_CONTENT_TYPES,
+  FILE_MAX_SIZE_BYTES,
+  isAcceptedImageContentType,
+  normalizeImageContentType,
+} from "./file-rules";
 
 // Vocabulário do Serviço de Arquivos, conforme o contrato
 // `docs/04-contratos/openapi/arquivos.openapi.yaml` do docs-sura. O limite e a
@@ -20,9 +25,7 @@ export const FILE_CONTENT_TYPES = Object.freeze({
   HEIC: "image/heic",
 });
 
-export const ACCEPTED_CONTENT_TYPES = Object.freeze(
-  Object.values(FILE_CONTENT_TYPES),
-);
+export const ACCEPTED_CONTENT_TYPES = ACCEPTED_IMAGE_CONTENT_TYPES;
 
 export const FILE_CONTENT_TYPE_LABELS = Object.freeze({
   [FILE_CONTENT_TYPES.JPEG]: "JPEG",
@@ -66,6 +69,4 @@ export function resolveContentType({ mimeType, fileName } = {}) {
   return CONTENT_TYPE_BY_EXTENSION[extension] ?? normalizedMimeType;
 }
 
-export function isAcceptedContentType(contentType) {
-  return ACCEPTED_CONTENT_TYPES.includes(contentType);
-}
+export const isAcceptedContentType = isAcceptedImageContentType;

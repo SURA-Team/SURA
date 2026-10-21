@@ -379,6 +379,46 @@ describe("envio de arquivo (FEAT-ARQ-001)", () => {
     }
   });
 
+  it("mantém o resultado quando o contexto muda depois da verificação", async () => {
+    jest.useFakeTimers();
+    const filesMock = require("@/services/files/files-service.mock");
+    const useFileVerification = require("@/features/files/useFileVerification").default;
+    const getFileSpy = jest
+      .spyOn(filesMock, "getFile")
+      .mockResolvedValue({ id: "file-1", status: "released" });
+    let result = null;
+    function Probe({ context }) {
+      result = useFileVerification("file-1", context);
+      return null;
+    }
+
+    try {
+      await act(async () => {
+        renderer = create(React.createElement(Probe, { context: { roles: [ROLES.ADMIN] } }));
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(FILE_STATUS_POLL_MS);
+      });
+      await flush();
+      expect(result.status).toBe("released");
+
+      getFileSpy.mockRejectedValue(Object.assign(new Error("x"), { code: "NETWORK_ERROR" }));
+      const callsBefore = getFileSpy.mock.calls.length;
+      await act(async () => {
+        renderer.update(React.createElement(Probe, { context: { roles: [ROLES.ADMIN] } }));
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(FILE_STATUS_POLL_MS * 2);
+      });
+      await flush();
+
+      expect(result.status).toBe("released");
+      expect(getFileSpy.mock.calls.length).toBe(callsBefore);
+    } finally {
+      getFileSpy.mockRestore();
+    }
+  });
+
   it("pede confirmação para descartar um envio em andamento (ARQ 02.4)", async () => {
     await render(UploadFileScreen);
     pickNext(PHOTO);

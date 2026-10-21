@@ -7,8 +7,13 @@ import useAuth from "@/hooks/useAuth";
  */
 export default function useFileServiceContext() {
   const { user } = useAuth();
-  const roles = user?.roles;
   const userId = user?.id;
+  // Pelo conteúdo, e não pela identidade do array: a atualização da sessão
+  // traz um array novo com os mesmos papéis, e as telas não devem recarregar.
+  const rolesKey = (user?.roles ?? []).join(",");
 
-  return useMemo(() => ({ roles, userId }), [roles, userId]);
+  return useMemo(
+    () => ({ roles: rolesKey ? rolesKey.split(",") : [], userId }),
+    [rolesKey, userId],
+  );
 }
