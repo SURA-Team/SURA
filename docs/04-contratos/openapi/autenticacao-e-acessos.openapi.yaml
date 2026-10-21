@@ -402,10 +402,14 @@ paths:
         deixa de valer, a sessão atual deixa de ser restrita e as demais sessões abertas
         com a senha temporária são revogadas.
 
-        Status de implementação: IMPLEMENTADO para o primeiro acesso (TASK-AUTH-039).
-        Numa sessão que não é restrita, a troca ainda não está disponível: a resposta
-        é HTTP 403 com `FORBIDDEN` e `details` vazio, até a TASK-AUTH-032. Decisão de
-        João Emanuel Danielski de 2026-10-21.
+        **Sessão comum.** Numa sessão que não é restrita, a senha atual é a definitiva.
+        Incorreta, ou sem senha definitiva, a resposta é HTTP 401 com
+        `AUTH_ACCESS_TOKEN_FAILED`. A troca grava a nova senha e, por enquanto, não mexe
+        nas demais sessões; o efeito sobre elas é da TASK-AUTH-032. Decisão de Eduardo
+        Kipper de 2026-10-21, na revisão do docs-sura#140.
+
+        Status de implementação: IMPLEMENTADO para o primeiro acesso e para a sessão
+        comum (TASK-AUTH-039).
 
         Limite de requisições: 5 a cada 300 segundos, por IP e por usuário do access
         token, como em `forgotPassword` e `resetPassword`. Decisão de João Emanuel
@@ -437,30 +441,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '403':
-          description: |
-            `FORBIDDEN` — a sessão não é restrita, e a troca de senha comum ainda não
-            está disponível (TASK-AUTH-032). `details` vai vazio, sem
-            `requiredPermission`, porque a recusa não decorre de uma permissão: é uma
-            exceção temporária ao ADR-019. Decisão de João Emanuel Danielski de
-            2026-10-21.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                success: false
-                error:
-                  code: FORBIDDEN
-                  message: Você não tem permissão para realizar esta ação.
-                  details: {}
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
         '503':
           description: |
             `AUTH_RATE_LIMIT_UNAVAILABLE` — o limitador de requisições está
             indisponível (ADR-009); ou `SERVICE_UNAVAILABLE` — a confirmação da troca
-            falhou, e nada foi alterado: a senha temporária e as sessões continuam como
+            falhou, e nada foi alterado: a senha anterior e as sessões continuam como
             estavam. Decisão de João Emanuel Danielski de 2026-10-21.
           content:
             application/json:
