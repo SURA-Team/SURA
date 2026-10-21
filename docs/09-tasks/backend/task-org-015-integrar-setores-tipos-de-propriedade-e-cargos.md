@@ -97,7 +97,7 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 - [x] Depois de vincular um setor a um tipo de propriedade, `getSector` devolve o tipo em `presence` e a contagem correspondente em `propertiesCount`; depois de retirar o último vínculo, `presence` volta vazia.
 - [x] A tabela `sectors` não tem coluna de presença.
 - [x] A inativação de setor vinculado a algum tipo de propriedade retorna HTTP 409 com `SECTOR_HAS_LINKED_USERS` e os tipos em `details`, e o setor continua ativo.
-- [x] A inativação de setor sem vínculos mantém a situação dos cargos que constam da lista do setor e mantém a lista.
+- [ ] A inativação de setor sem vínculos mantém a situação dos cargos que constam da lista do setor e mantém a lista.
 - [ ] A exclusão de cargo que consta da lista de cargos de algum setor retorna HTTP 409 com `JOB_TITLE_IN_USE`, e o cargo continua no catálogo.
 - [x] Uma lista com `sectorId` repetido em `replacePropertyTypeSectors` é aceita, e o vínculo resultante contém o setor uma única vez.
 - [x] Enviar `presence` na entrada do cadastro ou da edição de setor retorna HTTP 400.
