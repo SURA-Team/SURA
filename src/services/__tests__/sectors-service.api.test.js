@@ -92,4 +92,78 @@ describe("sectors-service.api", () => {
       withEtag: true,
     });
   });
+
+  // TASK-ORG-013.
+  it("cadastra com POST e só nome e tipo", async () => {
+    apiRequest.mockResolvedValue({ id: "s1" });
+
+    await api.createSector({ name: "Spa", type: "operational" }, { roles: ["admin"] });
+
+    expect(apiRequest).toHaveBeenCalledWith("/sectors", {
+      method: "POST",
+      authenticated: true,
+      body: { name: "Spa", type: "operational" },
+    });
+  });
+
+  it("lê o setor com o ETag e edita e inativa com `If-Match` (ADR-017)", async () => {
+    apiRequest.mockResolvedValue({ data: { id: "s/1" }, etag: '"3"' });
+
+    await expect(api.getSector("s/1")).resolves.toEqual({ sector: { id: "s/1" }, etag: '"3"' });
+    await api.updateSector("s/1", { name: "Spa", type: "support" }, { etag: '"3"' });
+    await api.inactivateSector("s/1", { etag: '"4"' });
+
+    expect(apiRequest.mock.calls).toEqual([
+      ["/sectors/s%2F1", { authenticated: true, withEtag: true }],
+      [
+        "/sectors/s%2F1",
+        {
+          method: "PUT",
+          authenticated: true,
+          body: { name: "Spa", type: "support" },
+          headers: { "If-Match": '"3"' },
+          withEtag: true,
+        },
+      ],
+      [
+        "/sectors/s%2F1/inactivate",
+        {
+          method: "POST",
+          authenticated: true,
+          headers: { "If-Match": '"4"' },
+          withEtag: true,
+        },
+      ],
+    ]);
+  });
+
+  it("lê e substitui a lista de cargos do setor com `If-Match`", async () => {
+    apiRequest.mockResolvedValue({
+      data: { sectorId: "s1", jobTitles: [{ id: "j1" }] },
+      etag: '"5"',
+    });
+
+    await expect(api.getSectorJobTitles("s1")).resolves.toEqual({
+      sectorId: "s1",
+      jobTitles: [{ id: "j1" }],
+      etag: '"5"',
+    });
+    await api.replaceSectorJobTitles("s1", { jobTitleIds: ["j1", "j2"] }, { etag: '"5"' });
+
+    expect(apiRequest).toHaveBeenLastCalledWith("/sectors/s1/job-titles", {
+      method: "PUT",
+      authenticated: true,
+      body: { jobTitleIds: ["j1", "j2"] },
+      headers: { "If-Match": '"5"' },
+      withEtag: true,
+    });
+  });
+
+  it("pede as opções do formulário", async () => {
+    apiRequest.mockResolvedValue({ types: [] });
+
+    await api.getSectorFormOptions();
+
+    expect(apiRequest).toHaveBeenCalledWith("/sectors/form-options", { authenticated: true });
+  });
 });

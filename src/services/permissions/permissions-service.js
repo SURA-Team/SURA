@@ -21,5 +21,11 @@ export const PERMISSIONS = Object.freeze({
   // Nome do ADR-017 aprovado. O docs-sura#126 (TASK-DOC-045), ainda sem merge,
   // o renomeia para `structures.propertyTypeSectors.update`.
   PROPERTY_TYPE_SECTORS_UPDATE: "structures.propertyTypes.sectors.update",
+  // Lista de cargos do setor (`replaceSectorJobTitles`). A tela fica no menu
+  // Vínculos (TASK-DOC-043); a TASK-ORG-013 só tem o serviço.
+  SECTOR_JOB_TITLES_UPDATE: "structures.sectors.jobTitles.update",
   JOB_TITLES_READ: "structures.jobTitles.read",
+  JOB_TITLES_CREATE: "structures.jobTitles.create",
+  // Edição, ativação e inativação de cargo. Desenho provisório do contrato.
+  JOB_TITLES_UPDATE: "structures.jobTitles.update",
 });

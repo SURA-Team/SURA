@@ -1,10 +1,11 @@
 import { apiRequest } from "../http/client";
 import { toQueryString } from "../http/query-string";
 
-// Implementação real de `listJobTitles`, do contrato
+// Implementação real do catálogo de cargos, do contrato
 // `estrutura-organizacional.openapi.yaml`. O catálogo de cargos tem rota
 // própria, `/job-titles`, e `role` fica reservado ao papel de autorização
-// (ADR-020). `context` só existe na assinatura para o mock.
+// (ADR-020). `context` só existe na assinatura para o mock. A edição e a
+// inativação de cargo não têm controle otimista (TASK-DOC-042).
 
 /** `listJobTitles`: sem `status`, o servidor não devolve os inativos. */
 export async function listJobTitles({
@@ -28,4 +29,35 @@ export async function listJobTitles({
     })}`,
     { authenticated: true },
   );
+}
+
+/** `getJobTitle`: o cargo, ativo ou inativo. */
+export async function getJobTitle(id) {
+  return apiRequest(`/job-titles/${encodeURIComponent(id)}`, { authenticated: true });
+}
+
+/** `createJobTitle`: `input` no formato de `JobTitleInput`. */
+export async function createJobTitle(input) {
+  return apiRequest("/job-titles", {
+    method: "POST",
+    authenticated: true,
+    body: input,
+  });
+}
+
+/** `updateJobTitle`: `input` no formato de `JobTitleInput`, sem `If-Match`. */
+export async function updateJobTitle(id, input) {
+  return apiRequest(`/job-titles/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    authenticated: true,
+    body: input,
+  });
+}
+
+/** `inactivateJobTitle`: sem corpo. */
+export async function inactivateJobTitle(id) {
+  return apiRequest(`/job-titles/${encodeURIComponent(id)}/inactivate`, {
+    method: "POST",
+    authenticated: true,
+  });
 }

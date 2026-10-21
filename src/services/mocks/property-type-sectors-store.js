@@ -1,5 +1,5 @@
 import { sectorsOfType } from "./fixtures/properties-fixtures";
-import { MOCK_SECTORS } from "./fixtures/sectors-fixtures";
+import { findSectorRecord } from "./sectors-store";
 
 // Setores vigentes de cada tipo de propriedade no mock de cliente (ADR-021), com
 // a versão que vira o `ETag` de `getPropertyTypeSectors` (ADR-017). Os mocks de
@@ -25,7 +25,7 @@ export function sectorIdsOfType(type) {
 /** Setores vigentes do tipo no formato `SectorRef` (`{ id, name }`). */
 export function sectorRefsOfType(type) {
   return sectorIdsOfType(type)
-    .map((id) => MOCK_SECTORS.find((sector) => sector.id === id))
+    .map(findSectorRecord)
     .filter(Boolean)
     .map((sector) => ({ id: sector.id, name: sector.name }));
 }

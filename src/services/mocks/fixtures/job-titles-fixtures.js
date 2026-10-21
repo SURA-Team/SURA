@@ -11,8 +11,18 @@ export const JOB_TITLE_STATUS = Object.freeze({
   INACTIVE: "inactive",
 });
 
-// Busca reservada que dispara o erro interno determinístico.
+// Busca reservada que dispara o erro interno determinístico; como nome no
+// cadastro ou na edição, dispara o mesmo erro ao salvar.
 export const MOCK_JOB_TITLE_ERROR_NAME = "erro";
+
+// Ocupantes ativos e convites pendentes de cada cargo, que bloqueiam a
+// inativação (RN-ORG-84 e RN-ORG-100) e a retirada do cargo da lista de um setor
+// com colaboradores. O Serviço de Usuários ainda não tem operação que os liste.
+export const MOCK_JOB_TITLE_LINKED_USERS = Object.freeze({
+  "job-title-receptionist": Object.freeze({ linkedUsersCount: 6, pendingInvitationsCount: 0 }),
+  "job-title-room-attendant": Object.freeze({ linkedUsersCount: 12, pendingInvitationsCount: 1 }),
+  "job-title-concierge": Object.freeze({ linkedUsersCount: 0, pendingInvitationsCount: 1 }),
+});
 
 // [id, nome, descrição, cargo superior, status, setores que listam o cargo]
 //

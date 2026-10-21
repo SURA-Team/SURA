@@ -2,9 +2,9 @@ import { selectServiceImplementation } from "../service-mode";
 import * as apiImplementation from "./job-titles-service.api";
 import * as mockImplementation from "./job-titles-service.mock";
 
-// Fachada pública do catálogo de cargos, `GET /job-titles` (ADR-020 e
-// TASK-ORG-006). Cargo é `jobTitle`; `role` designa só o papel de autorização.
-// As telas do catálogo e do vínculo de cargos ao setor são da TASK-ORG-013.
+// Fachada pública do catálogo de cargos, `/job-titles` (ADR-020, TASK-ORG-006 e
+// TASK-ORG-013). Cargo é `jobTitle`; `role` designa só o papel de autorização.
+// A tela do vínculo de cargos ao setor é do menu Vínculos (TASK-DOC-043).
 //
 // `context.roles` só é usado pelo mock, que não tem sessão; a API real deriva as
 // permissões do access token.
@@ -18,6 +18,26 @@ function implementation() {
  */
 export async function listJobTitles(params = {}, context = {}) {
   return implementation().listJobTitles(params, context);
+}
+
+/** O cargo no formato `JobTitle`. */
+export async function getJobTitle(id, context = {}) {
+  return implementation().getJobTitle(id, context);
+}
+
+/** `input` no formato de `JobTitleInput`; devolve o cargo criado. */
+export async function createJobTitle(input, context = {}) {
+  return implementation().createJobTitle(input, context);
+}
+
+/** `input` no formato de `JobTitleInput`; devolve o cargo atualizado. */
+export async function updateJobTitle(id, input, context = {}) {
+  return implementation().updateJobTitle(id, input, context);
+}
+
+/** Devolve o cargo inativado. */
+export async function inactivateJobTitle(id, context = {}) {
+  return implementation().inactivateJobTitle(id, context);
 }
 
 export { JOB_TITLE_STATUS } from "../mocks/fixtures/job-titles-fixtures";
