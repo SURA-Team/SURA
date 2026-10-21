@@ -615,14 +615,15 @@ class AuthService:
 
             password_change_required = True
 
+        # Antes de resolver os perfis, para gravar a credencial como ela esta guardada.
+        # A senha temporaria nunca substitui o hash da senha definitiva (ADR-026).
+        if not password_change_required:
+            user = self._rehash_outdated_password(user, password)
+
         user = self._with_current_roles(user)
 
         if user is None:
             return self._deny_login()
-
-        # A senha temporaria nunca substitui o hash da senha definitiva (ADR-026).
-        if not password_change_required:
-            user = self._rehash_outdated_password(user, password)
 
         if self._session_repository is not None and self._refresh_token_repository is not None:
             return self._login_with_session(

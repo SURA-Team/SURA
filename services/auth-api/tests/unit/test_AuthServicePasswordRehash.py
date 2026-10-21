@@ -7,6 +7,7 @@ import bcrypt
 
 from auth_api.application.auth_service import AuthService
 from auth_api.application.password_service import PasswordService
+from auth_api.application.ports.authorization import UserAuthorization
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.temporary_password import TemporaryPassword
 from auth_api.domain.user import User
@@ -38,6 +39,11 @@ class FailingSaveUserRepository(CountingUserRepository):
 
         self.saves += 1
         raise RuntimeError(f"banco indisponivel ao gravar {user.password_hash}")
+
+
+class FixedRolesResolver:
+    def resolve(self, user_id: str) -> UserAuthorization:
+        return UserAuthorization(user_id=user_id, roles=("gestor",), permissions=())
 
 
 class SingleTemporaryPasswordRepository:
@@ -154,3 +160,20 @@ def test_login_com_senha_temporaria_nao_regrava_o_hash_da_senha_definitiva() -> 
 
     assert repository.saves == 0
     assert repository.get_by_email("user@example.com").password_hash == definitive_hash
+
+
+def test_regravacao_preserva_os_perfis_guardados_na_credencial() -> None:
+    # Os perfis resolvidos para o token nao substituem os guardados (TASK-AUTH-018).
+    password = "senha-legada"
+    service, repository = _build_service(
+        _hash_custo_10(password),
+        roles_resolver=FixedRolesResolver(),
+    )
+
+    response = service.login("user@example.com", password)
+
+    assert response["success"] is True
+    assert response["data"]["user"]["roles"] == ["gestor"]
+    stored_user = repository.get_by_email("user@example.com")
+    assert stored_user.password_hash.startswith("$2b$12$")
+    assert stored_user.roles == ("operador",)
