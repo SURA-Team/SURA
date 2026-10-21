@@ -4,8 +4,8 @@ status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
 atualizado_em: 2026-10-16
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-21
 tags:
   - tipo/ux
   - status/aprovado
