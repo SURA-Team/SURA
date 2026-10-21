@@ -6,14 +6,14 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from org_api.application.errors import JobTitleAlreadyExistsError
+from org_api.application.errors import JobTitleAlreadyExistsError, JobTitleInUseError
 from org_api.application.ports.job_title_repository import (
     JobTitlePage,
     JobTitleQuery,
     JobTitleSortBy,
 )
 from org_api.domain.job_title import JobTitle
-from org_api.infrastructure.database.models import JobTitleModel
+from org_api.infrastructure.database.models import JobTitleModel, SectorJobTitleModel
 
 
 class PostgresJobTitleRepository:
@@ -74,8 +74,25 @@ class PostgresJobTitleRepository:
             )
 
     def delete(self, job_title_id: str) -> None:
-        with self._session_factory.begin() as session:
-            session.execute(delete(JobTitleModel).where(JobTitleModel.id == job_title_id))
+        """Apaga o cargo; o que entrou na lista de um setor depois da conferencia do uso e recusado.
+
+        O servico confere o uso antes, fora desta transacao. Se outra requisicao colocar o
+        cargo na lista de um setor nesse intervalo, a chave estrangeira de
+        `sector_job_titles` recusa a exclusao, e a resposta e a mesma do cargo em uso
+        (HTTP 409 `JOB_TITLE_IN_USE`), em vez de um erro inesperado (TASK-ORG-010).
+        """
+
+        try:
+            with self._session_factory.begin() as session:
+                session.execute(delete(JobTitleModel).where(JobTitleModel.id == job_title_id))
+        except IntegrityError as exc:
+            with self._session_factory() as session:
+                sectors_count = session.scalar(
+                    select(func.count())
+                    .select_from(SectorJobTitleModel)
+                    .where(SectorJobTitleModel.job_title_id == job_title_id)
+                )
+            raise JobTitleInUseError(sectors_count or 0, 0) from exc
 
 
 def _order_by(query: JobTitleQuery):

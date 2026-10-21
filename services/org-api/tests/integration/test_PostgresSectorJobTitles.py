@@ -16,7 +16,7 @@ from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from org_api.application.errors import UnknownJobTitlesError
+from org_api.application.errors import JobTitleInUseError, UnknownJobTitlesError
 from org_api.domain.job_title import JobTitle, JobTitleData
 from org_api.domain.sector import Sector, SectorAlreadyInactiveError, SectorType
 from org_api.infrastructure.database import (
@@ -115,3 +115,16 @@ def test_BancoRecusaVinculoComCargoQueNaoExiste(banco) -> None:
                 " values ('s1', 'nao-existe', 0)"
             )
         )
+
+
+def test_ExclusaoQuePerdeACorridaParaUmVinculoRespondeCargoEmUso(banco) -> None:
+    """O servico conferiu o uso antes; o cargo entrou numa lista no intervalo."""
+
+    _repositorio(banco).replace("s1", ("a",), expected_version=1)
+    job_titles = PostgresJobTitleRepository(create_session_factory(banco))
+
+    with pytest.raises(JobTitleInUseError) as error:
+        job_titles.delete("a")
+
+    assert (error.value.sectors_count, error.value.linked_users_count) == (1, 0)
+    assert job_titles.get_by_id("a") is not None
