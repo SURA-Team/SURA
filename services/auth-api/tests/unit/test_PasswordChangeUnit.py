@@ -22,6 +22,7 @@ from auth_api.domain.temporary_password import (
     PASSWORD_CHANGED_REASON,
     TemporaryPassword,
 )
+from auth_api.domain.user import UserCredential
 from auth_api.infrastructure.database import (
     Base,
     create_database_engine,
@@ -219,11 +220,55 @@ def test_FalhaNoMeioDaConfirmacaoNaoMudaNada(monkeypatch) -> None:
     def falha(*args, **kwargs):
         raise RuntimeError("banco caiu no meio da confirmacao")
 
-    monkeypatch.setattr(
-        PostgresPasswordChangeUnit, "_revoke_other_restricted_sessions", falha
-    )
+    monkeypatch.setattr(PostgresPasswordChangeUnit, "_revoke_other_sessions", falha)
 
     with pytest.raises(RuntimeError):
         harness.unit.complete(CHANGE)
 
     _assert_nothing_changed(harness)
+
+
+# --------------------------------------------------------------------------------------
+# Troca na sessao comum (TASK-AUTH-032): a atual e `s-comum`, e a senha definitiva existe
+# --------------------------------------------------------------------------------------
+
+COMMON_CHANGE = PasswordChange(
+    user_id=USER_ID,
+    session_id="s-comum",
+    new_password_hash="hash-nova",
+    current_password_hash="hash-definitiva",
+)
+
+
+def _with_definitive_password(harness: Harness) -> Harness:
+    harness.credentials.save(UserCredential(USER_ID, "hash-definitiva"))
+    return harness
+
+
+def test_TrocaComumComASenhaJaTrocadaNoMeioNaoMudaNada(harness: Harness) -> None:
+    # Outra requisicao trocou a senha depois que esta conferiu a senha atual.
+    harness.credentials.save(UserCredential(USER_ID, "hash-de-outra-troca"))
+
+    outcome = harness.unit.complete(COMMON_CHANGE)
+
+    assert outcome.completed is False
+    assert harness.credentials.get_by_id(USER_ID).password_hash == "hash-de-outra-troca"
+    assert harness.sessions.get_by_id("s-outra").status == SessionStatus.ACTIVE
+
+
+def test_TrocaComumNumaSessaoRestritaNaoMudaNada(harness: Harness) -> None:
+    _with_definitive_password(harness)
+
+    outcome = harness.unit.complete(
+        PasswordChange(
+            user_id=USER_ID,
+            session_id="s-atual",
+            new_password_hash="hash-nova",
+            current_password_hash="hash-definitiva",
+        )
+    )
+
+    assert outcome.completed is False
+    assert harness.credentials.get_by_id(USER_ID).password_hash == "hash-definitiva"
+
+

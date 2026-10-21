@@ -189,7 +189,7 @@ def get_temporary_password_service() -> TemporaryPasswordService:
 
 
 def get_password_change_service() -> PasswordChangeService:
-    """Troca de senha no primeiro acesso (TASK-AUTH-039)."""
+    """Troca de senha no primeiro acesso e na sessao comum (TASK-AUTH-039, TASK-AUTH-032)."""
 
     settings = get_auth_settings()
     password_service = PasswordService()
@@ -202,6 +202,7 @@ def get_password_change_service() -> PasswordChangeService:
 
     return PasswordChangeService(
         repository=repository,
+        credentials=user_repository.credentials,
         unit=_build_password_change_unit(settings, repository),
         password_service=password_service,
         audit_repository=_get_or_create_audit_repository(settings),

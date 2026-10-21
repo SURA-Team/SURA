@@ -1,4 +1,4 @@
-"""Unidade em memoria da troca de senha no primeiro acesso (TASK-AUTH-039)."""
+"""Unidade em memoria da troca de senha (TASK-AUTH-039 e TASK-AUTH-032)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ class InMemoryPasswordChangeUnit:
     """Mesmo comportamento do PostgreSQL: tudo e conferido antes da primeira escrita.
 
     Sob os locks da senha temporaria e das sessoes (que os refresh tokens compartilham com a
-    unidade de refresh), nenhuma emissao, cancelamento ou renovacao fica no meio.
+    unidade de refresh), nenhuma emissao, cancelamento, renovacao ou outra troca fica no meio.
     """
 
     def __init__(
@@ -48,21 +48,12 @@ class InMemoryPasswordChangeUnit:
     def complete(self, change: PasswordChange) -> PasswordChangeOutcome:
         with self._temporary_passwords.lock, self._sessions.lock:
             changed_at = self._clock()
-            temporary_password = self._temporary_passwords.find_active(change.user_id)
-            current_session = self._sessions.get_by_id(change.session_id)
+            credential = self._credentials.get_by_id(change.user_id)
 
-            if (
-                temporary_password is None
-                or temporary_password.temporary_password_id != change.temporary_password_id
-                or current_session is None
-                or current_session.user_id != change.user_id
-                or current_session.status != SessionStatus.ACTIVE
-                or not current_session.password_change_required
-            ):
+            if not self._still_valid(change, credential):
                 return PasswordChangeOutcome(False, changed_at)
 
             # Vale tambem para o convidado, cuja credencial ainda nao tem senha definitiva.
-            credential = self._credentials.get_by_id(change.user_id)
             self._credentials.save(
                 UserCredential(
                     user_id=change.user_id,
@@ -70,20 +61,28 @@ class InMemoryPasswordChangeUnit:
                     roles=credential.roles if credential is not None else (),
                 )
             )
-            self._temporary_passwords.invalidate_active(
-                change.user_id, changed_at, PASSWORD_CHANGED_REASON
-            )
-            current_session.password_change_required = False
-            self._sessions.save(current_session)
+
+            if change.first_access:
+                self._temporary_passwords.invalidate_active(
+                    change.user_id, changed_at, PASSWORD_CHANGED_REASON
+                )
+                current_session = self._sessions.get_by_id(change.session_id)
+                current_session.password_change_required = False
+                self._sessions.save(current_session)
 
             sessions_revoked = 0
             refresh_tokens_revoked = 0
 
             for session in self._sessions.find_by_user(change.user_id):
-                if session.session_id == change.session_id or not session.password_change_required:
+                if session.session_id == change.session_id:
                     continue
 
-                # Tambem nas sessoes vencidas: o refresh criaria a sucessora restrita.
+                # No primeiro acesso, so as sessoes abertas com a senha temporaria. Na sessao
+                # comum, por enquanto, nenhuma: o efeito sobre elas e da TASK-AUTH-032.
+                if not change.first_access or not session.password_change_required:
+                    continue
+
+                # Tambem nas sessoes vencidas: o refresh criaria a sucessora.
                 refresh_tokens_revoked += self._refresh_tokens.revoke_all_by_session(
                     session.session_id, changed_at, PASSWORD_CHANGED_REASON
                 )
@@ -95,4 +94,31 @@ class InMemoryPasswordChangeUnit:
 
         return PasswordChangeOutcome(
             True, changed_at, sessions_revoked, refresh_tokens_revoked
+        )
+
+    def _still_valid(self, change: PasswordChange, credential: UserCredential | None) -> bool:
+        """Mesma conferencia do PostgreSQL: a senha conferida e a sessao nao mudaram."""
+
+        current_session = self._sessions.get_by_id(change.session_id)
+
+        if (
+            current_session is None
+            or current_session.user_id != change.user_id
+            or current_session.status != SessionStatus.ACTIVE
+            or current_session.password_change_required != change.first_access
+        ):
+            return False
+
+        if not change.first_access:
+            return (
+                credential is not None
+                and credential.password_hash is not None
+                and credential.password_hash == change.current_password_hash
+            )
+
+        temporary_password = self._temporary_passwords.find_active(change.user_id)
+
+        return (
+            temporary_password is not None
+            and temporary_password.temporary_password_id == change.temporary_password_id
         )

@@ -204,6 +204,7 @@ def harness() -> Iterator[Harness]:
     )
     change_service = PasswordChangeService(
         repository=temporary_passwords,
+        credentials=credentials,
         unit=unit,
         password_service=password_service,
         audit_repository=audit,
@@ -489,21 +490,6 @@ def test_TrocaSemAccessTokenRetorna401(harness: Harness) -> None:
     assert _error_code(response) == "AUTH_ACCESS_TOKEN_FAILED"
 
 
-def test_TrocaNumaSessaoComumRetorna403ESenhaNaoMuda(harness: Harness) -> None:
-    # Criterio 9: ate a TASK-AUTH-032, so a sessao restrita troca a senha.
-    harness.credentials.save(UserCredential(USER_ID, PasswordService().hash_password(DEFINITIVE)))
-    login = harness.login(DEFINITIVE).json()["data"]
-
-    response = harness.change(login["accessToken"], DEFINITIVE)
-
-    assert response.status_code == 403
-    assert response.json()["error"]["code"] == "FORBIDDEN"
-    assert response.json()["error"]["details"] == {}
-    assert PasswordService().verify_password(
-        DEFINITIVE, harness.credentials.get_by_id(USER_ID).password_hash
-    )
-
-
 def test_SextaTrocaEm300SegundosRetorna429(harness: Harness) -> None:
     # Criterio 12: 5 a cada 300 segundos, como forgot e reset.
     harness.temporary_password()
@@ -627,22 +613,23 @@ def test_RespostasDaTrocaTemSoAsChavesDoContrato(harness: Harness) -> None:
         ),
         "200": harness.change(restricted, temporary),
     }
+    # Na sessao comum, a mesma rota altera a senha (TASK-AUTH-032).
     common = harness.login(NEW_PASSWORD).json()["data"]["accessToken"]
-    bodies["403Forbidden"] = harness.change(common, NEW_PASSWORD, new="OutraSenha#2027")
+    bodies["200Common"] = harness.change(common, NEW_PASSWORD, new="OutraSenha#2027")
 
     assert {name: response.status_code for name, response in bodies.items()} == {
         "401": 401,
         "400": 400,
         "403PasswordChangeRequired": 403,
         "200": 200,
-        "403Forbidden": 403,
+        "200Common": 200,
     }
     assert _keys(bodies["200"].json()) == _MESSAGE_ENVELOPE
-    for name in ("401", "400", "403PasswordChangeRequired", "403Forbidden"):
+    assert _keys(bodies["200Common"].json()) == _MESSAGE_ENVELOPE
+    for name in ("401", "400", "403PasswordChangeRequired"):
         assert _keys(bodies[name].json()) <= _ERROR | {"error.details.field"}, name
-    # Nenhum dos dois 403 traz `requiredPermission` (excecao do ADR-026 ao ADR-019).
+    # Sem `requiredPermission` (excecao do ADR-026 ao ADR-019).
     assert bodies["403PasswordChangeRequired"].json()["error"]["details"] == {}
-    assert bodies["403Forbidden"].json()["error"]["details"] == {}
 
 
 def test_CorpoDaTrocaPublicadoComoNoContrato() -> None:

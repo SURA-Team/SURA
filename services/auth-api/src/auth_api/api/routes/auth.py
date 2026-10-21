@@ -88,8 +88,6 @@ USER_NOT_FOUND_CODE = "USER_NOT_FOUND"
 USER_NOT_FOUND_MESSAGE = "Usuario nao encontrado."
 USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
 USER_INVALID_STATE_MESSAGE = "Esta acao nao esta disponivel para a situacao atual do usuario."
-FORBIDDEN_CODE = "FORBIDDEN"
-FORBIDDEN_MESSAGE = "Você não tem permissão para realizar esta ação."
 PASSWORD_CHANGED_MESSAGE = "Senha alterada com sucesso."
 # Ate o ADR de autenticacao entre servicos, operacoes internas nao saem do ambiente local.
 INTERNAL_OPERATION_ENVIRONMENTS = frozenset({"local", "test"})
@@ -209,9 +207,11 @@ def change_password(
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
     correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
 ) -> SuccessResponse | JSONResponse:
-    """`changePassword`: troca obrigatoria no primeiro acesso (TASK-AUTH-039, ADR-026).
+    """`changePassword`: alteracao de senha pelo usuario autenticado.
 
-    Liberada a sessao restrita (`RN-AUTH-38`), com a senha temporaria em `currentPassword`.
+    Na sessao restrita (`RN-AUTH-38`), e a troca obrigatoria do primeiro acesso, com a senha
+    temporaria em `currentPassword` (TASK-AUTH-039, ADR-026). Na sessao comum, a senha atual
+    e a definitiva, e, por enquanto, as demais sessoes nao mudam (TASK-AUTH-032).
     """
 
     rate_limit_response = _enforce_password_change_rate_limits(
@@ -232,17 +232,12 @@ def change_password(
             new_password=request.newPassword,
             correlation_id=get_or_create_correlation_id(correlation_id),
         )
-    # A falha ja foi auditada, e nada mudou: a senha temporaria e as sessoes continuam.
+    # A falha ja foi auditada, e nada mudou: a senha anterior e as sessoes continuam.
     except Exception:  # noqa: BLE001
         return _service_unavailable_response()
 
     if result == PasswordChangeResult.CHANGED:
         return build_success_response({"message": PASSWORD_CHANGED_MESSAGE})
-
-    if result == PasswordChangeResult.SESSION_NOT_RESTRICTED:
-        # Sem `requiredPermission`: a recusa nao vem de uma permissao. Deixa de existir
-        # quando a TASK-AUTH-032 implementar a troca na sessao comum.
-        return _error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
 
     if result == PasswordChangeResult.SAME_AS_TEMPORARY_PASSWORD:
         return validation_error_response([{"loc": ("body", "newPassword")}])
