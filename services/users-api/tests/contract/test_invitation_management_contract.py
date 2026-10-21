@@ -575,6 +575,42 @@ def test_cancelamento_descarta_o_reenvio_pendente(api: Api) -> None:
     assert all(send.completed_at is not None for send in sends)
 
 
+def test_novo_convite_depois_de_um_reenvio_que_falhou_retorna_409(api: Api) -> None:
+    api.issuer.failing = True
+    assert api.call("POST", _resend("conv-1")).status_code == 503
+    api.issuer.failing = False
+
+    response = api.invite("conv-1@exemplo.com")
+
+    # O reenvio pendente nao e o envio inicial: o convite ja enviado continua como estava.
+    assert (response.status_code, _error(response)["code"]) == (
+        409,
+        "USER_INVITATION_ALREADY_PENDING",
+    )
+    assert api.audited(AuditAction.USER_INVITED) == []
+    assert len(api.issuer.calls) == 1
+
+
+def test_novo_convite_para_e_mail_cancelado_descarta_as_datas_antigas(api: Api) -> None:
+    api.issuer.failing = True
+    assert api.invite("conv-canc@exemplo.com").status_code == 503
+
+    with api.factory() as session:
+        user = session.get(UserModel, "conv-canc")
+        assert (user.status, user.invitation_sent_at, user.invitation_expires_at) == (
+            "invited",
+            None,
+            None,
+        )
+    assert "conv-canc" not in _ids(api.call("GET", LIST_PATH))
+
+    # A repeticao retoma o envio inicial que falhou, com a mesma chave.
+    api.issuer.failing = False
+    assert api.invite("conv-canc@exemplo.com").status_code == 201
+    [(_, first), (_, again)] = api.issuer.calls
+    assert first == again
+
+
 def test_cancelamento_com_estrutura_indisponivel_nao_muda_nada(api: Api) -> None:
     api.structure.error = StructureUnavailableError()
 

@@ -75,6 +75,10 @@ class PostgresInvitationRepository:
             else:
                 # Convite cancelado volta a `invited`; o envio pendente e retomado.
                 user.status = UserStatus.INVITED.value
+                if pending is None:
+                    # Novo convite: as datas do convite cancelado nao valem mais.
+                    user.invitation_sent_at = None
+                    user.invitation_expires_at = None
 
             user.admission_date = request.admission_date
             user.invited_by = inviter_id
@@ -390,8 +394,13 @@ def _classify(
                     InvitationSendModel.completed_at.is_(None),
                 )
             )
-            # Convite ja enviado, ou envio pendente de outro autor: convite pendente.
-            if pending is None or pending.requested_by != inviter_id:
+            # Convite ja enviado (mesmo com reenvio pendente), ou envio pendente de outro
+            # autor: convite pendente. So retoma o envio inicial que falhou.
+            if (
+                pending is None
+                or pending.requested_by != inviter_id
+                or user.invitation_sent_at is not None
+            ):
                 raise InvitationAlreadyPendingError
 
     has_roles = session.scalar(
