@@ -57,8 +57,7 @@ def test_DetalheDevolveOSetorComETagEPresenca(api: ContractContext) -> None:
     assert SECTOR_REQUIRED_FIELDS <= data.keys()
     assert data["presence"] == []
     assert data["propertiesCount"] == 0
-    # A TASK-ORG-010 traz os cargos vinculados no detalhe; sem vinculo, a lista vem vazia.
-    assert data["jobTitles"] == []
+    assert "jobTitles" not in data
 
 
 def test_DetalheDeSetorInexistenteRetorna404(api: ContractContext) -> None:

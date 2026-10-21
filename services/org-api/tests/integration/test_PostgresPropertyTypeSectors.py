@@ -32,10 +32,8 @@ from org_api.infrastructure.database import (
 )
 from org_api.infrastructure.repositories import (
     EmptyJobTitleCatalog,
-    PostgresJobTitleRepository,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
-    PostgresSectorJobTitleRepository,
     PostgresSectorRepository,
     PropertyTypeSectorLinkInspector,
 )
@@ -223,8 +221,6 @@ def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
         link_inspector=PropertyTypeSectorLinkInspector(type_sectors),
         property_type_sectors=type_sectors,
         property_counter=PostgresPropertyRepository(session_factory),
-        sector_job_titles=PostgresSectorJobTitleRepository(session_factory),
-        job_titles=PostgresJobTitleRepository(session_factory),
     )
 
     with pytest.raises(SectorHasLinkedUsersError) as erro:

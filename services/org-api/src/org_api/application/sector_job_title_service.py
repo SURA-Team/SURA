@@ -179,8 +179,8 @@ def resolve_listed_job_titles(
 ) -> tuple[JobTitle, ...]:
     """Cargos completos da lista do setor, na ordem gravada, em uma unica consulta.
 
-    E a unica resolucao da lista: `getSectorJobTitles` e o detalhe do setor
-    (`getSector.jobTitles`) a usam, para devolverem sempre a mesma lista.
+    Usada pela consulta e pela substituicao (`getSectorJobTitles` e
+    `replaceSectorJobTitles`).
     """
 
     found = job_titles.get_by_ids(job_title_ids)

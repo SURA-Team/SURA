@@ -349,10 +349,6 @@ def get_sector_service(
     ],
     # Os repositorios de propriedades tambem respondem `count_by_type` (`PropertyCounter`).
     property_counter: Annotated[PropertyCounter, Depends(get_property_repository)],
-    sector_job_titles: Annotated[
-        SectorJobTitleRepository, Depends(get_sector_job_title_repository)
-    ],
-    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
 ) -> SectorService:
     return SectorService(
         repository=repository,
@@ -361,8 +357,6 @@ def get_sector_service(
         link_inspector=link_inspector,
         property_type_sectors=property_type_sectors,
         property_counter=property_counter,
-        sector_job_titles=sector_job_titles,
-        job_titles=job_titles,
     )
 
 
