@@ -1,16 +1,16 @@
 ---
 tipo: ux
-status: rascunho
+status: aprovado
 modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
 atualizado_em: 2026-10-21
-aprovado_por:
-aprovado_em:
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-21
 tags:
   - tipo/ux
-  - status/rascunho
+  - status/aprovado
   - area/ux-ui
   - modulo/estrutura-organizacional
   - modulo/usuarios
@@ -22,35 +22,35 @@ tags:
 
 ## 1. Objetivo e escopo
 
-Esta especificação define o comportamento, os estados e as validações das telas do menu **Vínculos**, para orientar a [TASK-ORG-018 — Implementar as telas de Vínculos](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md). É o entregável da [TASK-UX-016 — Especificar as telas de Vínculos](../../../docs/09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). Os textos das mensagens estão no [Conteúdo e Mensagens — Vínculos](../conteudo-e-mensagens/mensagens-de-vinculos.md), citado abaixo como "Mensagens".
+Esta especificação define o comportamento, os estados e as validações das telas do menu **Vínculos**, para orientar a [TASK-ORG-018 — Implementar as telas de Vínculos](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md). É o entregável da [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). Os textos das mensagens estão no [Conteúdo e Mensagens — Vínculos](../conteudo-e-mensagens/mensagens-de-vinculos.md), citado abaixo como "Mensagens".
 
 > As telas de Vínculos ficam nesta especificação própria, e não numa seção nova da Especificação de UX/UI — Estrutura Organizacional, por decisão de Bianca Volpato de 2026-10-21, que resolve a pendência da TASK-UX-016.
 
 ### Incluído
 
 - entrada do menu Vínculos, escolha do tipo de vínculo e aviso de administrador único;
-- lista e seleção de Propriedades, Setores, Cargos e Perfis ([FEAT-ORG-008 — Vínculos](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md));
+- lista e seleção de Propriedades, Setores, Cargos e Perfis ([FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md));
 - em Cargos, os perfis e o cargo superior, cada um com a própria ação de salvar;
-- em Perfis, as permissões agrupadas por módulo e o escopo de cada uma ([FEAT-USER-010 — Vínculo de permissões ao perfil](../../../docs/03-modulos/usuarios/features/feat-user-010-vinculo-de-permissoes-ao-perfil.md));
+- em Perfis, as permissões agrupadas por módulo e o escopo de cada uma ([FEAT-USER-010 — Vínculo de permissões ao perfil](../../03-modulos/usuarios/features/feat-user-010-vinculo-de-permissoes-ao-perfil.md));
 - botão "adicionar", estados, bloqueios, conflito de edição e falhas na gravação.
 
 ### Fora do escopo
 
-- os cadastros de setor, de cargo e de perfil, abertos pelo botão "adicionar", descritos na [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) e na [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md). O cadastro do cargo usa daqui só o aviso de perfis não gravados, cujo texto está na seção 6.3 das Mensagens;
+- os cadastros de setor, de cargo e de perfil, abertos pelo botão "adicionar", descritos na [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) e na [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md). O cadastro do cargo usa daqui só o aviso de perfis não gravados, cujo texto está na seção 6.3 das Mensagens;
 - os perfis de uma pessoa e a transferência de usuário, que pertencem às telas de Usuários;
 - regras de negócio, permissões e contratos, que permanecem nas fontes da seção 2;
-- propriedades visuais, que permanecem no Figma e no [Design System do SURA](../../../docs/05-experiencia-do-usuario/design-system/design-system-do-sura.md).
+- propriedades visuais, que permanecem no Figma e no [Design System do SURA](../../05-experiencia-do-usuario/design-system/design-system-do-sura.md).
 
 ## 2. Fontes e situação delas
 
 | Fonte | Status | Uso nesta especificação |
 | --- | --- | --- |
-| [FEAT-ORG-008 — Vínculos](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md) e [Fluxo do Usuário — Vínculos](../../../docs/05-experiencia-do-usuario/userflows/fluxo-de-vinculos.md) | aprovado | Comportamento, navegação e exceções |
-| [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), [ADR-019 — Respostas e erros de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) | aprovado | Gravação atômica, controle otimista, falta de permissão, perfis do cargo, árvore de cargos e mínimo de dois administradores |
-| [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) | vigentes | Operações, filtros e códigos de erro citados na FEAT-ORG-008 |
-| [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md), seção 6 | em revisão, ainda não validado | Permissões de cada tipo de vínculo |
-| [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções 4 e 5.6, e [Conteúdo e Mensagens — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md), seção 4.5 | aprovado | Padrões comuns e setores do tipo de propriedade, reaproveitados em Vínculos → Propriedades |
-| Frames da seção VÍNCULOS do arquivo WIREFRAME (`2392:3135`), da [TASK-UX-015 — Criar as telas de Vínculos em alta fidelidade](../../../docs/09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md) | concluída | Telas, estados e textos |
+| [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md) e [Fluxo do Usuário — Vínculos](../../05-experiencia-do-usuario/userflows/fluxo-de-vinculos.md) | aprovado | Comportamento, navegação e exceções |
+| [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md) | aprovado | Gravação atômica, controle otimista, falta de permissão, perfis do cargo, árvore de cargos e mínimo de dois administradores |
+| [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) e [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) | vigentes | Operações, filtros e códigos de erro citados na FEAT-ORG-008 |
+| [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md), seção 6 | em revisão, ainda não validado | Permissões de cada tipo de vínculo |
+| [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções 4 e 5.6, e [Conteúdo e Mensagens — Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md), seção 4.5 | aprovado | Padrões comuns e setores do tipo de propriedade, reaproveitados em Vínculos → Propriedades |
+| Frames da seção VÍNCULOS do arquivo WIREFRAME (`2392:3135`), da [TASK-UX-015 — Criar as telas de Vínculos em alta fidelidade](../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md) | concluída | Telas, estados e textos |
 
 Os frames foram consultados no Figma em 2026-10-21. Os textos entre aspas foram transcritos dos frames. Os frames de estado de cada lista e de cada seleção seguem o mesmo modelo; foram abertos os de Setores, de Tipos e de Permissões do perfil, e os demais foram conferidos pelo nome.
 
@@ -354,8 +354,8 @@ A correspondência é feita pelo papel do elemento, como na seção 10 da Especi
 
 ## 11. Referências
 
-- [TASK-UX-016 — Especificar as telas de Vínculos](../../../docs/09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md), origem desta especificação;
-- [TASK-ORG-018 — Implementar as telas de Vínculos](../../../docs/09-tasks/frontend/task-org-018-telas-de-vinculos.md), desbloqueada por esta especificação;
+- [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md), origem desta especificação;
+- [TASK-ORG-018 — Implementar as telas de Vínculos](../../09-tasks/frontend/task-org-018-telas-de-vinculos.md), desbloqueada por esta especificação;
 - [Conteúdo e Mensagens — Vínculos](../conteudo-e-mensagens/mensagens-de-vinculos.md), textos das mensagens;
-- [FEAT-ORG-002 — Vínculo de setores à propriedade](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md), [FEAT-ORG-004 — Vínculo de cargos ao setor](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md) e [FEAT-USER-011 — Vínculo de perfil ao usuário](../../../docs/03-modulos/usuarios/features/feat-user-011-vinculo-de-perfil-ao-usuario.md);
+- [FEAT-ORG-002 — Vínculo de setores à propriedade](../../03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md), [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md) e [FEAT-USER-011 — Vínculo de perfil ao usuário](../../03-modulos/usuarios/features/feat-user-011-vinculo-de-perfil-ao-usuario.md);
 - [Wireframe — seção VÍNCULOS](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2392-3135).

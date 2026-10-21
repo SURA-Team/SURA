@@ -1,16 +1,16 @@
 ---
 tipo: ux
-status: rascunho
+status: aprovado
 modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
 atualizado_em: 2026-10-21
-aprovado_por:
-aprovado_em:
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-21
 tags:
   - tipo/ux
-  - status/rascunho
+  - status/aprovado
   - area/ux-ui
   - modulo/estrutura-organizacional
   - modulo/usuarios
@@ -22,18 +22,18 @@ tags:
 
 ## 1. Objetivo e escopo
 
-Este documento define os textos das mensagens das telas do menu Vínculos, citadas na [Especificação de UX/UI — Vínculos](../especificacoes/especificacao-de-ux-ui-vinculos.md). É entregável da [TASK-UX-016 — Especificar as telas de Vínculos](../../../docs/09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
+Este documento define os textos das mensagens das telas do menu Vínculos, citadas na [Especificação de UX/UI — Vínculos](../especificacoes/especificacao-de-ux-ui-vinculos.md). É entregável da [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md).
 
 Os textos dos estados que o Figma desenha foram transcritos dos frames da seção VÍNCULOS do arquivo WIREFRAME em 2026-10-21, e o frame é a fonte. Os textos marcados como "proposto" ainda não têm frame, ou corrigem um frame, e são proposta de redação. Nenhum texto cria regra nova.
 
-Fora do escopo: títulos, rótulos e textos de ajuda das telas, que estão nos frames e na especificação; as mensagens dos cadastros de setor, de cargo e de perfil, salvo o aviso de perfis não gravados (6.3); e as mensagens dos setores do tipo de propriedade, que continuam na seção 4.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) e são só referenciadas aqui (seção 4).
+Fora do escopo: títulos, rótulos e textos de ajuda das telas, que estão nos frames e na especificação; as mensagens dos cadastros de setor, de cargo e de perfil, salvo o aviso de perfis não gravados (6.3); e as mensagens dos setores do tipo de propriedade, que continuam na seção 4.5 do [Conteúdo e Mensagens — Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) e são só referenciadas aqui (seção 4).
 
 ### 1.1 Princípios
 
 Valem os princípios e o padrão de UX Writing da seção 2 do Conteúdo e Mensagens — Estrutura Organizacional. Em resumo, e com o que é próprio de Vínculos:
 
-1. Nenhuma mensagem de erro repete o valor digitado. Os nomes que aparecem nas mensagens — de setor, de cargo, de perfil ou de propriedade — vêm do servidor, e não do que a pessoa digitou. O único texto digitado que as telas repetem é o termo de busca nos estados de nenhum resultado, como nos frames ([ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md)).
-2. Nenhuma mensagem mostra o nome técnico de uma permissão, o código de um perfil, de um escopo ou o código interno de um cargo ([ADR-019 — Respostas e erros de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)). As permissões aparecem pela descrição do catálogo.
+1. Nenhuma mensagem de erro repete o valor digitado. Os nomes que aparecem nas mensagens — de setor, de cargo, de perfil ou de propriedade — vêm do servidor, e não do que a pessoa digitou. O único texto digitado que as telas repetem é o termo de busca nos estados de nenhum resultado, como nos frames ([ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md)).
+2. Nenhuma mensagem mostra o nome técnico de uma permissão, o código de um perfil, de um escopo ou o código interno de um cargo ([ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md)). As permissões aparecem pela descrição do catálogo.
 3. Toda gravação de Vínculos é em lote: quando ela é recusada, a mensagem diz que nada foi alterado.
 4. Em mensagens com número, usar o singular quando for 1 e omitir a parte que for zero.
 5. Usar "cargo superior", "árvore de cargos", "perfil" e "permissão", como nos frames.
@@ -168,7 +168,7 @@ Este é o texto pedido pela seção 7.2 da Especificação de UX/UI — Estrutur
 
 **Grupos de módulo** (propostos, a partir do prefixo do serviço): **Autenticação e acessos** (`auth`), **Estrutura organizacional** (`structures`), **Usuários** (`users`) e **Arquivos** (`files`). Os três últimos estão no VINC 06.2.
 
-**Alcance de cada permissão** (proposto, a partir dos significados do [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)):
+**Alcance de cada permissão** (proposto, a partir dos significados do [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md)):
 
 | Valor | Rótulo |
 | --- | --- |
@@ -220,8 +220,8 @@ Têm texto proposto, sem frame: falta de permissão na gravação (3.1), sucesso
 ## 11. Referências
 
 - [Especificação de UX/UI — Vínculos](../especificacoes/especificacao-de-ux-ui-vinculos.md), que usa estas mensagens;
-- [TASK-UX-016 — Especificar as telas de Vínculos](../../../docs/09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md), Task deste documento;
-- [Conteúdo e Mensagens — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md), modelo de redação e textos reaproveitados;
-- [FEAT-ORG-008 — Vínculos](../../../docs/03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md);
-- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) e [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml).
+- [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md), Task deste documento;
+- [Conteúdo e Mensagens — Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md), modelo de redação e textos reaproveitados;
+- [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md);
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) e [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml).

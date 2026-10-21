@@ -8,7 +8,7 @@ modulo:
   - usuarios
 area: ux-ui
 atualizado_em: 2026-10-21
-aprovado_por: Eduardo Kipper
+aprovado_por: Bianca Volpato
 aprovado_em: 2026-10-21
 tags:
   - status/aprovado
@@ -37,7 +37,7 @@ A [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-d
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-ux-016-especificar-telas-de-vinculos`
 - **Branch base:** `main`
-- **Responsável:** PENDENTE
+- **Responsável:** Bianca Volpato
 
 ## O que deve ser feito (escopo)
 
@@ -90,9 +90,9 @@ Desbloqueia: [TASK-ORG-018 — Implementar as telas de Vínculos](../frontend/ta
 
 ## Pendências
 
-> **PENDENTE:** definir o responsável pela Task.
+**Responsável (resolvido).** Bianca Volpato, conforme a própria Bianca Volpato em 2026-10-21.
 
-> **PENDENTE:** definir se as telas de Vínculos ficam numa especificação própria ou numa seção nova da Especificação de UX/UI — Estrutura Organizacional, que hoje cobre só Estrutura Organizacional.
+**Documento das telas (resolvido).** As telas de Vínculos ficam numa especificação própria, a Especificação de UX/UI — Vínculos, com o Conteúdo e Mensagens — Vínculos, por decisão de Bianca Volpato de 2026-10-21.
 
 **Aviso de administrador único (resolvido).** O aviso fica no topo da tela de Vínculos, no frame VINC 08, conforme Bianca Volpato em 2026-10-21, no [docs-sura#92](https://github.com/SURA-Team/docs-sura/pull/92).
 
