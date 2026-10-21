@@ -224,8 +224,10 @@ class SectorService:
         """Inativa o setor (`inactivateSector`).
 
         Recusa a inativacao enquanto houver vinculos ativos (`RN-ORG-61` a
-        `RN-ORG-64`). A inativacao nao altera os cargos do catalogo nem a lista de cargos
-        do setor: a `RN-ORG-94`, que os inativava junto, foi descontinuada (TASK-ORG-015).
+        `RN-ORG-64`). A conferencia roda dentro da gravacao, com o setor bloqueado
+        contra o vinculo por tipo simultaneo (TASK-ORG-015). A inativacao nao altera os
+        cargos do catalogo nem a lista de cargos do setor: a `RN-ORG-94`, que os inativava
+        junto, foi descontinuada (TASK-ORG-015).
         """
 
         _require(principal, SECTORS_UPDATE)
@@ -233,14 +235,17 @@ class SectorService:
 
         inactive = current.inactivated(self._clock())
 
-        links = self._link_inspector.find_blocking_links(current.sector_id)
-        if links.any:
-            raise SectorHasLinkedUsersError(_blocking_details(links))
-
-        self._repository.save(inactive)
+        self._repository.save(inactive, check=lambda: self._ensure_unlinked(sector_id))
         self._audit(AuditAction.SECTOR_INACTIVATED, inactive, principal, correlation_id)
 
         return SectorView(sector=inactive)
+
+    def _ensure_unlinked(self, sector_id: str) -> None:
+        """Lanca o 409 `SECTOR_HAS_LINKED_USERS` quando ha vinculo ativo; unico ponto do erro."""
+
+        links = self._link_inspector.find_blocking_links(sector_id)
+        if links.any:
+            raise SectorHasLinkedUsersError(_blocking_details(links))
 
     def list(
         self,

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from org_api.application.errors import PreconditionFailedError
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
@@ -16,10 +18,12 @@ class InMemorySectorRepository:
         for sector in sectors or []:
             self.save(sector)
 
-    def save(self, sector: Sector) -> None:
+    def save(self, sector: Sector, check: Callable[[], None] | None = None) -> None:
         current = self._sectors.get(sector.sector_id)
         if current is not None and current.version != sector.version - 1:
             raise PreconditionFailedError
+        if current is not None and check is not None:
+            check()
 
         self._sectors[sector.sector_id] = sector
 
