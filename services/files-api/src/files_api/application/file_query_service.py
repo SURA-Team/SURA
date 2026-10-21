@@ -17,7 +17,9 @@ class FileQueryService:
 
     Quem pode visualizar: enquanto as permissoes por pasta (FEAT-ARQ-005, recorte
     `posterior`) nao existem, `files.files.read` sem escopo da acesso a qualquer
-    arquivo. Decisao provisoria registrada na TASK-ARQ-003, a validar na revisao tecnica.
+    arquivo, exceto a foto de perfil, que so quem enviou visualiza
+    (`FileRecord.is_visible_to`). Decisao provisoria registrada na TASK-ARQ-003, a
+    validar na revisao tecnica.
     """
 
     def __init__(self, repository: FileRepository) -> None:
@@ -32,5 +34,8 @@ class FileQueryService:
         record = self._repository.get_by_id(file_id)
         if record is None:
             raise StoredFileNotFoundError
+
+        if not record.is_visible_to(principal.user_id):
+            raise PermissionDeniedError(FILES_READ)
 
         return record

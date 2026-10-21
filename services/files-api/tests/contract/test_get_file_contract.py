@@ -13,6 +13,7 @@ from files_contract_support import (
     SCOPED_READER_TOKEN,
     UNAVAILABLE_TOKEN,
     UPLOADER_ID,
+    UPLOADER_TOKEN,
     ContractContext,
     omit,
 )
@@ -97,13 +98,38 @@ def test_DetalheNaoEntregaConteudoNemUrl(api: ContractContext) -> None:
     assert data.keys() == FILE_FIELDS
 
 
-def test_FotoDePerfilTambemTemDetalhe(api: ContractContext) -> None:
+def _create_profile_photo(api: ContractContext, status: FileStatus) -> str:
     file_id = api.create(purpose="profilePhoto").json()["data"]["fileId"]
+    api.repository.save(replace(api.repository.get_by_id(file_id), status=status))
+    return file_id
 
-    response = api.get_file(file_id)
+
+def test_FotoDePerfilTemDetalheParaQuemEnviou(api: ContractContext) -> None:
+    file_id = _create_profile_photo(api, FileStatus.RELEASED)
+
+    response = api.get_file(file_id, token=UPLOADER_TOKEN)
 
     assert response.status_code == 200
     assert response.json()["data"]["purpose"] == "profilePhoto"
+    assert response.json()["data"]["uploadedById"] == UPLOADER_ID
+
+
+@pytest.mark.parametrize(
+    "status",
+    [FileStatus.QUARANTINED, FileStatus.RELEASED, FileStatus.REMOVED],
+)
+def test_FotoDePerfilDeOutraPessoaRetorna403(api: ContractContext, status: FileStatus) -> None:
+    # Foto de perfil e dado pessoal: com files.files.read, so quem enviou a visualiza.
+    file_id = _create_profile_photo(api, status)
+
+    response = api.get_file(file_id)
+
+    assert response.status_code == 403
+    assert _error(response) == {
+        "code": "FORBIDDEN",
+        "message": "Você não tem permissão para esta ação.",
+        "details": {"requiredPermission": "files.files.read"},
+    }
 
 
 def test_ArquivoInexistenteRetorna404(api: ContractContext) -> None:

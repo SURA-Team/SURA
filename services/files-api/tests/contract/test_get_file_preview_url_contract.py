@@ -14,6 +14,7 @@ from files_contract_support import (
     SCOPED_READER_TOKEN,
     STORAGE_ENDPOINT,
     UNAVAILABLE_TOKEN,
+    UPLOADER_TOKEN,
     ContractContext,
 )
 
@@ -132,3 +133,41 @@ def test_AuthIndisponivelRetorna503(api: ContractContext) -> None:
     response = api.preview_url("file-1", token=UNAVAILABLE_TOKEN)
 
     assert response.status_code == 503
+
+
+def _create_profile_photo(api: ContractContext, status: FileStatus) -> str:
+    file_id = api.create(purpose="profilePhoto").json()["data"]["fileId"]
+    api.repository.save(replace(api.repository.get_by_id(file_id), status=status))
+    return file_id
+
+
+def test_FotoDePerfilLiberadaRecebeAcessoParaQuemEnviou(api: ContractContext) -> None:
+    file_id = _create_profile_photo(api, FileStatus.RELEASED)
+
+    response = api.preview_url(file_id, token=UPLOADER_TOKEN)
+
+    assert response.status_code == 200
+    assert response.json()["data"].keys() == {"url", "expiresAt"}
+
+
+def test_FotoDePerfilDeOutraPessoaRetorna403SemUrl(api: ContractContext) -> None:
+    file_id = _create_profile_photo(api, FileStatus.RELEASED)
+
+    response = api.preview_url(file_id)
+
+    assert response.status_code == 403
+    assert _error(response) == {
+        "code": "FORBIDDEN",
+        "message": "Você não tem permissão para esta ação.",
+        "details": {"requiredPermission": "files.files.read"},
+    }
+    assert "url" not in response.text
+
+
+def test_FotoDePerfilDeOutraPessoaNaoRevelaASituacao(api: ContractContext) -> None:
+    # Em quarentena, a outra pessoa recebe 403, e nao 409.
+    file_id = _create_profile_photo(api, FileStatus.QUARANTINED)
+
+    response = api.preview_url(file_id)
+
+    assert response.status_code == 403
