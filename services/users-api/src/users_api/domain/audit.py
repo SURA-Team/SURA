@@ -24,6 +24,7 @@ class AuditAction(StrEnum):
     USER_INVITED = "UserInvited"
     INVITATION_SENT = "InvitationSent"
     INVITATION_EXPIRED = "InvitationExpired"
+    INVITATION_RESENT = "InvitationResent"
 
 
 @dataclass(frozen=True, slots=True)

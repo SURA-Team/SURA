@@ -257,6 +257,23 @@ def get_user_authorization(
     return build_success_response(_present_authorization(queries.get(user_id)))
 
 
+@router.post("/{id}/invitation/resend", operation_id="resendInvitation")
+def resend_invitation(
+    request: Request,
+    user_id: Annotated[str, Path(alias="id", min_length=1, max_length=64)],
+    principal: PrincipalDep,
+    access_token: AccessTokenDep,
+    service: InvitationServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Reenvia o convite; so responde depois da nova senha temporaria e do e-mail (ADR-026)."""
+
+    _validate_query(NoQuery, request)
+    user = service.resend(principal, user_id, access_token, correlation_id)
+
+    return build_success_response(_present_invited(user))
+
+
 @router.post("/{id}/inactivate", operation_id="inactivateUser")
 def inactivate_user(
     request: Request,

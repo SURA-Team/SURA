@@ -19,7 +19,7 @@ from __future__ import annotations
 import math
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from typing import Any
 
@@ -44,6 +44,7 @@ from users_api.domain.invitation import (
     InvitationRequest,
     Inviter,
     OfficialLinkNames,
+    PreparedInvitation,
 )
 from users_api.domain.permissions import INVITATIONS_CREATE, Principal
 from users_api.domain.user import UserStatus
@@ -128,6 +129,67 @@ class InvitationService:
                 jobTitleId=request.job_title_id,
             )
 
+        sent_at, expires_at = self._send(prepared, principal, correlation_id, InvitationEventType.SENT)
+
+        return InvitedUser(
+            user_id=prepared.user_id,
+            email=prepared.email,
+            created_at=prepared.created_at,
+            link=link,
+            admission_date=request.admission_date,
+            inviter=self._repository.inviter(principal.user_id),
+            sent_at=sent_at,
+            expires_at=expires_at,
+        )
+
+    def resend(
+        self,
+        principal: Principal,
+        user_id: str,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> InvitedUser:
+        """Reenvio: nova senha temporaria, com chave nova, e novo e-mail de download.
+
+        Os nomes do vinculo sao buscados antes de mudar algo: sem Estrutura, 503 e nada
+        muda. Sem a Auth API ou o e-mail, o envio fica pendente e a repeticao o retoma
+        com a mesma chave, como no `inviteUser`.
+        """
+
+        require_unrestricted(principal, INVITATIONS_CREATE)
+        self._expire(correlation_id)
+
+        record = self._repository.check_resend(user_id, principal.user_id)
+        [user] = self._present(principal, (record,), access_token, correlation_id)
+
+        prepared = self._repository.prepare_resend(user_id, principal.user_id, self._clock())
+        if not prepared.resumed:
+            self._record(
+                AuditAction.INVITATION_RESENT,
+                user_id,
+                principal,
+                correlation_id,
+                sendId=prepared.send_id,
+            )
+
+        sent_at, expires_at = self._send(
+            prepared, principal, correlation_id, InvitationEventType.RESENT
+        )
+
+        return replace(user, status=UserStatus.INVITED, sent_at=sent_at, expires_at=expires_at)
+
+    def _send(
+        self,
+        prepared: PreparedInvitation,
+        principal: Principal,
+        correlation_id: str | None,
+        event: InvitationEventType,
+    ) -> tuple[datetime, datetime]:
+        """Emissao da senha temporaria, e-mail de download e conclusao do envio.
+
+        Devolve `sentAt` e `expiresAt`. Cada resultado e auditado, sem a senha.
+        """
+
         try:
             expires_at = self._issuer.issue(prepared.user_id, prepared.send_id, correlation_id)
             self._email_sender.send_download_email(prepared.email)
@@ -144,7 +206,7 @@ class InvitationService:
             raise
 
         sent_at = self._clock()
-        self._repository.complete(prepared.send_id, sent_at, expires_at, InvitationEventType.SENT)
+        self._repository.complete(prepared.send_id, sent_at, expires_at, event)
         self._record(
             AuditAction.INVITATION_SENT,
             prepared.user_id,
@@ -154,16 +216,7 @@ class InvitationService:
             expiresAt=expires_at.isoformat(),
         )
 
-        return InvitedUser(
-            user_id=prepared.user_id,
-            email=prepared.email,
-            created_at=prepared.created_at,
-            link=link,
-            admission_date=request.admission_date,
-            inviter=self._repository.inviter(principal.user_id),
-            sent_at=sent_at,
-            expires_at=expires_at,
-        )
+        return sent_at, expires_at
 
     def list_invitations(
         self,

@@ -363,6 +363,116 @@ def test_lista_sem_permissao_irrestrita_retorna_403(api: Api, token: str) -> Non
     assert _error(response)["details"] == {"requiredPermission": "users.invitations.create"}
 
 
+def _resend(user_id: str) -> str:
+    return f"/api/v1/users/{user_id}/invitation/resend"
+
+
+# Criterio 16 -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("user_id", ["conv-1", "conv-2"], ids=["convidado", "convite-expirado"])
+def test_reenvio_invalida_a_senha_anterior_reenvia_os_emails_e_volta_a_convidado(
+    api: Api, user_id: str
+) -> None:
+    response = api.call("POST", _resend(user_id))
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert (data["id"], data["status"]) == (user_id, "invited")
+    assert data["invitation"]["expiresAt"] == "2030-01-02T13:00:00Z"
+    assert data["officialLink"]["property"] == {"id": "property-1", "name": "Sede Curitiba"}
+    assert api.status(user_id) == "invited"
+    # Outra `Idempotency-Key`: a Auth API invalida a senha anterior e envia o e-mail de
+    # primeiro acesso; o Servico de Usuarios reenvia o de download.
+    [(issued_for, key)] = api.issuer.calls
+    assert issued_for == user_id and key != f"send-{user_id}"
+    assert api.email.sent == [f"{user_id}@exemplo.com"]
+    with api.factory() as session:
+        user = session.get(UserModel, user_id)
+        assert user.invitation_expires_at.replace(tzinfo=UTC) == datetime(2030, 1, 2, 13, 0, tzinfo=UTC)
+
+
+def test_reenvio_volta_a_convidado_antes_de_chamar_a_auth_api(api: Api) -> None:
+    seen: list[str] = []
+    issue = api.issuer.issue
+
+    def issue_and_look(user_id: str, key: str, correlation_id: str | None) -> datetime:
+        seen.append(api.status(user_id))
+        return issue(user_id, key, correlation_id)
+
+    api.issuer.issue = issue_and_look
+
+    api.call("POST", _resend("conv-2"))
+
+    assert seen == ["invited"]
+
+
+def test_reenvio_que_falhou_retoma_com_a_mesma_chave(api: Api) -> None:
+    api.email.failing = True
+
+    first = api.call("POST", _resend("conv-2"))
+
+    assert first.status_code == 503
+    assert _error(first)["code"] == "SERVICE_UNAVAILABLE"
+
+    api.email.failing = False
+    again = api.call("POST", _resend("conv-2"))
+
+    assert again.status_code == 200
+    keys = [key for _, key in api.issuer.calls]
+    assert len(keys) == 2 and len(set(keys)) == 1
+    with api.factory() as session:
+        sends = list(session.scalars(select(InvitationSendModel).where(InvitationSendModel.user_id == "conv-2")))
+    assert len(sends) == 2 and all(send.completed_at is not None for send in sends)
+    assert [event.type for event in api.events("conv-2")] == ["resent"]
+
+
+def test_reenvio_com_estrutura_indisponivel_nao_muda_nada(api: Api) -> None:
+    api.structure.error = StructureUnavailableError()
+
+    response = api.call("POST", _resend("conv-2"))
+
+    assert response.status_code == 503
+    assert api.status("conv-2") == "invitation_expired"
+    assert api.issuer.calls == []
+
+
+# Criterio 18 (reenvio) ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize("user_id", ["pend-convidado", "ativo-convidado", "conv-canc"])
+def test_reenvio_fora_das_situacoes_de_convite_retorna_409(api: Api, user_id: str) -> None:
+    response = api.call("POST", _resend(user_id))
+
+    assert response.status_code == 409
+    assert _error(response)["code"] == "USER_INVALID_STATE"
+    assert api.issuer.calls == []
+
+
+# Criterio 20 (reenvio) ---------------------------------------------------------------
+
+
+def test_reenvio_por_quem_nao_convidou_e_recusado(api: Api) -> None:
+    response = api.call("POST", _resend("conv-1"), token="outro-convidador")
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": "users.invitations.create"}
+    assert api.issuer.calls == []
+
+
+def test_reenvio_de_usuario_inexistente_retorna_404(api: Api) -> None:
+    response = api.call("POST", _resend("nao-existe"))
+
+    assert response.status_code == 404
+    assert _error(response)["code"] == "USER_NOT_FOUND"
+
+
+@pytest.mark.parametrize("token", ["sem-permissao", "com-escopo"])
+def test_reenvio_sem_permissao_irrestrita_retorna_403(api: Api, token: str) -> None:
+    assert api.call("POST", _resend("conv-1"), token=token).status_code == 403
+    assert api.issuer.calls == []
+
+
 # Criterio 21 -------------------------------------------------------------------------
 
 
@@ -408,6 +518,21 @@ def test_envio_concluido_fica_no_historico_sem_a_senha(api: Api) -> None:
     [event] = api.events(user_id)
     assert (event.type, event.actor_id) == ("sent", "user-admin")
     assert set(event.details) == {"sendId", "expiresAt"}
+
+
+def test_reenvio_fica_no_historico_e_gera_auditoria_sem_a_senha(api: Api) -> None:
+    api.call("POST", _resend("conv-velho"))
+
+    # A expiracao e detectada antes do reenvio.
+    assert [(event.type, event.actor_id) for event in api.events("conv-velho")] == [
+        ("expired", None),
+        ("resent", "user-admin"),
+    ]
+    [resent] = api.audited(AuditAction.INVITATION_RESENT)
+    [sent] = api.audited(AuditAction.INVITATION_SENT)
+    for event in (resent, sent):
+        assert (event.resource_id, event.user_id, event.correlation_id) == ("conv-velho", "user-admin", "corr-1")
+        assert "password" not in str(event.metadata).lower()
 
 
 def test_envio_que_falhou_nao_fica_no_historico(api: Api) -> None:

@@ -10,6 +10,7 @@ from users_api.domain.invitation import (
     ExpiredInvitation,
     InvitationEventType,
     InvitationPage,
+    InvitationRecord,
     InvitationRequest,
     Inviter,
     LinkNames,
@@ -64,6 +65,19 @@ class InvitationRepository(Protocol):
         """Convites do autor em `invited` ou `invitation_expired` (ou so em `status`), do
         envio mais recente para o mais antigo. Sem envio concluido, o convite fica de fora,
         porque ainda nao foi apresentado como criado."""
+        ...
+
+    def check_resend(self, user_id: str, inviter_id: str | None) -> InvitationRecord:
+        """Recusa, sem alterar nada, o usuario inexistente (UserNotFoundError), o convite
+        de outro autor (PermissionDeniedError) e a situacao fora de `invited` e
+        `invitation_expired` (UserInvalidStateError)."""
+        ...
+
+    def prepare_resend(
+        self, user_id: str, inviter_id: str | None, now: datetime
+    ) -> PreparedInvitation:
+        """Repete as recusas de `check_resend` na mesma transacao, volta o usuario a
+        `invited` e cria um envio pendente com chave nova, ou retoma o que ja esta pendente."""
         ...
 
 

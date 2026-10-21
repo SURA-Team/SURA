@@ -13,6 +13,9 @@ from users_api.application.errors import (
     EmailBelongsToInactiveUserError,
     InvitationAlreadyPendingError,
     JobTitleWithoutRolesError,
+    PermissionDeniedError,
+    UserInvalidStateError,
+    UserNotFoundError,
 )
 from users_api.domain.invitation import (
     EMAIL_IN_USE_STATUSES,
@@ -25,6 +28,7 @@ from users_api.domain.invitation import (
     Inviter,
     PreparedInvitation,
 )
+from users_api.domain.permissions import INVITATIONS_CREATE
 from users_api.domain.user import UserStatus
 from users_api.infrastructure.database import (
     InvitationEventModel,
@@ -201,6 +205,69 @@ class PostgresInvitationRepository:
         return InvitationPage(
             items=tuple(_record(user, link) for user, link in rows), total_items=total or 0
         )
+
+    def check_resend(self, user_id: str, inviter_id: str | None) -> InvitationRecord:
+        with self._session_factory() as session:
+            user = _manageable(session, user_id, inviter_id)
+            _require_pending(user)
+            return _record(user, session.get(UserOfficialLinkModel, user_id))
+
+    def prepare_resend(
+        self, user_id: str, inviter_id: str | None, now: datetime
+    ) -> PreparedInvitation:
+        with self._session_factory.begin() as session:
+            user = _manageable(session, user_id, inviter_id, lock=True)
+            _require_pending(user)
+
+            # Antes da emissao: a Auth API recusa o login de `invitation_expired`, e a
+            # senha nova nao valeria (aviso do Henrique de 2026-10-21).
+            user.status = UserStatus.INVITED.value
+
+            pending = session.scalar(
+                select(InvitationSendModel).where(
+                    InvitationSendModel.user_id == user_id,
+                    InvitationSendModel.completed_at.is_(None),
+                )
+            )
+            resumed = pending is not None
+            if pending is None:
+                # Chave nova: a Auth API invalida a senha anterior e emite outra.
+                pending = InvitationSendModel(
+                    id=str(uuid.uuid4()), user_id=user_id, requested_by=inviter_id, requested_at=now
+                )
+                session.add(pending)
+
+            return PreparedInvitation(
+                user_id=user.id,
+                email=user.email,
+                send_id=pending.id,
+                created_at=user.created_at,
+                resumed=resumed,
+            )
+
+
+def _manageable(
+    session: Session, user_id: str, inviter_id: str | None, *, lock: bool = False
+) -> UserModel:
+    """Usuario que o solicitante pode reenviar ou cancelar: existe e foi convidado por ele.
+
+    Quem nao convidou recebe 403 antes de saber a situacao (decisao de 2026-10-21).
+    """
+
+    user = session.get(UserModel, user_id, with_for_update=lock)
+    if user is None:
+        raise UserNotFoundError
+    if inviter_id is None or user.invited_by != inviter_id:
+        raise PermissionDeniedError(INVITATIONS_CREATE)
+
+    return user
+
+
+def _require_pending(user: UserModel) -> None:
+    """Reenvio e cancelamento so em `invited` ou `invitation_expired` (ADR-026)."""
+
+    if UserStatus(user.status) not in PENDING_INVITATION_STATUSES:
+        raise UserInvalidStateError
 
 
 def _record(user: UserModel, link: UserOfficialLinkModel) -> InvitationRecord:
