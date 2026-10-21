@@ -61,7 +61,8 @@ function canReuseUpload(pendingUpload) {
  * @param {{ pendingUpload?: object }} [options] registro de uma tentativa que
  *   falhou no envio do binário (`error.pendingUpload`), para ser reaproveitado.
  * @returns {Promise<{ fileId: string, status: string }>}
- * @throws a falha no envio do binário leva `pendingUpload`, o registro criado.
+ * @throws a falha de rede no envio do binário leva `pendingUpload`, o registro
+ *   criado.
  */
 export async function sendFile(
   { uri, name, contentType, sizeBytes, purpose },
@@ -93,7 +94,9 @@ export async function sendFile(
       contentType,
     });
   } catch (error) {
-    if (error && typeof error === "object") error.pendingUpload = created;
+    // Só a falha de rede deixa a URL reaproveitável. Uma recusa do
+    // armazenamento (como 403 da URL vencida) pede um registro novo.
+    if (error?.code === "NETWORK_ERROR") error.pendingUpload = created;
     throw error;
   }
 

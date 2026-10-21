@@ -100,6 +100,18 @@ describe("envio de arquivo (FEAT-ARQ-001)", () => {
     });
   });
 
+  it("normaliza o tipo informado e usa a extensão quando ele é genérico", () => {
+    const typeOf = (asset) => toSelectedFile({ fileSize: 10, ...asset }).contentType;
+
+    expect(typeOf({ uri: "file://a/foto.jpg", mimeType: " image/pjpeg " })).toBe("image/jpeg");
+    expect(
+      typeOf({ uri: "file://a/foto.jpg", mimeType: "application/octet-stream" }),
+    ).toBe("image/jpeg");
+    expect(typeOf({ uri: "file://a/contrato.pdf", mimeType: "application/pdf" })).toBe(
+      "application/pdf",
+    );
+  });
+
   it("recusa tipo não aceito e tamanho acima de 10 MB com o motivo (ARQ 02.5 e 02.6)", () => {
     const pdf = { fileName: "contrato.pdf", contentType: "application/pdf", sizeBytes: 100 };
     const big = { fileName: "foto.jpg", contentType: "image/jpeg", sizeBytes: 12 * 1024 * 1024 };
@@ -188,6 +200,7 @@ describe("apresentação", () => {
     expect(formatFileSize(2.4 * 1024 * 1024)).toBe("2,4 MB");
     expect(formatFileSize(10 * 1024 * 1024)).toBe("10 MB");
     expect(formatFileSize(512)).toBe("512 bytes");
+    expect(formatFileSize(1024 * 1024 - 1)).toBe("1 MB");
     expect(formatFileDate(new Date(2024, 8, 12).toISOString())).toBe("12/09/2024");
   });
 });

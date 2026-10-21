@@ -45,7 +45,8 @@ export function formatFileSize(bytes) {
   const units = ["bytes", "KB", "MB"];
   let value = bytes;
   let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
+  // Compara já arredondado: 1.048.575 bytes é "1 MB", e não "1024 KB".
+  while (Math.round(value * 10) / 10 >= 1024 && unit < units.length - 1) {
     value /= 1024;
     unit += 1;
   }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FILE_STATUS,
   FILE_VERIFICATION_DEADLINE_MS,
@@ -10,6 +10,8 @@ import {
 export const FILE_STATUS_POLL_MS = 5000;
 // Margem além do prazo do ADR-023 para o servidor registrar a remoção.
 const POLL_GRACE_MS = 60 * 1000;
+// Respostas que não mudam com uma nova consulta: a tela para de consultar.
+const FINAL_ERROR_CODES = new Set(["FILE_NOT_FOUND", "FORBIDDEN", "SESSION_ENDED"]);
 
 /**
  * Acompanha a situação de um arquivo recém-enviado, consultando `getFile`
@@ -18,8 +20,10 @@ const POLL_GRACE_MS = 60 * 1000;
  * conhecida e só adia a próxima.
  *
  * A consulta para quando a tela sai: o aviso fora dela ainda não foi definido.
- * Ela também para depois do prazo do ADR-023 e da margem; se a situação ainda
- * não tiver sido confirmada, `isUnconfirmed` passa a `true`.
+ * Ela também para depois do prazo do ADR-023 e da margem, ou diante de uma
+ * resposta que não muda (arquivo não encontrado, sem permissão, sessão
+ * encerrada); se a situação não tiver sido confirmada, `isUnconfirmed` passa a
+ * `true`.
  *
  * @returns {{ status: string, isUnconfirmed: boolean } | null}
  */
@@ -32,24 +36,35 @@ export default function useFileVerification(fileId, context) {
     isUnconfirmed: false,
   });
 
+  // O prazo conta do envio, e não de cada vez que o efeito recomeça (o
+  // contexto muda de identidade quando a sessão é atualizada).
+  const startedRef = useRef({ fileId: null, at: 0 });
+
   useEffect(() => {
     if (!fileId) return undefined;
 
+    if (startedRef.current.fileId !== fileId) {
+      startedRef.current = { fileId, at: Date.now() };
+    }
     let isActive = true;
     let timeoutId = null;
     let lastStatus = FILE_STATUS.QUARANTINED;
-    const startedAt = Date.now();
+    const startedAt = startedRef.current.at;
 
     async function check() {
+      let hasFinalError = false;
       try {
         lastStatus = (await getFile(fileId, context)).status;
-      } catch {
-        // Mantém a última situação; tenta de novo na próxima rodada.
+      } catch (error) {
+        // Mantém a última situação; tenta de novo na próxima rodada, salvo
+        // quando a resposta não vai mudar.
+        hasFinalError = FINAL_ERROR_CODES.has(error?.code);
       }
       if (!isActive) return;
 
       const isSettled = lastStatus !== FILE_STATUS.QUARANTINED;
       const withinDeadline =
+        !hasFinalError &&
         Date.now() - startedAt < FILE_VERIFICATION_DEADLINE_MS + POLL_GRACE_MS;
 
       setChecked({

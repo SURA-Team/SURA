@@ -194,6 +194,20 @@ describe("sendFile (FEAT-ARQ-001, ADR-015 e ADR-023)", () => {
     expect(second.pendingUpload.fileId).toBe(first.pendingUpload.fileId);
   });
 
+  it("não reaproveita o registro quando o armazenamento recusa a URL", async () => {
+    const error = await sendFile(PHOTO, ADMIN, {
+      pendingUpload: {
+        fileId: "file-antigo",
+        status: FILE_STATUS.QUARANTINED,
+        uploadUrl: "mock-upload://files/file-inexistente",
+        uploadUrlExpiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+      },
+    }).catch((caught) => caught);
+
+    expect(error).toMatchObject({ status: 403 });
+    expect(error.pendingUpload).toBeUndefined();
+  });
+
   it("cria outro registro quando a URL de escrita está para vencer", async () => {
     const failing = { ...PHOTO, name: "falha-envio.jpg" };
     const first = await sendFile(failing, ADMIN).catch((error) => error);
