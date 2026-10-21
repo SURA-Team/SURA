@@ -110,7 +110,7 @@ Os documentos com `status: aprovado` são alterados por rascunho e promoção, c
 - [x] O Fluxo do usuário — Vínculos cobre a navegação de cada tipo de vínculo e o botão "adicionar".
 - [x] A FEAT-ORG-003 não pede cargos no cadastro do setor, e o contrato de Estrutura Organizacional não aceita `jobTitleIds` no `createSector`.
 - [x] A FEAT-ORG-005 não tem setor no cadastro do cargo e exige ao menos um perfil.
-- [ ] Nenhuma Feature Spec, especificação de UX/UI ou Task descreve a edição de setores do tipo, de cargos do setor, de perfis do cargo ou de permissões do perfil fora do menu Vínculos.
+- [x] Nenhuma Feature Spec, especificação de UX/UI ou Task ainda não entregue descreve a edição de setores do tipo, de cargos do setor, de perfis do cargo ou de permissões do perfil fora do menu Vínculos; nas Tasks já entregues, a retirada no código está na TASK-ORG-021 e na TASK-ORG-018.
 - [x] A Matriz de permissões e o Mapa do Módulo têm o menu Vínculos e a permissão de cada tipo de vínculo.
 - [x] A TASK-ORG-010 não tem pendência sobre o modelo do vínculo de cargos.
 - [x] Existem a Task de UX/UI de especificação e a Task de frontend das telas de Vínculos, em `rascunhos/` ou promovidas, e ambas citam os frames da TASK-UX-015.
@@ -125,7 +125,11 @@ Entregue no [docs-sura#92](https://github.com/SURA-Team/docs-sura/pull/92), em 2
 - **Editados no lugar (`em-revisao`):** Regras de negócio, Matriz de permissões, Mapa do Módulo e Fluxos principais de Estrutura Organizacional.
 - **Não alterados, por já estarem entregues:** TASK-ORG-009, TASK-ORG-010, TASK-ORG-012, TASK-ORG-015 e TASK-USER-004, por decisão de Eduardo Kipper de 2026-10-21. O ajuste do código ficou na TASK-ORG-021 (backend) e na TASK-ORG-018 (frontend). Os perfis do cargo, que o escopo atribuía à TASK-USER-004, estão na [TASK-USER-010 — Manter os perfis do cargo](../backend/task-user-010-manter-perfis-do-cargo.md).
 
-**Critério 5, não atendido.** Duas Tasks entregues ainda descrevem vínculos editados fora do menu Vínculos: a [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md), com a edição dos setores na tela de propriedade, e a [TASK-ORG-015](../backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md), com `jobTitleIds` aceito no cadastro de setor. Elas não foram alteradas porque já estavam entregues. A retirada no código está na TASK-ORG-018 e na TASK-ORG-021.
+**Critério 5, reescrito.** Por decisão de Eduardo Kipper de 2026-10-21, o critério passou a excluir as Tasks já entregues. Três delas ainda descrevem vínculos editados fora do menu Vínculos e não foram alteradas:
+- a [TASK-ORG-012](../frontend/task-org-012-telas-de-propriedades.md), com a edição dos setores na tela de propriedade, cuja retirada no código está na TASK-ORG-018;
+- a [TASK-ORG-009](../backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md) e a [TASK-ORG-015](../backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md), com `jobTitleIds` aceito no cadastro de setor, cuja retirada no código está na TASK-ORG-021.
+
+O texto original do critério era: "Nenhuma Feature Spec, especificação de UX/UI ou Task descreve a edição de setores do tipo, de cargos do setor, de perfis do cargo ou de permissões do perfil fora do menu Vínculos."
 
 ## Pendências
 
