@@ -5,7 +5,7 @@
 # atualizado_em: 2026-10-21
 # aprovado_por:
 # aprovado_em:
-# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001 e TASK-ARQ-003
+# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001, TASK-ARQ-003 e TASK-ARQ-004
 
 openapi: 3.0.3
 
@@ -115,12 +115,8 @@ paths:
       tags: [Arquivos]
       summary: Buscar arquivos
       operationId: searchFiles
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read
-      x-sura-pendencia: >-
-        Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
-        recorte posterior (FEAT-ARQ-005), não existem; e se arquivos em verificação
-        aparecem na busca, pendência registrada na TASK-ARQ-004.
       description: |
         Busca paginada de arquivos por texto e filtros (FEAT-ARQ-007). A busca usa
         apenas os metadados do Serviço de Arquivos (ADR-001).
@@ -129,10 +125,13 @@ paths:
           maiúsculas de minúsculas;
         - cada filtro informado restringe o resultado ao valor escolhido, e os filtros se
           combinam;
-        - arquivos `removed` nunca são devolvidos;
-        - fotos de perfil (`purpose: profilePhoto`) nunca são devolvidas, por decisão de
-          Eduardo Kipper de 2026-10-06;
-        - um arquivo que o usuário não pode visualizar nunca é devolvido.
+        - só arquivos `released` são devolvidos: arquivos em verificação (`quarantined`)
+          e `removed` nunca aparecem, por decisão de Eduardo Kipper de 2026-10-21;
+        - fotos de perfil (`purpose: profilePhoto`) nunca são devolvidas, nem para quem
+          as enviou, por decisão de Eduardo Kipper de 2026-10-06;
+        - um arquivo que o usuário não pode visualizar nunca é devolvido. Quem pode
+          visualizar segue a regra do `getFile`; como as fotos de perfil ficam de fora,
+          todo arquivo devolvido é visível para quem tem `files.files.read` sem escopo.
 
         Sem resultados, a resposta é HTTP 200 com `items` vazio. Parâmetro desconhecido
         ou inválido, ou `uploadedFrom` igual ou posterior a `uploadedTo`, retorna HTTP 400
@@ -245,7 +244,7 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           description: |
-            `FORBIDDEN` — o usuário não possui `files.files.read`.
+            `FORBIDDEN` — o usuário não possui `files.files.read` sem escopo.
             `details.requiredPermission` informa a permissão exigida (ADR-019).
           content:
             application/json:
