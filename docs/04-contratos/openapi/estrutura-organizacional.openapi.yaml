@@ -3,7 +3,7 @@
 # Nome: Contrato OpenAPI — Estrutura Organizacional
 # Data: 2026-10-21
 # aprovado_por: Guilherme Fischer
-# aprovado_em: 2026-10-20
+# aprovado_em: 2026-10-21
 # Status: aprovado
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043 e TASK-DOC-045
 # Origem da alteração: decisões de Eduardo Kipper de 2026-10-19 sobre getPropertyFormOptions e listPropertyManagers (TASK-ORG-020); cargo superior em rota própria, `updateJobTitleParent`, por decisão de Eduardo Kipper de 2026-10-18 (TASK-DOC-043); decisão de Eduardo Kipper de 2026-10-20: as permissões de replacePropertyTypeSectors e replaceSectorJobTitles passam a ter três partes (TASK-DOC-045)
