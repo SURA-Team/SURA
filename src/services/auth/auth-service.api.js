@@ -43,6 +43,15 @@ export async function forgotPassword({ email }) {
   });
 }
 
+export async function changePassword({ accessToken, currentPassword, newPassword }) {
+  return apiRequest("/auth/password/change", {
+    method: "POST",
+    authenticated: true,
+    accessToken,
+    body: { currentPassword, newPassword },
+  });
+}
+
 export async function resetPassword({ resetToken, newPassword }) {
   return apiRequest("/auth/password/reset", {
     method: "POST",

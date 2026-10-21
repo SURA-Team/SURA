@@ -13,6 +13,12 @@ export function getLoginErrorMessage(error) {
     return "Não foi possível entrar agora. Tente novamente em alguns instantes.";
   }
 
+  // Exceção à resposta neutra: só aparece com a senha temporária correta
+  // (FEAT-AUTH-009; mensagens de primeiro acesso, seção 9).
+  if (error.code === "AUTH_TEMPORARY_PASSWORD_EXPIRED") {
+    return "Sua senha temporária venceu. Peça um novo convite ao seu gestor ou a quem cuidou da sua contratação.";
+  }
+
   if (error.status === 400 || error.status === 401) {
     return "E-mail ou senha incorretos. Confira os dados e tente novamente.";
   }

@@ -35,9 +35,15 @@ sempre que um fluxo mudar de estado.
 | Inativação de propriedade | Parcial | PROP 03.1, 03.2 e 07: confirmação, bloqueio com usuários e convites, ação sem permissão; integrada ao contrato e ao mock |
 | Setor na propriedade | Simulado | PROP 05, 05.1 e 05.2 (detalhe, responsável e histórico) só sobre mock: o contrato não tem as operações |
 | Listagem de setores | Simulado | Gráfico de presença (propriedades ou colaboradores), busca, filtros, paginação e exportação em CSV sobre dados locais; "Ver detalhes" aguarda a tela de detalhes |
+| Lista e detalhe de usuários | Simulado | Busca, filtros (situação, propriedade, setor, cargo e data de cadastro), paginação e detalhe com CPF e endereço só com `users.personalData.read` (TASK-USER-008); dados locais até a TASK-USER-006 |
+| Convite de funcionário | Simulado | Formulário com campos travados pelo escopo, confirmação do ano de admissão, e-mail em uso e falha no envio; dados locais até a TASK-USER-005. O escopo da permissão vem do mock: o contrato ainda não tem a operação |
+| Convites pendentes | Simulado | Lista de quem convidou, com reenvio e cancelamento sobre dados locais |
+| Primeiro acesso com senha temporária | Parcial | Login com `passwordChangeRequired` leva à troca obrigatória ("Crie uma nova senha"), que chama `changePassword` da Auth API no modo real; no mock, a senha temporária é `Convite@2026` |
+| Autocadastro | Simulado | Quatro etapas (Dados, Endereço, Perfil e Revisão), consulta de CEP, foto e conclusão sobre dados locais; o app fica bloqueado até concluir |
+| Inativação de usuário | Simulado | Motivo obrigatório e confirmação; dados locais até a TASK-USER-007 |
 | Foto da propriedade | Parcial | Câmera e galeria via `expo-image-picker` e envio em duas etapas ao Serviço de Arquivos (ADR-015); sem validação contra o serviço real |
 | Menu e permissões | Parcial | Permissões resolvidas por papel no mock; `admin` e `hr` cadastram, editam e inativam propriedades e editam setores |
-| Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades e setores pela sessão; autorização de operações continua no servidor |
+| Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades, setores e usuários pela sessão; autorização de operações continua no servidor |
 | Refresh de token e desbloqueio local | Parcial | Retomada com biometria ou PIN e renovação única (TASK-AUTH-019); contra a API real só funciona com a sessão ainda ativa até a TASK-AUTH-015. Web sem identificador de dispositivo |
 | Deep link de reset | Planejado | O scheme existe, sem rota de conclusão |
 

@@ -229,10 +229,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   // O peso da fonte não é interpolável, então acompanha o estado discreto.
+  // `minWidth` além de `width`: em telas estreitas o nó fica mais estreito que
+  // o rótulo, e na web o texto encolheria até ele, cortando "Endereço".
   label: {
     ...typography.small,
     ...fontVariants.inter.semiBold,
     width: 72,
+    minWidth: 72,
     fontSize: 11,
     textAlign: "center",
   },

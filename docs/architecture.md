@@ -47,13 +47,34 @@ Fachada dos serviços (escolhe a implementação)
   essas operações; no modo API, os chips não abrem essas telas.
 - `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
   busca, filtros, paginação e exportação do relatório.
+- `src/app/users/index.jsx`: lista de usuários com busca, filtros e paginação
+  (TASK-USER-008). Exige `users.users.read`; sem ela mostra o estado de acesso
+  negado.
+- `src/app/users/invite.jsx`: convite de funcionário, com os campos travados pelo
+  escopo da permissão de convite e a tela de convite enviado.
+- `src/app/users/invitations.jsx`: convites pendentes de quem convidou, com
+  reenvio e cancelamento.
+- `src/app/users/[id]/index.jsx`: detalhe do usuário.
+- `src/app/users/[id]/inactivate.jsx`: inativação com motivo e confirmação.
+
+- `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
+  (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
+- `src/app/first-access/registration.jsx`: autocadastro em quatro etapas
+  (FEAT-USER-013), com a tela de conclusão.
+
+O `AuthProvider` guarda a etapa do acesso (`accessStage`, em
+`services/auth/access-stage.js`): `password-change` quando a sessão vem com
+`passwordChangeRequired`, `registration` quando o perfil está em cadastro
+pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
+`first-access`; o restante do app fica bloqueado até a etapa terminar.
 
 Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
-abre expandida quando a rota atual é uma das suas.
+abre expandida quando a rota atual é uma das suas. "Usuários" é um item próprio
+do menu e só aparece com `users.users.read`.
 
-As rotas de propriedades são as únicas empilhadas sobre outra (as demais navegam
-com `replace`), então mantêm a animação padrão da pilha e voltam com
-`router.back()`.
+As rotas de propriedades e de usuários são as únicas empilhadas sobre outra (as
+demais navegam com `replace`), então mantêm a animação padrão da pilha e voltam
+com `router.back()`.
 
 A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
 `AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a

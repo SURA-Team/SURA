@@ -9,6 +9,10 @@ import { ROLES } from "../../permissions/roles";
 // UX/UI de Estrutura Organizacional. Gerente e colaborador comum enxergam a
 // listagem e os detalhes, mas nao o botao "Adicionar propriedade", nem o lapis
 // de edicao, nem as rotas de cadastro e edicao.
+//
+// Em Usuarios, o gerente consulta a lista e convida dentro do proprio escopo
+// (`getInvitationScope`), mas nao inativa nem ve CPF e endereco de outro
+// usuario. O colaborador comum nao tem acesso a Usuarios.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
@@ -17,6 +21,10 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     "structures.sectors.create",
     "structures.sectors.update",
+    "users.users.read",
+    "users.users.inactivate",
+    "users.invitations.create",
+    "users.personalData.read",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
@@ -25,10 +33,16 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     "structures.sectors.create",
     "structures.sectors.update",
+    "users.users.read",
+    "users.users.inactivate",
+    "users.invitations.create",
+    "users.personalData.read",
   ]),
   [ROLES.MANAGER]: Object.freeze([
     "structures.properties.read",
     "structures.sectors.read",
+    "users.users.read",
+    "users.invitations.create",
   ]),
   [ROLES.EMPLOYEE]: Object.freeze([
     "structures.properties.read",

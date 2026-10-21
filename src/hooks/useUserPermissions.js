@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import useAuth from "./useAuth";
 import { getUserPermissions } from "../services/permissions/permissions-service";
 
-const LOADING_STATE = Object.freeze({ permissions: [], isLoaded: false, hasError: false });
+const LOADING_STATE = Object.freeze({
+  permissions: [],
+  roles: undefined,
+  isLoaded: false,
+  hasError: false,
+});
 
 /**
  * Permissões do usuário e se elas já chegaram.
@@ -15,6 +20,8 @@ const LOADING_STATE = Object.freeze({ permissions: [], isLoaded: false, hasError
 export function useUserPermissionsState() {
   const { user } = useAuth();
   const roles = user?.roles;
+  // `roles` guarda para quais papéis a lista foi carregada: trocar de sessão
+  // volta a "carregando" sem precisar limpar o estado dentro do efeito.
   const [state, setState] = useState(LOADING_STATE);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -24,11 +31,11 @@ export function useUserPermissionsState() {
     getUserPermissions({ roles })
       .then((nextPermissions) => {
         if (isMounted) {
-          setState({ permissions: nextPermissions, isLoaded: true, hasError: false });
+          setState({ permissions: nextPermissions, roles, isLoaded: true, hasError: false });
         }
       })
       .catch(() => {
-        if (isMounted) setState({ permissions: [], isLoaded: true, hasError: true });
+        if (isMounted) setState({ permissions: [], roles, isLoaded: true, hasError: true });
       });
 
     return () => {
@@ -41,7 +48,24 @@ export function useUserPermissionsState() {
     setReloadKey((key) => key + 1);
   }, []);
 
-  return { ...state, reload };
+  const isCurrent = state.roles === roles;
+
+  return {
+    permissions: isCurrent ? state.permissions : [],
+    isLoaded: state.isLoaded && isCurrent,
+    hasError: state.hasError && isCurrent,
+    reload,
+  };
+}
+
+/**
+ * Permissões da sessão e se elas ainda estão carregando, para as telas que só
+ * distinguem "ainda não sei" de "não tem".
+ */
+export function usePermissionsState() {
+  const { permissions, isLoaded } = useUserPermissionsState();
+
+  return { permissions, isLoading: !isLoaded };
 }
 
 export default function useUserPermissions() {
