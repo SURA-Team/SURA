@@ -1,4 +1,5 @@
-"""Carga inicial do ambiente local, com dados ficticios (TASK-USER-001 e TASK-USER-003).
+"""Carga inicial do ambiente local, com dados ficticios (TASK-USER-001, TASK-USER-003 e
+TASK-USER-010).
 
 Uso: `python -m users_api.seed_local`. Recusa rodar fora de SURA_ENV=local, e nao fica
 nas migrations, para nao chegar a outros ambientes. Repetir nao duplica registros.
@@ -8,11 +9,14 @@ from __future__ import annotations
 
 import sys
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.domain.authorization import ADMIN_ROLE_CODE
 from users_api.domain.user import UserStatus
 from users_api.infrastructure.database import (
+    JobTitleRoleModel,
+    RoleModel,
     UserModel,
     UserOfficialLinkModel,
     UserRoleModel,
@@ -55,6 +59,17 @@ LOCAL_LINKS: tuple[tuple[str, str, str, str], ...] = (
     ("user-7", "property-1", "sector-reception", "job-title-receptionist"),
     ("user-5", "property-2", "sector-reception", "job-title-receptionist"),
     ("user-6", "property-2", "sector-kitchen", "job-title-cook"),
+)
+
+
+# Perfis ficticios: so o `admin` vem da migration, e ainda nao ha gestao de perfis
+# (TASK-USER-010). `recepcao` segue o exemplo de getJobTitleRoles do contrato.
+LOCAL_ROLES: tuple[tuple[str, str], ...] = (("recepcao", "Recepção"), ("cozinha", "Cozinha"))
+
+# Perfis dos cargos usados nos vinculos acima, para o convite copiar (ADR-030).
+LOCAL_JOB_TITLE_ROLES: tuple[tuple[str, str], ...] = (
+    ("job-title-receptionist", "recepcao"),
+    ("job-title-cook", "cozinha"),
 )
 
 
@@ -117,6 +132,25 @@ def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Sess
             user_exists = session.get(UserModel, user_id) is not None
             if user_exists and session.get(UserRoleModel, (user_id, role_code)) is None:
                 session.add(UserRoleModel(user_id=user_id, role_code=role_code))
+
+        for code, name in LOCAL_ROLES:
+            if session.get(RoleModel, code) is None:
+                session.add(RoleModel(code=code, name=name, protected=False))
+
+        session.flush()
+        # So o cargo ainda sem nenhum perfil: o que ja tem perfis, inclusive os trocados por
+        # `replaceJobTitleRoles`, fica como esta, e a substituicao vale entre um `up` e outro.
+        seeded = {job_title_id for job_title_id, _ in LOCAL_JOB_TITLE_ROLES}
+        with_roles = set(
+            session.scalars(
+                select(JobTitleRoleModel.job_title_id)
+                .where(JobTitleRoleModel.job_title_id.in_(seeded))
+                .distinct()
+            )
+        )
+        for job_title_id, role_code in LOCAL_JOB_TITLE_ROLES:
+            if job_title_id not in with_roles:
+                session.add(JobTitleRoleModel(job_title_id=job_title_id, role_code=role_code))
 
     return inserted
 

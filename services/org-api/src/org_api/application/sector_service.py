@@ -34,7 +34,8 @@ from org_api.application.ports.sector_link_inspector import (
     SectorLinkInspector,
 )
 from org_api.application.ports.sector_repository import SectorQuery, SectorRepository
-from org_api.domain.audit import AuditAction, AuditEvent
+from org_api.domain.audit import AuditAction, AuditCategory, AuditEvent
+from org_api.domain.csv_report import build_csv
 from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
     SECTORS_CREATE,
@@ -48,6 +49,19 @@ from org_api.domain.sector import Sector, SectorPresence, SectorStatus, SectorTy
 from org_api.domain.sector_name import normalize_sector_name
 
 SECTOR_RESOURCE_TYPE = "sector"
+SECTORS_REPORT_RESOURCE_ID = "sectors-report"
+REPORT_BLOCK_SIZE = 500
+REPORT_HEADER = ("Setor", "Tipo", "Presença", "Propriedades", "Colaboradores", "Status")
+SECTOR_TYPE_LABELS = {
+    SectorType.OPERATIONAL: "Operacional",
+    SectorType.ADMINISTRATIVE: "Administrativo",
+    SectorType.SUPPORT: "Suporte",
+}
+SECTOR_STATUS_LABELS = {SectorStatus.ACTIVE: "Ativo", SectorStatus.INACTIVE: "Inativo"}
+SECTOR_PRESENCE_LABELS = {
+    SectorPresence.HOTELS: "Hotéis",
+    SectorPresence.HEADQUARTERS: "Sedes",
+}
 
 # Presenca correspondente a cada tipo de propriedade (`SectorPresence`, ADR-017).
 _PRESENCE_OF = {
@@ -304,6 +318,100 @@ class SectorService:
             sector=replace(sector, presence=tuple(_PRESENCE_OF[item] for item in types)),
             properties_count=sum(counts.get(item, 0) for item in types),
         )
+
+    def export_report(
+        self,
+        principal: Principal,
+        correlation_id: str | None = None,
+        status: SectorStatus | None = None,
+        search: str | None = None,
+        presence: SectorPresence | None = None,
+        sector_type: SectorType | None = None,
+    ) -> bytes:
+        """Gera o CSV localizado de todos os setores que casam com os filtros.
+
+        Usa os mesmos filtros da listagem, mas sem paginacao: o relatorio traz todas as
+        linhas, lidas em blocos. As colunas Propriedades e Colaboradores saem vazias
+        enquanto o vinculo de setores a propriedade (TASK-ORG-002) e a contagem por
+        setor do Servico de Usuarios (ADR-016) nao alimentam o relatorio. A exportacao
+        gera evento de auditoria da categoria Seguranca (ADR-008) com os filtros e o
+        numero de linhas, depois que o arquivo esta pronto.
+        """
+
+        _require(principal, SECTORS_READ)
+
+        search_text = normalize_search_text(search) if search else ""
+        presence_ids = self._sector_ids_of(presence) if presence is not None else None
+        sectors: list[Sector] = []
+        offset = 0
+
+        while True:
+            result = self._repository.list_page(
+                SectorQuery(
+                    status=status,
+                    search_text=search_text or None,
+                    sector_type=sector_type,
+                    sector_ids=presence_ids,
+                    sort_by=ListSortBy.NAME,
+                    descending=False,
+                    offset=offset,
+                    limit=REPORT_BLOCK_SIZE,
+                )
+            )
+            sectors.extend(result.items)
+            offset += REPORT_BLOCK_SIZE
+            if not result.items or offset >= result.total_items:
+                break
+
+        presence_by_sector = self._presence_by_sector()
+        rows = [
+            (
+                sector.name,
+                SECTOR_TYPE_LABELS[sector.type],
+                ", ".join(presence_by_sector.get(sector.sector_id, ())),
+                "",
+                "",
+                SECTOR_STATUS_LABELS[sector.status],
+            )
+            for sector in sectors
+        ]
+        content = build_csv(REPORT_HEADER, rows)
+
+        filters = {
+            key: value
+            for key, value in (
+                ("status", status.value if status else None),
+                ("search", search),
+                ("presence", presence.value if presence else None),
+                ("type", sector_type.value if sector_type else None),
+            )
+            if value is not None
+        }
+        self._audit_trail.record(
+            AuditEvent(
+                event_id=self._audit_event_id_factory(),
+                action=AuditAction.SECTORS_REPORT_EXPORTED,
+                resource_type=SECTOR_RESOURCE_TYPE,
+                resource_id=SECTORS_REPORT_RESOURCE_ID,
+                user_id=principal.user_id,
+                correlation_id=correlation_id,
+                category=AuditCategory.SECURITY,
+                metadata={"filters": filters, "rowCount": len(rows)},
+                created_at=self._clock(),
+            )
+        )
+
+        return content
+
+    def _presence_by_sector(self) -> dict[str, tuple[str, ...]]:
+        """Rotulos de presenca de cada setor, derivados dos vinculos por tipo de propriedade."""
+
+        by_sector: dict[str, list[str]] = {}
+        for presence in (SectorPresence.HOTELS, SectorPresence.HEADQUARTERS):
+            for sector_id in self._sector_ids_of(presence):
+                by_sector.setdefault(sector_id, []).append(SECTOR_PRESENCE_LABELS[presence])
+
+        return {sector_id: tuple(labels) for sector_id, labels in by_sector.items()}
 
     def _sector_ids_of(self, presence: SectorPresence) -> tuple[str, ...]:
         """Setores vinculados ao tipo de propriedade que a presenca indica."""

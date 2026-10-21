@@ -201,6 +201,7 @@ def get_users_api_client() -> UsersApiLinkCountClient:
         ),
         max_retries=settings.users_api_max_retries,
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
+        cache_ttl_seconds=settings.users_api_link_count_cache_ttl_seconds,
     )
 
 

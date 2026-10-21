@@ -101,3 +101,14 @@ class SectorFormOptionsQuery(BaseModel):
     """`getSectorFormOptions` nao tem parametros; qualquer um e recusado (ADR-011)."""
 
     model_config = ConfigDict(extra="forbid")
+
+
+class SectorReportQuery(BaseModel):
+    """Filtros do relatorio de setores; os mesmos da listagem, sem paginacao e sem ordenacao."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: SectorStatus | None = None
+    search: str | None = Field(default=None, max_length=SECTOR_NAME_MAX_LENGTH)
+    presence: SectorPresence | None = None
+    type: SectorType | None = None

@@ -81,3 +81,11 @@ def test_InactivateExigePermissaoDeEdicao(ctx: ServiceContext) -> None:
         inactivate_current(ctx, principal_with(PROPERTIES_READ, PROPERTIES_CREATE), property_id)
 
     assert error.value.required_permission == PROPERTIES_UPDATE
+
+
+def test_InactivateConsultaOServicoDeUsuariosSemUsarOCache(ctx: ServiceContext) -> None:
+    property_id = _created_id(ctx)
+
+    inactivate_current(ctx, ADMIN, property_id)
+
+    assert ctx.counter.cache_uses[-1] is False

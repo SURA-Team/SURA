@@ -57,7 +57,7 @@ def CriarUsuario(
         email=Email,
         password_hash="hashed-password",
         status=Status,
-        roles=("OPERADOR",),
+        roles=("operador",),
     )
 
 
@@ -164,7 +164,8 @@ def test_AccessTokenValidoRetornaContextoAutenticado() -> None:
     assert contexto is not None
     assert contexto.user_id == usuario.user_id
     assert contexto.session_id == session_id
-    assert contexto.roles == ("OPERADOR",)
+    # O token leva os codigos de perfil em minusculas (ADR-013, TASK-AUTH-026).
+    assert contexto.roles == ("operador",)
     assert contexto.session.session_id == session_id
     assert contexto.session.user_id == usuario.user_id
     assert contexto.authenticated_at == relogio.CurrentTime
@@ -198,7 +199,7 @@ def test_AccessTokenSemUserIdOuSessionIdNaoRetornaContexto() -> None:
         Payload={
             "sub": usuario.user_id,
             "session_id": session_id,
-            "roles": ["OPERADOR"],
+            "roles": ["operador"],
             "token_type": "access",
             "iat": issued_at,
             "exp": expires_at,
