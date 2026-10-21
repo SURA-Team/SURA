@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -540,20 +540,78 @@ def test_cancelamento_sem_confirmacao_retorna_503_e_a_repeticao_retoma(api: Api)
     assert len(api.revoker.calls) == 2
 
 
-def test_cancelamento_pendente_antes_de_um_novo_convite_usa_chave_nova(api: Api) -> None:
+def test_novo_convite_com_o_cancelamento_pendente_retorna_409(api: Api) -> None:
     api.revoker.failing = True
-    api.call("POST", _cancel("conv-1"))
+    assert api.call("POST", _cancel("conv-1")).status_code == 503
     api.revoker.failing = False
-    # O e-mail do convite cancelado aceita um novo convite (criterio 19).
-    assert api.invite("conv-1@exemplo.com").status_code == 201
+
+    # Sem a revogacao confirmada, o novo convite espera a repeticao do cancelamento.
+    refused = api.invite("conv-1@exemplo.com")
+    assert (refused.status_code, _error(refused)["code"]) == (
+        409,
+        "USER_INVITATION_ALREADY_PENDING",
+    )
 
     assert api.call("POST", _cancel("conv-1")).status_code == 200
+    # Repetido e confirmado, o cancelamento entra no historico, e o e-mail aceita um novo
+    # convite (criterio 19).
+    assert [event.type for event in api.events("conv-1")] == ["cancelled"]
+    assert api.invite("conv-1@exemplo.com").status_code == 201
 
-    [(_, stale, _), (_, fresh, _)] = api.revoker.calls
+    [(_, first, _), (_, again, _)] = api.revoker.calls
+    assert first == again
+    with api.factory() as session:
+        [cancellation] = session.scalars(select(InvitationCancellationModel))
+    assert cancellation.revoked_at is not None
+
+
+def _age_pending_send(api: Api, user_id: str) -> None:
+    """Envio pendente pedido ha mais de 24 h, como numa repeticao no dia seguinte."""
+
+    with api.factory.begin() as session:
+        pending = session.scalar(
+            select(InvitationSendModel).where(
+                InvitationSendModel.user_id == user_id,
+                InvitationSendModel.completed_at.is_(None),
+            )
+        )
+        pending.requested_at = datetime.now(UTC) - timedelta(hours=25)
+
+
+def test_reenvio_repetido_depois_de_24_horas_usa_chave_nova(api: Api) -> None:
+    api.issuer.failing = True
+    assert api.call("POST", _resend("conv-2")).status_code == 503
+    api.issuer.failing = False
+    _age_pending_send(api, "conv-2")
+
+    assert api.call("POST", _resend("conv-2")).status_code == 200
+
+    # A mesma chave devolveria a emissao vencida: a repeticao emite com chave nova.
+    [(_, stale), (_, fresh)] = api.issuer.calls
     assert stale != fresh
     with api.factory() as session:
-        cancellations = list(session.scalars(select(InvitationCancellationModel)))
-    assert [c.id for c in cancellations] == [fresh] and cancellations[0].revoked_at is not None
+        sends = list(
+            session.scalars(select(InvitationSendModel).where(InvitationSendModel.user_id == "conv-2"))
+        )
+    assert {send.id for send in sends} == {"send-conv-2", fresh}
+    assert all(send.completed_at is not None for send in sends)
+
+
+def test_convite_inicial_repetido_depois_de_24_horas_usa_chave_nova(api: Api) -> None:
+    api.issuer.failing = True
+    first = api.invite("dia.seguinte@exemplo.com")
+    assert first.status_code == 503
+    api.issuer.failing = False
+    with api.factory() as session:
+        user_id = session.scalar(
+            select(UserModel.id).where(UserModel.email == "dia.seguinte@exemplo.com")
+        )
+    _age_pending_send(api, user_id)
+
+    assert api.invite("dia.seguinte@exemplo.com").status_code == 201
+
+    [(_, stale), (_, fresh)] = api.issuer.calls
+    assert stale != fresh
 
 
 def test_cancelamento_descarta_o_reenvio_pendente(api: Api) -> None:

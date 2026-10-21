@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
@@ -41,6 +41,9 @@ from users_api.infrastructure.database import (
     UserRoleModel,
 )
 
+# Validade da senha temporaria, fixa e definida pela Auth API (RN-AUTH-39).
+TEMPORARY_PASSWORD_VALIDITY = timedelta(hours=24)
+
 
 class PostgresInvitationRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
@@ -62,6 +65,7 @@ class PostgresInvitationRepository:
                 )
 
             user, pending = _classify(session, request, inviter_id)
+            pending = _discard_if_stale(session, pending, now)
             resumed = pending is not None
 
             if user is None:
@@ -235,6 +239,7 @@ class PostgresInvitationRepository:
                     InvitationSendModel.completed_at.is_(None),
                 )
             )
+            pending = _discard_if_stale(session, pending, now)
             resumed = pending is not None
             if pending is None:
                 # Chave nova: a Auth API invalida a senha anterior e emite outra.
@@ -369,6 +374,29 @@ def _record(user: UserModel, link: UserOfficialLinkModel) -> InvitationRecord:
     )
 
 
+def _discard_if_stale(
+    session: Session, pending: InvitationSendModel | None, now: datetime
+) -> InvitationSendModel | None:
+    """Envio pendente com mais de 24 h: a mesma chave devolveria a senha ja vencida.
+
+    Ele e descartado, e a repeticao emite com chave nova (RN-AUTH-39, decisao de
+    2026-10-21 na revisao do Henrique).
+    """
+
+    if pending is None:
+        return None
+
+    requested_at = pending.requested_at
+    if requested_at.tzinfo is None:
+        requested_at = requested_at.replace(tzinfo=UTC)
+    if requested_at + TEMPORARY_PASSWORD_VALIDITY > now:
+        return pending
+
+    session.delete(pending)
+    session.flush()
+    return None
+
+
 def _classify(
     session: Session, request: InvitationRequest, inviter_id: str | None
 ) -> tuple[UserModel | None, InvitationSendModel | None]:
@@ -387,6 +415,10 @@ def _classify(
             raise EmailAlreadyInUseError
         if status == UserStatus.INACTIVE:
             raise EmailBelongsToInactiveUserError
+        # Cancelamento sem a revogacao confirmada: o novo convite espera a repeticao dele,
+        # que grava o historico e derruba as sessoes antigas (decisao de 2026-10-21).
+        if status == UserStatus.INVITATION_CANCELLED and _pending_cancellation(session, user.id):
+            raise InvitationAlreadyPendingError
         if status in PENDING_INVITATION_STATUSES:
             pending = session.scalar(
                 select(InvitationSendModel).where(
