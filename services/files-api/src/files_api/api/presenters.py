@@ -7,6 +7,24 @@ from typing import Any
 
 from files_api.application.file_service import FileUploadView
 from files_api.application.ports.upload_url_signer import SignedUrl
+from files_api.domain.file import FileRecord
+
+
+def present_file(record: FileRecord) -> dict[str, Any]:
+    """Monta o objeto `File` do contrato; `name` fica ausente quando nao informado."""
+
+    file: dict[str, Any] = {
+        "id": record.file_id,
+        "contentType": record.content_type.value,
+        "purpose": record.purpose.value,
+        "status": record.status.value,
+        "uploadedById": record.uploaded_by_id,
+        "uploadedAt": format_utc(record.uploaded_at),
+    }
+    if record.name is not None:
+        file["name"] = record.name
+
+    return file
 
 
 def present_file_upload(view: FileUploadView) -> dict[str, Any]:
