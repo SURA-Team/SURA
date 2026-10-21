@@ -35,6 +35,7 @@ from users_api.api.schemas import (
     IdentityByEmailQuery,
     InactivationInput,
     InvitationInput,
+    InvitationListQuery,
     NoQuery,
     PermissionCatalogInput,
     RoleCodesInput,
@@ -144,6 +145,39 @@ def invite_user(
     )
 
     return build_success_response(_present_invited(invited))
+
+
+@router.get("/invitations", operation_id="listInvitations")
+def list_invitations(
+    request: Request,
+    principal: PrincipalDep,
+    access_token: AccessTokenDep,
+    service: InvitationServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Convites pendentes enviados pelo solicitante, do mais recente para o mais antigo."""
+
+    query = _validate_query(InvitationListQuery, request)
+    result = service.list_invitations(
+        principal,
+        UserStatus(query.status) if query.status else None,
+        query.page,
+        query.pageSize,
+        access_token,
+        correlation_id,
+    )
+
+    return build_success_response(
+        {
+            "items": [_present_invited(item) for item in result.items],
+            "pagination": {
+                "page": result.page,
+                "pageSize": result.page_size,
+                "totalItems": result.total_items,
+                "totalPages": result.total_pages,
+            },
+        }
+    )
 
 
 @router.get("/identity", operation_id="findUserIdentityByEmail")
@@ -312,16 +346,17 @@ def _present_invited(user: InvitedUser) -> dict[str, Any]:
     item: dict[str, Any] = {
         "id": user.user_id,
         "email": user.email,
-        "status": UserStatus.INVITED.value,
+        "status": user.status.value,
         "officialLink": {
             "property": {"id": user.link.property.id, "name": user.link.property.name},
             "sector": {"id": user.link.sector.id, "name": user.link.sector.name},
             "jobTitle": {"id": user.link.job_title.id, "name": user.link.job_title.name},
         },
-        "admissionDate": user.admission_date.isoformat(),
     }
-    # `invitedBy` exige quem convidou; sem ele (token sem usuario conhecido), fica de fora.
-    if user.inviter is not None:
+    if user.admission_date is not None:
+        item["admissionDate"] = user.admission_date.isoformat()
+    # `Invitation` exige quem convidou e um envio concluido; sem eles, fica de fora.
+    if user.inviter is not None and user.sent_at is not None and user.expires_at is not None:
         item["invitation"] = {
             "invitedBy": {"id": user.inviter.user_id, "name": user.inviter.name},
             "sentAt": _utc(user.sent_at),

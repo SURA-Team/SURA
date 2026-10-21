@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Protocol
 
 from users_api.domain.invitation import (
     ExpiredInvitation,
     InvitationEventType,
+    InvitationPage,
     InvitationRequest,
     Inviter,
+    LinkNames,
     OfficialLinkNames,
     PreparedInvitation,
 )
+from users_api.domain.user import UserStatus
 
 
 class InvitationRepository(Protocol):
@@ -52,6 +56,14 @@ class InvitationRepository(Protocol):
 
     def inviter(self, user_id: str | None) -> Inviter | None:
         """Quem convidou, com o nome ou, sem ele, o e-mail."""
+        ...
+
+    def list_pending(
+        self, inviter_id: str, status: UserStatus | None, offset: int, limit: int
+    ) -> InvitationPage:
+        """Convites do autor em `invited` ou `invitation_expired` (ou so em `status`), do
+        envio mais recente para o mais antigo. Sem envio concluido, o convite fica de fora,
+        porque ainda nao foi apresentado como criado."""
         ...
 
 
@@ -99,5 +111,19 @@ class StructureDirectory(Protocol):
         Propriedade inexistente ou inativa, setor fora do tipo da propriedade ou inativo
         e cargo inativo ou fora do setor lancam InvalidFieldError com o campo recusado.
         Lanca tambem StructureReadDeniedError e StructureUnavailableError.
+        """
+        ...
+
+    def names(
+        self,
+        property_ids: Iterable[str],
+        sector_ids: Iterable[str],
+        job_title_ids: Iterable[str],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> LinkNames:
+        """Nomes para `officialLink`, uma consulta por identificador distinto.
+
+        Nao valida a situacao. Lanca StructureReadDeniedError e StructureUnavailableError.
         """
         ...

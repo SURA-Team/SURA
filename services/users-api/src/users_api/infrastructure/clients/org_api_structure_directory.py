@@ -6,6 +6,8 @@ Quatro consultas, na ordem: `getProperty` (situacao, tipo e nome), `getPropertyT
 `presence` do setor porque o contrato da `PropertyType` (`hotel`) e o da `SectorPresence`
 (`hotels`) divergem (decisao de 2026-10-20).
 
+A lista, o reenvio e o cancelamento so buscam os nomes do vinculo ja guardado (`names`).
+
 Timeout, retentativa so de leitura e circuit breaker (HLD 5.4). Repassa o Bearer de quem
 chama, porque a autenticacao entre servicos esta PENDENTE. 401 ou 403 de Estrutura e
 recusa de quem chama, e nao indisponibilidade.
@@ -14,6 +16,7 @@ recusa de quem chama, e nao indisponibilidade.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from typing import Any
 from urllib.parse import quote
 
@@ -26,7 +29,7 @@ from users_api.application.ports.invitation import (
     StructureReadDeniedError,
     StructureUnavailableError,
 )
-from users_api.domain.invitation import NamedRef, OfficialLinkNames
+from users_api.domain.invitation import LinkNames, NamedRef, OfficialLinkNames
 from users_api.infrastructure.clients.auth_api_permission_resolver import (
     DEPENDENCY_LOGGER_NAME,
     _json_stdout_logger,
@@ -38,6 +41,7 @@ from users_api.infrastructure.clients.circuit_breaker import (
 
 PROPERTIES_READ = "structures.properties.read"
 SECTORS_READ = "structures.sectors.read"
+JOB_TITLES_READ = "structures.jobTitles.read"
 ACTIVE = "active"
 INACTIVE_PROPERTY = "inactive"
 REJECTED_STATUSES = frozenset({httpx.codes.UNAUTHORIZED, httpx.codes.FORBIDDEN})
@@ -95,6 +99,35 @@ class OrgApiStructureDirectory:
             property=NamedRef(property_id, _text(prop, "name")),
             sector=NamedRef(sector_id, _text(sector, "name")),
             job_title=NamedRef(job_title_id, _text(job_title, "name")),
+        )
+
+    def names(
+        self,
+        property_ids: Iterable[str],
+        sector_ids: Iterable[str],
+        job_title_ids: Iterable[str],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> LinkNames:
+        """`getProperty`, `getSector` e `getJobTitle`, uma vez por identificador distinto.
+
+        So os nomes, sem validar a situacao: um convite continua aparecendo depois que a
+        propriedade, o setor ou o cargo e inativado. Um 404 aqui e dado inconsistente, e
+        nao campo recusado, e vira indisponibilidade.
+        """
+
+        call = _Call(self, access_token, correlation_id)
+
+        def resolve(kind: str, ids: Iterable[str], permission: str) -> dict[str, str]:
+            return {
+                item_id: _text(call.get(f"{kind}/{quote(item_id, safe='')}", permission, None) or {}, "name")
+                for item_id in dict.fromkeys(ids)
+            }
+
+        return LinkNames(
+            properties=resolve("properties", property_ids, PROPERTIES_READ),
+            sectors=resolve("sectors", sector_ids, SECTORS_READ),
+            job_titles=resolve("job-titles", job_title_ids, JOB_TITLES_READ),
         )
 
     def get_data(

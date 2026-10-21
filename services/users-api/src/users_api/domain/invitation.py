@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
@@ -63,6 +64,46 @@ class OfficialLinkNames:
     property: NamedRef
     sector: NamedRef
     job_title: NamedRef
+
+
+@dataclass(frozen=True, slots=True)
+class LinkNames:
+    """Nomes de Estrutura Organizacional por identificador, para montar `officialLink`."""
+
+    properties: Mapping[str, str]
+    sectors: Mapping[str, str]
+    job_titles: Mapping[str, str]
+
+    def link(self, property_id: str, sector_id: str, job_title_id: str) -> OfficialLinkNames:
+        return OfficialLinkNames(
+            property=NamedRef(property_id, self.properties[property_id]),
+            sector=NamedRef(sector_id, self.sectors[sector_id]),
+            job_title=NamedRef(job_title_id, self.job_titles[job_title_id]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class InvitationRecord:
+    """Convite guardado no servico, sem os nomes, que vem de Estrutura Organizacional."""
+
+    user_id: str
+    email: str
+    status: UserStatus
+    created_at: datetime
+    admission_date: date | None
+    property_id: str
+    sector_id: str
+    job_title_id: str
+    invited_by: str | None
+    # Nulos enquanto nenhum envio foi concluido.
+    sent_at: datetime | None
+    expires_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class InvitationPage:
+    items: tuple[InvitationRecord, ...]
+    total_items: int
 
 
 @dataclass(frozen=True, slots=True)

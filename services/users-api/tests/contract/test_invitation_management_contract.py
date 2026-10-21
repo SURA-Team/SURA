@@ -1,13 +1,13 @@
 """Gestao dos convites do contrato de Usuarios (TASK-USER-005, parte 2).
 
-Expiracao ao consultar e historico. Os fakes de Estrutura, da Auth API e do e-mail sao os
+`listInvitations`, expiracao ao consultar e historico. Os fakes de Estrutura, da Auth API e do e-mail sao os
 da parte 1.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 
 import pytest
@@ -25,7 +25,12 @@ from users_api.api.dependencies import (
     get_structure_directory,
     get_temporary_password_issuer,
 )
+from users_api.application.ports.invitation import (
+    StructureReadDeniedError,
+    StructureUnavailableError,
+)
 from users_api.domain.audit import AuditAction
+from users_api.domain.invitation import LinkNames
 from users_api.domain.permissions import (
     INVITATIONS_CREATE,
     GrantedPermission,
@@ -48,9 +53,30 @@ from users_api.infrastructure.postgres_invitation_repository import (
 )
 from users_api.main import app
 
-INVITE_PATH = "/api/v1/users/invitations"
+INVITE_PATH = LIST_PATH = "/api/v1/users/invitations"
 PAST = datetime(2020, 1, 1, 12, 0, tzinfo=UTC)
 FUTURE = datetime(2030, 1, 1, 12, 0, tzinfo=UTC)
+
+
+SECTOR_NAMES = {"sector-reception": "Recepção", "sector-kitchen": "Cozinha"}
+
+
+@dataclass
+class Structure(FakeStructure):
+    """Acrescenta os nomes do vinculo guardado (`names`)."""
+
+    name_calls: list[tuple] = field(default_factory=list)
+
+    def names(self, property_ids, sector_ids, job_title_ids, access_token, correlation_id):
+        ids = (sorted(set(property_ids)), sorted(set(sector_ids)), sorted(set(job_title_ids)))
+        self.name_calls.append((*ids, access_token, correlation_id))
+        if self.error is not None:
+            raise self.error
+        return LinkNames(
+            {item: "Sede Curitiba" for item in ids[0]},
+            {item: SECTOR_NAMES[item] for item in ids[1]},
+            {item: "Recepcionista" for item in ids[2]},
+        )
 
 
 class Resolver(FakeResolver):
@@ -105,7 +131,7 @@ def _invited(
 class Api:
     client: TestClient
     factory: sessionmaker[Session]
-    structure: FakeStructure
+    structure: Structure
     issuer: FakeIssuer
     email: FakeEmail
     audit: InMemoryAuditTrail
@@ -186,7 +212,7 @@ def api() -> Iterator[Api]:
             + _invited("pend-convidado", "registration_pending")
         )
 
-    structure, issuer, email, audit = FakeStructure(), FakeIssuer(), FakeEmail(), InMemoryAuditTrail()
+    structure, issuer, email, audit = Structure(), FakeIssuer(), FakeEmail(), InMemoryAuditTrail()
     app.dependency_overrides[get_permission_resolver] = lambda: Resolver()
     app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(factory)
     app.dependency_overrides[get_structure_directory] = lambda: structure
@@ -198,6 +224,143 @@ def api() -> Iterator[Api]:
         yield Api(TestClient(app), factory, structure, issuer, email, audit)
     finally:
         app.dependency_overrides.clear()
+
+
+def _error(response) -> dict:
+    return response.json()["error"]
+
+
+def _ids(response) -> list[str]:
+    return [item["id"] for item in response.json()["data"]["items"]]
+
+
+# Criterio 15 -------------------------------------------------------------------------
+
+
+def test_lista_inclui_so_os_convites_do_solicitante_convidados_e_expirados(api: Api) -> None:
+    response = api.call("GET", LIST_PATH)
+
+    assert response.status_code == 200
+    # Do mais recente para o mais antigo. Fora: outro autor, envio nunca concluido,
+    # cancelado, ativo e cadastro pendente.
+    assert _ids(response) == ["conv-1", "conv-2", "conv-velho"]
+    assert response.json()["data"]["pagination"] == {
+        "page": 1,
+        "pageSize": 20,
+        "totalItems": 3,
+        "totalPages": 1,
+    }
+
+
+def test_outro_autor_ve_so_os_proprios_convites(api: Api) -> None:
+    assert _ids(api.call("GET", LIST_PATH, token="outro-convidador")) == ["conv-outro"]
+
+
+def test_item_da_lista_e_o_user_do_contrato(api: Api) -> None:
+    [first, second, _] = api.call("GET", LIST_PATH).json()["data"]["items"]
+
+    assert first == {
+        "id": "conv-1",
+        "email": "conv-1@exemplo.com",
+        "status": "invited",
+        "officialLink": {
+            "property": {"id": "property-1", "name": "Sede Curitiba"},
+            "sector": {"id": "sector-reception", "name": "Recepção"},
+            "jobTitle": {"id": "jt-recep", "name": "Recepcionista"},
+        },
+        "admissionDate": "2026-10-05",
+        "invitation": {
+            "invitedBy": {"id": "user-admin", "name": "Ana Prado"},
+            "sentAt": "2026-10-20T10:00:00Z",
+            "expiresAt": "2030-01-01T12:00:00Z",
+        },
+        "documentFileIds": [],
+        "createdAt": "2026-10-19T09:00:00Z",
+    }
+    assert (second["status"], second["officialLink"]["sector"]["name"]) == ("invitation_expired", "Cozinha")
+
+
+def test_filtro_por_situacao(api: Api) -> None:
+    response = api.call("GET", LIST_PATH, params={"status": "invitation_expired"})
+
+    # `conv-velho` venceu e foi detectado antes da consulta.
+    assert _ids(response) == ["conv-2", "conv-velho"]
+
+
+def test_pagina_alem_da_ultima_devolve_a_ultima(api: Api) -> None:
+    response = api.call("GET", LIST_PATH, params={"page": 9, "pageSize": 2})
+
+    assert _ids(response) == ["conv-velho"]
+    assert response.json()["data"]["pagination"] == {
+        "page": 2,
+        "pageSize": 2,
+        "totalItems": 3,
+        "totalPages": 2,
+    }
+
+
+@pytest.mark.parametrize(
+    ("params", "field_name"),
+    [
+        ({"pageSize": 101}, "pageSize"),
+        ({"page": 0}, "page"),
+        ({"status": "invitation_cancelled"}, "status"),
+        ({"email": "x"}, "email"),
+    ],
+    ids=["pageSize-acima-de-100", "page-zero", "situacao-fora-do-filtro", "parametro-desconhecido"],
+)
+def test_parametro_invalido_retorna_400(api: Api, params: dict, field_name: str) -> None:
+    response = api.call("GET", LIST_PATH, params=params)
+
+    assert response.status_code == 400
+    assert _error(response) == _error(response) | {"code": "VALIDATION_ERROR", "details": {"field": field_name}}
+
+
+def test_nomes_sao_buscados_uma_vez_por_id_distinto_com_o_token(api: Api) -> None:
+    api.call("GET", LIST_PATH)
+
+    assert api.structure.name_calls == [
+        (["property-1"], ["sector-kitchen", "sector-reception"], ["jt-recep"], "pode-convidar", "corr-1")
+    ]
+
+
+def test_lista_vazia_nao_consulta_estrutura(api: Api) -> None:
+    response = api.call(
+        "GET", LIST_PATH, params={"status": "invitation_expired"}, token="outro-convidador"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"] == {
+        "items": [],
+        "pagination": {"page": 1, "pageSize": 20, "totalItems": 0, "totalPages": 0},
+    }
+    assert api.structure.name_calls == []
+
+
+def test_estrutura_indisponivel_na_lista_retorna_503(api: Api) -> None:
+    api.structure.error = StructureUnavailableError()
+
+    response = api.call("GET", LIST_PATH)
+
+    assert response.status_code == 503
+    assert _error(response)["code"] == "SERVICE_UNAVAILABLE"
+
+
+def test_estrutura_recusa_quem_lista_retorna_403(api: Api) -> None:
+    api.structure.error = StructureReadDeniedError("structures.jobTitles.read")
+
+    response = api.call("GET", LIST_PATH)
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": "structures.jobTitles.read"}
+
+
+@pytest.mark.parametrize("token", ["sem-permissao", "com-escopo"])
+def test_lista_sem_permissao_irrestrita_retorna_403(api: Api, token: str) -> None:
+    response = api.call("GET", LIST_PATH, token=token)
+
+    assert response.status_code == 403
+    assert _error(response)["details"] == {"requiredPermission": "users.invitations.create"}
 
 
 # Criterio 21 -------------------------------------------------------------------------

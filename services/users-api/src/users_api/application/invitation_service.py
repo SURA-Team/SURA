@@ -1,6 +1,9 @@
-"""`inviteUser`: convite de funcionario com vinculo oficial (TASK-USER-005, ADR-026).
+"""Convite de funcionario com vinculo oficial (TASK-USER-005, ADR-026).
 
-Ordem: permissao; corpo (data de admissao); e-mail em uso e cargo sem perfil, locais;
+Toda operacao exige `users.invitations.create` sem escopo e, antes de tudo, detecta os
+convites vencidos (`_expire`), que passam a `invitation_expired` uma vez so.
+
+`inviteUser`, na ordem: permissao; corpo (data de admissao); e-mail em uso e cargo sem perfil, locais;
 vinculo em Estrutura Organizacional; registro do convidado com o envio pendente; emissao
 da senha temporaria na Auth API; e-mail de download. So depois do envio o convite e
 apresentado como criado. Sem a Auth API ou o envio, a resposta e 503 e a repeticao do
@@ -13,6 +16,7 @@ convida (fail closed).
 
 from __future__ import annotations
 
+import math
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -36,25 +40,38 @@ from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.invitation import (
     MIN_ADMISSION_DATE,
     InvitationEventType,
+    InvitationRecord,
     InvitationRequest,
     Inviter,
     OfficialLinkNames,
 )
 from users_api.domain.permissions import INVITATIONS_CREATE, Principal
+from users_api.domain.user import UserStatus
 
 
 @dataclass(frozen=True, slots=True)
 class InvitedUser:
-    """O que a resposta 201 mostra do convidado (`User` do contrato)."""
+    """O que as respostas do convite mostram do convidado (`User` do contrato)."""
 
     user_id: str
     email: str
     created_at: datetime
     link: OfficialLinkNames
-    admission_date: date
+    admission_date: date | None
     inviter: Inviter | None
-    sent_at: datetime
-    expires_at: datetime
+    # Nulos enquanto nenhum envio foi concluido.
+    sent_at: datetime | None
+    expires_at: datetime | None
+    status: UserStatus = UserStatus.INVITED
+
+
+@dataclass(frozen=True, slots=True)
+class InvitationListResult:
+    items: tuple[InvitedUser, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
 
 
 class InvitationService:
@@ -146,6 +163,81 @@ class InvitationService:
             inviter=self._repository.inviter(principal.user_id),
             sent_at=sent_at,
             expires_at=expires_at,
+        )
+
+    def list_invitations(
+        self,
+        principal: Principal,
+        status: UserStatus | None,
+        page: int,
+        page_size: int,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> InvitationListResult:
+        """Convites pendentes do solicitante. Pagina alem da ultima devolve a ultima, como
+        o parametro `page` do contrato."""
+
+        require_unrestricted(principal, INVITATIONS_CREATE)
+        self._expire(correlation_id)
+
+        # Sem usuario no token, nao ha convites dele.
+        if principal.user_id is None:
+            return InvitationListResult((), page, page_size, 0, 0)
+
+        effective_page = page
+        result = self._repository.list_pending(
+            principal.user_id, status, (page - 1) * page_size, page_size
+        )
+        total_pages = math.ceil(result.total_items / page_size)
+        if total_pages and page > total_pages:
+            effective_page = total_pages
+            result = self._repository.list_pending(
+                principal.user_id, status, (total_pages - 1) * page_size, page_size
+            )
+
+        return InvitationListResult(
+            items=self._present(principal, result.items, access_token, correlation_id),
+            page=effective_page,
+            page_size=page_size,
+            total_items=result.total_items,
+            total_pages=total_pages,
+        )
+
+    def _present(
+        self,
+        principal: Principal,
+        records: tuple[InvitationRecord, ...],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> tuple[InvitedUser, ...]:
+        """Os convites com os nomes de Estrutura, buscados uma vez por id distinto."""
+
+        if not records:
+            return ()
+
+        names = self._structure.names(
+            [record.property_id for record in records],
+            [record.sector_id for record in records],
+            [record.job_title_id for record in records],
+            access_token,
+            correlation_id,
+        )
+        # So o autor ve, reenvia e cancela os convites: quem convidou e o solicitante.
+        inviter = self._repository.inviter(principal.user_id)
+
+        return tuple(
+            InvitedUser(
+                user_id=record.user_id,
+                email=record.email,
+                created_at=record.created_at,
+                link=names.link(record.property_id, record.sector_id, record.job_title_id),
+                admission_date=record.admission_date,
+                inviter=inviter,
+                sent_at=record.sent_at,
+                expires_at=record.expires_at,
+                status=record.status,
+            )
+            for record in records
         )
 
     def _expire(self, correlation_id: str | None) -> None:

@@ -19,6 +19,8 @@ from users_api.domain.invitation import (
     PENDING_INVITATION_STATUSES,
     ExpiredInvitation,
     InvitationEventType,
+    InvitationPage,
+    InvitationRecord,
     InvitationRequest,
     Inviter,
     PreparedInvitation,
@@ -167,6 +169,54 @@ class PostgresInvitationRepository:
             if user.first_name and user.last_name:
                 return Inviter(user_id=user.id, name=f"{user.first_name} {user.last_name}")
             return Inviter(user_id=user.id, name=user.email)
+
+    def list_pending(
+        self, inviter_id: str, status: UserStatus | None, offset: int, limit: int
+    ) -> InvitationPage:
+        statuses = [status.value] if status else sorted(s.value for s in PENDING_INVITATION_STATUSES)
+        filters = (
+            UserModel.invited_by == inviter_id,
+            UserModel.status.in_(statuses),
+            UserModel.invitation_sent_at.is_not(None),
+        )
+        with_link = UserOfficialLinkModel.user_id == UserModel.id
+        with self._session_factory() as session:
+            # Mesmo filtro e mesma juncao na contagem e na pagina, para o total bater.
+            total = session.scalar(
+                select(func.count())
+                .select_from(UserModel)
+                .join(UserOfficialLinkModel, with_link)
+                .where(*filters)
+            )
+            rows = session.execute(
+                select(UserModel, UserOfficialLinkModel)
+                .join(UserOfficialLinkModel, with_link)
+                .where(*filters)
+                # Do envio mais recente para o mais antigo; o id deixa a paginacao estavel.
+                .order_by(UserModel.invitation_sent_at.desc(), UserModel.id)
+                .offset(offset)
+                .limit(limit)
+            ).all()
+
+        return InvitationPage(
+            items=tuple(_record(user, link) for user, link in rows), total_items=total or 0
+        )
+
+
+def _record(user: UserModel, link: UserOfficialLinkModel) -> InvitationRecord:
+    return InvitationRecord(
+        user_id=user.id,
+        email=user.email,
+        status=UserStatus(user.status),
+        created_at=user.created_at,
+        admission_date=user.admission_date,
+        property_id=link.property_id,
+        sector_id=link.sector_id,
+        job_title_id=link.job_title_id,
+        invited_by=user.invited_by,
+        sent_at=user.invitation_sent_at,
+        expires_at=user.invitation_expires_at,
+    )
 
 
 def _classify(
