@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from enum import StrEnum
 
 from users_api.domain.user import UserStatus
 
@@ -17,6 +18,23 @@ PENDING_INVITATION_STATUSES = frozenset({UserStatus.INVITED, UserStatus.INVITATI
 EMAIL_IN_USE_STATUSES = frozenset(
     {UserStatus.ACTIVE, UserStatus.REGISTRATION_PENDING, UserStatus.BLOCKED}
 )
+
+
+class InvitationEventType(StrEnum):
+    """Tipos do historico do convite (`invitation_events`)."""
+
+    SENT = "sent"
+    RESENT = "resent"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+
+
+@dataclass(frozen=True, slots=True)
+class ExpiredInvitation:
+    """Convite que passou a `invitation_expired` nesta deteccao, e so nela."""
+
+    user_id: str
+    expires_at: datetime
 
 
 @dataclass(frozen=True, slots=True)

@@ -35,6 +35,7 @@ from users_api.application.ports.invitation import (
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.invitation import (
     MIN_ADMISSION_DATE,
+    InvitationEventType,
     InvitationRequest,
     Inviter,
     OfficialLinkNames,
@@ -81,6 +82,7 @@ class InvitationService:
         correlation_id: str | None,
     ) -> InvitedUser:
         require_unrestricted(principal, INVITATIONS_CREATE)
+        self._expire(correlation_id)
 
         now = self._clock()
         if not MIN_ADMISSION_DATE <= request.admission_date <= now.date():
@@ -125,7 +127,7 @@ class InvitationService:
             raise
 
         sent_at = self._clock()
-        self._repository.complete(prepared.send_id, sent_at, expires_at)
+        self._repository.complete(prepared.send_id, sent_at, expires_at, InvitationEventType.SENT)
         self._record(
             AuditAction.INVITATION_SENT,
             prepared.user_id,
@@ -146,11 +148,27 @@ class InvitationService:
             expires_at=expires_at,
         )
 
+    def _expire(self, correlation_id: str | None) -> None:
+        """Expiracao detectada ao consultar, sem agendador (decisao de 2026-10-21).
+
+        Roda antes de cada operacao de convite; cada convite vencido e auditado uma vez,
+        sem autor, porque quem o expira e o sistema.
+        """
+
+        for expired in self._repository.expire(self._clock()):
+            self._record(
+                AuditAction.INVITATION_EXPIRED,
+                expired.user_id,
+                None,
+                correlation_id,
+                expiresAt=expired.expires_at.isoformat(),
+            )
+
     def _record(
         self,
         action: AuditAction,
         user_id: str,
-        principal: Principal,
+        principal: Principal | None,
         correlation_id: str | None,
         *,
         success: bool = True,
@@ -164,7 +182,7 @@ class InvitationService:
                 action=action,
                 resource_type="user",
                 resource_id=user_id,
-                user_id=principal.user_id,
+                user_id=principal.user_id if principal is not None else None,
                 correlation_id=correlation_id,
                 success=success,
                 metadata=metadata,

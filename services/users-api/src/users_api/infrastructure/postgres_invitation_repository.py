@@ -17,12 +17,15 @@ from users_api.application.errors import (
 from users_api.domain.invitation import (
     EMAIL_IN_USE_STATUSES,
     PENDING_INVITATION_STATUSES,
+    ExpiredInvitation,
+    InvitationEventType,
     InvitationRequest,
     Inviter,
     PreparedInvitation,
 )
 from users_api.domain.user import UserStatus
 from users_api.infrastructure.database import (
+    InvitationEventModel,
     InvitationSendModel,
     JobTitleRoleModel,
     UserModel,
@@ -89,10 +92,13 @@ class PostgresInvitationRepository:
                 resumed=resumed,
             )
 
-    def complete(self, send_id: str, sent_at: datetime, expires_at: datetime) -> None:
+    def complete(
+        self, send_id: str, sent_at: datetime, expires_at: datetime, event: InvitationEventType
+    ) -> None:
         with self._session_factory.begin() as session:
-            send = session.get(InvitationSendModel, send_id)
-            if send is None:
+            send = session.get(InvitationSendModel, send_id, with_for_update=True)
+            # Ja concluido por uma repeticao simultanea: nada muda, sem evento repetido.
+            if send is None or send.completed_at is not None:
                 return
 
             send.completed_at = sent_at
@@ -102,6 +108,51 @@ class PostgresInvitationRepository:
                 .where(UserModel.id == send.user_id)
                 .values(invitation_sent_at=sent_at, invitation_expires_at=expires_at)
             )
+            _add_event(
+                session,
+                send.user_id,
+                event,
+                sent_at,
+                send.requested_by,
+                sendId=send_id,
+                expiresAt=expires_at.isoformat(),
+            )
+
+    def expire(self, now: datetime) -> tuple[ExpiredInvitation, ...]:
+        pending_send = (
+            select(InvitationSendModel.id)
+            .where(
+                InvitationSendModel.user_id == UserModel.id,
+                InvitationSendModel.completed_at.is_(None),
+            )
+            .exists()
+        )
+        with self._session_factory.begin() as session:
+            # No PostgreSQL, um UPDATE simultaneo espera a linha e reavalia a condicao:
+            # o mesmo convite nao volta nas duas execucoes.
+            rows = session.execute(
+                update(UserModel)
+                .where(
+                    UserModel.status == UserStatus.INVITED.value,
+                    UserModel.invitation_expires_at <= now,
+                    ~pending_send,
+                )
+                .values(status=UserStatus.INVITATION_EXPIRED.value)
+                .returning(UserModel.id, UserModel.invitation_expires_at)
+                .execution_options(synchronize_session=False)
+            ).all()
+
+            for user_id, expires_at in rows:
+                _add_event(
+                    session,
+                    user_id,
+                    InvitationEventType.EXPIRED,
+                    now,
+                    None,
+                    expiresAt=expires_at.isoformat(),
+                )
+
+        return tuple(ExpiredInvitation(user_id, expires_at) for user_id, expires_at in rows)
 
     def inviter(self, user_id: str | None) -> Inviter | None:
         if user_id is None:
@@ -156,6 +207,28 @@ def _classify(
         raise JobTitleWithoutRolesError
 
     return user, pending
+
+
+def _add_event(
+    session: Session,
+    user_id: str,
+    event: InvitationEventType,
+    occurred_at: datetime,
+    actor_id: str | None,
+    **details: str,
+) -> None:
+    """Evento do historico do convite, sem a senha temporaria (ADR-026)."""
+
+    session.add(
+        InvitationEventModel(
+            id=str(uuid.uuid4()),
+            user_id=user_id,
+            type=event.value,
+            occurred_at=occurred_at,
+            actor_id=actor_id,
+            details=details or None,
+        )
+    )
 
 
 def _replace_link(session: Session, user_id: str, request: InvitationRequest) -> None:

@@ -6,6 +6,8 @@ from datetime import datetime
 from typing import Protocol
 
 from users_api.domain.invitation import (
+    ExpiredInvitation,
+    InvitationEventType,
     InvitationRequest,
     Inviter,
     OfficialLinkNames,
@@ -32,8 +34,20 @@ class InvitationRepository(Protocol):
         """
         ...
 
-    def complete(self, send_id: str, sent_at: datetime, expires_at: datetime) -> None:
-        """Marca o envio como concluido e grava a validade da senha temporaria."""
+    def complete(
+        self, send_id: str, sent_at: datetime, expires_at: datetime, event: InvitationEventType
+    ) -> None:
+        """Marca o envio como concluido, grava a validade da senha temporaria e o evento
+        do historico (`sent` ou `resent`). Um envio ja concluido nao muda."""
+        ...
+
+    def expire(self, now: datetime) -> tuple[ExpiredInvitation, ...]:
+        """Passa a `invitation_expired` os convidados com a validade vencida e grava a
+        expiracao no historico, na mesma transacao.
+
+        A condicao `invited` faz cada convite expirar uma vez so; quem tem envio pendente
+        fica de fora, porque a repeticao do envio troca a validade.
+        """
         ...
 
     def inviter(self, user_id: str | None) -> Inviter | None:
