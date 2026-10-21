@@ -26,6 +26,7 @@ from org_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
+from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_repository import PropertyRepository
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
@@ -309,7 +310,8 @@ def get_sector_service(
     property_type_sectors: Annotated[
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
     ],
-    property_counter: Annotated[PropertyRepository, Depends(get_property_repository)],
+    # Os repositorios de propriedades tambem respondem `count_by_type` (`PropertyCounter`).
+    property_counter: Annotated[PropertyCounter, Depends(get_property_repository)],
 ) -> SectorService:
     return SectorService(
         repository=repository,
