@@ -2,11 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-18
-# aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-18
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003 e TASK-AUTH-018
-# Origem da alteração: revisão do SURA#72 (TASK-AUTH-018), com decisão de Eduardo Kipper de 2026-10-18: `getUserAuthorization` sem credencial de usuário, como as consultas de identidade, e exemplo alinhado ao `user-1`
+# atualizado_em: 2026-10-21
+# aprovado_por: Guilherme Fischer
+# aprovado_em: 2026-10-21
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011 e TASK-DOC-045
+# Origem da alteração: decisões de Eduardo Kipper de 2026-10-19 (TASK-ORG-020): operação de consumo interno `listPropertyManagerCandidates`, que fornece a Estrutura Organizacional os candidatos a responsável de propriedade, sem credencial de usuário, como as consultas de identidade; decisão de Eduardo Kipper de 2026-10-20: o código de permissão continua com três partes, e o recurso aninhado recebe nome composto em camelCase (TASK-DOC-045)
 
 openapi: 3.0.3
 
@@ -1017,6 +1017,105 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/property-manager-candidates:
+    get:
+      tags: [Interno]
+      summary: Buscar os candidatos a responsável de propriedade
+      operationId: listPropertyManagerCandidates
+      security: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é Estrutura
+        Organizacional, que já verificou `structures.properties.read` em
+        `listPropertyManagers`. Decisão de Eduardo Kipper de 2026-10-19. PENDENTE: a
+        autenticação do serviço chamador depende do ADR de autenticação entre serviços,
+        ainda não criado.
+      x-sura-pendencia: >-
+        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
+        Enquanto a rota não exigir credencial, ela não é exposta no API Gateway, porque
+        devolveria nome, telefone e e-mail de usuários a quem não tem permissão.
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        montar `GET /properties/managers` (`listPropertyManagers`), conforme o ADR-016. Os
+        clientes não chamam esta operação. Decisões de Eduardo Kipper de 2026-10-19
+        (TASK-ORG-020).
+
+        **Quem é candidato.** Usuários com situação `active` cujos perfis concedem a
+        permissão `structures.properties.manage`, com ou sem escopo. A permissão é
+        declarada e registrada por Estrutura Organizacional em
+        `registerPermissionCatalog` e só marca quem pode ser responsável de propriedade.
+        Quem tem o `admin` recebe todas as permissões registradas e, por isso, é
+        candidato (ADR-030). O cálculo das permissões é o mesmo de
+        `getUserAuthorization`: permissões descontinuadas não contam.
+
+        **Busca.** `query` procura o texto, por "contém", no nome ou no e-mail do
+        usuário, ignorando caixa e acento. `query` omitida ou vazia devolve o início da
+        lista. O resultado é ordenado por nome, em ordem crescente, com desempate por
+        `id`, e tem no máximo `limit` itens. Sem candidatos, a lista vem vazia, e não
+        erro.
+
+        Somente leitura, sem efeito colateral e idempotente: Estrutura Organizacional
+        pode repeti-la, com timeout e circuit breaker, conforme a seção 5.4 do HLD geral.
+        O consumidor não persiste os dados recebidos.
+
+        O texto de `query` pode conter nome ou e-mail e viaja no endereço da consulta:
+        quem registra a requisição, nos dois serviços, não grava o valor do parâmetro.
+      parameters:
+        - name: query
+          in: query
+          required: false
+          description: Texto procurado no nome e no e-mail do usuário.
+          schema:
+            type: string
+            maxLength: 254
+          example: ana
+        - name: limit
+          in: query
+          required: false
+          description: |
+            Quantidade máxima de itens devolvidos, de 1 a 50. Valor fora desse intervalo
+            ou não inteiro retorna HTTP 400 com `VALIDATION_ERROR` (ADR-011).
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 50
+            default: 8
+      responses:
+        '200':
+          description: Candidatos a responsável encontrados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 50
+                        items:
+                          $ref: '#/components/schemas/PropertyManagerCandidate'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: user-10
+                      name: Ana Prado
+                      phone: '41999990001'
+                      email: ana.prado@exemplo.com
+        '400':
+          $ref: '#/components/responses/ValidationError'
 
   /users/identity:
     get:
@@ -2255,7 +2354,9 @@ components:
       pattern: '^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$'
       description: |
         Código de permissão no formato `<serviço>.<recurso>.<ação>`, com cada parte em
-        camelCase, declarado pelo serviço que o verifica (ADR-007).
+        camelCase, declarado pelo serviço que o verifica (ADR-007). Um recurso aninhado
+        recebe nome composto em camelCase, sem quarta parte: os setores do tipo de
+        propriedade são `structures.propertyTypeSectors.update`.
       example: users.invitations.create
 
     PermissionScope:
@@ -2972,6 +3073,31 @@ components:
         jobTitleId:
           type: string
           example: job-title-receptionist
+
+    PropertyManagerCandidate:
+      type: object
+      description: |
+        Candidato a responsável de propriedade, no formato do schema `Manager` do contrato
+        de Estrutura Organizacional, que o devolve sem alteração em `listPropertyManagers`.
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário, usado como `managerId` da propriedade.
+          example: user-10
+        name:
+          type: string
+          description: Nome completo, formado por `firstName` e `lastName`.
+          example: Ana Prado
+        phone:
+          type: string
+          description: Telefone do usuário. Ausente quando não informado.
+          example: '41999990001'
+        email:
+          type: string
+          format: email
+          example: ana.prado@exemplo.com
 
     PropertyUserLinkCount:
       type: object
