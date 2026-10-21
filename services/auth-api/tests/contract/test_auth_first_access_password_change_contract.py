@@ -22,7 +22,7 @@ from auth_api.api.dependencies import (
     get_auth_service,
     get_auth_settings,
     get_authorization_service,
-    get_first_access_password_change_service,
+    get_password_change_service,
     get_rate_limiter,
     get_temporary_password_service,
 )
@@ -30,8 +30,8 @@ from auth_api.api.routes import auth_router
 from auth_api.application.auth_service import AuthService
 from auth_api.application.authorization_service import AuthorizationService
 from auth_api.application.directory_user_repository import DirectoryUserRepository
-from auth_api.application.first_access_password_change_service import (
-    FirstAccessPasswordChangeService,
+from auth_api.application.password_change_service import (
+    PasswordChangeService,
 )
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.authorization import Permission, UserAuthorization
@@ -46,7 +46,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryAuthorizationCache,
     InMemoryCredentialRepository,
-    InMemoryFirstAccessPasswordChangeUnit,
+    InMemoryPasswordChangeUnit,
     InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
@@ -118,7 +118,7 @@ class Harness:
     audit: InMemoryAuditRepository
     clock: Clock
     service: TemporaryPasswordService
-    unit: InMemoryFirstAccessPasswordChangeUnit
+    unit: InMemoryPasswordChangeUnit
 
     def change(self, access_token: str | None, current: str, new: str = NEW_PASSWORD):
         headers = _bearer(access_token) if access_token else {}
@@ -199,10 +199,10 @@ def harness() -> Iterator[Harness]:
         clock=clock,
     )
     authorization_service = AuthorizationService(source, InMemoryAuthorizationCache())
-    unit = InMemoryFirstAccessPasswordChangeUnit(
+    unit = InMemoryPasswordChangeUnit(
         temporary_passwords, sessions, refresh_tokens, clock=clock
     )
-    change_service = FirstAccessPasswordChangeService(
+    change_service = PasswordChangeService(
         repository=temporary_passwords,
         unit=unit,
         password_service=password_service,
@@ -215,7 +215,7 @@ def harness() -> Iterator[Harness]:
     app.dependency_overrides[get_rate_limiter] = lambda: rate_limiter
     app.dependency_overrides[get_temporary_password_service] = lambda: service
     app.dependency_overrides[get_authorization_service] = lambda: authorization_service
-    app.dependency_overrides[get_first_access_password_change_service] = lambda: change_service
+    app.dependency_overrides[get_password_change_service] = lambda: change_service
 
     try:
         yield Harness(

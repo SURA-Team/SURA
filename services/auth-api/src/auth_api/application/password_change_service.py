@@ -18,9 +18,9 @@ from uuid import uuid4
 from auth_api.application.auth_service import AuthenticatedContext
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
-from auth_api.application.ports.first_access_password_change_unit import (
-    FirstAccessPasswordChange,
-    FirstAccessPasswordChangeUnit,
+from auth_api.application.ports.password_change_unit import (
+    PasswordChange,
+    PasswordChangeUnit,
 )
 from auth_api.application.ports.temporary_password_repository import (
     TemporaryPasswordRepository,
@@ -30,7 +30,7 @@ from auth_api.domain.audit import AuditEvent, AuditEventType
 logger = logging.getLogger(__name__)
 
 
-class FirstAccessPasswordChangeResult(str, Enum):
+class PasswordChangeResult(str, Enum):
     CHANGED = "changed"
     # Sessao comum: HTTP 403 `FORBIDDEN` ate a TASK-AUTH-032.
     SESSION_NOT_RESTRICTED = "session_not_restricted"
@@ -40,12 +40,12 @@ class FirstAccessPasswordChangeResult(str, Enum):
     SAME_AS_TEMPORARY_PASSWORD = "same_as_temporary_password"
 
 
-class FirstAccessPasswordChangeService:
+class PasswordChangeService:
     def __init__(
         self,
         *,
         repository: TemporaryPasswordRepository,
-        unit: FirstAccessPasswordChangeUnit,
+        unit: PasswordChangeUnit,
         password_service: PasswordService,
         audit_repository: AuditRepository | None = None,
         clock: Callable[[], datetime] | None = None,
@@ -63,19 +63,19 @@ class FirstAccessPasswordChangeService:
         current_password: str,
         new_password: str,
         correlation_id: str,
-    ) -> FirstAccessPasswordChangeResult:
+    ) -> PasswordChangeResult:
         """Confere a senha atual e confirma a troca pela unidade transacional.
 
         A politica do ADR-006 ja foi aplicada na validacao do corpo. Uma falha da unidade e
         auditada e sobe, sem nada alterado.
         """
 
-        def deny(result: FirstAccessPasswordChangeResult) -> FirstAccessPasswordChangeResult:
+        def deny(result: PasswordChangeResult) -> PasswordChangeResult:
             self._record(context, correlation_id, success=False, reason=result.value)
             return result
 
         if not context.session.password_change_required:
-            return deny(FirstAccessPasswordChangeResult.SESSION_NOT_RESTRICTED)
+            return deny(PasswordChangeResult.SESSION_NOT_RESTRICTED)
 
         temporary_password = self._repository.find_active(context.user_id)
 
@@ -86,13 +86,13 @@ class FirstAccessPasswordChangeService:
                 current_password, temporary_password.password_hash
             )
         ):
-            return deny(FirstAccessPasswordChangeResult.INVALID_CURRENT_PASSWORD)
+            return deny(PasswordChangeResult.INVALID_CURRENT_PASSWORD)
 
         # A senha atual ja conferiu com a temporaria: comparar com ela basta (`RN-AUTH-40`).
         if hmac.compare_digest(new_password.encode("utf-8"), current_password.encode("utf-8")):
-            return deny(FirstAccessPasswordChangeResult.SAME_AS_TEMPORARY_PASSWORD)
+            return deny(PasswordChangeResult.SAME_AS_TEMPORARY_PASSWORD)
 
-        change = FirstAccessPasswordChange(
+        change = PasswordChange(
             user_id=context.user_id,
             session_id=context.session_id,
             temporary_password_id=temporary_password.temporary_password_id,
@@ -108,7 +108,7 @@ class FirstAccessPasswordChangeService:
 
         # Reenvio, cancelamento ou logout no meio: a senha validada deixou de valer.
         if not outcome.completed:
-            return deny(FirstAccessPasswordChangeResult.INVALID_CURRENT_PASSWORD)
+            return deny(PasswordChangeResult.INVALID_CURRENT_PASSWORD)
 
         self._record(
             context,
@@ -122,7 +122,7 @@ class FirstAccessPasswordChangeService:
             },
         )
 
-        return FirstAccessPasswordChangeResult.CHANGED
+        return PasswordChangeResult.CHANGED
 
     def _record(
         self,

@@ -5,9 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from auth_api.application.ports.first_access_password_change_unit import (
-    FirstAccessPasswordChange,
-    FirstAccessPasswordChangeOutcome,
+from auth_api.application.ports.password_change_unit import (
+    PasswordChange,
+    PasswordChangeOutcome,
 )
 from auth_api.domain.session import SessionStatus
 from auth_api.domain.temporary_password import PASSWORD_CHANGED_REASON
@@ -23,7 +23,7 @@ from auth_api.infrastructure.repositories.in_memory_temporary_password_repositor
 )
 
 
-class InMemoryFirstAccessPasswordChangeUnit:
+class InMemoryPasswordChangeUnit:
     """Mesmo comportamento do PostgreSQL: tudo e conferido antes da primeira escrita.
 
     Sob os locks da senha temporaria e das sessoes (que os refresh tokens compartilham com a
@@ -45,7 +45,7 @@ class InMemoryFirstAccessPasswordChangeUnit:
         self._refresh_tokens = refresh_tokens
         self._clock = clock or (lambda: datetime.now(UTC))
 
-    def complete(self, change: FirstAccessPasswordChange) -> FirstAccessPasswordChangeOutcome:
+    def complete(self, change: PasswordChange) -> PasswordChangeOutcome:
         with self._temporary_passwords.lock, self._sessions.lock:
             changed_at = self._clock()
             temporary_password = self._temporary_passwords.find_active(change.user_id)
@@ -59,7 +59,7 @@ class InMemoryFirstAccessPasswordChangeUnit:
                 or current_session.status != SessionStatus.ACTIVE
                 or not current_session.password_change_required
             ):
-                return FirstAccessPasswordChangeOutcome(False, changed_at)
+                return PasswordChangeOutcome(False, changed_at)
 
             # Vale tambem para o convidado, cuja credencial ainda nao tem senha definitiva.
             credential = self._credentials.get_by_id(change.user_id)
@@ -93,6 +93,6 @@ class InMemoryFirstAccessPasswordChangeUnit:
                     self._sessions.save(session)
                     sessions_revoked += 1
 
-        return FirstAccessPasswordChangeOutcome(
+        return PasswordChangeOutcome(
             True, changed_at, sessions_revoked, refresh_tokens_revoked
         )

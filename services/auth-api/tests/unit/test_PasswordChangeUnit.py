@@ -13,8 +13,8 @@ from typing import Any
 import pytest
 from sqlalchemy.pool import StaticPool
 
-from auth_api.application.ports.first_access_password_change_unit import (
-    FirstAccessPasswordChange,
+from auth_api.application.ports.password_change_unit import (
+    PasswordChange,
 )
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
@@ -29,12 +29,12 @@ from auth_api.infrastructure.database import (
 )
 from auth_api.infrastructure.repositories import (
     InMemoryCredentialRepository,
-    InMemoryFirstAccessPasswordChangeUnit,
+    InMemoryPasswordChangeUnit,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
     InMemoryTemporaryPasswordRepository,
     PostgresCredentialRepository,
-    PostgresFirstAccessPasswordChangeUnit,
+    PostgresPasswordChangeUnit,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresTemporaryPasswordRepository,
@@ -42,7 +42,7 @@ from auth_api.infrastructure.repositories import (
 
 NOW = datetime(2026, 10, 21, 12, 0, tzinfo=UTC)
 USER_ID = "user-1"
-CHANGE = FirstAccessPasswordChange(
+CHANGE = PasswordChange(
     user_id=USER_ID,
     session_id="s-atual",
     temporary_password_id="tp-1",
@@ -69,7 +69,7 @@ def _postgres() -> Harness:
     factory = create_session_factory(engine)
 
     return Harness(
-        PostgresFirstAccessPasswordChangeUnit(factory, clock=lambda: NOW),
+        PostgresPasswordChangeUnit(factory, clock=lambda: NOW),
         PostgresCredentialRepository(factory),
         PostgresTemporaryPasswordRepository(factory),
         PostgresSessionRepository(factory),
@@ -84,7 +84,7 @@ def _in_memory() -> Harness:
     refresh_tokens = InMemoryRefreshTokenRepository()
 
     return Harness(
-        InMemoryFirstAccessPasswordChangeUnit(
+        InMemoryPasswordChangeUnit(
             temporary_passwords, sessions, refresh_tokens, clock=lambda: NOW
         ),
         credentials,
@@ -220,7 +220,7 @@ def test_FalhaNoMeioDaConfirmacaoNaoMudaNada(monkeypatch) -> None:
         raise RuntimeError("banco caiu no meio da confirmacao")
 
     monkeypatch.setattr(
-        PostgresFirstAccessPasswordChangeUnit, "_revoke_other_restricted_sessions", falha
+        PostgresPasswordChangeUnit, "_revoke_other_restricted_sessions", falha
     )
 
     with pytest.raises(RuntimeError):

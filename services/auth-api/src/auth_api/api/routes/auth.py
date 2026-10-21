@@ -34,7 +34,7 @@ from auth_api.api.dependencies import (
     get_authorization_service,
     get_current_access_token,
     get_current_auth_context,
-    get_first_access_password_change_service,
+    get_password_change_service,
     get_rate_limiter,
     get_temporary_password_service,
 )
@@ -55,9 +55,9 @@ from auth_api.application.auth_service import (
     CurrentUser,
 )
 from auth_api.application.authorization_service import AuthorizationService
-from auth_api.application.first_access_password_change_service import (
-    FirstAccessPasswordChangeResult,
-    FirstAccessPasswordChangeService,
+from auth_api.application.password_change_service import (
+    PasswordChangeResult,
+    PasswordChangeService,
 )
 from auth_api.application.ports.authorization import (
     AuthorizationCacheUnavailableError,
@@ -203,7 +203,7 @@ def change_password(
         AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
     ],
     service: Annotated[
-        FirstAccessPasswordChangeService, Depends(get_first_access_password_change_service)
+        PasswordChangeService, Depends(get_password_change_service)
     ],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
@@ -236,15 +236,15 @@ def change_password(
     except Exception:  # noqa: BLE001
         return _service_unavailable_response()
 
-    if result == FirstAccessPasswordChangeResult.CHANGED:
+    if result == PasswordChangeResult.CHANGED:
         return build_success_response({"message": PASSWORD_CHANGED_MESSAGE})
 
-    if result == FirstAccessPasswordChangeResult.SESSION_NOT_RESTRICTED:
+    if result == PasswordChangeResult.SESSION_NOT_RESTRICTED:
         # Sem `requiredPermission`: a recusa nao vem de uma permissao. Deixa de existir
         # quando a TASK-AUTH-032 implementar a troca na sessao comum.
         return _error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
 
-    if result == FirstAccessPasswordChangeResult.SAME_AS_TEMPORARY_PASSWORD:
+    if result == PasswordChangeResult.SAME_AS_TEMPORARY_PASSWORD:
         return validation_error_response([{"loc": ("body", "newPassword")}])
 
     return _access_token_failed_response()

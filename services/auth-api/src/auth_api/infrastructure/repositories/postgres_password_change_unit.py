@@ -9,9 +9,9 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session as OrmSession
 from sqlalchemy.orm import sessionmaker
 
-from auth_api.application.ports.first_access_password_change_unit import (
-    FirstAccessPasswordChange,
-    FirstAccessPasswordChangeOutcome,
+from auth_api.application.ports.password_change_unit import (
+    PasswordChange,
+    PasswordChangeOutcome,
 )
 from auth_api.domain.refresh_token import RefreshTokenStatus
 from auth_api.domain.session import SessionStatus
@@ -24,7 +24,7 @@ from auth_api.infrastructure.database.models import (
 )
 
 
-class PostgresFirstAccessPasswordChangeUnit:
+class PostgresPasswordChangeUnit:
     """Credencial, senha temporaria, sessoes e refresh tokens numa so transacao.
 
     Usa o sessionmaker das sessoes e dos refresh tokens; as quatro tabelas estao no mesmo
@@ -40,7 +40,7 @@ class PostgresFirstAccessPasswordChangeUnit:
         self._session_factory = session_factory
         self._clock = clock or (lambda: datetime.now(UTC))
 
-    def complete(self, change: FirstAccessPasswordChange) -> FirstAccessPasswordChangeOutcome:
+    def complete(self, change: PasswordChange) -> PasswordChangeOutcome:
         with self._session_factory.begin() as db_session:
             # Mesma linha que serializa a emissao e o cancelamento da senha temporaria. O
             # NO KEY UPDATE nao bloqueia a FK da sessao sucessora de um refresh em andamento.
@@ -56,7 +56,7 @@ class PostgresFirstAccessPasswordChangeUnit:
             changed_at = self._clock()
 
             if user is None or not self._still_valid(db_session, change):
-                return FirstAccessPasswordChangeOutcome(False, changed_at)
+                return PasswordChangeOutcome(False, changed_at)
 
             self._save_password(db_session, change, changed_at)
             self._invalidate_temporary_password(db_session, change, changed_at)
@@ -65,12 +65,12 @@ class PostgresFirstAccessPasswordChangeUnit:
                 db_session, change, changed_at
             )
 
-        return FirstAccessPasswordChangeOutcome(
+        return PasswordChangeOutcome(
             True, changed_at, sessions_revoked, refresh_tokens_revoked
         )
 
     @staticmethod
-    def _still_valid(db_session: OrmSession, change: FirstAccessPasswordChange) -> bool:
+    def _still_valid(db_session: OrmSession, change: PasswordChange) -> bool:
         """A senha temporaria validada ainda vale, e a sessao ainda esta ativa e restrita."""
 
         temporary_password = db_session.scalar(
@@ -93,7 +93,7 @@ class PostgresFirstAccessPasswordChangeUnit:
 
     @staticmethod
     def _save_password(
-        db_session: OrmSession, change: FirstAccessPasswordChange, changed_at: datetime
+        db_session: OrmSession, change: PasswordChange, changed_at: datetime
     ) -> None:
         """Vale tambem para o convidado, cujo `password_hash` ainda e nulo (TASK-AUTH-037)."""
 
@@ -106,7 +106,7 @@ class PostgresFirstAccessPasswordChangeUnit:
 
     @staticmethod
     def _invalidate_temporary_password(
-        db_session: OrmSession, change: FirstAccessPasswordChange, changed_at: datetime
+        db_session: OrmSession, change: PasswordChange, changed_at: datetime
     ) -> None:
         db_session.execute(
             update(TemporaryPasswordModel)
@@ -120,7 +120,7 @@ class PostgresFirstAccessPasswordChangeUnit:
 
     @staticmethod
     def _release_current_session(
-        db_session: OrmSession, change: FirstAccessPasswordChange, changed_at: datetime
+        db_session: OrmSession, change: PasswordChange, changed_at: datetime
     ) -> None:
         db_session.execute(
             update(SessionModel)
@@ -131,7 +131,7 @@ class PostgresFirstAccessPasswordChangeUnit:
 
     @staticmethod
     def _revoke_other_restricted_sessions(
-        db_session: OrmSession, change: FirstAccessPasswordChange, changed_at: datetime
+        db_session: OrmSession, change: PasswordChange, changed_at: datetime
     ) -> tuple[int, int]:
         """Revoga as demais sessoes abertas com a senha temporaria e os refresh tokens delas.
 

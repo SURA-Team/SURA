@@ -8,7 +8,7 @@ from typing import Protocol
 
 
 @dataclass(frozen=True, slots=True)
-class FirstAccessPasswordChange:
+class PasswordChange:
     """Troca ja validada: a senha atual conferiu com a senha temporaria informada."""
 
     user_id: str
@@ -19,7 +19,7 @@ class FirstAccessPasswordChange:
 
 
 @dataclass(frozen=True, slots=True)
-class FirstAccessPasswordChangeOutcome:
+class PasswordChangeOutcome:
     """Resultado da confirmacao; `completed` falso nao alterou nada."""
 
     completed: bool
@@ -28,7 +28,7 @@ class FirstAccessPasswordChangeOutcome:
     refresh_tokens_revoked: int = 0
 
 
-class FirstAccessPasswordChangeUnit(Protocol):
+class PasswordChangeUnit(Protocol):
     """Confirma a troca de uma vez: ou tudo muda, ou nada muda (ADR-026, RF-AUTH-26).
 
     Grava a senha definitiva (inclusive quando o convidado ainda nao tem uma), invalida a
@@ -38,4 +38,4 @@ class FirstAccessPasswordChangeUnit(Protocol):
     logout concorrente). Uma falha de persistencia sobe como excecao.
     """
 
-    def complete(self, change: FirstAccessPasswordChange) -> FirstAccessPasswordChangeOutcome: ...
+    def complete(self, change: PasswordChange) -> PasswordChangeOutcome: ...
