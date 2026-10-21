@@ -170,19 +170,38 @@ def test_InativacaoDeSetorSemVinculoPassa(integ: IntegrationContext) -> None:
     assert response.json()["data"]["status"] == "inactive"
 
 
-def test_InativacaoDoSetorNaoAlteraOsCargosDoCatalogo(integ: IntegrationContext) -> None:
-    """A `RN-ORG-94`, que inativava os cargos do setor, foi descontinuada. A lista de
-    cargos do setor e da TASK-ORG-010; aqui se confere que o catalogo nao muda."""
+def test_InativacaoDoSetorMantemOsCargosDoSetorAtivos(integ: IntegrationContext) -> None:
+    """A `RN-ORG-94`, que inativava os cargos do setor junto com ele, foi descontinuada.
+
+    O cargo entra no cadastro do setor, e o catalogo do teste guarda essa relacao e
+    implementa a inativacao em cascata de verdade (`SectorJobTitleCatalog`): se ela
+    voltar a ser chamada, o cargo fica inativo e o teste falha.
+    """
 
     job_title = integ.client.post(
         "/api/v1/job-titles", json={"name": "Recepcionista"}, headers=integ.headers
     ).json()["data"]
-    sector = integ.create_sector()
+    sector = integ.create_sector(jobTitleIds=[job_title["id"]])
+    assert sector["jobTitles"] == [{"id": job_title["id"], "name": "Recepcionista"}]
 
     assert integ.inactivate_sector(sector["id"]).status_code == 200
 
     after = integ.client.get(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
     assert after.json()["data"]["status"] == "active"
+
+
+def test_CatalogoDoTesteInativaOsCargosDoSetorNaCascata(integ: IntegrationContext) -> None:
+    """Garante que o teste acima detecta a cascata: chamada, ela inativa o cargo."""
+
+    job_title = integ.client.post(
+        "/api/v1/job-titles", json={"name": "Recepcionista"}, headers=integ.headers
+    ).json()["data"]
+    sector = integ.create_sector(jobTitleIds=[job_title["id"]])
+
+    assert integ.job_title_catalog.inactivate_by_sector(sector["id"]) == (job_title["id"],)
+
+    after = integ.client.get(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
+    assert after.json()["data"]["status"] == "inactive"
 
 
 def test_OpcoesDoFormularioDeSetorTrazemSoOsTiposSemCargos(integ: IntegrationContext) -> None:
