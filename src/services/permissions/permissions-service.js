@@ -28,4 +28,7 @@ export const PERMISSIONS = Object.freeze({
   USERS_INVITATIONS_CREATE: "users.invitations.create",
   // CPF e endereco de outro usuario. Sem ela, o servidor omite os campos.
   USERS_PERSONAL_DATA_READ: "users.personalData.read",
+  // Arquivos, conforme o contrato de Arquivos (`x-sura-permissao`).
+  FILES_READ: "files.files.read",
+  FILES_CREATE: "files.files.create",
 });

@@ -17,6 +17,10 @@ import { ROLES } from "../../permissions/roles";
 // Em Usuarios, o gerente consulta a lista e convida dentro do proprio escopo
 // (`getInvitationScope`), mas nao inativa nem ve CPF e endereco de outro
 // usuario. O colaborador comum nao tem acesso a Usuarios.
+//
+// Arquivos ainda nao tem matriz de permissoes (contrato de Arquivos). No mock,
+// administrador e RH consultam e enviam, o gerente so consulta (e ve a recusa
+// do envio) e o colaborador comum nao acessa Arquivos.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
@@ -31,6 +35,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.users.inactivate",
     "users.invitations.create",
     "users.personalData.read",
+    "files.files.read",
+    "files.files.create",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
@@ -45,12 +51,15 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "users.users.inactivate",
     "users.invitations.create",
     "users.personalData.read",
+    "files.files.read",
+    "files.files.create",
   ]),
   [ROLES.MANAGER]: Object.freeze([
     "structures.properties.read",
     "structures.sectors.read",
     "users.users.read",
     "users.invitations.create",
+    "files.files.read",
   ]),
   [ROLES.EMPLOYEE]: Object.freeze([
     "structures.properties.read",

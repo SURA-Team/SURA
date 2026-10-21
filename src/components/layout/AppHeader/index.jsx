@@ -54,6 +54,13 @@ const AVAILABLE_SCREENS = [
     path: "/users",
     permission: "users.users.read",
   },
+  {
+    key: "files",
+    label: "Arquivos",
+    icon: "file",
+    path: "/files",
+    permission: "files.files.read",
+  },
 ];
 
 /** A seção abre expandida quando contém a tela atual. */

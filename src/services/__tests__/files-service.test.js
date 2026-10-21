@@ -1,0 +1,292 @@
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+
+const {
+  FILE_STATUS,
+  getFile,
+  getFilePreviewUrl,
+  searchFiles,
+  sendFile,
+} = require("../files/files-service");
+const { resetFilesMock } = require("../files/files-service.mock");
+const {
+  FILES_PAGE_SIZE,
+  MOCK_FILE_IDS,
+  MOCK_FILE_UPLOADERS,
+} = require("../mocks/fixtures/files-fixtures");
+const { ROLES } = require("../permissions/roles");
+
+const ADMIN = { roles: [ROLES.ADMIN], userId: MOCK_FILE_UPLOADERS[0].id };
+const MANAGER = { roles: [ROLES.MANAGER] };
+const EMPLOYEE = { roles: [ROLES.EMPLOYEE] };
+
+const PHOTO = {
+  uri: "file://fachada.jpg",
+  name: "Fachada nova.jpg",
+  contentType: "image/jpeg",
+  sizeBytes: 2_400_000,
+};
+
+beforeEach(() => {
+  resetFilesMock();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+describe("searchFiles (TASK-ARQ-005, FEAT-ARQ-007)", () => {
+  it("pagina do envio mais recente para o mais antigo", async () => {
+    const { items, pagination } = await searchFiles({}, ADMIN);
+
+    expect(items).toHaveLength(FILES_PAGE_SIZE);
+    expect(pagination.page).toBe(1);
+    const dates = items.map((file) => Date.parse(file.uploadedAt));
+    expect([...dates].sort((a, b) => b - a)).toEqual(dates);
+  });
+
+  it("nunca devolve removidos, em verificação nem campos internos do mock", async () => {
+    const { pagination } = await searchFiles({}, ADMIN);
+    const { items } = await searchFiles({ pageSize: pagination.totalItems }, ADMIN);
+
+    expect(items.every((file) => file.status === FILE_STATUS.RELEASED)).toBe(true);
+    expect(items.map((file) => file.id)).not.toContain(MOCK_FILE_IDS.REMOVED);
+    expect(items.map((file) => file.id)).not.toContain(MOCK_FILE_IDS.QUARANTINED);
+    expect(items[0]).not.toHaveProperty("previewKey");
+  });
+
+  it("busca pelo nome sem diferenciar maiúsculas nem acentos", async () => {
+    const { items } = await searchFiles({ search: "RECEPCAO" }, ADMIN);
+
+    expect(items.map((file) => file.name)).toEqual(["Recepção principal"]);
+  });
+
+  it("cada filtro restringe o resultado", async () => {
+    const byType = await searchFiles({ contentType: "image/png", pageSize: 100 }, ADMIN);
+    const byUploader = await searchFiles(
+      { uploadedById: MOCK_FILE_UPLOADERS[1].id, pageSize: 100 },
+      ADMIN,
+    );
+    const all = await searchFiles({ pageSize: 100 }, ADMIN);
+
+    expect(byType.items.every((file) => file.contentType === "image/png")).toBe(true);
+    expect(byUploader.items.every((file) => file.uploadedById === MOCK_FILE_UPLOADERS[1].id)).toBe(true);
+    expect(byType.items.length).toBeLessThan(all.items.length);
+    expect(byUploader.items.length).toBeLessThan(all.items.length);
+  });
+
+  it("filtra pelo período de envio, com o fim exclusivo", async () => {
+    const { items: all } = await searchFiles({ pageSize: 100 }, ADMIN);
+    const newest = all[0];
+
+    const { items } = await searchFiles(
+      { uploadedFrom: newest.uploadedAt, uploadedTo: new Date(Date.parse(newest.uploadedAt) + 1).toISOString() },
+      ADMIN,
+    );
+
+    expect(items.map((file) => file.id)).toEqual([newest.id]);
+  });
+
+  it("recusa início igual ou posterior ao fim", async () => {
+    const instant = new Date().toISOString();
+
+    await expect(
+      searchFiles({ uploadedFrom: instant, uploadedTo: instant }, ADMIN),
+    ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR" });
+  });
+
+  it("recusa quem não tem files.files.read", async () => {
+    await expect(searchFiles({}, EMPLOYEE)).rejects.toMatchObject({
+      status: 403,
+      code: "FORBIDDEN",
+      details: { requiredPermission: "files.files.read" },
+    });
+  });
+
+  it("simula a falha de carregamento", async () => {
+    await expect(searchFiles({ search: "falha" }, ADMIN)).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+});
+
+// Com latência zero, a verificação simulada termina 1 ms depois do envio. O
+// relógio fica parado para cada teste decidir quando ela termina.
+function finishVerification() {
+  jest.setSystemTime(Date.now() + 1);
+}
+
+describe("sendFile (FEAT-ARQ-001, ADR-015 e ADR-023)", () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: Date.now() });
+  });
+
+  it("cria o registro em verificação e o libera depois da verificação", async () => {
+    const { fileId, status } = await sendFile(PHOTO, ADMIN);
+
+    expect(status).toBe(FILE_STATUS.QUARANTINED);
+    await expect(getFilePreviewUrl(fileId, ADMIN)).rejects.toMatchObject({
+      status: 409,
+      code: "FILE_IN_QUARANTINE",
+    });
+
+    finishVerification();
+    await expect(getFile(fileId, ADMIN)).resolves.toMatchObject({
+      status: FILE_STATUS.RELEASED,
+      name: PHOTO.name,
+      uploadedById: ADMIN.userId,
+    });
+    await expect(getFilePreviewUrl(fileId, ADMIN)).resolves.toMatchObject({
+      url: PHOTO.uri,
+    });
+  });
+
+  it("um arquivo liberado passa a aparecer na busca", async () => {
+    const { fileId } = await sendFile(PHOTO, ADMIN);
+    finishVerification();
+
+    const { items } = await searchFiles({ search: "Fachada nova" }, ADMIN);
+    expect(items.map((file) => file.id)).toContain(fileId);
+  });
+
+  it("remove o arquivo reprovado na verificação", async () => {
+    const { fileId } = await sendFile({ ...PHOTO, name: "Foto recusada.jpg" }, ADMIN);
+    finishVerification();
+
+    await expect(getFile(fileId, ADMIN)).resolves.toMatchObject({
+      status: FILE_STATUS.REMOVED,
+    });
+    await expect(getFilePreviewUrl(fileId, ADMIN)).rejects.toMatchObject({
+      code: "FILE_NOT_FOUND",
+    });
+  });
+
+  it("recusa tipo não aceito e tamanho acima de 10 MB", async () => {
+    await expect(
+      sendFile({ ...PHOTO, contentType: "application/pdf" }, ADMIN),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: { field: "contentType" } });
+    await expect(
+      sendFile({ ...PHOTO, sizeBytes: 10 * 1024 * 1024 + 1 }, ADMIN),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", details: { field: "sizeBytes" } });
+  });
+
+  it("recusa quem não tem files.files.create", async () => {
+    await expect(sendFile(PHOTO, MANAGER)).rejects.toMatchObject({
+      status: 403,
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("simula a falha do envio do conteúdo", async () => {
+    await expect(
+      sendFile({ ...PHOTO, name: "falha-envio.jpg" }, ADMIN),
+    ).rejects.toMatchObject({ code: "NETWORK_ERROR" });
+  });
+
+  it("repete o envio do conteúdo sobre o mesmo registro enquanto a URL vale", async () => {
+    const failing = { ...PHOTO, name: "falha-envio.jpg" };
+    const first = await sendFile(failing, ADMIN).catch((error) => error);
+    expect(first.pendingUpload.fileId).toBeTruthy();
+
+    const second = await sendFile(failing, ADMIN, {
+      pendingUpload: first.pendingUpload,
+    }).catch((error) => error);
+    expect(second.pendingUpload.fileId).toBe(first.pendingUpload.fileId);
+  });
+
+  it("não reaproveita o registro quando o armazenamento recusa a URL", async () => {
+    const error = await sendFile(PHOTO, ADMIN, {
+      pendingUpload: {
+        fileId: "file-antigo",
+        status: FILE_STATUS.QUARANTINED,
+        uploadUrl: "mock-upload://files/file-inexistente",
+        uploadUrlExpiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+      },
+    }).catch((caught) => caught);
+
+    expect(error).toMatchObject({ status: 403 });
+    expect(error.pendingUpload).toBeUndefined();
+  });
+
+  it("cria outro registro quando a URL de escrita está para vencer", async () => {
+    const failing = { ...PHOTO, name: "falha-envio.jpg" };
+    const first = await sendFile(failing, ADMIN).catch((error) => error);
+    const expiring = {
+      ...first.pendingUpload,
+      uploadUrlExpiresAt: new Date(Date.now() + 30 * 1000).toISOString(),
+    };
+
+    const second = await sendFile(failing, ADMIN, { pendingUpload: expiring }).catch(
+      (error) => error,
+    );
+    expect(second.pendingUpload.fileId).not.toBe(first.pendingUpload.fileId);
+  });
+
+  it("lê o tamanho do próprio arquivo quando o seletor não o informa", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn(() =>
+      Promise.resolve({ blob: () => Promise.resolve({ size: 2048, type: "image/jpeg" }) }),
+    );
+    try {
+      const { fileId } = await sendFile({ ...PHOTO, sizeBytes: null }, ADMIN);
+      expect(global.fetch).toHaveBeenCalledWith(PHOTO.uri);
+      await expect(getFile(fileId, ADMIN)).resolves.toMatchObject({
+        status: FILE_STATUS.QUARANTINED,
+      });
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it("sem tamanho legível, falha antes de criar o registro", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = jest.fn(() => Promise.reject(new Error("sem acesso")));
+    try {
+      await expect(
+        sendFile({ ...PHOTO, sizeBytes: undefined }, ADMIN),
+      ).rejects.toMatchObject({ code: "FILE_READ_FAILED" });
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it("foto de perfil nunca aparece na busca", async () => {
+    const { fileId } = await sendFile({ ...PHOTO, purpose: "profilePhoto" }, ADMIN);
+    finishVerification();
+    await expect(getFile(fileId, ADMIN)).resolves.toMatchObject({
+      status: FILE_STATUS.RELEASED,
+    });
+
+    const { items } = await searchFiles({ search: "Fachada nova" }, ADMIN);
+    expect(items).toHaveLength(0);
+  });
+});
+
+describe("getFilePreviewUrl (FEAT-ARQ-002)", () => {
+  it("emite acesso de leitura válido por 15 minutos", async () => {
+    jest.useFakeTimers({ now: Date.parse("2026-10-06T13:00:00Z") });
+    const { url, expiresAt } = await getFilePreviewUrl("file-001", ADMIN);
+
+    expect(typeof url).toBe("string");
+    expect(expiresAt).toBe("2026-10-06T13:15:00.000Z");
+  });
+
+  it("responde 404 para arquivo inexistente ou removido", async () => {
+    await expect(getFilePreviewUrl("nao-existe", ADMIN)).rejects.toMatchObject({
+      status: 404,
+      code: "FILE_NOT_FOUND",
+    });
+    await expect(getFilePreviewUrl(MOCK_FILE_IDS.REMOVED, ADMIN)).rejects.toMatchObject({
+      code: "FILE_NOT_FOUND",
+    });
+  });
+
+  it("o detalhe responde em qualquer situação", async () => {
+    await expect(getFile(MOCK_FILE_IDS.QUARANTINED, ADMIN)).resolves.toMatchObject({
+      status: FILE_STATUS.QUARANTINED,
+    });
+    await expect(getFile(MOCK_FILE_IDS.REMOVED, ADMIN)).resolves.toMatchObject({
+      status: FILE_STATUS.REMOVED,
+    });
+  });
+});

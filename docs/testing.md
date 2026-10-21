@@ -269,6 +269,24 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
       alterações" diz "Setores incluídos: Qualidade" (4.3).
 - [ ] Com o perfil `manager`, o link "Alterar setores do tipo" não aparece.
 
+### Arquivos
+
+Cenários do mock em [mocks.md](mocks.md#arquivos). Os testes de
+`src/features/files/__tests__/file-screens.test.js` cobrem os estados das três
+telas sobre o mock; o checklist confere o que eles não alcançam.
+
+- [ ] "Arquivos" aparece no menu para admin, RH e gestor, e não para as demais
+      contas.
+- [ ] A galeria abre em Android e iOS, e uma foto HEIC do iPhone é aceita.
+- [ ] Busca, filtros, chips e "Limpar filtros" restringem e devolvem a lista.
+- [ ] Um envio aparece como "Em verificação" e, cerca de 5 s depois, como
+      "Liberado", já na lista ao voltar.
+- [ ] Um arquivo com `recusad` no nome termina como "Arquivo recusado".
+- [ ] A pré-visualização de "Teste – acesso que expira em 30 s" some aos 30 s,
+      e "Solicitar novo acesso" a traz de volta.
+- [ ] Sair do envio com arquivo escolhido pede "Descartar este envio?".
+- [ ] O voltar do Android volta uma etapa do envio e, na primeira, sai dele.
+
 ### Teclado
 
 - [ ] Em toda tela ou modal com campo, focar um campo (texto e numérico) o

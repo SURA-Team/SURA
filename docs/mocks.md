@@ -389,6 +389,41 @@ No autocadastro:
 A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
 convidado a `registration_pending`, como no ADR-026.
 
+### Arquivos
+
+O mock segue o [contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
+e serve às telas da
+[TASK-ARQ-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.md).
+`src/services/mocks/fixtures/files-fixtures.js` traz 18 imagens liberadas, dois
+arquivos de cenário que aparecem na busca e dois que só abrem pelo endereço
+direto. As imagens servidas são as fotos locais das propriedades.
+
+Permissões por papel, só no mock (o contrato ainda não tem matriz):
+
+| Conta | `files.files.read` | `files.files.create` |
+| --- | --- | --- |
+| `admin@sura.test` e `rh@sura.test` | Sim | Sim |
+| `gestor@sura.test` | Sim | Não: o envio mostra "Sem permissão para enviar" |
+| Demais contas | Não: a lista mostra "Você não tem acesso aos arquivos" e o menu esconde Arquivos | Não |
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Erro de carregamento da lista | Buscar `falha` | HTTP 503 |
+| Período inválido | `uploadedFrom` igual ou posterior a `uploadedTo` | HTTP 400 `VALIDATION_ERROR` |
+| Liberação | Enviar uma imagem qualquer | `quarantined` e, depois de 20 vezes a latência (5 s no padrão), `released`; o arquivo passa a aparecer na busca |
+| Recusa na verificação | Nome do arquivo com `recusad` | `removed` depois do mesmo intervalo |
+| Falha no envio do conteúdo | Nome do arquivo com `falha-envio` | `NETWORK_ERROR` no envio do binário; o registro criado fica órfão |
+| Tipo ou tamanho recusado | Escolher um arquivo que não seja JPEG, PNG, WebP ou HEIC, ou acima de 10 MB | O app recusa antes de enviar; o mock também responde `VALIDATION_ERROR` em `contentType` ou `sizeBytes` |
+| Acesso expirado | Abrir "Teste – acesso que expira em 30 s" | O acesso de leitura vale 30 s, em vez dos 15 minutos do ADR-015 |
+| Falha ao carregar a pré-visualização | Abrir "Teste – falha ao carregar" | HTTP 503 em `getFilePreviewUrl` |
+| Em verificação | Abrir `/files/file-em-verificacao` | `getFilePreviewUrl` responde 409 `FILE_IN_QUARANTINE` |
+| Arquivo indisponível | Abrir `/files/file-removido` ou um identificador inexistente | HTTP 404 `FILE_NOT_FOUND` |
+
+A busca devolve só arquivos `released`: removidos e fotos de perfil nunca
+aparecem, como no contrato, e os em verificação também ficam de fora enquanto a
+pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio sai
+de `MOCK_FILE_UPLOADERS`; no contrato ele pertence ao Serviço de Usuários.
+
 ## Organização do código
 
 ```text
@@ -404,6 +439,7 @@ src/services/mocks/
   fixtures/sectors-fixtures.js        dataset de setores e vocabulário (tipo, presença, status)
   fixtures/job-titles-fixtures.js     catálogo de cargos
   fixtures/users-fixtures.js          usuários, convites, cargos e escopo do convite
+  fixtures/files-fixtures.js          arquivos, responsáveis pelo envio e cenários
   property-type-sectors-store.js      setores vigentes de cada tipo de propriedade e sua versão
 src/services/auth/
   auth-service.js                     fachada pública: escolhe entre API e mock
@@ -432,6 +468,12 @@ src/services/job-titles/
   job-titles-service.js               fachada pública: escolhe entre API e mock
   job-titles-service.api.js           implementação real (`GET /job-titles`)
   job-titles-service.mock.js          implementação mockada
+src/services/files/
+  files-service.js                    fachada pública: escolhe entre API e mock
+  files-service.api.js                implementação real (HTTP e envio pela URL assinada)
+  files-service.mock.js               implementação mockada
+  file-types.js                       vocabulário do contrato (situações, tipos, limites)
+  local-file.js                       leitura do arquivo escolhido no aparelho (conteúdo e tamanho)
 ```
 
 A decisão entre mock e API real acontece **apenas** em
@@ -454,6 +496,11 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `listSectors({ page, pageSize, search, filters, sortOrder })`
 - `getSectorPresenceRanking({ metric, limit })`
 - `exportSectorsReport({ search, filters })`
+- `searchFiles(params, { roles })`
+- `getFile(fileId, { roles })`
+- `getFilePreviewUrl(fileId, { roles })`
+- `sendFile({ uri, name, contentType, sizeBytes, purpose }, { roles, userId }, { pendingUpload })`
+- `getFileUploaderOptions({ roles })`
 - `getPropertyTypeSectors(type)`
 - `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`
 - `listJobTitles(params, { roles })`

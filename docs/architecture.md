@@ -61,6 +61,10 @@ Fachada dos serviços (escolhe a implementação)
   reenvio e cancelamento.
 - `src/app/users/[id]/index.jsx`: detalhe do usuário.
 - `src/app/users/[id]/inactivate.jsx`: inativação com motivo e confirmação.
+- `src/app/files/index.jsx`: lista e busca de arquivos.
+- `src/app/files/upload.jsx`: envio de arquivo, sobre o componente reutilizável
+  `features/files/components/FileUploadFlow`.
+- `src/app/files/[id]/index.jsx`: pré-visualização e detalhe do arquivo.
 
 - `src/app/first-access/password.jsx`: troca obrigatória da senha temporária
   (FEAT-AUTH-009). A senha temporária digitada no login vai como senha atual.
@@ -74,16 +78,24 @@ pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
 `first-access`; o restante do app fica bloqueado até a etapa terminar.
 
 Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
-abre expandida quando a rota atual é uma das suas. "Usuários" é um item próprio
-do menu e só aparece com `users.users.read`.
+abre expandida quando a rota atual é uma das suas. "Usuários" e "Arquivos" são
+itens de primeiro nível; um item de primeiro nível com `permission` some do menu
+sem ela, como os filhos de uma seção ("Usuários" exige `users.users.read`, e
+"Arquivos", `files.files.read`).
 
-As rotas de propriedades e de usuários são as únicas empilhadas sobre outra (as
-demais navegam com `replace`), então mantêm a animação padrão da pilha e voltam
-com `router.back()`.
+As rotas de propriedades, de usuários e de arquivos são as únicas empilhadas
+sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
+pilha e voltam com `router.back()`.
+
+`FileUploadFlow` concentra as três etapas, o envio em duas etapas e o
+acompanhamento da verificação (`useFileVerification`), e recebe de quem o usa
+só o contexto do usuário e o que fazer ao sair. As regras puras ficam em
+`features/files/file-list-model.js`, `file-upload-model.js` e
+`file-preview-model.js`.
 
 A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
 `AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a
-tela de acesso da área autenticada (home, propriedades e setores). Depois da
+tela de acesso da área autenticada (home, propriedades, setores e arquivos). Depois da
 abertura, a tela de acesso mostra a landing com o painel de login fechado,
 inclusive durante o desbloqueio local; o painel abre por **Continuar** ou
 sozinho quando uma retomada não pode ser concluída. Uma sessão guardada não libera as rotas sozinha: com

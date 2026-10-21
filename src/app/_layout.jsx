@@ -94,6 +94,10 @@ function AppStack({ isAuthenticated, hasPendingFirstAccess }) {
           name="users"
           options={{ animation: "none", headerShown: false }}
         />
+        <Stack.Screen
+          name="files"
+          options={{ animation: "none", headerShown: false }}
+        />
       </Stack.Protected>
     </Stack>
   );
