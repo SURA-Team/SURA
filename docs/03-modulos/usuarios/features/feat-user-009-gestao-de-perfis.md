@@ -4,12 +4,12 @@ status: aprovado
 identificador: FEAT-USER-009
 modulo: usuarios
 area: produto
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-18
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+aprovado_em: 2026-10-20
 tags:
-  - tipo/feature
   - status/aprovado
+  - tipo/feature
   - modulo/usuarios
   - area/produto
 ---
@@ -35,6 +35,8 @@ Permitir criar, listar e consultar perfis de acesso, sem limite de quantidade, e
 2. Para criar, o colaborador escolhe "adicionar perfil", na lista de Vínculos → Perfis ou nos perfis do cargo em Vínculos → Cargos, e informa o nome e a descrição do perfil.
 3. O sistema cria o perfil, ainda sem permissões, e registra no histórico.
 4. Ao abrir o perfil em Vínculos → Perfis, o colaborador vê as permissões vinculadas, com o escopo de cada uma, e as edita conforme a [FEAT-USER-010](feat-user-010-vinculo-de-permissoes-ao-perfil.md).
+
+> **Decisão:** por Eduardo Kipper em 2026-10-18, a consulta dos usuários de um perfil fica fora do MVP e passa ao recorte `posterior` do [Inventário de funcionalidades](../../../01-produto/visao-e-estrategia/inventario-de-funcionalidades-de-cadastros-acessos-e-arquivos.md). Os frames do Figma, referência do aplicativo, não têm essa consulta.
 
 ## Fluxos alternativos e exceções
 
@@ -80,3 +82,9 @@ Permitir criar, listar e consultar perfis de acesso, sem limite de quantidade, e
 > **PENDENTE:** definir se o nome e o código do perfil são únicos, como o código é formado e se nome e descrição podem ser editados.
 
 > **PENDENTE:** definir se um perfil pode ser inativado ou excluído, e se o perfil `admin` pode ser alterado.
+
+> **PENDENTE (após o MVP):** decidir se e como o SURA mostra os usuários de um perfil. Pontos a levantar:
+> - **uso:** ver quem é afetado antes de editar as permissões de um perfil ([FEAT-USER-010](feat-user-010-vinculo-de-permissoes-ao-perfil.md)), entender o bloqueio `ROLE_IN_USE` na exclusão do perfil e saber quem tem o `admin` (ADR-030);
+> - **forma:** filtro "Perfil" na lista de Usuários ou lista própria no perfil. O [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml) já permite a consulta pelo filtro `role` de `listUsers`, sem operação nova;
+> - **acesso:** qual permissão vê a lista e se o escopo da pessoa limita os usuários mostrados;
+> - **design:** frames no Figma, que hoje não têm tela de perfil nem filtro por perfil na lista de Usuários.

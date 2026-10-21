@@ -6,12 +6,12 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: produto
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-18
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+aprovado_em: 2026-10-20
 tags:
-  - tipo/feature
   - status/aprovado
+  - tipo/feature
   - modulo/estrutura-organizacional
   - modulo/usuarios
   - area/produto
@@ -69,7 +69,7 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 1. O colaborador filtra a lista de cargos e abre um cargo.
 2. Para editar os perfis, marca e desmarca perfis, mantendo ao menos um. O perfil `admin` não é oferecido.
 3. Para editar o cargo superior, escolhe um cargo ativo ou deixa o cargo no topo da árvore.
-4. O sistema grava os perfis do cargo no Serviço de Usuários e o cargo superior em Estrutura Organizacional, conforme o ADR-030 e a [FEAT-ORG-005](feat-org-005-catalogo-de-cargos.md).
+4. Os perfis e o cargo superior são salvos separadamente, cada um com a própria ação de salvar: os perfis do cargo no Serviço de Usuários e o cargo superior em Estrutura Organizacional, conforme o ADR-030 e a [FEAT-ORG-005](feat-org-005-catalogo-de-cargos.md). Uma gravação não depende da outra, por decisão de Eduardo Kipper de 2026-10-18, registrada na [TASK-DOC-043](../../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md).
 5. Os perfis do cargo valem só para convites e transferências futuros: quem já ocupa o cargo mantém os perfis que tem.
 
 ### Perfis
@@ -92,7 +92,7 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 | Cargo superior que é o próprio cargo, está abaixo dele na árvore ou está inativo | A alteração é recusada, e nada muda |
 | Perfil `admin` | Não é oferecido aos cargos, e as permissões dele não são editáveis |
 | Permissão com escopo que ela não aceita | Não é oferecida para seleção |
-| Serviço de Usuários ou Auth API indisponível na gravação | Nada é alterado, e o colaborador pode tentar de novo |
+| Serviço indisponível na gravação | A gravação que falhou não é aplicada, e o colaborador pode tentar de novo. Em Cargos, a falha de uma das duas gravações não desfaz a outra |
 | Cargo que ficou sem perfil porque a segunda etapa do cadastro falhou | É concluído em Vínculos → Cargos; enquanto não tiver perfil, não recebe convite |
 
 ## Regras relacionadas
@@ -112,7 +112,7 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 | --- | --- |
 | Menu | Visível com ao menos uma permissão de vínculo |
 | Tipos de vínculo | Só os que o colaborador pode ver ou editar |
-| Alterações | Cada seleção é salva por inteiro: ou a lista completa é aplicada, ou nada muda |
+| Alterações | Cada gravação é feita por inteiro: ou a seleção completa é aplicada, ou nada muda. Em Cargos, os perfis e o cargo superior são duas gravações independentes |
 | Itens selecionáveis | Só setores, cargos e cargos superiores ativos |
 | Estados de tela | Carregando, vazio, nenhum resultado, erro, sem permissão, alterações salvas e descartar alterações; nos setores do tipo e nos cargos do setor, também conflito de edição |
 
@@ -125,6 +125,7 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 - [ ] Em Setores, um cargo marcado passa a constar da lista de cargos do setor.
 - [ ] Em Cargos, não é possível salvar um cargo sem nenhum perfil, e o `admin` não é oferecido.
 - [ ] Em Cargos, um cargo superior que forma ciclo, é o próprio cargo ou está inativo é recusado.
+- [ ] Em Cargos, salvar os perfis não altera o cargo superior, e salvar o cargo superior não altera os perfis.
 - [ ] Mudar os perfis de um cargo não altera os perfis de quem já o ocupa.
 - [ ] Em Perfis, as permissões do `admin` não são editáveis, e cada permissão só oferece os escopos que aceita.
 - [ ] A retirada de setor com usuários ativos ou convites pendentes nas propriedades do tipo é bloqueada, e o colaborador vê as propriedades que a impediram.
@@ -136,7 +137,7 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 
 - [Fluxo do Usuário — Vínculos](../../../05-experiencia-do-usuario/userflows/fluxo-de-vinculos.md)
 - [Matriz de permissões de Estrutura Organizacional](../matriz-de-permissoes.md), seção 6 (status: em revisão)
-- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `getPropertyTypeSectors`, `replacePropertyTypeSectors`, `getSectorJobTitles`, `replaceSectorJobTitles`, `listJobTitles` e `updateJobTitle`
+- [Contrato OpenAPI de Estrutura Organizacional](../../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `getPropertyTypeSectors`, `replacePropertyTypeSectors`, `getSectorJobTitles`, `replaceSectorJobTitles`, `listJobTitles`, `getJobTitle` e `updateJobTitleParent`
 - [Contrato OpenAPI de Usuários](../../../04-contratos/openapi/usuarios.openapi.yaml), operações `getJobTitleRoles`, `replaceJobTitleRoles`, `listRoles`, `getRole`, `listPermissions` e `replaceRolePermissions`
 - [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)
 - [TASK-UX-015 — Criar as telas de Vínculos em alta fidelidade](../../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md)
@@ -148,3 +149,5 @@ O botão "adicionar" leva às telas de cadastro de setor, de cargo e de perfil q
 > **PENDENTE:** definir os filtros das listas de setores, de cargos e de perfis. Os esboços de 2026-10-09 mostram filtro nas três listas, sem dizer por quais campos.
 
 > **PENDENTE:** definir o que Vínculos → Cargos mostra a quem tem só uma das leituras do tipo, `structures.jobTitles.read` ou `users.roles.read`, como registrado na Matriz de permissões.
+
+> **PENDENTE:** os frames de Vínculos do arquivo WIREFRAME do Figma (seção VÍNCULOS, `2392:3135`), conferidos em 2026-10-18, não têm o tipo Perfis (VINC 02 mostra só Propriedades, Setores e Cargos), nem os perfis do cargo em Vínculos → Cargos (VINC 05.2 mostra só o cargo superior), nem a escolha de perfis no cadastro do cargo (VINC 07.3). A [TASK-UX-015](../../../09-tasks/ux-ui/task-ux-015-criar-as-telas-de-vinculos-em-alta-fidelidade.md), concluída, registra esses frames como feitos. Confirmar com Bianca Volpato se eles estão em outro arquivo ou se ainda faltam; esta Feature Spec mantém os quatro tipos e os perfis do cargo, exigidos pelo ADR-030.

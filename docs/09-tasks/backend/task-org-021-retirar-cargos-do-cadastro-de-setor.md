@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-021
 execucao:
 modulo: estrutura-organizacional
@@ -9,8 +9,8 @@ atualizado_em: 2026-10-21
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-21
 tags:
+  - status/aprovado
   - tipo/task
-  - status/rascunho
   - modulo/estrutura-organizacional
   - area/backend
 ---

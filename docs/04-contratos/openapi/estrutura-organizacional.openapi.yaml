@@ -1,12 +1,12 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-19
+# Data: 2026-10-20
 # aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-19
+# aprovado_em: 2026-10-20
 # Status: aprovado
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020 e TASK-DOC-043
-# Origem da alteração: decisões de Eduardo Kipper de 2026-10-19 sobre getPropertyFormOptions e listPropertyManagers (TASK-ORG-020): fonte e elegibilidade dos responsáveis, limite de `limit`, critério da busca e situações do formulário; menu de Vínculos e cadastros sem vínculos (TASK-DOC-043)
+# Origem da alteração: decisões de Eduardo Kipper de 2026-10-19 sobre getPropertyFormOptions e listPropertyManagers (TASK-ORG-020); cargo superior em rota própria, `updateJobTitleParent`, por decisão de Eduardo Kipper de 2026-10-18 (TASK-DOC-043)
 # Branch: docs/task-doc-043-menu-de-vinculos
 
 openapi: 3.0.3
@@ -1345,9 +1345,8 @@ paths:
         lista de vários setores.
 
         Modelo do vínculo decidido pelo responsável, Eduardo Kipper, em 2026-10-06:
-        catálogo de cargos e lista de cargos no setor. A decisão diverge de `RN-ORG-79` e
-        `RN-ORG-91` (status: em revisão), que vinculam cada cargo a um único setor e
-        impedem a mudança de setor.
+        catálogo de cargos e lista de cargos no setor (RN-ORG-201), que substitui as
+        RN-ORG-79 e RN-ORG-91, descontinuadas.
 
         Falha total, sem aplicação parcial:
 
@@ -1558,8 +1557,9 @@ paths:
         `PUT /sectors/{id}/job-titles`, conforme o modelo decidido pelo responsável,
         Eduardo Kipper, em 2026-10-06.
 
-        `parentJobTitleId` define o cargo superior na árvore de cargos (ADR-030), com as
-        validações descritas em `updateJobTitle`.
+        O cargo nasce no topo da árvore de cargos. O cargo superior é definido depois, em
+        Vínculos → Cargos, por `PUT /job-titles/{id}/parent` (ADR-030), por decisão de
+        Eduardo Kipper de 2026-10-18, registrada na TASK-DOC-043.
       requestBody:
         required: true
         content:
@@ -1686,19 +1686,14 @@ paths:
       x-sura-permissao: structures.jobTitles.update
       x-sura-regras: [RN-ORG-78, RN-ORG-89, RN-ORG-90, RN-ORG-103, RN-ORG-104]
       description: |
-        Substitui o nome, a descrição e o cargo superior do cargo. A troca de nome fica
-        registrada no histórico, é permitida com ocupantes ativos e não altera os vínculos
-        existentes (RN-ORG-89, RN-ORG-90, RN-ORG-103 e RN-ORG-104). A situação usa rotas
-        próprias.
+        Substitui o nome e a descrição do cargo. A troca de nome fica registrada no
+        histórico, é permitida com ocupantes ativos e não altera os vínculos existentes
+        (RN-ORG-89, RN-ORG-90, RN-ORG-103 e RN-ORG-104). A situação usa rotas próprias.
 
-        **Cargo superior.** `parentJobTitleId` posiciona o cargo na árvore de cargos;
-        `null` ou ausente coloca o cargo no topo (ADR-030). O cargo superior precisa
-        existir e estar ativo, e não pode ser o próprio cargo; caso contrário, a resposta
-        é `VALIDATION_ERROR` com `details.field` igual a `parentJobTitleId`. Um cargo
-        superior que já esteja abaixo deste cargo formaria ciclo e retorna
-        `JOB_TITLE_HIERARCHY_CYCLE`. A mudança na árvore vale para convites e
-        transferências futuros e não altera vínculos nem perfis existentes. Gera evento
-        de auditoria (ADR-008).
+        O cargo superior não é alterado por esta operação: ele tem rota própria,
+        `PUT /job-titles/{id}/parent`, para que a edição do cargo e a de Vínculos → Cargos
+        não sobrescrevam uma à outra, por decisão de Eduardo Kipper de 2026-10-18,
+        registrada na TASK-DOC-043.
       requestBody:
         required: true
         content:
@@ -1721,20 +1716,7 @@ paths:
         '404':
           $ref: '#/components/responses/JobTitleNotFound'
         '409':
-          description: |
-            | Código | Condição |
-            |---|---|
-            | `JOB_TITLE_ALREADY_EXISTS` | Nome já usado por outro cargo (RN-ORG-78 e RN-ORG-81) |
-            | `JOB_TITLE_HIERARCHY_CYCLE` | O cargo superior informado está abaixo deste cargo na árvore (ADR-030) |
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                success: false
-                error:
-                  code: JOB_TITLE_HIERARCHY_CYCLE
-                  message: O cargo superior escolhido está abaixo deste cargo.
+          $ref: '#/components/responses/JobTitleAlreadyExists'
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
@@ -1781,6 +1763,67 @@ paths:
                   details:
                     sectorsCount: 2
                     linkedUsersCount: 15
+        '503':
+          $ref: '#/components/responses/PermissionResolutionUnavailable'
+
+  /job-titles/{id}/parent:
+    parameters:
+      - $ref: '#/components/parameters/JobTitleId'
+    put:
+      tags: [Cargos]
+      summary: Definir o cargo superior
+      operationId: updateJobTitleParent
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: structures.jobTitles.update
+      description: |
+        Define o cargo superior do cargo na árvore de cargos, em Vínculos → Cargos
+        (ADR-030). Só altera o cargo superior: o nome e a descrição são editados por
+        `updateJobTitle`. Rota própria por decisão de Eduardo Kipper de 2026-10-18,
+        registrada na TASK-DOC-043.
+
+        `parentJobTitleId` é obrigatório no corpo: um identificador posiciona o cargo
+        abaixo do cargo informado, e `null` coloca o cargo no topo da árvore. O cargo
+        superior precisa existir e estar ativo, e não pode ser o próprio cargo; caso
+        contrário, a resposta é `VALIDATION_ERROR` com `details.field` igual a
+        `parentJobTitleId`. Um cargo superior que já esteja abaixo deste cargo formaria
+        ciclo e retorna `JOB_TITLE_HIERARCHY_CYCLE`.
+
+        A mudança na árvore vale para convites e transferências futuros e não altera
+        vínculos nem perfis existentes. Gera evento de auditoria (ADR-008).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobTitleParentInput'
+      responses:
+        '200':
+          description: Cargo superior definido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTitleEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/JobTitleNotFound'
+        '409':
+          description: |
+            `JOB_TITLE_HIERARCHY_CYCLE` — o cargo superior informado está abaixo deste
+            cargo na árvore (ADR-030).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: JOB_TITLE_HIERARCHY_CYCLE
+                  message: O cargo superior escolhido está abaixo deste cargo.
         '503':
           $ref: '#/components/responses/PermissionResolutionUnavailable'
 
@@ -2466,22 +2509,31 @@ components:
       required: [name]
       additionalProperties: false
       description: |
-        Entrada do cadastro e da edição de cargo. O código e a situação não são aceitos:
-        o código é gerado pelo sistema e a situação usa rotas próprias.
+        Entrada do cadastro e da edição de cargo. O código, a situação e o cargo superior
+        não são aceitos: o código é gerado pelo sistema, a situação usa rotas próprias e o
+        cargo superior é definido por `PUT /job-titles/{id}/parent`.
       properties:
         name:
           type: string
           minLength: 1
         description:
           type: string
+      example:
+        name: Recepcionista
+        description: Atende hóspedes na recepção.
+
+    JobTitleParentInput:
+      type: object
+      required: [parentJobTitleId]
+      additionalProperties: false
+      description: Entrada da definição do cargo superior (ADR-030).
+      properties:
         parentJobTitleId:
           type: string
           nullable: true
           minLength: 1
-          description: Cargo superior. `null` ou ausente coloca o cargo no topo da árvore (ADR-030).
+          description: Cargo superior. `null` coloca o cargo no topo da árvore.
       example:
-        name: Recepcionista
-        description: Atende hóspedes na recepção.
         parentJobTitleId: job-title-reception-manager
 
     JobTitleEnvelope:
@@ -2677,7 +2729,7 @@ components:
 
     JobTitleAlreadyExists:
       description: |
-        `JOB_TITLE_ALREADY_EXISTS` — nome já usado por outro cargo, em qualquer setor
+        `JOB_TITLE_ALREADY_EXISTS` — nome já usado por outro cargo, em todo o SURA
         (RN-ORG-78 e RN-ORG-81).
       content:
         application/json:

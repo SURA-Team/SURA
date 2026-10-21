@@ -3,12 +3,12 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-18
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+aprovado_em: 2026-10-20
 tags:
-  - tipo/ux
   - status/aprovado
+  - tipo/ux
   - modulo/estrutura-organizacional
   - area/ux-ui
 ---
@@ -277,9 +277,8 @@ O relatório da lista usa os filtros aplicados, e a mensagem de sucesso não rep
 | Situação | Mensagem | Frames |
 | --- | --- | --- |
 | Nome já usado (`JOB_TITLE_ALREADY_EXISTS`), no campo Nome | **Já existe um cargo com este nome no SURA.** | CARG 02.7 |
-| Setor inativo escolhido | **Escolha um setor ativo.** | sem frame |
 
-A mensagem de nome já usado vale para o cadastro e para a troca de nome, inclusive quando o outro cargo é de outro setor, conforme `RN-ORG-78` e `RN-ORG-81`. A troca de nome de um cargo com colaboradores ativos é permitida e não gera aviso (`RN-ORG-103`).
+A mensagem de nome já usado vale para o cadastro e para a troca de nome, conforme `RN-ORG-78` e `RN-ORG-81`: o nome é único em todo o SURA. O cadastro do cargo não tem setor (`RN-ORG-201`), e por isso não há mensagem de setor inativo. A troca de nome de um cargo com colaboradores ativos é permitida e não gera aviso (`RN-ORG-103`).
 
 ### 6.2 Inativação
 

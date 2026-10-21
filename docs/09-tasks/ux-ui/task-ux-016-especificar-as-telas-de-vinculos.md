@@ -7,12 +7,12 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-18
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+aprovado_em: 2026-10-20
 tags:
-  - tipo/task
   - status/aprovado
+  - tipo/task
   - area/ux-ui
   - modulo/estrutura-organizacional
   - modulo/usuarios
@@ -43,11 +43,11 @@ A [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-d
 
 - Especificar a entrada do menu Vínculos e a escolha do tipo de vínculo, com a regra de exibição por permissão da seção 6 da [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
 - especificar as telas de lista e de seleção de Propriedades, Setores, Cargos e Perfis, com os filtros das listas, a consulta sem permissão de edição e o botão "adicionar";
-- especificar, em Vínculos → Cargos, a escolha de ao menos um perfil, sem o `admin`, e a escolha do cargo superior, com as recusas por ciclo, pelo próprio cargo e por cargo inativo;
+- especificar, em Vínculos → Cargos, a escolha de ao menos um perfil, sem o `admin`, e a escolha do cargo superior, com as recusas por ciclo, pelo próprio cargo e por cargo inativo, cada uma com a própria ação de salvar, conforme a FEAT-ORG-008;
 - especificar, em Vínculos → Perfis, a escolha das permissões agrupadas por módulo e do escopo de cada uma, só entre os escopos que a permissão aceita, e a exibição sem edição do `admin`;
 - especificar os estados de carregando, vazio, nenhum resultado, erro, sem permissão, alterações salvas e descartar alterações e, nos setores do tipo e nos cargos do setor, o conflito de edição;
 - especificar os bloqueios: retirada de setor com usuários ou convites pendentes nas propriedades do tipo, retirada de cargo com ocupantes ou convites pendentes no setor, e falha do serviço na gravação;
-- redigir as mensagens que ainda não existem: retirada de cargo do setor bloqueada, cargo sem perfil, cargo superior recusado, aviso de perfis do cargo não gravados no cadastro do cargo e aviso fixo de administrador único;
+- redigir as mensagens que ainda não existem: retirada de cargo do setor bloqueada, cargo sem perfil, cargo superior recusado e aviso de perfis do cargo não gravados no cadastro do cargo;
 - registrar os frames da TASK-UX-015 usados em cada tela.
 
 ## O que não deve ser feito (fora do escopo)
@@ -83,7 +83,7 @@ Desbloqueia: [TASK-ORG-018 — Implementar as telas de Vínculos](../frontend/ta
 - [ ] A especificação diz quais tipos de vínculo e quais ações aparecem para cada permissão da seção 6 da Matriz de permissões.
 - [ ] Cada tela tem os estados de carregando, vazio, nenhum resultado, erro e sem permissão, e os setores do tipo e os cargos do setor têm o conflito de edição.
 - [ ] Os bloqueios da retirada de setor e de cargo, do cargo sem perfil e do cargo superior recusado têm comportamento e mensagem.
-- [ ] O aviso de perfis do cargo não gravados e o aviso de administrador único têm texto.
+- [ ] O aviso de perfis do cargo não gravados tem texto.
 - [ ] Nenhuma mensagem repete o valor digitado nem mostra o nome técnico de uma permissão.
 - [ ] As pendências da FEAT-ORG-008 sobre os filtros e sobre a leitura parcial de Vínculos → Cargos estão resolvidas ou registradas com o documento que as decide.
 
@@ -92,3 +92,7 @@ Desbloqueia: [TASK-ORG-018 — Implementar as telas de Vínculos](../frontend/ta
 > **PENDENTE:** definir o responsável pela Task.
 
 > **PENDENTE:** definir se as telas de Vínculos ficam numa especificação própria ou numa seção nova da Especificação de UX/UI — Estrutura Organizacional, que hoje cobre só Estrutura Organizacional.
+
+> **PENDENTE:** definir a tela e a Task do aviso fixo de administrador único do ADR-030. Ele não é das telas de Vínculos, e nenhuma Feature Spec diz onde ele aparece.
+
+> **PENDENTE:** os frames de Vínculos da TASK-UX-015 no Figma não têm o tipo Perfis nem os perfis do cargo, conforme a pendência da FEAT-ORG-008. Sem esses frames, a especificação de Perfis e dos perfis do cargo depende da confirmação de Bianca Volpato.

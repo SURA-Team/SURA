@@ -5,12 +5,12 @@ modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-18
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+aprovado_em: 2026-10-20
 tags:
-  - tipo/ux
   - status/aprovado
+  - tipo/ux
   - modulo/estrutura-organizacional
   - modulo/usuarios
   - area/ux-ui
@@ -92,7 +92,7 @@ Só aparecem os tipos de vínculo que o colaborador pode ver ou editar.
 2. O aplicativo mostra os perfis do cargo e o cargo superior na árvore de cargos.
 3. O colaborador marca e desmarca perfis, mantendo ao menos um; o `admin` não é oferecido.
 4. O colaborador escolhe o cargo superior entre os cargos ativos, ou deixa o cargo no topo.
-5. O colaborador salva. Os perfis do cargo valem para convites e transferências futuros, e não mudam os perfis de quem já ocupa o cargo ([ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)).
+5. O colaborador salva os perfis e o cargo superior separadamente: cada um tem a própria ação de salvar, e uma gravação não depende da outra ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)). Os perfis do cargo valem para convites e transferências futuros, e não mudam os perfis de quem já ocupa o cargo ([ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)).
 
 ### 5.4 Perfis
 
@@ -129,13 +129,13 @@ O botão só aparece para quem tem a permissão de cadastro correspondente.
 | Cargo sem nenhum perfil marcado | 5.3, passo 3 | Não é possível salvar |
 | Cargo superior que forma ciclo, é o próprio cargo ou está inativo | 5.3, passo 4 | A alteração é recusada |
 | Cargo sem perfil por falha na segunda etapa do cadastro | Retorno do cadastro de cargo | O cadastro avisa e oferece concluir em Vínculos → Cargos (ADR-030) |
-| Serviço indisponível na gravação | Passo 8 | Nada é alterado; o colaborador pode tentar de novo |
+| Serviço indisponível na gravação | Passo 8 | A gravação que falhou não é aplicada; o colaborador pode tentar de novo. Em Cargos, a falha de uma das duas gravações não desfaz a outra |
 | Saída com alterações não salvas | Qualquer seleção | O aplicativo pede confirmação para descartar |
 
 ## 8. Regras gerais
 
 - O menu e cada tipo de vínculo dependem das permissões do colaborador.
-- Cada seleção é gravada por inteiro: ou a lista completa é aplicada, ou nada muda.
+- Cada gravação é feita por inteiro: ou a seleção completa é aplicada, ou nada muda. Em Cargos, os perfis e o cargo superior são duas gravações independentes.
 - Só setores, cargos e cargos superiores ativos podem ser escolhidos.
 - Os cadastros de setor e de cargo não mantêm vínculos; tudo o que eles definem em vínculos é editado aqui.
 
