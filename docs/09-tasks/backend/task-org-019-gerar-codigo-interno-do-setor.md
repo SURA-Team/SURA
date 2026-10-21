@@ -4,9 +4,9 @@ status: aprovado
 identificador: TASK-ORG-019
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-19
+atualizado_em: 2026-10-21
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-19
+aprovado_em: 2026-10-21
 tags:
   - tipo/task
   - status/aprovado
@@ -33,14 +33,14 @@ Os dois critérios do código saíram da TASK-ORG-009 e vieram para esta Task, p
 - **Repositório:** `SURA-Team/SURA`
 - **Branch de trabalho:** `feature/task-org-019-gerar-codigo-interno-do-setor`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** Guilherme Fischer
 
 ## O que deve ser feito (escopo)
 
 - Gerar o código interno `code` no cadastro do setor, no formato `SET-` seguido de quatro dígitos, sequencial entre os setores, único, permanente e nunca reutilizado. Acima de 9999, a numeração continua sem alterar os códigos anteriores (`RN-ORG-66`);
 - devolver `code` em todas as respostas que trazem o setor;
 - recusar `code` na entrada do cadastro e da edição do setor com HTTP 400;
-- atribuir código aos setores já cadastrados, sem repetir números.
+- atribuir código aos setores já cadastrados, sem repetir números. A ordem dessa atribuição está em Pendências.
 
 ## O que não deve ser feito (fora do escopo)
 
@@ -59,11 +59,14 @@ Os dois critérios do código saíram da TASK-ORG-009 e vieram para esta Task, p
 
 - O código é gerado pelo servidor e não depende de dado informado pelo cliente;
 - dois cadastros simultâneos não recebem o mesmo código;
-- as respostas de erro seguem o ADR-011 e o catálogo do ADR-019, sem devolver o valor recebido.
+- as respostas de erro seguem o ADR-011 e o catálogo do ADR-019, sem devolver o valor recebido;
+- a migration parte da head vigente do Alembic na `dev`, sem criar uma segunda head.
 
 ## Dependências
 
 Bloqueada por: nenhuma. O contrato já define o código, e o cadastro de setores já está na `dev`.
+
+Coordenação: a [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) altera as mesmas operações (`createSector`, `updateSector` e `SectorInput`) e também cria migration. Esta Task parte da `dev` depois do merge da TASK-ORG-015, ou parte da head que a TASK-ORG-015 criar, para a `dev` não ficar com duas heads do Alembic.
 
 Desbloqueia: nenhuma Task.
 
@@ -71,10 +74,12 @@ Desbloqueia: nenhuma Task.
 
 - [ ] O setor criado recebe `code` no formato `SET-0001`, e o criado em seguida recebe o próximo número da sequência.
 - [ ] `code` enviado na entrada do cadastro ou da edição retorna HTTP 400 com `VALIDATION_ERROR`.
-- [ ] `getSector` e `listSectors` devolvem `code`.
+- [ ] `createSector`, `getSector`, `listSectors` e `updateSector` devolvem `code`.
 - [ ] O `code` de um setor não muda na edição nem na inativação.
 - [ ] Depois do ajuste, todos os setores já cadastrados têm `code`, sem repetição.
 
 ## Pendências
 
-> **PENDENTE:** responsável pela Task.
+> **PENDENTE:** ordem da atribuição de código aos setores já cadastrados. O critério só exige que não haja repetição.
+> - **Referência:** a TASK-ORG-014, que fez o mesmo para as propriedades, não registrou a ordem; a implementação dela, no `SURA-Team/SURA`, numerou as propriedades na ordem do cadastro.
+> - **O que destrava:** o responsável pela Task registrar se a ordem importa e, se importar, qual é.

@@ -5,9 +5,9 @@ identificador: TASK-ORG-009
 execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-19
+atualizado_em: 2026-10-21
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-19
+aprovado_em: 2026-10-21
 tags:
   - tipo/task
   - status/aprovado
@@ -37,12 +37,9 @@ A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](..
 ## O que deve ser feito (escopo)
 
 - Implementar `createSector` e `listSectors` e as operações de detalhe, edição e inativação de setor definidas pela TASK-DOC-038;
-- exigir no cadastro somente o nome e o tipo do setor (`RN-ORG-200`). `jobTitleIds` no cadastro é tratado na [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md);
-- gerar o código interno `code` no cadastro, no formato `SET-` seguido de quatro dígitos, sequencial entre os setores, único, permanente e nunca reutilizado. Acima de 9999, a numeração continua sem alterar os códigos anteriores (`RN-ORG-66`). O código é somente leitura, devolvido em todas as respostas que trazem o setor e recusado na entrada com HTTP 400;
+- exigir no cadastro somente o nome e o tipo do setor (`RN-ORG-200`). O tratamento de `jobTitleIds` no cadastro está em Pendências;
 - validar a unicidade do nome sem diferenciar maiúsculas e acentos;
 - criar o setor ativo, com presença vazia;
-- bloquear a inativação de setor com vínculos ativos com propriedades, conforme `RN-ORG-61`;
-- não alterar os cargos do catálogo nem a lista de cargos do setor quando o setor for inativado: a `RN-ORG-94`, que inativava os cargos do setor, foi descontinuada;
 - emitir evento de auditoria em cadastro, edição e inativação, conforme o [ADR-008](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
 - verificar a permissão de cada operação por meio da Auth API.
 
@@ -51,12 +48,14 @@ A [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](..
 - Relatório, presença derivada e controle de concorrência, tratados nas TASK-ORG-003 e TASK-ORG-002;
 - vínculo de cargos ao setor, tratado na [TASK-ORG-010](task-org-010-implementar-vinculo-de-cargos-ao-setor.md);
 - busca e filtros, tratados na [TASK-ORG-011](task-org-011-implementar-busca-na-estrutura-organizacional.md);
-- reativação e histórico em tela, que não fazem parte do recorte do MVP.
+- reativação e histórico em tela, que não fazem parte do recorte do MVP;
+- o código interno `code` do setor (`RN-ORG-66`), transferido para a [TASK-ORG-019](task-org-019-gerar-codigo-interno-do-setor.md) (decisão P2);
+- o bloqueio da inativação de setor com vínculos ativos com propriedades (`RN-ORG-61`) e a manutenção dos cargos do catálogo e da lista de cargos do setor na inativação (`RN-ORG-94`, descontinuada), transferidos para a [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) (decisão P1).
 
 ## Regras e referências
 
 - [FEAT-ORG-003 — Cadastro e manutenção de setores e relatório do setor](../../03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md);
-- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `, `RN-ORG-94` (descontinuada), `RN-ORG-166` e `RN-ORG-170` (status: em revisão);
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-61`, `RN-ORG-66`, `RN-ORG-94` (descontinuada), `RN-ORG-166`, `RN-ORG-170` e `RN-ORG-200` (status: em revisão);
 - [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml);
 - [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md).
 
@@ -75,19 +74,21 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 ## Critérios de aceite
 
 - [x] Um setor com nome inédito é criado ativo, com presença vazia.
+- [x] `createSector` sem `name` ou sem `type` retorna HTTP 400 com `VALIDATION_ERROR`.
 - [x] Um setor com nome já existente, com outra combinação de maiúsculas ou acentos, retorna HTTP 409 com `SECTOR_ALREADY_EXISTS`.
 - [x] A edição sem `If-Match` retorna HTTP 428, e com `If-Match` desatualizado, HTTP 412.
 - [x] Cadastro, edição e inativação geram evento de auditoria.
 
 As evidências dos critérios marcados estão na descrição do [SURA#53](https://github.com/SURA-Team/SURA/pull/53).
 
-Seis critérios saíram desta Task em 2026-10-19, por decisão de Eduardo Kipper:
+O critério do cadastro foi dividido em 2026-10-21, na revisão do PR #117 do `docs-sura`: a metade do HTTP 400 sem `name` ou sem `type` fica nesta Task, atendida por `test_SectorInputExigeOsCamposObrigatoriosDoContrato`, e a metade do cadastro sem `jobTitleIds` está em Pendências.
 
-- o cadastro sem `name` ou sem `type` retornar HTTP 400 e sem `jobTitleIds` criar o setor passou para a [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md), que já trata o catálogo de cargos no cadastro de setor (decisão P3). O HTTP 400 sem `name` ou sem `type` já é atendido no código, por `test_SectorInputExigeOsCamposObrigatoriosDoContrato`;
+Cinco critérios saíram desta Task em 2026-10-19, por decisão de Eduardo Kipper:
+
 - o setor criado receber `code` no formato `SET-0001`, sequencial, e o `code` enviado na entrada retornar HTTP 400 passaram para a [TASK-ORG-019](task-org-019-gerar-codigo-interno-do-setor.md), criada para o código interno do setor (decisão P2);
 - o detalhe do setor devolver as propriedades em que ele está ativo, a inativação de setor com vínculo ativo ser recusada e os cargos manterem a situação ao inativar o setor passaram para a TASK-ORG-015, que deriva `presence` e `propertiesCount` de `property_type_sectors`, bloqueia a inativação com `SECTOR_HAS_LINKED_USERS` e retira a inativação dos cargos (decisão P1).
 
-O cadastro, o detalhe, a edição, a listagem e a inativação de setores funcionam na `dev`. Hoje o detalhe devolve `presence` e `propertiesCount` sem vínculo real, a inativação não é bloqueada por vínculos e ainda inativa os cargos do setor, e o setor não tem `code`.
+O cadastro, o detalhe, a edição, a listagem e a inativação de setores funcionam na `dev`. Os itens transferidos para a TASK-ORG-015 estão no PR #77 do `SURA-Team/SURA`, em revisão, e o código interno do setor aguarda a TASK-ORG-019.
 
 ## Pendências
 
@@ -103,5 +104,9 @@ Os campos obrigatórios e o código interno do setor foram decididos por Eduardo
 > **PENDENTE:** texto do critério do detalhe do setor. A TASK-ORG-009 pedia que o detalhe devolvesse "as propriedades em que ele está ativo", e a TASK-ORG-015 entrega os tipos de propriedade em `presence` e a contagem em `propertiesCount`, conforme o [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), que vincula o setor ao tipo de propriedade.
 > - **O que destrava:** Eduardo Kipper confirmar que a entrega da TASK-ORG-015 cobre o critério, ou ajustar o texto dele.
 
-> **PENDENTE:** verificação das permissões dos setores contra a Auth API real. As operações de setor foram testadas só com permissões simuladas.
-> - **O que destrava:** a [TASK-AUTH-018](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) concluída.
+> **PENDENTE:** verificação do HTTP 403 das operações de setor contra a Auth API real. As operações de setor foram testadas com permissões simuladas e, com permissão concedida, contra a Auth API e o Serviço de Usuários reais na verificação ponta a ponta da TASK-ORG-015 e da TASK-ORG-010; a recusa sem permissão ainda não foi verificada contra eles.
+> - **Situação:** destravada, porque a [TASK-AUTH-018](task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md) está concluída na `main`.
+> - **Quem verifica:** Guilherme Fischer, responsável por esta Task, pelo script `scripts/verificar_permissoes_estrutura.py` do `SURA-Team/SURA`, que já faz essa verificação para a TASK-ORG-002 e a TASK-ORG-004.
+
+> **PENDENTE:** `jobTitleIds` no cadastro do setor. As fontes divergem: a `RN-ORG-200` (em revisão) diz que o cadastro do setor não pede cargos, que são escolhidos no menu Vínculos ([TASK-DOC-043](../documentacao/task-doc-043-documentar-o-menu-de-vinculos.md)), e a [TASK-ORG-015](task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) faz o cadastro aceitar `jobTitleIds` de cargos ativos. Por isso, a metade do critério do cadastro que pedia criar o setor sem `jobTitleIds` fica sem destino.
+> - **O que destrava:** Eduardo Kipper decidir entre retirar o campo do cadastro (TASK-DOC-043) e mantê-lo validado (TASK-ORG-015).
