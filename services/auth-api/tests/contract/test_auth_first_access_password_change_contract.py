@@ -593,6 +593,71 @@ def test_TrocaGeraEventoDeAuditoriaSemSenhasNemHashes(harness: Harness, caplog) 
         assert secret not in caplog.text
 
 
+# --------------------------------------------------------------------------------------
+# Contrato: `changePassword`, `ChangePasswordRequest` e `PasswordChangeRequired`
+# (contrato de Autenticacao e Acessos do docs-sura)
+# --------------------------------------------------------------------------------------
+
+_MESSAGE_ENVELOPE = {"success", "data", "data.message"}
+_ERROR = {"success", "error", "error.code", "error.message", "error.details"}
+
+
+def _keys(value, prefix: str = "") -> set[str]:
+    if not isinstance(value, dict):
+        return set()
+
+    keys: set[str] = set()
+    for key, item in value.items():
+        path = f"{prefix}{key}"
+        keys.add(path)
+        keys |= _keys(item, f"{path}.")
+
+    return keys
+
+
+def test_RespostasDaTrocaTemSoAsChavesDoContrato(harness: Harness) -> None:
+    # Criterio 15.
+    temporary = harness.temporary_password()
+    restricted = harness.login(temporary).json()["data"]["accessToken"]
+    bodies = {
+        "401": harness.change(restricted, "Errada#2026"),
+        "400": harness.change(restricted, temporary, new=temporary),
+        "403PasswordChangeRequired": harness.client.get(
+            PERMISSIONS_PATH, headers=_bearer(restricted)
+        ),
+        "200": harness.change(restricted, temporary),
+    }
+    common = harness.login(NEW_PASSWORD).json()["data"]["accessToken"]
+    bodies["403Forbidden"] = harness.change(common, NEW_PASSWORD, new="OutraSenha#2027")
+
+    assert {name: response.status_code for name, response in bodies.items()} == {
+        "401": 401,
+        "400": 400,
+        "403PasswordChangeRequired": 403,
+        "200": 200,
+        "403Forbidden": 403,
+    }
+    assert _keys(bodies["200"].json()) == _MESSAGE_ENVELOPE
+    for name in ("401", "400", "403PasswordChangeRequired", "403Forbidden"):
+        assert _keys(bodies[name].json()) <= _ERROR | {"error.details.field"}, name
+    # Nenhum dos dois 403 traz `requiredPermission` (excecao do ADR-026 ao ADR-019).
+    assert bodies["403PasswordChangeRequired"].json()["error"]["details"] == {}
+    assert bodies["403Forbidden"].json()["error"]["details"] == {}
+
+
+def test_CorpoDaTrocaPublicadoComoNoContrato() -> None:
+    operation = app.openapi()["paths"]["/api/v1/auth/password/change"]["post"]
+    reference = operation["requestBody"]["content"]["application/json"]["schema"]["$ref"]
+    schema = app.openapi()["components"]["schemas"][reference.rsplit("/", 1)[-1]]
+
+    assert reference.endswith("/ChangePasswordRequest")
+    assert sorted(schema["required"]) == ["currentPassword", "newPassword"]
+    assert schema["additionalProperties"] is False
+    assert schema["properties"]["currentPassword"]["maxLength"] == 72
+    assert schema["properties"]["newPassword"]["minLength"] == 8
+    assert schema["properties"]["newPassword"]["maxLength"] == 72
+
+
 def _change_events(harness: Harness) -> list:
     return [
         event
