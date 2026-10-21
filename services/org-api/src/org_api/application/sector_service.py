@@ -127,8 +127,8 @@ class SectorService:
         link_inspector: SectorLinkInspector,
         property_type_sectors: PropertyTypeSectorRepository,
         property_counter: PropertyCounter,
-        sector_job_titles: SectorJobTitleRepository | None = None,
-        job_titles: JobTitleRepository | None = None,
+        sector_job_titles: SectorJobTitleRepository,
+        job_titles: JobTitleRepository,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -337,10 +337,7 @@ class SectorService:
             properties_count=sum(counts.get(item, 0) for item in types),
         )
 
-    def _listed_job_titles(self, sector_id: str) -> tuple[JobTitle, ...] | None:
-        if self._sector_job_titles is None or self._job_titles is None:
-            return None
-
+    def _listed_job_titles(self, sector_id: str) -> tuple[JobTitle, ...]:
         return resolve_listed_job_titles(
             self._job_titles, self._sector_job_titles.get(sector_id).job_title_ids
         )

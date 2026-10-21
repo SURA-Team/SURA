@@ -15,8 +15,10 @@ from org_api.domain.permissions import (
 )
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
+    InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
+    InMemorySectorJobTitleRepository,
     InMemorySectorRepository,
 )
 
@@ -85,6 +87,8 @@ def build_sector_context() -> SectorContext:
         link_inspector=links,
         property_type_sectors=type_sectors,
         property_counter=properties,
+        sector_job_titles=InMemorySectorJobTitleRepository(),
+        job_titles=InMemoryJobTitleRepository(),
         sector_id_factory=lambda: f"sector-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
