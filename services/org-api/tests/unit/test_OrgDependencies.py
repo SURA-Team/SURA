@@ -93,6 +93,25 @@ def test_BackendMemoryUsaRepositorioDeSetoresPorTipoEmMemoria() -> None:
     )
 
 
+def test_BackendMemoryLigaOVinculoPorTipoAoCadastroDeSetores() -> None:
+    """TASK-ORG-015: em memoria, o vinculo por tipo confere os setores sob a mesma trava."""
+
+    from datetime import UTC, datetime
+
+    from org_api.application.errors import UnknownSectorsError
+    from org_api.domain.property import PropertyType
+    from org_api.domain.sector import Sector, SectorType
+
+    now = datetime(2026, 10, 21, tzinfo=UTC)
+    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, now).inactivated(now)
+    repository = dependencies.build_property_type_sector_repository(
+        load_org_settings({}), InMemorySectorRepository([inativo])
+    )
+
+    with pytest.raises(UnknownSectorsError):
+        repository.replace(PropertyType.HOTEL, ("inativo",), expected_version=1)
+
+
 def test_BackendPostgresUsaRepositorioDeSetoresPorTipoDoPostgres(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

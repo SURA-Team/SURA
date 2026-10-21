@@ -250,7 +250,7 @@ def contract_context() -> Iterator[ContractContext]:
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
     sector_repository = InMemorySectorRepository()
-    type_sectors = InMemoryPropertyTypeSectorRepository()
+    type_sectors = InMemoryPropertyTypeSectorRepository(sector_repository)
     job_title_catalog = ContractJobTitleCatalog()
     sector_links = ContractSectorLinkInspector()
 

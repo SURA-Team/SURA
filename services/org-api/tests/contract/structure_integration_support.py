@@ -110,7 +110,7 @@ class IntegrationContext:
 
 def integration_context() -> Iterator[IntegrationContext]:
     sectors = InMemorySectorRepository()
-    property_type_sectors = InMemoryPropertyTypeSectorRepository()
+    property_type_sectors = InMemoryPropertyTypeSectorRepository(sectors)
     properties = InMemoryPropertyRepository()
     job_titles = InMemoryJobTitleRepository()
     job_title_codes = InMemoryCodeSequence()

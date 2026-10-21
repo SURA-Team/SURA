@@ -104,7 +104,7 @@ def get_job_title_code_sequence() -> CodeSequence:
 def get_property_type_sector_repository() -> PropertyTypeSectorRepository:
     # Em cache como os demais repositorios: em memoria, os vinculos precisam ser os
     # mesmos para o vinculo por tipo e para a presenca do setor (TASK-ORG-015).
-    return build_property_type_sector_repository(get_org_settings())
+    return build_property_type_sector_repository(get_org_settings(), get_sector_repository())
 
 
 @lru_cache
@@ -148,13 +148,23 @@ def build_job_title_code_sequence(settings: OrgSettings) -> CodeSequence:
     return InMemoryCodeSequence()
 
 
-def build_property_type_sector_repository(settings: OrgSettings) -> PropertyTypeSectorRepository:
-    """Escolhe o repositorio dos setores por tipo pelo ORG_REPOSITORY_BACKEND."""
+def build_property_type_sector_repository(
+    settings: OrgSettings,
+    sectors: SectorRepository | None = None,
+) -> PropertyTypeSectorRepository:
+    """Escolhe o repositorio dos setores por tipo pelo ORG_REPOSITORY_BACKEND.
+
+    Em memoria, o repositorio dos setores por tipo divide a trava com o de setores
+    (`sectors`), para que vinculo e inativacao simultaneos nao deixem setor inativo
+    vinculado (TASK-ORG-015).
+    """
 
     if settings.repository_backend == "postgres":
         return PostgresPropertyTypeSectorRepository(get_session_factory())
 
-    return InMemoryPropertyTypeSectorRepository()
+    return InMemoryPropertyTypeSectorRepository(
+        sectors if isinstance(sectors, InMemorySectorRepository) else None
+    )
 
 
 @lru_cache

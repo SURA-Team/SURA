@@ -75,7 +75,7 @@ def build_sector_context() -> SectorContext:
     repository = InMemorySectorRepository()
     catalog = FakeJobTitleCatalog()
     links = FakeSectorLinkInspector()
-    type_sectors = InMemoryPropertyTypeSectorRepository()
+    type_sectors = InMemoryPropertyTypeSectorRepository(repository)
     properties = InMemoryPropertyRepository()
     sequence = iter(range(1, 1000))
     service = SectorService(

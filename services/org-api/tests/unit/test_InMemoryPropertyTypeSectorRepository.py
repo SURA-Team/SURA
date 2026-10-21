@@ -3,20 +3,25 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from datetime import UTC, datetime
+from threading import Barrier, Thread
 
 import pytest
 
-from org_api.application.errors import PreconditionFailedError
+from org_api.application.errors import PreconditionFailedError, UnknownSectorsError
 from org_api.application.ports.property_type_sector_inspector import (
     NoPropertyTypeSectorInspector,
 )
 from org_api.application.ports.sector_catalog import SectorRef
 from org_api.domain.property import PropertyType
+from org_api.domain.sector import Sector, SectorType
 from org_api.infrastructure.repositories import (
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorCatalog,
+    InMemorySectorRepository,
 )
+
+NOW = datetime(2026, 10, 21, 12, 0, tzinfo=UTC)
 
 
 def test_TipoSemVinculoDevolveListaVaziaNaVersaoUm() -> None:
@@ -111,3 +116,52 @@ def test_CatalogoEmMemoriaDevolveSoOsQueExistem() -> None:
 
 def test_InspetorPadraoNaoBloqueiaRetirada() -> None:
     assert NoPropertyTypeSectorInspector().inspect_removal(PropertyType.HOTEL, ["a"]) == ()
+
+
+def test_ComOCadastroDeSetoresAGravacaoRecusaSetorInativoOuInexistente() -> None:
+    """TASK-ORG-015: a substituicao confere de novo os setores, sob a trava dos setores."""
+
+    ativo = Sector.new("ativo", "Recepção", SectorType.OPERATIONAL, NOW)
+    inativo = Sector.new("inativo", "Financeiro", SectorType.ADMINISTRATIVE, NOW).inactivated(NOW)
+    repository = InMemoryPropertyTypeSectorRepository(InMemorySectorRepository([ativo, inativo]))
+
+    for sector_ids in (("ativo", "inativo"), ("ativo", "nao-existe")):
+        with pytest.raises(UnknownSectorsError):
+            repository.replace(PropertyType.HOTEL, sector_ids, expected_version=1)
+
+    assert repository.get(PropertyType.HOTEL).sector_ids == ()
+    assert repository.replace(PropertyType.HOTEL, ("ativo",), 1).sector_ids == ("ativo",)
+
+
+def test_VinculoSimultaneoEsperaAInativacaoEEncontraOSetorInativo() -> None:
+    """TASK-ORG-015: enquanto a inativacao confere os vinculos, o vinculo por tipo espera.
+
+    Sem a trava compartilhada, o vinculo gravaria durante a conferencia e o setor ficaria
+    inativo e vinculado.
+    """
+
+    setor = Sector.new("recepcao", "Recepção", SectorType.OPERATIONAL, NOW)
+    sectors = InMemorySectorRepository([setor])
+    repository = InMemoryPropertyTypeSectorRepository(sectors)
+    resultado: list[str] = []
+
+    def vincular() -> None:
+        try:
+            repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1)
+            resultado.append("vinculado")
+        except UnknownSectorsError:
+            resultado.append("recusado")
+
+    vinculo = Thread(target=vincular)
+
+    def conferir_vinculos() -> None:
+        vinculo.start()
+        vinculo.join(timeout=0.2)
+        assert vinculo.is_alive()
+        assert repository.types_of_sector("recepcao") == ()
+
+    sectors.save(setor.inactivated(NOW), check=conferir_vinculos)
+    vinculo.join()
+
+    assert resultado == ["recusado"]
+    assert repository.types_of_sector("recepcao") == ()
