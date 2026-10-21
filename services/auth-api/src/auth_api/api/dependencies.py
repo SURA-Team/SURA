@@ -22,12 +22,18 @@ from auth_api.application.auth_service import (
 )
 from auth_api.application.authorization_service import AuthorizationService
 from auth_api.application.directory_user_repository import DirectoryUserRepository
+from auth_api.application.first_access_password_change_service import (
+    FirstAccessPasswordChangeService,
+)
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.ports.authorization import AuthorizationCache
 from auth_api.application.ports.credential_repository import CredentialRepository
 from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.first_access_email_sender import FirstAccessEmailSender
+from auth_api.application.ports.first_access_password_change_unit import (
+    FirstAccessPasswordChangeUnit,
+)
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
 )
@@ -59,6 +65,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryAuthorizationCache,
     InMemoryCredentialRepository,
     InMemoryDeviceRepository,
+    InMemoryFirstAccessPasswordChangeUnit,
     InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
@@ -66,6 +73,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryTemporaryPasswordRepository,
     PostgresCredentialRepository,
     PostgresDeviceRepository,
+    PostgresFirstAccessPasswordChangeUnit,
     PostgresPasswordResetTokenRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
@@ -177,6 +185,55 @@ def get_temporary_password_service() -> TemporaryPasswordService:
         email_sender=_build_first_access_email_sender(settings),
         auth_service=get_auth_service(),
         audit_repository=_get_or_create_audit_repository(settings),
+    )
+
+
+def get_first_access_password_change_service() -> FirstAccessPasswordChangeService:
+    """Troca de senha no primeiro acesso (TASK-AUTH-039)."""
+
+    settings = get_auth_settings()
+    password_service = PasswordService()
+    user_repository = _get_or_create_user_repository(settings, password_service)
+
+    if not isinstance(user_repository, DirectoryUserRepository):
+        raise TypeError("A troca de senha exige o repositorio de usuarios do diretorio.")
+
+    repository = _get_or_create_temporary_password_repository(settings, user_repository)
+
+    return FirstAccessPasswordChangeService(
+        repository=repository,
+        unit=_build_first_access_password_change_unit(settings, repository),
+        password_service=password_service,
+        audit_repository=_get_or_create_audit_repository(settings),
+    )
+
+
+def _build_first_access_password_change_unit(
+    settings: AuthSettings,
+    repository: TemporaryPasswordRepository,
+) -> FirstAccessPasswordChangeUnit:
+    """Credencial, senha temporaria, sessoes e refresh tokens precisam do mesmo backend."""
+
+    sessions = _get_or_create_session_repository(settings)
+    refresh_tokens = _get_or_create_refresh_token_repository(settings)
+
+    if isinstance(sessions, PostgresSessionRepository) and isinstance(
+        repository, PostgresTemporaryPasswordRepository
+    ):
+        # Mesmo sessionmaker das sessoes e dos refresh tokens; as tabelas estao no mesmo banco.
+        return PostgresFirstAccessPasswordChangeUnit(sessions.session_factory)
+
+    if (
+        isinstance(sessions, InMemorySessionRepository)
+        and isinstance(refresh_tokens, InMemoryRefreshTokenRepository)
+        and isinstance(repository, InMemoryTemporaryPasswordRepository)
+    ):
+        return InMemoryFirstAccessPasswordChangeUnit(repository, sessions, refresh_tokens)
+
+    raise ValueError(
+        "USER_REPOSITORY_BACKEND, SESSION_REPOSITORY_BACKEND e "
+        "REFRESH_TOKEN_REPOSITORY_BACKEND devem usar o mesmo backend: a troca de senha "
+        "exige uma unica transacao."
     )
 
 

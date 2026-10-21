@@ -34,17 +34,19 @@ from auth_api.api.dependencies import (
     get_authorization_service,
     get_current_access_token,
     get_current_auth_context,
+    get_first_access_password_change_service,
     get_rate_limiter,
     get_temporary_password_service,
 )
 from auth_api.api.schemas import (
     AuthorizationCacheInvalidationRequest,
+    ChangePasswordRequest,
     LoginRequest,
     PasswordForgotRequest,
     PasswordResetRequest,
     RefreshTokenRequest,
 )
-from auth_api.api.validation import StrictQueryRoute
+from auth_api.api.validation import StrictQueryRoute, validation_error_response
 from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
@@ -53,6 +55,10 @@ from auth_api.application.auth_service import (
     CurrentUser,
 )
 from auth_api.application.authorization_service import AuthorizationService
+from auth_api.application.first_access_password_change_service import (
+    FirstAccessPasswordChangeResult,
+    FirstAccessPasswordChangeService,
+)
 from auth_api.application.ports.authorization import (
     AuthorizationCacheUnavailableError,
     AuthorizationUnavailableError,
@@ -82,6 +88,9 @@ USER_NOT_FOUND_CODE = "USER_NOT_FOUND"
 USER_NOT_FOUND_MESSAGE = "Usuario nao encontrado."
 USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
 USER_INVALID_STATE_MESSAGE = "Esta acao nao esta disponivel para a situacao atual do usuario."
+FORBIDDEN_CODE = "FORBIDDEN"
+FORBIDDEN_MESSAGE = "Você não tem permissão para realizar esta ação."
+PASSWORD_CHANGED_MESSAGE = "Senha alterada com sucesso."
 # Ate o ADR de autenticacao entre servicos, operacoes internas nao saem do ambiente local.
 INTERNAL_OPERATION_ENVIRONMENTS = frozenset({"local", "test"})
 
@@ -184,6 +193,61 @@ def reset_password(
         status_code=status.HTTP_400_BAD_REQUEST,
         content=jsonable_encoder(response),
     )
+
+
+@router.post("/password/change", response_model=None)
+def change_password(
+    request: ChangePasswordRequest,
+    http_request: Request,
+    auth_context: Annotated[
+        AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
+    ],
+    service: Annotated[
+        FirstAccessPasswordChangeService, Depends(get_first_access_password_change_service)
+    ],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+) -> SuccessResponse | JSONResponse:
+    """`changePassword`: troca obrigatoria no primeiro acesso (TASK-AUTH-039, ADR-026).
+
+    Liberada a sessao restrita (`RN-AUTH-38`), com a senha temporaria em `currentPassword`.
+    """
+
+    rate_limit_response = _enforce_password_change_rate_limits(
+        rate_limiter,
+        http_request=http_request,
+        user_id=auth_context.user_id,
+        max_requests=settings.password_change_rate_limit_max_requests,
+        window_seconds=settings.password_change_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    try:
+        result = service.change(
+            auth_context,
+            current_password=request.currentPassword,
+            new_password=request.newPassword,
+            correlation_id=get_or_create_correlation_id(correlation_id),
+        )
+    # A falha ja foi auditada, e nada mudou: a senha temporaria e as sessoes continuam.
+    except Exception:  # noqa: BLE001
+        return _service_unavailable_response()
+
+    if result == FirstAccessPasswordChangeResult.CHANGED:
+        return build_success_response({"message": PASSWORD_CHANGED_MESSAGE})
+
+    if result == FirstAccessPasswordChangeResult.SESSION_NOT_RESTRICTED:
+        # Sem `requiredPermission`: a recusa nao vem de uma permissao. Deixa de existir
+        # quando a TASK-AUTH-032 implementar a troca na sessao comum.
+        return _error_response(status.HTTP_403_FORBIDDEN, FORBIDDEN_CODE, FORBIDDEN_MESSAGE)
+
+    if result == FirstAccessPasswordChangeResult.SAME_AS_TEMPORARY_PASSWORD:
+        return validation_error_response([{"loc": ("body", "newPassword")}])
+
+    return _access_token_failed_response()
 
 
 @router.post("/refresh", response_model=None)
@@ -573,6 +637,34 @@ def _enforce_password_forgot_rate_limits(
     return _enforce_rate_limit(
         rate_limiter,
         key=_password_forgot_email_rate_limit_key(email),
+        max_requests=max_requests,
+        window_seconds=window_seconds,
+    )
+
+
+def _enforce_password_change_rate_limits(
+    rate_limiter: RateLimiter,
+    *,
+    http_request: Request,
+    user_id: str,
+    max_requests: int,
+    window_seconds: int,
+) -> JSONResponse | None:
+    """Aplica rate limit por IP e por usuario do access token."""
+
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=f"password_change_ip:{_client_ip(http_request)}",
+        max_requests=max_requests,
+        window_seconds=window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    return _enforce_rate_limit(
+        rate_limiter,
+        key=f"password_change_user:{user_id}",
         max_requests=max_requests,
         window_seconds=window_seconds,
     )
