@@ -3,7 +3,7 @@ tipo: ux
 status: em-revisao
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-16
 aprovado_por:
 aprovado_em:
 tags:
@@ -63,8 +63,8 @@ Recursos Humanos não participa do cadastro de novos usuários. Ele é um perfil
 | Área | Principais ações |
 | --- | --- |
 | Propriedades | Consultar, cadastrar, editar, ativar/inativar e visualizar usuários vinculados. |
-| Setores | Consultar, cadastrar, editar, vincular à propriedade, definir responsável e visualizar usuários. |
-| Cargos | Consultar, cadastrar, editar, vincular ao setor e visualizar ocupantes. |
+| Setores | Consultar, cadastrar, editar, definir responsável e visualizar usuários. Os vínculos ficam no menu Vínculos. |
+| Cargos | Consultar, cadastrar, editar e visualizar ocupantes. Os vínculos ficam no menu Vínculos. |
 | Vínculos organizacionais | Transferir, encerrar e validar vínculos. O vínculo inicial vem do convite. |
 | Histórico e auditoria | Consultar alterações e auditar vínculos organizacionais. |
 | Relatórios e consultas | Gerar relatórios, localizar inconsistências e exportar dados. |
@@ -84,7 +84,7 @@ Aplicável a propriedades, setores e cargos.
 
 - Propriedade: setores e usuários vinculados.
 - Setor: propriedade, responsável, cargos e usuários vinculados.
-- Cargo: setor e usuários ocupantes.
+- Cargo: setores que o listam e usuários ocupantes.
 
 ## 5. Fluxo padrão de cadastro e edição
 
@@ -124,19 +124,20 @@ O usuário autorizado pode consultar todos os usuários vinculados a uma proprie
 
 Recursos Humanos ou Administrador pode:
 
-- Vincular o setor a uma propriedade.
 - Definir ou alterar o responsável pelo setor.
 - Consultar os usuários vinculados.
 
-Antes de salvar, o sistema deve validar a compatibilidade da associação.
+Os setores de cada tipo de propriedade e os cargos de cada setor são mantidos no menu Vínculos, e não no cadastro do setor, conforme o [Fluxo do Usuário — Vínculos](fluxo-de-vinculos.md).
 
 ### Cargo
 
 Recursos Humanos ou Administrador pode:
 
-- Vincular o cargo a um setor.
-- Alterar o setor vinculado.
 - Consultar os usuários que ocupam o cargo.
+
+O cargo não tem setor. Os setores escolhem o cargo no catálogo, e os perfis e o cargo superior do cargo são mantidos no menu Vínculos, conforme o Fluxo do Usuário — Vínculos.
+
+> **Atualização de 2026-10-16:** "Vincular o setor a uma propriedade", "Vincular o cargo a um setor" e "Alterar o setor vinculado" saíram desta seção, porque os vínculos passaram para o menu Vínculos por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md). As fontes originais não refletem essa mudança.
 
 ## 7. Vínculos organizacionais
 
