@@ -7,6 +7,8 @@ falha, para o circuito nao travar no meio aberto (revisao do SURA#49).
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import logging
 import sys
@@ -88,7 +90,7 @@ class AuthApiPermissionResolver:
 
         self._circuit_breaker.record_success()
 
-        return Principal(permissions=permissions)
+        return Principal(permissions=permissions, user_id=_subject_from_token(access_token))
 
     def _get_with_retry(self, access_token: str, correlation_id: str | None) -> httpx.Response:
         headers = {"Authorization": f"Bearer {access_token}"}
@@ -143,6 +145,28 @@ def _error_code(response: httpx.Response) -> str | None:
         return None
 
     return code if isinstance(code, str) else None
+
+
+def _subject_from_token(access_token: str) -> str | None:
+    """Le a claim `sub` do access token para a auditoria, como o org-api.
+
+    A assinatura nao e conferida aqui: o token acabou de ser aceito pela Auth API, que
+    e quem o valida. Se a leitura falhar, a auditoria registra o evento sem usuario.
+    """
+
+    parts = access_token.split(".")
+    if len(parts) != 3:
+        return None
+
+    payload = parts[1] + "=" * (-len(parts[1]) % 4)
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(payload))
+    except (binascii.Error, ValueError):
+        return None
+
+    subject = claims.get("sub") if isinstance(claims, dict) else None
+
+    return subject if isinstance(subject, str) else None
 
 
 def _parse_permissions(body: Any) -> tuple[GrantedPermission, ...]:

@@ -1,22 +1,46 @@
 from __future__ import annotations
 
+import logging
+
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.pool import StaticPool
 
+from users_api.application.property_manager_candidate_queries import (
+    PROPERTY_MANAGER_PERMISSION,
+    PropertyManagerCandidateQueries,
+)
+from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.user import COLLABORATOR_STATUSES, UserStatus
 from users_api.infrastructure.database import (
     Base,
+    JobTitleRoleModel,
+    PermissionModel,
+    RolePermissionModel,
     UserModel,
     UserOfficialLinkModel,
     UserRoleModel,
     create_database_engine,
     create_session_factory,
 )
+from users_api.infrastructure.postgres_authorization_repository import (
+    PostgresAuthorizationRepository,
+)
+from users_api.infrastructure.postgres_job_title_roles_repository import (
+    PostgresJobTitleRolesRepository,
+)
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
 )
-from users_api.seed_local import LOCAL_LINKS, LOCAL_NAMES, LOCAL_USERS, seed_local_users
+from users_api.seed_local import (
+    LOCAL_JOB_TITLE_ROLES,
+    LOCAL_LINKS,
+    LOCAL_NAMES,
+    LOCAL_USER_ROLES,
+    LOCAL_USERS,
+    MISSING_PERMISSION_MESSAGE,
+    seed_local_users,
+)
 from users_api.settings import UsersSettings
 
 LOCAL = UsersSettings(sura_env="local")
@@ -111,4 +135,94 @@ def test_UsuarioDeDesenvolvimentoRecebeOAdminSemDuplicar(factory) -> None:
     with factory() as session:
         links = session.execute(select(UserRoleModel.user_id, UserRoleModel.role_code)).all()
 
-    assert links == [("dev-user-local", "admin")]
+    assert sorted(links) == sorted(LOCAL_USER_ROLES)
+    assert ("dev-user-local", "admin") in links
+
+
+def test_CargosDosVinculosFicticiosTemPerfisSemDuplicar(factory) -> None:
+    seed_local_users(LOCAL, factory)
+    seed_local_users(LOCAL, factory)
+
+    repository = PostgresJobTitleRolesRepository(factory)
+    job_titles = {job_title_id for *_, job_title_id in LOCAL_LINKS}
+
+    # Todo cargo usado nos vinculos tem perfil, para o convite copiar (ADR-030).
+    assert {jt: repository.list_roles(jt) for jt in sorted(job_titles)} == {
+        "job-title-cook": (RoleRef("cozinha", "Cozinha"),),
+        "job-title-receptionist": (RoleRef("recepcao", "Recepção"),),
+    }
+    assert _count(factory, JobTitleRoleModel) == len(LOCAL_JOB_TITLE_ROLES)
+
+
+def _register_manage_permission(factory) -> None:
+    # No lugar do registro do catalogo de Estrutura Organizacional (TASK-ORG-020).
+    with factory.begin() as session:
+        session.add(
+            PermissionModel(
+                code=PROPERTY_MANAGER_PERMISSION,
+                service="structures",
+                description="Ser escolhido como responsavel de propriedade.",
+                allowed_scopes=[],
+                discontinued=False,
+            )
+        )
+
+
+def _candidates(factory) -> list[str]:
+    queries = PropertyManagerCandidateQueries(
+        PostgresAuthorizationRepository(factory), env="local", logger=logging.getLogger("test")
+    )
+    return [candidate.user_id for candidate in queries.search(None, 50, "corr")]
+
+
+def test_SemAPermissaoRegistradaPulaSoAConcessaoETerminaComSucesso(factory, capsys) -> None:
+    assert seed_local_users(LOCAL, factory) == len(LOCAL_USERS)
+
+    assert "rode antes o registro do catálogo de Estrutura Organizacional (TASK-ORG-020)" in (
+        capsys.readouterr().out
+    )
+    assert MISSING_PERMISSION_MESSAGE.startswith("Carga inicial local:")
+    # O resto da carga foi gravado: usuarios, perfis e vinculos de perfil.
+    assert _count(factory) == len(LOCAL_USERS)
+    assert _count(factory, UserRoleModel) == len(LOCAL_USER_ROLES)
+    assert _count(factory, RolePermissionModel) == 0
+    assert _candidates(factory) == []
+
+
+def test_ComAPermissaoRegistradaConcedeSoAoPerfilDoCandidatoSemDuplicar(factory, capsys) -> None:
+    _register_manage_permission(factory)
+
+    seed_local_users(LOCAL, factory)
+    seed_local_users(LOCAL, factory)
+
+    assert "TASK-ORG-020" not in capsys.readouterr().out
+    with factory() as session:
+        grants = session.execute(
+            select(
+                RolePermissionModel.role_code,
+                RolePermissionModel.permission_code,
+                RolePermissionModel.scope,
+            )
+        ).all()
+    assert grants == [("gerente-de-propriedade", PROPERTY_MANAGER_PERMISSION, None)]
+    # user-8 pelo perfil e dev-user-local pelo `admin`; user-9 (recepcao) fica de fora.
+    assert _candidates(factory) == ["dev-user-local", "user-8"]
+
+
+def test_RepetirDepoisDoRegistroCompletaAConcessao(factory) -> None:
+    seed_local_users(LOCAL, factory)
+    _register_manage_permission(factory)
+
+    assert seed_local_users(LOCAL, factory) == 0
+    assert _candidates(factory) == ["dev-user-local", "user-8"]
+
+
+def test_CargaNaoRecolocaPerfisTrocadosPelaSubstituicao(factory) -> None:
+    seed_local_users(LOCAL, factory)
+    repository = PostgresJobTitleRolesRepository(factory)
+    repository.replace("job-title-receptionist", ["cozinha"])
+
+    # O `users-api-init` roda a cada `docker compose up`.
+    seed_local_users(LOCAL, factory)
+
+    assert repository.list_roles("job-title-receptionist") == (RoleRef("cozinha", "Cozinha"),)

@@ -150,9 +150,8 @@ def test_EdicaoEInativacaoExigemPermissaoDeEdicao(sector_ctx: SectorContext, ope
     assert error.value.required_permission == SECTORS_UPDATE
 
 
-def test_InactivateInativaOSetorECargosEAudita(sector_ctx: SectorContext) -> None:
+def test_InactivateInativaOSetorEAudita(sector_ctx: SectorContext) -> None:
     sector_id = _create(sector_ctx)
-    sector_ctx.catalog.job_titles_by_sector[sector_id] = ["job-title-receptionist"]
 
     view = sector_ctx.service.inactivate(
         SECTOR_ADMIN,
@@ -162,7 +161,6 @@ def test_InactivateInativaOSetorECargosEAudita(sector_ctx: SectorContext) -> Non
     )
 
     assert (view.sector.status, view.sector.version) == (SectorStatus.INACTIVE, 2)
-    assert sector_ctx.catalog.inactivated == ["job-title-receptionist"]
     event = sector_ctx.audit.list_events()[-1]
     assert (event.action, event.resource_id, event.correlation_id) == (
         AuditAction.SECTOR_INACTIVATED,
@@ -183,14 +181,13 @@ def test_InactivateInativaOSetorECargosEAudita(sector_ctx: SectorContext) -> Non
         ),
     ],
 )
-def test_InactivateComVinculoAtivoERecusadaSemInativarCargos(
+def test_InactivateComVinculoAtivoERecusada(
     sector_ctx: SectorContext,
     links: SectorBlockingLinks,
     details: dict[str, object],
 ) -> None:
     sector_id = _create(sector_ctx)
     sector_ctx.links.links[sector_id] = links
-    sector_ctx.catalog.job_titles_by_sector[sector_id] = ["job-title-receptionist"]
 
     with pytest.raises(SectorHasLinkedUsersError) as error:
         sector_ctx.service.inactivate(SECTOR_ADMIN, sector_id, expected_version=1)
@@ -199,7 +196,6 @@ def test_InactivateComVinculoAtivoERecusadaSemInativarCargos(
     stored = sector_ctx.repository.get_by_id(sector_id)
     assert stored is not None
     assert stored.status is SectorStatus.ACTIVE
-    assert sector_ctx.catalog.inactivated == []
     assert [event.action for event in sector_ctx.audit.list_events()] == [
         AuditAction.SECTOR_CREATED
     ]

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from org_api.application.job_title_service import JobTitleListResult
+from org_api.application.sector_job_title_service import SectorJobTitlesView
 from org_api.domain.job_title import JobTitle
 
 
@@ -35,4 +36,13 @@ def present_job_title_list(result: JobTitleListResult) -> dict[str, Any]:
             "totalItems": result.total_items,
             "totalPages": result.total_pages,
         },
+    }
+
+
+def present_sector_job_titles(view: SectorJobTitlesView) -> dict[str, Any]:
+    """Monta o objeto `SectorJobTitles` do contrato, com os cargos completos."""
+
+    return {
+        "sectorId": view.sector_id,
+        "jobTitles": [present_job_title(job_title) for job_title in view.job_titles],
     }

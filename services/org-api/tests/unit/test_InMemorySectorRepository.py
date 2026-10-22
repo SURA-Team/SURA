@@ -14,7 +14,7 @@ NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
 
 def _sector(sector_id: str, name: str, status: SectorStatus = SectorStatus.ACTIVE) -> Sector:
-    return replace(Sector.new(sector_id, name, SectorType.OPERATIONAL, NOW), status=status)
+    return replace(Sector.new(sector_id, name, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"), status=status)
 
 
 
@@ -87,3 +87,18 @@ def test_SaveDeVersaoDesatualizadaLancaPreconditionFailed() -> None:
     stored = repository.get_by_id("s-1")
     assert stored is not None
     assert stored.name == "Reservas"
+
+
+def test_SaveNaoGravaQuandoAVerificacaoRecusa() -> None:
+    """TASK-ORG-015: `check` roda antes da gravacao e, se lancar, nada muda."""
+
+    sector = _sector("s-1", "Recepção")
+    repository = InMemorySectorRepository([sector])
+
+    def recusar() -> None:
+        raise RuntimeError("vinculado")
+
+    with pytest.raises(RuntimeError):
+        repository.save(sector.inactivated(NOW), check=recusar)
+
+    assert repository.get_by_id("s-1") == sector

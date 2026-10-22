@@ -99,7 +99,7 @@ O gatilho que avisa o serviço de que o envio terminou ainda é PENDENTE no `doc
 python -m files_api.jobs.verify_quarantine
 ```
 
-Cada execução faz uma passagem e termina. O agendamento fica com o ambiente que executa o serviço, com intervalo bem menor que 15 minutos. A saída é uma linha JSON por arquivo tratado ou com falha e um resumo (`quarantine_pass_finished`); o código de saída é 1 quando algum arquivo falhou.
+Cada execução faz uma passagem e termina. O agendamento fica com o ambiente que executa o serviço, com intervalo bem menor que 15 minutos. No Docker Compose local, o contêiner `files-quarantine` repete a rotina a cada `FILES_QUARANTINE_INTERVAL_SECONDS` segundos (padrão `30`, TASK-INFRA-016), e um envio pela URL assinada chega a `released` sem execução manual; veja [Serviço de Arquivos e rotina da quarentena](../../README.md#serviço-de-arquivos-e-rotina-da-quarentena). Fora do Docker, rode o comando acima à mão ou em laço. A rotina precisa de `FILES_REPOSITORY_BACKEND=postgres`: com `memory`, cada processo tem os próprios registros, e a rotina não vê os arquivos criados pela API. A saída é uma linha JSON por arquivo tratado ou com falha e um resumo (`quarantine_pass_finished`); o código de saída é 1 quando algum arquivo falhou.
 
 ## Como rodar
 
@@ -163,4 +163,4 @@ FILES_POSTGRES_URL=postgresql://<usuario>:<senha>@localhost:5432/postgres python
 - O contrato de Arquivos não declara HTTP 503; o serviço responde 503 quando a Auth API está indisponível, como o `org-api`.
 - Um token aceito pela Auth API sem a claim `sub` é recusado com HTTP 401 no `createFile`, porque o registro exige o responsável pelo envio (`uploadedById`).
 - Uma permissão condicional a escopo (`scope`) ainda não autoriza a operação: só a permissão irrestrita autoriza.
-- O serviço ainda não tem Dockerfile nem entrada no Docker Compose.
+- No Docker Compose local (`infra/docker/files-api.Dockerfile`, TASK-INFRA-016), o serviço fica atrás do gateway, em `http://localhost:8080/api/v1/files`, e a rotina de órfãos ainda não é agendada.

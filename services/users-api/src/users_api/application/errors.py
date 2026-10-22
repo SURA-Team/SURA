@@ -11,12 +11,32 @@ class UserInvalidStateError(Exception):
     """A situacao do usuario nao permite a operacao."""
 
 
-class InvalidCatalogError(Exception):
-    """O catalogo de permissoes recebido e invalido."""
+class UserAlreadyInactiveError(Exception):
+    """O usuario ja esta inativo, com a revogacao das sessoes confirmada."""
+
+
+class AdminMinimumError(Exception):
+    """A operacao deixaria menos de dois usuarios ativos com o `admin` (ADR-030)."""
+
+
+class SessionRevocationUnavailableError(Exception):
+    """A Auth API nao confirmou a revogacao das sessoes; o resultado e desconhecido."""
+
+
+class RoleIsProtectedError(Exception):
+    """O `admin` nao pode ser vinculado a cargo (ADR-030)."""
+
+
+class InvalidFieldError(Exception):
+    """Um campo da entrada nao passa na validacao de negocio; responde VALIDATION_ERROR."""
 
     def __init__(self, field: str) -> None:
         super().__init__(field)
         self.field = field
+
+
+class InvalidCatalogError(InvalidFieldError):
+    """O catalogo de permissoes recebido e invalido."""
 
 
 class AuthorizationCacheUnavailableError(Exception):
@@ -29,3 +49,43 @@ class PermissionDeniedError(Exception):
     def __init__(self, required_permission: str) -> None:
         super().__init__(required_permission)
         self.required_permission = required_permission
+
+
+class InvitationConflictError(Exception):
+    """O convite e recusado com HTTP 409 e um codigo de `InvitationConflict` (RN-AUTH-02)."""
+
+    code: str = ""
+    message: str = ""
+
+
+class EmailAlreadyInUseError(InvitationConflictError):
+    code = "USER_EMAIL_ALREADY_IN_USE"
+    message = "Já existe um usuário com este e-mail."
+
+
+class InvitationAlreadyPendingError(InvitationConflictError):
+    code = "USER_INVITATION_ALREADY_PENDING"
+    message = "Já existe um convite pendente para este e-mail. Reenvie o convite."
+
+
+class EmailBelongsToInactiveUserError(InvitationConflictError):
+    code = "USER_EMAIL_BELONGS_TO_INACTIVE_USER"
+    message = "Este e-mail pertence a um usuário inativo."
+
+
+class JobTitleWithoutRolesError(InvitationConflictError):
+    code = "JOB_TITLE_WITHOUT_ROLES"
+    message = "O cargo não tem perfil de acesso vinculado."
+
+
+class TemporaryPasswordUnavailableError(Exception):
+    """A Auth API nao confirmou a emissao da senha temporaria; o envio fica pendente."""
+
+
+class DownloadEmailUnavailableError(Exception):
+    """O e-mail com o link de download nao foi aceito; o envio fica pendente."""
+
+
+class TemporaryPasswordRevocationUnavailableError(Exception):
+    """A Auth API nao confirmou a revogacao da senha temporaria; o cancelamento fica
+    pendente."""

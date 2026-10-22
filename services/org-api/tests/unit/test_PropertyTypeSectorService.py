@@ -8,6 +8,7 @@ import pytest
 from property_fixtures import principal_with
 
 from org_api.application.errors import (
+    DependencyUnavailableError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
@@ -19,6 +20,9 @@ from org_api.application.ports.property_type_sector_inspector import (
     BlockingProperty,
 )
 from org_api.application.ports.sector_catalog import SectorRef
+from org_api.application.ports.sector_link_counter import (
+    SectorLinkCountUnavailableError,
+)
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.domain.audit import AuditAction
 from org_api.domain.permissions import (
@@ -38,6 +42,7 @@ SECTORS = [
     SectorRef("sector-finance", "Financeiro"),
     SectorRef("sector-reception", "Recepção"),
     SectorRef("sector-hr", "Recursos Humanos"),
+    SectorRef("sector-closed", "Lavanderia", active=False),
 ]
 ADMIN = principal_with(SECTORS_READ, PROPERTY_TYPES_SECTORS_UPDATE)
 
@@ -48,9 +53,12 @@ class FakeInspector:
 
     blocked: dict[str, BlockedSector] = field(default_factory=dict)
     calls: list[tuple[PropertyType, tuple[str, ...]]] = field(default_factory=list)
+    unavailable: bool = False
 
     def inspect_removal(self, property_type, sector_ids):  # type: ignore[no-untyped-def]
         self.calls.append((property_type, tuple(sector_ids)))
+        if self.unavailable:
+            raise SectorLinkCountUnavailableError
         return tuple(self.blocked[s] for s in sector_ids if s in self.blocked)
 
 
@@ -144,6 +152,19 @@ def test_SetorInexistenteRetorna400ENenhumVinculoMuda() -> None:
 
     stored = ctx.repository.get(PropertyType.HOTEL)
     assert (stored.sector_ids, stored.version) == (("sector-finance",), 2)
+
+
+def test_SetorInativoRetorna400ENenhumVinculoMuda() -> None:
+    """TASK-ORG-015: o catalogo devolve o setor inativo, e o servico o recusa."""
+
+    ctx = _context()
+
+    with pytest.raises(UnknownSectorsError):
+        ctx.service.replace(
+            ADMIN, PropertyType.HOTEL, ["sector-finance", "sector-closed"], expected_version=1
+        )
+
+    assert ctx.repository.get(PropertyType.HOTEL).sector_ids == ()
 
 
 def test_SetoresRepetidosSaoAceitosEOVinculoTemCadaSetorUmaVez() -> None:
@@ -273,3 +294,28 @@ def test_SubstituirGeraAuditoriaERecusaNao() -> None:
     assert event.resource_type == "property_type"
     assert event.resource_id == "hotel"
     assert event.correlation_id == "corr-1"
+
+
+def test_CA7_SemAContagemDoServicoDeUsuariosARetiradaFalhaComDependenciaIndisponivel() -> None:
+    ctx = _context()
+    ctx.service.replace(ADMIN, PropertyType.HOTEL, ["sector-reception", "sector-hr"], 1)
+    ctx.inspector.unavailable = True
+    events = len(ctx.audit.list_events())
+
+    with pytest.raises(DependencyUnavailableError):
+        ctx.service.replace(ADMIN, PropertyType.HOTEL, ["sector-hr"], 2)
+
+    current = ctx.repository.get(PropertyType.HOTEL)
+    assert (current.sector_ids, current.version) == (("sector-reception", "sector-hr"), 2)
+    assert len(ctx.audit.list_events()) == events
+
+
+def test_CA8_SoAcrescentarSetoresNaoConsultaOInspetor() -> None:
+    ctx = _context()
+    ctx.service.replace(ADMIN, PropertyType.HOTEL, ["sector-reception"], 1)
+    ctx.inspector.unavailable = True
+
+    view = ctx.service.replace(ADMIN, PropertyType.HOTEL, ["sector-reception", "sector-hr"], 2)
+
+    assert [sector.sector_id for sector in view.sectors] == ["sector-reception", "sector-hr"]
+    assert ctx.inspector.calls == []

@@ -18,7 +18,11 @@ class JobTitleSortBy(str, Enum):
 
 @dataclass(frozen=True, slots=True)
 class JobTitleQuery:
-    """Filtros, ordenacao e fatia da listagem de cargos."""
+    """Filtros, ordenacao e fatia da listagem de cargos.
+
+    Com `job_title_ids`, so os cargos desse conjunto entram, antes da paginacao; e assim
+    que o filtro `sectorType` chega ao repositorio (TASK-ORG-017).
+    """
 
     status: JobTitleStatus
     search: str | None
@@ -26,6 +30,7 @@ class JobTitleQuery:
     descending: bool
     offset: int
     limit: int
+    job_title_ids: frozenset[str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +48,10 @@ class JobTitleRepository(Protocol):
         """Grava o cargo; recusa com `JobTitleAlreadyExistsError` se o nome ja e de outro."""
 
     def get_by_id(self, job_title_id: str) -> JobTitle | None: ...
+
+    def get_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitle]:
+        """Cargos encontrados, por identificador, em uma unica consulta; os demais ficam de fora."""
+        ...
 
     def get_by_name_key(self, name_key: str) -> JobTitle | None: ...
 

@@ -1,10 +1,11 @@
-"""Repositorio PostgreSQL de perfis, permissoes e vinculos (TASK-USER-004)."""
+"""Repositorio PostgreSQL de perfis, permissoes e vinculos (TASK-USER-004 e TASK-USER-011)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import Select, delete, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.application.errors import InvalidCatalogError
@@ -14,11 +15,23 @@ from users_api.domain.authorization import (
     PermissionDefinition,
     PermissionScope,
 )
+from users_api.domain.user import PropertyManagerCandidate, UserStatus
 from users_api.infrastructure.database import (
     PermissionModel,
     RolePermissionModel,
+    UserModel,
     UserRoleModel,
 )
+
+
+def _active_role_permissions(*columns: Any) -> Select[Any]:
+    """Concessoes cuja permissao nao foi descontinuada: as unicas que contam (ADR-030)."""
+
+    return (
+        select(*columns)
+        .join(PermissionModel, PermissionModel.code == RolePermissionModel.permission_code)
+        .where(PermissionModel.discontinued.is_(False))
+    )
 
 
 class PostgresAuthorizationRepository:
@@ -44,17 +57,47 @@ class PostgresAuthorizationRepository:
     def list_role_grants(self, role_codes: Sequence[str]) -> list[Grant]:
         with self._session_factory() as session:
             rows = session.execute(
-                select(RolePermissionModel.permission_code, RolePermissionModel.scope)
-                .join(PermissionModel, PermissionModel.code == RolePermissionModel.permission_code)
-                .where(
-                    RolePermissionModel.role_code.in_(role_codes),
-                    PermissionModel.discontinued.is_(False),
-                )
+                _active_role_permissions(
+                    RolePermissionModel.permission_code, RolePermissionModel.scope
+                ).where(RolePermissionModel.role_code.in_(role_codes))
             )
 
             return [
                 Grant(code, PermissionScope(scope) if scope is not None else None)
                 for code, scope in rows
+            ]
+
+    def list_roles_granting(self, permission_code: str) -> tuple[str, ...]:
+        with self._session_factory() as session:
+            return tuple(
+                session.scalars(
+                    _active_role_permissions(RolePermissionModel.role_code)
+                    .where(RolePermissionModel.permission_code == permission_code)
+                    .distinct()
+                )
+            )
+
+    def list_active_users_with_roles(
+        self, role_codes: Sequence[str]
+    ) -> list[PropertyManagerCandidate]:
+        with self._session_factory() as session:
+            users = session.scalars(
+                select(UserModel).where(
+                    UserModel.status == UserStatus.ACTIVE.value,
+                    UserModel.id.in_(
+                        select(UserRoleModel.user_id).where(UserRoleModel.role_code.in_(role_codes))
+                    ),
+                )
+            )
+
+            return [
+                PropertyManagerCandidate(
+                    user_id=user.id,
+                    # Mesma regra do `UserLink`: nulo so quando nao ha nome nenhum.
+                    name=f"{user.first_name or ''} {user.last_name or ''}".strip() or None,
+                    email=user.email,
+                )
+                for user in users
             ]
 
     def replace_catalog(

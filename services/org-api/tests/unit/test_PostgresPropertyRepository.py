@@ -152,3 +152,37 @@ def test_SaveRecusaEscritaAPartirDeVersaoDesatualizada() -> None:
 
     stored = repository.get_by_id("p-1")
     assert (stored.version, stored.data.city) == (2, "Londrina")
+
+
+def test_CountByTypeContaSoAsNaoInativasDeCadaTipo() -> None:
+    """TASK-ORG-015: base do `propertiesCount` do setor (ADR-017)."""
+
+    repository = _repository()
+    repository.save(_property("p1", "Hotel A", "11111111000101"))
+    repository.save(_property("p2", "Hotel B", "11111111000102", PropertyStatus.IMPLEMENTATION))
+    repository.save(_property("p3", "Hotel C", "11111111000103", PropertyStatus.INACTIVE))
+    sede = _property("p4", "Sede", "11111111000104")
+    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)))
+
+    assert repository.count_by_type() == {PropertyType.HOTEL: 2, PropertyType.HEADQUARTERS: 1}
+
+
+def test_CountByTypeSemPropriedadesDevolveZeroParaCadaTipo() -> None:
+    assert _repository().count_by_type() == {PropertyType.HOTEL: 0, PropertyType.HEADQUARTERS: 0}
+
+
+def test_ListByTypeTrazTodasAsPropriedadesDoTipoInclusiveInativasPorNome() -> None:
+    """Base da retirada de setor do tipo (TASK-USER-012)."""
+
+    repository = _repository()
+    repository.save(_property("p-b", "Hotel B", "11111111000111"))
+    repository.save(_property("p-a", "Hotel A", "22222222000122", PropertyStatus.INACTIVE))
+    sede = _property("p-sede", "Sede", "33333333000133")
+    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)))
+
+    hotels = repository.list_by_type(PropertyType.HOTEL)
+
+    assert [prop.property_id for prop in hotels] == ["p-a", "p-b"]
+    assert [prop.property_id for prop in repository.list_by_type(PropertyType.HEADQUARTERS)] == [
+        "p-sede"
+    ]

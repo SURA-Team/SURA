@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable
+import logging
+from collections.abc import Callable, Iterable
 from typing import Annotated, Any
 
 from fastapi import (
@@ -27,28 +28,37 @@ from sura_common.responses import (
 from sura_common.tracing import CORRELATION_ID_HEADER, get_or_create_correlation_id
 
 from auth_api.api.dependencies import (
+    get_auth_context_allowing_restricted_session,
     get_auth_service,
     get_auth_settings,
     get_authorization_service,
     get_current_access_token,
     get_current_auth_context,
+    get_password_change_service,
     get_rate_limiter,
+    get_temporary_password_service,
 )
 from auth_api.api.schemas import (
     AuthorizationCacheInvalidationRequest,
+    ChangePasswordRequest,
     LoginRequest,
     PasswordForgotRequest,
     PasswordResetRequest,
     RefreshTokenRequest,
 )
-from auth_api.api.validation import StrictQueryRoute
+from auth_api.api.validation import StrictQueryRoute, validation_error_response
 from auth_api.application.auth_service import (
     AUTH_ACCESS_TOKEN_FAILED_CODE,
     AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
     AuthenticatedContext,
     AuthService,
+    CurrentUser,
 )
 from auth_api.application.authorization_service import AuthorizationService
+from auth_api.application.password_change_service import (
+    PasswordChangeResult,
+    PasswordChangeService,
+)
 from auth_api.application.ports.authorization import (
     AuthorizationCacheUnavailableError,
     AuthorizationUnavailableError,
@@ -57,7 +67,14 @@ from auth_api.application.ports.authorization import (
 )
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.user_directory import UserDirectoryUnavailableError
+from auth_api.application.temporary_password_service import (
+    TemporaryPasswordInvalidStateError,
+    TemporaryPasswordService,
+    TemporaryPasswordUserNotFoundError,
+)
 from auth_api.settings import AuthSettings
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"], route_class=StrictQueryRoute)
 
@@ -67,6 +84,11 @@ AUTH_RATE_LIMIT_UNAVAILABLE_CODE = "AUTH_RATE_LIMIT_UNAVAILABLE"
 AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE = "Nao foi possivel validar tentativas agora."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Servico temporariamente indisponivel."
+USER_NOT_FOUND_CODE = "USER_NOT_FOUND"
+USER_NOT_FOUND_MESSAGE = "Usuario nao encontrado."
+USER_INVALID_STATE_CODE = "USER_INVALID_STATE"
+USER_INVALID_STATE_MESSAGE = "Esta acao nao esta disponivel para a situacao atual do usuario."
+PASSWORD_CHANGED_MESSAGE = "Senha alterada com sucesso."
 # Ate o ADR de autenticacao entre servicos, operacoes internas nao saem do ambiente local.
 INTERNAL_OPERATION_ENVIRONMENTS = frozenset({"local", "test"})
 
@@ -171,6 +193,58 @@ def reset_password(
     )
 
 
+@router.post("/password/change", response_model=None)
+def change_password(
+    request: ChangePasswordRequest,
+    http_request: Request,
+    auth_context: Annotated[
+        AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
+    ],
+    service: Annotated[
+        PasswordChangeService, Depends(get_password_change_service)
+    ],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+) -> SuccessResponse | JSONResponse:
+    """`changePassword`: alteracao de senha pelo usuario autenticado.
+
+    Na sessao restrita (`RN-AUTH-38`), e a troca obrigatoria do primeiro acesso, com a senha
+    temporaria em `currentPassword` (TASK-AUTH-039, ADR-026). Na sessao comum, a senha atual
+    e a definitiva, e as demais sessoes do usuario caem (TASK-AUTH-032).
+    """
+
+    rate_limit_response = _enforce_password_change_rate_limits(
+        rate_limiter,
+        http_request=http_request,
+        user_id=auth_context.user_id,
+        max_requests=settings.password_change_rate_limit_max_requests,
+        window_seconds=settings.password_change_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    try:
+        result = service.change(
+            auth_context,
+            current_password=request.currentPassword,
+            new_password=request.newPassword,
+            correlation_id=get_or_create_correlation_id(correlation_id),
+        )
+    # A falha ja foi auditada, e nada mudou: a senha anterior e as sessoes continuam.
+    except Exception:  # noqa: BLE001
+        return _service_unavailable_response()
+
+    if result == PasswordChangeResult.CHANGED:
+        return build_success_response({"message": PASSWORD_CHANGED_MESSAGE})
+
+    if result == PasswordChangeResult.SAME_AS_TEMPORARY_PASSWORD:
+        return validation_error_response([{"loc": ("body", "newPassword")}])
+
+    return _access_token_failed_response()
+
+
 @router.post("/refresh", response_model=None)
 def refresh(
     request: RefreshTokenRequest,
@@ -205,11 +279,27 @@ def refresh(
 
 @router.get("/me", response_model=None)
 def me(
-    auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
-) -> SuccessResponse:
-    """Retorna usuario e sessao associados ao access token validado."""
+    auth_context: Annotated[
+        AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
+    ],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+) -> SuccessResponse | JSONResponse:
+    """`getCurrentUser`: usuario e sessao do access token validado (TASK-AUTH-026).
 
-    return build_success_response(_to_current_user_payload(auth_context))
+    O usuario e o mesmo objeto `User` do login (ADR-013). O e-mail vem de `getUserIdentity`,
+    sem cache (ADR-025); sem o Servico de Usuarios, a resposta e HTTP 503. Liberada a
+    sessao restrita (`RN-AUTH-38`).
+    """
+
+    try:
+        current_user = auth_service.get_current_user(auth_context)
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
+
+    if current_user is None:
+        return _access_token_failed_response()
+
+    return build_success_response(_to_current_user_payload(auth_context, current_user))
 
 
 @router.get("/me/permissions", response_model=None)
@@ -234,15 +324,7 @@ def my_permissions(
         return _service_unavailable_response()
     except UserNotAuthorizableError:
         # O usuario nao existe mais ou nao tem acesso: a credencial deixa de valer.
-        return JSONResponse(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            content=jsonable_encoder(
-                build_error_response(
-                    code=AUTH_ACCESS_TOKEN_FAILED_CODE,
-                    message=AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
-                )
-            ),
-        )
+        return _access_token_failed_response()
 
     return build_success_response(
         {"permissions": [_to_permission_payload(permission) for permission in authorization.permissions]}
@@ -251,10 +333,12 @@ def my_permissions(
 
 @router.post("/logout", response_model=None)
 def logout(
-    auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
+    auth_context: Annotated[
+        AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
+    ],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ) -> SuccessResponse | JSONResponse:
-    """Revoga a sessao autenticada atual."""
+    """Revoga a sessao autenticada atual; liberada a sessao restrita (`RN-AUTH-38`)."""
 
     response = auth_service.logout(auth_context)
 
@@ -296,6 +380,65 @@ def revoke_user_sessions(
 
 
 @router.post(
+    "/users/{userId}/temporary-password",
+    response_model=None,
+    dependencies=[Depends(_require_internal_operation_environment)],
+)
+def issue_temporary_password(
+    user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
+    service: Annotated[TemporaryPasswordService, Depends(get_temporary_password_service)],
+) -> SuccessResponse | JSONResponse:
+    """Operacao interna `issueTemporaryPassword` (TASK-AUTH-037, ADR-026).
+
+    Chamada apenas pelo Servico de Usuarios no envio e no reenvio do convite. Devolve a
+    validade em `expiresAt`, nunca a senha.
+    """
+
+    try:
+        issued = service.issue(user_id, idempotency_key=idempotency_key)
+    except TemporaryPasswordUserNotFoundError:
+        return _error_response(status.HTTP_404_NOT_FOUND, USER_NOT_FOUND_CODE, USER_NOT_FOUND_MESSAGE)
+    except TemporaryPasswordInvalidStateError:
+        return _error_response(
+            status.HTTP_409_CONFLICT, USER_INVALID_STATE_CODE, USER_INVALID_STATE_MESSAGE
+        )
+    # Servico de Usuarios ou envio de e-mail fora: nenhuma senha nova ficou valida.
+    except Exception:
+        logger.warning("Falha ao emitir a senha temporaria.", exc_info=True)
+        return _service_unavailable_response()
+
+    return build_success_response(
+        {"userId": user_id, "expiresAt": issued.expires_at.isoformat().replace("+00:00", "Z")}
+    )
+
+
+@router.post(
+    "/users/{userId}/temporary-password/revoke",
+    response_model=None,
+    dependencies=[Depends(_require_internal_operation_environment)],
+)
+def revoke_temporary_password(
+    user_id: Annotated[str, Path(alias="userId", min_length=1, max_length=255)],
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=255)],
+    service: Annotated[TemporaryPasswordService, Depends(get_temporary_password_service)],
+) -> SuccessResponse | JSONResponse:
+    """Operacao interna `revokeTemporaryPassword` (TASK-AUTH-037, ADR-026).
+
+    Chamada apenas pelo Servico de Usuarios no cancelamento do convite. A resposta e a
+    mesma em toda repeticao.
+    """
+
+    try:
+        service.revoke(user_id, idempotency_key=idempotency_key)
+    # A falha ja foi auditada; o chamador nunca recebe uma confirmacao que nao ocorreu.
+    except Exception:  # noqa: BLE001
+        return _service_unavailable_response()
+
+    return build_success_response({"userId": user_id})
+
+
+@router.post(
     "/authorization-cache/invalidations",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
@@ -324,12 +467,27 @@ def invalidate_authorization_cache(
 
 
 def _service_unavailable_response() -> JSONResponse:
+    return _error_response(
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        SERVICE_UNAVAILABLE_CODE,
+        SERVICE_UNAVAILABLE_MESSAGE,
+    )
+
+
+def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(
-        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        status_code=status_code,
+        content=jsonable_encoder(build_error_response(code=code, message=message)),
+    )
+
+
+def _access_token_failed_response() -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
         content=jsonable_encoder(
             build_error_response(
-                code=SERVICE_UNAVAILABLE_CODE,
-                message=SERVICE_UNAVAILABLE_MESSAGE,
+                code=AUTH_ACCESS_TOKEN_FAILED_CODE,
+                message=AUTH_ACCESS_TOKEN_FAILED_MESSAGE,
             )
         ),
     )
@@ -479,6 +637,34 @@ def _enforce_password_forgot_rate_limits(
     )
 
 
+def _enforce_password_change_rate_limits(
+    rate_limiter: RateLimiter,
+    *,
+    http_request: Request,
+    user_id: str,
+    max_requests: int,
+    window_seconds: int,
+) -> JSONResponse | None:
+    """Aplica rate limit por IP e por usuario do access token."""
+
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=f"password_change_ip:{_client_ip(http_request)}",
+        max_requests=max_requests,
+        window_seconds=window_seconds,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    return _enforce_rate_limit(
+        rate_limiter,
+        key=f"password_change_user:{user_id}",
+        max_requests=max_requests,
+        window_seconds=window_seconds,
+    )
+
+
 def _login_rate_limit_key(http_request: Request, email: str) -> str:
     """Monta chave de login sem incluir senha."""
 
@@ -543,27 +729,39 @@ def _to_auth_token_payload(data: dict[str, Any]) -> dict[str, Any]:
         "tokenType": data["token_type"],
         "expiresIn": data["expires_in"],
         "refreshExpiresIn": data["refresh_expires_in"],
+        "passwordChangeRequired": data["password_change_required"],
         "sessionInactivityTimeout": data["session_inactivity_timeout"],
         "sessionAbsoluteTimeout": data["session_absolute_timeout"],
     }
 
     if "user" in data:
-        payload["user"] = {
-            "id": data["user"]["id"],
-            "email": data["user"]["email"],
-        }
+        payload["user"] = _to_user_payload(
+            user_id=data["user"]["id"],
+            email=data["user"]["email"],
+            roles=data["user"]["roles"],
+        )
 
     return payload
 
 
-def _to_current_user_payload(auth_context: AuthenticatedContext) -> dict[str, Any]:
+def _to_user_payload(*, user_id: str, email: str, roles: Iterable[str]) -> dict[str, Any]:
+    """Objeto `User` do contrato, unico para login e /auth/me (ADR-013, TASK-AUTH-026)."""
+
+    return {"id": user_id, "email": email, "roles": list(roles)}
+
+
+def _to_current_user_payload(
+    auth_context: AuthenticatedContext,
+    current_user: CurrentUser,
+) -> dict[str, Any]:
     """Converte o contexto no payload de /api/v1/auth/me."""
 
     return {
-        "user": {
-            "id": auth_context.user_id,
-            "roles": list(auth_context.roles),
-        },
+        "user": _to_user_payload(
+            user_id=current_user.user_id,
+            email=current_user.email,
+            roles=current_user.roles,
+        ),
         "session": {
             "sessionId": auth_context.session_id,
             "sessionInactivityTimeout": auth_context.session_inactivity_timeout_seconds,

@@ -13,11 +13,3 @@ class JobTitleCatalog(Protocol):
     def find_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitleRef]:
         """Devolve, por identificador, os cargos que existem. Os demais ficam de fora."""
         ...
-
-    def inactivate_by_sector(self, sector_id: str) -> tuple[str, ...]:
-        """Inativa os cargos ativos do setor e devolve os identificadores inativados.
-
-        Chamado na inativacao do setor, depois de atendidas as regras que a impedem
-        (`RN-ORG-94`).
-        """
-        ...

@@ -21,7 +21,8 @@ class UserModel(Base):
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Nulo para o convidado, que so tem a senha temporaria (TASK-AUTH-037).
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     roles: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -49,7 +50,7 @@ class UserModel(Base):
         cls,
         *,
         user_id: str,
-        password_hash: str,
+        password_hash: str | None,
         roles: tuple[str, ...],
     ) -> UserModel:
         return cls(
@@ -61,7 +62,7 @@ class UserModel(Base):
     def update_from_domain(
         self,
         *,
-        password_hash: str,
+        password_hash: str | None,
         roles: tuple[str, ...],
     ) -> None:
         self.password_hash = password_hash

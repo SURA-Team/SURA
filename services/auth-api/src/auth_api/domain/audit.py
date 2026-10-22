@@ -68,6 +68,15 @@ class AuditEventType(str, Enum):
     PASSWORD_RESET_TOKEN_CREATED = "passwordResetTokenCreated"
     PASSWORD_RESET_SUCCEEDED = "passwordResetSucceeded"
     PASSWORD_RESET_DENIED = "passwordResetDenied"
+    # Senha temporaria do convite (ADR-026, TASK-AUTH-037).
+    TEMPORARY_PASSWORD_ISSUED = "temporaryPasswordIssued"
+    TEMPORARY_PASSWORD_REISSUED = "temporaryPasswordReissued"
+    TEMPORARY_PASSWORD_REVOKED = "temporaryPasswordRevoked"
+    TEMPORARY_PASSWORD_EXPIRED = "temporaryPasswordExpired"
+    # Troca obrigatoria no primeiro acesso; `success` falso nas recusas e na falha (TASK-AUTH-039).
+    FIRST_ACCESS_PASSWORD_CHANGED = "firstAccessPasswordChanged"
+    # Alteracao na sessao comum (`RN-AUTH-22`, TASK-AUTH-032), tambem com sucesso e falha.
+    PASSWORD_CHANGED = "passwordChanged"
 
 
 @dataclass(frozen=True, slots=True)

@@ -16,6 +16,15 @@ def test_OmiteOsValoresEMantemOsNomesDosParametros() -> None:
     assert redacted == "/api/v1/users/identity?email=***&x=***"
 
 
+def test_OmiteOTextoBuscadoNosCandidatosAResponsavel() -> None:
+    # `query` pode ter nome ou e-mail (listPropertyManagerCandidates, TASK-USER-011).
+    redacted = redact_query_values(
+        "/api/v1/users/property-manager-candidates?query=Ana%20Prado&limit=8"
+    )
+
+    assert redacted == "/api/v1/users/property-manager-candidates?query=***&limit=***"
+
+
 def test_CaminhoSemQueryFicaIgual() -> None:
     assert redact_query_values("/api/v1/users/user-1/identity") == "/api/v1/users/user-1/identity"
 

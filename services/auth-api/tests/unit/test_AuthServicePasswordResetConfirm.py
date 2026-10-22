@@ -303,7 +303,7 @@ def _create_user(
         email=f"{UserId}@example.com",
         password_hash=PasswordService().hash_password("senha-original"),
         status=Status,
-        roles=("OPERADOR",),
+        roles=("operador",),
     )
 
 

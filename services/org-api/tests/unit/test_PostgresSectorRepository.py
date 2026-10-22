@@ -34,7 +34,7 @@ def _repository() -> PostgresSectorRepository:
 
 
 def _sector(sector_id: str, name: str, status: SectorStatus = SectorStatus.ACTIVE) -> Sector:
-    return replace(Sector.new(sector_id, name, SectorType.OPERATIONAL, NOW), status=status)
+    return replace(Sector.new(sector_id, name, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"), status=status)
 
 
 
@@ -135,3 +135,17 @@ def test_SaveDeVersaoDesatualizadaLancaPreconditionFailedSemGravar() -> None:
     stored = repository.get_by_id("s-1")
     assert stored is not None
     assert (stored.name, stored.status, stored.version) == ("Reservas", SectorStatus.ACTIVE, 2)
+
+
+def test_GetByIdsDevolveSoOsSetoresEncontradosAtivosOuInativos() -> None:
+    """TASK-ORG-015: base do catalogo de setores do vinculo por tipo."""
+
+    repository = _repository()
+    repository.save(_sector("a", "Recepção"))
+    repository.save(_sector("b", "Financeiro", SectorStatus.INACTIVE))
+
+    found = repository.get_by_ids(("a", "b", "nao-existe"))
+
+    assert set(found) == {"a", "b"}
+    assert found["b"].status is SectorStatus.INACTIVE
+    assert repository.get_by_ids(()) == {}

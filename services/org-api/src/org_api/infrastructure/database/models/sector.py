@@ -21,6 +21,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from org_api.domain.sector import Sector, SectorStatus, SectorType
 from org_api.infrastructure.database.base import Base
 
+# No PostgreSQL o codigo sai desta sequence, que nunca devolve um numero ja usado.
+SECTOR_CODE_SEQUENCE_NAME = "sectors_code_seq"
+
 
 class SectorModel(Base):
     """Tabela de setores."""
@@ -28,6 +31,8 @@ class SectorModel(Base):
     __tablename__ = "sectors"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    # Unico na tabela, o que tambem protege o codigo contra cadastros simultaneos (`RN-ORG-66`).
+    code: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     normalized_name: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     type: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -38,7 +43,8 @@ class SectorModel(Base):
 
     @classmethod
     def create(cls, sector: Sector) -> SectorModel:
-        model = cls(id=sector.sector_id, created_at=sector.created_at)
+        # O codigo so e gravado no cadastro: update_from_domain nao o altera.
+        model = cls(id=sector.sector_id, code=sector.code, created_at=sector.created_at)
         model.update_from_domain(sector)
         return model
 
@@ -53,6 +59,7 @@ class SectorModel(Base):
     def to_domain(self) -> Sector:
         return Sector(
             sector_id=self.id,
+            code=self.code,
             name=self.name,
             type=SectorType(self.type),
             status=SectorStatus(self.status),

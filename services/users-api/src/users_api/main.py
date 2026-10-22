@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from sura_common.responses import SuccessResponse, build_success_response
 
 from users_api.api.errors import register_error_handlers
-from users_api.api.routes import catalog_router, router
+from users_api.api.routes import catalog_router, job_title_roles_router, router
 from users_api.infrastructure.access_log import install_access_log_filter
 
 install_access_log_filter()
@@ -14,6 +14,7 @@ app = FastAPI(title="S.U.R.A. Usuarios API", version="0.0.1")
 register_error_handlers(app)
 app.include_router(router)
 app.include_router(catalog_router)
+app.include_router(job_title_roles_router)
 
 
 @app.get("/health", tags=["health"])

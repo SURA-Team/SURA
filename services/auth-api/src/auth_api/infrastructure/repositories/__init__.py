@@ -12,6 +12,9 @@ from auth_api.infrastructure.repositories.in_memory_credential_repository import
 from auth_api.infrastructure.repositories.in_memory_device_repository import (
     InMemoryDeviceRepository,
 )
+from auth_api.infrastructure.repositories.in_memory_password_change_unit import (
+    InMemoryPasswordChangeUnit,
+)
 from auth_api.infrastructure.repositories.in_memory_password_reset_token_repository import (
     InMemoryPasswordResetTokenRepository,
 )
@@ -27,6 +30,9 @@ from auth_api.infrastructure.repositories.in_memory_session_refresh_unit import 
 from auth_api.infrastructure.repositories.in_memory_session_repository import (
     InMemorySessionRepository,
 )
+from auth_api.infrastructure.repositories.in_memory_temporary_password_repository import (
+    InMemoryTemporaryPasswordRepository,
+)
 from auth_api.infrastructure.repositories.in_memory_user_repository import (
     InMemoryUserRepository,
 )
@@ -35,6 +41,9 @@ from auth_api.infrastructure.repositories.postgres_credential_repository import 
 )
 from auth_api.infrastructure.repositories.postgres_device_repository import (
     PostgresDeviceRepository,
+)
+from auth_api.infrastructure.repositories.postgres_password_change_unit import (
+    PostgresPasswordChangeUnit,
 )
 from auth_api.infrastructure.repositories.postgres_password_reset_token_repository import (
     PostgresPasswordResetTokenRepository,
@@ -47,6 +56,9 @@ from auth_api.infrastructure.repositories.postgres_session_refresh_unit import (
 )
 from auth_api.infrastructure.repositories.postgres_session_repository import (
     PostgresSessionRepository,
+)
+from auth_api.infrastructure.repositories.postgres_temporary_password_repository import (
+    PostgresTemporaryPasswordRepository,
 )
 from auth_api.infrastructure.repositories.redis_authorization_cache import (
     RedisAuthorizationCache,
@@ -64,18 +76,22 @@ __all__ = [
     "InMemoryAuthorizationCache",
     "InMemoryCredentialRepository",
     "InMemoryDeviceRepository",
+    "InMemoryPasswordChangeUnit",
     "InMemoryPasswordResetTokenRepository",
     "InMemoryRateLimiter",
     "InMemoryRefreshTokenRepository",
     "InMemorySessionRefreshUnit",
     "InMemorySessionRepository",
+    "InMemoryTemporaryPasswordRepository",
     "InMemoryUserRepository",
     "PostgresCredentialRepository",
     "PostgresDeviceRepository",
+    "PostgresPasswordChangeUnit",
     "PostgresPasswordResetTokenRepository",
     "PostgresRefreshTokenRepository",
     "PostgresSessionRefreshUnit",
     "PostgresSessionRepository",
+    "PostgresTemporaryPasswordRepository",
     "RedisAuthorizationCache",
     "RedisRateLimiter",
     "StdoutAuditRepository",

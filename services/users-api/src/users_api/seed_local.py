@@ -1,4 +1,5 @@
-"""Carga inicial do ambiente local, com dados ficticios (TASK-USER-001 e TASK-USER-003).
+"""Carga inicial do ambiente local, com dados ficticios (TASK-USER-001, TASK-USER-003,
+TASK-USER-010 e TASK-USER-011).
 
 Uso: `python -m users_api.seed_local`. Recusa rodar fora de SURA_ENV=local, e nao fica
 nas migrations, para nao chegar a outros ambientes. Repetir nao duplica registros.
@@ -8,11 +9,19 @@ from __future__ import annotations
 
 import sys
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from users_api.application.property_manager_candidate_queries import (
+    PROPERTY_MANAGER_PERMISSION,
+)
 from users_api.domain.authorization import ADMIN_ROLE_CODE
 from users_api.domain.user import UserStatus
 from users_api.infrastructure.database import (
+    JobTitleRoleModel,
+    PermissionModel,
+    RoleModel,
+    RolePermissionModel,
     UserModel,
     UserOfficialLinkModel,
     UserRoleModel,
@@ -31,10 +40,19 @@ LOCAL_USERS: tuple[tuple[str, str, UserStatus], ...] = (
     ("user-7", "gabriela.heck@exemplo.com", UserStatus.BLOCKED),
     # Mesmo id e e-mail do AUTH_DEV_USER_* do infra/compose/.env.example da auth-api.
     ("dev-user-local", "admin@sura.local", UserStatus.ACTIVE),
+    # Candidata e nao candidata a responsavel de propriedade (TASK-USER-011).
+    ("user-8", "ana.prado@exemplo.com", UserStatus.ACTIVE),
+    ("user-9", "mariana.souza@exemplo.com", UserStatus.ACTIVE),
 )
 
+PROPERTY_MANAGER_ROLE_CODE = "gerente-de-propriedade"
+
 # O usuario de desenvolvimento recebe o `admin`, criado pela migration (TASK-USER-004).
-LOCAL_USER_ROLES: tuple[tuple[str, str], ...] = (("dev-user-local", ADMIN_ROLE_CODE),)
+LOCAL_USER_ROLES: tuple[tuple[str, str], ...] = (
+    ("dev-user-local", ADMIN_ROLE_CODE),
+    ("user-8", PROPERTY_MANAGER_ROLE_CODE),
+    ("user-9", "recepcao"),
+)
 
 # Nome do autocadastro: so quem ja o concluiu tem nome.
 LOCAL_NAMES: dict[str, tuple[str, str]] = {
@@ -42,6 +60,8 @@ LOCAL_NAMES: dict[str, tuple[str, str]] = {
     "user-2": ("Bruno", "Carvalho"),
     "user-7": ("Gabriela", "Heck"),
     "dev-user-local": ("Administrador", "Local"),
+    "user-8": ("Ana", "Prado"),
+    "user-9": ("Mariana", "Souza"),
 }
 
 # Vinculo oficial (usuario, propriedade, setor, cargo). Na `property-1` sao colaboradores
@@ -55,6 +75,32 @@ LOCAL_LINKS: tuple[tuple[str, str, str, str], ...] = (
     ("user-7", "property-1", "sector-reception", "job-title-receptionist"),
     ("user-5", "property-2", "sector-reception", "job-title-receptionist"),
     ("user-6", "property-2", "sector-kitchen", "job-title-cook"),
+)
+
+
+# Perfis ficticios: so o `admin` vem da migration, e ainda nao ha gestao de perfis
+# (TASK-USER-010). `recepcao` segue o exemplo de getJobTitleRoles do contrato.
+LOCAL_ROLES: tuple[tuple[str, str], ...] = (
+    ("recepcao", "Recepção"),
+    ("cozinha", "Cozinha"),
+    (PROPERTY_MANAGER_ROLE_CODE, "Gerente de propriedade"),
+)
+
+# Concessao sem escopo. A permissao e de Estrutura Organizacional, e a carga nao registra
+# o catalogo dela, para nao descontinuar as demais `structures.*` (TASK-USER-011).
+LOCAL_ROLE_PERMISSIONS: tuple[tuple[str, str], ...] = (
+    (PROPERTY_MANAGER_ROLE_CODE, PROPERTY_MANAGER_PERMISSION),
+)
+MISSING_PERMISSION_MESSAGE = (
+    f"Carga inicial local: a permissão {PROPERTY_MANAGER_PERMISSION} não está registrada, e o "
+    f"perfil {PROPERTY_MANAGER_ROLE_CODE} ficou sem ela; rode antes o registro do catálogo de "
+    "Estrutura Organizacional (TASK-ORG-020) e repita a carga."
+)
+
+# Perfis dos cargos usados nos vinculos acima, para o convite copiar (ADR-030).
+LOCAL_JOB_TITLE_ROLES: tuple[tuple[str, str], ...] = (
+    ("job-title-receptionist", "recepcao"),
+    ("job-title-cook", "cozinha"),
 )
 
 
@@ -112,13 +158,60 @@ def seed_local_users(settings: UsersSettings, session_factory: sessionmaker[Sess
                     )
                 )
 
+        # Os perfis antes dos vinculos de usuario e de cargo, que os referenciam.
+        for code, name in LOCAL_ROLES:
+            if session.get(RoleModel, code) is None:
+                session.add(RoleModel(code=code, name=name, protected=False))
+
         session.flush()
         for user_id, role_code in LOCAL_USER_ROLES:
             user_exists = session.get(UserModel, user_id) is not None
             if user_exists and session.get(UserRoleModel, (user_id, role_code)) is None:
                 session.add(UserRoleModel(user_id=user_id, role_code=role_code))
 
+        _grant_local_permissions(session)
+
+        session.flush()
+        # So o cargo ainda sem nenhum perfil: o que ja tem perfis, inclusive os trocados por
+        # `replaceJobTitleRoles`, fica como esta, e a substituicao vale entre um `up` e outro.
+        seeded = {job_title_id for job_title_id, _ in LOCAL_JOB_TITLE_ROLES}
+        with_roles = set(
+            session.scalars(
+                select(JobTitleRoleModel.job_title_id)
+                .where(JobTitleRoleModel.job_title_id.in_(seeded))
+                .distinct()
+            )
+        )
+        for job_title_id, role_code in LOCAL_JOB_TITLE_ROLES:
+            if job_title_id not in with_roles:
+                session.add(JobTitleRoleModel(job_title_id=job_title_id, role_code=role_code))
+
     return inserted
+
+
+def _grant_local_permissions(session: Session) -> None:
+    """Concede as permissoes ja registradas; sem o registro, pula so a concessao.
+
+    A carga roda no `users-api-init` do Compose: uma falha aqui derrubaria o users-api.
+    """
+
+    registered = set(
+        session.scalars(select(PermissionModel.code).where(PermissionModel.discontinued.is_(False)))
+    )
+    for role_code, permission_code in LOCAL_ROLE_PERMISSIONS:
+        if permission_code not in registered:
+            print(MISSING_PERMISSION_MESSAGE)
+            continue
+
+        granted = session.scalar(
+            select(RolePermissionModel.id).where(
+                RolePermissionModel.role_code == role_code,
+                RolePermissionModel.permission_code == permission_code,
+                RolePermissionModel.scope.is_(None),
+            )
+        )
+        if granted is None:
+            session.add(RolePermissionModel(role_code=role_code, permission_code=permission_code))
 
 
 def main() -> int:

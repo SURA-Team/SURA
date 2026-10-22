@@ -6,6 +6,7 @@ esta implementada (TASK-AUTH-018).
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 
@@ -84,6 +85,25 @@ def test_DevolveAsPermissoesERepassaTokenECorrelacao() -> None:
     assert request.url.path == "/api/v1/auth/me/permissions"
     assert request.headers["Authorization"] == f"Bearer {TOKEN}"
     assert request.headers["X-Correlation-ID"] == "corr-1"
+
+
+def _jwt(claims: dict) -> str:
+    def part(value: dict) -> str:
+        raw = base64.urlsafe_b64encode(json.dumps(value).encode()).decode()
+        return raw.rstrip("=")
+
+    return f"{part({'alg': 'HS256'})}.{part(claims)}.assinatura"
+
+
+def test_UsuarioDoPrincipalVemDoSubDoToken() -> None:
+    principal = _resolver(Recorder(_ok())).resolve(_jwt({"sub": "user-9"}), None)
+
+    assert principal.user_id == "user-9"
+
+
+@pytest.mark.parametrize("token", [TOKEN, _jwt({"sub": 9}), "a.%%%.c"])
+def test_TokenSemSubLegivelDeixaOUsuarioNulo(token: str) -> None:
+    assert _resolver(Recorder(_ok())).resolve(token, None).user_id is None
 
 
 def _error_body(code: str) -> dict:

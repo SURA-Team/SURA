@@ -7,7 +7,7 @@ gravada: e calculada a partir destes vinculos.
 
 from __future__ import annotations
 
-from sqlalchemy import Integer, String
+from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from org_api.infrastructure.database.base import Base
@@ -28,5 +28,12 @@ class PropertyTypeSectorModel(Base):
     __tablename__ = "property_type_sectors"
 
     property_type: Mapped[str] = mapped_column(String(32), primary_key=True)
-    sector_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    # O setor precisa existir no cadastro de setores (TASK-ORG-015). O indice proprio
+    # serve as consultas so por setor, que a chave primaria (tipo, setor) nao cobre.
+    sector_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("sectors.id", ondelete="RESTRICT", name="fk_property_type_sectors_sector_id_sectors"),
+        primary_key=True,
+        index=True,
+    )
     position: Mapped[int] = mapped_column(Integer, nullable=False)

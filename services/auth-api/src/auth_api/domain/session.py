@@ -38,6 +38,9 @@ class Session:
     device_id: str | None = None
     inactivity_timeout_seconds: int = DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS
     absolute_timeout_seconds: int = DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS
+    # Sessao restrita: aberta com a senha temporaria e sem troca concluida (ADR-026,
+    # RN-AUTH-38). Lida aqui, sem consulta a outro servico (TASK-AUTH-036).
+    password_change_required: bool = False
 
     @classmethod
     def create(
@@ -49,6 +52,7 @@ class Session:
         inactivity_timeout_seconds: int = DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
         absolute_timeout_seconds: int = DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
         device_id: str | None = None,
+        password_change_required: bool = False,
     ) -> Session:
         """Cria uma sessao ativa com janela de inatividade e teto absoluto."""
 
@@ -65,6 +69,7 @@ class Session:
             device_id=device_id,
             inactivity_timeout_seconds=inactivity_timeout_seconds,
             absolute_timeout_seconds=absolute_timeout_seconds,
+            password_change_required=password_change_required,
         )
 
     @property
