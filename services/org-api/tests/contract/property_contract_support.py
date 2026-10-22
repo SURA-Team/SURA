@@ -11,9 +11,11 @@ from org_api.api.dependencies import (
     get_audit_trail,
     get_collaborator_counter,
     get_job_title_catalog,
+    get_job_title_repository,
     get_permission_resolver,
     get_photo_url_resolver,
     get_property_code_sequence,
+    get_property_job_titles_reader,
     get_property_repository,
     get_property_type_sector_repository,
     get_sector_link_inspector,
@@ -28,6 +30,9 @@ from org_api.application.ports.permission_resolver import (
     PermissionResolutionUnavailableError,
 )
 from org_api.application.ports.photo_url_resolver import PhotoUrlUnavailableError
+from org_api.application.ports.property_job_titles import (
+    PropertyJobTitlesUnavailableError,
+)
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
 from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
@@ -43,6 +48,7 @@ from org_api.domain.permissions import (
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
+    InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
     InMemorySectorRepository,
@@ -112,6 +118,22 @@ class ContractCollaboratorCounter:
             raise CollaboratorCountUnavailableError
 
         return {property_id: self.counts.get(property_id, 0) for property_id in property_ids}
+
+
+@dataclass
+class ContractPropertyJobTitles:
+    """Cargos por propriedade do Servico de Usuarios simulado (TASK-ORG-010)."""
+
+    job_titles: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    available: bool = True
+    calls: list[list[str]] = field(default_factory=list)
+
+    def job_title_ids_by_property(self, property_ids: Sequence[str]) -> dict[str, tuple[str, ...]]:
+        self.calls.append(list(property_ids))
+        if not self.available:
+            raise PropertyJobTitlesUnavailableError
+
+        return {property_id: self.job_titles.get(property_id, ()) for property_id in property_ids}
 
 
 _WRITE_PATH = re.compile(r"^/api/v1/properties/(?P<id>[^/]+)(/inactivate)?$")
@@ -196,6 +218,8 @@ class ContractContext:
     job_title_catalog: ContractJobTitleCatalog
     sector_links: ContractSectorLinkInspector
     type_sectors: InMemoryPropertyTypeSectorRepository
+    property_job_titles: ContractPropertyJobTitles
+    job_titles: InMemoryJobTitleRepository
 
     def headers(self, token: str = ADMIN_TOKEN) -> dict[str, str]:
         return {"Authorization": f"Bearer {token}"}
@@ -253,6 +277,8 @@ def contract_context() -> Iterator[ContractContext]:
     type_sectors = InMemoryPropertyTypeSectorRepository(sector_repository)
     job_title_catalog = ContractJobTitleCatalog()
     sector_links = ContractSectorLinkInspector()
+    property_job_titles = ContractPropertyJobTitles()
+    job_titles = InMemoryJobTitleRepository()
 
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_collaborator_counter] = lambda: counter
@@ -266,6 +292,8 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_property_type_sector_repository] = lambda: type_sectors
     app.dependency_overrides[get_job_title_catalog] = lambda: job_title_catalog
     app.dependency_overrides[get_sector_link_inspector] = lambda: sector_links
+    app.dependency_overrides[get_property_job_titles_reader] = lambda: property_job_titles
+    app.dependency_overrides[get_job_title_repository] = lambda: job_titles
 
     client = ClientQueLeAVersao(app)
     client.repository = repository
@@ -283,6 +311,8 @@ def contract_context() -> Iterator[ContractContext]:
             type_sectors=type_sectors,
             job_title_catalog=job_title_catalog,
             sector_links=sector_links,
+            property_job_titles=property_job_titles,
+            job_titles=job_titles,
         )
     finally:
         app.dependency_overrides.clear()
