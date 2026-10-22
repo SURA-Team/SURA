@@ -85,11 +85,15 @@ AUTH_TEMPORARY_PASSWORD_EXPIRED_MESSAGE = (
 
 
 class UserRepository(Protocol):
-    """Contrato minimo esperado de uma dependencia que busca e persiste usuarios."""
+    """Contrato minimo esperado de uma dependencia que busca e persiste usuarios.
 
-    def get_by_email(self, email: str) -> User | None: ...
+    `correlation_id` so acompanha a consulta ao Servico de Usuarios (TASK-AUTH-038);
+    nao decide nada, e o repositorio em memoria o ignora.
+    """
 
-    def get_by_id(self, user_id: str) -> User | None: ...
+    def get_by_email(self, email: str, *, correlation_id: str | None = None) -> User | None: ...
+
+    def get_by_id(self, user_id: str, *, correlation_id: str | None = None) -> User | None: ...
 
     def save(self, user: User) -> None: ...
 
@@ -101,7 +105,7 @@ class RolesResolver(Protocol):
     UserNotAuthorizableError quando o usuario nao existe ou nao tem acesso.
     """
 
-    def resolve(self, user_id: str) -> UserAuthorization: ...
+    def resolve(self, user_id: str, *, correlation_id: str | None = None) -> UserAuthorization: ...
 
 
 class TokenService(Protocol):
@@ -233,7 +237,12 @@ class AuthService:
         self._temporary_password_repository = temporary_password_repository
         self._clock = clock or (lambda: datetime.now(UTC))
 
-    def request_password_reset(self, email: str) -> SuccessResponse:
+    def request_password_reset(
+        self,
+        email: str,
+        *,
+        correlation_id: str | None = None,
+    ) -> SuccessResponse:
         """Solicita reset de senha sem revelar se o e-mail existe."""
 
         normalized_email = email.strip().lower()
@@ -252,7 +261,7 @@ class AuthService:
             success=True,
         )
 
-        user = self._user_repository.get_by_email(normalized_email)
+        user = self._user_repository.get_by_email(normalized_email, correlation_id=correlation_id)
 
         # O convidado so tem a senha temporaria (password_hash nulo) e nao redefine senha:
         # a troca e pela `changePassword` (ADR-026), como antes da TASK-AUTH-037 criar a
@@ -335,6 +344,8 @@ class AuthService:
         self,
         raw_token: str,
         new_password: str,
+        *,
+        correlation_id: str | None = None,
     ) -> SuccessResponse | ErrorResponse:
         """Confirma reset de senha invalidando sessoes e refresh tokens ativos."""
 
@@ -348,7 +359,7 @@ class AuthService:
         if reset_token is None:
             return self._deny_password_reset("token_not_found")
 
-        user = self._user_repository.get_by_id(reset_token.user_id)
+        user = self._user_repository.get_by_id(reset_token.user_id, correlation_id=correlation_id)
 
         if user is None or user.status != UserStatus.ACTIVE:
             return self._deny_password_reset(
@@ -567,6 +578,8 @@ class AuthService:
         email: str,
         password: str,
         device_identifier: str | None = None,
+        *,
+        correlation_id: str | None = None,
     ) -> SuccessResponse | ErrorResponse:
         """Executa o login preservando resposta neutra em falhas.
 
@@ -583,7 +596,7 @@ class AuthService:
         if not password or password.isspace():
             return self._deny_login()
 
-        user = self._user_repository.get_by_email(normalized_email)
+        user = self._user_repository.get_by_email(normalized_email, correlation_id=correlation_id)
 
         if user is None:
             return self._deny_login()
@@ -613,7 +626,7 @@ class AuthService:
 
             password_change_required = True
 
-        user = self._with_current_roles(user)
+        user = self._with_current_roles(user, correlation_id=correlation_id)
 
         if user is None:
             return self._deny_login()
@@ -638,7 +651,12 @@ class AuthService:
 
         return response
 
-    def refresh(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
+    def refresh(
+        self,
+        refresh_token: str,
+        *,
+        correlation_id: str | None = None,
+    ) -> SuccessResponse | ErrorResponse:
         """Renova os tokens a partir de um refresh token valido."""
 
         normalized_refresh_token = refresh_token.strip()
@@ -647,7 +665,7 @@ class AuthService:
             return self._deny_refresh("invalid_refresh_token")
 
         if self._session_repository is not None and self._refresh_token_repository is not None:
-            return self._refresh_with_rotation(normalized_refresh_token)
+            return self._refresh_with_rotation(normalized_refresh_token, correlation_id=correlation_id)
 
         try:
             user = self._token_service.validate_refresh_token(normalized_refresh_token)
@@ -657,10 +675,10 @@ class AuthService:
         if user is None:
             return self._deny_refresh("invalid_refresh_token")
 
-        if not self._current_status_allows_session(user.user_id):
+        if not self._current_status_allows_session(user.user_id, correlation_id=correlation_id):
             return self._deny_refresh("inactive_user", user_id=user.user_id)
 
-        current_user = self._with_current_roles(user)
+        current_user = self._with_current_roles(user, correlation_id=correlation_id)
 
         if current_user is None:
             return self._deny_refresh("user_not_authorizable", user_id=user.user_id)
@@ -735,7 +753,12 @@ class AuthService:
             session_absolute_timeout_seconds=self._session_absolute_timeout_seconds,
         )
 
-    def get_current_user(self, auth_context: AuthenticatedContext) -> CurrentUser | None:
+    def get_current_user(
+        self,
+        auth_context: AuthenticatedContext,
+        *,
+        correlation_id: str | None = None,
+    ) -> CurrentUser | None:
         """`getCurrentUser`: o mesmo objeto `User` do login (ADR-013, TASK-AUTH-026).
 
         `roles` vem do access token, sem consulta por requisicao (ADR-013). O e-mail pertence
@@ -750,7 +773,7 @@ class AuthService:
         if not roles:
             return None
 
-        user = self._user_repository.get_by_id(auth_context.user_id)
+        user = self._user_repository.get_by_id(auth_context.user_id, correlation_id=correlation_id)
 
         if user is None or user.status != UserStatus.ACTIVE:
             return None
@@ -930,7 +953,12 @@ class AuthService:
             password_change_required=password_change_required,
         )
 
-    def _refresh_with_rotation(self, refresh_token: str) -> SuccessResponse | ErrorResponse:
+    def _refresh_with_rotation(
+        self,
+        refresh_token: str,
+        *,
+        correlation_id: str | None = None,
+    ) -> SuccessResponse | ErrorResponse:
         """Valida a sessao e rotaciona o refresh token."""
 
         assert self._session_repository is not None
@@ -1007,7 +1035,10 @@ class AuthService:
         user = self._read_user_from_refresh_token(refresh_token, refresh_token_record, now)
 
         # Fora da unidade de refresh: a consulta vai a rede e nao pode acontecer sob lock.
-        if not self._current_status_allows_session(refresh_token_record.user_id):
+        if not self._current_status_allows_session(
+            refresh_token_record.user_id,
+            correlation_id=correlation_id,
+        ):
             return self._deny_refresh(
                 "inactive_user",
                 user_id=refresh_token_record.user_id,
@@ -1016,7 +1047,7 @@ class AuthService:
             )
 
         # Perfis atuais, e nao os gravados no refresh token; tambem fora da unidade.
-        current_user = self._with_current_roles(user)
+        current_user = self._with_current_roles(user, correlation_id=correlation_id)
 
         if current_user is None:
             return self._deny_refresh(
@@ -1136,17 +1167,27 @@ class AuthService:
             password_change_required=target_session.password_change_required,
         )
 
-    def _current_status_allows_session(self, user_id: str) -> bool:
+    def _current_status_allows_session(
+        self,
+        user_id: str,
+        *,
+        correlation_id: str | None = None,
+    ) -> bool:
         """Consulta a situacao atual a cada renovacao, nunca a gravada no token (RN-AUTH-03).
 
         Sem resposta do Servico de Usuarios, UserDirectoryUnavailableError sobe ate a rota.
         """
 
-        current_user = self._user_repository.get_by_id(user_id)
+        current_user = self._user_repository.get_by_id(user_id, correlation_id=correlation_id)
 
         return current_user is not None and current_user.status == UserStatus.ACTIVE
 
-    def _with_current_roles(self, user: User) -> User | None:
+    def _with_current_roles(
+        self,
+        user: User,
+        *,
+        correlation_id: str | None = None,
+    ) -> User | None:
         """Troca os perfis do usuario pelos do Servico de Usuarios (`getUserAuthorization`).
 
         Devolve None quando o usuario nao existe ou esta em `USER_INVALID_STATE`: o login
@@ -1159,7 +1200,10 @@ class AuthService:
             roles = normalize_role_codes(user.roles)
         else:
             try:
-                authorization = self._roles_resolver.resolve(user.user_id)
+                authorization = self._roles_resolver.resolve(
+                    user.user_id,
+                    correlation_id=correlation_id,
+                )
             except UserNotAuthorizableError:
                 return None
 

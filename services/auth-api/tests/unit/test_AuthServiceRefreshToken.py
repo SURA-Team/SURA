@@ -21,11 +21,11 @@ class CapturingUserRepository:
     # Registra os identificadores consultados: a renovacao confere a situacao atual (RN-AUTH-03).
     RequestedIds: list[str] = field(default_factory=list)
 
-    def get_by_email(self, email: str) -> User | None:
+    def get_by_email(self, email: str, *, correlation_id: str | None = None) -> User | None:
         self.RequestedEmails.append(email)
         return self.UserByEmail.get(email)
 
-    def get_by_id(self, user_id: str) -> User | None:
+    def get_by_id(self, user_id: str, *, correlation_id: str | None = None) -> User | None:
         self.RequestedIds.append(user_id)
         return next((user for user in self.UserByEmail.values() if user.user_id == user_id), None)
 

@@ -80,7 +80,7 @@ class Clock:
 class FakeAuthorizationSource:
     """Perfis e permissoes vindos do Servico de Usuarios; o convite copia os do cargo (ADR-030)."""
 
-    def resolve(self, user_id: str) -> UserAuthorization:
+    def resolve(self, user_id: str, *, correlation_id: str | None = None) -> UserAuthorization:
         return self.get_authorization(user_id)
 
     def get_authorization(
