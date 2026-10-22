@@ -141,3 +141,15 @@ def test_ExcluirRemoveOCargoELiberaONome() -> None:
 
 def test_ExcluirCargoInexistenteNaoFalha() -> None:
     _repository().delete("inexistente")
+
+
+def test_BuscaVariosCargosEmUmaConsultaEDeixaDeForaOsQueNaoExistem() -> None:
+    repository = _repository()
+    first, second = make_job_title(1), make_job_title(2)
+    repository.save(first)
+    repository.save(second)
+
+    found = repository.get_by_ids((second.job_title_id, "nao-existe", first.job_title_id))
+
+    assert found == {first.job_title_id: first, second.job_title_id: second}
+    assert repository.get_by_ids(()) == {}

@@ -12,6 +12,7 @@ from org_api.infrastructure.repositories import (
     InMemorySectorRepository,
     PostgresPropertyRepository,
     PostgresSectorRepository,
+    RepositorySectorCatalog,
 )
 from org_api.settings import load_org_settings
 
@@ -92,6 +93,43 @@ def test_BackendMemoryUsaRepositorioDeSetoresPorTipoEmMemoria() -> None:
     )
 
 
+def test_BackendMemoryLigaOVinculoPorTipoAoCadastroDeSetores() -> None:
+    """TASK-ORG-015: em memoria, o vinculo por tipo confere os setores sob a mesma trava."""
+
+    from datetime import UTC, datetime
+
+    from org_api.application.errors import UnknownSectorsError
+    from org_api.domain.property import PropertyType
+    from org_api.domain.sector import Sector, SectorType
+
+    now = datetime(2026, 10, 21, tzinfo=UTC)
+    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, now).inactivated(now)
+    repository = dependencies.build_property_type_sector_repository(
+        load_org_settings({}), InMemorySectorRepository([inativo])
+    )
+
+    with pytest.raises(UnknownSectorsError):
+        repository.replace(PropertyType.HOTEL, ("inativo",), expected_version=1)
+
+
+def test_BackendMemoryLigaACargosDoSetorAoCadastroDeSetores() -> None:
+    """TASK-ORG-010: em memoria, a lista de cargos confere o setor sob a mesma trava."""
+
+    from datetime import UTC, datetime
+
+    from org_api.domain.sector import Sector, SectorAlreadyInactiveError, SectorType
+    from org_api.infrastructure.repositories import InMemoryJobTitleRepository
+
+    now = datetime(2026, 10, 21, tzinfo=UTC)
+    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, now).inactivated(now)
+    repository = dependencies.build_sector_job_title_repository(
+        load_org_settings({}), InMemorySectorRepository([inativo]), InMemoryJobTitleRepository()
+    )
+
+    with pytest.raises(SectorAlreadyInactiveError):
+        repository.replace("inativo", (), expected_version=1)
+
+
 def test_BackendPostgresUsaRepositorioDeSetoresPorTipoDoPostgres(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -108,10 +146,13 @@ def test_BackendPostgresUsaRepositorioDeSetoresPorTipoDoPostgres(
     )
 
 
-def test_CatalogoDeSetoresPadraoAindaNaoConheceSetorAlgum() -> None:
-    dependencies.get_sector_catalog.cache_clear()
+def test_CatalogoDeSetoresUsaOCadastroDeSetores() -> None:
+    """TASK-ORG-015: o vinculo por tipo consulta os setores cadastrados."""
 
-    assert dependencies.get_sector_catalog().find_by_ids(["qualquer"]) == {}
+    catalog = dependencies.get_sector_catalog(InMemorySectorRepository())
+
+    assert isinstance(catalog, RepositorySectorCatalog)
+    assert catalog.find_by_ids(["qualquer"]) == {}
 
 
 def test_ClienteDoServicoDeArquivosUsaTimeoutECircuitoConfigurados(

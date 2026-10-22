@@ -24,10 +24,15 @@ from org_api.application.ports.collaborator_counter import (
     CollaboratorCounter,
     CollaboratorCountUnavailableError,
 )
+from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.photo_url_resolver import (
     PhotoUrlResolver,
     PhotoUrlUnavailableError,
+)
+from org_api.application.ports.property_job_titles import (
+    PropertyJobTitlesReader,
+    PropertyJobTitlesUnavailableError,
 )
 from org_api.application.ports.property_repository import (
     PropertyQuery,
@@ -59,13 +64,13 @@ PROPERTY_RESOURCE_TYPE = "property"
 class PropertyView:
     """Propriedade com os dados que vem de fora do cadastro.
 
-    `collaborators_count` e None quando o Servico de Usuarios nao responde, e
-    `photo_url` e None sem foto ou quando o Servico de Arquivos nao a resolve.
+    `collaborators_count` e `job_titles_count` sao None quando o Servico de Usuarios nao
+    responde, e `photo_url` e None sem foto ou quando o Servico de Arquivos nao a resolve.
     """
 
     property: Property
     collaborators_count: int | None
-    job_titles_count: int = 0
+    job_titles_count: int | None = None
     photo_url: str | None = None
 
 
@@ -102,6 +107,8 @@ class PropertyService:
         collaborator_counter: CollaboratorCounter,
         audit_trail: AuditTrail,
         photo_url_resolver: PhotoUrlResolver,
+        job_titles_reader: PropertyJobTitlesReader | None = None,
+        job_titles: JobTitleRepository | None = None,
         property_id_factory: Callable[[], str] = _new_property_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -111,6 +118,8 @@ class PropertyService:
         self._collaborator_counter = collaborator_counter
         self._audit_trail = audit_trail
         self._photo_url_resolver = photo_url_resolver
+        self._job_titles_reader = job_titles_reader
+        self._job_titles = job_titles
         self._property_id_factory = property_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -195,7 +204,10 @@ class PropertyService:
             raise PropertyAlreadyInactiveError
 
         try:
-            counts = self._collaborator_counter.count_active_collaborators([property_id])
+            # A inativacao decide uma escrita (RN-ORG-13), entao nao pode usar a contagem em cache.
+            counts = self._collaborator_counter.count_active_collaborators(
+                [property_id], use_cache=False
+            )
         except CollaboratorCountUnavailableError as exc:
             raise DependencyUnavailableError from exc
 
@@ -211,6 +223,9 @@ class PropertyService:
         return PropertyView(
             property=inactive,
             collaborators_count=0,
+            job_titles_count=self._count_job_titles_or_none([inactive.property_id]).get(
+                inactive.property_id
+            ),
             photo_url=self._resolve_photo_urls([inactive]).get(inactive.property_id),
         )
 
@@ -263,7 +278,9 @@ class PropertyService:
             return Slice(items=result.items, total_items=result.total_items)
 
         paged = paginate(fetch, page, page_size)
-        counts = self._count_collaborators_or_none([prop.property_id for prop in paged.items])
+        property_ids = [prop.property_id for prop in paged.items]
+        counts = self._count_collaborators_or_none(property_ids)
+        job_titles_counts = self._count_job_titles_or_none(property_ids)
         photo_urls = self._resolve_photo_urls(paged.items)
 
         return PropertyListResult(
@@ -271,6 +288,7 @@ class PropertyService:
                 PropertyView(
                     property=prop,
                     collaborators_count=counts.get(prop.property_id),
+                    job_titles_count=job_titles_counts.get(prop.property_id),
                     photo_url=photo_urls.get(prop.property_id),
                 )
                 for prop in paged.items
@@ -314,8 +332,40 @@ class PropertyService:
         return PropertyView(
             property=prop,
             collaborators_count=counts.get(prop.property_id),
+            job_titles_count=self._count_job_titles_or_none([prop.property_id]).get(
+                prop.property_id
+            ),
             photo_url=self._resolve_photo_urls([prop]).get(prop.property_id),
         )
+
+    def _count_job_titles_or_none(self, property_ids: list[str]) -> dict[str, int]:
+        """`jobTitlesCount`: cargos distintos de quem tem vinculo oficial, sem os inativos.
+
+        Os cargos vem do Servico de Usuarios em uma unica consulta, e o catalogo de cargos
+        diz quais estao ativos (TASK-ORG-010, ADR-020). Um identificador que nao esta no
+        catalogo nao e cargo ativo e nao conta. Sem resposta do Servico de Usuarios, a
+        propriedade sai sem `jobTitlesCount`, como no contrato de Estrutura Organizacional.
+        """
+
+        if not property_ids or self._job_titles_reader is None or self._job_titles is None:
+            return {}
+
+        try:
+            by_property = self._job_titles_reader.job_title_ids_by_property(property_ids)
+        except PropertyJobTitlesUnavailableError:
+            return {}
+
+        all_ids = tuple(sorted({job_title_id for ids in by_property.values() for job_title_id in ids}))
+        catalog = self._job_titles.get_by_ids(all_ids)
+
+        return {
+            property_id: sum(
+                1
+                for job_title_id in set(by_property.get(property_id, ()))
+                if job_title_id in catalog and catalog[job_title_id].is_active
+            )
+            for property_id in property_ids
+        }
 
     def _count_collaborators_or_none(self, property_ids: list[str]) -> Mapping[str, int]:
         """Conta os colaboradores em uma unica consulta; sem resposta, nao ha contagem.

@@ -44,6 +44,9 @@ from auth_api.application.ports.session_refresh_unit import (
     SessionRefreshUnit,
 )
 from auth_api.application.ports.session_repository import SessionRepository
+from auth_api.application.ports.temporary_password_repository import (
+    TemporaryPasswordRepository,
+)
 from auth_api.domain.audit import (
     SENSITIVE_AUDIT_METADATA_KEYS,
     AuditEvent,
@@ -53,6 +56,7 @@ from auth_api.domain.device import Device
 from auth_api.domain.password_reset_token import PasswordResetToken
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
+from auth_api.domain.temporary_password import TemporaryPassword
 from auth_api.domain.user import User, UserStatus, normalize_role_codes
 from auth_api.settings import AuthSettings, load_auth_settings
 
@@ -73,6 +77,11 @@ AUTH_PASSWORD_FORGOT_MESSAGE = (
 AUTH_PASSWORD_RESET_FAILED_CODE = "AUTH_PASSWORD_RESET_FAILED"
 AUTH_PASSWORD_RESET_FAILED_MESSAGE = "Nao foi possivel redefinir a senha."
 AUTH_PASSWORD_RESET_MESSAGE = "Senha redefinida com sucesso."
+AUTH_TEMPORARY_PASSWORD_EXPIRED_CODE = "AUTH_TEMPORARY_PASSWORD_EXPIRED"
+AUTH_TEMPORARY_PASSWORD_EXPIRED_MESSAGE = (
+    "Sua senha temporaria venceu. Peca um novo convite ao seu gestor ou a quem cuidou "
+    "da sua contratacao."
+)
 
 
 class UserRepository(Protocol):
@@ -189,6 +198,7 @@ class AuthService:
         clock: Callable[[], datetime] | None = None,
         session_refresh_unit: SessionRefreshUnit | None = None,
         roles_resolver: RolesResolver | None = None,
+        temporary_password_repository: TemporaryPasswordRepository | None = None,
     ) -> None:
         auth_settings = settings or load_auth_settings()
 
@@ -219,6 +229,8 @@ class AuthService:
         self._session_refresh_unit = session_refresh_unit
         # Sem resolvedor, os perfis vem da credencial local; o servico HTTP sempre o recebe.
         self._roles_resolver = roles_resolver
+        # Sem repositorio, o login so aceita a senha definitiva (TASK-AUTH-037).
+        self._temporary_password_repository = temporary_password_repository
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def request_password_reset(self, email: str) -> SuccessResponse:
@@ -242,7 +254,10 @@ class AuthService:
 
         user = self._user_repository.get_by_email(normalized_email)
 
-        if user is None or user.status != UserStatus.ACTIVE:
+        # O convidado so tem a senha temporaria (password_hash nulo) e nao redefine senha:
+        # a troca e pela `changePassword` (ADR-026), como antes da TASK-AUTH-037 criar a
+        # credencial dele na emissao.
+        if user is None or user.status != UserStatus.ACTIVE or user.password_hash is None:
             self._record_audit_event(
                 AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
                 user_id=user.user_id if user is not None else None,
@@ -574,10 +589,29 @@ class AuthService:
             return self._deny_login()
 
         if user.status != UserStatus.ACTIVE:
+            # Convite expirado nao inicia sessao (RN-AUTH-01), mas a senha temporaria correta
+            # e vencida ainda recebe a resposta propria, para orientar o reenvio (RN-AUTH-39).
+            # O Servico de Usuarios passa o convite a `invitation_expired` quando o
+            # `expiresAt` passa, entao sem isto a resposta nunca chegaria ao convidado.
+            if self._is_expired_temporary_password(user.user_id, password):
+                return self._deny_expired_temporary_password(user.user_id)
+
             return self._deny_login()
 
+        # Login com a senha temporaria abre sessao restrita (ADR-026, alternativa (a) da
+        # TASK-AUTH-036): `passwordChangeRequired: true` ate a troca.
+        password_change_required = False
+
         if not self._password_service.verify_password(password, user.password_hash):
-            return self._deny_login()
+            temporary_password = self._matching_temporary_password(user.user_id, password)
+
+            if temporary_password is None:
+                return self._deny_login()
+
+            if temporary_password.is_expired(self._clock()):
+                return self._deny_expired_temporary_password(user.user_id)
+
+            password_change_required = True
 
         user = self._with_current_roles(user)
 
@@ -585,7 +619,15 @@ class AuthService:
             return self._deny_login()
 
         if self._session_repository is not None and self._refresh_token_repository is not None:
-            return self._login_with_session(user, device_identifier)
+            return self._login_with_session(
+                user,
+                device_identifier,
+                password_change_required=password_change_required,
+            )
+
+        # Sem sessao nao ha onde marcar a restricao: a senha temporaria nao emite token livre.
+        if password_change_required:
+            return self._deny_login()
 
         response = self._build_success_token_response(user)
         self._record_audit_event(
@@ -807,6 +849,8 @@ class AuthService:
         self,
         user: User,
         device_identifier: str | None = None,
+        *,
+        password_change_required: bool = False,
     ) -> SuccessResponse:
         """Cria sessao e emite tokens vinculados a ela e ao dispositivo."""
 
@@ -815,7 +859,12 @@ class AuthService:
         now = self._clock()
         device = self._register_device_login(user, device_identifier, now)
         device_id = device.device_id if device is not None else None
-        session = self._build_session(user_id=user.user_id, started_at=now, device_id=device_id)
+        session = self._build_session(
+            user_id=user.user_id,
+            started_at=now,
+            device_id=device_id,
+            password_change_required=password_change_required,
+        )
         self._session_repository.save(session)
 
         access_token = self._token_service.generate_access_token(
@@ -1426,6 +1475,50 @@ class AuthService:
                 reason="refresh_token_reuse_detected",
                 success=False,
             )
+
+    def _matching_temporary_password(self, user_id: str, password: str) -> TemporaryPassword | None:
+        """Senha temporaria vigente que confere com a informada (ADR-026, TASK-AUTH-037).
+
+        A invalidada (reenvio ou cancelamento) nunca confere: cai na resposta neutra.
+        """
+
+        if self._temporary_password_repository is None:
+            return None
+
+        temporary_password = self._temporary_password_repository.find_active(user_id)
+
+        if temporary_password is None or not self._password_service.verify_password(
+            password, temporary_password.password_hash
+        ):
+            return None
+
+        return temporary_password
+
+    def _is_expired_temporary_password(self, user_id: str, password: str) -> bool:
+        """A senha informada e a temporaria vigente do usuario, mas ja vencida."""
+
+        temporary_password = self._matching_temporary_password(user_id, password)
+
+        return temporary_password is not None and temporary_password.is_expired(self._clock())
+
+    def _deny_expired_temporary_password(self, user_id: str) -> ErrorResponse:
+        """Senha temporaria correta, mas vencida: 401 proprio, para orientar o reenvio.
+
+        So ocorre com a senha correta, entao nao revela o e-mail a quem nao foi convidado
+        (`RN-AUTH-39`, decisao de 2026-10-07 registrada no contrato).
+        """
+
+        self._record_audit_event(
+            AuditEventType.TEMPORARY_PASSWORD_EXPIRED,
+            user_id=user_id,
+            reason="temporary_password_expired",
+            success=False,
+        )
+
+        return build_error_response(
+            code=AUTH_TEMPORARY_PASSWORD_EXPIRED_CODE,
+            message=AUTH_TEMPORARY_PASSWORD_EXPIRED_MESSAGE,
+        )
 
     def _deny_login(self) -> ErrorResponse:
         """Audita falha de login sem revelar se o usuario existe."""

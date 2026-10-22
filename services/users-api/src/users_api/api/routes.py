@@ -3,8 +3,11 @@
 As consultas de identidade da Auth API e as da autorizacao e do catalogo de permissoes nao
 tem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao criado, e
 as rotas nao podem ser expostas fora do ambiente local ate la. Por isso, a recusa de
-consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). As de vinculos,
-consumidas por Estrutura Organizacional, exigem o Bearer de quem chama e a permissao
+consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). A busca de
+candidatos a responsavel de propriedade, de Estrutura Organizacional, tambem nao tem
+credencial (TASK-USER-011). As de vinculos,
+consumidas por Estrutura Organizacional (contagens por propriedade e por setor e cargos por
+propriedade, TASK-USER-003 e TASK-USER-012), exigem o Bearer de quem chama e a permissao
 `users.links.read`; a inativacao exige `users.users.inactivate` (TASK-USER-002), e o
 detalhe e a listagem de usuarios, `users.users.read` (TASK-USER-006).
 """
@@ -28,6 +31,7 @@ from users_api.api.dependencies import (
     get_job_title_roles_service,
     get_permission_catalog_service,
     get_principal,
+    get_property_manager_candidate_queries,
     get_user_inactivation_service,
     get_user_link_queries,
     get_user_queries,
@@ -40,7 +44,10 @@ from users_api.api.schemas import (
     InvitationListQuery,
     NoQuery,
     PermissionCatalogInput,
+    PropertyJobTitlesQuery,
+    PropertyManagerCandidatesQuery,
     RoleCodesInput,
+    SectorLinkCountsQuery,
     UserLinkCountsQuery,
     UserLinksQuery,
     UserListQuery,
@@ -50,6 +57,9 @@ from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService, InvitedUser
 from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.permission_catalog_service import PermissionCatalogService
+from users_api.application.property_manager_candidate_queries import (
+    PropertyManagerCandidateQueries,
+)
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.application.user_queries import UserQueries, UserView
@@ -58,7 +68,12 @@ from users_api.domain.inactivation import InactivatedUser
 from users_api.domain.invitation import InvitationRequest
 from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.permissions import Principal
-from users_api.domain.user import UserIdentity, UserLink, UserStatus
+from users_api.domain.user import (
+    PropertyManagerCandidate,
+    UserIdentity,
+    UserLink,
+    UserStatus,
+)
 from users_api.domain.user_query import INVITATION_STATUSES, UserSearch, UserSortField
 
 router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
@@ -79,6 +94,9 @@ InactivationServiceDep = Annotated[
 JobTitleRolesServiceDep = Annotated[JobTitleRolesService, Depends(get_job_title_roles_service)]
 InvitationServiceDep = Annotated[InvitationService, Depends(get_invitation_service)]
 UserQueriesDep = Annotated[UserQueries, Depends(get_user_queries)]
+CandidateQueriesDep = Annotated[
+    PropertyManagerCandidateQueries, Depends(get_property_manager_candidate_queries)
+]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
 
@@ -221,12 +239,7 @@ def count_property_user_links(
     principal: PrincipalDep,
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
-    # `propertyId` se repete por contrato; os demais parametros sao recusados pelo modelo.
-    params = {name: request.query_params.getlist(name) for name in request.query_params}
-    try:
-        query = UserLinkCountsQuery.model_validate(params)
-    except ValidationError as exc:
-        raise RequestValidationError(exc.errors()) from exc
+    query = _validate_list_query(UserLinkCountsQuery, request)
     counts = queries.count_links(principal, query.propertyId)
 
     return build_success_response(
@@ -237,6 +250,68 @@ def count_property_user_links(
             ]
         }
     )
+
+
+@router.get("/sector-link-counts", operation_id="countSectorUserLinks")
+def count_sector_user_links(
+    request: Request,
+    principal: PrincipalDep,
+    queries: LinkQueriesDep,
+) -> SuccessResponse:
+    """Colaboradores e convites pendentes por setor e propriedade (TASK-USER-012)."""
+
+    query = _validate_list_query(SectorLinkCountsQuery, request)
+    counts = queries.count_sector_links(principal, query.sectorId, query.propertyId)
+
+    return build_success_response(
+        {
+            "items": [
+                {
+                    "sectorId": count.sector_id,
+                    "propertyId": count.property_id,
+                    "linkedUsersCount": count.linked_users_count,
+                    "pendingInvitationsCount": count.pending_invitations_count,
+                }
+                for count in counts
+            ]
+        }
+    )
+
+
+@router.get("/property-job-titles", operation_id="listPropertyJobTitles")
+def list_property_job_titles(
+    request: Request,
+    principal: PrincipalDep,
+    queries: LinkQueriesDep,
+) -> SuccessResponse:
+    """Cargos distintos dos colaboradores de cada propriedade (TASK-USER-012)."""
+
+    query = _validate_list_query(PropertyJobTitlesQuery, request)
+    job_titles = queries.list_job_titles(principal, query.propertyId)
+
+    return build_success_response(
+        {
+            "items": [
+                {"propertyId": property_id, "jobTitleIds": list(ids)}
+                for property_id, ids in job_titles.items()
+            ]
+        }
+    )
+
+
+# Antes de qualquer `/{id}`, para `property-manager-candidates` nao virar identificador.
+@router.get("/property-manager-candidates", operation_id="listPropertyManagerCandidates")
+def list_property_manager_candidates(
+    request: Request,
+    queries: CandidateQueriesDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Candidatos a responsavel de propriedade. Somente leitura e idempotente (TASK-USER-011)."""
+
+    query = _validate_query(PropertyManagerCandidatesQuery, request)
+    candidates = queries.search(query.query, query.limit, correlation_id)
+
+    return build_success_response({"items": [_present_candidate(c) for c in candidates]})
 
 
 @router.get("/{id}/identity", operation_id="getUserIdentity")
@@ -360,7 +435,8 @@ def list_users(
 
 
 # Depois das rotas fixas de `GET /users/...`, para `{id}` nao capturar `invitations`,
-# `identity`, `links` e `link-counts`.
+# `identity`, `links`, `link-counts`, `sector-link-counts`, `property-job-titles` e
+# `property-manager-candidates`.
 @router.get("/{id}", operation_id="getUser")
 def get_user(
     request: Request,
@@ -531,6 +607,25 @@ def _present_link(link: UserLink) -> dict[str, Any]:
         item["name"] = link.name
 
     return item | {"email": link.email, "sectorId": link.sector_id, "jobTitleId": link.job_title_id}
+
+
+def _present_candidate(candidate: PropertyManagerCandidate) -> dict[str, str | None]:
+    """`PropertyManagerCandidate` do contrato; `phone` omitido, porque nao e guardado."""
+
+    return {"id": candidate.user_id, "name": candidate.name, "email": candidate.email}
+
+
+def _validate_list_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:
+    """Valida parametros que o contrato permite repetir, como `propertyId` (ADR-011).
+
+    Cada parametro chega como lista; os desconhecidos sao recusados pelo modelo.
+    """
+
+    params = {name: request.query_params.getlist(name) for name in request.query_params}
+    try:
+        return model.model_validate(params)
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
 
 
 def _validate_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:

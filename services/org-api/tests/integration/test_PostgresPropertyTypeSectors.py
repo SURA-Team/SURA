@@ -14,15 +14,29 @@ from threading import Barrier
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import text
+from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError, OperationalError
 
-from org_api.application.errors import PreconditionFailedError
+from org_api.application.errors import (
+    PreconditionFailedError,
+    SectorHasLinkedUsersError,
+    UnknownSectorsError,
+)
+from org_api.application.sector_service import SectorService
+from org_api.domain.permissions import SECTORS_UPDATE, GrantedPermission, Principal
 from org_api.domain.property import PropertyType
+from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
 )
-from org_api.infrastructure.repositories import PostgresPropertyTypeSectorRepository
+from org_api.infrastructure.repositories import (
+    EmptyJobTitleCatalog,
+    PostgresPropertyRepository,
+    PostgresPropertyTypeSectorRepository,
+    PostgresSectorRepository,
+    PropertyTypeSectorLinkInspector,
+)
 
 POSTGRES_URL = os.environ.get("ORG_TEST_POSTGRES_URL")
 SERVICE_ROOT = Path(__file__).resolve().parents[2]
@@ -31,6 +45,27 @@ pytestmark = pytest.mark.skipif(
     not POSTGRES_URL,
     reason="Defina ORG_TEST_POSTGRES_URL para rodar contra um PostgreSQL de verdade.",
 )
+
+
+_ADMIN = Principal(user_id="admin", permissions=(GrantedPermission(SECTORS_UPDATE),))
+
+
+class _ContadorDeLeituras:
+    """Repositorio dos vinculos por tipo que conta as leituras dos tipos de um setor."""
+
+    def __init__(self, repository: PostgresPropertyTypeSectorRepository) -> None:
+        self._repository = repository
+        self.leituras = 0
+
+    def get(self, property_type):
+        return self._repository.get(property_type)
+
+    def replace(self, property_type, sector_ids, expected_version):
+        return self._repository.replace(property_type, sector_ids, expected_version)
+
+    def types_of_sector(self, sector_id):
+        self.leituras += 1
+        return self._repository.types_of_sector(sector_id)
 
 
 def _alembic() -> Config:
@@ -52,6 +87,21 @@ def banco(monkeypatch: pytest.MonkeyPatch) -> Iterator[object]:
         command.downgrade(_alembic(), "base")
 
 
+def _cadastrar_setores(engine, *sector_ids: str) -> None:
+    """Grava setores direto na tabela: o vinculo exige que o setor exista (TASK-ORG-015)."""
+
+    with engine.begin() as connection:
+        for sector_id in sector_ids:
+            connection.execute(
+                text(
+                    "insert into sectors"
+                    " (id, name, normalized_name, type, status, created_at, updated_at, version)"
+                    " values (:id, :id, :id, 'operational', 'active', now(), now(), 1)"
+                ),
+                {"id": sector_id},
+            )
+
+
 def test_MigrationCriaUmaLinhaDeVersaoUmParaCadaTipo(banco) -> None:
     with banco.connect() as connection:
         rows = connection.execute(
@@ -62,6 +112,7 @@ def test_MigrationCriaUmaLinhaDeVersaoUmParaCadaTipo(banco) -> None:
 
 
 def test_SubstituirGravaESobeAVersaoNoBanco(banco) -> None:
+    _cadastrar_setores(banco, "a", "b")
     repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
 
     replaced = repository.replace(PropertyType.HOTEL, ("b", "a"), expected_version=1)
@@ -72,6 +123,7 @@ def test_SubstituirGravaESobeAVersaoNoBanco(banco) -> None:
 
 
 def test_OitoSubstituicoesSimultaneasDaMesmaVersaoSoUmaPassaENadaFicaMisturado(banco) -> None:
+    _cadastrar_setores(banco, *(f"s{number}{suffix}" for number in range(8) for suffix in "abc"))
     repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
     barrier = Barrier(8)
 
@@ -100,6 +152,99 @@ def test_OitoSubstituicoesSimultaneasDaMesmaVersaoSoUmaPassaENadaFicaMisturado(b
     assert len(prefixes) == 1
 
 
+def test_BancoRecusaVinculoComSetorQueNaoExiste(banco) -> None:
+    """TASK-ORG-015: a chave estrangeira impede vinculo com setor fora de `sectors`."""
+
+    with pytest.raises(IntegrityError), banco.begin() as connection:
+        connection.execute(
+            text(
+                "insert into property_type_sectors (property_type, sector_id, position)"
+                " values ('hotel', 'setor-inexistente', 0)"
+            )
+        )
+
+
+def test_VinculoTemIndicePorSetor(banco) -> None:
+    """As consultas so por `sector_id` usam indice proprio (TASK-ORG-015)."""
+
+    indexes = {
+        index["name"]: index["column_names"]
+        for index in inspect(banco).get_indexes("property_type_sectors")
+    }
+
+    assert indexes["ix_property_type_sectors_sector_id"] == ["sector_id"]
+
+
+def test_SetorVinculadoNaoPodeSerApagadoDoBanco(banco) -> None:
+    _cadastrar_setores(banco, "recepcao")
+    repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
+    repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1)
+
+    with pytest.raises(IntegrityError), banco.begin() as connection:
+        connection.execute(text("delete from sectors where id = 'recepcao'"))
+
+
+def test_VerificacaoDaGravacaoRodaComOSetorBloqueadoENadaGravaQuandoRecusa(banco) -> None:
+    """TASK-ORG-015: `check` roda dentro da transacao, com a linha do setor bloqueada."""
+
+    _cadastrar_setores(banco, "recepcao")
+    sectors = PostgresSectorRepository(create_session_factory(banco))
+    lido = sectors.get_by_id("recepcao")
+    assert lido is not None
+
+    def tentar_bloquear_para_vincular() -> None:
+        # Mesmo bloqueio do vinculo por tipo (`_lock_active_sectors`), sem esperar.
+        with pytest.raises(OperationalError), banco.begin() as connection:
+            connection.execute(
+                text("select id from sectors where id = 'recepcao' for share nowait")
+            )
+        raise SectorHasLinkedUsersError({"propertyTypes": ["hotel"]})
+
+    with pytest.raises(SectorHasLinkedUsersError):
+        sectors.save(lido.inactivated(lido.updated_at), check=tentar_bloquear_para_vincular)
+
+    assert sectors.get_by_id("recepcao").is_active  # type: ignore[union-attr]
+
+
+def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
+    """TASK-ORG-015: o servico nao confere antes; o 409 sai da conferencia na gravacao."""
+
+    _cadastrar_setores(banco, "recepcao")
+    session_factory = create_session_factory(banco)
+    sectors = PostgresSectorRepository(session_factory)
+    type_sectors = _ContadorDeLeituras(PostgresPropertyTypeSectorRepository(session_factory))
+    type_sectors.replace(PropertyType.HEADQUARTERS, ("recepcao",), expected_version=1)
+    service = SectorService(
+        repository=sectors,
+        job_title_catalog=EmptyJobTitleCatalog(),
+        audit_trail=InMemoryAuditTrail(),
+        link_inspector=PropertyTypeSectorLinkInspector(type_sectors),
+        property_type_sectors=type_sectors,
+        property_counter=PostgresPropertyRepository(session_factory),
+    )
+
+    with pytest.raises(SectorHasLinkedUsersError) as erro:
+        service.inactivate(_ADMIN, "recepcao", expected_version=1)
+
+    assert erro.value.details == {"propertyTypes": ["headquarters"]}
+    assert type_sectors.leituras == 1
+    assert sectors.get_by_id("recepcao").is_active  # type: ignore[union-attr]
+
+
+def test_VincularSetorInativoERecusadoNaGravacao(banco) -> None:
+    """TASK-ORG-015: a gravacao confere de novo, com bloqueio, que o setor esta ativo."""
+
+    _cadastrar_setores(banco, "recepcao")
+    with banco.begin() as connection:
+        connection.execute(text("update sectors set status = 'inactive' where id = 'recepcao'"))
+    repository = PostgresPropertyTypeSectorRepository(create_session_factory(banco))
+
+    with pytest.raises(UnknownSectorsError):
+        repository.replace(PropertyType.HOTEL, ("recepcao",), expected_version=1)
+
+    assert repository.get(PropertyType.HOTEL).sector_ids == ()
+
+
 def test_DowngradeRemoveAsDuasTabelas(banco) -> None:
     command.downgrade(_alembic(), "base")
 
@@ -113,3 +258,29 @@ def test_DowngradeRemoveAsDuasTabelas(banco) -> None:
 
     assert tables == 0
     command.upgrade(_alembic(), "head")
+
+
+def test_ListByTypeLeTodasAsPropriedadesDoTipoNoPostgres(banco) -> None:
+    """Base da retirada de setor do tipo (TASK-USER-012): inclui as inativas, so do tipo."""
+
+    with banco.begin() as connection:
+        for property_id, name, property_type, status in [
+            ("p-b", "Hotel B", "hotel", "active"),
+            ("p-a", "hotel a", "hotel", "inactive"),
+            ("p-sede", "Sede", "headquarters", "active"),
+        ]:
+            connection.execute(
+                text(
+                    "insert into properties (id, code, name, normalized_name, document, type,"
+                    " status, state_code, city, zip_code, address_line, created_at, updated_at,"
+                    " version) values (:id, :id, :name, :name, :id, :type, :status, 'PR',"
+                    " 'Curitiba', '80000100', 'Rua A, 1', now(), now(), 1)"
+                ),
+                {"id": property_id, "name": name, "type": property_type, "status": status},
+            )
+    repository = PostgresPropertyRepository(create_session_factory(banco))
+
+    assert [p.property_id for p in repository.list_by_type(PropertyType.HOTEL)] == ["p-a", "p-b"]
+    assert [p.property_id for p in repository.list_by_type(PropertyType.HEADQUARTERS)] == [
+        "p-sede"
+    ]

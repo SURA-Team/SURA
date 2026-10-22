@@ -1,14 +1,12 @@
 """`passwordChangeRequired` no login e na renovacao (TASK-AUTH-036, ADR-026).
 
-O valor e lido da propria sessao. Ate a TASK-AUTH-037 marcar a sessao no login com a senha
-temporaria, nenhum login real abre sessao restrita; por isso o caso `true` marca a sessao
-como a TASK-AUTH-037 fara.
+O valor e lido da propria sessao. Aqui, a sessao e marcada por fora, sem senha temporaria;
+o login real com a senha temporaria fica no teste de contrato da TASK-AUTH-037.
 """
 
 from __future__ import annotations
 
 from datetime import timedelta
-from functools import partial
 
 from auth_api.api.dependencies import get_auth_service
 from auth_api.main import app
@@ -20,11 +18,12 @@ def _refresh(auth_http_context, refresh_token: str):
 
 def _marcar_sessoes_abertas_com_senha_temporaria(monkeypatch) -> None:
     auth_service = app.dependency_overrides[get_auth_service]()
-    monkeypatch.setattr(
-        auth_service,
-        "_build_session",
-        partial(auth_service._build_session, password_change_required=True),
-    )
+    original = auth_service._build_session
+
+    def restrita(**kwargs):
+        return original(**{**kwargs, "password_change_required": True})
+
+    monkeypatch.setattr(auth_service, "_build_session", restrita)
 
 
 def test_LoginComSenhaDefinitivaDevolveFalse(auth_http_context) -> None:

@@ -215,7 +215,7 @@ def test_SubstituirSemPermissaoPropriaRetorna403MesmoComLeitura(pt: TypeContract
 
     assert response.status_code == 403
     assert response.json()["error"]["details"] == {
-        "requiredPermission": "structures.propertyTypes.sectors.update"
+        "requiredPermission": "structures.propertyTypeSectors.update"
     }
     assert pt.repository.get(PropertyType.HOTEL).version == 1
 

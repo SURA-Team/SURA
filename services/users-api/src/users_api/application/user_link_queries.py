@@ -1,7 +1,8 @@
 """Consultas de vinculos e contagens consumidas por Estrutura Organizacional (ADR-016).
 
 `listPropertyUserLinks` e `countPropertyUserLinks` do contrato de Usuarios
-(TASK-USER-003). So leitura: nenhuma das duas altera registro.
+(TASK-USER-003), `countSectorUserLinks` e `listPropertyJobTitles` (TASK-USER-012). So
+leitura: nenhuma delas altera registro.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 from users_api.application.permission_checks import require_unrestricted
 from users_api.application.ports.user_link_repository import UserLinkRepository
 from users_api.domain.permissions import LINKS_READ, Principal
-from users_api.domain.user import UserLink
+from users_api.domain.user import SectorLinkCount, UserLink
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,3 +68,38 @@ class UserLinkQueries:
         counts = self._repository.count_by_properties(unique_ids)
 
         return {property_id: counts.get(property_id, 0) for property_id in unique_ids}
+
+    def count_sector_links(
+        self,
+        principal: Principal,
+        sector_ids: Sequence[str],
+        property_ids: Sequence[str],
+    ) -> list[SectorLinkCount]:
+        """Um item por par setor e propriedade, sem repeticao, na ordem dos setores e, em
+        cada setor, na das propriedades; par sem vinculo ou desconhecido conta zero."""
+
+        require_unrestricted(principal, LINKS_READ)
+
+        unique_sectors = list(dict.fromkeys(sector_ids))
+        unique_properties = list(dict.fromkeys(property_ids))
+        counts = self._repository.count_by_sectors_and_properties(
+            unique_sectors, unique_properties
+        )
+
+        return [
+            SectorLinkCount(sector_id, property_id, *counts.get((sector_id, property_id), (0, 0)))
+            for sector_id in unique_sectors
+            for property_id in unique_properties
+        ]
+
+    def list_job_titles(
+        self, principal: Principal, property_ids: Sequence[str]
+    ) -> dict[str, tuple[str, ...]]:
+        """Um item por `propertyId` distinto, na ordem recebida; sem vinculo, lista vazia."""
+
+        require_unrestricted(principal, LINKS_READ)
+
+        unique_ids = list(dict.fromkeys(property_ids))
+        job_titles = self._repository.job_titles_by_properties(unique_ids)
+
+        return {property_id: job_titles.get(property_id, ()) for property_id in unique_ids}

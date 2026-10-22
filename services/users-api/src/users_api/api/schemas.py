@@ -22,13 +22,20 @@ SERVICE_PREFIX_PATTERN = r"^[a-z][a-zA-Z]*$"
 PERMISSION_CODE_PATTERN = r"^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$"
 # `RoleCode` do contrato de Usuarios (ADR-013).
 ROLE_CODE_PATTERN = r"^[a-z][a-z0-9-]{1,49}$"
-# Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`).
+# Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`,
+# `countSectorUserLinks` e `listPropertyJobTitles`).
 MAX_PAGE = 2_147_483_647
 MAX_PAGE_SIZE = 100
 MAX_PROPERTY_IDS = 100
+MAX_SECTOR_IDS = 100
+# `listPropertyManagerCandidates`.
+MAX_CANDIDATES_LIMIT = 50
+DEFAULT_CANDIDATES_LIMIT = 8
+MAX_CANDIDATES_QUERY_LENGTH = 254
 
 # Sem caracteres de controle: o PostgreSQL recusa NUL em texto.
 PropertyId = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00-\x1f\x7f]+$")]
+SectorId = PropertyId
 # Texto de busca e identificadores dos filtros de `listUsers`, com a mesma restricao.
 FilterText = PropertyId
 
@@ -87,6 +94,32 @@ class UserLinkCountsQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+class SectorLinkCountsQuery(BaseModel):
+    """`countSectorUserLinks`: `sectorId` e `propertyId` repetidos, de 1 a 100 vezes cada."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sectorId: Annotated[list[SectorId], Field(min_length=1, max_length=MAX_SECTOR_IDS)]
+    propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+class PropertyJobTitlesQuery(BaseModel):
+    """`listPropertyJobTitles`: `propertyId` repetido, de 1 a 100 vezes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+class PropertyManagerCandidatesQuery(BaseModel):
+    """`listPropertyManagerCandidates`: `query` opcional e `limit` de 1 a 50, padrao 8."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    query: Annotated[str, StringConstraints(max_length=MAX_CANDIDATES_QUERY_LENGTH)] = ""
+    limit: Annotated[int, Field(ge=1, le=MAX_CANDIDATES_LIMIT)] = DEFAULT_CANDIDATES_LIMIT
 
 
 class IdentityByEmailQuery(BaseModel):

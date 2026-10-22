@@ -25,7 +25,6 @@ def present_property(view: PropertyView) -> dict[str, Any]:
         "stateCode": data.state_code,
         "zipCode": data.zip_code,
         "addressLine": data.address_line,
-        "jobTitlesCount": view.job_titles_count,
     }
     optional = {
         "managerId": data.manager_id,
@@ -36,6 +35,7 @@ def present_property(view: PropertyView) -> dict[str, Any]:
         "photoUrl": view.photo_url,
         "photoDescription": data.photo_description,
         "collaboratorsCount": view.collaborators_count,
+        "jobTitlesCount": view.job_titles_count,
     }
     body.update({key: value for key, value in optional.items() if value is not None})
 

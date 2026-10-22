@@ -1,23 +1,10 @@
-"""Catalogo de setores sem nenhum setor, enquanto os setores nao estao neste servico."""
+"""Catalogo de setores em memoria, para testes."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
 from org_api.application.ports.sector_catalog import SectorRef
-
-
-class EmptySectorCatalog:
-    """Nao conhece setor algum: qualquer identificador informado e inexistente.
-
-    PENDENTE: os setores chegam com a TASK-ORG-009 (SURA#53). Quando ela entrar na `dev`,
-    um adaptador sobre o repositorio de setores substitui este. Ate la, so a lista vazia
-    de setores e aceita, e o vinculo de setores a um tipo falha fechado.
-    """
-
-    def find_by_ids(self, sector_ids: Sequence[str]) -> dict[str, SectorRef]:
-        del sector_ids
-        return {}
 
 
 class InMemorySectorCatalog:

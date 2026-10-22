@@ -131,6 +131,20 @@ class FileRecord:
             name=data.name,
         )
 
+    def is_visible_to(self, user_id: str | None) -> bool:
+        """Indica se o usuario, ja com `files.files.read`, pode visualizar este arquivo.
+
+        A foto de perfil e dado pessoal (LGPD): so quem a enviou a visualiza. Restricao
+        provisoria pedida na revisao de codigo da TASK-ARQ-003, ate a decisao de quem
+        pode visualizar cada arquivo, pendente no contrato de Arquivos (`getFile` e
+        `getFilePreviewUrl`). Os demais arquivos seguem visiveis a quem tem a permissao.
+        """
+
+        if self.purpose is not FilePurpose.PROFILE_PHOTO:
+            return True
+
+        return user_id is not None and user_id == self.uploaded_by_id
+
     def unlinked(self, now: datetime) -> FileRecord:
         """Um vinculo foi removido: a janela do orfao recomeca."""
 

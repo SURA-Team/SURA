@@ -4,7 +4,6 @@ from org_api.infrastructure.repositories.empty_job_title_catalog import (
     EmptyJobTitleCatalog,
 )
 from org_api.infrastructure.repositories.empty_sector_catalog import (
-    EmptySectorCatalog,
     InMemorySectorCatalog,
 )
 from org_api.infrastructure.repositories.in_memory_code_sequence import (
@@ -19,11 +18,11 @@ from org_api.infrastructure.repositories.in_memory_property_repository import (
 from org_api.infrastructure.repositories.in_memory_property_type_sector_repository import (
     InMemoryPropertyTypeSectorRepository,
 )
+from org_api.infrastructure.repositories.in_memory_sector_job_title_repository import (
+    InMemorySectorJobTitleRepository,
+)
 from org_api.infrastructure.repositories.in_memory_sector_repository import (
     InMemorySectorRepository,
-)
-from org_api.infrastructure.repositories.no_sector_links_inspector import (
-    NoSectorLinksInspector,
 )
 from org_api.infrastructure.repositories.postgres_code_sequence import (
     PostgresCodeSequence,
@@ -37,23 +36,38 @@ from org_api.infrastructure.repositories.postgres_property_repository import (
 from org_api.infrastructure.repositories.postgres_property_type_sector_repository import (
     PostgresPropertyTypeSectorRepository,
 )
+from org_api.infrastructure.repositories.postgres_sector_job_title_repository import (
+    PostgresSectorJobTitleRepository,
+)
 from org_api.infrastructure.repositories.postgres_sector_repository import (
     PostgresSectorRepository,
+)
+from org_api.infrastructure.repositories.property_type_sector_link_inspector import (
+    PropertyTypeSectorLinkInspector,
+)
+from org_api.infrastructure.repositories.repository_sector_catalog import (
+    RepositorySectorCatalog,
+)
+from org_api.infrastructure.repositories.sector_list_job_title_usage_inspector import (
+    SectorListJobTitleUsageInspector,
 )
 
 __all__ = [
     "EmptyJobTitleCatalog",
-    "EmptySectorCatalog",
     "InMemoryCodeSequence",
     "InMemoryJobTitleRepository",
     "InMemoryPropertyRepository",
     "InMemoryPropertyTypeSectorRepository",
     "InMemorySectorCatalog",
+    "InMemorySectorJobTitleRepository",
     "InMemorySectorRepository",
-    "NoSectorLinksInspector",
     "PostgresCodeSequence",
     "PostgresJobTitleRepository",
     "PostgresPropertyRepository",
     "PostgresPropertyTypeSectorRepository",
+    "PostgresSectorJobTitleRepository",
     "PostgresSectorRepository",
+    "PropertyTypeSectorLinkInspector",
+    "RepositorySectorCatalog",
+    "SectorListJobTitleUsageInspector",
 ]

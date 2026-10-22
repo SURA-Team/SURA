@@ -35,6 +35,8 @@ from files_api.main import app
 UPLOADER_TOKEN = "token-envio"
 READER_TOKEN = "token-leitura"
 SCOPED_TOKEN = "token-escopo"
+SCOPED_READER_TOKEN = "token-leitura-com-escopo"
+CREATE_ONLY_TOKEN = "token-so-envio"
 NO_SUBJECT_TOKEN = "token-sem-sub"
 INVALID_TOKEN = "token-invalido"
 UNAVAILABLE_TOKEN = "token-indisponivel"
@@ -71,6 +73,13 @@ class ContractPermissionResolver:
                 user_id="scoped-1",
                 permissions=(GrantedPermission(FILES_CREATE, scope="self"),),
             )
+        if access_token == SCOPED_READER_TOKEN:
+            return Principal(
+                user_id="scoped-reader-1",
+                permissions=(GrantedPermission(FILES_READ, scope="self"),),
+            )
+        if access_token == CREATE_ONLY_TOKEN:
+            return _principal("creator-1", FILES_CREATE)
         if access_token == NO_SUBJECT_TOKEN:
             return _principal(None, FILES_CREATE)
 
@@ -96,6 +105,18 @@ class ContractContext:
     def read_url(self, file_id: str, token: str | None = READER_TOKEN) -> Any:
         return self.client.get(
             f"/api/v1/files/{file_id}/read-url",
+            headers=self.headers(token) if token else {},
+        )
+
+    def get_file(self, file_id: str, token: str | None = READER_TOKEN) -> Any:
+        return self.client.get(
+            f"/api/v1/files/{file_id}",
+            headers=self.headers(token) if token else {},
+        )
+
+    def preview_url(self, file_id: str, token: str | None = READER_TOKEN) -> Any:
+        return self.client.get(
+            f"/api/v1/files/{file_id}/preview-url",
             headers=self.headers(token) if token else {},
         )
 

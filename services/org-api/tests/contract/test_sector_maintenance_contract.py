@@ -147,16 +147,14 @@ def test_EdicaoDeSetorInexistenteRetorna404(api: ContractContext) -> None:
     assert response.json()["error"]["code"] == "SECTOR_NOT_FOUND"
 
 
-def test_InativacaoInativaOSetorEOsCargosEDevolveONovoETag(api: ContractContext) -> None:
+def test_InativacaoInativaOSetorEDevolveONovoETag(api: ContractContext) -> None:
     created = _create(api)
-    api.job_title_catalog.job_titles_by_sector[created["id"]] = ["job-title-receptionist"]
 
     response = _inactivate(api, created["id"], '"v1"')
 
     assert response.status_code == 200
     assert response.headers["ETag"] == '"v2"'
     assert response.json()["data"]["status"] == "inactive"
-    assert api.job_title_catalog.inactivated == ["job-title-receptionist"]
     assert _get(api, created["id"]).json()["data"]["status"] == "inactive"
 
 
@@ -168,8 +166,6 @@ def test_InativacaoDeSetorComVinculoAtivoRetorna409(api: ContractContext) -> Non
         pending_invitations_count=3,
         active_responsibilities_count=2,
     )
-    api.job_title_catalog.job_titles_by_sector[created["id"]] = ["job-title-receptionist"]
-
     response = _inactivate(api, created["id"], '"v1"')
 
     assert response.status_code == 409
@@ -182,7 +178,6 @@ def test_InativacaoDeSetorComVinculoAtivoRetorna409(api: ContractContext) -> Non
         "activeResponsibilitiesCount": 2,
     }
     assert _get(api, created["id"]).json()["data"]["status"] == "active"
-    assert api.job_title_catalog.inactivated == []
 
 
 def test_InativacaoDeSetorJaInativoRetorna409(api: ContractContext) -> None:

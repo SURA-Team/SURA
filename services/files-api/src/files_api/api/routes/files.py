@@ -9,14 +9,16 @@ from sura_common.responses import SuccessResponse, build_success_response
 
 from files_api.api.dependencies import (
     get_file_link_service,
+    get_file_query_service,
     get_file_read_url_service,
     get_file_service,
     get_files_settings,
     get_principal,
 )
-from files_api.api.presenters import present_file_upload, present_read_url
+from files_api.api.presenters import present_file, present_file_upload, present_read_url
 from files_api.api.schemas.file import CreateFileInput
 from files_api.application.file_link_service import FileLinkService
+from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_service import FileService
 from files_api.domain.permissions import Principal
@@ -25,6 +27,7 @@ from files_api.settings import FilesSettings
 router = APIRouter(prefix="/api/v1/files", tags=["Arquivos"])
 
 ServiceDep = Annotated[FileService, Depends(get_file_service)]
+QueryServiceDep = Annotated[FileQueryService, Depends(get_file_query_service)]
 ReadUrlServiceDep = Annotated[FileReadUrlService, Depends(get_file_read_url_service)]
 LinkServiceDep = Annotated[FileLinkService, Depends(get_file_link_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
@@ -49,6 +52,24 @@ def create_file(
     view = service.create(principal, body.to_domain())
 
     return build_success_response(present_file_upload(view))
+
+
+@router.get("/{fileId}", operation_id="getFile")
+def get_file(
+    file_id: FileIdPath,
+    service: QueryServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    return build_success_response(present_file(service.get(principal, file_id)))
+
+
+@router.get("/{fileId}/preview-url", operation_id="getFilePreviewUrl")
+def get_file_preview_url(
+    file_id: FileIdPath,
+    service: ReadUrlServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    return build_success_response(present_read_url(service.issue_preview(principal, file_id)))
 
 
 # Operacoes de consumo interno (tag `Interno` do contrato de Arquivos). PENDENTE: a

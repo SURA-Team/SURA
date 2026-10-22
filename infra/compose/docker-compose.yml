@@ -315,11 +315,14 @@ services:
       # Mocks do ADR-021 via Toxiproxy; servem as rotas sem /api/v1.
       AUTH_API_BASE_URL: http://toxiproxy:8669
       USERS_API_BASE_URL: http://toxiproxy:8667
-      FILES_API_BASE_URL: http://toxiproxy:8668
+      # Serviço de Arquivos real (TASK-INFRA-016), já sob /api/v1.
+      FILES_API_BASE_URL: http://files-api:8030/api/v1
     depends_on:
       postgres:
         condition: service_healthy
       toxiproxy:
+        condition: service_healthy
+      files-api:
         condition: service_healthy
     healthcheck:
       test:
@@ -331,6 +334,71 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  # Serviço de Arquivos (TASK-INFRA-016). Sem porta publicada: o acesso é pelo
+  # gateway; o binário vai direto ao S3 pela URL assinada (ADR-015).
+  files-api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/files-api.Dockerfile
+    environment: &files-api-environment
+      # A varredura simulada e as operações internas só valem em local ou test.
+      SURA_ENV: local
+      FILES_REPOSITORY_BACKEND: postgres
+      DATABASE_URL: postgresql+psycopg://sura_arquivos:${ARQUIVOS_DB_PASSWORD:?Defina ARQUIVOS_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_arquivos
+      # Mock do ADR-021 via Toxiproxy; serve as rotas sem /api/v1.
+      AUTH_API_BASE_URL: http://toxiproxy:8669
+      S3_ENDPOINT_URL: http://s3:9000
+      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET_ARQUIVOS: ${S3_BUCKET_ARQUIVOS:?Defina S3_BUCKET_ARQUIVOS em infra/compose/.env}
+      S3_BUCKET_QUARENTENA: ${S3_BUCKET_QUARENTENA:?Defina S3_BUCKET_QUARENTENA em infra/compose/.env}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Defina S3_ACCESS_KEY_ID em infra/compose/.env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Defina S3_SECRET_ACCESS_KEY em infra/compose/.env}
+      FILES_SCAN_BACKEND: simulated
+      FILES_SCAN_SIMULATED_RESULT: ${FILES_SCAN_SIMULATED_RESULT:-approve}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3-init:
+        condition: service_completed_successfully
+      toxiproxy:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8030/health', timeout=2).read()\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Rotina da quarentena do ADR-023 (TASK-ARQ-002): cada execução faz uma
+  # passagem e termina, então o laço a repete a cada FILES_QUARANTINE_INTERVAL_SECONDS,
+  # bem abaixo do prazo de 15 minutos da varredura. Uma passagem com falha não
+  # interrompe o laço: o arquivo volta na passagem seguinte.
+  # init: true põe um init como PID 1 para repassar o SIGTERM ao laço; sem ele,
+  # stop/down/recriação esperam o timeout e terminam com SIGKILL.
+  files-quarantine:
+    init: true
+    build:
+      context: ../..
+      dockerfile: infra/docker/files-api.Dockerfile
+    command:
+      [
+        "sh", "-c",
+        "while true; do python -m files_api.jobs.verify_quarantine; sleep \"$${FILES_QUARANTINE_INTERVAL_SECONDS}\"; done"
+      ]
+    environment:
+      <<: *files-api-environment
+      FILES_QUARANTINE_INTERVAL_SECONDS: ${FILES_QUARANTINE_INTERVAL_SECONDS:-30}
+    depends_on:
+      # O files-api aplica as migrations ao subir.
+      files-api:
+        condition: service_healthy
+    restart: unless-stopped
 
   # Ponto de entrada único (TASK-INFRA-015): encaminha /api/v1/<recurso> ao
   # serviço dono. As rotas estão em gateway/nginx.conf.
@@ -351,6 +419,8 @@ services:
       - ./gateway:/etc/nginx/gateway:ro
     depends_on:
       org-api:
+        condition: service_healthy
+      files-api:
         condition: service_healthy
       # Só garante que o auth-api seja iniciado junto: o nginx resolve o destino a
       # cada requisição, e um auth-api fora do ar não deve derrubar as rotas do

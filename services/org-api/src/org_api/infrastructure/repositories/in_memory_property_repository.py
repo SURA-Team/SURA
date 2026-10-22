@@ -5,7 +5,7 @@ from __future__ import annotations
 from org_api.application.errors import PreconditionFailedError
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_repository import PropertyPage, PropertyQuery
-from org_api.domain.property import Property
+from org_api.domain.property import Property, PropertyType
 from org_api.domain.search_text import normalize_search_text
 
 
@@ -49,6 +49,21 @@ class InMemoryPropertyRepository:
             for prop in sorted(self._properties.values(), key=_listing_order)
             if prop.accepts_new_links
         )
+
+    def list_by_type(self, property_type: PropertyType) -> tuple[Property, ...]:
+        return tuple(
+            prop
+            for prop in sorted(self._properties.values(), key=_listing_order)
+            if prop.data.type is property_type
+        )
+
+    def count_by_type(self) -> dict[PropertyType, int]:
+        counts = dict.fromkeys(PropertyType, 0)
+        for prop in self._properties.values():
+            if not prop.is_inactive:
+                counts[prop.data.type] += 1
+
+        return counts
 
 
 def _listing_order(prop: Property) -> tuple[str, str]:
