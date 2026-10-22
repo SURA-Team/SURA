@@ -1,4 +1,5 @@
-"""`inactivateUser` do contrato de Usuarios com a revogacao pela Auth API (TASK-USER-002)."""
+"""`inactivateUser` do contrato de Usuarios com a revogacao pela Auth API (TASK-USER-002) e
+o motivo devolvido no detalhe e na listagem (TASK-USER-007)."""
 
 from __future__ import annotations
 
@@ -14,8 +15,11 @@ from sqlalchemy.pool import StaticPool
 from users_api.api.dependencies import (
     get_audit_trail,
     get_inactivation_repository,
+    get_invitation_repository,
     get_permission_resolver,
     get_session_revoker,
+    get_structure_directory,
+    get_user_directory,
 )
 from users_api.application.errors import SessionRevocationUnavailableError
 from users_api.application.ports.permission_resolver import (
@@ -23,7 +27,12 @@ from users_api.application.ports.permission_resolver import (
     PermissionResolutionUnavailableError,
 )
 from users_api.domain.audit import AuditAction
-from users_api.domain.permissions import USERS_INACTIVATE, GrantedPermission, Principal
+from users_api.domain.permissions import (
+    USERS_INACTIVATE,
+    USERS_READ,
+    GrantedPermission,
+    Principal,
+)
 from users_api.infrastructure.audit_trail import InMemoryAuditTrail
 from users_api.infrastructure.database import (
     Base,
@@ -37,6 +46,10 @@ from users_api.infrastructure.database import (
 from users_api.infrastructure.postgres_inactivation_repository import (
     PostgresInactivationRepository,
 )
+from users_api.infrastructure.postgres_invitation_repository import (
+    PostgresInvitationRepository,
+)
+from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
 from users_api.main import app
 
 REASON = "Pedido de desligamento do colaborador."
@@ -61,7 +74,16 @@ class FakeResolver:
             raise PermissionResolutionUnavailableError
         if access_token == "com-permissao":
             return Principal(permissions=(GrantedPermission(USERS_INACTIVATE),))
+        if access_token == "pode-ler":
+            return Principal(permissions=(GrantedPermission(USERS_READ),))
         return Principal(permissions=())
+
+
+class NoStructure:
+    """O inativo nao tem vinculo: o detalhe e a listagem dele nao consultam Estrutura."""
+
+    def names(self, *args, **kwargs):
+        raise AssertionError("Estrutura nao deveria ser consultada")
 
 
 @dataclass
@@ -88,6 +110,13 @@ class Api:
             f"/api/v1/users/{user_id}/inactivate",
             json={"reason": REASON} if body is None else body,
             headers={"Authorization": f"Bearer {token}", "X-Correlation-ID": "corr-1"},
+        )
+
+    def read(self, path: str = "", **params):
+        return self.client.get(
+            f"/api/v1/users{path}",
+            params=params,
+            headers={"Authorization": "Bearer pode-ler", "X-Correlation-ID": "corr-1"},
         )
 
     def status(self, user_id: str) -> str:
@@ -131,6 +160,9 @@ def api() -> Iterator[Api]:
     )
     app.dependency_overrides[get_session_revoker] = lambda: revoker
     app.dependency_overrides[get_audit_trail] = lambda: audit
+    app.dependency_overrides[get_user_directory] = lambda: PostgresUserDirectory(factory)
+    app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(factory)
+    app.dependency_overrides[get_structure_directory] = lambda: NoStructure()
 
     try:
         yield Api(TestClient(app), factory, revoker, audit)
@@ -289,6 +321,43 @@ def test_usuario_inexistente_retorna_404(api: Api) -> None:
 
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "USER_NOT_FOUND"
+
+
+def test_detalhe_do_inativo_devolve_o_motivo_da_inativacao(api: Api) -> None:
+    assert api.inactivate("user-1").status_code == 200
+
+    response = api.read("/user-1")
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["status"] == "inactive"
+    assert data["inactivationReason"] == REASON
+
+
+def test_inativacao_com_revogacao_pendente_ja_mostra_o_motivo(api: Api) -> None:
+    api.revoker.answers = [False]
+    assert api.inactivate("user-1").status_code == 503
+
+    assert api.read("/user-1").json()["data"]["inactivationReason"] == REASON
+
+
+def test_listagem_de_inativos_traz_o_motivo_so_de_quem_tem_inativacao_registrada(api: Api) -> None:
+    assert api.inactivate("user-1").status_code == 200
+
+    items = api.read(status="inactive").json()["data"]["items"]
+
+    # O user-2 ja nasceu inativo, sem inativacao registrada: fica sem o campo.
+    assert {item["id"]: item.get("inactivationReason") for item in items} == {
+        "user-1": REASON,
+        "user-2": None,
+    }
+
+
+def test_usuario_ativo_nao_traz_motivo(api: Api) -> None:
+    data = api.read("/admin-1").json()["data"]
+
+    assert data["status"] == "active"
+    assert "inactivationReason" not in data
 
 
 def test_auditoria_correlaciona_inativacao_e_revogacao_sem_tokens(api: Api) -> None:

@@ -20,6 +20,7 @@ from users_api.domain.user_query import (
     UserSortField,
 )
 from users_api.infrastructure.database import (
+    UserInactivationModel,
     UserModel,
     UserOfficialLinkModel,
     UserRoleModel,
@@ -33,6 +34,16 @@ _Inviter = aliased(UserModel)
 # e fica de fora, como no `listInvitations` (decisao de 2026-10-21).
 _VISIBLE: ColumnElement[bool] = not_(
     and_(UserModel.status == UserStatus.INVITED.value, UserModel.invitation_sent_at.is_(None))
+)
+
+# Motivo da inativacao mais recente, sem repetir o usuario na juncao (TASK-USER-007).
+_INACTIVATION_REASON = (
+    select(UserInactivationModel.reason)
+    .where(UserInactivationModel.user_id == UserModel.id)
+    .order_by(UserInactivationModel.requested_at.desc())
+    .limit(1)
+    .correlate(UserModel)
+    .scalar_subquery()
 )
 
 
@@ -64,10 +75,11 @@ class PostgresUserDirectory:
 
 
 def _rows() -> Select:
-    """Usuario, vinculo e quem convidou, sem perder quem nao tem um deles."""
+    """Usuario, vinculo, quem convidou e motivo da inativacao, sem perder quem nao tem um
+    deles."""
 
     return (
-        select(UserModel, UserOfficialLinkModel, _Inviter)
+        select(UserModel, UserOfficialLinkModel, _Inviter, _INACTIVATION_REASON)
         .outerjoin(UserOfficialLinkModel, UserOfficialLinkModel.user_id == UserModel.id)
         .outerjoin(_Inviter, _Inviter.id == UserModel.invited_by)
     )
@@ -137,11 +149,15 @@ def _start_of(day: date) -> datetime:
 
 
 def _record(
-    user: UserModel, link: UserOfficialLinkModel | None, inviter: UserModel | None
+    user: UserModel,
+    link: UserOfficialLinkModel | None,
+    inviter: UserModel | None,
+    inactivation_reason: str | None,
 ) -> UserRecord:
     status = UserStatus(user.status)
+    inactive = status is UserStatus.INACTIVE
     # A inativacao encerra o vinculo (RN-USER-82), embora os ids continuem guardados.
-    has_link = link is not None and status is not UserStatus.INACTIVE
+    has_link = link is not None and not inactive
 
     return UserRecord(
         user_id=user.id,
@@ -155,4 +171,5 @@ def _record(
         inviter=inviter_of(inviter),
         sent_at=user.invitation_sent_at,
         expires_at=user.invitation_expires_at,
+        inactivation_reason=inactivation_reason if inactive else None,
     )

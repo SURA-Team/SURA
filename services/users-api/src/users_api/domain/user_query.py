@@ -42,6 +42,8 @@ class UserRecord:
     # Ultimo envio concluido do convite; nulos se nenhum foi concluido.
     sent_at: datetime | None
     expires_at: datetime | None
+    # Motivo da inativacao, so no inativo (TASK-USER-007).
+    inactivation_reason: str | None = None
 
 
 class UserSortField(StrEnum):

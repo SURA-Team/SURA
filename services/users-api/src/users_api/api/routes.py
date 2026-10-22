@@ -472,8 +472,8 @@ def _present_invited(user: InvitedUser) -> dict[str, Any]:
 
 def _present_user(view: UserView, *, with_manager: bool) -> dict[str, Any]:
     """`User` do contrato. CPF, endereco, telefone, foto e documentos ainda nao existem no
-    servico: ficam de fora, e `documentFileIds` vem vazio. O motivo da inativacao fica
-    para a TASK-USER-007."""
+    servico: ficam de fora, e `documentFileIds` vem vazio. O inativo traz o motivo em
+    `inactivationReason` (TASK-USER-007)."""
 
     record = view.record
     item: dict[str, Any] = {"id": record.user_id}
@@ -507,7 +507,11 @@ def _present_user(view: UserView, *, with_manager: bool) -> dict[str, Any]:
             "expiresAt": _utc(record.expires_at),
         }
 
-    return item | {"documentFileIds": [], "createdAt": _utc(record.created_at)}
+    item |= {"documentFileIds": [], "createdAt": _utc(record.created_at)}
+    if record.inactivation_reason is not None:
+        item["inactivationReason"] = record.inactivation_reason
+
+    return item
 
 
 def _utc(value: datetime) -> str:
