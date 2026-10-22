@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-AUTH-033
+execucao: concluida
 modulo: autenticacao-e-acessos
 area: frontend
-atualizado_em: 2026-10-07
+atualizado_em: 2026-10-22
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-AUTH-033 — Implementar no aplicativo a redefinição de senha em três etapas
@@ -65,19 +67,19 @@ O backend do fluxo é a [TASK-AUTH-027](../backend/task-auth-027-recuperacao-de-
 
 ## Critérios de aceite
 
-- [ ] A solicitação chama `POST /auth/password/forgot` e, após toda solicitação aceita, apresenta o título "Confira seu e-mail", a mensagem "Se esse e-mail estiver cadastrado, enviaremos um código de 6 dígitos." e a ação "Digitar código".
-- [ ] O conteúdo apresentado após a solicitação é o mesmo para um e-mail cadastrado e para um não cadastrado, e não repete o e-mail informado.
-- [ ] Um reenvio aceito apresenta "Se esse e-mail estiver cadastrado, enviaremos um novo código."
-- [ ] A verificação só envia a `POST /auth/password/verify-code` um código com exatamente seis dígitos.
-- [ ] As respostas `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED` e `PASSWORD_CODE_ATTEMPTS_EXCEEDED` mantêm o usuário no fluxo e não exibem o código digitado.
-- [ ] O campo da nova senha mostra, enquanto o usuário digita, quais das quatro classes ainda faltam.
-- [ ] Uma nova senha com menos de 8 caracteres não é submetida.
-- [ ] Uma nova senha ou confirmação com mais de 72 bytes em UTF-8 não é submetida e apresenta "Sua senha é muito longa.", sem repetir a senha.
-- [ ] Uma nova senha com exatamente 72 bytes em UTF-8 que atende às quatro classes, com confirmação igual, é enviada a `POST /auth/password/reset` com o `resetToken`.
-- [ ] As respostas `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED` e `PASSWORD_RESET_TOKEN_ALREADY_USED` não deixam o usuário preso na tela de nova senha.
-- [ ] Uma nova senha recusada pelo servidor apresenta uma mensagem sem exibir o valor digitado.
-- [ ] O `resetToken` não aparece no armazenamento do aparelho nem em log após o fluxo.
-- [ ] O modo mock reproduz de forma determinística cada código de erro listado acima, e os cenários têm testes automatizados.
+- [x] A solicitação chama `POST /auth/password/forgot` e, após toda solicitação aceita, apresenta o título "Confira seu e-mail", a mensagem "Se esse e-mail estiver cadastrado, enviaremos um código de 6 dígitos." e a ação "Digitar código".
+- [x] O conteúdo apresentado após a solicitação é o mesmo para um e-mail cadastrado e para um não cadastrado, e não repete o e-mail informado.
+- [x] Um reenvio aceito apresenta "Se esse e-mail estiver cadastrado, enviaremos um novo código."
+- [x] A verificação só envia a `POST /auth/password/verify-code` um código com exatamente seis dígitos.
+- [x] As respostas `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED`, `PASSWORD_CODE_ALREADY_USED` e `PASSWORD_CODE_ATTEMPTS_EXCEEDED` mantêm o usuário no fluxo e não exibem o código digitado.
+- [x] O campo da nova senha mostra, enquanto o usuário digita, quais das quatro classes ainda faltam.
+- [x] Uma nova senha com menos de 8 caracteres não é submetida.
+- [x] Uma nova senha ou confirmação com mais de 72 bytes em UTF-8 não é submetida e apresenta "Sua senha é muito longa.", sem repetir a senha.
+- [x] Uma nova senha com exatamente 72 bytes em UTF-8 que atende às quatro classes, com confirmação igual, é enviada a `POST /auth/password/reset` com o `resetToken`.
+- [x] As respostas `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED` e `PASSWORD_RESET_TOKEN_ALREADY_USED` não deixam o usuário preso na tela de nova senha.
+- [x] Uma nova senha recusada pelo servidor apresenta uma mensagem sem exibir o valor digitado.
+- [x] O `resetToken` não aparece no armazenamento do aparelho nem em log após o fluxo.
+- [x] O modo mock reproduz de forma determinística cada código de erro listado acima, e os cenários têm testes automatizados.
 
 ## Pendências
 
