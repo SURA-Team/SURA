@@ -324,6 +324,27 @@ filtro `status`. A edição e a inativação de cargo não têm controle otimist
 (ADR-030). `activateJobTitle` e `deleteJobTitle` não são consumidos: a tela não
 reativa nem exclui cargo no MVP.
 
+### Perfis do cargo
+
+`services/job-title-roles/job-title-roles-service.js` consome as operações de
+perfis do contrato de Usuários (ADR-030), sob o mesmo prefixo `/api/v1`:
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listRoles({ page, pageSize })` | `GET /roles?page=&pageSize=` (`users.roles.read`) |
+| `getJobTitleRoles(jobTitleId)` | `GET /job-title-roles/{jobTitleId}` |
+| `replaceJobTitleRoles(jobTitleId, { roles })` | `PUT /job-title-roles/{jobTitleId}` com `{ roles }` (`users.jobTitleRoles.update`) |
+
+O cadastro de cargo (`/job-titles/new`) grava em duas etapas: `createJobTitle`
+e, em seguida, `replaceJobTitleRoles` com os perfis escolhidos. A tela oferece
+os perfis de `listRoles` sem os protegidos, como o `admin`, e não avança sem ao
+menos um. Exige `structures.jobTitles.create`, `users.roles.read` e
+`users.jobTitleRoles.update`. Se a segunda etapa falhar, o cargo já existe e
+fica sem perfil: a tela não volta ao formulário, que o criaria de novo, e mostra
+"Cargo cadastrado sem perfis", que pede concluir em Vínculos → Cargos. O texto é
+provisório até a TASK-UX-016, e a tela de Vínculos é da TASK-ORG-018, por isso o
+pop-up indica o caminho sem abri-lo. A edição do cargo não oferece perfis.
+
 O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
 contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
 de setor do detalhe não abrem essas telas (`isPropertySectorDetailAvailable`).

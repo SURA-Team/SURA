@@ -12,8 +12,9 @@ import { ROLES } from "../../permissions/roles";
 //
 // A alteração dos setores do tipo e o catálogo de cargos ficam com quem já
 // cadastra e edita setores (ADR-017 e ADR-020), como na seção 8 da
-// especificação de UX/UI. Os perfis reais são definidos na homologação; a
-// escolha aqui é só do mock.
+// especificação de UX/UI. Quem cadastra cargo também lista os perfis e grava
+// os perfis do cargo (ADR-030). Os perfis reais são definidos na homologação;
+// a escolha aqui é só do mock.
 //
 // Em Usuarios, o gerente consulta a lista e convida dentro do proprio escopo
 // (`getInvitationScope`), mas nao inativa nem ve CPF e endereco de outro
@@ -35,6 +36,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.jobTitles.read",
     "structures.jobTitles.create",
     "structures.jobTitles.update",
+    "users.roles.read",
+    "users.jobTitleRoles.update",
     "users.users.read",
     "users.users.inactivate",
     "users.invitations.create",
@@ -54,6 +57,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.jobTitles.read",
     "structures.jobTitles.create",
     "structures.jobTitles.update",
+    "users.roles.read",
+    "users.jobTitleRoles.update",
     "users.users.read",
     "users.users.inactivate",
     "users.invitations.create",

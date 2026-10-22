@@ -36,6 +36,11 @@ jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
 const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { resetJobTitles } = require("@/services/mocks/job-titles-store");
+const {
+  getJobTitleRoles,
+  resetJobTitleRoles,
+} = require("@/services/job-title-roles/job-title-roles-service.mock");
+const { listJobTitles } = require("@/services/job-titles/job-titles-service");
 const SearchFilterBar = require("@/components/ui/SearchFilterBar").default;
 const JobTitleDataFields = require("@/features/job-titles/components/JobTitleDataFields").default;
 const JobTitlesScreen = require("../../../app/job-titles/index").default;
@@ -82,6 +87,7 @@ afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
   resetJobTitles();
+  resetJobTitleRoles();
 });
 
 describe("catálogo de cargos", () => {
@@ -113,26 +119,76 @@ describe("catálogo de cargos", () => {
 });
 
 describe("cadastro de cargo", () => {
-  async function fillAndSubmit(name) {
+  async function fill(name, roleCodes = ["recepcao"]) {
     const fields = renderer.root.findByType(JobTitleDataFields);
     await act(async () => {
       fields.props.onChange("name", name);
+      fields.props.onChange("roles", roleCodes);
     });
+  }
+
+  async function fillAndSubmit(name, roleCodes) {
+    await fill(name, roleCodes);
     await pressButton("Próximo");
     await pressButton("Cadastrar cargo");
   }
 
-  it("cadastra, e o cargo aparece no catálogo", async () => {
+  it("oferece os perfis sem o `admin` e não tem setor", async () => {
     await render(NewJobTitleScreen);
-    await fillAndSubmit("Sommelier");
+    const options = renderer.root
+      .findAll((node) => node.props.accessibilityRole === "checkbox")
+      .map((node) => node.props.accessibilityLabel);
+
+    expect(options).toEqual(expect.arrayContaining(["Recepção", "Governança"]));
+    expect(options).not.toContain("Administrador");
+    expect(texts().some((text) => /setor/i.test(text))).toBe(false);
+  });
+
+  it("não avança sem ao menos um perfil", async () => {
+    await render(NewJobTitleScreen);
+    await fill("Sommelier", []);
+    await pressButton("Próximo");
+
+    expect(texts()).toContain("Selecione ao menos um perfil.");
+    expect(texts()).not.toContain("Cadastrar cargo");
+  });
+
+  it("cadastra em duas etapas, e o cargo aparece no catálogo com os perfis", async () => {
+    await render(NewJobTitleScreen);
+    await fill("Sommelier", ["recepcao", "governanca"]);
+    await pressButton("Próximo");
+    expect(texts()).toContain("Governança, Recepção");
+    await pressButton("Cadastrar cargo");
 
     expect(texts()).toContain("Cargo cadastrado");
+    expect(texts()).toContain("Sommelier foi criado e já aparece na lista de cargos.");
     act(() => renderer.unmount());
+
+    const { items } = await listJobTitles({ search: "somm" }, { roles: ["admin"] });
+    const { roles } = await getJobTitleRoles(items[0].id, { roles: ["admin"] });
+    expect(roles.map((role) => role.code).sort()).toEqual(["governanca", "recepcao"]);
 
     await render(JobTitlesScreen);
     await search("somm");
     expect(texts()).toContain("Sommelier");
     expect(showsInternalCode()).toBe(false);
+  });
+
+  it("avisa para concluir em Vínculos → Cargos quando os perfis não são gravados", async () => {
+    await render(NewJobTitleScreen);
+    await fillAndSubmit("Falha nos perfis");
+
+    expect(texts()).toContain("Cargo cadastrado sem perfis");
+    expect(
+      texts().some((text) => text.includes("Conclua em Vínculos → Cargos")),
+    ).toBe(true);
+
+    // O cargo ficou criado, sem perfil.
+    const { items } = await listJobTitles({ search: "falha nos" }, { roles: ["admin"] });
+    expect(items).toHaveLength(1);
+    await expect(getJobTitleRoles(items[0].id, { roles: ["admin"] })).resolves.toMatchObject({
+      roles: [],
+    });
   });
 
   it("aponta o nome repetido no campo", async () => {
@@ -141,9 +197,24 @@ describe("cadastro de cargo", () => {
 
     expect(texts()).toContain("Já existe um cargo com este nome no SURA.");
   });
+
+  it("mostra \"Sem permissão para esta ação\" ao perfil sem a permissão", async () => {
+    await render(NewJobTitleScreen, { roles: ["manager"] });
+
+    expect(texts()).toContain("Sem permissão para esta ação");
+  });
 });
 
 describe("detalhe e edição de cargo", () => {
+  it("a edição não oferece setor, perfis nem cargo superior", async () => {
+    await render(EditJobTitleScreen, { params: { id: "job-title-receptionist" } });
+    const shown = texts();
+
+    expect(shown).toContain("Editar cargo");
+    expect(shown.some((text) => /setor|perfis|superior/i.test(text))).toBe(false);
+    expect(renderer.root.findAll((node) => node.props.accessibilityRole === "checkbox")).toHaveLength(0);
+  });
+
   it("o detalhe mostra nome e descrição, sem o código interno", async () => {
     await render(JobTitleDetailsScreen, { params: { id: "job-title-receptionist" } });
 

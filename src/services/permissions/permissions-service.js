@@ -28,6 +28,10 @@ export const PERMISSIONS = Object.freeze({
   JOB_TITLES_CREATE: "structures.jobTitles.create",
   // Edição, ativação e inativação de cargo. Desenho provisório do contrato.
   JOB_TITLES_UPDATE: "structures.jobTitles.update",
+  // Perfis e perfis do cargo, do contrato de Usuarios (ADR-030). O cadastro de
+  // cargo usa as duas para oferecer e gravar os perfis.
+  ROLES_READ: "users.roles.read",
+  JOB_TITLE_ROLES_UPDATE: "users.jobTitleRoles.update",
   // Usuarios, conforme o contrato de Usuarios (`x-sura-permissao`).
   USERS_READ: "users.users.read",
   USERS_INACTIVATE: "users.users.inactivate",

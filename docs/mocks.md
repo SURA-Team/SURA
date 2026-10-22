@@ -392,6 +392,23 @@ seguem o contrato, sem `If-Match` (TASK-DOC-042). O cadastro nasce ativo, com
 Analista de Suporte, Analista Financeiro e Agente de Reservas, por exemplo, podem
 ser inativados.
 
+#### Perfis do cargo (TASK-ORG-013)
+
+`src/services/job-title-roles/` segue `listRoles`, `getJobTitleRoles` e
+`replaceJobTitleRoles` do contrato de Usuários (ADR-030), com a API e o mock.
+`fixtures/roles-fixtures.js` traz seis perfis: o `admin`, protegido, e cinco de
+exemplo (Colaborador, Gerente de hotel, Governança, Recepção e Recursos
+Humanos). Os perfis de cada cargo ficam só em memória; cargo sem perfil devolve
+lista vazia.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `users.roles.read` (listar e consultar) ou `users.jobTitleRoles.update` (gravar) | 403 `FORBIDDEN` |
+| Cargo inexistente ou inativo | 400 `VALIDATION_ERROR`, `details.field: "jobTitleId"` |
+| Lista vazia ou perfil inexistente | 400 `VALIDATION_ERROR`, `details.field: "roles"` |
+| Lista com o `admin` | 409 `ROLE_IS_PROTECTED` |
+| Cargo de nome `Falha nos perfis` (`MOCK_JOB_TITLE_ROLES_FAILURE_NAME`) | 503 `SERVICE_UNAVAILABLE`, sem gravar: cadastrar esse cargo pela tela mostra "Cargo cadastrado sem perfis" |
+
 ### Usuários (TASK-USER-008)
 
 `src/services/users/users-service.js` segue as operações do contrato de Usuários
@@ -593,6 +610,9 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `listJobTitles(params, { roles })`
 - `getJobTitle(id, { roles })`
 - `createJobTitle(input, { roles })`
+- `listRoles(params, { roles })`
+- `getJobTitleRoles(jobTitleId, { roles })`
+- `replaceJobTitleRoles(jobTitleId, { roles: codes }, { roles })`
 - `updateJobTitle(id, input, { roles })`
 - `inactivateJobTitle(id, { roles })`
 

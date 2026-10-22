@@ -132,8 +132,15 @@ termina no pop-up "Setor cadastrado"; o cadastro e a edição mostram "Sem
 permissão para esta ação" ao perfil `manager`. `sector-form-model.test.js` cobre
 a validação e a leitura das recusas.
 `src/features/job-titles/__tests__/job-title-screens.test.js` cobre a busca por
-trecho do nome, nenhum resultado, sem permissão, o cargo cadastrado que aparece
-no catálogo, o nome repetido e a ausência do código interno.
+trecho do nome, nenhum resultado, sem permissão, o cadastro sem setor e com os
+perfis sem o `admin`, o bloqueio sem perfil, a gravação em duas etapas, o aviso
+de concluir em Vínculos → Cargos quando os perfis falham, o cargo cadastrado que
+aparece no catálogo, o nome repetido, a edição sem setor, perfis nem cargo
+superior e a ausência do código interno.
+`src/services/__tests__/job-title-roles-service.test.js` cobre `listRoles`,
+`getJobTitleRoles` e `replaceJobTitleRoles` no mock (lista com o `admin`
+protegido, `ROLE_IS_PROTECTED`, lista vazia, cargo inativo, 503 e 403) e as
+chamadas reais.
 
 `src/features/properties/__tests__/property-type-sectors-model.test.js` cobre as
 regras da tela dos setores do tipo: opções, contadores, texto do bloqueio com

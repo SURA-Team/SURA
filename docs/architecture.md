@@ -123,7 +123,7 @@ componente (`<Nome>/index.jsx`):
   `FormSection`, `Icon`, `ImagePickerSheet`, `InlineNotice`, `InlineSelect`,
   `LabeledValue`, `Loading`, `LoadingOverlay`, `Logo`, `OptionSheet`,
   `PageHeading`, `Pagination`, `PersonRow`, `PhotoField`, `ProgressBar`,
-  `ReviewStepForm`, `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
+  `CheckboxGroup`, `ReviewStepForm`, `ScreenHeader`, `SearchField`, `SearchFilterBar`, `SectionSelect`,
   `SegmentedControl`, `SelectField`, `SkeletonList`, `StatTile`, `StateCard`,
   `StatusBadge`, `Stepper`, `TextField`). Os estados das listas
   (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
@@ -352,6 +352,11 @@ também recebe HTTP 401.
   (`listJobTitles`, `getJobTitle`, `createJobTitle`, `updateJobTitle`,
   `inactivateJobTitle`, em `/job-titles`), com a API e o mock (ADR-020 e
   TASK-ORG-013).
+- `services/job-title-roles/job-title-roles-service.js`: perfis e perfis do
+  cargo, do contrato de Usuários (`listRoles`, `getJobTitleRoles`,
+  `replaceJobTitleRoles`), com a API e o mock (ADR-030 e TASK-ORG-013). O
+  cadastro de cargo grava em duas etapas: `createJobTitle` e
+  `replaceJobTitleRoles`.
 - `services/permissions/permissions-service.js`: fachada de permissões e o
   vocabulário `PERMISSIONS` consumido pelas telas.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e

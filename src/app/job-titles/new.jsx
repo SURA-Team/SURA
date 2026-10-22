@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
@@ -12,16 +12,22 @@ import JobTitleDataFields from "@/features/job-titles/components/JobTitleDataFie
 import {
   jobTitleCreatedDialog,
   jobTitleForbiddenDialog,
+  jobTitleRolesNotSavedDialog,
 } from "@/features/job-titles/job-title-dialogs";
 import {
   INITIAL_JOB_TITLE_FORM_VALUES,
   describeJobTitleReview,
   readJobTitleSubmitError,
   toJobTitleInput,
-  validateJobTitleForm,
+  toRoleOptions,
+  validateNewJobTitleForm,
 } from "@/features/job-titles/job-title-form-model";
 import { discardChangesDialog } from "@/features/properties/property-dialogs";
 import useAuth from "@/hooks/useAuth";
+import {
+  listRoles,
+  replaceJobTitleRoles,
+} from "@/services/job-title-roles/job-title-roles-service";
 import { createJobTitle } from "@/services/job-titles/job-titles-service";
 import {
   PERMISSIONS,
@@ -29,16 +35,26 @@ import {
 } from "@/services/permissions/permissions-service";
 import { colors } from "@/theme";
 
+// O máximo de `pageSize` no contrato de Usuários; os perfis cabem numa página.
+const ROLES_PAGE_SIZE = 100;
+
 /**
  * Cadastro de cargo em duas etapas (TASK-ORG-013; CARG 02.1, 02.2 e 02.5 a
- * 02.8). O cargo nasce ativo (RN-ORG-106); o código é gerado pelo servidor e
- * não aparece (RN-ORG-109 e RN-ORG-110).
+ * 02.8; seção 7.2 da especificação de UX/UI). O cargo nasce ativo
+ * (RN-ORG-106); o código é gerado pelo servidor e não aparece (RN-ORG-109 e
+ * RN-ORG-110).
+ *
+ * Grava em duas etapas, conforme o ADR-030: `createJobTitle` e, em seguida,
+ * `replaceJobTitleRoles` com ao menos um perfil, sem o `admin`. Se a segunda
+ * falhar, o cargo fica criado e sem perfil, e a tela avisa para concluir em
+ * Vínculos → Cargos.
  */
 export default function NewJobTitleScreen() {
   const { user } = useAuth();
   const roles = user?.roles;
   const insets = useSafeAreaInsets();
   const [permissions, setPermissions] = useState(null);
+  const [availableRoles, setAvailableRoles] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [isDirty, setIsDirty] = useState(false);
@@ -48,8 +64,16 @@ export default function NewJobTitleScreen() {
     let isMounted = true;
 
     getUserPermissions({ roles })
-      .then((nextPermissions) => {
-        if (isMounted) setPermissions(nextPermissions);
+      .then(async (nextPermissions) => {
+        // Sem a leitura de perfis, o cadastro não tem o que oferecer: a tela
+        // mostra "Sem permissão" sem chamar `listRoles`.
+        const nextRoles = nextPermissions.includes(PERMISSIONS.ROLES_READ)
+          ? (await listRoles({ pageSize: ROLES_PAGE_SIZE }, { roles })).items
+          : [];
+
+        if (!isMounted) return;
+        setPermissions(nextPermissions);
+        setAvailableRoles(nextRoles);
       })
       .catch(() => {
         if (isMounted) setLoadError(true);
@@ -60,8 +84,15 @@ export default function NewJobTitleScreen() {
     };
   }, [reloadKey, roles]);
 
-  const isLoading = !loadError && permissions === null;
-  const canCreate = Boolean(permissions?.includes(PERMISSIONS.JOB_TITLES_CREATE));
+  const isLoading = !loadError && (permissions === null || availableRoles === null);
+  // Cadastrar cargo pede também ler e gravar os perfis (seção 8 da
+  // especificação; ADR-030).
+  const canCreate = [
+    PERMISSIONS.JOB_TITLES_CREATE,
+    PERMISSIONS.ROLES_READ,
+    PERMISSIONS.JOB_TITLE_ROLES_UPDATE,
+  ].every((permission) => permissions?.includes(permission));
+  const roleOptions = useMemo(() => toRoleOptions(availableRoles ?? []), [availableRoles]);
 
   function leaveForm() {
     if (router.canGoBack()) router.back();
@@ -88,13 +119,22 @@ export default function NewJobTitleScreen() {
       throw error;
     }
 
+    // Daqui em diante o cargo existe: uma falha não volta ao formulário, que
+    // tentaria criá-lo de novo.
     setIsDirty(false);
-    setDialog(
-      jobTitleCreatedDialog(jobTitle.name, {
-        onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
-        onBackToList: leaveForm,
-      }),
-    );
+    const actions = {
+      onShowJobTitle: () => router.replace(`/job-titles/${jobTitle.id}`),
+      onBackToList: leaveForm,
+    };
+
+    try {
+      await replaceJobTitleRoles(jobTitle.id, { roles: values.roles }, { roles });
+    } catch {
+      setDialog(jobTitleRolesNotSavedDialog(jobTitle.name, actions));
+      return;
+    }
+
+    setDialog(jobTitleCreatedDialog(jobTitle.name, actions));
   }
 
   function renderBlocked() {
@@ -139,17 +179,19 @@ export default function NewJobTitleScreen() {
       >
         {canShowForm ? (
           <ReviewStepForm
-            describeReview={describeJobTitleReview}
+            describeReview={(values) => describeJobTitleReview(values, roleOptions)}
             initialValues={INITIAL_JOB_TITLE_FORM_VALUES}
             onCancel={handleCancel}
             onDirtyChange={setIsDirty}
             onSubmit={handleSubmit}
             readSubmitError={readJobTitleSubmitError}
-            renderDataStep={(stepProps) => <JobTitleDataFields {...stepProps} />}
+            renderDataStep={(stepProps) => (
+              <JobTitleDataFields {...stepProps} roleOptions={roleOptions} />
+            )}
             reviewDescription="Confira os dados do cargo antes de cadastrar."
             submitLabel="Cadastrar cargo"
             title="Cadastrar novo cargo"
-            validate={validateJobTitleForm}
+            validate={validateNewJobTitleForm}
           />
         ) : (
           <>

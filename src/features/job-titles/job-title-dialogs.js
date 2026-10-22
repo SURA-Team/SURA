@@ -53,16 +53,28 @@ export const JOB_TITLE_ALREADY_INACTIVE_DIALOG = Object.freeze({
   primaryAction: { label: "Entendi" },
 });
 
-/**
- * CARG 02.8. O texto da seção 3.3 das Mensagens cita o setor ("<nome> foi
- * criado no setor <setor>."), que o cargo do catálogo não tem (RN-ORG-201): a
- * frase é provisória até a TASK-DOC-043.
- */
+/** CARG 02.8, com o texto proposto na seção 3.3 das Mensagens. */
 export function jobTitleCreatedDialog(name, { onShowJobTitle, onBackToList }) {
   return {
     iconName: "confirmed",
     title: "Cargo cadastrado",
-    description: `${name} foi criado e já aparece no catálogo de cargos.`,
+    description: `${name} foi criado e já aparece na lista de cargos.`,
+    primaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
+    secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
+  };
+}
+
+/**
+ * Cargo criado, perfis não gravados (seção 7.2 da especificação; ADR-030): o
+ * cargo fica sem perfil e não recebe convite até concluir em Vínculos →
+ * Cargos. PENDENTE: o texto é definido na TASK-UX-016, e a tela de Vínculos é
+ * da TASK-ORG-018; por isso o pop-up indica o caminho, sem abrir a tela.
+ */
+export function jobTitleRolesNotSavedDialog(name, { onShowJobTitle, onBackToList }) {
+  return {
+    iconName: "alert",
+    title: "Cargo cadastrado sem perfis",
+    description: `${name} foi criado, mas os perfis não foram gravados. Conclua em Vínculos → Cargos: enquanto o cargo não tiver perfil, ele não recebe convite.`,
     primaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
     secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
   };
