@@ -66,6 +66,9 @@ from auth_api.application.ports.authorization import (
     Permission,
     UserNotAuthorizableError,
 )
+from auth_api.application.ports.password_code_failure_counter import (
+    PasswordCodeFailureCounterUnavailableError,
+)
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.user_directory import UserDirectoryUnavailableError
 from auth_api.application.temporary_password_service import (
@@ -172,6 +175,9 @@ def forgot_password(
     # Sem o Servico de Usuarios, nenhum codigo e enviado.
     except UserDirectoryUnavailableError:
         return _service_unavailable_response()
+    # Sem o contador de codigos errados, o pedido nao segue (fail closed).
+    except PasswordCodeFailureCounterUnavailableError:
+        return _rate_limit_unavailable_response()
 
     return build_success_response(_to_password_forgot_payload(response["data"]))
 
@@ -214,6 +220,9 @@ def verify_password_code(
     # Sem o Servico de Usuarios, o codigo nao e conferido nem consome tentativa.
     except UserDirectoryUnavailableError:
         return _service_unavailable_response()
+    # Sem o contador de codigos errados, nenhuma tentativa e conferida (fail closed).
+    except PasswordCodeFailureCounterUnavailableError:
+        return _rate_limit_unavailable_response()
 
     if response["success"]:
         return build_success_response(_to_verify_password_code_payload(response["data"]))
@@ -555,6 +564,14 @@ def _service_unavailable_response() -> JSONResponse:
     )
 
 
+def _rate_limit_unavailable_response() -> JSONResponse:
+    return _error_response(
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        AUTH_RATE_LIMIT_UNAVAILABLE_CODE,
+        AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE,
+    )
+
+
 def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
@@ -606,15 +623,7 @@ def _enforce_rate_limit(
         )
     # Qualquer falha do backend de rate limit bloqueia a requisicao com 503 (fail closed).
     except Exception:  # noqa: BLE001
-        return JSONResponse(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content=jsonable_encoder(
-                build_error_response(
-                    code=AUTH_RATE_LIMIT_UNAVAILABLE_CODE,
-                    message=AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE,
-                )
-            ),
-        )
+        return _rate_limit_unavailable_response()
 
     if result.allowed:
         return None

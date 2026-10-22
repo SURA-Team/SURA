@@ -20,6 +20,7 @@ from auth_api.application.auth_service import (
     AuthService,
 )
 from auth_api.application.password_service import PasswordService
+from auth_api.application.ports.user_directory import UserDirectoryUnavailableError
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.audit import AuditEvent, AuditEventType
 from auth_api.domain.password_reset_request import (
@@ -32,6 +33,7 @@ from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
+    InMemoryPasswordCodeFailureCounter,
     InMemoryPasswordResetRequestRepository,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
@@ -165,6 +167,7 @@ def _build(
         password_reset_email_sender=sender,
         audit_repository=audit_repository or audit,
         clock=clock,
+        password_code_failure_counter=InMemoryPasswordCodeFailureCounter(clock=clock),
     )
 
     return Harness(service, users, requests, sessions, refresh_tokens, sender, audit, clock, user)
@@ -246,14 +249,17 @@ def test_NovoPedidoRevogaCodigoAnterior(harness: Harness) -> None:
     assert evento.metadata["revokedPreviousResetRequests"] == 1
 
 
-def test_NovoPedidoAntesDeSessentaSegundosNaoEmiteCodigo(harness: Harness) -> None:
-    harness.request_code()
-    harness.advance(59)
+def test_FalhaNoEnvioDoNovoCodigoMantemOCodigoAnteriorValido(harness: Harness) -> None:
+    # Revisao do SURA-Team/SURA#99: as anteriores so sao revogadas depois do envio.
+    anterior = harness.request_code()
+    assert anterior is not None
+    harness.advance(61)
+    harness.sender.Fail = True
 
     assert harness.request_code() is None
-    assert len(harness.stored()) == 1
-    (negado,) = harness.events(AuditEventType.PASSWORD_RESET_REQUEST_DENIED)
-    assert negado.reason == "resend_too_soon"
+
+    harness.sender.Fail = False
+    assert harness.verify(anterior)["success"] is True
 
 
 def test_FalhaNoEnvioRevogaCodigoENaoBloqueiaNovoPedido(harness: Harness) -> None:
@@ -307,6 +313,34 @@ def test_CincoErrosEsgotamOCodigoEASextaRecebeAttemptsExceeded(harness: Harness)
     (stored,) = harness.stored()
     assert stored.code_status == PasswordResetCodeStatus.ATTEMPTS_EXCEEDED
     assert stored.code_attempt_count == 5
+
+
+@pytest.mark.parametrize("email", ["alice@example.com", "ninguem@example.com"])
+def test_SextaTentativaRespondeIgualParaContaExistenteOuNao(harness: Harness, email: str) -> None:
+    # Revisao do SURA-Team/SURA#99: a sexta tentativa nao revela se a conta existe.
+    harness.service.request_password_reset(email)
+    if any(enviado.Code == "000000" for enviado in harness.sender.Emails):
+        pytest.skip("o codigo aleatorio coincidiu com o errado (1 em 1 milhao)")
+
+    respostas = [harness.verify("000000", email=email)["error"]["code"] for _ in range(6)]
+
+    assert respostas == [PASSWORD_CODE_INVALID_CODE] * 5 + [PASSWORD_CODE_ATTEMPTS_EXCEEDED_CODE]
+
+
+def test_ContadorSemPedidoTambemEsgotaParaContaExistente(harness: Harness) -> None:
+    respostas = [harness.verify("000000")["error"]["code"] for _ in range(6)]
+
+    assert respostas == [PASSWORD_CODE_INVALID_CODE] * 5 + [PASSWORD_CODE_ATTEMPTS_EXCEEDED_CODE]
+
+
+def test_NovoPedidoZeraOContadorDoEmail(harness: Harness) -> None:
+    for _ in range(5):
+        harness.verify("000000", email="ninguem@example.com")
+
+    harness.service.request_password_reset("ninguem@example.com")
+
+    response = harness.verify("000000", email="ninguem@example.com")
+    assert response["error"]["code"] == PASSWORD_CODE_INVALID_CODE
 
 
 def test_CodigoExpiradoNaoContaTentativa(harness: Harness) -> None:
@@ -440,6 +474,23 @@ def test_ResetTokenDesconhecidoRespondeInvalido(harness: Harness) -> None:
     assert response["error"]["code"] == PASSWORD_RESET_TOKEN_INVALID_CODE
     (negado,) = harness.events(AuditEventType.PASSWORD_RESET_DENIED)
     assert negado.reason == "reset_token_invalid"
+
+
+def test_FalhaDoServicoDeUsuariosNaConclusaoNaoConsomeOResetToken(harness: Harness) -> None:
+    # Revisao do SURA-Team/SURA#99: o usuario e consultado antes do consumo do token.
+    reset_token = harness.reset_token()
+    original_get_by_id = harness.users.get_by_id
+
+    def indisponivel(user_id: str, *, correlation_id: str | None = None):
+        raise UserDirectoryUnavailableError("diretorio fora do ar")
+
+    harness.users.get_by_id = indisponivel  # type: ignore[method-assign]
+    with pytest.raises(UserDirectoryUnavailableError):
+        harness.service.confirm_password_reset(reset_token, NEW_PASSWORD)
+
+    harness.users.get_by_id = original_get_by_id  # type: ignore[method-assign]
+    assert harness.stored()[0].reset_token_status == PasswordResetTokenStatus.ACTIVE
+    assert harness.service.confirm_password_reset(reset_token, NEW_PASSWORD)["success"] is True
 
 
 def test_ContaInativadaEntreAsEtapasNaoTrocaASenha(harness: Harness) -> None:

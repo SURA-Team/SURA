@@ -23,6 +23,7 @@ from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryDeviceRepository,
+    InMemoryPasswordCodeFailureCounter,
     InMemoryPasswordResetRequestRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
@@ -113,6 +114,7 @@ class AuthHttpContext:
     RefreshTokenRepository: InMemoryRefreshTokenRepository
     DeviceRepository: InMemoryDeviceRepository
     PasswordResetRequestRepository: InMemoryPasswordResetRequestRepository
+    PasswordCodeFailureCounter: InMemoryPasswordCodeFailureCounter
     PasswordResetEmailSender: ContractPasswordResetEmailSender
     AuditRepository: InMemoryAuditRepository
     RateLimiter: InMemoryRateLimiter
@@ -230,6 +232,7 @@ def _build_auth_http_context(
     refresh_token_repository = InMemoryRefreshTokenRepository()
     device_repository = InMemoryDeviceRepository()
     password_reset_request_repository = InMemoryPasswordResetRequestRepository()
+    password_code_failure_counter = InMemoryPasswordCodeFailureCounter(clock=clock)
     password_reset_email_sender = ContractPasswordResetEmailSender()
     audit_repository = audit_repository or InMemoryAuditRepository()
     rate_limiter = InMemoryRateLimiter()
@@ -257,6 +260,7 @@ def _build_auth_http_context(
             password_reset_email_sender=password_reset_email_sender,
             audit_repository=audit_repository,
             clock=clock,
+            password_code_failure_counter=password_code_failure_counter,
         )
 
     if service_per_request:
@@ -276,6 +280,7 @@ def _build_auth_http_context(
         RefreshTokenRepository=refresh_token_repository,
         DeviceRepository=device_repository,
         PasswordResetRequestRepository=password_reset_request_repository,
+        PasswordCodeFailureCounter=password_code_failure_counter,
         PasswordResetEmailSender=password_reset_email_sender,
         AuditRepository=audit_repository,
         RateLimiter=rate_limiter,

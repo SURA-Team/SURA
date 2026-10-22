@@ -34,6 +34,9 @@ from auth_api.application.ports.first_access_email_sender import FirstAccessEmai
 from auth_api.application.ports.password_change_unit import (
     PasswordChangeUnit,
 )
+from auth_api.application.ports.password_code_failure_counter import (
+    PasswordCodeFailureCounter,
+)
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
 )
@@ -66,6 +69,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryCredentialRepository,
     InMemoryDeviceRepository,
     InMemoryPasswordChangeUnit,
+    InMemoryPasswordCodeFailureCounter,
     InMemoryPasswordResetRequestRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
@@ -79,6 +83,7 @@ from auth_api.infrastructure.repositories import (
     PostgresSessionRepository,
     PostgresTemporaryPasswordRepository,
     RedisAuthorizationCache,
+    RedisPasswordCodeFailureCounter,
     RedisRateLimiter,
     StdoutAuditRepository,
     build_session_refresh_unit,
@@ -103,6 +108,9 @@ _password_reset_request_repository_lock = RLock()
 _user_repository: UserRepository | None = None
 _user_repository_config: tuple[str, ...] | None = None
 _user_repository_lock = RLock()
+_password_code_failure_counter: PasswordCodeFailureCounter | None = None
+_password_code_failure_counter_config: tuple[str, str] | None = None
+_password_code_failure_counter_lock = RLock()
 _rate_limiter: RateLimiter | None = None
 _rate_limiter_config: tuple[str, str] | None = None
 _rate_limiter_lock = RLock()
@@ -167,7 +175,33 @@ def get_auth_service() -> AuthService:
         # Perfis do access token vem do Servico de Usuarios, com o mesmo cache (TASK-AUTH-018).
         roles_resolver=get_authorization_service(),
         temporary_password_repository=temporary_password_repository,
+        password_code_failure_counter=_get_or_create_password_code_failure_counter(settings),
     )
+
+
+def _get_or_create_password_code_failure_counter(
+    settings: AuthSettings,
+) -> PasswordCodeFailureCounter:
+    """Mesmo backend e mesmo Redis do rate limit: compartilhado entre instancias."""
+
+    global _password_code_failure_counter, _password_code_failure_counter_config
+
+    config = (settings.rate_limit_backend, settings.redis_url)
+
+    with _password_code_failure_counter_lock:
+        if (
+            _password_code_failure_counter is None
+            or _password_code_failure_counter_config != config
+        ):
+            if settings.rate_limit_backend == "redis":
+                _password_code_failure_counter = RedisPasswordCodeFailureCounter.from_url(
+                    settings.redis_url
+                )
+            else:
+                _password_code_failure_counter = InMemoryPasswordCodeFailureCounter()
+            _password_code_failure_counter_config = config
+
+        return _password_code_failure_counter
 
 
 def get_temporary_password_service() -> TemporaryPasswordService:

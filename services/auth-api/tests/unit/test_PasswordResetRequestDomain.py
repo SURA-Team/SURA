@@ -12,7 +12,7 @@ from auth_api.domain.password_reset_request import (
     PasswordResetRequest,
     PasswordResetTokenStatus,
     ResetTokenOutcome,
-    resend_allowed,
+    supersede_previous,
     verify_latest_code,
 )
 
@@ -78,6 +78,18 @@ def test_CodigoErradoContaTentativaEAQuintaEsgotaOCodigo() -> None:
     assert request.code_status == PasswordResetCodeStatus.ATTEMPTS_EXCEEDED
     assert _verify(request, "hash-do-codigo") == CodeVerificationOutcome.ATTEMPTS_EXCEEDED
     assert request.reset_token_hash is None
+
+
+def test_CodigoEsgotadoComCodigoErradoContinuaInvalid() -> None:
+    # Quem sinaliza ATTEMPTS_EXCEEDED a quem erra e o contador por e-mail, igual para
+    # conta existente ou nao (revisao do SURA-Team/SURA#99).
+    request = _request()
+
+    for _ in range(CODE_MAX_ATTEMPTS):
+        _verify(request, "errado")
+
+    assert _verify(request, "errado") == CodeVerificationOutcome.INVALID
+    assert request.code_attempt_count == CODE_MAX_ATTEMPTS
 
 
 def test_CodigoCorretoNaQuintaTentativaAindaValida() -> None:
@@ -158,19 +170,57 @@ def test_RevokeNaoAlteraCredenciaisJaEncerradas() -> None:
     assert usado.reset_token_status == PasswordResetTokenStatus.USED
 
 
-def test_ReenvioSoDepoisDeSessentaSegundosDoUltimoPedido() -> None:
-    requests = [_request()]
+def test_SupersedePreviousRevogaSoAsAnterioresANova() -> None:
+    antiga = _request(request_id="req-a", requested_at=NOW - timedelta(minutes=2))
+    nova = _request(request_id="req-b")
+    posterior = _request(request_id="req-c", requested_at=NOW + timedelta(seconds=1))
 
-    assert resend_allowed(requests, current_time=NOW + timedelta(seconds=59)) is False
-    assert resend_allowed(requests, current_time=NOW + timedelta(seconds=60)) is True
-    assert resend_allowed([], current_time=NOW) is True
+    revogadas = supersede_previous(
+        [antiga, nova, posterior],
+        nova,
+        revoked_at=NOW,
+        reason="new_password_reset_requested",
+    )
+
+    assert revogadas == [antiga]
+    assert nova.code_status == PasswordResetCodeStatus.ACTIVE
+    assert posterior.code_status == PasswordResetCodeStatus.ACTIVE
 
 
-def test_PedidoCujoEmailFalhouNaoContaParaOReenvio() -> None:
-    request = _request()
-    request.revoke(revoked_at=NOW, reason=EMAIL_SEND_FAILED_REASON)
+def test_PedidosSimultaneosTerminamComUmUnicoCodigoAtivo() -> None:
+    # Mesmo instante: a ordem por (requested_at, request_id) decide, e nenhum pedido
+    # revoga o outro ao mesmo tempo (revisao do SURA-Team/SURA#99).
+    primeiro = _request(request_id="req-1")
+    segundo = _request(request_id="req-2")
+    todos = [primeiro, segundo]
 
-    assert resend_allowed([request], current_time=NOW + timedelta(seconds=1)) is True
+    supersede_previous(todos, primeiro, revoked_at=NOW, reason="novo")
+    supersede_previous(todos, segundo, revoked_at=NOW, reason="novo")
+
+    assert [r.code_status for r in todos] == [
+        PasswordResetCodeStatus.REVOKED,
+        PasswordResetCodeStatus.ACTIVE,
+    ]
+
+
+def test_SolicitacaoCujoEmailFalhouNaoSubstituiAAnterior() -> None:
+    anterior = _request(request_id="req-a", code_hash="hash-anterior")
+    falhou = _request(
+        request_id="req-b",
+        code_hash="hash-novo",
+        requested_at=NOW + timedelta(seconds=60),
+    )
+    falhou.revoke(revoked_at=falhou.requested_at, reason=EMAIL_SEND_FAILED_REASON)
+
+    outcome, alterada = verify_latest_code(
+        [anterior, falhou],
+        "hash-anterior",
+        current_time=NOW + timedelta(seconds=90),
+        reset_token_hash="hash-do-token",
+    )
+
+    assert outcome == CodeVerificationOutcome.VERIFIED
+    assert alterada is anterior
 
 
 def test_VerifyLatestCodeUsaASolicitacaoMaisRecente() -> None:

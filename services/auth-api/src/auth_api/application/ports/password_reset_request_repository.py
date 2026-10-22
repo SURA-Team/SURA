@@ -14,17 +14,6 @@ from auth_api.domain.password_reset_request import (
 
 
 @dataclass(frozen=True, slots=True)
-class PasswordResetIssue:
-    """Resultado da emissao de um novo codigo.
-
-    `issued` e falso quando o ultimo pedido ainda esta dentro do intervalo de reenvio.
-    """
-
-    issued: bool
-    revoked_previous: int = 0
-
-
-@dataclass(frozen=True, slots=True)
 class CodeVerification:
     outcome: CodeVerificationOutcome
     request: PasswordResetRequest | None = None
@@ -39,14 +28,16 @@ class ResetTokenConsumption:
 class PasswordResetRequestRepository(Protocol):
     """Cada operacao decide e grava em uma unica transacao, sem valor bruto."""
 
-    def issue(
+    def add(self, reset_request: PasswordResetRequest) -> None: ...
+
+    def revoke_previous(
         self,
         reset_request: PasswordResetRequest,
         *,
+        revoked_at: datetime,
         reason: str,
-        resend_interval_seconds: int,
-    ) -> PasswordResetIssue:
-        """Revoga as credenciais ativas do usuario e grava a nova solicitacao."""
+    ) -> int:
+        """Revoga as solicitacoes do usuario anteriores a `reset_request`."""
 
     def verify_code(
         self,
@@ -57,6 +48,9 @@ class PasswordResetRequestRepository(Protocol):
         reset_token_hash: str,
         reset_token_ttl_seconds: int,
     ) -> CodeVerification: ...
+
+    def find_by_reset_token(self, reset_token_hash: str) -> PasswordResetRequest | None:
+        """Leitura sem trava, so para saber o usuario antes de consumir o token."""
 
     def consume_reset_token(
         self,

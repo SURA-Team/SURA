@@ -8,13 +8,12 @@ from threading import RLock
 
 from auth_api.application.ports.password_reset_request_repository import (
     CodeVerification,
-    PasswordResetIssue,
     ResetTokenConsumption,
 )
 from auth_api.domain.password_reset_request import (
     PasswordResetRequest,
     ResetTokenOutcome,
-    resend_allowed,
+    supersede_previous,
     verify_latest_code,
 )
 
@@ -26,32 +25,34 @@ class InMemoryPasswordResetRequestRepository:
         self._requests_by_id: dict[str, PasswordResetRequest] = {}
         self._lock = RLock()
 
-    def issue(
+    def add(self, reset_request: PasswordResetRequest) -> None:
+        with self._lock:
+            self._requests_by_id[reset_request.request_id] = deepcopy(reset_request)
+
+    def revoke_previous(
         self,
         reset_request: PasswordResetRequest,
         *,
+        revoked_at: datetime,
         reason: str,
-        resend_interval_seconds: int,
-    ) -> PasswordResetIssue:
+    ) -> int:
         with self._lock:
-            current_time = reset_request.requested_at
-            user_requests = self._user_requests(reset_request.user_id)
-
-            if not resend_allowed(
-                user_requests,
-                current_time=current_time,
-                resend_interval_seconds=resend_interval_seconds,
-            ):
-                return PasswordResetIssue(issued=False)
-
-            revoked = sum(
-                1
-                for request in user_requests
-                if request.revoke(revoked_at=current_time, reason=reason)
+            return len(
+                supersede_previous(
+                    self._user_requests(reset_request.user_id),
+                    reset_request,
+                    revoked_at=revoked_at,
+                    reason=reason,
+                )
             )
-            self._requests_by_id[reset_request.request_id] = deepcopy(reset_request)
 
-            return PasswordResetIssue(issued=True, revoked_previous=revoked)
+    def find_by_reset_token(self, reset_token_hash: str) -> PasswordResetRequest | None:
+        with self._lock:
+            for request in self._requests_by_id.values():
+                if request.reset_token_hash == reset_token_hash:
+                    return deepcopy(request)
+
+            return None
 
     def verify_code(
         self,

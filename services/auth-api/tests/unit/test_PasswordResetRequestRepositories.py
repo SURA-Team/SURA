@@ -79,11 +79,16 @@ def _request(
     )
 
 
-def _issue(repository, **kwargs):
-    return repository.issue(
-        _request(**kwargs),
+def _issue(repository, **kwargs) -> int:
+    """Grava e, como depois do envio do e-mail, revoga as anteriores."""
+
+    request = _request(**kwargs)
+    repository.add(request)
+
+    return repository.revoke_previous(
+        request,
+        revoked_at=request.requested_at,
         reason="new_password_reset_requested",
-        resend_interval_seconds=RESEND,
     )
 
 
@@ -97,7 +102,7 @@ def _verify(repository, code_hash: str = "hash-do-codigo", at: datetime = NOW, t
     )
 
 
-def test_IssueGravaSolicitacaoERevogaAnteriores(repository) -> None:
+def test_RevokePreviousRevogaSoAsSolicitacoesAnteriores(repository) -> None:
     primeiro = _issue(repository)
     segundo = _issue(
         repository,
@@ -106,8 +111,7 @@ def test_IssueGravaSolicitacaoERevogaAnteriores(repository) -> None:
         requested_at=NOW + timedelta(seconds=RESEND),
     )
 
-    assert primeiro.issued is True and primeiro.revoked_previous == 0
-    assert segundo.issued is True and segundo.revoked_previous == 1
+    assert (primeiro, segundo) == (0, 1)
     status = {r.request_id: r.code_status for r in repository.list_by_user("user-001")}
     assert status == {
         "req-001": PasswordResetCodeStatus.REVOKED,
@@ -115,26 +119,39 @@ def test_IssueGravaSolicitacaoERevogaAnteriores(repository) -> None:
     }
 
 
-def test_IssueDentroDoIntervaloDeReenvioNaoGrava(repository) -> None:
+def test_RevokePreviousDaMaisAntigaNaoDerrubaAMaisNova(repository) -> None:
+    # Dois pedidos simultaneos: quem termina o envio por ultimo nao importa.
+    antiga = _request()
+    nova = _request(request_id="req-002", requested_at=NOW + timedelta(seconds=1))
+    repository.add(antiga)
+    repository.add(nova)
+
+    assert repository.revoke_previous(nova, revoked_at=NOW, reason="novo") == 1
+    assert repository.revoke_previous(antiga, revoked_at=NOW, reason="novo") == 0
+    status = {r.request_id: r.code_status for r in repository.list_by_user("user-001")}
+    assert status["req-002"] == PasswordResetCodeStatus.ACTIVE
+
+
+def test_RevokePreviousDeOutroUsuarioNaoInterfere(repository) -> None:
     _issue(repository)
 
-    resultado = _issue(
-        repository,
-        request_id="req-002",
-        requested_at=NOW + timedelta(seconds=RESEND - 1),
-    )
-
-    assert resultado.issued is False
-    assert [r.request_id for r in repository.list_by_user("user-001")] == ["req-001"]
+    assert _issue(repository, request_id="req-002", user_id="user-002") == 0
     assert repository.list_by_user("user-001")[0].code_status == PasswordResetCodeStatus.ACTIVE
 
 
-def test_IssueDeOutroUsuarioNaoInterfere(repository) -> None:
+def test_FindByResetTokenNaoConsome(repository) -> None:
     _issue(repository)
+    _verify(repository, token="hash-do-token")
 
-    resultado = _issue(repository, request_id="req-002", user_id="user-002")
+    encontrada = repository.find_by_reset_token("hash-do-token")
 
-    assert resultado.issued is True and resultado.revoked_previous == 0
+    assert encontrada is not None and encontrada.user_id == "user-001"
+    assert encontrada.reset_token_status == PasswordResetTokenStatus.ACTIVE
+    assert repository.find_by_reset_token("hash-inexistente") is None
+    assert (
+        repository.consume_reset_token("hash-do-token", current_time=NOW).outcome
+        == ResetTokenOutcome.ACCEPTED
+    )
 
 
 def test_VerifyCodeGravaTentativasEResetToken(repository) -> None:
@@ -157,11 +174,13 @@ def test_VerifyCodeEsgotaNaQuintaTentativa(repository) -> None:
 
     outcomes = [_verify(repository, "hash-errado").outcome for _ in range(6)]
 
-    assert outcomes == [CodeVerificationOutcome.INVALID] * 5 + [
-        CodeVerificationOutcome.ATTEMPTS_EXCEEDED
-    ]
+    # O codigo errado continua INVALID; ATTEMPTS_EXCEEDED a quem erra vem do contador
+    # por e-mail do AuthService. O codigo certo, depois de esgotado, nao vale mais.
+    assert outcomes == [CodeVerificationOutcome.INVALID] * 6
+    assert _verify(repository).outcome == CodeVerificationOutcome.ATTEMPTS_EXCEEDED
     (stored,) = repository.list_by_user("user-001")
     assert stored.code_status == PasswordResetCodeStatus.ATTEMPTS_EXCEEDED
+    assert stored.code_attempt_count == 5
 
 
 def test_VerifyCodeSemSolicitacaoRespondeInvalid(repository) -> None:

@@ -9,13 +9,12 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from auth_api.application.ports.password_reset_request_repository import (
     CodeVerification,
-    PasswordResetIssue,
     ResetTokenConsumption,
 )
 from auth_api.domain.password_reset_request import (
     PasswordResetRequest,
     ResetTokenOutcome,
-    resend_allowed,
+    supersede_previous,
     verify_latest_code,
 )
 from auth_api.infrastructure.database.models import PasswordResetRequestModel
@@ -24,41 +23,52 @@ from auth_api.infrastructure.database.models import PasswordResetRequestModel
 class PostgresPasswordResetRequestRepository:
     """Persistencia SQLAlchemy sincrona. As linhas do usuario ficam travadas
     (`FOR UPDATE`) durante cada decisao, para que tentativas concorrentes do codigo
-    e usos concorrentes do `resetToken` nao passem do limite."""
+    e usos concorrentes do `resetToken` nao passem do limite. Pedidos simultaneos nao
+    precisam de trava: cada um so revoga os anteriores a ele."""
 
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def issue(
+    def add(self, reset_request: PasswordResetRequest) -> None:
+        with self._session_factory.begin() as session:
+            session.add(PasswordResetRequestModel.create(reset_request))
+
+    def revoke_previous(
         self,
         reset_request: PasswordResetRequest,
         *,
+        revoked_at: datetime,
         reason: str,
-        resend_interval_seconds: int,
-    ) -> PasswordResetIssue:
-        current_time = reset_request.requested_at
-
+    ) -> int:
         with self._session_factory.begin() as session:
-            models = _lock_user_requests(session, reset_request.user_id)
-            user_requests = [model.to_domain() for model in models]
+            models_by_id = {
+                model.request_id: model
+                for model in _lock_user_requests(session, reset_request.user_id)
+            }
+            superseded = supersede_previous(
+                [model.to_domain() for model in models_by_id.values()],
+                reset_request,
+                revoked_at=revoked_at,
+                reason=reason,
+            )
 
-            if not resend_allowed(
-                user_requests,
-                current_time=current_time,
-                resend_interval_seconds=resend_interval_seconds,
-            ):
-                return PasswordResetIssue(issued=False)
+            for request in superseded:
+                models_by_id[request.request_id].update_from_domain(request)
 
-            revoked = 0
+            return len(superseded)
 
-            for model, request in zip(models, user_requests, strict=True):
-                if request.revoke(revoked_at=current_time, reason=reason):
-                    model.update_from_domain(request)
-                    revoked += 1
+    def find_by_reset_token(self, reset_token_hash: str) -> PasswordResetRequest | None:
+        if not reset_token_hash:
+            return None
 
-            session.add(PasswordResetRequestModel.create(reset_request))
+        with self._session_factory() as session:
+            model = session.scalar(
+                select(PasswordResetRequestModel).where(
+                    PasswordResetRequestModel.reset_token_hash == reset_token_hash
+                )
+            )
 
-            return PasswordResetIssue(issued=True, revoked_previous=revoked)
+            return model.to_domain() if model is not None else None
 
     def verify_code(
         self,

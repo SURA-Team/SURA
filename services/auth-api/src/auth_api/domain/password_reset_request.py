@@ -15,10 +15,12 @@ from enum import Enum
 
 CODE_LENGTH = 6
 CODE_MAX_ATTEMPTS = 5
+# Aplicado na rota, por e-mail, exista ele ou nao: so assim o intervalo nao revela a conta.
 CODE_RESEND_INTERVAL_SECONDS = 60
 DEFAULT_CODE_TTL_SECONDS = 600
 DEFAULT_RESET_TOKEN_TTL_SECONDS = 600
-# Motivo da revogacao quando o e-mail nao sai; essa solicitacao nao conta para o reenvio.
+# Motivo da revogacao quando o e-mail nao sai: o codigo nunca chegou, e a solicitacao
+# anterior continua valendo.
 EMAIL_SEND_FAILED_REASON = "email_send_failed"
 
 
@@ -126,10 +128,15 @@ class PasswordResetRequest:
 
         return code_active or token_active
 
-    def counts_for_resend_interval(self) -> bool:
-        """A solicitacao cujo e-mail nao saiu nao impede um novo pedido."""
+    def was_delivered(self) -> bool:
+        """A solicitacao cujo e-mail nao saiu nao substitui a anterior."""
 
         return self.revoked_reason != EMAIL_SEND_FAILED_REASON
+
+    def order_key(self) -> tuple[datetime, str]:
+        """Ordem total entre solicitacoes do mesmo usuario, inclusive no mesmo instante."""
+
+        return self.requested_at, self.request_id
 
     def verify_code(
         self,
@@ -141,12 +148,17 @@ class PasswordResetRequest:
     ) -> CodeVerificationOutcome:
         """Valida o codigo e, no sucesso, emite o `resetToken` desta solicitacao.
 
-        Cada codigo errado enquanto o codigo esta ativo conta uma tentativa; a quinta
-        invalida o codigo, e a sexta ja recebe `ATTEMPTS_EXCEEDED` (ADR-014).
+        Cada codigo errado enquanto o codigo esta ativo conta uma tentativa, e a quinta
+        invalida o codigo (ADR-014). Depois disso um codigo errado continua `INVALID`:
+        quem sinaliza `ATTEMPTS_EXCEEDED` a quem erra e o contador por e-mail do
+        AuthService, igual para conta existente ou nao (`RNF-SEG-07`).
         """
 
         if self.code_status == PasswordResetCodeStatus.ATTEMPTS_EXCEEDED:
-            return CodeVerificationOutcome.ATTEMPTS_EXCEEDED
+            if self.matches_code(code_hash):
+                return CodeVerificationOutcome.ATTEMPTS_EXCEEDED
+
+            return CodeVerificationOutcome.INVALID
 
         if not self.matches_code(code_hash):
             if (
@@ -221,21 +233,25 @@ class PasswordResetRequest:
         return revoked
 
 
-def resend_allowed(
+def supersede_previous(
     requests: Sequence[PasswordResetRequest],
+    newer: PasswordResetRequest,
     *,
-    current_time: datetime,
-    resend_interval_seconds: int = CODE_RESEND_INTERVAL_SECONDS,
-) -> bool:
-    """Novo codigo so depois do intervalo de reenvio desde o ultimo pedido valido."""
+    revoked_at: datetime,
+    reason: str,
+) -> list[PasswordResetRequest]:
+    """Revoga as credenciais das solicitacoes anteriores a `newer`; devolve as alteradas.
 
-    interval = timedelta(seconds=resend_interval_seconds)
+    So as anteriores: dois pedidos simultaneos terminam com a mais nova ativa, e nunca
+    um revogando o outro.
+    """
 
-    return all(
-        current_time - request.requested_at >= interval
+    return [
+        request
         for request in requests
-        if request.counts_for_resend_interval()
-    )
+        if request.order_key() < newer.order_key()
+        and request.revoke(revoked_at=revoked_at, reason=reason)
+    ]
 
 
 def verify_latest_code(
@@ -248,21 +264,22 @@ def verify_latest_code(
 ) -> tuple[CodeVerificationOutcome, PasswordResetRequest | None]:
     """Valida o codigo contra a solicitacao mais recente do usuario.
 
-    Um codigo de solicitacao anterior foi invalidado pelo novo pedido e responde
-    `ALREADY_USED`, sem contar tentativa contra o codigo atual. Devolve tambem a
-    solicitacao alterada, que o repositorio grava.
+    A solicitacao cujo e-mail nao saiu e ignorada: o codigo dela nunca chegou, e o
+    anterior continua valendo. Um codigo de solicitacao anterior foi invalidado pelo
+    novo pedido e responde `ALREADY_USED`, sem contar tentativa contra o codigo atual.
+    Devolve tambem a solicitacao alterada, que o repositorio grava.
     """
 
-    if not requests:
+    delivered = [request for request in requests if request.was_delivered()]
+
+    if not delivered:
         return CodeVerificationOutcome.INVALID, None
 
-    ordered = sorted(requests, key=lambda request: request.requested_at, reverse=True)
+    ordered = sorted(delivered, key=PasswordResetRequest.order_key, reverse=True)
     latest, previous = ordered[0], ordered[1:]
 
-    if (
-        latest.code_status != PasswordResetCodeStatus.ATTEMPTS_EXCEEDED
-        and not latest.matches_code(code_hash)
-        and any(request.matches_code(code_hash) for request in previous)
+    if not latest.matches_code(code_hash) and any(
+        request.matches_code(code_hash) for request in previous
     ):
         return CodeVerificationOutcome.ALREADY_USED, None
 

@@ -13,6 +13,9 @@ from auth_api.application.auth_service import (
     PASSWORD_CODE_EXPIRED_CODE,
     PASSWORD_CODE_INVALID_CODE,
 )
+from auth_api.application.ports.password_code_failure_counter import (
+    PasswordCodeFailureCounterUnavailableError,
+)
 from auth_api.domain.audit import AuditEventType
 
 VERIFY_CODE_PATH = "/api/v1/auth/password/verify-code"
@@ -144,6 +147,33 @@ def test_sexta_tentativa_retorna_attempts_exceeded(auth_http_context) -> None:
     assert {r.json()["error"]["code"] for r in tentativas} == {PASSWORD_CODE_INVALID_CODE}
     assert sexta.status_code == 400
     assert sexta.json()["error"]["code"] == PASSWORD_CODE_ATTEMPTS_EXCEEDED_CODE
+
+
+def test_sexta_tentativa_para_email_inexistente_responde_igual(auth_http_context) -> None:
+    # Revisao do SURA-Team/SURA#99: a sexta tentativa nao revela se a conta existe.
+    email = "ninguem@example.com"
+    auth_http_context.Client.post("/api/v1/auth/password/forgot", json={"email": email})
+
+    respostas = [_verify(auth_http_context, "123456", email=email) for _ in range(6)]
+
+    assert [r.status_code for r in respostas] == [400] * 6
+    assert [r.json()["error"]["code"] for r in respostas] == [PASSWORD_CODE_INVALID_CODE] * 5 + [
+        PASSWORD_CODE_ATTEMPTS_EXCEEDED_CODE
+    ]
+
+
+def test_contador_indisponivel_recusa_verify_code_com_503(auth_http_context, monkeypatch) -> None:
+    code = auth_http_context.request_reset_code()
+
+    def indisponivel(key: str) -> int:
+        raise PasswordCodeFailureCounterUnavailableError("redis fora do ar")
+
+    monkeypatch.setattr(auth_http_context.PasswordCodeFailureCounter, "failures", indisponivel)
+
+    response = _verify(auth_http_context, code)
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "AUTH_RATE_LIMIT_UNAVAILABLE"
 
 
 def test_quinta_tentativa_ainda_aceita_o_codigo_correto(auth_http_context) -> None:

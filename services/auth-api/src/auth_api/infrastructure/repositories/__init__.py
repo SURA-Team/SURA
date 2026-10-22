@@ -15,6 +15,9 @@ from auth_api.infrastructure.repositories.in_memory_device_repository import (
 from auth_api.infrastructure.repositories.in_memory_password_change_unit import (
     InMemoryPasswordChangeUnit,
 )
+from auth_api.infrastructure.repositories.in_memory_password_code_failure_counter import (
+    InMemoryPasswordCodeFailureCounter,
+)
 from auth_api.infrastructure.repositories.in_memory_password_reset_request_repository import (
     InMemoryPasswordResetRequestRepository,
 )
@@ -63,6 +66,9 @@ from auth_api.infrastructure.repositories.postgres_temporary_password_repository
 from auth_api.infrastructure.repositories.redis_authorization_cache import (
     RedisAuthorizationCache,
 )
+from auth_api.infrastructure.repositories.redis_password_code_failure_counter import (
+    RedisPasswordCodeFailureCounter,
+)
 from auth_api.infrastructure.repositories.redis_rate_limiter import RedisRateLimiter
 from auth_api.infrastructure.repositories.session_refresh_unit_factory import (
     build_session_refresh_unit,
@@ -77,6 +83,7 @@ __all__ = [
     "InMemoryCredentialRepository",
     "InMemoryDeviceRepository",
     "InMemoryPasswordChangeUnit",
+    "InMemoryPasswordCodeFailureCounter",
     "InMemoryPasswordResetRequestRepository",
     "InMemoryRateLimiter",
     "InMemoryRefreshTokenRepository",
@@ -93,6 +100,7 @@ __all__ = [
     "PostgresSessionRepository",
     "PostgresTemporaryPasswordRepository",
     "RedisAuthorizationCache",
+    "RedisPasswordCodeFailureCounter",
     "RedisRateLimiter",
     "StdoutAuditRepository",
     "build_session_refresh_unit",
