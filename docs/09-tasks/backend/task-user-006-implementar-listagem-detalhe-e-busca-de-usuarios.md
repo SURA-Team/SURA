@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-USER-006
-execucao:
+execucao: concluida
 modulo: usuarios
 area: backend
-atualizado_em: 2026-10-03
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-22
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-USER-006 — Implementar a listagem, o detalhe e a busca de usuários
@@ -29,9 +30,10 @@ Fazem parte do recorte do MVP a listagem e o detalhe da [FEAT-USER-004 — Consu
 
 ## Repositório e branch
 
-- **Repositório:** PENDENTE
-- **Branch de trabalho:** `feature/task-user-006-listagem-detalhe-e-busca-de-usuarios`
-- **Branch base:** PENDENTE
+- **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/users-api`
+- **Branch de trabalho:** `feature/task-user-006-listagem-detalhe-e-busca-de-usuarios`, no [SURA#90](https://github.com/SURA-Team/SURA/pull/90)
+- **Branch base:** `dev`, com o PR empilhado no SURA#85 da TASK-USER-005 até o merge dele
+- **Responsável:** João Emanuel Danielski
 
 ## O que deve ser feito (escopo)
 
@@ -44,7 +46,8 @@ Fazem parte do recorte do MVP a listagem e o detalhe da [FEAT-USER-004 — Consu
 ## O que não deve ser feito (fora do escopo)
 
 - Edição de dados do usuário e busca de perfis, cujo recorte é `posterior`;
-- consulta para a Auth API e consulta de vínculos e contagens, tratadas nas [TASK-USER-001](task-user-001-expor-consulta-de-usuario-para-a-auth-api.md) e [TASK-USER-003](task-user-003-consulta-de-vinculos-e-contagens.md).
+- consulta para a Auth API e consulta de vínculos e contagens, tratadas nas [TASK-USER-001](task-user-001-expor-consulta-de-usuario-para-a-auth-api.md) e [TASK-USER-003](task-user-003-consulta-de-vinculos-e-contagens.md);
+- a limitação do resultado ao escopo do colaborador, que depende da avaliação de escopo do ADR-007, ainda não implementada em nenhum serviço. Por decisão de João Emanuel Danielski, responsável pela Task, em 2026-10-22, o critério de aceite correspondente sai desta Task (ver Pendências).
 
 ## Regras e referências
 
@@ -66,17 +69,25 @@ Desbloqueia: [TASK-USER-008](../frontend/task-user-008-telas-de-usuarios.md).
 
 ## Critérios de aceite
 
-- [ ] A busca por nome devolve os usuários cujo nome contém o texto.
-- [ ] Cada filtro restringe o resultado ao valor escolhido.
-- [ ] Sem o filtro de situação, usuários inativos não são devolvidos.
-- [ ] Um usuário fora do escopo do colaborador não é devolvido na listagem nem no detalhe.
-- [ ] O detalhe devolve dados cadastrais, situação, vínculo oficial, gestor e documentos.
-- [ ] A resposta da listagem informa página, tamanho de página, total de itens e total de páginas.
+- [x] A busca por nome devolve os usuários cujo nome contém o texto.
+- [x] Cada filtro restringe o resultado ao valor escolhido.
+- [x] Sem o filtro de situação, usuários inativos não são devolvidos.
+- [x] O detalhe devolve dados cadastrais, situação, vínculo oficial, gestor e documentos.
+- [x] A resposta da listagem informa página, tamanho de página, total de itens e total de páginas.
 
 ## Pendências
 
-> **PENDENTE:** definir o repositório e a branch base. O Serviço de Usuários ainda não existe no repositório de backend.
+> **PENDENTE:** definir o escopo de cada perfil na consulta de usuários. A Matriz de permissões marca as consultas como condicionais, com a observação "Definir escopo da consulta". Falta também a Task que implementa a avaliação de escopo do ADR-007 no Serviço de Usuários. Até lá, só `users.users.read` sem escopo consulta: com escopo, a listagem e o detalhe retornam HTTP 403 com `FORBIDDEN` (fail closed). Por decisão de João Emanuel Danielski em 2026-10-22, saiu desta Task o critério "Um usuário fora do escopo do colaborador não é devolvido na listagem nem no detalhe".
 
-> **PENDENTE:** definir o escopo de cada perfil na consulta de usuários. A Matriz de permissões marca as consultas como condicionais, com a observação "Definir escopo da consulta".
+> **PENDENTE:** definir no contrato de Estrutura Organizacional a operação que informa o responsável do Setor × Propriedade (`RN-ORG-114`). Até lá, o gestor do detalhe é o responsável da propriedade (`RN-ORG-115`), por decisão de João Emanuel Danielski em 2026-10-21, e é omitido quando a propriedade não tem responsável.
 
-> **PENDENTE:** definir campos de ordenação e tamanho máximo de página.
+> **PENDENTE:** o Serviço de Usuários ainda não guarda CPF, endereço nem documentos. O detalhe e a listagem os omitem, e `documentFileIds` vem vazio; por isso, `users.personalData.read` ainda não tem efeito.
+
+> **PENDENTE:** registrar no contrato de Usuários o que a implementação já faz, por decisão de João Emanuel Danielski em 2026-10-21: com Estrutura Organizacional indisponível, o detalhe e a listagem retornam HTTP 503 com `SERVICE_UNAVAILABLE`; `createdFrom` e `createdTo` são dias em UTC; os filtros de vínculo não encontram o usuário inativo, que é devolvido sem vínculo oficial e sem gestor; e o convite cujo primeiro envio não foi concluído fica fora da listagem e retorna HTTP 404 no detalhe.
+
+> **PENDENTE:** criar índices para a busca por texto e para `users.status` e `users.created_at`.
+
+Resolvidas em 2026-10-22:
+
+- **Repositório e branch:** o Serviço de Usuários existe em `services/users-api` do `SURA-Team/SURA`, com base `dev`;
+- **Ordenação e tamanho de página:** o contrato de Usuários define a ordenação por `name` ou `createdAt`, com `name` crescente como padrão, e a página padrão de 20 itens, com máximo de 100, por decisão de Eduardo Kipper em 2026-10-06.
