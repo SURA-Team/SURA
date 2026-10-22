@@ -46,9 +46,9 @@ Os dois conceitos têm **donos diferentes**: o papel de autorização pertence a
 
 ### Cargo
 
-- **Termo nos contratos:** `jobTitle`; no contrato, `jobTitles` para os cargos resolvidos do setor, `jobTitleIds` para os cargos do setor no cadastro, `jobTitlesCount` para a contagem na propriedade e `GET /job-titles` para o catálogo.
+- **Termo nos contratos:** `jobTitle`; no contrato, `jobTitles` para os cargos resolvidos do setor, `jobTitleIds` para a lista de cargos do setor em `PUT /sectors/{id}/job-titles` (o cadastro do setor não aceita cargos, por decisão de 2026-10-09 registrada na [TASK-DOC-043](../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md)), `jobTitlesCount` para a contagem na propriedade e `GET /job-titles` para o catálogo.
 - **Definição:** cargo organizacional. O catálogo de cargos pertence a Estrutura Organizacional e tem rota própria, com filtro opcional `sectorType`; a leitura exige a permissão `structures.jobTitles.read`. O módulo expõe o ciclo completo: consultar, cadastrar, editar, ativar, inativar e excluir cargo.
-- **Definição complementar (fonte em revisão):** um cargo representa a função ocupada pelo usuário dentro de um setor. Ele pertence a exatamente um setor, não concede permissões, não define por si só o acesso ao sistema e não determina, isoladamente, posição hierárquica. Cargo e perfil de acesso são conceitos independentes.
+- **Definição complementar (fonte em revisão):** um cargo representa a função ocupada pelo usuário dentro de um setor. Ele é cadastrado no catálogo de cargos, sem setor, e pode constar da lista de cargos de vários setores (`RN-ORG-201`); não concede permissões, não define por si só o acesso ao sistema e não determina, isoladamente, posição hierárquica. Cargo e perfil de acesso são conceitos independentes.
 - **Fonte:** ADR-020, seção "Rota própria e vocabulário"; definição complementar na [seção 4.3 das Regras de negócio de Estrutura Organizacional](../03-modulos/estrutura-organizacional/regras-de-negocio.md#43-cargo), **fonte em revisão**.
 
 ## Permissão e escopo

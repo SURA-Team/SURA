@@ -2,10 +2,11 @@
 #
 # Nome: Contrato OpenAPI — Usuários
 # Status: aprovado
-# atualizado_em: 2026-10-11
+# atualizado_em: 2026-10-22
 # aprovado_por: Guilherme Fischer
-# aprovado_em: 2026-10-18
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031 e TASK-AUTH-029
+# aprovado_em: 2026-10-22
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045 e TASK-DOC-046
+# Origem da alteração: decisões de Guilherme Fischer de 2026-10-22, responsável pela TASK-DOC-046: operações de consumo interno `countSectorUserLinks` (setores e propriedades, até 100 de cada) e `listPropertyJobTitles` (até 100 propriedades), com a permissão `users.links.read`
 
 openapi: 3.0.3
 
@@ -150,9 +151,11 @@ x-sura-pendencias:
     em `findUserIdentityByEmail` e `getUserIdentity` (TASK-AUTH-029).
 
   - >-
-    A contagem de colaboradores por setor, usada por Estrutura Organizacional em
-    `Sector.collaboratorsCount` e na métrica `collaborators` do ranking de presença, não
-    é coberta por este contrato, que trata da contagem por propriedade (TASK-DOC-030).
+    A contagem por setor e propriedade, que Estrutura Organizacional usa para recusar a
+    retirada de setor do tipo de propriedade, consta em `countSectorUserLinks`
+    (TASK-DOC-046). A contagem de colaboradores só por setor, usada em
+    `Sector.collaboratorsCount` e na métrica `collaborators` do ranking de presença,
+    continua sem operação neste contrato.
 
 paths:
 
@@ -847,19 +850,30 @@ paths:
         e mantê-la em cache de vida curta. Nada é replicado no banco do consumidor.
 
         **Critério de vínculo.** Um usuário é colaborador da propriedade quando o seu
-        vínculo oficial vigente — propriedade, setor e cargo — está nessa propriedade. A
-        inativação encerra o vínculo oficial (`RN-USER-82`), e o usuário inativo deixa de
-        contar como ocupante (`RN-USER-84`). O total de itens da paginação é igual à
-        contagem devolvida por `countPropertyUserLinks` para a mesma propriedade.
+        vínculo oficial vigente — propriedade, setor e cargo — está nessa propriedade e a
+        sua situação (`UserStatus`) é `active`, `registration_pending` ou `blocked`. Não
+        são colaboradores os usuários em `inactive`, `invited`, `invitation_expired` ou
+        `invitation_cancelled`: a inativação encerra o vínculo oficial (`RN-USER-82`), o
+        usuário inativo deixa de contar como ocupante (`RN-USER-84`), e um convite ainda
+        não é colaborador, conforme a decisão de Eduardo Kipper de 2026-10-15.
 
-        A ordenação é por `name`, crescente. Uma propriedade sem colaboradores, ou
-        desconhecida pelo Serviço de Usuários, devolve página vazia, e não erro: o Serviço
-        de Usuários não valida a existência da propriedade, que pertence a Estrutura
-        Organizacional.
+        O mesmo critério vale para esta operação e para `countPropertyUserLinks`: o total
+        de itens da paginação é igual ao `collaboratorsCount` devolvido por
+        `countPropertyUserLinks` para a mesma propriedade.
+
+        A ordenação é por `name`, crescente. Os colaboradores ainda sem nome, que não
+        concluíram o autocadastro, vêm depois dos demais, ordenados por `id`. Uma
+        propriedade sem colaboradores, ou desconhecida pelo Serviço de Usuários, devolve
+        página vazia, e não erro: o Serviço de Usuários não valida a existência da
+        propriedade, que pertence a Estrutura Organizacional.
 
         `email` é devolvido ao consumidor, que o remove da resposta quando o solicitante
         não possuir `people.collaborators.personal-data.read`, conforme o contrato de
         Estrutura Organizacional. O consumidor não persiste os dados recebidos.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
         - $ref: '#/components/parameters/PropertyIdQuery'
         - $ref: '#/components/parameters/Page'
@@ -908,6 +922,8 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /users/link-counts:
     get:
@@ -924,14 +940,28 @@ paths:
         não chamam esta operação.
 
         Somente leitura, sem efeito colateral e idempotente, com o mesmo critério de
-        vínculo de `listPropertyUserLinks`: conta os usuários cujo vínculo oficial vigente
-        está na propriedade.
+        vínculo de `listPropertyUserLinks`: `collaboratorsCount` conta os usuários cujo
+        vínculo oficial vigente está na propriedade e cuja situação é `active`,
+        `registration_pending` ou `blocked`. Para a mesma propriedade, o valor é igual ao
+        total de itens da paginação de `listPropertyUserLinks`.
+
+        `pendingInvitationsCount` conta os convites pendentes da propriedade: os usuários
+        em `invited` ou `invitation_expired` cujo vínculo indicado no convite está nessa
+        propriedade, no mesmo sentido de convite pendente de `inviteUser` e de
+        `listInvitations`. Convites em `invitation_cancelled` não entram em nenhuma das
+        duas contagens (`RN-ORG-16`). Estrutura Organizacional usa os dois valores para
+        recusar a inativação da propriedade com `PROPERTY_HAS_LINKED_USERS` (`RN-ORG-13`
+        e `RN-ORG-16`).
 
         Aceita até 100 propriedades por chamada, para que uma página da listagem de
         propriedades seja resolvida em uma única consulta. Devolve um item para cada
         `propertyId` distinto informado, na ordem recebida; uma propriedade sem
-        colaboradores, ou desconhecida pelo Serviço de Usuários, devolve
-        `collaboratorsCount: 0`, e não erro.
+        colaboradores nem convites pendentes, ou desconhecida pelo Serviço de Usuários,
+        devolve `collaboratorsCount: 0` e `pendingInvitationsCount: 0`, e não erro.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
       parameters:
         - name: propertyId
           in: query
@@ -977,14 +1007,327 @@ paths:
                   items:
                     - propertyId: property-1
                       collaboratorsCount: 120
+                      pendingInvitationsCount: 2
                     - propertyId: property-2
                       collaboratorsCount: 0
+                      pendingInvitationsCount: 0
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/sector-link-counts:
+    get:
+      tags: [Interno]
+      summary: Contar os colaboradores e os convites pendentes por setor e propriedade
+      operationId: countSectorUserLinks
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.links.read
+      x-sura-consumidor: estrutura-organizacional
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        recusar com `SECTOR_HAS_LINKED_USERS` a retirada de um setor do tipo de
+        propriedade em `replacePropertyTypeSectors` (ADR-017). Os clientes não chamam
+        esta operação.
+
+        Somente leitura, sem efeito colateral e idempotente. Devolve um item para cada
+        par formado por um `sectorId` e um `propertyId` informados, sem repetição, na
+        ordem dos setores e, dentro de cada setor, na ordem das propriedades:
+
+        - `linkedUsersCount` conta os usuários cujo vínculo oficial vigente está no setor
+          e na propriedade e cuja situação é `active`, `registration_pending` ou
+          `blocked`, o mesmo critério de colaborador de `countPropertyUserLinks`;
+        - `pendingInvitationsCount` conta os usuários em `invited` ou `invitation_expired`
+          cujo vínculo indicado no convite está no setor e na propriedade, no mesmo
+          sentido de `pendingInvitationsCount` de `countPropertyUserLinks`. Convites em
+          `invitation_cancelled` não entram em nenhuma das duas contagens.
+
+        Um setor ou uma propriedade sem vínculos, ou desconhecidos pelo Serviço de
+        Usuários, devolvem `linkedUsersCount: 0` e `pendingInvitationsCount: 0`, e não
+        erro: o Serviço de Usuários não conhece o cadastro de setores e propriedades
+        (ADR-001).
+
+        Aceita até 100 setores e até 100 propriedades por chamada. Quando o tipo de
+        propriedade tiver mais de 100 propriedades, Estrutura Organizacional faz mais de
+        uma chamada.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
+      parameters:
+        - name: sectorId
+          in: query
+          required: true
+          description: |
+            Identificador do setor em Estrutura Organizacional. Repita o parâmetro para
+            consultar mais de um setor, até 100.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [sector-reception, sector-finance]
+        - name: propertyId
+          in: query
+          required: true
+          description: |
+            Identificador da propriedade em Estrutura Organizacional. Repita o parâmetro
+            para consultar mais de uma propriedade, até 100.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [property-1, property-2]
+      responses:
+        '200':
+          description: Contagem de colaboradores e convites pendentes por setor e propriedade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SectorUserLinkCount'
+              example:
+                success: true
+                data:
+                  items:
+                    - sectorId: sector-reception
+                      propertyId: property-1
+                      linkedUsersCount: 12
+                      pendingInvitationsCount: 1
+                    - sectorId: sector-reception
+                      propertyId: property-2
+                      linkedUsersCount: 0
+                      pendingInvitationsCount: 0
+                    - sectorId: sector-finance
+                      propertyId: property-1
+                      linkedUsersCount: 0
+                      pendingInvitationsCount: 0
+                    - sectorId: sector-finance
+                      propertyId: property-2
+                      linkedUsersCount: 3
+                      pendingInvitationsCount: 0
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/property-job-titles:
+    get:
+      tags: [Interno]
+      summary: Listar os cargos distintos de quem tem vínculo oficial em cada propriedade
+      operationId: listPropertyJobTitles
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-permissao: users.links.read
+      x-sura-consumidor: estrutura-organizacional
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        calcular o `jobTitlesCount` da propriedade (TASK-ORG-010). Os clientes não chamam
+        esta operação.
+
+        Somente leitura, sem efeito colateral e idempotente. Para cada propriedade, devolve
+        os identificadores distintos de cargo (`jobTitleId`) das pessoas com vínculo
+        oficial vigente nela e situação `active`, `registration_pending` ou `blocked`, o
+        mesmo critério de colaborador de `countPropertyUserLinks`. Um cargo ocupado por
+        várias pessoas aparece uma vez.
+
+        A lista não é filtrada pela situação do cargo nem do setor: a situação do cargo
+        pertence a Estrutura Organizacional (ADR-020), que retira os cargos inativos e
+        conta o restante.
+
+        Aceita até 100 propriedades por chamada, para que uma página da listagem de
+        propriedades seja resolvida em uma única consulta. Devolve um item para cada
+        `propertyId` distinto informado, na ordem recebida, com os cargos em ordem
+        crescente de identificador. Uma propriedade sem vínculos, ou desconhecida pelo
+        Serviço de Usuários, devolve `jobTitleIds` vazio, e não erro.
+
+        **Sessão restrita.** Com a sessão aberta pela senha temporária do convite, a operação
+        responde HTTP 403 com `AUTH_PASSWORD_CHANGE_REQUIRED`, como toda operação protegida
+        do SURA (ADR-026 e `PasswordChangeRequired` no contrato de Autenticação e Acessos).
+      parameters:
+        - name: propertyId
+          in: query
+          required: true
+          description: |
+            Identificador da propriedade em Estrutura Organizacional. Repita o parâmetro
+            para consultar mais de uma propriedade, até 100.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+          style: form
+          explode: true
+          example: [property-1, property-2]
+      responses:
+        '200':
+          description: Cargos distintos por propriedade.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PropertyJobTitles'
+              example:
+                success: true
+                data:
+                  items:
+                    - propertyId: property-1
+                      jobTitleIds: [job-title-housekeeper, job-title-receptionist]
+                    - propertyId: property-2
+                      jobTitleIds: []
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /users/property-manager-candidates:
+    get:
+      tags: [Interno]
+      summary: Buscar os candidatos a responsável de propriedade
+      operationId: listPropertyManagerCandidates
+      security: []
+      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-consumidor: estrutura-organizacional
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é Estrutura
+        Organizacional, que já verificou `structures.properties.read` em
+        `listPropertyManagers`. Decisão de Eduardo Kipper de 2026-10-19. PENDENTE: a
+        autenticação do serviço chamador depende do ADR de autenticação entre serviços,
+        ainda não criado.
+      x-sura-pendencia: >-
+        PENDENTE: a exposição no API Gateway depende do ADR de autenticação entre serviços.
+        Enquanto a rota não exigir credencial, ela não é exposta no API Gateway, porque
+        devolveria nome, telefone e e-mail de usuários a quem não tem permissão.
+      description: |
+        **Consumo interno.** Chamada apenas por Estrutura Organizacional, que a usa para
+        montar `GET /properties/managers` (`listPropertyManagers`), conforme o ADR-016. Os
+        clientes não chamam esta operação. Decisões de Eduardo Kipper de 2026-10-19
+        (TASK-ORG-020).
+
+        **Quem é candidato.** Usuários com situação `active` cujos perfis concedem a
+        permissão `structures.properties.manage`, com ou sem escopo. A permissão é
+        declarada e registrada por Estrutura Organizacional em
+        `registerPermissionCatalog` e só marca quem pode ser responsável de propriedade.
+        Quem tem o `admin` recebe todas as permissões registradas e, por isso, é
+        candidato (ADR-030). O cálculo das permissões é o mesmo de
+        `getUserAuthorization`: permissões descontinuadas não contam.
+
+        **Busca.** `query` procura o texto, por "contém", no nome ou no e-mail do
+        usuário, ignorando caixa e acento. `query` omitida ou vazia devolve o início da
+        lista. O resultado é ordenado por nome, em ordem crescente, com desempate por
+        `id`, e tem no máximo `limit` itens. Sem candidatos, a lista vem vazia, e não
+        erro.
+
+        Somente leitura, sem efeito colateral e idempotente: Estrutura Organizacional
+        pode repeti-la, com timeout e circuit breaker, conforme a seção 5.4 do HLD geral.
+        O consumidor não persiste os dados recebidos.
+
+        O texto de `query` pode conter nome ou e-mail e viaja no endereço da consulta:
+        quem registra a requisição, nos dois serviços, não grava o valor do parâmetro.
+      parameters:
+        - name: query
+          in: query
+          required: false
+          description: Texto procurado no nome e no e-mail do usuário.
+          schema:
+            type: string
+            maxLength: 254
+          example: ana
+        - name: limit
+          in: query
+          required: false
+          description: |
+            Quantidade máxima de itens devolvidos, de 1 a 50. Valor fora desse intervalo
+            ou não inteiro retorna HTTP 400 com `VALIDATION_ERROR` (ADR-011).
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 50
+            default: 8
+      responses:
+        '200':
+          description: Candidatos a responsável encontrados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                additionalProperties: false
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  data:
+                    type: object
+                    required: [items]
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        maxItems: 50
+                        items:
+                          $ref: '#/components/schemas/PropertyManagerCandidate'
+              example:
+                success: true
+                data:
+                  items:
+                    - id: user-10
+                      name: Ana Prado
+                      phone: '41999990001'
+                      email: ana.prado@exemplo.com
+        '400':
+          $ref: '#/components/responses/ValidationError'
 
   /users/identity:
     get:
@@ -1989,8 +2332,13 @@ paths:
       tags: [Interno]
       summary: Obter os perfis e as permissões de um usuário
       operationId: getUserAuthorization
+      security: []
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: nenhuma permissão de usuário; restrita ao consumidor interno
+      x-sura-permissao: >-
+        Não exige permissão nem credencial de usuário: o chamador é a Auth API, que a
+        consulta também no login, quando ainda não há access token. PENDENTE: a
+        autenticação do serviço chamador depende do ADR de autenticação entre serviços,
+        ainda não criado.
       x-sura-consumidor: autenticacao-e-acessos
       x-sura-regras: [RN-AUTH-12]
       description: |
@@ -2024,7 +2372,7 @@ paths:
               example:
                 success: true
                 data:
-                  userId: user-10
+                  userId: user-1
                   roles: [gerente-de-hotel, auditoria]
                   permissions:
                     - code: auth.audit.read
@@ -2034,8 +2382,6 @@ paths:
                       scope: property
                     - code: users.users.read
                       scope: sector
-        '401':
-          $ref: '#/components/responses/AccessTokenFailed'
         '404':
           $ref: '#/components/responses/UserNotFound'
         '409':
@@ -2220,7 +2566,9 @@ components:
       pattern: '^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$'
       description: |
         Código de permissão no formato `<serviço>.<recurso>.<ação>`, com cada parte em
-        camelCase, declarado pelo serviço que o verifica (ADR-007).
+        camelCase, declarado pelo serviço que o verifica (ADR-007). Um recurso aninhado
+        recebe nome composto em camelCase, sem quarta parte: os setores do tipo de
+        propriedade são `structures.propertyTypeSectors.update`.
       example: users.invitations.create
 
     PermissionScope:
@@ -2910,7 +3258,7 @@ components:
       description: |
         Vínculo oficial vigente de um colaborador na propriedade consultada. Os nomes do
         setor e do cargo pertencem a Estrutura Organizacional, que os resolve.
-      required: [id, name, email, sectorId, jobTitleId]
+      required: [id, email, sectorId, jobTitleId]
       additionalProperties: false
       properties:
         id:
@@ -2919,6 +3267,10 @@ components:
           example: user-1
         name:
           type: string
+          description: |
+            Nome completo, formado por `firstName` e `lastName`. Ausente enquanto o
+            usuário não concluiu o autocadastro, como em `User.name`: é o caso do
+            colaborador em `registration_pending`.
           example: Adriana Almeida
         email:
           type: string
@@ -2934,9 +3286,34 @@ components:
           type: string
           example: job-title-receptionist
 
+    PropertyManagerCandidate:
+      type: object
+      description: |
+        Candidato a responsável de propriedade, no formato do schema `Manager` do contrato
+        de Estrutura Organizacional, que o devolve sem alteração em `listPropertyManagers`.
+      required: [id, name]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Identificador do usuário, usado como `managerId` da propriedade.
+          example: user-10
+        name:
+          type: string
+          description: Nome completo, formado por `firstName` e `lastName`.
+          example: Ana Prado
+        phone:
+          type: string
+          description: Telefone do usuário. Ausente quando não informado.
+          example: '41999990001'
+        email:
+          type: string
+          format: email
+          example: ana.prado@exemplo.com
+
     PropertyUserLinkCount:
       type: object
-      required: [propertyId, collaboratorsCount]
+      required: [propertyId, collaboratorsCount, pendingInvitationsCount]
       additionalProperties: false
       properties:
         propertyId:
@@ -2946,7 +3323,64 @@ components:
           type: integer
           format: int32
           minimum: 0
+          description: |
+            Usuários com vínculo oficial vigente na propriedade e situação `active`,
+            `registration_pending` ou `blocked`.
           example: 120
+        pendingInvitationsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Convites pendentes: usuários em `invited` ou `invitation_expired` cujo vínculo
+            indicado no convite está na propriedade. Não entram em `collaboratorsCount`.
+          example: 2
+
+    SectorUserLinkCount:
+      type: object
+      required: [sectorId, propertyId, linkedUsersCount, pendingInvitationsCount]
+      additionalProperties: false
+      properties:
+        sectorId:
+          type: string
+          example: sector-reception
+        propertyId:
+          type: string
+          example: property-1
+        linkedUsersCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Usuários com vínculo oficial vigente no setor e na propriedade e situação
+            `active`, `registration_pending` ou `blocked`.
+          example: 12
+        pendingInvitationsCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: |
+            Convites pendentes: usuários em `invited` ou `invitation_expired` cujo vínculo
+            indicado no convite está no setor e na propriedade. Não entram em
+            `linkedUsersCount`.
+          example: 1
+
+    PropertyJobTitles:
+      type: object
+      required: [propertyId, jobTitleIds]
+      additionalProperties: false
+      properties:
+        propertyId:
+          type: string
+          example: property-1
+        jobTitleIds:
+          type: array
+          description: |
+            Identificadores distintos de cargo das pessoas com vínculo oficial vigente na
+            propriedade, em ordem crescente, sem filtro pela situação do cargo nem do setor.
+          items:
+            type: string
+          example: [job-title-housekeeper, job-title-receptionist]
 
     UserIdentity:
       type: object

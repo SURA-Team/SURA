@@ -2,10 +2,10 @@
 #
 # Nome: Contrato OpenAPI — Arquivos
 # Status: aprovado
-# atualizado_em: 2026-10-13
-# aprovado_por: Henrique Gravi
-# aprovado_em: 2026-10-13
-# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4) e TASK-ARQ-001
+# atualizado_em: 2026-10-21
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-10-22
+# Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001 e TASK-ARQ-003
 
 openapi: 3.0.3
 
@@ -367,16 +367,23 @@ paths:
       tags: [Arquivos]
       summary: Consultar o detalhe do arquivo
       operationId: getFile
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read
-      x-sura-pendencia: >-
-        Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
-        recorte posterior (FEAT-ARQ-005), não existem.
       description: |
         Devolve os detalhes do arquivo, o responsável pelo envio, a data de envio e a
         situação (FEAT-ARQ-001). A consulta é atendida em qualquer situação, inclusive
         `quarantined` e `removed`, para que o cliente mostre que o arquivo está em
         verificação ou foi removido. Não devolve o conteúdo nem URL de leitura.
+
+        **Quem pode visualizar** (decisão de Eduardo Kipper em 2026-10-21, válida até
+        existirem as permissões por pasta da FEAT-ARQ-005):
+
+        - quem tem `files.files.read` sem escopo visualiza qualquer arquivo, exceto a
+          foto de perfil de outra pessoa;
+        - a foto de perfil (`purpose: profilePhoto`) só é visualizada por quem a enviou
+          (`uploadedById`), porque é dado pessoal;
+        - quem só tem `files.files.read` condicional a escopo recebe HTTP 403, porque a
+          avaliação de escopo do ADR-007 ainda não existe no serviço (*fail closed*).
       responses:
         '200':
           description: Arquivo encontrado.
@@ -399,8 +406,9 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           description: |
-            `FORBIDDEN` — o usuário não possui `files.files.read`.
-            `details.requiredPermission` informa a permissão exigida (ADR-019).
+            `FORBIDDEN` — o usuário não possui `files.files.read` sem escopo, ou o
+            arquivo é a foto de perfil de outra pessoa. `details.requiredPermission`
+            informa a permissão exigida (ADR-019).
           content:
             application/json:
               schema:
@@ -551,11 +559,8 @@ paths:
       tags: [Arquivos]
       summary: Obter o acesso temporário de leitura para pré-visualização
       operationId: getFilePreviewUrl
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-permissao: files.files.read
-      x-sura-pendencia: >-
-        Definir quem pode visualizar cada arquivo enquanto as permissões por pasta, com
-        recorte posterior (FEAT-ARQ-005), não existem.
       description: |
         Emite, para o usuário autenticado, uma URL assinada de leitura do conteúdo do
         arquivo, usada na pré-visualização da FEAT-ARQ-002. A URL vale **15 minutos**
@@ -563,8 +568,11 @@ paths:
         `expiresAt`.
 
         A permissão do usuário é verificada pelo Serviço de Arquivos, por meio da Auth
-        API (ADR-003 e ADR-007). Sem permissão, a resposta é HTTP 403 com `FORBIDDEN`
-        (ADR-019).
+        API (ADR-003 e ADR-007). Quem pode visualizar segue a mesma regra do `getFile`:
+        a foto de perfil só para quem a enviou, e permissão só condicional a escopo não
+        basta. Sem permissão, a resposta é HTTP 403 com `FORBIDDEN` (ADR-019). A foto de
+        perfil de outra pessoa recebe 403 em qualquer situação, inclusive em
+        verificação, para que a resposta não revele a situação dela.
 
         A URL só é emitida para arquivo `released`. Arquivo em verificação recebe HTTP
         409 com `FILE_IN_QUARANTINE`, e nenhuma URL de leitura é emitida para ele
@@ -592,8 +600,9 @@ paths:
           $ref: '#/components/responses/AccessTokenFailed'
         '403':
           description: |
-            `FORBIDDEN` — o usuário não possui `files.files.read`.
-            `details.requiredPermission` informa a permissão exigida (ADR-019).
+            `FORBIDDEN` — o usuário não possui `files.files.read` sem escopo, ou o
+            arquivo é a foto de perfil de outra pessoa. `details.requiredPermission`
+            informa a permissão exigida (ADR-019).
           content:
             application/json:
               schema:
