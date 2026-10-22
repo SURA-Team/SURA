@@ -8,7 +8,9 @@ from org_api.domain.permissions import (
     JOB_TITLES_READ,
     JOB_TITLES_UPDATE,
     PERMISSION_CATALOG,
+    PERMISSION_DESCRIPTIONS,
     PROPERTIES_CREATE,
+    PROPERTIES_MANAGE,
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
     PROPERTY_TYPES_SECTORS_UPDATE,
@@ -35,7 +37,19 @@ def test_CatalogoDeclaraAsPermissoesDePropriedadeCargoESetor() -> None:
         SECTORS_CREATE,
         SECTORS_UPDATE,
         SECTOR_JOB_TITLES_UPDATE,
+        PROPERTIES_MANAGE,
     )
+
+
+def test_CatalogoDeclaraManageParaElegibilidadeDeResponsavel() -> None:
+    # TASK-ORG-020, D2.
+    assert PROPERTIES_MANAGE == "structures.properties.manage"
+    assert PROPERTIES_MANAGE in PERMISSION_CATALOG
+
+
+def test_TodaPermissaoDoCatalogoTemDescricao() -> None:
+    assert set(PERMISSION_DESCRIPTIONS) == set(PERMISSION_CATALOG)
+    assert all(description.strip() for description in PERMISSION_DESCRIPTIONS.values())
 
 
 # `PermissionCode` do contrato de Usuarios: exatamente tres partes. Recurso aninhado usa

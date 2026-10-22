@@ -29,6 +29,9 @@ from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
 from org_api.application.ports.properties_of_type import PropertiesOfType
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_job_titles import PropertyJobTitlesReader
+from org_api.application.ports.property_manager_directory import (
+    PropertyManagerDirectory,
+)
 from org_api.application.ports.property_repository import PropertyRepository
 from org_api.application.ports.property_type_sector_inspector import (
     PropertyTypeSectorInspector,
@@ -42,6 +45,7 @@ from org_api.application.ports.sector_job_title_repository import (
 )
 from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorRepository
+from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_service import PropertyService
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
 from org_api.application.sector_job_title_service import SectorJobTitleService
@@ -53,6 +57,7 @@ from org_api.infrastructure.clients import (
     CircuitBreaker,
     FilesApiReadUrlClient,
     UsersApiLinkCountClient,
+    UsersApiPropertyManagerClient,
     UsersApiPropertyTypeSectorInspector,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
@@ -254,6 +259,18 @@ def get_sector_link_inspector(
 
 
 @lru_cache
+def get_users_api_circuit_breaker() -> CircuitBreaker:
+    """Um circuit breaker para todo o Servico de Usuarios, dividido pelos dois clientes."""
+
+    settings = get_org_settings()
+
+    return CircuitBreaker(
+        failure_threshold=settings.users_api_circuit_failure_threshold,
+        reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
+    )
+
+
+@lru_cache
 def get_users_api_client() -> UsersApiLinkCountClient:
     settings = get_org_settings()
 
@@ -262,13 +279,25 @@ def get_users_api_client() -> UsersApiLinkCountClient:
             base_url=settings.users_api_base_url,
             timeout=settings.users_api_timeout_seconds,
         ),
-        circuit_breaker=CircuitBreaker(
-            failure_threshold=settings.users_api_circuit_failure_threshold,
-            reset_timeout_seconds=settings.users_api_circuit_reset_seconds,
-        ),
+        circuit_breaker=get_users_api_circuit_breaker(),
         max_retries=settings.users_api_max_retries,
         failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
         cache_ttl_seconds=settings.users_api_link_count_cache_ttl_seconds,
+    )
+
+
+@lru_cache
+def get_property_manager_client() -> UsersApiPropertyManagerClient:
+    settings = get_org_settings()
+
+    return UsersApiPropertyManagerClient(
+        client=httpx.Client(
+            base_url=settings.users_api_base_url,
+            timeout=settings.users_api_timeout_seconds,
+        ),
+        circuit_breaker=get_users_api_circuit_breaker(),
+        max_retries=settings.users_api_max_retries,
+        failure_log=DependencyFailureLog("users-api", env=settings.sura_env),
     )
 
 
@@ -370,6 +399,23 @@ def get_property_service(
         job_titles_reader=job_titles_reader,
         job_titles=job_titles,
     )
+
+
+def get_property_manager_directory(
+    client: Annotated[UsersApiPropertyManagerClient, Depends(get_property_manager_client)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> PropertyManagerDirectory:
+    """Busca dos candidatos a responsavel, sem o token de quem chama (TASK-ORG-020, D1)."""
+
+    return client.for_request(correlation_id)
+
+
+def get_property_form_service(
+    manager_directory: Annotated[
+        PropertyManagerDirectory, Depends(get_property_manager_directory)
+    ],
+) -> PropertyFormService:
+    return PropertyFormService(manager_directory=manager_directory)
 
 
 def get_job_title_service(

@@ -34,6 +34,12 @@ def test_ValidationErrorSemCampoNaoTrazDetalhe() -> None:
     }
 
 
+def test_ValidationErrorInformaCampoChamadoQuery() -> None:
+    # O parametro `query` de `listPropertyManagers` (TASK-ORG-020).
+    assert _body([{"loc": ("query", "query")}])["error"]["details"] == {"field": "query"}
+    assert _body([{"loc": ("query", "limit")}])["error"]["details"] == {"field": "limit"}
+
+
 def test_PreCondicaoFalhaRetorna412ComOCodigoDoContrato() -> None:
     from fastapi.testclient import TestClient
 

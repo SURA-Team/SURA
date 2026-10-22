@@ -6,7 +6,8 @@ Serviço de Estrutura Organizacional do SURA. Nesta versão, ele implementa:
 - o cadastro, o detalhe, a edição, a listagem e a inativação de setores da [TASK-ORG-009](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-009-implementar-cadastro-e-manutencao-de-setores.md), conforme a [FEAT-ORG-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-003-cadastro-e-manutencao-de-setores.md).
 - o catálogo de cargos em rota própria da [TASK-ORG-004](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-004-catalogo-de-cargos-em-rota-propria.md), conforme o [ADR-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md);
 - a lista de cargos do setor da [TASK-ORG-010](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), conforme a [FEAT-ORG-004](https://github.com/SURA-Team/docs-sura/blob/main/docs/03-modulos/estrutura-organizacional/features/feat-org-004-vinculo-de-cargos-ao-setor.md);
-- a foto da propriedade por `photoFileId` da [TASK-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md).
+- a foto da propriedade por `photoFileId` da [TASK-ORG-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md);
+- as opções do formulário de propriedade, a busca de responsáveis e o registro do catálogo de permissões da [TASK-ORG-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md).
 
 As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml).
 
@@ -16,6 +17,8 @@ As rotas seguem o [contrato OpenAPI de Estrutura Organizacional](https://github.
 | --- | --- |
 | `listProperties` | `GET /api/v1/properties` |
 | `createProperty` | `POST /api/v1/properties` |
+| `getPropertyFormOptions` | `GET /api/v1/properties/form-options` |
+| `listPropertyManagers` | `GET /api/v1/properties/managers` |
 | `getProperty` | `GET /api/v1/properties/{id}` |
 | `updateProperty` | `PUT /api/v1/properties/{id}` |
 | `inactivateProperty` | `POST /api/v1/properties/{id}/inactivate` |
@@ -88,6 +91,42 @@ Ajustado pela [TASK-ORG-014](https://github.com/SURA-Team/docs-sura/blob/main/do
 - **Campos obrigatórios:** `managerId` e `status` são obrigatórios em `POST /properties`, além do tipo, nome, CNPJ e endereço (`RN-ORG-198`). Faltando um deles, a resposta é HTTP 400 em `VALIDATION_ERROR`.
 - **Situação no cadastro:** só `active` e `implementation`. `status=inactive` responde HTTP 400 em `VALIDATION_ERROR`, qualquer que seja a permissão (`RN-ORG-199`).
 - **Código:** `PRO-NNNN`, gerado por uma `SEQUENCE` do PostgreSQL (`properties_code_seq`) e devolvido em `code` em toda resposta que traz a propriedade. É único, não muda na edição nem na inativação e nunca é reutilizado; acima de 9999 a numeração continua com mais dígitos (`RN-ORG-02`). `code` na entrada do cadastro ou da edição responde HTTP 400. A migration `20261018_org014a` numera as propriedades já cadastradas na ordem de cadastro, com a mesma sequence. Sem PostgreSQL (backend em memória), um contador do processo faz esse papel.
+
+## Opções do formulário e responsáveis de propriedade
+
+Pela [TASK-ORG-020](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md), as duas rotas atendem o cadastro e a edição de propriedade. Ambas exigem `structures.properties.read` (sem ela, HTTP 403), respondem HTTP 400 com `VALIDATION_ERROR` a parâmetro desconhecido e são declaradas antes de `/properties/{id}`, para que `form-options` e `managers` não sejam lidos como identificador.
+
+- **`GET /properties/form-options`:** devolve `types` (`hotel` "Hotel" e `headquarters` "Sede"), `statuses` (só `active` "Ativa" e `implementation` "Em implantação", as situações aceitas no cadastro) e `states` (as 27 UFs, com a sigla em `value` e o rótulo "PR — Paraná"). Não consulta outro serviço. Os valores ficam em `domain/property_form_options.py`.
+- **`GET /properties/managers`:** repassa `query` e `limit` a `listPropertyManagerCandidates` (`GET /users/property-manager-candidates`) do Serviço de Usuários e devolve os itens recebidos, na mesma ordem, no formato `Manager`. Quem pode ser responsável (usuários ativos com `structures.properties.manage`, inclusive quem tem o `admin`), a busca no nome e no e-mail e a ordenação por nome são do Serviço de Usuários. `limit` vai de 1 a 50, com padrão 8; fora disso, ou não inteiro, HTTP 400 sem chamar o Serviço de Usuários. `query` aceita até 254 caracteres, o mesmo limite do Serviço de Usuários, para que um texto maior seja recusado com 400, e não chegue como indisponibilidade. A chamada não leva o access token de quem chama, porque a operação não exige credencial de usuário. Sem resposta do Serviço de Usuários (rede, timeout, circuito aberto, erro ou resposta fora do contrato), HTTP 503 com `SERVICE_UNAVAILABLE`.
+
+A permissão `structures.properties.manage` consta do catálogo do serviço (`domain/permissions.py`), mas não autoriza nenhuma operação: só marca quem aparece na busca de responsáveis.
+
+### Registro do catálogo de permissões
+
+O catálogo `PERMISSION_CATALOG` é registrado no Serviço de Usuários pelo comando de implantação abaixo (ADR-007), que envia `PUT /permission-catalogs/structures` com todas as permissões, a descrição de cada uma (`PERMISSION_DESCRIPTIONS`) e `allowedScopes: []`, porque este serviço ainda não avalia escopo. Sem esse registro, nenhuma permissão `structures.*` pode ser dada a um perfil.
+
+```bash
+USERS_API_BASE_URL=http://localhost:8020/api/v1 python -m org_api.register_permission_catalog
+```
+
+O comando é idempotente: rodar de novo devolve o mesmo `registered` e `discontinued` vazio. Ele escreve uma linha JSON no logger `org_api.permission_catalog` com `registered` e `discontinued` e termina com código de saída 1 quando o registro falha (Serviço de Usuários fora do ar, recusa ou resposta fora do contrato). Uma permissão retirada do catálogo é descontinuada no Serviço de Usuários, sai dos perfis e não volta.
+
+No Docker Compose, o serviço `org-api-catalogo` roda o comando uma vez contra o `users-api` real, depois que ele fica saudável. A falha não impede o `org-api` de subir; confira com `docker compose logs org-api-catalogo`. A carga inicial do `users-api` (`users-api-init`) roda antes do registro e só dá `structures.properties.manage` ao perfil `gerente-de-propriedade` quando a permissão já está registrada. Na primeira subida, repita a carga depois do registro:
+
+```bash
+docker compose -f infra/compose/docker-compose.yml run --rm users-api-init
+```
+
+### Busca de responsáveis com o mock
+
+No Compose, o `org-api` usa o mock do Serviço de Usuários (ADR-021) pelo Toxiproxy, que devolve o exemplo de `listPropertyManagerCandidates` do contrato. Para usar o `users-api` real, defina `ORG_USERS_API_BASE_URL=http://users-api:8020/api/v1` no `infra/compose/.env`. Os cenários de falha usam o Toxiproxy:
+
+| Cenário | Como provocar |
+| --- | --- |
+| Sucesso | Padrão: o mock devolve o exemplo do contrato |
+| Indisponibilidade | `docker compose -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toggle mock-usuarios` (repita para religar) |
+| Sem resposta no timeout | `docker compose -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toxic add -t latency -a latency=5000 mock-usuarios` (retire com `toxic remove -n latency_downstream mock-usuarios`) |
+| Lista vazia | O contrato de Usuários não tem exemplo de lista vazia, e o Prism não a devolve. O caso é coberto pelos testes de contrato, com o Serviço de Usuários simulado |
 
 ## Controle otimista de concorrência
 
@@ -182,10 +221,10 @@ Exemplo de evento:
 | Dependência | Uso | Situação |
 | --- | --- | --- |
 | Auth API | `GET /auth/me/permissions` (`getCurrentUserPermissions`), com o access token recebido, para resolver as permissões (ADR-007). Variáveis `AUTH_API_*` | A operação está no contrato de Autenticação e Acessos, mas ainda não está implementada no `auth-api`. Indisponível, a operação responde HTTP 503 com `SERVICE_UNAVAILABLE` (fail closed) |
-| Serviço de Usuários | `GET /users/link-counts` (`countPropertyUserLinks`), com o access token recebido, para contar os colaboradores de até 100 propriedades por chamada (ADR-016), `GET /users/sector-link-counts` (`countSectorUserLinks`), para a retirada de setor do tipo (TASK-USER-012), e `GET /users/property-job-titles` (`listPropertyJobTitles`), para o `jobTitlesCount` (TASK-ORG-010). Variáveis `USERS_API_*` | Implementadas no `users-api` (TASK-USER-003 e TASK-USER-012). Indisponível, a listagem e o detalhe saem sem `collaboratorsCount` e sem `jobTitlesCount`, e a inativação e a retirada de setor do tipo respondem HTTP 503 com `SERVICE_UNAVAILABLE` |
+| Serviço de Usuários | `GET /users/link-counts` (`countPropertyUserLinks`), com o access token recebido, para contar os colaboradores de até 100 propriedades por chamada (ADR-016), `GET /users/sector-link-counts` (`countSectorUserLinks`), para a retirada de setor do tipo (TASK-USER-012), e `GET /users/property-job-titles` (`listPropertyJobTitles`), para o `jobTitlesCount` (TASK-ORG-010), `GET /users/property-manager-candidates` (`listPropertyManagerCandidates`), sem o access token, para a busca de responsáveis (TASK-ORG-020), e `PUT /permission-catalogs/structures` (`registerPermissionCatalog`), no comando de registro do catálogo. Variáveis `USERS_API_*` | Implementadas no `users-api` (TASK-USER-003, TASK-USER-004, TASK-USER-011 e TASK-USER-012). Indisponível, a listagem e o detalhe saem sem `collaboratorsCount` e sem `jobTitlesCount`, e a inativação, a retirada de setor do tipo e a busca de responsáveis respondem HTTP 503 com `SERVICE_UNAVAILABLE` |
 | Serviço de Arquivos | `GET /files/{fileId}/read-url` (`issueFileReadUrl`), com o access token recebido, para resolver `photoUrl` a partir de `photoFileId`, uma chamada por arquivo (ADR-015). Variáveis `FILES_API_*` | Implementada no `files-api` pela TASK-ARQ-001. Indisponível, as respostas saem sem `photoUrl` |
 
-Todas as chamadas têm timeout, uma retentativa por serem leituras idempotentes, circuit breaker (um por dependência: as duas contagens do Serviço de Usuários dividem o mesmo) e propagação do `X-Correlation-ID` (HLD geral, seção 5.4). Cada falha (rede, circuito aberto, status inesperado ou resposta fora do contrato) gera uma linha JSON de nível WARNING no logger `org_api.dependencies`, com `dependency`, `reason`, `statusCode` ou `errorType` e `correlationId`, sem o token. A recusa do token (401) e a senha temporária (403 `AUTH_PASSWORD_CHANGE_REQUIRED`) da Auth API não são falhas e não são registradas. As URLs base incluem o prefixo `/api/v1`; o mock de dependência do ADR-021 serve as rotas sem o prefixo, então, com ele, a URL base é só o endereço do Toxiproxy.
+Todas as chamadas têm timeout, uma retentativa por serem leituras idempotentes, circuit breaker (um por dependência: as consultas do Serviço de Usuários, inclusive a busca de responsáveis, dividem o mesmo) e propagação do `X-Correlation-ID` (HLD geral, seção 5.4). Cada falha (rede, circuito aberto, status inesperado ou resposta fora do contrato) gera uma linha JSON de nível WARNING no logger `org_api.dependencies`, com `dependency`, `reason`, `statusCode` ou `errorType` e `correlationId`, sem o token. A recusa do token (401) e a senha temporária (403 `AUTH_PASSWORD_CHANGE_REQUIRED`) da Auth API não são falhas e não são registradas. As URLs base incluem o prefixo `/api/v1`; o mock de dependência do ADR-021 serve as rotas sem o prefixo, então, com ele, a URL base é só o endereço do Toxiproxy.
 
 ### Contagem de colaboradores: cache e fronteira com o Serviço de Usuários
 

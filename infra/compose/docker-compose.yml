@@ -303,18 +303,33 @@ services:
       retries: 5
       start_period: 20s
 
-  # Sem porta publicada: o acesso é pelo gateway.
-  org-api:
-    build:
+  # Registro do catálogo de permissões de Estrutura Organizacional no Serviço de Usuários
+  # real (ADR-007, TASK-ORG-020); roda uma vez e encerra. Uma falha não impede o org-api
+  # de subir: aparece no log deste serviço e no código de saída dele.
+  org-api-catalogo:
+    build: &org-api-build
       context: ../..
       dockerfile: infra/docker/org-api.Dockerfile
+    command: ["python", "-m", "org_api.register_permission_catalog"]
+    environment:
+      SURA_ENV: ${SURA_ENV:-development}
+      USERS_API_BASE_URL: http://users-api:8020/api/v1
+    depends_on:
+      users-api:
+        condition: service_healthy
+    restart: "no"
+
+  # Sem porta publicada: o acesso é pelo gateway.
+  org-api:
+    build: *org-api-build
     environment:
       SURA_ENV: ${SURA_ENV:-development}
       ORG_REPOSITORY_BACKEND: postgres
       DATABASE_URL: postgresql+psycopg://sura_org:${ORG_DB_PASSWORD:?Defina ORG_DB_PASSWORD em infra/compose/.env}@postgres:5432/sura_org
       # Mocks do ADR-021 via Toxiproxy; servem as rotas sem /api/v1.
       AUTH_API_BASE_URL: http://toxiproxy:8669
-      USERS_API_BASE_URL: http://toxiproxy:8667
+      # Padrão: o mock pelo Toxiproxy; para o serviço real, ORG_USERS_API_BASE_URL no .env.
+      USERS_API_BASE_URL: ${ORG_USERS_API_BASE_URL:-http://toxiproxy:8667}
       # Serviço de Arquivos real (TASK-INFRA-016), já sob /api/v1.
       FILES_API_BASE_URL: http://files-api:8030/api/v1
     depends_on:

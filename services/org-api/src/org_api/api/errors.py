@@ -395,10 +395,17 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(PermissionResolutionUnavailableError, on_permission_unavailable)
 
 
+_LOCATION_PREFIXES = {"body", "query", "path", "header"}
+
+
 def _first_field(errors: list[Any]) -> str | None:
     for error in errors:
-        location = [part for part in error.get("loc", ()) if isinstance(part, str)]
-        names = [part for part in location if part not in {"body", "query", "path", "header"}]
+        location = list(error.get("loc", ()))
+        # So o primeiro elemento indica onde o campo veio; um campo pode se chamar `query`,
+        # como o parametro de `listPropertyManagers` (TASK-ORG-020).
+        if location and location[0] in _LOCATION_PREFIXES:
+            location = location[1:]
+        names = [part for part in location if isinstance(part, str)]
         if names:
             return names[-1]
 
