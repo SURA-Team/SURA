@@ -73,6 +73,10 @@ class AuditEventType(str, Enum):
     TEMPORARY_PASSWORD_REISSUED = "temporaryPasswordReissued"
     TEMPORARY_PASSWORD_REVOKED = "temporaryPasswordRevoked"
     TEMPORARY_PASSWORD_EXPIRED = "temporaryPasswordExpired"
+    # Troca obrigatoria no primeiro acesso; `success` falso nas recusas e na falha (TASK-AUTH-039).
+    FIRST_ACCESS_PASSWORD_CHANGED = "firstAccessPasswordChanged"
+    # Alteracao na sessao comum (`RN-AUTH-22`, TASK-AUTH-032), tambem com sucesso e falha.
+    PASSWORD_CHANGED = "passwordChanged"
 
 
 @dataclass(frozen=True, slots=True)

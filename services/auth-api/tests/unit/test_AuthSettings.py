@@ -68,6 +68,8 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         password_forgot_rate_limit_window_seconds=300,
         password_reset_rate_limit_max_requests=5,
         password_reset_rate_limit_window_seconds=300,
+        password_change_rate_limit_max_requests=5,
+        password_change_rate_limit_window_seconds=300,
         sura_env="local",
     )
 
@@ -107,6 +109,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS": "301",
             "PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS": "8",
             "PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS": "302",
+            "PASSWORD_CHANGE_RATE_LIMIT_MAX_REQUESTS": "9",
+            "PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS": "303",
         }
     )
 
@@ -145,6 +149,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.password_forgot_rate_limit_window_seconds == 301
     assert settings.password_reset_rate_limit_max_requests == 8
     assert settings.password_reset_rate_limit_window_seconds == 302
+    assert settings.password_change_rate_limit_max_requests == 9
+    assert settings.password_change_rate_limit_window_seconds == 303
 
 
 @pytest.mark.parametrize(
@@ -165,6 +171,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
         ("PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS", "abc"),
         ("PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS", "0"),
         ("PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS", "-1"),
+        ("PASSWORD_CHANGE_RATE_LIMIT_MAX_REQUESTS", "0"),
+        ("PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS", "abc"),
     ],
 )
 def test_LoadAuthSettingsRejeitaTtlsInvalidosQuandoInformados(EnvName: str, EnvValue: str) -> None:
@@ -478,6 +486,10 @@ def _field_name_for_env(env_name: str) -> str:
         "PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS": "password_reset_rate_limit_max_requests",
         "PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS": (
             "password_reset_rate_limit_window_seconds"
+        ),
+        "PASSWORD_CHANGE_RATE_LIMIT_MAX_REQUESTS": "password_change_rate_limit_max_requests",
+        "PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS": (
+            "password_change_rate_limit_window_seconds"
         ),
     }[env_name]
 

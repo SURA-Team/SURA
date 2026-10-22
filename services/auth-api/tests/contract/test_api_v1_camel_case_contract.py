@@ -357,6 +357,7 @@ def test_operacoes_implementadas_estao_nos_caminhos_do_contrato() -> None:
         "/api/v1/auth/me/permissions",
         "/api/v1/auth/password/forgot",
         "/api/v1/auth/password/reset",
+        "/api/v1/auth/password/change",
         "/api/v1/auth/authorization-cache/invalidations",
         "/api/v1/auth/users/{userId}/sessions/revoke",
         "/api/v1/auth/users/{userId}/temporary-password",

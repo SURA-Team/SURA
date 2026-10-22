@@ -20,6 +20,16 @@ class InMemoryTemporaryPasswordRepository:
         self._issues: list[TemporaryPassword] = []
         self._lock = RLock()
 
+    @property
+    def credentials(self) -> CredentialRepository:
+        return self._credentials
+
+    @property
+    def lock(self) -> RLock:
+        """Lock que protege este repositorio."""
+
+        return self._lock
+
     def find_by_idempotency_key(self, user_id: str, idempotency_key: str) -> TemporaryPassword | None:
         with self._lock:
             return next(

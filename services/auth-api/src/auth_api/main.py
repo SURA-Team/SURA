@@ -12,7 +12,9 @@ from auth_api.api.dependencies import (
     AUTHENTICATED_ACTIVITY_RECORDER_STATE,
     AUTHENTICATED_SESSION_ID_STATE,
     AuthenticationRequiredError,
+    PasswordChangeRequiredError,
     authentication_required_exception_handler,
+    password_change_required_exception_handler,
 )
 from auth_api.api.routes import auth_router
 from auth_api.api.validation import StrictQueryRoute, register_validation_error_handler
@@ -40,6 +42,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 app.add_exception_handler(AuthenticationRequiredError, authentication_required_exception_handler)
+app.add_exception_handler(PasswordChangeRequiredError, password_change_required_exception_handler)
 register_validation_error_handler(app)
 
 
