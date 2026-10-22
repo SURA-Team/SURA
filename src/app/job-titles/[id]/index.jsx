@@ -135,7 +135,10 @@ export default function JobTitleDetailsScreen() {
     }
   }
 
-  function renderDetails() {
+  // O cargo vem por parâmetro, e não do estado: o React Compiler memoiza esta
+  // função lendo as propriedades que ela usa a cada render, e no carregamento o
+  // estado ainda é `null`.
+  function renderDetails(jobTitle) {
     const status = getJobTitleStatusPresentation(jobTitle.status);
     const isInactive = jobTitle.status === JOB_TITLE_STATUS.INACTIVE;
 
@@ -231,7 +234,7 @@ export default function JobTitleDetailsScreen() {
       );
     }
 
-    return renderDetails();
+    return renderDetails(jobTitle);
   }
 
   return (
