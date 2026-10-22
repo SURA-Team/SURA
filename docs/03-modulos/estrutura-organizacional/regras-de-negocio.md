@@ -6,7 +6,7 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-21
 aprovado_por:
 aprovado_em:
 tags:
@@ -537,6 +537,10 @@ Em ambiente de produção, setores não devem possuir opção de exclusão defin
 ### RN-ORG-73 — Exclusão em teste
 
 A exclusão definitiva de setores pode existir exclusivamente em ambientes de desenvolvimento e teste, restrita a administradores técnicos.
+
+### RN-ORG-202 — Contagem de propriedades do setor
+
+A contagem de propriedades do setor considera somente as propriedades com status Ativa ou Em implantação (`RN-ORG-03`) dos tipos de propriedade aos quais o setor está vinculado. Propriedades com status Inativa não entram na contagem. Fonte: decisão de Eduardo Kipper de 2026-10-21, na revisão do pull request da [TASK-ORG-015](../../09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md).
 
 ## 8. Regras de Negócio — Cargos
 

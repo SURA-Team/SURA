@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-ARQ-005
-execucao:
+execucao: concluida
 modulo: arquivos
 area: frontend
-atualizado_em: 2026-10-03
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-03
+atualizado_em: 2026-10-20
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-20
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/arquivos
+  - execucao/concluida
 ---
 
 # TASK-ARQ-005 — Implementar as telas de arquivos
@@ -66,12 +67,12 @@ Desbloqueia: [TASK-USER-008](task-user-008-telas-de-usuarios.md), que reutiliza 
 
 ## Critérios de aceite
 
-- [ ] Um arquivo enviado aparece como em verificação e, depois de liberado, como liberado.
-- [ ] Um arquivo recusado mostra a mensagem do motivo.
-- [ ] Um arquivo liberado abre na pré-visualização.
-- [ ] Um arquivo em verificação não abre na pré-visualização.
-- [ ] A busca por texto e os filtros restringem o resultado.
-- [ ] Cada estado especificado na TASK-UX-013 aparece na situação correspondente.
+- [x] Um arquivo enviado aparece como em verificação e, depois de liberado, como liberado.
+- [x] Um arquivo recusado mostra a mensagem do motivo.
+- [x] Um arquivo liberado abre na pré-visualização.
+- [x] Um arquivo em verificação não abre na pré-visualização.
+- [x] A busca por texto e os filtros restringem o resultado.
+- [x] Cada estado especificado na TASK-UX-013 aparece na situação correspondente.
 
 ## Pendências
 
