@@ -3,8 +3,8 @@
 # Nome: Contrato OpenAPI — Arquivos
 # Status: rascunho
 # atualizado_em: 2026-10-21
-# aprovado_por:
-# aprovado_em:
+# aprovado_por: Eduardo Kipper
+# aprovado_em: 2026-10-22
 # Tasks: TASK-DOC-033, TASK-DOC-040, TASK-DOC-041 (subtask 041.4), TASK-ARQ-001 e TASK-ARQ-003
 
 openapi: 3.0.3
