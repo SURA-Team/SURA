@@ -51,6 +51,47 @@ export function toServiceFilters(draft) {
   return { filters };
 }
 
+const OPTION_CHIPS = [
+  ["sectorId", "Setor", "sectors"],
+  ["jobTitleId", "Cargo", "jobTitles"],
+  ["propertyId", "Propriedade", "properties"],
+];
+
+/**
+ * Chips dos filtros aplicados, como "Status: Ativo" e "Setor: Governança".
+ * Recebe o rascunho que foi aplicado, para mostrar os nomes e as datas como
+ * a pessoa os escolheu.
+ */
+export function buildUserFilterChips(applied, options) {
+  const chips = [];
+  const status = STATUS_FILTER_OPTIONS.find((option) => option.key === applied.statusKey);
+
+  if (status && status.statuses.length > 0) {
+    chips.push({ key: "statusKey", label: `Status: ${status.label}` });
+  }
+
+  for (const [key, label, optionsKey] of OPTION_CHIPS) {
+    if (!applied[key]) continue;
+
+    const name = options?.[optionsKey]?.find((item) => item.id === applied[key])?.name;
+    chips.push({ key, label: `${label}: ${name ?? applied[key]}` });
+  }
+
+  if (applied.createdFrom) {
+    chips.push({ key: "createdFrom", label: `Cadastro de: ${applied.createdFrom}` });
+  }
+  if (applied.createdTo) {
+    chips.push({ key: "createdTo", label: `Cadastro até: ${applied.createdTo}` });
+  }
+
+  return chips;
+}
+
+/** O rascunho aplicado sem o filtro do chip retirado. */
+export function removeUserFilter(applied, key) {
+  return { ...applied, [key]: EMPTY_USER_FILTERS[key] };
+}
+
 /** Se a lista está restrita por busca ou por algum filtro aplicado. */
 export function isListNarrowed(search, appliedFilters) {
   return Boolean(String(search ?? "").trim()) || Object.keys(appliedFilters ?? {}).length > 0;

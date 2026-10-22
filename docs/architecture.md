@@ -33,8 +33,8 @@ Fachada dos serviços (escolhe a implementação)
   `AuthProvider` e declara a pilha de navegação.
 - `src/app/index.jsx`: landing page e ponto de entrada dos fluxos de login, ajuda,
   recuperação de senha e suporte.
-- `src/app/home.jsx`: primeira rota autenticada; conecta sessão e logout ao
-  `features/home/components/HomeDashboard`.
+- `src/app/home.jsx`: primeira rota autenticada; mostra o `AppHeader` padrão e
+  a mensagem provisória "Tela em desenvolvimento".
 - `src/app/properties/index.jsx`: listagem de propriedades.
 - `src/app/properties/new.jsx`: cadastro em quatro etapas.
 - `src/app/properties/[id]/index.jsx`: detalhes de uma propriedade.
@@ -110,12 +110,6 @@ também é usada quando uma chamada autenticada recebe HTTP 401 durante o uso.
 Ver [security-and-data.md](security-and-data.md#desbloqueio-local-e-retomada-do-acesso).
 Sair remove o acesso às rotas protegidas.
 
-O painel mantém quatro tarefas demonstrativas em estado local. As transições e
-os indicadores ficam em `features/home/task-model.js`: cada toque percorre
-pendente, andamento e concluída; a porcentagem considera somente as concluídas
-sobre o total, incluindo tarefas recolhidas na interface. O estado reinicia ao
-remontar a tela. Lembretes e atividade recente são estáticos.
-
 ### Interface
 
 Os componentes são organizados por responsabilidade, sempre com um diretório por
@@ -132,11 +126,11 @@ componente (`<Nome>/index.jsx`):
   `StatusBadge`, `Stepper`, `TextField`). Os estados das listas
   (`SkeletonList` e `StateCard`), os filtros aplicados (`FilterChips`) e os
   cartões (`Card`) seguem os wireframes de Estrutura Organizacional e servem
-  também às telas de setores e cargos.
+  também às telas de setores, cargos e usuários.
 - `src/components/layout`: estruturas de tela compartilhadas (`AppHeader`,
   `KeyboardAwareScrollView`, `ScreenBackground`).
 - `src/features/<domínio>/components`: componentes de um domínio específico.
-  Hoje existem sete domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
+  Hoje existem seis domínios: `auth` (`AuthFlow`, `AuthScreenHeader`,
   `ContactSupportScreen`, `ForgotPasswordScreen`, `FormField`, `HelpScreen`,
   `LoginPanel`, `LoginScreen`), `landing` (`BrandHeader`, `HeroContent`,
   `SecureAccessBadge`) e `properties` (`PropertyCard`, `PropertyDetails`,
@@ -151,11 +145,10 @@ componente (`<Nome>/index.jsx`):
   com `job-title-presentation.js`, `job-title-form-model.js` e
   `job-title-dialogs.js`) e `links` (`LinkCard`, `LinkChecklist`,
   `PermissionGroup`, `SelectionActions` e os estados de `LinkStates`, com as
-  permissões por tipo em `link-permissions.js`, os textos e regras em
-  `link-messages.js`, os pop-ups em `link-dialogs.js`, os selos em
-  `link-presentation.js`, as leituras completas das seleções em
-  `link-loaders.js` e a saída com confirmação em `use-leave-guard.js`). `home`
-  fica no painel da tela inicial.
+  permissões por tipo em `link-permissions.js` e `use-link-permissions.js`, os
+  textos e regras em `link-messages.js`, os pop-ups em `link-dialogs.js`, os
+  selos em `link-presentation.js`, as leituras completas das seleções em
+  `link-loaders.js` e a saída com confirmação em `use-leave-guard.js`).
 
 O `ReviewStepForm` é o cadastro em duas etapas, "Dados" e "Revisão", do setor e
 do cargo (TASK-ORG-013): recebe os campos da etapa "Dados" por `renderDataStep`,

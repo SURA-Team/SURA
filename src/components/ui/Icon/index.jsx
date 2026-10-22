@@ -30,18 +30,6 @@ const icons = {
       </>
     ),
   },
-  bell: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <Path d="M18 8A6 6 0 0 0 6 8C6 15 3 16 3 17H21C21 16 18 15 18 8ZM10 21H14M12 2V3" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-    ),
-  },
-  star: {
-    viewBox: "0 0 24 24",
-    content: (color) => (
-      <Path d="M12 3L15 9L21.5 10L16.8 14.6L17.9 21L12 18L6.1 21L7.2 14.6L2.5 10L9 9Z" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-    ),
-  },
   "arrow-left": {
     viewBox: "0 0 24 24",
     content: (color) => (
@@ -563,6 +551,47 @@ const icons = {
     viewBox: "0 0 24 24",
     content: (color) => (
       <Path d="M6.5 9.5L12 15L17.5 9.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    ),
+  },
+  "chevron-up": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M6.5 14.5L12 9L17.5 14.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    ),
+  },
+  // Quatro quadrados: os setores no menu.
+  grid: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Rect x={4} y={4} width={6.5} height={6.5} rx={1.5} stroke={color} strokeWidth={1.6} />
+        <Rect x={13.5} y={4} width={6.5} height={6.5} rx={1.5} stroke={color} strokeWidth={1.6} />
+        <Rect x={4} y={13.5} width={6.5} height={6.5} rx={1.5} stroke={color} strokeWidth={1.6} />
+        <Rect x={13.5} y={13.5} width={6.5} height={6.5} rx={1.5} stroke={color} strokeWidth={1.6} />
+      </>
+    ),
+  },
+  // Maleta: os cargos no menu.
+  briefcase: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Rect x={3.5} y={7} width={17} height={12.5} rx={2} stroke={color} strokeWidth={1.6} />
+        <Path d="M9 7V5.5C9 4.95 9.45 4.5 10 4.5H14C14.55 4.5 15 4.95 15 5.5V7M3.5 12.5H20.5M10.5 12.5V14H13.5V12.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  folder: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M3.5 7C3.5 5.9 4.4 5 5.5 5H9.6L11.6 7.5H18.5C19.6 7.5 20.5 8.4 20.5 9.5V17C20.5 18.1 19.6 19 18.5 19H5.5C4.4 19 3.5 18.1 3.5 17V7Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+    ),
+  },
+  // Porta com seta para fora: sair da conta.
+  logout: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path d="M10 4.5H6.5C5.4 4.5 4.5 5.4 4.5 6.5V17.5C4.5 18.6 5.4 19.5 6.5 19.5H10M14.5 8L18.5 12L14.5 16M18.5 12H9.5" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
     ),
   },
   // Lupa com sinal de menos: a busca não encontrou nada.

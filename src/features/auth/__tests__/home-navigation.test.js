@@ -30,7 +30,7 @@ jest.mock("@/features/landing/components/BrandHeader", () => "BrandHeader");
 jest.mock("@/features/landing/components/HeroContent", () => "HeroContent");
 jest.mock("@/components/layout/ScreenBackground", () => "ScreenBackground");
 jest.mock("@/components/ui/AppModal", () => "AppModal");
-jest.mock("@/features/home/components/HomeDashboard", () => "HomeDashboard");
+jest.mock("@/components/layout/AppHeader", () => "AppHeader");
 
 const React = require("react");
 const { act, create } = require("react-test-renderer");
@@ -451,7 +451,7 @@ describe("login e home integrada", () => {
     expect(renderer.root.findByType("AppModal").props.visible).toBe(true);
   });
 
-  it("entrega o usuário autenticado ao painel e aguarda a limpeza da sessão ao sair", async () => {
+  it("entrega o usuário autenticado ao cabeçalho da home e aguarda a limpeza da sessão ao sair", async () => {
     restoreSession.mockResolvedValue(SESSION);
     attemptSessionResume.mockResolvedValue({
       outcome: RESUME_OUTCOMES.RESUMED,
@@ -461,10 +461,10 @@ describe("login e home integrada", () => {
     clearSession.mockReturnValue(clearing.promise);
     await render(HomeScreen);
     router.replace.mockClear();
-    expect(renderer.root.findByType("HomeDashboard").props.user).toEqual(SESSION.user);
+    expect(renderer.root.findByType("AppHeader").props.user).toEqual(SESSION.user);
 
     let logout;
-    act(() => { logout = renderer.root.findByType("HomeDashboard").props.onLogout(); });
+    act(() => { logout = renderer.root.findByType("AppHeader").props.onLogout(); });
     expect(clearSession).toHaveBeenCalledTimes(1);
     expect(router.replace).not.toHaveBeenCalled();
 
@@ -473,6 +473,6 @@ describe("login e home integrada", () => {
       await logout;
     });
     expect(router.replace).toHaveBeenCalledWith("/");
-    expect(renderer.root.findByType("HomeDashboard").props.user).toBeNull();
+    expect(renderer.root.findByType("AppHeader").props.user).toBeNull();
   });
 });

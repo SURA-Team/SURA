@@ -105,8 +105,6 @@ Ainda falta: limpeza após falha de persistência.
 
 ### Testes de componentes
 
-O painel tem testes em `src/features/home/__tests__`: ciclo de três estados,
-contadores, progresso de 0% a 100%, lista vazia e tarefa oculta por “Ver menos”.
 Os testes de `src/features/auth/__tests__/home-navigation.test.js` verificam que
 o login só navega após autenticar e salvar a sessão, falhas mantêm o formulário
 aberto, o logout aguarda a limpeza do armazenamento e a abertura com sessão
