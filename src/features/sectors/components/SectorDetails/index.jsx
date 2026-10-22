@@ -4,6 +4,7 @@ import Card from "@/components/ui/Card";
 import LabeledValue from "@/components/ui/LabeledValue";
 import StatTile, { STAT_TILE_VARIANTS } from "@/components/ui/StatTile";
 import StatusBadge from "@/components/ui/StatusBadge";
+import { getJobTitleStatusPresentation } from "@/features/job-titles/job-title-presentation";
 import {
   formatCollaboratorsCount,
   getSectorPresenceLabel,
@@ -62,23 +63,63 @@ function PropertiesSection({ properties, onOpenProperty }) {
   );
 }
 
+function JobTitlesSection({ jobTitles }) {
+  if (jobTitles.state === "loading") {
+    return <Text style={styles.mutedText}>Carregando</Text>;
+  }
+
+  if (jobTitles.state === "unavailable") {
+    return (
+      <Text style={styles.mutedText}>
+        Não foi possível carregar os cargos. Tente novamente em alguns instantes.
+      </Text>
+    );
+  }
+
+  if (jobTitles.items.length === 0) {
+    return <Text style={styles.mutedText}>Nenhum cargo vinculado a este setor.</Text>;
+  }
+
+  return (
+    <View style={styles.propertyList}>
+      {jobTitles.items.map((jobTitle) => {
+        const status = getJobTitleStatusPresentation(jobTitle.status);
+
+        return (
+          <View key={jobTitle.id} style={[styles.propertyRow, styles.jobTitleRow]}>
+            <Text numberOfLines={2} style={[styles.propertyName, styles.jobTitleName]}>
+              {jobTitle.name}
+            </Text>
+            <StatusBadge background={status.background} color={status.color} label={status.label} />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 /**
- * Detalhe do setor (SET 03; seção 6.3 da especificação de UX/UI).
+ * Detalhe do setor (SET 03 e 03.3; seção 6.3 da especificação de UX/UI).
  *
- * Mostra as propriedades em que o setor está ativo (RN-ORG-166). O código
- * interno não aparece (RN-ORG-66). "Responsáveis por hotel" e "Cargos do
- * setor" (SET 03.3) ficam de fora: o contrato não tem os responsáveis, e a
- * lista de cargos do setor é do menu Vínculos (TASK-DOC-043).
+ * Mostra as propriedades em que o setor está ativo (RN-ORG-166) e, só para
+ * leitura, os cargos do setor (`getSectorJobTitles`). O código interno do setor
+ * e o do cargo não aparecem (RN-ORG-66 e RN-ORG-88). Ficam de fora os
+ * "Responsáveis por hotel", que o contrato não tem, e, nos cargos, a quantidade
+ * de ocupantes e o "Ver" do SET 03.3, sem operação no contrato. Incluir e
+ * retirar cargos é do menu Vínculos (TASK-DOC-043).
  *
  * PENDENTE na especificação (seções 6.3 e 11): os botões de editar e inativar
  * não têm frame no detalhe; ficam no resumo, como no detalhe da propriedade.
  *
  * @param {{ state: string, items?: object[] }} properties propriedades do
  *   setor: `loading`, `ready`, `forbidden` ou `unavailable`.
+ * @param {{ state: string, items?: object[] }} jobTitles cargos do setor:
+ *   `loading`, `ready` ou `unavailable`.
  */
 export default function SectorDetails({
   sector,
   properties,
+  jobTitles,
   canManage,
   onEdit,
   onInactivate,
@@ -168,6 +209,10 @@ export default function SectorDetails({
       >
         <PropertiesSection onOpenProperty={onOpenProperty} properties={properties} />
       </Card>
+
+      <Card description="Cargos do catálogo vinculados a este setor." elevated title="Cargos do setor">
+        <JobTitlesSection jobTitles={jobTitles} />
+      </Card>
     </View>
   );
 }
@@ -218,6 +263,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   pressed: { opacity: 0.7 },
+  jobTitleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  jobTitleName: { flex: 1 },
   propertyName: {
     ...typography.p,
     ...fontVariants.inter.semiBold,

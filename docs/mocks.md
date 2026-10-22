@@ -332,8 +332,8 @@ daqui.
 
 `src/services/mocks/sector-job-titles-store.js` guarda a lista de cargos de cada
 setor e sua versão, a partir dos setores que as fixtures de cargos indicam. Um
-mesmo cargo pode estar em vários setores (RN-ORG-201). Não há tela: a lista é do
-menu Vínculos (TASK-DOC-043).
+mesmo cargo pode estar em vários setores (RN-ORG-201). O detalhe do setor mostra
+a lista só para leitura; a alteração é do menu Vínculos (TASK-DOC-043).
 
 - `getSectorJobTitles(id)`: `{ sectorId, jobTitles, etag }`.
 - `replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles })`: substitui a

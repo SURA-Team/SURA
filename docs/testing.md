@@ -125,8 +125,9 @@ pede login.
 
 `src/features/sectors/__tests__/sector-screens.test.js` (TASK-ORG-013) abre as
 telas de setor sobre o mock: o detalhe mostra as propriedades em que o setor
-está ativo e nunca o código interno, e só oferece editar e inativar com a
-permissão; o cadastro não avança sem nome nem tipo, aponta o nome repetido e
+está ativo, os cargos do setor só para leitura (inclusive o cargo recém-vinculado
+por `replaceSectorJobTitles`) e nunca o código interno, e só oferece editar e
+inativar com a permissão; o cadastro não avança sem nome nem tipo, aponta o nome repetido e
 termina no pop-up "Setor cadastrado"; o cadastro e a edição mostram "Sem
 permissão para esta ação" ao perfil `manager`. `sector-form-model.test.js` cobre
 a validação e a leitura das recusas.

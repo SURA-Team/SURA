@@ -38,6 +38,11 @@ const React = require("react");
 const { act, create } = require("react-test-renderer");
 const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtures");
 const { resetSectors } = require("@/services/mocks/sectors-store");
+const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
+const {
+  getSectorJobTitles,
+  replaceSectorJobTitles,
+} = require("@/services/sectors/sectors-service");
 const SectorDataFields = require("@/features/sectors/components/SectorDataFields").default;
 const SectorDetailsScreen = require("../../../app/sectors/[id]/index").default;
 const NewSectorScreen = require("../../../app/sectors/new").default;
@@ -72,6 +77,7 @@ afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
   resetSectors();
+  resetSectorJobTitles();
 });
 
 describe("detalhe do setor", () => {
@@ -88,6 +94,37 @@ describe("detalhe do setor", () => {
     expect(shown.some((text) => /SET-\d{4}/.test(text))).toBe(false);
     expect(shown).toContain("Editar");
     expect(shown).toContain("Inativar");
+  });
+
+  it("mostra os cargos vinculados ao setor, só para leitura e sem o código do cargo", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+    const shown = texts();
+
+    expect(shown).toContain("Cargos do setor");
+    expect(shown).toEqual(
+      expect.arrayContaining(["Gerente de Recepção", "Recepcionista", "Concierge"]),
+    );
+    expect(shown.some((text) => /CAR-\d{4}/.test(text))).toBe(false);
+    expect(shown).not.toContain("Remover");
+  });
+
+  it("mostra o cargo vinculado depois de `replaceSectorJobTitles` (RN-ORG-201)", async () => {
+    const { etag } = await getSectorJobTitles("sector-qualidade");
+    await replaceSectorJobTitles(
+      "sector-qualidade",
+      { jobTitleIds: ["job-title-receptionist"] },
+      { etag, roles: ["admin"] },
+    );
+
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+
+    expect(texts()).toContain("Recepcionista");
+  });
+
+  it("informa o setor sem cargos", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+
+    expect(texts()).toContain("Nenhum cargo vinculado a este setor.");
   });
 
   it("não oferece editar nem inativar ao perfil sem `structures.sectors.update`", async () => {

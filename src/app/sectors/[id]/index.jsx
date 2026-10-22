@@ -23,7 +23,11 @@ import useHardwareBack from "@/hooks/useHardwareBack";
 import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { listProperties } from "@/services/properties/properties-service";
-import { getSector, inactivateSector } from "@/services/sectors/sectors-service";
+import {
+  getSector,
+  getSectorJobTitles,
+  inactivateSector,
+} from "@/services/sectors/sectors-service";
 import { colors } from "@/theme";
 
 // O máximo de `pageSize` no contrato.
@@ -53,7 +57,7 @@ async function listPropertiesOfPresence(presence) {
 }
 
 /**
- * Detalhe do setor e inativação (TASK-ORG-013; SET 03, 03.1 e 03.2).
+ * Detalhe do setor e inativação (TASK-ORG-013; SET 03, 03.1, 03.2 e 03.3).
  */
 export default function SectorDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -66,6 +70,7 @@ export default function SectorDetailsScreen() {
   const [record, setRecord] = useState(null);
   const [loadState, setLoadState] = useState("loading");
   const [properties, setProperties] = useState({ state: "loading", items: [] });
+  const [jobTitles, setJobTitles] = useState({ state: "loading", items: [] });
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
 
@@ -103,6 +108,26 @@ export default function SectorDetailsScreen() {
   }, [sectorId]);
 
   useFocusEffect(loadDetails);
+
+  // Cargos do setor, só para leitura (SET 03.3). Vêm de outra consulta: a
+  // falha dela não derruba a tela.
+  useFocusEffect(
+    useCallback(() => {
+      let isMounted = true;
+
+      getSectorJobTitles(sectorId)
+        .then((result) => {
+          if (isMounted) setJobTitles({ state: "ready", items: result.jobTitles });
+        })
+        .catch(() => {
+          if (isMounted) setJobTitles({ state: "unavailable", items: [] });
+        });
+
+      return () => {
+        isMounted = false;
+      };
+    }, [sectorId]),
+  );
 
   // As propriedades vêm de outra consulta: a falha dela não derruba a tela.
   const sector = record?.sector;
@@ -245,6 +270,7 @@ export default function SectorDetailsScreen() {
     return (
       <SectorDetails
         canManage={canUpdate}
+        jobTitles={jobTitles}
         onEdit={() => router.push(`/sectors/${sectorId}/edit`)}
         onInactivate={() => setDialog(sectorInactivationConfirmDialog(confirmInactivation))}
         onOpenProperty={(property) => router.push(`/properties/${property.id}`)}

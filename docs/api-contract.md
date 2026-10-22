@@ -277,8 +277,10 @@ As telas de setor da TASK-ORG-013 usam essas operações assim:
   "Edição em conflito". `SECTOR_HAS_LINKED_USERS` mostra o texto da seção 5.2
   das Mensagens, sem as contagens de `details`, cujo formato está pendente na
   especificação;
-- `getSectorJobTitles` e `replaceSectorJobTitles` não têm tela: a lista de
-  cargos do setor passa para o menu Vínculos (TASK-DOC-043).
+- o detalhe mostra os cargos do setor só para leitura, com
+  `getSectorJobTitles`; a falha dessa consulta não derruba a tela.
+  `replaceSectorJobTitles` não tem tela: incluir e retirar cargos passa para o
+  menu Vínculos (TASK-DOC-043).
 
 - `presence` é uma lista (ADR-017). A tela mostra "Hotéis", "Sedes" ou "Hotéis
   e sedes", e a lista vazia, que é estado válido, como "Não vinculado a hotéis
