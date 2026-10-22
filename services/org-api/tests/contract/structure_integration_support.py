@@ -2,8 +2,9 @@
 (TASK-ORG-015).
 
 Ao contrario dos outros apoios, este nao substitui os servicos nem os catalogos: so troca
-a Auth API, a auditoria e os repositorios por versoes em memoria compartilhadas. Assim o
-vinculo por tipo, a presenca do setor e os bloqueios usam a ligacao real do `org-api`.
+a Auth API, a auditoria e os repositorios por versoes em memoria compartilhadas, e simula
+o Servico de Usuarios no transporte HTTP do cliente real. Assim o vinculo por tipo, a
+presenca do setor e os bloqueios usam a ligacao real do `org-api`.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from fastapi.testclient import TestClient
+from users_api_sector_stub import UsersApiSectorStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
@@ -24,6 +26,7 @@ from org_api.api.dependencies import (
     get_property_type_sector_repository,
     get_sector_job_title_repository,
     get_sector_repository,
+    get_users_api_client,
 )
 from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
@@ -117,6 +120,7 @@ class IntegrationContext:
     properties: InMemoryPropertyRepository
     audit: InMemoryAuditTrail
     job_title_catalog: SectorJobTitleCatalog
+    users: UsersApiSectorStub
 
     headers: ClassVar[dict[str, str]] = {"Authorization": "Bearer token-admin"}
 
@@ -190,6 +194,8 @@ def integration_context() -> Iterator[IntegrationContext]:
     sector_job_titles = InMemorySectorJobTitleRepository()
     audit = InMemoryAuditTrail()
     job_title_catalog = SectorJobTitleCatalog(job_titles)
+    users = UsersApiSectorStub()
+    users_client = users.client()
 
     app.dependency_overrides[get_permission_resolver] = _Resolver
     app.dependency_overrides[get_audit_trail] = lambda: audit
@@ -200,6 +206,7 @@ def integration_context() -> Iterator[IntegrationContext]:
     app.dependency_overrides[get_job_title_code_sequence] = lambda: job_title_codes
     app.dependency_overrides[get_sector_job_title_repository] = lambda: sector_job_titles
     app.dependency_overrides[get_job_title_catalog] = lambda: job_title_catalog
+    app.dependency_overrides[get_users_api_client] = lambda: users_client
 
     try:
         yield IntegrationContext(
@@ -209,6 +216,7 @@ def integration_context() -> Iterator[IntegrationContext]:
             properties=properties,
             audit=audit,
             job_title_catalog=job_title_catalog,
+            users=users,
         )
     finally:
         app.dependency_overrides.clear()
