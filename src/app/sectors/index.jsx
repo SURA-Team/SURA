@@ -5,87 +5,118 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
+import FilterChips from "@/components/ui/FilterChips";
 import FilterPanel from "@/components/ui/FilterPanel";
-import Loading from "@/components/ui/Loading";
 import Pagination from "@/components/ui/Pagination";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
+import SkeletonList from "@/components/ui/SkeletonList";
+import StateCard, { STATE_CARD_TONES } from "@/components/ui/StateCard";
+import {
+  findPageOutOfRange,
+  hasActiveFilters,
+} from "@/features/properties/property-list-filters";
 import SectorList from "@/features/sectors/components/SectorList";
 import SectorPresenceCard from "@/features/sectors/components/SectorPresenceCard";
+import {
+  EMPTY_SECTOR_FILTERS,
+  SECTOR_FILTER_FIELDS,
+  buildSectorFilterChips,
+} from "@/features/sectors/sector-list-filters";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
+import { useUserPermissionsState } from "@/hooks/useUserPermissions";
 import { deliverFile } from "@/services/files/deliver-file";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
   SECTOR_PRESENCE_METRICS,
-  SECTOR_PRESENCE_OPTIONS,
-  SECTOR_TYPE_OPTIONS,
   exportSectorsReport,
   getSectorPresenceRanking,
   listSectors,
 } from "@/services/sectors/sectors-service";
 import { colors, fontVariants, typography } from "@/theme";
 
-const EMPTY_FILTERS = Object.freeze({ presence: "", type: "" });
+// Seis por página, como o SET 01.
+const PAGE_SIZE = 6;
 
 // Quando a resposta não traz `Content-Disposition`.
 const SECTORS_REPORT_FALLBACK_FILE_NAME = "relatorio-setores.csv";
 
-const FILTER_FIELDS = [
-  {
-    key: "presence",
-    label: "Presente em",
-    placeholder: "Todas as propriedades",
-    options: [{ label: "Todas as propriedades", value: "" }, ...SECTOR_PRESENCE_OPTIONS],
-  },
-  {
-    key: "type",
-    label: "Tipo do setor",
-    placeholder: "Todos os tipos",
-    options: [{ label: "Todos os tipos", value: "" }, ...SECTOR_TYPE_OPTIONS],
-  },
-];
-
+/**
+ * Lista de setores (TASK-ORG-006 e TASK-ORG-013; SET 01 a 01.9).
+ *
+ * Estados (seção 4.1 da especificação de UX/UI): carregando, preenchido,
+ * vazio, nenhum resultado, erro de carregamento e sem permissão. O gráfico de
+ * presença acompanha os estados da lista e some nos estados vazio, nenhum
+ * resultado e erro (seção 6.1).
+ */
 export default function SectorsScreen() {
   const insets = useSafeAreaInsets();
+  const {
+    permissions,
+    isLoaded: permissionsLoaded,
+    hasError: permissionsFailed,
+    reload: reloadPermissions,
+  } = useUserPermissionsState();
+  const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
+  const canCreate = permissions.includes(PERMISSIONS.SECTORS_CREATE);
   const [page, setPage] = useState(1);
-  const [response, setResponse] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search.trim());
   const [filtersVisible, setFiltersVisible] = useState(false);
-  const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
+  const [draftFilters, setDraftFilters] = useState(EMPTY_SECTOR_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState(EMPTY_SECTOR_FILTERS);
+  const [response, setResponse] = useState(null);
+  const [loadState, setLoadState] = useState("loading");
   const [metric, setMetric] = useState(SECTOR_PRESENCE_METRICS.PROPERTIES);
   const [ranking, setRanking] = useState(null);
   const [rankingError, setRankingError] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportResult, setExportResult] = useState(null);
 
-  // A cada foco, para mostrar o que acabou de ser cadastrado.
-  useFocusEffect(
-    useCallback(() => {
-      let isMounted = true;
-      setIsLoading(true);
-      setLoadError(false);
+  // Recarrega a cada foco: ao voltar do cadastro ou da edição, a lista mostra o
+  // que foi salvo. "Tentar novamente" chama o mesmo carregamento.
+  const loadList = useCallback(() => {
+    if (!permissionsLoaded || !canRead) return undefined;
 
-      listSectors({ page, search, filters: appliedFilters })
-        .then((nextResponse) => {
-          if (isMounted) setResponse(nextResponse);
-        })
-        .catch(() => {
-          if (isMounted) setLoadError(true);
-        })
-        .finally(() => {
-          if (isMounted) setIsLoading(false);
-        });
+    let isMounted = true;
+    setLoadState("loading");
 
-      return () => {
-        isMounted = false;
-      };
-    }, [appliedFilters, page, search]),
-  );
+    listSectors({
+      page,
+      pageSize: PAGE_SIZE,
+      search: debouncedSearch,
+      filters: appliedFilters,
+    })
+      .then((nextResponse) => {
+        if (!isMounted) return;
+
+        // A página aberta deixou de existir: pede a última, que recarrega.
+        const lastPage = findPageOutOfRange(nextResponse.pagination, page);
+        if (lastPage !== null) {
+          setPage(lastPage);
+          return;
+        }
+
+        setResponse(nextResponse);
+        setLoadState("ready");
+      })
+      .catch((error) => {
+        if (!isMounted) return;
+        setLoadState(error?.code === "FORBIDDEN" ? "forbidden" : "error");
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [appliedFilters, canRead, debouncedSearch, page, permissionsLoaded]);
+
+  useFocusEffect(loadList);
 
   // O gráfico ignora busca e filtros: compara a rede inteira.
   useEffect(() => {
+    if (!permissionsLoaded || !canRead) return undefined;
+
     let isMounted = true;
 
     getSectorPresenceRanking({ metric })
@@ -99,7 +130,7 @@ export default function SectorsScreen() {
     return () => {
       isMounted = false;
     };
-  }, [metric]);
+  }, [canRead, metric, permissionsLoaded]);
 
   // Limpa antes de carregar, para não misturar barras e rótulo de métricas.
   function handleMetricChange(nextMetric) {
@@ -113,19 +144,21 @@ export default function SectorsScreen() {
     setPage(1);
   }
 
-  function handleFilterChange(key, value) {
-    setDraftFilters((current) => ({ ...current, [key]: value }));
+  function applyFilters(nextFilters) {
+    setDraftFilters(nextFilters);
+    setAppliedFilters(nextFilters);
+    setPage(1);
   }
 
   function handleClearFilters() {
-    setDraftFilters(EMPTY_FILTERS);
-    setAppliedFilters(EMPTY_FILTERS);
-    setPage(1);
+    applyFilters(EMPTY_SECTOR_FILTERS);
   }
 
-  function handleApplyFilters() {
-    setAppliedFilters({ ...draftFilters });
-    setPage(1);
+  // "Limpar busca" limpa a busca e os filtros (decisão de 2026-10-08, seção
+  // 4.1 da especificação).
+  function handleClearSearch() {
+    setSearch("");
+    applyFilters(EMPTY_SECTOR_FILTERS);
   }
 
   // Mesma busca e filtros da lista, sem paginação. O CSV vem na resposta da
@@ -137,7 +170,7 @@ export default function SectorsScreen() {
     setIsExporting(true);
     try {
       const report = await exportSectorsReport({
-        search,
+        search: debouncedSearch,
         filters: appliedFilters,
       });
       await deliverFile({
@@ -165,6 +198,17 @@ export default function SectorsScreen() {
 
   useHardwareBack(handleHardwareBack);
 
+  // A consulta das permissões que falhou é erro, não falta de permissão.
+  const isForbidden =
+    (permissionsLoaded && !permissionsFailed && !canRead) || loadState === "forbidden";
+  const isFiltering = Boolean(debouncedSearch) || hasActiveFilters(appliedFilters);
+  const isEmpty =
+    loadState === "ready" && response?.pagination.totalItems === 0 && !isFiltering;
+  const isWithoutResults =
+    loadState === "ready" && response?.pagination.totalItems === 0 && isFiltering;
+  const hasError = permissionsFailed || loadState === "error";
+  const showChart = permissionsLoaded && !hasError && !isEmpty && !isWithoutResults;
+
   const exportModal = exportResult?.error
     ? {
         iconName: "error",
@@ -179,6 +223,71 @@ export default function SectorsScreen() {
         description: "",
       };
 
+  function renderContent() {
+    if (hasError) {
+      return (
+        <StateCard
+          action={{
+            label: "Tentar novamente",
+            onPress: permissionsFailed ? reloadPermissions : loadList,
+          }}
+          description="Verifique sua conexão e tente novamente."
+          icon="alert-circle"
+          title="Não foi possível carregar os setores"
+          tone={STATE_CARD_TONES.WARNING}
+        />
+      );
+    }
+
+    if (!permissionsLoaded || loadState === "loading") {
+      return <SkeletonList label="Carregando setores…" />;
+    }
+
+    if (isEmpty) {
+      return (
+        <StateCard
+          action={
+            canCreate
+              ? {
+                  label: "Adicionar setor",
+                  onPress: () => router.push("/sectors/new"),
+                  primary: true,
+                }
+              : undefined
+          }
+          description="Cadastre o primeiro setor para começar a organizar a estrutura da rede."
+          icon="sector"
+          title="Nenhum setor cadastrado ainda"
+        />
+      );
+    }
+
+    if (isWithoutResults) {
+      return (
+        <StateCard
+          action={{ label: "Limpar busca", onPress: handleClearSearch }}
+          description={
+            debouncedSearch
+              ? `Não encontramos setores para “${debouncedSearch}”. Revise a busca ou limpe os filtros.`
+              : "Não encontramos setores com esses filtros. Revise a busca ou limpe os filtros."
+          }
+          icon="search-minus"
+          title="Nenhum setor encontrado"
+        />
+      );
+    }
+
+    return (
+      <>
+        <SectorList
+          onPress={(sector) => router.push(`/sectors/${sector.id}`)}
+          sectors={response.items}
+        />
+        <Pagination {...response.pagination} itemLabel="setores" onPageChange={setPage} />
+      </>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <KeyboardAwareScrollView
@@ -191,63 +300,82 @@ export default function SectorsScreen() {
           title="Setores"
         />
 
-        <SectorPresenceCard
-          hasError={rankingError}
-          metric={metric}
-          onMetricChange={handleMetricChange}
-          ranking={ranking}
-        />
-
-        <SearchFilterBar
-          filtersVisible={filtersVisible}
-          onChangeText={handleSearchChange}
-          onFilterPress={() => setFiltersVisible((visible) => !visible)}
-          placeholder="Buscar setor"
-          value={search}
-        />
-        {filtersVisible && (
-          <FilterPanel
-            fields={FILTER_FIELDS}
-            onApply={handleApplyFilters}
-            onChange={handleFilterChange}
-            onClear={handleClearFilters}
-            title="Filtrar setores"
-            values={draftFilters}
+        {isForbidden ? (
+          // SET 01.6: sem a permissão de leitura, nem busca nem filtros.
+          <StateCard
+            action={{ label: "Voltar ao início", onPress: () => router.replace("/home") }}
+            description="Fale com um administrador para liberar a visualização de setores."
+            icon="lock"
+            title="Você não tem acesso a esta área"
           />
-        )}
-
-        <Button
-          buttonStyle={BUTTON_STYLES.OUTLINE}
-          iconLeft="download"
-          iconSize={18}
-          label="Exportar relatório"
-          loading={isExporting}
-          onPress={handleExport}
-          size={BUTTON_SIZES.LARGE}
-          style={styles.exportButton}
-        />
-
-        <Text style={styles.sectionTitle}>Todos os setores</Text>
-
-        {isLoading ? (
-          <View style={styles.loadingContainer}>
-            <Loading accessibilityLabel="Carregando setores" />
-          </View>
-        ) : loadError || !response ? (
-          <View style={styles.loadingContainer}>
-            <Text style={styles.errorText}>
-              Não foi possível carregar os setores. Tente novamente em alguns
-              instantes.
-            </Text>
-          </View>
         ) : (
           <>
-            <SectorList sectors={response.items} />
-            <Pagination
-              {...response.pagination}
-              itemLabel="setores"
-              onPageChange={setPage}
+            {showChart ? (
+              <SectorPresenceCard
+                hasError={rankingError}
+                metric={metric}
+                onMetricChange={handleMetricChange}
+                ranking={ranking}
+              />
+            ) : null}
+
+            <SearchFilterBar
+              filtersVisible={filtersVisible}
+              onChangeText={handleSearchChange}
+              onFilterPress={() => setFiltersVisible((visible) => !visible)}
+              placeholder="Buscar setor"
+              value={search}
             />
+            {filtersVisible ? (
+              <FilterPanel
+                fields={SECTOR_FILTER_FIELDS}
+                onApply={() => {
+                  applyFilters(draftFilters);
+                  setFiltersVisible(false);
+                }}
+                onChange={(key, value) =>
+                  setDraftFilters((current) => ({ ...current, [key]: value }))
+                }
+                onClear={handleClearFilters}
+                title="Filtrar setores"
+                values={draftFilters}
+              />
+            ) : null}
+            <FilterChips
+              chips={buildSectorFilterChips(appliedFilters)}
+              onClear={handleClearFilters}
+              onRemove={(key) => applyFilters({ ...appliedFilters, [key]: "" })}
+            />
+
+            <View style={styles.topActions}>
+              {/* SET 01.3: no estado vazio o botão fica dentro do cartão. */}
+              {canCreate && !isEmpty ? (
+                <Button
+                  iconLeft="plus"
+                  iconSize={16}
+                  label="Adicionar setor"
+                  onPress={() => router.push("/sectors/new")}
+                  size={BUTTON_SIZES.LARGE}
+                  style={styles.actionButton}
+                  textStyle={styles.actionText}
+                />
+              ) : null}
+              <Button
+                buttonStyle={BUTTON_STYLES.OUTLINE}
+                iconLeft="download"
+                iconSize={18}
+                label="Exportar relatório"
+                loading={isExporting}
+                onPress={handleExport}
+                size={BUTTON_SIZES.LARGE}
+                style={styles.actionButton}
+                textStyle={styles.actionText}
+              />
+            </View>
+
+            <Text style={styles.sectionTitle}>Todos os setores</Text>
+
+            {renderContent()}
           </>
         )}
       </KeyboardAwareScrollView>
@@ -274,22 +402,13 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     gap: 16,
   },
-  exportButton: { borderRadius: 12 },
+  topActions: { gap: 12 },
+  actionButton: { borderRadius: 12 },
+  actionText: { ...fontVariants.inter.semiBold, fontSize: 14, lineHeight: 20 },
   sectionTitle: {
     ...typography.h6,
     ...fontVariants.inter.bold,
     marginTop: 8,
     color: colors.text.primary,
-  },
-  loadingContainer: {
-    minHeight: 260,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  errorText: {
-    ...typography.body,
-    ...fontVariants.montserrat.regular,
-    color: colors.status.dangerText,
-    textAlign: "center",
   },
 });

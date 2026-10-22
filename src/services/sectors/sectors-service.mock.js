@@ -3,9 +3,11 @@ import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
 import { MOCK_PROPERTIES } from "../mocks/fixtures/properties-fixtures";
+import { JOB_TITLE_STATUS, MOCK_JOB_TITLE_LINKED_USERS } from "../mocks/fixtures/job-titles-fixtures";
 import {
+  MOCK_SECTOR_CONFLICT_NAME,
   MOCK_SECTOR_ERROR_NAME,
-  MOCK_SECTORS,
+  MOCK_SECTOR_PENDING_INVITATIONS,
   MOCK_TYPE_SECTORS_CONFLICT,
   PRESENCE_BY_PROPERTY_TYPE,
   SECTOR_PRESENCE_OPTIONS,
@@ -13,6 +15,7 @@ import {
   SECTOR_TYPE_OPTIONS,
   SECTORS_PAGE_SIZE,
 } from "../mocks/fixtures/sectors-fixtures";
+import { findJobTitleRecord } from "../mocks/job-titles-store";
 import {
   isPropertyType,
   propertyTypesOfSector,
@@ -21,11 +24,25 @@ import {
   sectorRefsOfType,
   sectorsEtagOfType,
 } from "../mocks/property-type-sectors-store";
+import {
+  jobTitleIdsOfSector,
+  replaceJobTitleIdsOfSector,
+  sectorJobTitlesEtagOf,
+} from "../mocks/sector-job-titles-store";
+import {
+  addSectorRecord,
+  allSectorRecords,
+  bumpSectorVersion,
+  findSectorRecord,
+  saveSectorRecord,
+  sectorEtagOf,
+} from "../mocks/sectors-store";
 
-// Mock de cliente (ADR-021) das operações de setores e de setores do tipo de
-// propriedade do contrato `estrutura-organizacional.openapi.yaml`. A presença é
-// a lista derivada dos tipos de propriedade (ADR-017); o relatório é o próprio
-// CSV, em bytes (ADR-018).
+// Mock de cliente (ADR-021) das operações de setores, dos cargos do setor e dos
+// setores do tipo de propriedade do contrato
+// `estrutura-organizacional.openapi.yaml`. A presença é a lista derivada dos
+// tipos de propriedade (ADR-017); o relatório é o próprio CSV, em bytes
+// (ADR-018).
 
 function validationError(field) {
   return new ApiRequestError("Um ou mais campos são inválidos.", {
@@ -59,7 +76,7 @@ function present(sector) {
 }
 
 function allSectors() {
-  return MOCK_SECTORS.map(present);
+  return allSectorRecords().map(present);
 }
 
 function normalizeSearchValue(value = "") {
@@ -344,13 +361,13 @@ export async function replacePropertyTypeSectors(
   }
 
   const ids = [...new Set(sectorIds)];
-  if (ids.some((id) => !MOCK_SECTORS.some((sector) => sector.id === id))) {
+  if (ids.some((id) => !findSectorRecord(id))) {
     throw validationError("sectorIds");
   }
 
   const blocked = sectorIdsOfType(type)
     .filter((id) => !ids.includes(id))
-    .map((id) => MOCK_SECTORS.find((sector) => sector.id === id))
+    .map(findSectorRecord)
     .map((sector) => ({
       id: sector.id,
       name: sector.name,
@@ -368,4 +385,305 @@ export async function replacePropertyTypeSectors(
   replaceSectorIdsOfType(type, ids);
 
   return { type, sectors: sectorRefsOfType(type), etag: sectorsEtagOfType(type) };
+}
+
+/** `getSectorFormOptions`: cargos ficam em `listJobTitles` (ADR-020). */
+export async function getSectorFormOptions() {
+  await mockLatency();
+
+  return { types: SECTOR_TYPE_OPTIONS.map((option) => ({ ...option })) };
+}
+
+function findSectorOrThrow(id) {
+  const sector = findSectorRecord(String(id ?? "").trim());
+
+  if (!sector) {
+    throw new ApiRequestError("Setor não encontrado.", {
+      status: 404,
+      code: "SECTOR_NOT_FOUND",
+    });
+  }
+
+  return sector;
+}
+
+/** `getSector`: ativo ou inativo (RN-ORG-167), com o `ETag` da versão atual. */
+export async function getSector(id) {
+  await mockLatency();
+
+  const sector = findSectorOrThrow(id);
+
+  return { sector: present(sector), etag: sectorEtagOf(sector.id) };
+}
+
+/**
+ * `If-Match` obrigatório (428) e igual à versão atual (412), como no ADR-017.
+ * O nome `MOCK_SECTOR_CONFLICT_NAME` simula outra pessoa salvando antes.
+ */
+function assertCurrentVersion(sector, etag, nextName) {
+  if (!etag) {
+    throw new ApiRequestError("Informe a versão do registro no header If-Match.", {
+      status: 428,
+      code: "PRECONDITION_REQUIRED",
+    });
+  }
+
+  if (normalizeSearchValue(nextName) === MOCK_SECTOR_CONFLICT_NAME) {
+    bumpSectorVersion(sector.id);
+  }
+
+  if (etag !== sectorEtagOf(sector.id)) {
+    throw new ApiRequestError(
+      "O registro foi alterado por outra pessoa. Recarregue e tente novamente.",
+      { status: 412, code: "PRECONDITION_FAILED" },
+    );
+  }
+}
+
+/**
+ * Entrada de `createSector` e de `SectorUpdateInput`: campo desconhecido,
+ * ausente ou inválido vira `VALIDATION_ERROR` com `details.field` (ADR-011).
+ * Nome e tipo são obrigatórios (RN-ORG-200).
+ */
+function readSectorInput(input = {}, allowedFields) {
+  const unknownField = Object.keys(input).find((field) => !allowedFields.includes(field));
+  if (unknownField) throw validationError(unknownField);
+
+  const name = String(input.name ?? "").trim();
+  if (!name) throw validationError("name");
+  if (!SECTOR_TYPE_OPTIONS.some((option) => option.value === input.type)) {
+    throw validationError("type");
+  }
+
+  return { name, type: input.type };
+}
+
+function assertNotTheErrorScenario(name) {
+  if (normalizeSearchValue(name) === MOCK_SECTOR_ERROR_NAME) {
+    throw new ApiRequestError("Erro interno do servidor.", {
+      status: 500,
+      code: "INTERNAL_SERVER_ERROR",
+    });
+  }
+}
+
+/** Nome único, sem diferenciar maiúsculas e acentos (RN-ORG-67). */
+function assertNameIsAvailable(name, ignoredId = null) {
+  const normalizedName = normalizeSearchValue(name);
+  const isDuplicated = allSectorRecords().some(
+    (sector) => sector.id !== ignoredId && normalizeSearchValue(sector.name) === normalizedName,
+  );
+
+  if (isDuplicated) {
+    throw new ApiRequestError("Já existe um setor com este nome.", {
+      status: 409,
+      code: "SECTOR_ALREADY_EXISTS",
+    });
+  }
+}
+
+/** Cargos do setor no formato `JobTitle`, na ordem gravada. */
+function jobTitlesOfSector(sectorId) {
+  return jobTitleIdsOfSector(sectorId).map(findJobTitleRecord).filter(Boolean);
+}
+
+/**
+ * Lista pretendida de cargos: repetidos contam uma vez; inexistente é 400, e
+ * cargo inativo também, a menos que já esteja na lista atual (o cargo inativo
+ * continua nas listas, sem poder ser escolhido de novo; RN-ORG-98).
+ */
+function readJobTitleIds(jobTitleIds, currentIds = []) {
+  if (!Array.isArray(jobTitleIds) || jobTitleIds.some((id) => typeof id !== "string")) {
+    throw validationError("jobTitleIds");
+  }
+
+  const ids = [...new Set(jobTitleIds)];
+  const isInvalid = ids.some((id) => {
+    const jobTitle = findJobTitleRecord(id);
+    return (
+      !jobTitle ||
+      (jobTitle.status === JOB_TITLE_STATUS.INACTIVE && !currentIds.includes(id))
+    );
+  });
+
+  if (isInvalid) throw validationError("jobTitleIds");
+
+  return ids;
+}
+
+/**
+ * `createSector`. Nasce ativo, com presença vazia e contagens em zero; o
+ * código interno é gerado aqui (RN-ORG-66). `jobTitleIds` é opcional e a tela
+ * não o envia: o cadastro não pede cargos (RN-ORG-200 e TASK-DOC-043).
+ *
+ * `context.roles` existe só no mock, que não tem sessão: o servidor real deriva
+ * as permissões do access token.
+ */
+export async function createSector(input = {}, context = {}) {
+  await mockLatency();
+
+  assertPermission(context, PERMISSIONS.SECTORS_CREATE);
+
+  const { jobTitleIds, ...sectorInput } = input;
+  const values = readSectorInput(sectorInput, ["name", "type"]);
+  const ids = jobTitleIds === undefined ? [] : readJobTitleIds(jobTitleIds);
+
+  assertNotTheErrorScenario(values.name);
+  assertNameIsAvailable(values.name);
+
+  const sector = addSectorRecord(values);
+  replaceJobTitleIdsOfSector(sector.id, ids);
+
+  return { ...present(sector), jobTitles: jobTitlesOfSector(sector.id) };
+}
+
+/**
+ * `updateSector`: nome e tipo. Situação, cargos e presença têm operações
+ * próprias. PENDENTE no contrato: o tipo editável é desenho provisório.
+ */
+export async function updateSector(id, input = {}, { etag, roles } = {}) {
+  await mockLatency();
+
+  const current = findSectorOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.SECTORS_UPDATE);
+
+  const values = readSectorInput(input, ["name", "type"]);
+
+  assertCurrentVersion(current, etag, values.name);
+  assertNotTheErrorScenario(values.name);
+  assertNameIsAvailable(values.name, current.id);
+
+  const sector = saveSectorRecord(current, values);
+
+  return { sector: present(sector), etag: sectorEtagOf(sector.id) };
+}
+
+/**
+ * `inactivateSector`. Recusada enquanto houver vínculos ativos: tipos de
+ * propriedade, usuários, convites pendentes ou responsabilidades (RN-ORG-61 a
+ * RN-ORG-64), com `details` do que bloqueou. O mock não tem responsabilidades.
+ */
+export async function inactivateSector(id, { etag, roles } = {}) {
+  await mockLatency();
+
+  const current = findSectorOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.SECTORS_UPDATE);
+  assertCurrentVersion(current, etag);
+
+  if (current.status === SECTOR_STATUS.INACTIVE) {
+    throw new ApiRequestError("Este setor já está inativo.", {
+      status: 409,
+      code: "SECTOR_ALREADY_INACTIVE",
+    });
+  }
+
+  const details = {
+    propertyTypes: propertyTypesOfSector(current.id),
+    linkedUsersCount: current.collaboratorsCount ?? 0,
+    pendingInvitationsCount: MOCK_SECTOR_PENDING_INVITATIONS[current.id] ?? 0,
+    activeResponsibilitiesCount: 0,
+  };
+
+  if (
+    details.propertyTypes.length > 0 ||
+    details.linkedUsersCount > 0 ||
+    details.pendingInvitationsCount > 0
+  ) {
+    throw new ApiRequestError("O setor possui vínculos ativos.", {
+      status: 409,
+      code: "SECTOR_HAS_LINKED_USERS",
+      details,
+    });
+  }
+
+  const sector = saveSectorRecord(current, { status: SECTOR_STATUS.INACTIVE });
+
+  return { sector: present(sector), etag: sectorEtagOf(sector.id) };
+}
+
+/** `getSectorJobTitles`: `{ sectorId, jobTitles, etag }`. */
+export async function getSectorJobTitles(id) {
+  await mockLatency();
+
+  const sector = findSectorOrThrow(id);
+
+  return {
+    sectorId: sector.id,
+    jobTitles: jobTitlesOfSector(sector.id),
+    etag: sectorJobTitlesEtagOf(sector.id),
+  };
+}
+
+/**
+ * `replaceSectorJobTitles`: substitui a lista completa, de uma vez, ou não
+ * aplica nada (RN-ORG-98). Setor inativo é 409 `SECTOR_ALREADY_INACTIVE`;
+ * retirar cargo com ocupantes ou convites, num setor com colaboradores, é 409
+ * `JOB_TITLE_HAS_LINKED_USERS` com `details.jobTitles`; sem `etag` é 428 e com
+ * `etag` desatualizado é 412.
+ *
+ * A tela da lista de cargos do setor é do menu Vínculos (TASK-DOC-043).
+ */
+export async function replaceSectorJobTitles(id, { jobTitleIds } = {}, { etag, roles } = {}) {
+  await mockLatency();
+
+  const sector = findSectorOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.SECTOR_JOB_TITLES_UPDATE);
+
+  if (!etag) {
+    throw new ApiRequestError("Informe a versão do registro no header If-Match.", {
+      status: 428,
+      code: "PRECONDITION_REQUIRED",
+    });
+  }
+
+  if (etag !== sectorJobTitlesEtagOf(sector.id)) {
+    throw new ApiRequestError(
+      "O registro foi alterado por outra pessoa. Recarregue e tente novamente.",
+      { status: 412, code: "PRECONDITION_FAILED" },
+    );
+  }
+
+  if (sector.status === SECTOR_STATUS.INACTIVE) {
+    throw new ApiRequestError("Este setor está inativo e não recebe cargos.", {
+      status: 409,
+      code: "SECTOR_ALREADY_INACTIVE",
+    });
+  }
+
+  const currentIds = jobTitleIdsOfSector(sector.id);
+  const ids = readJobTitleIds(jobTitleIds, currentIds);
+
+  const blocked =
+    sector.collaboratorsCount > 0
+      ? currentIds
+          .filter((jobTitleId) => !ids.includes(jobTitleId))
+          .map((jobTitleId) => ({
+            jobTitle: findJobTitleRecord(jobTitleId),
+            linked: MOCK_JOB_TITLE_LINKED_USERS[jobTitleId],
+          }))
+          .filter(
+            ({ linked }) =>
+              linked && (linked.linkedUsersCount > 0 || linked.pendingInvitationsCount > 0),
+          )
+          .map(({ jobTitle, linked }) => ({ id: jobTitle.id, name: jobTitle.name, ...linked }))
+      : [];
+
+  if (blocked.length > 0) {
+    throw new ApiRequestError("O cargo possui ocupantes no setor.", {
+      status: 409,
+      code: "JOB_TITLE_HAS_LINKED_USERS",
+      details: { jobTitles: blocked },
+    });
+  }
+
+  replaceJobTitleIdsOfSector(sector.id, ids);
+
+  return {
+    sectorId: sector.id,
+    jobTitles: jobTitlesOfSector(sector.id),
+    etag: sectorJobTitlesEtagOf(sector.id),
+  };
 }

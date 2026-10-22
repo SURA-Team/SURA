@@ -232,7 +232,8 @@ propriedade traz uma nova, e as imagens dela usam `cachePolicy="none"` no
 `getUserPermissions({ roles })` ainda é só mock. As permissões são strings no
 formato `dominio.recurso.acao` (`structures.properties.read`, `.create` e
 `.update`; `structures.sectors.read`, `.create` e `.update`;
-`structures.propertyTypes.sectors.update`; `structures.jobTitles.read`). A
+`structures.sectors.jobTitles.update`; `structures.propertyTypes.sectors.update`;
+`structures.jobTitles.read`, `.create` e `.update`). A
 interface só esconde o que não foi concedido; recusar a operação é do servidor.
 O nome `structures.propertyTypes.sectors.update` é o do ADR-017 aprovado; o
 docs-sura#126 (TASK-DOC-045), ainda sem merge, o renomeia para
@@ -251,6 +252,35 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 | `exportSectorsReport({ search, filters })` | `GET /sectors/report?status=&search=&presence=&type=`, como arquivo |
 | `getPropertyTypeSectors(type)` | `GET /property-types/{type}/sectors`, devolve `{ type, sectors, etag }` |
 | `replacePropertyTypeSectors(type, { sectorIds }, { etag })` | `PUT /property-types/{type}/sectors` com `{ sectorIds }` e `If-Match` |
+| `getSectorFormOptions()` | `GET /sectors/form-options`, devolve `{ types }` |
+| `getSector(id)` | `GET /sectors/{id}`, devolve `{ sector, etag }` |
+| `createSector({ name, type })` | `POST /sectors`, sem `jobTitleIds` |
+| `updateSector(id, { name, type }, { etag })` | `PUT /sectors/{id}` com `If-Match`, devolve `{ sector, etag }` |
+| `inactivateSector(id, { etag })` | `POST /sectors/{id}/inactivate` com `If-Match`, devolve `{ sector, etag }` |
+| `getSectorJobTitles(id)` | `GET /sectors/{id}/job-titles`, devolve `{ sectorId, jobTitles, etag }` |
+| `replaceSectorJobTitles(id, { jobTitleIds }, { etag })` | `PUT /sectors/{id}/job-titles` com `{ jobTitleIds }` e `If-Match` |
+
+As telas de setor da TASK-ORG-013 usam essas operações assim:
+
+- a lista (`/sectors`) manda `status` pelo filtro "Situação" e abre o detalhe
+  por "Ver detalhes". O filtro "Propriedade" do frame não existe no contrato: a
+  tela usa `presence`, com o rótulo "Presente em";
+- o detalhe (`/sectors/[id]`) mostra as propriedades em que o setor está ativo
+  com `listProperties` filtrado por cada `type` da presença, como manda a
+  descrição de `getSector`. Sem `structures.properties.read`, ou com falha nessa
+  consulta, o resto do detalhe aparece;
+- o cadastro (`/sectors/new`) envia só `name` e `type`: o cadastro não pede
+  cargos (RN-ORG-200), e `jobTitleIds` sai do contrato na TASK-DOC-043.
+  `SECTOR_ALREADY_EXISTS` volta à etapa "Dados" com o campo Nome em destaque;
+- a edição (`/sectors/[id]/edit`) e a inativação, no detalhe, usam o `ETag` de
+  `getSector`. Com HTTP 412 ou 428, a tela recarrega o setor antes do pop-up
+  "Edição em conflito". `SECTOR_HAS_LINKED_USERS` mostra o texto da seção 5.2
+  das Mensagens, sem as contagens de `details`, cujo formato está pendente na
+  especificação;
+- o detalhe mostra os cargos do setor só para leitura, com
+  `getSectorJobTitles`; a falha dessa consulta não derruba a tela.
+  `replaceSectorJobTitles` não tem tela: incluir e retirar cargos passa para o
+  menu Vínculos (TASK-DOC-043).
 
 - `presence` é uma lista (ADR-017). A tela mostra "Hotéis", "Sedes" ou "Hotéis
   e sedes", e a lista vazia, que é estado válido, como "Não vinculado a hotéis
@@ -275,11 +305,46 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 
 ## Cargos
 
-`services/job-titles/job-titles-service.js` consome `GET /job-titles` (ADR-020)
-com `page`, `pageSize`, `sortOrder`, `descendantOf`, `status`, `search` e
-`sectorType`. O cargo é `jobTitle`; `role` designa só o papel de autorização
-(`user.roles`). Nenhuma tela consome o catálogo ainda: as telas de cargos e do
-vínculo de cargos ao setor são da TASK-ORG-013.
+`services/job-titles/job-titles-service.js` consome o catálogo de cargos
+(ADR-020). O cargo é `jobTitle`; `role` designa só o papel de autorização
+(`user.roles`).
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortOrder })` | `GET /job-titles?page=&pageSize=&sortOrder=&descendantOf=&status=&search=&sectorType=` |
+| `getJobTitle(id)` | `GET /job-titles/{id}` |
+| `createJobTitle({ name, description? })` | `POST /job-titles` |
+| `updateJobTitle(id, { name, description? })` | `PUT /job-titles/{id}`, sem `If-Match` |
+| `inactivateJobTitle(id)` | `POST /job-titles/{id}/inactivate`, sem `If-Match` |
+
+As telas de `/job-titles` (TASK-ORG-013) usam a busca por trecho do nome e o
+filtro `status`. A edição e a inativação de cargo não têm controle otimista
+(TASK-DOC-042), por isso não há conflito de edição. O `JobTitleInput` só aceita
+`name` e `description`: o cargo superior tem rota própria,
+`PUT /job-titles/{id}/parent` (`updateJobTitleParent`, ADR-030), que é do menu
+Vínculos (TASK-ORG-018) e ainda não é consumida. `activateJobTitle` e `deleteJobTitle` não são consumidos: a tela não
+reativa nem exclui cargo no MVP.
+
+### Perfis do cargo
+
+`services/job-title-roles/job-title-roles-service.js` consome as operações de
+perfis do contrato de Usuários (ADR-030), sob o mesmo prefixo `/api/v1`:
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listRoles({ page, pageSize })` | `GET /roles?page=&pageSize=` (`users.roles.read`) |
+| `getJobTitleRoles(jobTitleId)` | `GET /job-title-roles/{jobTitleId}` |
+| `replaceJobTitleRoles(jobTitleId, { roles })` | `PUT /job-title-roles/{jobTitleId}` com `{ roles }` (`users.jobTitleRoles.update`) |
+
+O cadastro de cargo (`/job-titles/new`) grava em duas etapas: `createJobTitle`
+e, em seguida, `replaceJobTitleRoles` com os perfis escolhidos. A tela oferece
+os perfis de `listRoles` sem os protegidos, como o `admin`, e não avança sem ao
+menos um. Exige `structures.jobTitles.create`, `users.roles.read` e
+`users.jobTitleRoles.update`. Se a segunda etapa falhar, o cargo já existe e
+fica sem perfil: a tela não volta ao formulário, que o criaria de novo, e mostra
+"Cargo cadastrado sem perfis", que pede concluir em Vínculos → Cargos. O texto é
+provisório até a TASK-UX-016, e a tela de Vínculos é da TASK-ORG-018, por isso o
+pop-up indica o caminho sem abri-lo. A edição do cargo não oferece perfis.
 
 O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
 contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
@@ -418,3 +483,4 @@ código ainda precisa mudar.
 | 2026-10-19 | Conferência com o contrato de Estrutura Organizacional aprovado em 2026-10-18: `PUT /properties/{id}` como substituição completa, bloqueio da inativação com `pendingInvitationsCount` e 503 `SERVICE_UNAVAILABLE` (TASK-ORG-012) | Compatível: o app já enviava o corpo completo; o mock passou a dar a cada propriedade os setores do seu tipo |
 | 2026-10-20 | Setores pela API do contrato, com `presence` em lista, relatório como arquivo baixado com `Authorization`, setores do tipo com `If-Match` e catálogo em `/job-titles` (TASK-ORG-006) | Incompatível com o mock anterior: `presence` deixa de ser texto único e o relatório deixa de vir em JSON |
 | 2026-10-20 | Consumo do contrato de Arquivos: busca, detalhe, acesso de leitura e envio em duas etapas (TASK-ARQ-005) | Sem impacto nas operações existentes |
+| 2026-10-21 | Cadastro, consulta, edição e inativação de setor com `If-Match`, lista de cargos do setor (leitura no detalhe; alteração só no serviço), e cadastro, consulta, edição e inativação de cargo (TASK-ORG-013) | Compatível: operações novas |

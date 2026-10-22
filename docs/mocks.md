@@ -296,12 +296,68 @@ um tipo; para exercitar a retirada, inclua Qualidade e depois a retire.
 | Busca `erro` em `exportSectorsReport` | 500 `INTERNAL_SERVER_ERROR` |
 | Incluir Qualidade no tipo Sede (`MOCK_TYPE_SECTORS_CONFLICT`) | 412 `PRECONDITION_FAILED`, como se outra pessoa tivesse incluído Qualidade antes; a lista recarregada já a traz, e a nova tentativa passa |
 
-### Cargos (TASK-ORG-006)
+#### Cadastro, edição e inativação de setor (TASK-ORG-013)
+
+Os setores vigentes ficam em `src/services/mocks/sectors-store.js`: os das
+fixtures mais os cadastrados e editados na execução, com a versão que vira o
+`ETag`. Os mocks de setores, de propriedades e do setor na propriedade leem
+daqui.
+
+- `getSectorFormOptions()`: `{ types }` com os três tipos.
+- `getSector(id)`: `{ sector, etag }`, ativo ou inativo.
+- `createSector({ name, type }, { roles })`: nasce ativo, com `presence: []`,
+  contagens em zero, `code` sequencial e `jobTitles` resolvidos. `jobTitleIds`
+  é aceito e validado, mas a tela não o envia.
+- `updateSector(id, { name, type }, { etag, roles })` e
+  `inactivateSector(id, { etag, roles })`: com `If-Match`, devolvem
+  `{ sector, etag }` com a versão seguinte.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `structures.sectors.create` (cadastro) ou `structures.sectors.update` (edição e inativação) | 403 `FORBIDDEN` |
+| Setor inexistente | 404 `SECTOR_NOT_FOUND` |
+| Nome vazio, tipo fora dos três ou campo desconhecido | 400 `VALIDATION_ERROR`, com `details.field` |
+| Nome de outro setor, sem diferenciar maiúsculas e acentos | 409 `SECTOR_ALREADY_EXISTS` |
+| Sem `etag` / `etag` de versão anterior | 428 `PRECONDITION_REQUIRED` / 412 `PRECONDITION_FAILED` |
+| Inativar setor já inativo | 409 `SECTOR_ALREADY_INACTIVE` |
+| Inativar setor vinculado a tipo de propriedade, com colaboradores ou com convites pendentes | 409 `SECTOR_HAS_LINKED_USERS`, com `details.propertyTypes`, `linkedUsersCount`, `pendingInvitationsCount` e `activeResponsibilitiesCount` (sempre 0) |
+
+| Entrada | Resultado |
+| --- | --- |
+| Nome `erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
+| Nome `conflito` na edição (`MOCK_SECTOR_CONFLICT_NAME`) | 412, como se outra pessoa tivesse salvo antes |
+| Inativar Qualidade | Passa: é o único setor ativo sem vínculo |
+| Inativar Recepção | 409, com 3 convites pendentes (`MOCK_SECTOR_PENDING_INVITATIONS`) |
+
+#### Cargos do setor (TASK-ORG-013)
+
+`src/services/mocks/sector-job-titles-store.js` guarda a lista de cargos de cada
+setor e sua versão, a partir dos setores que as fixtures de cargos indicam. Um
+mesmo cargo pode estar em vários setores (RN-ORG-201). O detalhe do setor mostra
+a lista só para leitura; a alteração é do menu Vínculos (TASK-DOC-043).
+
+- `getSectorJobTitles(id)`: `{ sectorId, jobTitles, etag }`.
+- `replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles })`: substitui a
+  lista completa, de uma vez. Repetidos contam uma vez.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `structures.sectors.jobTitles.update` | 403 `FORBIDDEN` |
+| Sem `etag` / `etag` desatualizado | 428 / 412 |
+| Setor inativo | 409 `SECTOR_ALREADY_INACTIVE` |
+| Cargo inexistente, ou inativo que ainda não estava na lista | 400 `VALIDATION_ERROR`, `details.field: "jobTitleIds"` |
+| Retirar, de setor com colaboradores, cargo com ocupantes ou convites (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` |
+
+A lista gravada vale para o filtro `sectorType` de `listJobTitles`.
+
+### Cargos (TASK-ORG-006 e TASK-ORG-013)
 
 `fixtures/job-titles-fixtures.js` traz 13 cargos no formato `JobTitle` (`id`,
 `code`, `name`, `description`, `parentJobTitleId`, `status`), um deles inativo,
-e, só no mock, os setores que listam cada cargo, base do filtro `sectorType`
-(TASK-ORG-017).
+e, só no mock, os setores que listam cada cargo no início da execução, ponto de
+partida da lista de cargos de cada setor. Os cargos vigentes, com os
+cadastrados e editados na execução, ficam em
+`src/services/mocks/job-titles-store.js`.
 
 `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortOrder }, { roles })`
 devolve `{ items, pagination }` ordenado por nome. Sem `status`, os inativos
@@ -314,6 +370,44 @@ inexistente.
 | Sem `structures.jobTitles.read` | 403 `FORBIDDEN` |
 | `pageSize` fora de 1 a 100 ou `status` desconhecido | 400 `VALIDATION_ERROR`, com `details.field` |
 | Busca `erro` | 500 `INTERNAL_SERVER_ERROR` |
+
+`getJobTitle(id, { roles })`, `createJobTitle(input, { roles })`,
+`updateJobTitle(id, input, { roles })` e `inactivateJobTitle(id, { roles })`
+seguem o contrato, sem `If-Match` (TASK-DOC-042). O cadastro nasce ativo, com
+`code` sequencial; a edição substitui nome e descrição e mantém o cargo
+superior. O `parentJobTitleId` no corpo é recusado como campo desconhecido,
+como no contrato.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `structures.jobTitles.read`, `.create` ou `.update` | 403 `FORBIDDEN` |
+| Cargo inexistente | 404 `JOB_TITLE_NOT_FOUND` |
+| Nome vazio ou campo desconhecido (inclusive `sectorId` e `parentJobTitleId`) | 400 `VALIDATION_ERROR`, com `details.field` |
+| Nome de outro cargo, sem diferenciar maiúsculas e acentos | 409 `JOB_TITLE_ALREADY_EXISTS` |
+| Inativar cargo já inativo | 409 `JOB_TITLE_ALREADY_INACTIVE` |
+| Inativar Recepcionista, Camareira ou Concierge (ocupantes ou convites) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com as contagens |
+| Inativar cargo com cargos inferiores ativos, como Gerente Geral | 409 `JOB_TITLE_HAS_ACTIVE_SUBORDINATES`, com `details.subordinatesCount` |
+| Nome `erro` no cadastro ou na edição | 500 `INTERNAL_SERVER_ERROR` |
+
+Analista de Suporte, Analista Financeiro e Agente de Reservas, por exemplo, podem
+ser inativados.
+
+#### Perfis do cargo (TASK-ORG-013)
+
+`src/services/job-title-roles/` segue `listRoles`, `getJobTitleRoles` e
+`replaceJobTitleRoles` do contrato de Usuários (ADR-030), com a API e o mock.
+`fixtures/roles-fixtures.js` traz seis perfis: o `admin`, protegido, e cinco de
+exemplo (Colaborador, Gerente de hotel, Governança, Recepção e Recursos
+Humanos). Os perfis de cada cargo ficam só em memória; cargo sem perfil devolve
+lista vazia.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `users.roles.read` (listar e consultar) ou `users.jobTitleRoles.update` (gravar) | 403 `FORBIDDEN` |
+| Cargo inexistente ou inativo | 400 `VALIDATION_ERROR`, `details.field: "jobTitleId"` |
+| Lista vazia ou perfil inexistente | 400 `VALIDATION_ERROR`, `details.field: "roles"` |
+| Lista com o `admin` | 409 `ROLE_IS_PROTECTED` |
+| Cargo de nome `Falha nos perfis` (`MOCK_JOB_TITLE_ROLES_FAILURE_NAME`) | 503 `SERVICE_UNAVAILABLE`, sem gravar: cadastrar esse cargo pela tela mostra "Cargo cadastrado sem perfis" |
 
 ### Usuários (TASK-USER-008)
 
@@ -441,6 +535,9 @@ src/services/mocks/
   fixtures/users-fixtures.js          usuários, convites, cargos e escopo do convite
   fixtures/files-fixtures.js          arquivos, responsáveis pelo envio e cenários
   property-type-sectors-store.js      setores vigentes de cada tipo de propriedade e sua versão
+  sectors-store.js                    setores vigentes (fixtures, cadastrados e editados) e sua versão
+  sector-job-titles-store.js          lista de cargos de cada setor e sua versão
+  job-titles-store.js                 cargos vigentes (fixtures, cadastrados e editados)
 src/services/auth/
   auth-service.js                     fachada pública: escolhe entre API e mock
   auth-service.api.js                 implementação real (HTTP)
@@ -466,7 +563,7 @@ src/services/sectors/
   sectors-service.mock.js             implementação mockada
 src/services/job-titles/
   job-titles-service.js               fachada pública: escolhe entre API e mock
-  job-titles-service.api.js           implementação real (`GET /job-titles`)
+  job-titles-service.api.js           implementação real (`/job-titles`)
   job-titles-service.mock.js          implementação mockada
 src/services/files/
   files-service.js                    fachada pública: escolhe entre API e mock
@@ -503,7 +600,21 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `getFileUploaderOptions({ roles })`
 - `getPropertyTypeSectors(type)`
 - `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`
+- `getSectorFormOptions()`
+- `getSector(id)`
+- `createSector(input, { roles })`
+- `updateSector(id, input, { etag, roles })`
+- `inactivateSector(id, { etag, roles })`
+- `getSectorJobTitles(id)`
+- `replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles })`
 - `listJobTitles(params, { roles })`
+- `getJobTitle(id, { roles })`
+- `createJobTitle(input, { roles })`
+- `listRoles(params, { roles })`
+- `getJobTitleRoles(jobTitleId, { roles })`
+- `replaceJobTitleRoles(jobTitleId, { roles: codes }, { roles })`
+- `updateJobTitle(id, input, { roles })`
+- `inactivateJobTitle(id, { roles })`
 
 As implementações real e mockada de login compartilham
 `parse-session-response.js`, então as duas produzem exatamente a mesma sessão
@@ -525,5 +636,5 @@ armazenamento local do dispositivo e não dependem de rede.
 - Não existe tela ou rota que receba o token de redefinição por deep link, então
   `resetPassword` ainda não é exercitado pela interface — apenas pelos testes.
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta
-  ao estado inicial das fixtures. Uma propriedade criada vive só na memória da
-  execução atual.
+  ao estado inicial das fixtures. Uma propriedade, um setor ou um cargo criado
+  vive só na memória da execução atual.

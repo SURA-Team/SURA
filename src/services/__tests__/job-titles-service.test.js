@@ -104,4 +104,26 @@ describe("listJobTitles (API)", () => {
       { authenticated: true },
     );
   });
+
+  // TASK-ORG-013: a edição e a inativação de cargo não levam `If-Match`.
+  it("consulta, cadastra, edita e inativa sem `If-Match`", async () => {
+    const { apiRequest } = require("../http/client");
+    const api = require("../job-titles/job-titles-service.api");
+    apiRequest.mockResolvedValue({ id: "j1" });
+
+    await api.getJobTitle("j1");
+    await api.createJobTitle({ name: "Sommelier" });
+    await api.updateJobTitle("j1", { name: "Sommelier" });
+    await api.inactivateJobTitle("j1");
+
+    expect(apiRequest.mock.calls).toEqual([
+      ["/job-titles/j1", { authenticated: true }],
+      ["/job-titles", { method: "POST", authenticated: true, body: { name: "Sommelier" } }],
+      [
+        "/job-titles/j1",
+        { method: "PUT", authenticated: true, body: { name: "Sommelier" } },
+      ],
+      ["/job-titles/j1/inactivate", { method: "POST", authenticated: true }],
+    ]);
+  });
 });

@@ -3,7 +3,7 @@ import { PERMISSIONS } from "../permissions/permissions-service";
 import { findPermissionsByRoles } from "../mocks/fixtures/permissions-fixtures";
 import { mockLatency } from "../mocks/mock-latency";
 import { MOCK_PROPERTIES } from "../mocks/fixtures/properties-fixtures";
-import { MOCK_SECTORS } from "../mocks/fixtures/sectors-fixtures";
+import { findSectorRecord } from "../mocks/sectors-store";
 import { sectorRefsOfType } from "../mocks/property-type-sectors-store";
 import {
   buildSectorHistory,
@@ -58,7 +58,7 @@ function stateOf(propertyId, sectorId) {
     sector: {
       id: sector.id,
       name: sector.name,
-      status: MOCK_SECTORS.find((item) => item.id === sector.id)?.status ?? "active",
+      status: findSectorRecord(sector.id)?.status ?? "active",
     },
     collaboratorsCount,
     jobTitlesCount: Math.min(team.length, Math.max(1, Math.ceil(collaboratorsCount / 4))),

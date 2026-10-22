@@ -89,3 +89,84 @@ export async function replacePropertyTypeSectors(type, { sectorIds }, { etag } =
 
   return { type: data?.type ?? type, sectors: data?.sectors ?? [], etag: nextEtag };
 }
+
+/** `getSectorFormOptions`: `{ types }`. */
+export async function getSectorFormOptions() {
+  return apiRequest("/sectors/form-options", { authenticated: true });
+}
+
+/** `getSector`, com o `ETag` para a edição e a inativação (ADR-017). */
+export async function getSector(id) {
+  const { data, etag } = await apiRequest(`/sectors/${encodeURIComponent(id)}`, {
+    authenticated: true,
+    withEtag: true,
+  });
+
+  return { sector: data, etag };
+}
+
+/** `createSector`: `input` com `name` e `type` (RN-ORG-200). */
+export async function createSector(input) {
+  return apiRequest("/sectors", {
+    method: "POST",
+    authenticated: true,
+    body: input,
+  });
+}
+
+/** `updateSector`: `input` no formato de `SectorUpdateInput`, com `If-Match`. */
+export async function updateSector(id, input, { etag } = {}) {
+  const { data, etag: nextEtag } = await apiRequest(`/sectors/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    authenticated: true,
+    body: input,
+    headers: etag ? { "If-Match": etag } : undefined,
+    withEtag: true,
+  });
+
+  return { sector: data, etag: nextEtag };
+}
+
+/** `inactivateSector`: sem corpo, com `If-Match`. */
+export async function inactivateSector(id, { etag } = {}) {
+  const { data, etag: nextEtag } = await apiRequest(
+    `/sectors/${encodeURIComponent(id)}/inactivate`,
+    {
+      method: "POST",
+      authenticated: true,
+      headers: etag ? { "If-Match": etag } : undefined,
+      withEtag: true,
+    },
+  );
+
+  return { sector: data, etag: nextEtag };
+}
+
+/** `getSectorJobTitles`, com o `ETag` da lista de cargos do setor. */
+export async function getSectorJobTitles(id) {
+  const { data, etag } = await apiRequest(`/sectors/${encodeURIComponent(id)}/job-titles`, {
+    authenticated: true,
+    withEtag: true,
+  });
+
+  return { sectorId: data?.sectorId ?? id, jobTitles: data?.jobTitles ?? [], etag };
+}
+
+/**
+ * `replaceSectorJobTitles`: envia sempre a lista completa pretendida, com
+ * `If-Match` (ADR-017).
+ */
+export async function replaceSectorJobTitles(id, { jobTitleIds }, { etag } = {}) {
+  const { data, etag: nextEtag } = await apiRequest(
+    `/sectors/${encodeURIComponent(id)}/job-titles`,
+    {
+      method: "PUT",
+      authenticated: true,
+      body: { jobTitleIds },
+      headers: etag ? { "If-Match": etag } : undefined,
+      withEtag: true,
+    },
+  );
+
+  return { sectorId: data?.sectorId ?? id, jobTitles: data?.jobTitles ?? [], etag: nextEtag };
+}

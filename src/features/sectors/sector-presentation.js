@@ -58,6 +58,18 @@ export function getSectorPresenceLabel(presence) {
     .join(" e ");
 }
 
+// Tipo de propriedade (`PropertyType`) de cada valor de presença. As
+// propriedades em que o setor existe são as dos tipos da presença (ADR-017).
+const PROPERTY_TYPE_BY_PRESENCE = Object.freeze({
+  [SECTOR_PRESENCE.HOTELS]: "hotel",
+  [SECTOR_PRESENCE.HEADQUARTERS]: "headquarters",
+});
+
+/** Tipos de propriedade da presença, para `listProperties` com `type`. */
+export function propertyTypesOfPresence(presence) {
+  return presenceValuesOf(presence).map((value) => PROPERTY_TYPE_BY_PRESENCE[value]);
+}
+
 /** Presença só em sedes: o gráfico usa a série das sedes. */
 export function isHeadquartersOnly(presence) {
   const values = presenceValuesOf(presence);

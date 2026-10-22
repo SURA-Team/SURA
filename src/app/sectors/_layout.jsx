@@ -26,6 +26,9 @@ export default function SectorsLayout() {
           }}
         >
           <Stack.Screen name="index" options={{ animation: "none" }} />
+          <Stack.Screen name="new" />
+          <Stack.Screen name="[id]/index" />
+          <Stack.Screen name="[id]/edit" />
         </Stack>
       </View>
     </View>

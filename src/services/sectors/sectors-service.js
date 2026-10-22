@@ -46,6 +46,47 @@ export async function replacePropertyTypeSectors(type, { sectorIds }, { etag, ro
   return implementation().replacePropertyTypeSectors(type, { sectorIds }, { etag, roles });
 }
 
+/** `{ types }`, cada um com `{ label, value }`. */
+export async function getSectorFormOptions() {
+  return implementation().getSectorFormOptions();
+}
+
+/** `{ sector, etag }`. */
+export async function getSector(id) {
+  return implementation().getSector(id);
+}
+
+/** `input`: `{ name, type }`. Devolve o setor criado (TASK-ORG-013). */
+export async function createSector(input, context = {}) {
+  return implementation().createSector(input, context);
+}
+
+/** `input` no formato de `SectorUpdateInput`; devolve `{ sector, etag }`. */
+export async function updateSector(id, input, { etag, roles } = {}) {
+  return implementation().updateSector(id, input, { etag, roles });
+}
+
+/** Devolve `{ sector, etag }`. */
+export async function inactivateSector(id, { etag, roles } = {}) {
+  return implementation().inactivateSector(id, { etag, roles });
+}
+
+/**
+ * `{ sectorId, jobTitles, etag }`. A tela da lista de cargos do setor é do
+ * menu Vínculos (TASK-DOC-043).
+ */
+export async function getSectorJobTitles(id) {
+  return implementation().getSectorJobTitles(id);
+}
+
+/**
+ * Substitui a lista completa de cargos do setor (RN-ORG-201). `etag` é o de
+ * `getSectorJobTitles`; devolve `{ sectorId, jobTitles, etag }`.
+ */
+export async function replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles } = {}) {
+  return implementation().replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles });
+}
+
 export { SECTOR_PRESENCE_METRICS } from "./sectors-service.mock";
 export {
   SECTOR_PRESENCE,
