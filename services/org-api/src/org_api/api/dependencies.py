@@ -53,6 +53,7 @@ from org_api.infrastructure.clients.dependency_failure_log import DependencyFail
 from org_api.infrastructure.database import (
     JOB_TITLE_CODE_SEQUENCE_NAME,
     PROPERTY_CODE_SEQUENCE_NAME,
+    SECTOR_CODE_SEQUENCE_NAME,
     create_database_engine,
     create_session_factory,
 )
@@ -98,6 +99,11 @@ def get_property_code_sequence() -> CodeSequence:
 
 
 @lru_cache
+def get_sector_code_sequence() -> CodeSequence:
+    return build_sector_code_sequence(get_org_settings())
+
+
+@lru_cache
 def get_job_title_repository() -> JobTitleRepository:
     return build_job_title_repository(get_org_settings())
 
@@ -133,6 +139,15 @@ def build_property_code_sequence(settings: OrgSettings) -> CodeSequence:
 
     if settings.repository_backend == "postgres":
         return PostgresCodeSequence(get_session_factory(), PROPERTY_CODE_SEQUENCE_NAME)
+
+    return InMemoryCodeSequence()
+
+
+def build_sector_code_sequence(settings: OrgSettings) -> CodeSequence:
+    """No PostgreSQL, a sequence do banco; em memoria, um contador do processo."""
+
+    if settings.repository_backend == "postgres":
+        return PostgresCodeSequence(get_session_factory(), SECTOR_CODE_SEQUENCE_NAME)
 
     return InMemoryCodeSequence()
 
@@ -363,6 +378,7 @@ def get_sector_service(
     ],
     # Os repositorios de propriedades tambem respondem `count_by_type` (`PropertyCounter`).
     property_counter: Annotated[PropertyCounter, Depends(get_property_repository)],
+    code_sequence: Annotated[CodeSequence, Depends(get_sector_code_sequence)],
 ) -> SectorService:
     return SectorService(
         repository=repository,
@@ -371,6 +387,7 @@ def get_sector_service(
         link_inspector=link_inspector,
         property_type_sectors=property_type_sectors,
         property_counter=property_counter,
+        code_sequence=code_sequence,
     )
 
 

@@ -14,7 +14,7 @@ NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
 
 def _sector(sector_id: str, name: str, status: SectorStatus = SectorStatus.ACTIVE) -> Sector:
-    return replace(Sector.new(sector_id, name, SectorType.OPERATIONAL, NOW), status=status)
+    return replace(Sector.new(sector_id, name, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"), status=status)
 
 
 

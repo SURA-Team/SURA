@@ -8,6 +8,18 @@ from enum import Enum
 
 from org_api.domain.sector_name import normalize_sector_name
 
+SECTOR_CODE_PREFIX = "SET"
+
+
+def format_sector_code(number: int) -> str:
+    """Monta o codigo interno a partir do numero da sequencia, como `SET-0001`.
+
+    Acima de 9999 a numeracao continua com mais digitos, sem alterar os codigos
+    anteriores (`RN-ORG-66`).
+    """
+
+    return f"{SECTOR_CODE_PREFIX}-{number:04d}"
+
 
 class SectorType(str, Enum):
     """Tipos de setor do contrato (`SectorType`)."""
@@ -50,6 +62,8 @@ class Sector:
     """
 
     sector_id: str
+    # Codigo interno gerado no cadastro; nao muda na edicao nem na inativacao (`RN-ORG-66`).
+    code: str
     name: str
     type: SectorType
     status: SectorStatus
@@ -65,11 +79,13 @@ class Sector:
         name: str,
         sector_type: SectorType,
         created_at: datetime,
+        code: str,
     ) -> Sector:
         """Cria um setor novo: ativo e sem presenca em propriedades (FEAT-ORG-003)."""
 
         return cls(
             sector_id=sector_id,
+            code=code,
             name=name,
             type=sector_type,
             status=SectorStatus.ACTIVE,

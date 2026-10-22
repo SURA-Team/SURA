@@ -50,7 +50,7 @@ def _context() -> Context:
 
     sectors = InMemorySectorRepository()
     for sector_id in ("s1", "s2", "s3"):
-        sectors.save(Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, NOW))
+        sectors.save(Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"))
     sectors.save(sectors.get_by_id("s3").inactivated(NOW))
 
     job_titles = InMemoryJobTitleRepository()

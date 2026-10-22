@@ -32,6 +32,7 @@ from org_api.infrastructure.database import (
 )
 from org_api.infrastructure.repositories import (
     EmptyJobTitleCatalog,
+    InMemoryCodeSequence,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
     PostgresSectorRepository,
@@ -95,10 +96,11 @@ def _cadastrar_setores(engine, *sector_ids: str) -> None:
             connection.execute(
                 text(
                     "insert into sectors"
-                    " (id, name, normalized_name, type, status, created_at, updated_at, version)"
-                    " values (:id, :id, :id, 'operational', 'active', now(), now(), 1)"
+                    " (id, code, name, normalized_name, type, status, created_at, updated_at,"
+                    " version)"
+                    " values (:id, :code, :id, :id, 'operational', 'active', now(), now(), 1)"
                 ),
-                {"id": sector_id},
+                {"id": sector_id, "code": f"SET-{sector_id}"},
             )
 
 
@@ -221,6 +223,7 @@ def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
         link_inspector=PropertyTypeSectorLinkInspector(type_sectors),
         property_type_sectors=type_sectors,
         property_counter=PostgresPropertyRepository(session_factory),
+        code_sequence=InMemoryCodeSequence(),
     )
 
     with pytest.raises(SectorHasLinkedUsersError) as erro:

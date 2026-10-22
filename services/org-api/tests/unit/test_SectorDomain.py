@@ -16,7 +16,7 @@ LATER = datetime(2026, 10, 13, 9, 30, tzinfo=UTC)
 
 
 def test_SetorNovoNasceAtivoESemPresenca() -> None:
-    sector = Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW)
+    sector = Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-sector-1")
 
     assert sector.status is SectorStatus.ACTIVE
     assert sector.is_active is True
@@ -26,7 +26,7 @@ def test_SetorNovoNasceAtivoESemPresenca() -> None:
 
 
 def test_NomeNormalizadoIgnoraCaixaEAcento() -> None:
-    sector = Sector.new("sector-1", "RECEPÇÃO", SectorType.OPERATIONAL, NOW)
+    sector = Sector.new("sector-1", "RECEPÇÃO", SectorType.OPERATIONAL, NOW, code="SET-sector-1")
 
     assert sector.name == "RECEPÇÃO"
     assert sector.normalized_name == "recepcao"
@@ -37,7 +37,7 @@ def test_TiposDoContrato() -> None:
 
 
 def test_EdicaoTrocaNomeETipoEIncrementaAVersao() -> None:
-    sector = Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW)
+    sector = Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-sector-1")
 
     edited = sector.edited("Recepção e Concierge", SectorType.SUPPORT, LATER)
 
@@ -50,7 +50,7 @@ def test_EdicaoTrocaNomeETipoEIncrementaAVersao() -> None:
 
 
 def test_InativacaoMudaASituacaoEIncrementaAVersao() -> None:
-    sector = Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW)
+    sector = Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-sector-1")
 
     inactive = sector.inactivated(LATER)
 
@@ -61,7 +61,7 @@ def test_InativacaoMudaASituacaoEIncrementaAVersao() -> None:
 
 
 def test_InativarSetorJaInativoELancaErro() -> None:
-    inactive = Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW).inactivated(LATER)
+    inactive = Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-sector-1").inactivated(LATER)
 
     with pytest.raises(SectorAlreadyInactiveError):
         inactive.inactivated(LATER)
