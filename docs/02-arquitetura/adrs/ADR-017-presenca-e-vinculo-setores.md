@@ -5,9 +5,9 @@ identificador: ADR-017
 decisao: aceito
 modulo: estrutura-organizacional
 area: arquitetura
-atualizado_em: 2026-10-07
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+atualizado_em: 2026-10-20
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-20
 tags:
   - tipo/adr
   - status/aprovado
@@ -23,7 +23,7 @@ tags:
 | Status | Aceito |
 | Data | 2026-10-05 |
 | Decisores | Eduardo Kipper |
-| Revisão | Substitui a versão aceita em 2026-09-23 quanto ao vínculo de setores, que passa da propriedade ao tipo de propriedade |
+| Revisão | Substitui a versão aceita em 2026-09-23 quanto ao vínculo de setores, que passa da propriedade ao tipo de propriedade. Revisão de 2026-10-20: a permissão do vínculo passa a ter três partes, conforme a TASK-DOC-045 |
 
 ## Contexto
 
@@ -97,9 +97,11 @@ O código `SECTOR_HAS_LINKED_USERS` entra no catálogo do [ADR-019](ADR-019-resp
 | Operação | Permissão |
 |---|---|
 | `GET /property-types/{type}/sectors` | `structures.sectors.read` |
-| `PUT /property-types/{type}/sectors` | `structures.propertyTypes.sectors.update` |
+| `PUT /property-types/{type}/sectors` | `structures.propertyTypeSectors.update` |
 
 A alteração atinge todas as propriedades do tipo de uma só vez, por isso tem permissão própria, separada da edição de propriedade e da edição de setor.
+
+Em 2026-10-20, Eduardo Kipper decidiu que o código dessa permissão segue o formato de três partes do `PermissionCode`, do Contrato OpenAPI de Usuários: o recurso aninhado recebe nome composto em camelCase (`propertyTypeSectors`), sem quarta parte. O nome anterior, de quatro partes, não podia ser registrado no catálogo de permissões.
 
 ## Consequências
 
@@ -114,7 +116,7 @@ A alteração atinge todas as propriedades do tipo de uma só vez, por isso tem 
 - uma retirada pode ser bloqueada por uma única propriedade do tipo; a interface precisa mostrar quais propriedades bloquearam, a partir de `details`;
 - com o tipo imutável, `type` deixa de ser aceito em `PUT /properties/{id}` e passa a ser recusado com HTTP 400, conforme o [ADR-011](ADR-011-validacao-http-400-segura-e-estrita.md); corrigir um tipo cadastrado errado exige inativar a propriedade e cadastrar outra;
 - um setor sem vínculo algum continua existindo com lista vazia, o que a interface precisa saber exibir;
-- a nova permissão `structures.propertyTypes.sectors.update` precisa constar da [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
+- a nova permissão `structures.propertyTypeSectors.update` precisa constar da [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md);
 - a [FEAT-ORG-002 — Vínculo de setores à propriedade](../../03-modulos/estrutura-organizacional/features/feat-org-002-vinculo-de-setores-a-propriedade.md), a [TASK-ORG-002 — Controle otimista e vínculo atômico de setores](../../09-tasks/backend/task-org-002-controle-otimista-e-vinculo-de-setores.md), a [TASK-ORG-006 — Ajustar o aplicativo às decisões de Estrutura Organizacional](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md) e o contrato, na [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md), precisam refletir esta revisão;
 - as [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md), que descrevem o vínculo Setor × Propriedade na seção 4.2 e em `RN-ORG-55` a `RN-ORG-58`, precisam ser revistas.
 
