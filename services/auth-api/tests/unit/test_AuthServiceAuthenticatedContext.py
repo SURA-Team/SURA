@@ -24,7 +24,7 @@ from auth_api.settings import AuthSettings
 class CapturingUserRepository:
     UserByEmail: dict[str, User] = field(default_factory=dict)
 
-    def get_by_email(self, email: str) -> User | None:
+    def get_by_email(self, email: str, *, correlation_id: str | None = None) -> User | None:
         return self.UserByEmail.get(email)
 
 

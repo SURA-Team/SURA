@@ -34,19 +34,21 @@ class DirectoryUserRepository:
     def credentials(self) -> CredentialRepository:
         return self._credentials
 
-    def get_by_email(self, email: str) -> User | None:
+    def get_by_email(self, email: str, *, correlation_id: str | None = None) -> User | None:
         normalized_email = email.strip().lower()
 
         if not normalized_email:
             return None
 
-        return self._compose(self._directory.find_by_email(normalized_email))
+        return self._compose(
+            self._directory.find_by_email(normalized_email, correlation_id=correlation_id)
+        )
 
-    def get_by_id(self, user_id: str) -> User | None:
+    def get_by_id(self, user_id: str, *, correlation_id: str | None = None) -> User | None:
         if not user_id:
             return None
 
-        return self._compose(self._directory.get_by_id(user_id))
+        return self._compose(self._directory.get_by_id(user_id, correlation_id=correlation_id))
 
     def save(self, user: User) -> None:
         """Grava somente a credencial: e-mail e situacao pertencem ao Servico de Usuarios."""

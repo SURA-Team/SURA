@@ -100,6 +100,7 @@ def login(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
 ) -> SuccessResponse | JSONResponse:
     """Autentica usuario e retorna tokens vinculados a sessao."""
 
@@ -118,6 +119,7 @@ def login(
             request.email,
             request.password,
             device_identifier=request.deviceIdentifier,
+            correlation_id=get_or_create_correlation_id(correlation_id),
         )
     # Sem o Servico de Usuarios ou o cache dos perfis, nenhum token e emitido
     # (ADR-025, ADR-007, TASK-AUTH-030, TASK-AUTH-018).
@@ -134,6 +136,7 @@ def forgot_password(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
 ) -> SuccessResponse | JSONResponse:
     """Solicita reset de senha sem exigir autenticacao."""
 
@@ -149,7 +152,10 @@ def forgot_password(
         return rate_limit_response
 
     try:
-        response = auth_service.request_password_reset(request.email)
+        response = auth_service.request_password_reset(
+            request.email,
+            correlation_id=get_or_create_correlation_id(correlation_id),
+        )
     # Sem o Servico de Usuarios, nenhum codigo e enviado.
     except UserDirectoryUnavailableError:
         return _service_unavailable_response()
@@ -164,6 +170,7 @@ def reset_password(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
 ) -> SuccessResponse | JSONResponse:
     """Confirma reset de senha com token recebido por e-mail."""
 
@@ -179,7 +186,11 @@ def reset_password(
         return rate_limit_response
 
     try:
-        response = auth_service.confirm_password_reset(request.resetToken, request.newPassword)
+        response = auth_service.confirm_password_reset(
+            request.resetToken,
+            request.newPassword,
+            correlation_id=get_or_create_correlation_id(correlation_id),
+        )
     # A situacao atual tambem e conferida na confirmacao; sem ela, a senha nao muda.
     except UserDirectoryUnavailableError:
         return _service_unavailable_response()
@@ -252,6 +263,7 @@ def refresh(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
 ) -> SuccessResponse | JSONResponse:
     """Rotaciona refresh token e emite novo access token."""
 
@@ -270,7 +282,11 @@ def refresh(
         return rate_limit_response
 
     try:
-        response = auth_service.refresh(request.refreshToken)
+        # O mesmo valor acompanha a identidade e a autorizacao (TASK-AUTH-038).
+        response = auth_service.refresh(
+            request.refreshToken,
+            correlation_id=get_or_create_correlation_id(correlation_id),
+        )
     except (UserDirectoryUnavailableError, AuthorizationUnavailableError):
         return _service_unavailable_response()
 
@@ -283,6 +299,7 @@ def me(
         AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
     ],
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
 ) -> SuccessResponse | JSONResponse:
     """`getCurrentUser`: usuario e sessao do access token validado (TASK-AUTH-026).
 
@@ -292,7 +309,10 @@ def me(
     """
 
     try:
-        current_user = auth_service.get_current_user(auth_context)
+        current_user = auth_service.get_current_user(
+            auth_context,
+            correlation_id=get_or_create_correlation_id(correlation_id),
+        )
     except UserDirectoryUnavailableError:
         return _service_unavailable_response()
 

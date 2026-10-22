@@ -39,10 +39,10 @@ class ContractUserRepository:
     UserByEmail: dict[str, User] = field(default_factory=dict)
     UserById: dict[str, User] = field(default_factory=dict)
 
-    def get_by_email(self, email: str) -> User | None:
+    def get_by_email(self, email: str, *, correlation_id: str | None = None) -> User | None:
         return self.UserByEmail.get(email)
 
-    def get_by_id(self, user_id: str) -> User | None:
+    def get_by_id(self, user_id: str, *, correlation_id: str | None = None) -> User | None:
         return self.UserById.get(user_id)
 
     def save(self, user: User) -> None:

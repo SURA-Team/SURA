@@ -21,7 +21,7 @@ class CountingAuthService:
         self.PasswordResetCalls: list[str] = []
         self.ConfirmPasswordResetCalls: list[tuple[str, str]] = []
 
-    def refresh(self, refresh_token: str):
+    def refresh(self, refresh_token: str, *, correlation_id: str | None = None):
         self.RefreshCalls.append(refresh_token)
 
         return build_error_response(
@@ -29,7 +29,7 @@ class CountingAuthService:
             message="refresh negado em teste",
         )
 
-    def request_password_reset(self, email: str):
+    def request_password_reset(self, email: str, *, correlation_id: str | None = None):
         self.PasswordResetCalls.append(email)
 
         return build_success_response(
@@ -41,7 +41,13 @@ class CountingAuthService:
             }
         )
 
-    def confirm_password_reset(self, raw_token: str, new_password: str):
+    def confirm_password_reset(
+        self,
+        raw_token: str,
+        new_password: str,
+        *,
+        correlation_id: str | None = None,
+    ):
         self.ConfirmPasswordResetCalls.append((raw_token, new_password))
 
         return build_error_response(
