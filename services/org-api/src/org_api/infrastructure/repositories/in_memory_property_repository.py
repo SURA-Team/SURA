@@ -50,6 +50,13 @@ class InMemoryPropertyRepository:
             if prop.accepts_new_links
         )
 
+    def list_by_type(self, property_type: PropertyType) -> tuple[Property, ...]:
+        return tuple(
+            prop
+            for prop in sorted(self._properties.values(), key=_listing_order)
+            if prop.data.type is property_type
+        )
+
     def count_by_type(self) -> dict[PropertyType, int]:
         counts = dict.fromkeys(PropertyType, 0)
         for prop in self._properties.values():

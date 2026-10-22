@@ -261,3 +261,29 @@ def test_DowngradeRemoveAsDuasTabelas(banco) -> None:
 
     assert tables == 0
     command.upgrade(_alembic(), "head")
+
+
+def test_ListByTypeLeTodasAsPropriedadesDoTipoNoPostgres(banco) -> None:
+    """Base da retirada de setor do tipo (TASK-USER-012): inclui as inativas, so do tipo."""
+
+    with banco.begin() as connection:
+        for property_id, name, property_type, status in [
+            ("p-b", "Hotel B", "hotel", "active"),
+            ("p-a", "hotel a", "hotel", "inactive"),
+            ("p-sede", "Sede", "headquarters", "active"),
+        ]:
+            connection.execute(
+                text(
+                    "insert into properties (id, code, name, normalized_name, document, type,"
+                    " status, state_code, city, zip_code, address_line, created_at, updated_at,"
+                    " version) values (:id, :id, :name, :name, :id, :type, :status, 'PR',"
+                    " 'Curitiba', '80000100', 'Rua A, 1', now(), now(), 1)"
+                ),
+                {"id": property_id, "name": name, "type": property_type, "status": status},
+            )
+    repository = PostgresPropertyRepository(create_session_factory(banco))
+
+    assert [p.property_id for p in repository.list_by_type(PropertyType.HOTEL)] == ["p-a", "p-b"]
+    assert [p.property_id for p in repository.list_by_type(PropertyType.HEADQUARTERS)] == [
+        "p-sede"
+    ]

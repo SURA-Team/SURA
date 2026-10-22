@@ -4,7 +4,8 @@ As consultas de identidade da Auth API e as da autorizacao e do catalogo de perm
 tem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao criado, e
 as rotas nao podem ser expostas fora do ambiente local ate la. Por isso, a recusa de
 consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). As de vinculos,
-consumidas por Estrutura Organizacional, exigem o Bearer de quem chama e a permissao
+consumidas por Estrutura Organizacional (contagens por propriedade e por setor e cargos por
+propriedade, TASK-USER-003 e TASK-USER-012), exigem o Bearer de quem chama e a permissao
 `users.links.read`; a inativacao exige `users.users.inactivate` (TASK-USER-002).
 """
 
@@ -37,7 +38,9 @@ from users_api.api.schemas import (
     InvitationInput,
     NoQuery,
     PermissionCatalogInput,
+    PropertyJobTitlesQuery,
     RoleCodesInput,
+    SectorLinkCountsQuery,
     UserLinkCountsQuery,
     UserLinksQuery,
 )
@@ -181,12 +184,7 @@ def count_property_user_links(
     principal: PrincipalDep,
     queries: LinkQueriesDep,
 ) -> SuccessResponse:
-    # `propertyId` se repete por contrato; os demais parametros sao recusados pelo modelo.
-    params = {name: request.query_params.getlist(name) for name in request.query_params}
-    try:
-        query = UserLinkCountsQuery.model_validate(params)
-    except ValidationError as exc:
-        raise RequestValidationError(exc.errors()) from exc
+    query = _validate_list_query(UserLinkCountsQuery, request)
     counts = queries.count_links(principal, query.propertyId)
 
     return build_success_response(
@@ -194,6 +192,53 @@ def count_property_user_links(
             "items": [
                 {"propertyId": property_id, "collaboratorsCount": count}
                 for property_id, count in counts.items()
+            ]
+        }
+    )
+
+
+@router.get("/sector-link-counts", operation_id="countSectorUserLinks")
+def count_sector_user_links(
+    request: Request,
+    principal: PrincipalDep,
+    queries: LinkQueriesDep,
+) -> SuccessResponse:
+    """Colaboradores e convites pendentes por setor e propriedade (TASK-USER-012)."""
+
+    query = _validate_list_query(SectorLinkCountsQuery, request)
+    counts = queries.count_sector_links(principal, query.sectorId, query.propertyId)
+
+    return build_success_response(
+        {
+            "items": [
+                {
+                    "sectorId": count.sector_id,
+                    "propertyId": count.property_id,
+                    "linkedUsersCount": count.linked_users_count,
+                    "pendingInvitationsCount": count.pending_invitations_count,
+                }
+                for count in counts
+            ]
+        }
+    )
+
+
+@router.get("/property-job-titles", operation_id="listPropertyJobTitles")
+def list_property_job_titles(
+    request: Request,
+    principal: PrincipalDep,
+    queries: LinkQueriesDep,
+) -> SuccessResponse:
+    """Cargos distintos dos colaboradores de cada propriedade (TASK-USER-012)."""
+
+    query = _validate_list_query(PropertyJobTitlesQuery, request)
+    job_titles = queries.list_job_titles(principal, query.propertyId)
+
+    return build_success_response(
+        {
+            "items": [
+                {"propertyId": property_id, "jobTitleIds": list(ids)}
+                for property_id, ids in job_titles.items()
             ]
         }
     )
@@ -352,6 +397,19 @@ def _present_link(link: UserLink) -> dict[str, Any]:
         item["name"] = link.name
 
     return item | {"email": link.email, "sectorId": link.sector_id, "jobTitleId": link.job_title_id}
+
+
+def _validate_list_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:
+    """Valida parametros que o contrato permite repetir, como `propertyId` (ADR-011).
+
+    Cada parametro chega como lista; os desconhecidos sao recusados pelo modelo.
+    """
+
+    params = {name: request.query_params.getlist(name) for name in request.query_params}
+    try:
+        return model.model_validate(params)
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors()) from exc
 
 
 def _validate_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:

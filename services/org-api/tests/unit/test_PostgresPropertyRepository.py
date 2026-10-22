@@ -169,3 +169,20 @@ def test_CountByTypeContaSoAsNaoInativasDeCadaTipo() -> None:
 
 def test_CountByTypeSemPropriedadesDevolveZeroParaCadaTipo() -> None:
     assert _repository().count_by_type() == {PropertyType.HOTEL: 0, PropertyType.HEADQUARTERS: 0}
+
+
+def test_ListByTypeTrazTodasAsPropriedadesDoTipoInclusiveInativasPorNome() -> None:
+    """Base da retirada de setor do tipo (TASK-USER-012)."""
+
+    repository = _repository()
+    repository.save(_property("p-b", "Hotel B", "11111111000111"))
+    repository.save(_property("p-a", "Hotel A", "22222222000122", PropertyStatus.INACTIVE))
+    sede = _property("p-sede", "Sede", "33333333000133")
+    repository.save(replace(sede, data=replace(sede.data, type=PropertyType.HEADQUARTERS)))
+
+    hotels = repository.list_by_type(PropertyType.HOTEL)
+
+    assert [prop.property_id for prop in hotels] == ["p-a", "p-b"]
+    assert [prop.property_id for prop in repository.list_by_type(PropertyType.HEADQUARTERS)] == [
+        "p-sede"
+    ]
