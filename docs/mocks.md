@@ -206,9 +206,9 @@ perfil comum.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `structures.sectors.update`, `structures.propertyTypes.sectors.update`, `structures.jobTitles.read`, `users.users.read`, `users.users.inactivate`, `users.invitations.create`, `users.personalData.read` |
-| `hr` | as mesmas do `admin` |
-| `manager` | `structures.properties.read`, `structures.sectors.read`, `users.users.read`, `users.invitations.create` |
+| `admin` | `structures.properties.read`, `.create` e `.update`; `structures.sectors.read`, `.create` e `.update`; `structures.sectorJobTitles.update`; `structures.propertyTypeSectors.update`; `structures.jobTitles.read`, `.create` e `.update`; `users.roles.read` e `.update`; `users.jobTitleRoles.update`; `users.users.read` e `.inactivate`; `users.invitations.create`; `users.personalData.read`; `files.files.read` e `.create` |
+| `hr` | as mesmas do `admin`, menos `users.roles.update`. Em Vínculos, o RH não vê Perfis nem o perfil do cargo, que são só do papel `admin` |
+| `manager` | `structures.properties.read`, `structures.sectors.read`, `users.users.read`, `users.invitations.create`, `files.files.read` |
 | `employee` | `structures.properties.read`, `structures.sectors.read` |
 | desconhecido | nenhuma |
 
@@ -282,7 +282,7 @@ nada:
 
 | Situação | Erro |
 | --- | --- |
-| Sem `structures.propertyTypes.sectors.update` | 403 `FORBIDDEN`, com `details.requiredPermission` |
+| Sem `structures.propertyTypeSectors.update` | 403 `FORBIDDEN`, com `details.requiredPermission` |
 | Sem `etag` | 428 `PRECONDITION_REQUIRED` |
 | `etag` de uma versão anterior (outra substituição antes) | 412 `PRECONDITION_FAILED` |
 | `sectorIds` ausente, com item que não é texto ou com id inexistente | 400 `VALIDATION_ERROR`, `details.field: "sectorIds"` |
@@ -334,7 +334,7 @@ daqui.
 `src/services/mocks/sector-job-titles-store.js` guarda a lista de cargos de cada
 setor e sua versão, a partir dos setores que as fixtures de cargos indicam. Um
 mesmo cargo pode estar em vários setores (RN-ORG-201). O detalhe do setor mostra
-a lista só para leitura; a alteração é do menu Vínculos (TASK-DOC-043).
+a lista só para leitura; a alteração fica em Vínculos → Setores (TASK-ORG-018).
 
 - `getSectorJobTitles(id)`: `{ sectorId, jobTitles, etag }`.
 - `replaceSectorJobTitles(id, { jobTitleIds }, { etag, roles })`: substitui a
@@ -342,13 +342,17 @@ a lista só para leitura; a alteração é do menu Vínculos (TASK-DOC-043).
 
 | Situação | Erro |
 | --- | --- |
-| Sem `structures.sectors.jobTitles.update` | 403 `FORBIDDEN` |
+| Sem `structures.sectorJobTitles.update` | 403 `FORBIDDEN` |
 | Sem `etag` / `etag` desatualizado | 428 / 412 |
 | Setor inativo | 409 `SECTOR_ALREADY_INACTIVE` |
 | Cargo inexistente, ou inativo que ainda não estava na lista | 400 `VALIDATION_ERROR`, `details.field: "jobTitleIds"` |
 | Retirar, de setor com colaboradores, cargo com ocupantes ou convites (`MOCK_JOB_TITLE_LINKED_USERS`) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com `details.jobTitles[]` |
 
 A lista gravada vale para o filtro `sectorType` de `listJobTitles`.
+
+Para ver a retirada bloqueada em Vínculos → Setores, desmarque Recepcionista ou
+Concierge na Recepção. Para ver o conflito (412), grave a lista de outro
+aparelho, ou pelo serviço, com a tela aberta.
 
 ### Cargos (TASK-ORG-006 e TASK-ORG-013)
 
@@ -378,6 +382,14 @@ seguem o contrato, sem `If-Match` (TASK-DOC-042). O cadastro nasce ativo, com
 superior. O `parentJobTitleId` no corpo é recusado como campo desconhecido,
 como no contrato.
 
+`updateJobTitleParent(id, { parentJobTitleId }, { roles })` muda só o cargo
+superior (ADR-030); `null` põe o cargo no topo. Exige
+`structures.jobTitles.update`. O próprio cargo, um cargo inexistente ou um
+cargo inativo, como Auditor Noturno, voltam 400 `VALIDATION_ERROR` com
+`details.field: "parentJobTitleId"`; um cargo abaixo deste na árvore volta 409
+`JOB_TITLE_HIERARCHY_CYCLE` (por exemplo, Recepcionista como superior do Gerente
+Geral).
+
 | Situação | Erro |
 | --- | --- |
 | Sem `structures.jobTitles.read`, `.create` ou `.update` | 403 `FORBIDDEN` |
@@ -398,8 +410,12 @@ ser inativados.
 `replaceJobTitleRoles` do contrato de Usuários (ADR-030), com a API e o mock.
 `fixtures/roles-fixtures.js` traz seis perfis: o `admin`, protegido, e cinco de
 exemplo (Colaborador, Gerente de hotel, Governança, Recepção e Recursos
-Humanos). Os perfis de cada cargo ficam só em memória; cargo sem perfil devolve
-lista vazia.
+Humanos), cada um com permissões iniciais (`MOCK_ROLES` e
+`seedPermissionsOf`), e os perfis iniciais dos cargos das fixtures
+(`MOCK_JOB_TITLE_ROLE_SEEDS`). Agente de Reservas começa sem perfil, como um
+cargo cuja segunda etapa do cadastro falhou. Os perfis de cada cargo e as
+permissões de cada perfil gravados na execução ficam só em memória
+(`src/services/mocks/roles-store.js`); cargo sem perfil devolve lista vazia.
 
 | Situação | Erro |
 | --- | --- |
@@ -407,7 +423,24 @@ lista vazia.
 | Cargo inexistente ou inativo | 400 `VALIDATION_ERROR`, `details.field: "jobTitleId"` |
 | Lista vazia ou perfil inexistente | 400 `VALIDATION_ERROR`, `details.field: "roles"` |
 | Lista com o `admin` | 409 `ROLE_IS_PROTECTED` |
-| Cargo de nome `Falha nos perfis` (`MOCK_JOB_TITLE_ROLES_FAILURE_NAME`) | 503 `SERVICE_UNAVAILABLE`, sem gravar: cadastrar esse cargo pela tela mostra "Cargo cadastrado sem perfis" |
+| Cargo de nome `Falha nos perfis` (`MOCK_JOB_TITLE_ROLES_FAILURE_NAME`) | 503 `SERVICE_UNAVAILABLE`, sem gravar: cadastrar esse cargo pela tela mostra "Perfis não gravados" |
+
+#### Permissões do perfil (TASK-ORG-018)
+
+`getRole(code, { roles })`, `listPermissions({ service }, { roles })` e
+`replaceRolePermissions(code, { permissions }, { roles })` seguem o contrato de
+Usuários (ADR-007 e ADR-030). O catálogo (`MOCK_PERMISSION_CATALOG`) tem as
+permissões que o app conhece e mais `auth.audit.read`, cada uma com a descrição
+e os escopos aceitos (`allowedScopes`). O `admin` vem com `protected: true` e
+sem permissões listadas.
+
+| Situação | Erro |
+| --- | --- |
+| Sem `users.roles.read` (consultar) ou `users.roles.update` (gravar) | 403 `FORBIDDEN` |
+| Perfil inexistente | 404 `ROLE_NOT_FOUND` |
+| Código fora do catálogo, repetido, `users.adminRole.assign` ou escopo não aceito | 400 `VALIDATION_ERROR`, com o código em `details.field` |
+| Permissões do `admin` | 409 `ROLE_IS_PROTECTED` |
+| Perfil Governança (`MOCK_ROLE_PERMISSIONS_FAILURE_CODE`) | 503 `SERVICE_UNAVAILABLE`, sem gravar, como a Auth API indisponível |
 
 ### Usuários (TASK-USER-008)
 
@@ -434,6 +467,7 @@ sempre dentro do prazo e "expirado" sempre fora dele.
 | Cenário | Como reproduzir | Resultado |
 | --- | --- | --- |
 | Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
+| Administrador único | `listUsers` com `filters.role: "admin"` e `status: "active"` (aviso no topo de Vínculos para a conta `admin`) | `totalItems` 1: só Marina Souza tem o `admin` (`MOCK_ADMIN_USER_EMAILS`); os demais perfis não têm usuários no mock |
 | CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
 | Último responsável | Inativar **Ana Prado** | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds` |
 | Inativação indisponível | Inativar **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o usuário continua ativo |

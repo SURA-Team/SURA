@@ -54,6 +54,16 @@ const AVAILABLE_SCREENS = [
       },
     ],
   },
+  // Aparece com qualquer uma das leituras dos tipos de vínculo (seção 6 da
+  // Matriz de permissões; VINC 01). `users.roles.read` fica de fora: os perfis
+  // em Vínculos são só do `admin` (`features/links/link-permissions.js`).
+  {
+    key: "links",
+    label: "Vínculos",
+    icon: "link",
+    path: "/links",
+    anyPermission: ["structures.sectors.read", "structures.jobTitles.read"],
+  },
   {
     key: "users",
     label: "Usuários",
@@ -245,6 +255,8 @@ export default function AppHeader({ user, permissions, onLogout, showDashboardAc
       })).filter(
         (screen) =>
           (!screen.permission || effectivePermissions.includes(screen.permission)) &&
+          (!screen.anyPermission ||
+            screen.anyPermission.some((permission) => effectivePermissions.includes(permission))) &&
           (!screen.children || screen.children.length > 0),
       ),
     [effectivePermissions],

@@ -1,42 +1,7 @@
-// Regras de tela da alteração dos setores do tipo de propriedade (seção 5.6 da
-// especificação de UX/UI de Estrutura Organizacional e ADR-017). Sem estado e
-// sem chamadas: a tela usa estas funções e os testes as exercitam direto.
-
-function byName(a, b) {
-  return a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
-}
-
-/**
- * Setores que a tela oferece: os ativos e, para não serem retirados sem que a
- * pessoa veja, os que já estão no tipo mesmo fora dessa lista. Ordem por nome.
- */
-export function buildSectorChoices({ available = [], current = [] } = {}) {
-  const byId = new Map();
-
-  [...available, ...current].forEach((sector) => {
-    if (!byId.has(sector.id)) byId.set(sector.id, { id: sector.id, name: sector.name });
-  });
-
-  return [...byId.values()].sort(byName);
-}
-
-/** "3 de 21 selecionados". */
-export function formatSelectionCounter(selectedCount, total) {
-  return `${selectedCount} de ${total} ${selectedCount === 1 ? "selecionado" : "selecionados"}`;
-}
-
-/** "21 setores disponíveis". */
-export function formatAvailableCount(total) {
-  return `${total} ${total === 1 ? "setor disponível" : "setores disponíveis"}`;
-}
-
-/** As duas seleções têm os mesmos setores, em qualquer ordem. */
-export function isSameSelection(a = [], b = []) {
-  const left = new Set(a);
-  const right = new Set(b);
-
-  return left.size === right.size && [...left].every((id) => right.has(id));
-}
+// Textos da alteração dos setores do tipo de propriedade (seção 5.6 da
+// especificação de UX/UI de Estrutura Organizacional, seção 4.5 das Mensagens e
+// ADR-017), usados em Vínculos → Propriedades (TASK-ORG-018). Sem estado e sem
+// chamadas: a tela usa estas funções e os testes as exercitam direto.
 
 /** "Recepção", "Recepção e Copa", "Recepção, Copa e Governança". */
 function joinNames(names) {
@@ -107,25 +72,6 @@ export function describeBlockedRemoval(details, typeLabel) {
       : joinNames(named);
 
   return `${message}\n\nPropriedades que impediram a retirada: ${list}.`;
-}
-
-/**
- * O que a outra pessoa mudou na lista do tipo, depois do HTTP 412. O texto não
- * está nos frames nem nas Mensagens: é provisório, como o da propriedade.
- */
-export function describeTypeSectorChanges(before = [], after = []) {
-  const beforeIds = new Set(before.map((sector) => sector.id));
-  const afterIds = new Set(after.map((sector) => sector.id));
-  const added = after.filter((sector) => !beforeIds.has(sector.id)).map((sector) => sector.name);
-  const removed = before.filter((sector) => !afterIds.has(sector.id)).map((sector) => sector.name);
-  const parts = [];
-
-  if (added.length > 0) parts.push(`incluídos: ${added.join(", ")}`);
-  if (removed.length > 0) parts.push(`retirados: ${removed.join(", ")}`);
-
-  return parts.length > 0
-    ? `Setores ${parts.join("; ")}. A tela já mostra a lista atual.`
-    : "A tela já mostra a lista atual de setores deste tipo.";
 }
 
 /** Aviso na tela para as recusas que não têm pop-up (seção 4.5 das Mensagens). */

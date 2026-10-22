@@ -1,0 +1,520 @@
+// Telas do menu Vínculos sobre o mock de cliente (TASK-ORG-018), pelos
+// critérios de aceite da Task e da seção 10 da Especificação de UX/UI — Vínculos.
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
+process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
+
+jest.setTimeout(20000);
+
+const mockSession = { user: { id: "user-admin", roles: ["admin"] }, params: {} };
+
+jest.mock("expo-router", () => {
+  const { useEffect } = require("react");
+  return {
+    router: {
+      push: jest.fn(),
+      replace: jest.fn(),
+      back: jest.fn(),
+      canGoBack: () => false,
+    },
+    usePathname: () => "/links",
+    useFocusEffect: (effect) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => mockSession.params,
+  };
+});
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
+  const { View } = require("react-native");
+  return ({ children }) => require("react").createElement(View, null, children);
+});
+jest.mock("@/hooks/useHardwareBack", () => () => {});
+jest.mock("@/hooks/useDebouncedValue", () => (value) => value);
+jest.mock("@/hooks/useAuth", () => () => ({ user: mockSession.user }));
+
+const React = require("react");
+const { act, create } = require("react-test-renderer");
+const { router } = require("expo-router");
+const SelectField = require("@/components/ui/SelectField").default;
+const AppHeader = require("@/components/layout/AppHeader").default;
+const {
+  getJobTitleRoles,
+  getRole,
+  resetJobTitleRoles,
+} = require("@/services/job-title-roles/job-title-roles-service.mock");
+const { getJobTitle } = require("@/services/job-titles/job-titles-service");
+const { resetJobTitles } = require("@/services/mocks/job-titles-store");
+const { resetPropertyTypeSectors } = require("@/services/mocks/property-type-sectors-store");
+const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
+const {
+  getPropertyTypeSectors,
+  getSectorJobTitles,
+  replacePropertyTypeSectors,
+  replaceSectorJobTitles,
+} = require("@/services/sectors/sectors-service");
+const LinksScreen = require("../../../app/links/index").default;
+const TypeSectorsScreen = require("../../../app/links/properties/[type]").default;
+const SectorJobTitlesScreen = require("../../../app/links/sectors/[id]").default;
+const JobTitleScreen = require("../../../app/links/job-titles/[id]").default;
+const RolePermissionsScreen = require("../../../app/links/roles/[code]").default;
+
+let renderer;
+
+async function render(Screen, { roles = ["admin"], params = {}, props = {} } = {}) {
+  mockSession.user = { id: "user-admin", roles };
+  mockSession.params = params;
+  await act(async () => {
+    renderer = create(React.createElement(Screen, props));
+  });
+}
+
+function texts() {
+  return renderer.root
+    .findAll((node) => typeof node.props.children === "string")
+    .map((node) => node.props.children);
+}
+
+function hasButton(label) {
+  return renderer.root.findAll(
+    (node) => node.props.label === label && typeof node.props.onPress === "function",
+  ).length > 0;
+}
+
+async function pressButton(label) {
+  const [button] = renderer.root.findAll(
+    (node) => node.props.label === label && typeof node.props.onPress === "function",
+  );
+  await act(async () => {
+    await button.props.onPress();
+  });
+}
+
+function checkbox(name) {
+  return renderer.root.find(
+    (node) =>
+      node.props.accessibilityRole === "checkbox" &&
+      node.props.accessibilityLabel === name &&
+      typeof node.props.onPress === "function",
+  );
+}
+
+function radio(name) {
+  return renderer.root.find(
+    (node) =>
+      node.props.accessibilityRole === "radio" &&
+      node.props.accessibilityLabel === name &&
+      typeof node.props.onPress === "function",
+  );
+}
+
+async function chooseRadio(name) {
+  await act(async () => {
+    radio(name).props.onPress();
+  });
+}
+
+async function toggle(name) {
+  await act(async () => {
+    checkbox(name).props.onPress();
+  });
+}
+
+function select(label) {
+  return renderer.root.findAll(
+    (node) => node.type === SelectField && node.props.label === label,
+  );
+}
+
+async function choose(label, value) {
+  await act(async () => {
+    select(label)[0].props.onChange(value);
+  });
+}
+
+const ADMIN = { roles: ["admin"] };
+
+afterEach(() => {
+  act(() => renderer?.unmount());
+  renderer = null;
+  router.replace.mockClear();
+  resetJobTitles();
+  resetJobTitleRoles();
+  resetPropertyTypeSectors();
+  resetSectorJobTitles();
+});
+
+describe("menu e tipos de vínculo", () => {
+  async function openMenu(permissions) {
+    await act(async () => {
+      renderer = create(React.createElement(AppHeader, { permissions, user: {} }));
+    });
+    await pressButton("Abrir menu");
+  }
+
+  it("mostra Vínculos só com ao menos uma permissão de vínculo", async () => {
+    await openMenu(["users.users.read", "files.files.read"]);
+    expect(texts()).not.toContain("Vínculos");
+    act(() => renderer.unmount());
+
+    // Só a leitura de perfis não basta: os perfis em Vínculos são do admin.
+    await openMenu(["users.roles.read"]);
+    expect(texts()).not.toContain("Vínculos");
+    act(() => renderer.unmount());
+
+    await openMenu(["structures.jobTitles.read"]);
+    expect(texts()).toContain("Vínculos");
+  });
+
+  it("não mostra o tipo Perfis a quem não é admin", async () => {
+    await render(LinksScreen, { roles: ["hr"] });
+
+    expect(texts()).toEqual(expect.arrayContaining(["Propriedades", "Setores", "Cargos"]));
+    expect(texts()).not.toContain("Perfis");
+  });
+
+  it("mostra os quatro tipos ao administrador, com \"Pode editar\" e o aviso de administrador único", async () => {
+    await render(LinksScreen);
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Propriedades", "Setores", "Cargos", "Perfis", "Pode editar"]),
+    );
+    expect(texts()).not.toContain("Só consulta");
+    // O mock tem um só administrador ativo (ADR-030).
+    expect(texts()).toContain("Só existe um administrador");
+  });
+
+  it("mostra ao gerente só Propriedades e Setores, para consulta e sem o aviso", async () => {
+    await render(LinksScreen, { roles: ["manager"] });
+
+    expect(texts()).toEqual(expect.arrayContaining(["Propriedades", "Setores", "Só consulta"]));
+    expect(texts()).not.toContain("Cargos");
+    expect(texts()).not.toContain("Perfis");
+    expect(texts()).not.toContain("Pode editar");
+    expect(texts()).not.toContain("Só existe um administrador");
+  });
+
+  it("mostra \"Você não tem acesso a esta área\" sem nenhuma permissão de vínculo", async () => {
+    await render(LinksScreen, { roles: ["sem-permissao"] });
+
+    expect(texts()).toContain("Você não tem acesso a esta área");
+    expect(texts()).toContain("Fale com um administrador para liberar o acesso aos tipos de vínculo.");
+  });
+});
+
+describe("Propriedades → setores do tipo", () => {
+  const hotel = { params: { type: "hotel" } };
+
+  it("só grava depois do aviso de alcance, com a lista completa", async () => {
+    const before = await getPropertyTypeSectors("hotel");
+    await render(TypeSectorsScreen, hotel);
+    await toggle("Qualidade");
+    await pressButton("Salvar");
+
+    // O aviso de alcance aparece, e nada foi gravado ainda.
+    expect(texts()).toContain("Alterar o tipo Hotéis?");
+    await expect(getPropertyTypeSectors("hotel")).resolves.toMatchObject({ etag: before.etag });
+
+    await pressButton("Aplicar a todas");
+
+    expect(texts()).toContain("Alterações salvas");
+    const after = await getPropertyTypeSectors("hotel");
+    expect(after.sectors.map((sector) => sector.id).sort()).toEqual(
+      [...before.sectors.map((sector) => sector.id), "sector-qualidade"].sort(),
+    );
+  });
+
+  it("não envia a lista sem nenhum setor", async () => {
+    const before = await getPropertyTypeSectors("hotel");
+    await render(TypeSectorsScreen, hotel);
+    for (const sector of before.sectors) await toggle(sector.name);
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Selecione ao menos um setor para o tipo.");
+    expect(texts()).not.toContain("Alterar o tipo Hotéis?");
+  });
+
+  it("bloqueia a retirada de setor com usuários e mostra as propriedades, sem mudar a lista", async () => {
+    const before = await getPropertyTypeSectors("hotel");
+    await render(TypeSectorsScreen, hotel);
+    await toggle("Recepção");
+    await pressButton("Salvar");
+    await pressButton("Aplicar a todas");
+
+    expect(texts()).toContain("Não é possível remover");
+    expect(texts().some((text) => text.includes("Propriedades que impediram a retirada:"))).toBe(true);
+    await expect(getPropertyTypeSectors("hotel")).resolves.toEqual(before);
+  });
+
+  it("com versão desatualizada, avisa, troca \"Salvar\" por \"Recarregar\" e não sobrescreve", async () => {
+    const before = await getPropertyTypeSectors("hotel");
+    await render(TypeSectorsScreen, hotel);
+
+    // Outra pessoa inclui Qualidade enquanto a tela está aberta.
+    const ids = before.sectors.map((sector) => sector.id);
+    await replacePropertyTypeSectors(
+      "hotel",
+      { sectorIds: [...ids, "sector-qualidade"] },
+      { etag: before.etag, roles: ["admin"] },
+    );
+
+    await toggle("Tecnologia");
+    await pressButton("Salvar");
+    await pressButton("Aplicar a todas");
+
+    expect(texts()).toContain("Esta lista foi alterada");
+    expect(hasButton("Recarregar")).toBe(true);
+    expect(hasButton("Salvar")).toBe(false);
+    const current = await getPropertyTypeSectors("hotel");
+    expect(current.sectors.map((sector) => sector.id)).not.toContain("sector-tecnologia");
+
+    await pressButton("Recarregar");
+
+    expect(texts()).toContain(
+      "Setores incluídos: Qualidade. A lista já mostra a versão mais recente.",
+    );
+    expect(checkbox("Qualidade").props.accessibilityState.checked).toBe(true);
+    expect(hasButton("Salvar")).toBe(true);
+  });
+
+  it("abre só para consulta a quem não pode editar", async () => {
+    await render(TypeSectorsScreen, { ...hotel, roles: ["manager"] });
+
+    expect(texts()).toContain("Setores do tipo");
+    expect(checkbox("Recepção").props.accessibilityState.disabled).toBe(true);
+    expect(hasButton("Salvar")).toBe(false);
+    expect(hasButton("Adicionar setor")).toBe(false);
+  });
+
+  it("abre o cadastro de setor pelo \"Adicionar setor\"", async () => {
+    await render(TypeSectorsScreen, hotel);
+    await pressButton("Adicionar setor");
+
+    expect(router.push).toHaveBeenCalledWith("/sectors/new");
+  });
+});
+
+describe("Setores → cargos do setor", () => {
+  const reception = { params: { id: "sector-recepcao" } };
+
+  it("bloqueia a retirada de cargo com ocupantes e mostra o cargo, sem mudar a lista", async () => {
+    const before = await getSectorJobTitles("sector-recepcao");
+    await render(SectorJobTitlesScreen, reception);
+    await toggle("Recepcionista");
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Não é possível retirar o cargo");
+    expect(texts()).toContain(
+      "Recepcionista tem 6 ocupantes neste setor. Transfira os ocupantes e cancele os convites antes de retirar. Nenhuma alteração foi feita.",
+    );
+    await expect(getSectorJobTitles("sector-recepcao")).resolves.toEqual(before);
+  });
+
+  it("inclui um cargo do catálogo e grava a lista completa", async () => {
+    const before = await getSectorJobTitles("sector-recepcao");
+    await render(SectorJobTitlesScreen, reception);
+    await toggle("Analista Financeiro");
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Alterações salvas");
+    const after = await getSectorJobTitles("sector-recepcao");
+    expect(after.jobTitles.map((jobTitle) => jobTitle.id).sort()).toEqual(
+      [...before.jobTitles.map((jobTitle) => jobTitle.id), "job-title-financial-analyst"].sort(),
+    );
+  });
+
+  it("com versão desatualizada, avisa e não sobrescreve", async () => {
+    const before = await getSectorJobTitles("sector-recepcao");
+    await render(SectorJobTitlesScreen, reception);
+
+    await replaceSectorJobTitles(
+      "sector-recepcao",
+      { jobTitleIds: [...before.jobTitles.map((jobTitle) => jobTitle.id), "job-title-it-support"] },
+      { etag: before.etag, roles: ["admin"] },
+    );
+
+    await toggle("Analista Financeiro");
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Esta lista foi alterada");
+    expect(texts()).toContain(
+      "Outra pessoa alterou os cargos do setor enquanto você editava. Recarregue para ver a versão mais recente.",
+    );
+    const current = await getSectorJobTitles("sector-recepcao");
+    expect(current.jobTitles.map((jobTitle) => jobTitle.id)).not.toContain(
+      "job-title-financial-analyst",
+    );
+  });
+
+  it("abre só para consulta a quem não pode editar", async () => {
+    await render(SectorJobTitlesScreen, { ...reception, roles: ["manager"] });
+
+    expect(texts()).toContain("Cargos do setor");
+    expect(hasButton("Salvar")).toBe(false);
+  });
+});
+
+describe("Cargos → perfis e cargo superior", () => {
+  it("escolhe um único perfil, sem o admin", async () => {
+    await render(JobTitleScreen, { params: { id: "job-title-concierge" } });
+
+    expect(texts()).toContain("Perfil do cargo");
+    expect(texts()).not.toContain("Administrador");
+    expect(radio("Recepção").props.accessibilityState.checked).toBe(true);
+
+    await chooseRadio("Colaborador");
+
+    expect(radio("Colaborador").props.accessibilityState.checked).toBe(true);
+    expect(radio("Recepção").props.accessibilityState.checked).toBe(false);
+
+    await pressButton("Salvar perfil");
+
+    expect(texts()).toContain("O perfil do cargo foi salvo e registrado.");
+    await expect(getJobTitleRoles("job-title-concierge", ADMIN)).resolves.toEqual({
+      jobTitleId: "job-title-concierge",
+      roles: [{ code: "colaborador", name: "Colaborador" }],
+    });
+  });
+
+  it("não salva o cargo sem perfil", async () => {
+    await render(JobTitleScreen, { params: { id: "job-title-reservations-agent" } });
+
+    const [save] = renderer.root.findAll(
+      (node) => node.props.label === "Salvar perfil" && "disabled" in node.props,
+    );
+    expect(save.props.disabled).toBe(true);
+  });
+
+  it("recusa o cargo superior que forma ciclo, sem mudar nada", async () => {
+    await render(JobTitleScreen, { params: { id: "job-title-hotel-manager" } });
+    await choose("Cargo superior", "job-title-receptionist");
+    await pressButton("Salvar cargo superior");
+
+    expect(select("Cargo superior")[0].props.error).toBe(
+      "Este cargo está abaixo do cargo que você está editando. Escolha um cargo que não esteja abaixo dele.",
+    );
+    await expect(getJobTitle("job-title-hotel-manager", ADMIN)).resolves.toMatchObject({
+      parentJobTitleId: null,
+    });
+  });
+
+  it("recusa o próprio cargo sem enviar nada", async () => {
+    await render(JobTitleScreen, { params: { id: "job-title-concierge" } });
+    await choose("Cargo superior", "job-title-concierge");
+    await pressButton("Salvar cargo superior");
+
+    expect(select("Cargo superior")[0].props.error).toBe(
+      "Um cargo não pode ficar acima dele mesmo. Escolha outro cargo.",
+    );
+  });
+
+  it("salva perfil e cargo superior separadamente, sem um alterar o outro", async () => {
+    const before = await getJobTitle("job-title-concierge", ADMIN);
+    await render(JobTitleScreen, { params: { id: "job-title-concierge" } });
+
+    await chooseRadio("Colaborador");
+    await pressButton("Salvar perfil");
+    expect(texts()).toContain("O perfil do cargo foi salvo e registrado.");
+    await expect(getJobTitle("job-title-concierge", ADMIN)).resolves.toEqual(before);
+
+    await choose("Cargo superior", "job-title-hotel-manager");
+    await pressButton("Salvar cargo superior");
+    expect(texts()).toContain("O cargo superior foi salvo e registrado.");
+    await expect(getJobTitle("job-title-concierge", ADMIN)).resolves.toEqual({
+      ...before,
+      parentJobTitleId: "job-title-hotel-manager",
+    });
+    const { roles } = await getJobTitleRoles("job-title-concierge", ADMIN);
+    expect(roles.map((role) => role.code)).toEqual(["colaborador"]);
+  });
+
+  it("avisa que o cargo sem perfil não recebe convites", async () => {
+    await render(JobTitleScreen, { params: { id: "job-title-reservations-agent" } });
+
+    expect(texts()).toContain(
+      "Este cargo ainda não tem perfil e não pode receber convites. Selecione um perfil e salve.",
+    );
+  });
+
+  it("mostra o perfil do cargo só ao admin", async () => {
+    // O RH tem as permissões de perfis, mas não o papel `admin`: vê só o cargo
+    // superior. O código interno nunca aparece.
+    await render(JobTitleScreen, { params: { id: "job-title-concierge" }, roles: ["hr"] });
+
+    expect(texts()).not.toContain("Perfil do cargo");
+    expect(hasButton("Salvar perfil")).toBe(false);
+    expect(hasButton("Salvar cargo superior")).toBe(true);
+    expect(texts().some((text) => /CAR-\d{4}/.test(text))).toBe(false);
+  });
+});
+
+describe("Perfis → permissões do perfil", () => {
+  it("mostra o admin sem edição", async () => {
+    await render(RolePermissionsScreen, { params: { code: "admin" } });
+
+    expect(texts()).toContain(
+      "O perfil Administrador tem todas as permissões do SURA, inclusive as que forem criadas depois. Elas não podem ser editadas.",
+    );
+    expect(hasButton("Salvar")).toBe(false);
+    expect(renderer.root.findAll((node) => node.props.accessibilityRole === "checkbox")).toHaveLength(0);
+  });
+
+  it("agrupa por módulo, pela descrição, e só oferece os escopos aceitos", async () => {
+    await render(RolePermissionsScreen, { params: { code: "recepcao" } });
+
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Estrutura organizacional", "Usuários", "Arquivos", "Consultar usuários."]),
+    );
+    expect(texts().some((text) => /^users\.|^structures\./.test(text))).toBe(false);
+
+    // O perfil já tem outras permissões com alcance; a de usuários é a única do
+    // catálogo com cinco escopos aceitos.
+    const scopes = select("Alcance").length;
+    await toggle("Consultar usuários.");
+    expect(select("Alcance")).toHaveLength(scopes + 1);
+    const scope = select("Alcance").find((node) => node.props.options.length === 6);
+    expect(scope.props.options.map((option) => option.label)).toEqual([
+      "Sem restrição",
+      "Só a própria pessoa",
+      "A equipe da pessoa",
+      "O setor da pessoa",
+      "A propriedade da pessoa",
+      "As pessoas abaixo dela na gestão",
+    ]);
+
+    await act(async () => {
+      scope.props.onChange("property");
+    });
+    await pressButton("Salvar");
+
+    expect(texts()).toContain("Alterações salvas");
+    const role = await getRole("recepcao", ADMIN);
+    expect(role.permissions).toContainEqual({ code: "users.users.read", scope: "property" });
+  });
+
+  it("não oferece o alcance à permissão que só é concedida sem escopo", async () => {
+    await render(RolePermissionsScreen, { params: { code: "recepcao" } });
+    const scopes = select("Alcance").length;
+    await toggle("Cadastrar setores.");
+
+    expect(checkbox("Cadastrar setores.").props.accessibilityState.checked).toBe(true);
+    expect(select("Alcance")).toHaveLength(scopes);
+  });
+
+  it("mostra o erro de gravação e mantém a seleção quando o serviço falha", async () => {
+    await render(RolePermissionsScreen, { params: { code: "governanca" } });
+    await toggle("Cadastrar setores.");
+    await pressButton("Salvar");
+
+    expect(texts()).toContain(
+      "Não foi possível salvar as permissões do perfil. Nada foi alterado. Tente novamente em instantes.",
+    );
+    expect(checkbox("Cadastrar setores.").props.accessibilityState.checked).toBe(true);
+  });
+
+  it("fica só com o admin, mesmo para quem tem as permissões de perfis", async () => {
+    await render(RolePermissionsScreen, { params: { code: "recepcao" }, roles: ["hr"] });
+
+    expect(texts()).toContain("Você não tem acesso a esta área");
+    expect(renderer.root.findAll((node) => node.props.accessibilityRole === "checkbox")).toHaveLength(0);
+  });
+});

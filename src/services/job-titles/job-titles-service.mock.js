@@ -259,6 +259,39 @@ export async function updateJobTitle(id, input = {}, { roles } = {}) {
 }
 
 /**
+ * `updateJobTitleParent` (ADR-030): o cargo superior precisa existir, estar
+ * ativo e não ser o próprio cargo (`VALIDATION_ERROR` em `parentJobTitleId`);
+ * um cargo abaixo deste formaria ciclo (`JOB_TITLE_HIERARCHY_CYCLE`). `null`
+ * põe o cargo no topo. Nada mais do cargo muda.
+ */
+export async function updateJobTitleParent(id, { parentJobTitleId } = {}, { roles } = {}) {
+  await mockLatency();
+
+  const current = findJobTitleOrThrow(id);
+
+  assertPermission({ roles }, PERMISSIONS.JOB_TITLES_UPDATE);
+
+  if (parentJobTitleId === undefined) throw validationError("parentJobTitleId");
+
+  if (parentJobTitleId !== null) {
+    const parent = findJobTitleRecord(parentJobTitleId);
+
+    if (!parent || parent.id === current.id || parent.status !== JOB_TITLE_STATUS.ACTIVE) {
+      throw validationError("parentJobTitleId");
+    }
+
+    if (descendantIdsOf(current.id).has(parent.id)) {
+      throw new ApiRequestError("O cargo superior escolhido está abaixo deste cargo.", {
+        status: 409,
+        code: "JOB_TITLE_HIERARCHY_CYCLE",
+      });
+    }
+  }
+
+  return saveJobTitleRecord(current, { parentJobTitleId });
+}
+
+/**
  * `inactivateJobTitle`. Recusada com ocupantes ativos ou convites pendentes
  * (RN-ORG-84 e RN-ORG-100) ou com cargos inferiores ativos (ADR-030). O cargo
  * inativo continua nas listas dos setores, sem poder ser escolhido de novo.

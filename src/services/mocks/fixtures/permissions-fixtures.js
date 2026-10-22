@@ -16,6 +16,10 @@ import { ROLES } from "../../permissions/roles";
 // os perfis do cargo (ADR-030). Os perfis reais são definidos na homologação;
 // a escolha aqui é só do mock.
 //
+// Em Vínculos (TASK-ORG-018), só o administrador altera as permissões dos
+// perfis; o RH as consulta. O gerente e o colaborador veem Propriedades e
+// Setores só para consulta, porque têm `structures.sectors.read`.
+//
 // Em Usuarios, o gerente consulta a lista e convida dentro do proprio escopo
 // (`getInvitationScope`), mas nao inativa nem ve CPF e endereco de outro
 // usuario. O colaborador comum nao tem acesso a Usuarios.
@@ -31,12 +35,13 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     "structures.sectors.create",
     "structures.sectors.update",
-    "structures.sectors.jobTitles.update",
-    "structures.propertyTypes.sectors.update",
+    "structures.sectorJobTitles.update",
+    "structures.propertyTypeSectors.update",
     "structures.jobTitles.read",
     "structures.jobTitles.create",
     "structures.jobTitles.update",
     "users.roles.read",
+    "users.roles.update",
     "users.jobTitleRoles.update",
     "users.users.read",
     "users.users.inactivate",
@@ -52,8 +57,8 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.sectors.read",
     "structures.sectors.create",
     "structures.sectors.update",
-    "structures.sectors.jobTitles.update",
-    "structures.propertyTypes.sectors.update",
+    "structures.sectorJobTitles.update",
+    "structures.propertyTypeSectors.update",
     "structures.jobTitles.read",
     "structures.jobTitles.create",
     "structures.jobTitles.update",

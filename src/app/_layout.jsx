@@ -95,6 +95,10 @@ function AppStack({ isAuthenticated, hasPendingFirstAccess }) {
           options={{ animation: "none", headerShown: false }}
         />
         <Stack.Screen
+          name="links"
+          options={{ animation: "none", headerShown: false }}
+        />
+        <Stack.Screen
           name="users"
           options={{ animation: "none", headerShown: false }}
         />

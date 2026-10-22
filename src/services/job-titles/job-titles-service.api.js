@@ -54,6 +54,15 @@ export async function updateJobTitle(id, input) {
   });
 }
 
+/** `updateJobTitleParent`: só `parentJobTitleId`, obrigatório e `null` no topo. */
+export async function updateJobTitleParent(id, { parentJobTitleId }) {
+  return apiRequest(`/job-titles/${encodeURIComponent(id)}/parent`, {
+    method: "PUT",
+    authenticated: true,
+    body: { parentJobTitleId: parentJobTitleId ?? null },
+  });
+}
+
 /** `inactivateJobTitle`: sem corpo. */
 export async function inactivateJobTitle(id) {
   return apiRequest(`/job-titles/${encodeURIComponent(id)}/inactivate`, {

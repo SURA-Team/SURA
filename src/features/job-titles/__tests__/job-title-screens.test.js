@@ -133,10 +133,19 @@ describe("cadastro de cargo", () => {
     await pressButton("Cadastrar cargo");
   }
 
-  it("oferece os perfis sem o `admin` e não tem setor", async () => {
+  function roleOption(name) {
+    return renderer.root.find(
+      (node) =>
+        node.props.accessibilityRole === "radio" &&
+        node.props.accessibilityLabel === name &&
+        typeof node.props.onPress === "function",
+    );
+  }
+
+  it("oferece os perfis sem o `admin`, para escolher um só, e não tem setor", async () => {
     await render(NewJobTitleScreen);
     const options = renderer.root
-      .findAll((node) => node.props.accessibilityRole === "checkbox")
+      .findAll((node) => node.props.accessibilityRole === "radio")
       .map((node) => node.props.accessibilityLabel);
 
     expect(options).toEqual(expect.arrayContaining(["Recepção", "Governança"]));
@@ -144,20 +153,24 @@ describe("cadastro de cargo", () => {
     expect(texts().some((text) => /setor/i.test(text))).toBe(false);
   });
 
-  it("não avança sem ao menos um perfil", async () => {
+  it("não avança sem perfil", async () => {
     await render(NewJobTitleScreen);
     await fill("Sommelier", []);
     await pressButton("Próximo");
 
-    expect(texts()).toContain("Selecione ao menos um perfil.");
+    expect(texts()).toContain("Selecione um perfil.");
     expect(texts()).not.toContain("Cadastrar cargo");
   });
 
-  it("cadastra em duas etapas, e o cargo aparece no catálogo com os perfis", async () => {
+  it("cadastra em duas etapas, e o cargo aparece no catálogo com o perfil", async () => {
     await render(NewJobTitleScreen);
-    await fill("Sommelier", ["recepcao", "governanca"]);
+    await fill("Sommelier", []);
+    // Escolher outro perfil troca a escolha (decisão de 2026-10-22 para o MVP).
+    await act(async () => roleOption("Governança").props.onPress());
+    await act(async () => roleOption("Recepção").props.onPress());
+    expect(roleOption("Governança").props.accessibilityState.checked).toBe(false);
     await pressButton("Próximo");
-    expect(texts()).toContain("Governança, Recepção");
+    expect(texts()).toContain("Recepção");
     await pressButton("Cadastrar cargo");
 
     expect(texts()).toContain("Cargo cadastrado");
@@ -166,7 +179,7 @@ describe("cadastro de cargo", () => {
 
     const { items } = await listJobTitles({ search: "somm" }, { roles: ["admin"] });
     const { roles } = await getJobTitleRoles(items[0].id, { roles: ["admin"] });
-    expect(roles.map((role) => role.code).sort()).toEqual(["governanca", "recepcao"]);
+    expect(roles.map((role) => role.code)).toEqual(["recepcao"]);
 
     await render(JobTitlesScreen);
     await search("somm");
@@ -178,10 +191,11 @@ describe("cadastro de cargo", () => {
     await render(NewJobTitleScreen);
     await fillAndSubmit("Falha nos perfis");
 
-    expect(texts()).toContain("Cargo cadastrado sem perfis");
-    expect(
-      texts().some((text) => text.includes("Conclua em Vínculos → Cargos")),
-    ).toBe(true);
+    // VINC 07.5 e seção 6.3 das Mensagens de Vínculos (TASK-ORG-018).
+    expect(texts()).toContain("Perfis não gravados");
+    expect(texts()).toContain(
+      "O cargo foi cadastrado, mas os perfis não foram gravados. Conclua em Vínculos → Cargos.",
+    );
 
     // O cargo ficou criado, sem perfil.
     const { items } = await listJobTitles({ search: "falha nos" }, { roles: ["admin"] });
@@ -189,6 +203,11 @@ describe("cadastro de cargo", () => {
     await expect(getJobTitleRoles(items[0].id, { roles: ["admin"] })).resolves.toMatchObject({
       roles: [],
     });
+
+    // "Ir para Vínculos" abre os perfis do cargo em Vínculos → Cargos.
+    const { router } = require("expo-router");
+    await pressButton("Ir para Vínculos");
+    expect(router.replace).toHaveBeenCalledWith(`/links/job-titles/${items[0].id}`);
   });
 
   it("aponta o nome repetido no campo", async () => {

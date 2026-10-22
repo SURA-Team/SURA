@@ -133,20 +133,34 @@ termina no pop-up "Setor cadastrado"; o cadastro e a edição mostram "Sem
 permissão para esta ação" ao perfil `manager`. `sector-form-model.test.js` cobre
 a validação e a leitura das recusas.
 `src/features/job-titles/__tests__/job-title-screens.test.js` cobre a busca por
-trecho do nome, nenhum resultado, sem permissão, o cadastro sem setor e com os
-perfis sem o `admin`, o bloqueio sem perfil, a gravação em duas etapas, o aviso
-de concluir em Vínculos → Cargos quando os perfis falham, o cargo cadastrado que
+trecho do nome, nenhum resultado, sem permissão, o cadastro sem setor e com um
+único perfil, sem o `admin`, o bloqueio sem perfil, a gravação em duas etapas, o pop-up
+"Perfis não gravados" que abre Vínculos → Cargos quando os perfis falham, o cargo cadastrado que
 aparece no catálogo, o nome repetido, a edição sem setor, perfis nem cargo
 superior e a ausência do código interno.
 `src/services/__tests__/job-title-roles-service.test.js` cobre `listRoles`,
 `getJobTitleRoles` e `replaceJobTitleRoles` no mock (lista com o `admin`
-protegido, `ROLE_IS_PROTECTED`, lista vazia, cargo inativo, 503 e 403) e as
-chamadas reais.
+protegido, `ROLE_IS_PROTECTED`, lista vazia, cargo inativo, 503 e 403),
+`getRole`, `listPermissions` e `replaceRolePermissions` (escopo não aceito,
+código fora do catálogo, repetido, `admin`, 503 e 403) e as chamadas reais.
+`src/services/__tests__/job-titles-service.test.js` cobre também
+`updateJobTitleParent`: só o cargo superior muda, e o próprio cargo, o cargo
+inativo e o ciclo são recusados.
 
-`src/features/properties/__tests__/property-type-sectors-model.test.js` cobre as
-regras da tela dos setores do tipo: opções, contadores, texto do bloqueio com
-até 3 propriedades, o que mudou no conflito, mensagens de 400 e 403 e os
-pop-ups de alcance, conflito e bloqueio.
+`src/features/properties/__tests__/property-type-sectors-model.test.js` cobre os
+textos dos setores do tipo: o bloqueio com até 3 propriedades, as mensagens de
+400 e 403 e os pop-ups de alcance e de bloqueio.
+
+`src/features/links/__tests__/link-model.test.js` cobre as permissões de cada
+tipo de vínculo, a seleção, os textos do Conteúdo e Mensagens — Vínculos e a
+montagem das permissões do perfil. `link-screens.test.js` abre as telas de
+Vínculos sobre o mock pelos critérios de aceite da TASK-ORG-018: o item do menu
+por permissão, os tipos com "Pode editar" ou "Só consulta", o aviso de
+administrador único, o aviso de alcance antes de gravar, a seleção vazia, as
+retiradas bloqueadas de setor e de cargo, o conflito (412) com "Recarregar", as
+seleções só para consulta, o `admin` fora dos cargos, o cargo sem perfil, o
+ciclo e o próprio cargo como superior, as duas gravações independentes de
+Cargos, o `admin` sem edição em Perfis e os escopos aceitos.
 
 `src/features/properties/__tests__/property-photo-cache.test.js` confere que o
 detalhe e a edição exibem a `photoUrl` sem cache do `expo-image`.
@@ -213,7 +227,7 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 - [ ] No iOS, desinstalar e reinstalar exige login por e-mail e senha.
 - [ ] O Face ID mostra o texto de permissão do `app.json`.
 - [ ] Logout remove os dados e retorna à landing page.
-- [ ] As rotas `/home`, `/properties` e `/sectors` redirecionam sem autenticação.
+- [ ] As rotas `/home`, `/properties`, `/sectors` e `/links` redirecionam sem autenticação.
 
 ### Home
 
@@ -290,16 +304,43 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, salvo indicação:
 - [ ] Buscar `erro` e exportar mostra "Não foi possível exportar".
 - [ ] Com a API real, a requisição de `/api/v1/sectors/report` leva o cabeçalho
       `Authorization` e a URL não tem token.
-- [ ] Num hotel, "Alterar setores do tipo" abre "Setores do tipo de
-      propriedade"; marcar Qualidade e salvar pede "Alterar o tipo Hotel?" e,
-      com "Aplicar a todas", mostra "Setores atualizados." (PROP 06.1).
+- [ ] O detalhe da propriedade mostra os setores só para leitura, sem "Alterar
+      setores do tipo".
+
+### Vínculos
+
+Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames da seção VÍNCULOS do
+Figma (Especificação de UX/UI — Vínculos, seção 7):
+
+- [ ] "Vínculos" aparece no menu abaixo de "Estruturas" para todas as contas de
+      teste com leitura de setores, cargos ou perfis.
+- [ ] Com `admin`, a tela mostra os quatro tipos com "Pode editar" e, no topo, o
+      aviso fixo "Só existe um administrador" (VINC 08); com `manager`, só
+      Propriedades e Setores, com "Só consulta" (VINC 02.1).
+- [ ] Em Propriedades → Hotéis, marcar Qualidade e salvar pede "Alterar o tipo
+      Hotéis?" e, com "Aplicar a todas", mostra "Alterações salvas" (VINC 14 e
+      09.1).
 - [ ] Desmarcar Recepção e aplicar mostra "Não é possível remover", com até 3
-      propriedades nomeadas e "e mais N propriedades" (PROP 06.2).
-- [ ] "Limpar seleção" e salvar mostra "Selecione ao menos um setor para o
-      tipo.", sem pop-up (PROP 06.3).
-- [ ] Numa sede, marcar Qualidade e aplicar mostra "Edição em conflito"; "Ver
-      alterações" diz "Setores incluídos: Qualidade" (4.3).
-- [ ] Com o perfil `manager`, o link "Alterar setores do tipo" não aparece.
+      propriedades nomeadas e "e mais N propriedades" (VINC 12.1).
+- [ ] Desmarcar todos e salvar mostra "Selecione ao menos um setor para o
+      tipo.", sem pop-up.
+- [ ] Numa sede, marcar Qualidade e aplicar mostra "Esta lista foi alterada" e
+      "Recarregar", que traz Qualidade marcada e diz o que mudou (VINC 11.1).
+- [ ] Em Setores → Recepção, desmarcar Recepcionista e salvar mostra "Não é
+      possível retirar o cargo" com as contagens (VINC 12.2).
+- [ ] Em Cargos, o Agente de Reservas aparece "Sem perfil" e abre com o aviso
+      de cargo sem perfil e "Salvar perfil" bloqueado; o "Perfil do cargo"
+      aceita um único perfil.
+- [ ] Com `rh@sura.test`, Vínculos não mostra Perfis, e o cargo abre só com o
+      cargo superior.
+- [ ] Em Cargos → Gerente Geral, escolher Recepcionista como cargo superior
+      mostra a recusa do ciclo no campo (VINC 13.1).
+- [ ] Em Perfis, o Administrador abre com o aviso e sem caixas; em Governança,
+      salvar mostra o erro de gravação.
+- [ ] Sair de qualquer seleção com alteração pede "Descartar alterações?"
+      (VINC 10.1 a 10.4).
+- [ ] O código interno de cargo (`CAR-0001`) e os códigos de permissão não
+      aparecem em nenhuma tela.
 
 ### Arquivos
 

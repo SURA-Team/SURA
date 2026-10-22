@@ -18,12 +18,11 @@ export const PERMISSIONS = Object.freeze({
   SECTORS_READ: "structures.sectors.read",
   SECTORS_CREATE: "structures.sectors.create",
   SECTORS_UPDATE: "structures.sectors.update",
-  // Nome do ADR-017 aprovado. O docs-sura#126 (TASK-DOC-045), ainda sem merge,
-  // o renomeia para `structures.propertyTypeSectors.update`.
-  PROPERTY_TYPE_SECTORS_UPDATE: "structures.propertyTypes.sectors.update",
-  // Lista de cargos do setor (`replaceSectorJobTitles`). A tela fica no menu
-  // Vínculos (TASK-DOC-043); a TASK-ORG-013 só tem o serviço.
-  SECTOR_JOB_TITLES_UPDATE: "structures.sectors.jobTitles.update",
+  // Setores do tipo e cargos do setor, com os nomes de três partes do ADR-017 e
+  // da seção 6 da Matriz de permissões (TASK-DOC-045). As telas ficam no menu
+  // Vínculos (TASK-ORG-018).
+  PROPERTY_TYPE_SECTORS_UPDATE: "structures.propertyTypeSectors.update",
+  SECTOR_JOB_TITLES_UPDATE: "structures.sectorJobTitles.update",
   JOB_TITLES_READ: "structures.jobTitles.read",
   JOB_TITLES_CREATE: "structures.jobTitles.create",
   // Edição, ativação e inativação de cargo. Desenho provisório do contrato.
@@ -32,6 +31,10 @@ export const PERMISSIONS = Object.freeze({
   // cargo usa as duas para oferecer e gravar os perfis.
   ROLES_READ: "users.roles.read",
   JOB_TITLE_ROLES_UPDATE: "users.jobTitleRoles.update",
+  // Cadastro de perfil e permissões do perfil (`createRole` e
+  // `replaceRolePermissions`), usadas em Vínculos → Perfis (TASK-ORG-018).
+  ROLES_CREATE: "users.roles.create",
+  ROLES_UPDATE: "users.roles.update",
   // Usuarios, conforme o contrato de Usuarios (`x-sura-permissao`).
   USERS_READ: "users.users.read",
   USERS_INACTIVATE: "users.users.inactivate",

@@ -130,7 +130,12 @@ export default function NewJobTitleScreen() {
     try {
       await replaceJobTitleRoles(jobTitle.id, { roles: values.roles }, { roles });
     } catch {
-      setDialog(jobTitleRolesNotSavedDialog(jobTitle.name, actions));
+      setDialog(
+        jobTitleRolesNotSavedDialog({
+          onGoToLinks: () => router.replace(`/links/job-titles/${jobTitle.id}`),
+          onBackToList: leaveForm,
+        }),
+      );
       return;
     }
 

@@ -273,7 +273,7 @@ describe("cargos do setor", () => {
       replaceSectorJobTitles("sector-qualidade", { jobTitleIds: [] }, { etag: quality.etag, ...MANAGER }),
     ).rejects.toMatchObject({
       status: 403,
-      details: { requiredPermission: "structures.sectors.jobTitles.update" },
+      details: { requiredPermission: "structures.sectorJobTitles.update" },
     });
   });
 

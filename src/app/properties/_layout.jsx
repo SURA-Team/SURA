@@ -32,7 +32,6 @@ export default function PropertiesLayout() {
           <Stack.Screen name="[id]/sectors/[sectorId]/edit" />
           <Stack.Screen name="[id]/sectors/[sectorId]/history" />
           <Stack.Screen name="new" />
-          <Stack.Screen name="types/[type]/sectors" />
         </Stack>
       </View>
     </View>

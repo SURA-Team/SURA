@@ -35,6 +35,14 @@ export async function updateJobTitle(id, input, context = {}) {
   return implementation().updateJobTitle(id, input, context);
 }
 
+/**
+ * Define o cargo superior (`PUT /job-titles/{id}/parent`, ADR-030): só ele muda,
+ * sem nome nem descrição. `parentJobTitleId` `null` põe o cargo no topo.
+ */
+export async function updateJobTitleParent(id, { parentJobTitleId }, context = {}) {
+  return implementation().updateJobTitleParent(id, { parentJobTitleId }, context);
+}
+
 /** Devolve o cargo inativado. */
 export async function inactivateJobTitle(id, context = {}) {
   return implementation().inactivateJobTitle(id, context);
