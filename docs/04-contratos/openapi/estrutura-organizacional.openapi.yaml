@@ -1,13 +1,13 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
-# Data: 2026-10-20
-# aprovado_por: Eduardo Kipper
-# aprovado_em: 2026-10-20
+# Data: 2026-10-22
+# aprovado_por: Guilherme Fischer
+# aprovado_em: 2026-10-22
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020 e TASK-DOC-043
-# Origem da alteração: decisões de Eduardo Kipper de 2026-10-19 sobre getPropertyFormOptions e listPropertyManagers (TASK-ORG-020); cargo superior em rota própria, `updateJobTitleParent`, por decisão de Eduardo Kipper de 2026-10-18 (TASK-DOC-043)
-# Branch: docs/task-doc-043-menu-de-vinculos
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045 e TASK-DOC-046
+# Origem da alteração: TASK-DOC-046: HTTP 503 de `replacePropertyTypeSectors` com o Serviço de Usuários indisponível, conforme a decisão registrada na TASK-USER-012, e `jobTitlesCount` com a base decidida por Guilherme Fischer em 2026-10-21; revisão de Eduardo Kipper no docs-sura#151: `jobTitlesCount` deixa de ser obrigatório e fica ausente quando o Serviço de Usuários não responde
+# Branch: docs/task-doc-046-contagem-de-vinculos-por-setor
 
 openapi: 3.0.3
 
@@ -658,7 +658,7 @@ paths:
       summary: Substituir os setores vinculados a um tipo de propriedade
       operationId: replacePropertyTypeSectors
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: structures.propertyTypes.sectors.update
+      x-sura-permissao: structures.propertyTypeSectors.update
       description: |
         Substitui atomicamente a lista completa de setores do tipo de propriedade. A
         alteração vale para todas as propriedades do tipo, inclusive as cadastradas
@@ -672,6 +672,12 @@ paths:
         | Identificador não autorizado | HTTP 403, nada é aplicado |
         | Identificadores repetidos | Tratados como conjunto, sem erro |
         | Retirada de setor com usuários ativos ou convites pendentes em qualquer propriedade do tipo | HTTP 409 com `SECTOR_HAS_LINKED_USERS`, nada é aplicado |
+        | Retirada de setor com o Serviço de Usuários indisponível | HTTP 503 com `SERVICE_UNAVAILABLE`, nada é aplicado |
+
+        As contagens da retirada vêm de `countSectorUserLinks`, do contrato de Usuários,
+        por setor retirado e propriedade do tipo (TASK-DOC-046). A substituição que só
+        acrescenta setores não depende dessas contagens e é aplicada mesmo com o Serviço
+        de Usuários indisponível.
 
         Exige controle otimista de concorrência: o cliente envia em `If-Match` o `ETag`
         obtido em `GET /property-types/{type}/sectors`. A substituição incrementa a versão
@@ -739,7 +745,20 @@ paths:
         '428':
           $ref: '#/components/responses/PreconditionRequired'
         '503':
-          $ref: '#/components/responses/PermissionResolutionUnavailable'
+          description: |
+            `SERVICE_UNAVAILABLE` — a permissão não pôde ser resolvida (ADR-007, ADR-019 e
+            ADR-025), ou a lista retira algum setor e o Serviço de Usuários não respondeu à
+            contagem de `countSectorUserLinks` dentro do timeout ou está com o circuit
+            breaker aberto. Nenhum vínculo é alterado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: Serviço temporariamente indisponível.
 
   /sectors:
     get:
@@ -1332,7 +1351,7 @@ paths:
       summary: Substituir os cargos vinculados ao setor
       operationId: replaceSectorJobTitles
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
-      x-sura-permissao: structures.sectors.jobTitles.update
+      x-sura-permissao: structures.sectorJobTitles.update
       x-sura-pendencias:
         - >-
           Desenho provisório: a recusa por ocupantes ativos ou convites pendentes usa `JOB_TITLE_HAS_LINKED_USERS`, tanto na inativação do cargo quanto na retirada do cargo da lista do setor. Alternativa: reutilizar `JOB_TITLE_IN_USE`, criado para a exclusão. Aguarda decisão do responsável.
@@ -2109,7 +2128,6 @@ components:
         - zipCode
         - addressLine
         - collaboratorsCount
-        - jobTitlesCount
       properties:
         id:
           type: string
@@ -2179,7 +2197,14 @@ components:
         jobTitlesCount:
           type: integer
           format: int32
-          description: Quantidade de cargos.
+          description: |
+            Quantidade de cargos distintos de quem tem vínculo oficial na propriedade, sem
+            os cargos inativos. Os cargos vêm de `listPropertyJobTitles`, do contrato de
+            Usuários, com o mesmo critério de colaborador de `countPropertyUserLinks`; um
+            cargo ocupado por várias pessoas conta uma vez, e o setor não entra no filtro.
+            Estrutura Organizacional retira os cargos inativos, porque a situação do cargo
+            pertence a ela (ADR-020), e conta o restante (TASK-DOC-046). Ausente quando o
+            Serviço de Usuários não responde, sem impedir a resposta.
         photoFileId:
           type: string
           description: Referência ao Serviço de Arquivos (ADR-015).

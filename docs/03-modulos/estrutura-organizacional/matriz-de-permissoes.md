@@ -5,9 +5,9 @@ aliases:
 status: em-revisao
 modulo: estrutura-organizacional
 area: produto
-atualizado_em: 2026-10-19
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-19
+atualizado_em: 2026-10-21
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-21
 tags:
   - tipo/referencia
   - status/em-revisao
@@ -85,7 +85,7 @@ As tabelas abaixo agrupam as permissões por área funcional da Estrutura Organi
 | Setores | Vincular Setor à Propriedade | P | P | - | - | - | - | - | - | Ação sensível: confirmação e histórico/auditoria. |
 | Setores | Definir Responsável pelo Setor | P | P | - | - | - | - | - | - |  |
 
-> **Nota de 2026-10-06:** pela revisão de 2026-10-05 do [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), "Vincular Setor à Propriedade" passa a ser feito pelo **tipo de propriedade**: os setores são vinculados a `hotel` ou `headquarters`, e todas as propriedades do tipo assumem os mesmos setores. A ação exige a permissão própria `structures.propertyTypes.sectors.update`, separada da edição de propriedade e da edição de setor, porque atinge todas as propriedades do tipo de uma só vez. Os perfis marcados acima continuam sendo os do material de origem.
+> **Nota de 2026-10-06:** pela revisão de 2026-10-05 do [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), "Vincular Setor à Propriedade" passa a ser feito pelo **tipo de propriedade**: os setores são vinculados a `hotel` ou `headquarters`, e todas as propriedades do tipo assumem os mesmos setores. A ação exige a permissão própria `structures.propertyTypeSectors.update`, separada da edição de propriedade e da edição de setor, porque atinge todas as propriedades do tipo de uma só vez. Os perfis marcados acima continuam sendo os do material de origem.
 
 ### Cargos
 
@@ -174,13 +174,13 @@ A tabela registra os códigos de permissão das ações de setores e cargos que 
 | Setores | Consultar Setor | `structures.sectors.read` | Contrato vigente |
 | Setores | Editar Setor | `structures.sectors.update` | Decisão de Eduardo Kipper, 2026-10-06 |
 | Setores | Ativar/Inativar Setor (inativação) | `structures.sectors.update` | Decisão de Eduardo Kipper, 2026-10-06 |
-| Setores | Vincular Setor à Propriedade, pelo tipo de propriedade | `structures.propertyTypes.sectors.update` | Revisão de 2026-10-05 do ADR-017 |
+| Setores | Vincular Setor à Propriedade, pelo tipo de propriedade | `structures.propertyTypeSectors.update` | Revisão de 2026-10-05 do ADR-017; nome de três partes pela revisão de 2026-10-20 (TASK-DOC-045) |
 | Cargos | Listar Cargos e Consultar Cargo | `structures.jobTitles.read` | [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) |
 | Cargos | Cadastrar Cargo | `structures.jobTitles.create` | Decisão de Eduardo Kipper, 2026-10-06 |
 | Cargos | Editar Cargo | `structures.jobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06 |
 | Cargos | Ativar/Inativar Cargo | `structures.jobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06 |
 | Cargos | Excluir Cargo | `structures.jobTitles.delete` | Decisão de Eduardo Kipper, 2026-10-06 |
-| Cargos | Vincular Cargo ao Setor | `structures.sectors.jobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06 |
+| Cargos | Vincular Cargo ao Setor | `structures.sectorJobTitles.update` | Decisão de Eduardo Kipper, 2026-10-06; nome de três partes pela decisão de 2026-10-20 (TASK-DOC-045) |
 | Propriedades | Ser escolhido como responsável de propriedade | `structures.properties.manage` | Decisão de Eduardo Kipper, 2026-10-19 (TASK-ORG-020) |
 
 Observação: `structures.properties.manage` não autoriza nenhuma operação. Ela marca os usuários que aparecem na busca de responsáveis (`listPropertyManagers`), conforme a proposta de alteração do contrato de Estrutura Organizacional da TASK-ORG-020, ainda sem aprovação.
@@ -196,9 +196,9 @@ As permissões são as das operações dos contratos; o menu não cria permissõ
 | Tipo de vínculo | Ação | Código da permissão | Operação |
 | --- | --- | --- | --- |
 | Propriedades | Ver os setores do tipo de propriedade | `structures.sectors.read` | `getPropertyTypeSectors` |
-| Propriedades | Alterar os setores do tipo de propriedade | `structures.propertyTypes.sectors.update` | `replacePropertyTypeSectors` |
+| Propriedades | Alterar os setores do tipo de propriedade | `structures.propertyTypeSectors.update` | `replacePropertyTypeSectors` |
 | Setores | Ver os cargos do setor | `structures.sectors.read` (desenho provisório no contrato) | `getSectorJobTitles` |
-| Setores | Alterar os cargos do setor | `structures.sectors.jobTitles.update` | `replaceSectorJobTitles` |
+| Setores | Alterar os cargos do setor | `structures.sectorJobTitles.update` | `replaceSectorJobTitles` |
 | Cargos | Ver os cargos e o cargo superior | `structures.jobTitles.read` | `listJobTitles` e `getJobTitle` |
 | Cargos | Ver os perfis do cargo | `users.roles.read` | `getJobTitleRoles`, do [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) |
 | Cargos | Alterar os perfis do cargo | `users.jobTitleRoles.update` | `replaceJobTitleRoles`, do Contrato OpenAPI de Usuários |
