@@ -141,7 +141,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-021](backend/task-org-021-retirar-cargos-do-cadastro-de-setor.md) | Backend | Retirar os cargos do cadastro de setor no `org-api` | `aprovado` |
 | [TASK-USER-003](backend/task-user-003-consulta-de-vinculos-e-contagens.md) | Backend | Expor a consulta de vínculos e contagens no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-004](backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) | Backend | Manter perfis e expô-los à Auth API | `aprovado` · execução `concluida` |
-| [TASK-USER-005](backend/task-user-005-implementar-cadastro-de-usuario.md) | Backend | Implementar o convite de funcionário com vínculo oficial | `aprovado` |
+| [TASK-USER-005](backend/task-user-005-implementar-cadastro-de-usuario.md) | Backend | Implementar o convite de funcionário com vínculo oficial | `aprovado` · execução `concluida` |
 | [TASK-USER-006](backend/task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md) | Backend | Implementar a listagem, o detalhe e a busca de usuários | `aprovado` |
 | [TASK-USER-007](backend/task-user-007-registrar-motivo-na-inativacao.md) | Backend | Registrar o motivo na inativação de usuário | `aprovado` |
 | [TASK-USER-008](frontend/task-user-008-telas-de-usuarios.md) | Frontend | Implementar as telas de usuários | `aprovado` · execução `concluida` |
