@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-019
+execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-21
+atualizado_em: 2026-10-22
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-21
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-ORG-019 — Gerar o código interno do setor
@@ -72,14 +74,18 @@ Desbloqueia: nenhuma Task.
 
 ## Critérios de aceite
 
-- [ ] O setor criado recebe `code` no formato `SET-0001`, e o criado em seguida recebe o próximo número da sequência.
-- [ ] `code` enviado na entrada do cadastro ou da edição retorna HTTP 400 com `VALIDATION_ERROR`.
-- [ ] `createSector`, `getSector`, `listSectors` e `updateSector` devolvem `code`.
-- [ ] O `code` de um setor não muda na edição nem na inativação.
-- [ ] Depois do ajuste, todos os setores já cadastrados têm `code`, sem repetição.
+- [x] O setor criado recebe `code` no formato `SET-0001`, e o criado em seguida recebe o próximo número da sequência.
+- [x] `code` enviado na entrada do cadastro ou da edição retorna HTTP 400 com `VALIDATION_ERROR`.
+- [x] `createSector`, `getSector`, `listSectors` e `updateSector` devolvem `code`.
+- [x] O `code` de um setor não muda na edição nem na inativação.
+- [x] Depois do ajuste, todos os setores já cadastrados têm `code`, sem repetição.
+
+As evidências dos critérios marcados estão na descrição do [SURA-Team/SURA#89](https://github.com/SURA-Team/SURA/pull/89).
 
 ## Pendências
 
-> **PENDENTE:** ordem da atribuição de código aos setores já cadastrados. O critério só exige que não haja repetição.
-> - **Referência:** a TASK-ORG-014, que fez o mesmo para as propriedades, não registrou a ordem; a implementação dela, no `SURA-Team/SURA`, numerou as propriedades na ordem do cadastro.
-> - **O que destrava:** o responsável pela Task registrar se a ordem importa e, se importar, qual é.
+Nenhuma.
+
+## Decisões
+
+- **Ordem da atribuição de código aos setores já cadastrados:** ordem do cadastro (`created_at` e, no empate, `id`), como a TASK-ORG-014 fez com as propriedades. Decisão de Guilherme Fischer, responsável pela Task, em 2026-10-22. A migration `20261022_org019a` segue essa ordem.
