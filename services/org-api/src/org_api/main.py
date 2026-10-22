@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI
+from sura_common.logging import install_access_log_filter
 from sura_common.responses import SuccessResponse, build_success_response
 
 from org_api.api.errors import register_error_handlers
@@ -12,6 +13,10 @@ from org_api.api.routes import (
     property_types_router,
     sectors_router,
 )
+
+# O log de acesso nao grava os valores da query string: `query` de `listPropertyManagers`
+# pode ser nome ou e-mail (contrato de Usuarios, `listPropertyManagerCandidates`).
+install_access_log_filter()
 
 app = FastAPI(title="S.U.R.A. Estrutura Organizacional API", version="0.0.1")
 register_error_handlers(app)
