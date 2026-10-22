@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-020
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-19
+atualizado_em: 2026-10-22
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-19
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/aprovado
   - modulo/estrutura-organizacional
   - area/backend
+  - execucao/concluida
 ---
 
 # TASK-ORG-020 — Implementar as opções do formulário e a busca de responsáveis de propriedade
@@ -114,37 +115,37 @@ Desbloqueia: o cadastro e a edição de propriedade nas telas da [TASK-ORG-012](
 
 Opções do formulário:
 
-- [ ] `GET /properties/form-options` retorna HTTP 200 com `success: true` e `data` com `types`, `statuses` e `states`, cada item com `label` e `value`, válido contra o schema do contrato.
-- [ ] `types` contém exatamente `hotel` ("Hotel") e `headquarters` ("Sede").
-- [ ] `statuses` contém exatamente `active` ("Ativa") e `implementation` ("Em implantação").
-- [ ] `states` contém as 27 unidades federativas, com a sigla em `value`.
+- [x] `GET /properties/form-options` retorna HTTP 200 com `success: true` e `data` com `types`, `statuses` e `states`, cada item com `label` e `value`, válido contra o schema do contrato.
+- [x] `types` contém exatamente `hotel` ("Hotel") e `headquarters` ("Sede").
+- [x] `statuses` contém exatamente `active` ("Ativa") e `implementation` ("Em implantação").
+- [x] `states` contém as 27 unidades federativas, com a sigla em `value`.
 
 Responsáveis, verificáveis contra o mock do Serviço de Usuários:
 
-- [ ] `GET /properties/managers` sem parâmetros repassa `limit=8` ao Serviço de Usuários e retorna HTTP 200 com `success: true` e `data.items`, cada item válido contra o schema `Manager`.
-- [ ] `GET /properties/managers?query=ana&limit=3` repassa `query=ana` e `limit=3` ao Serviço de Usuários e devolve os itens recebidos, na mesma ordem.
-- [ ] Com o mock devolvendo lista vazia, a rota retorna HTTP 200 com `data.items` vazio.
-- [ ] Com o mock indisponível ou sem resposta dentro do timeout, a rota retorna HTTP 503 com `SERVICE_UNAVAILABLE`.
-- [ ] `limit=0`, `limit=51` e `limit=abc` retornam HTTP 400 com `VALIDATION_ERROR`, sem chamar o Serviço de Usuários.
-- [ ] A chamada ao Serviço de Usuários não leva o access token do usuário.
+- [x] `GET /properties/managers` sem parâmetros repassa `limit=8` ao Serviço de Usuários e retorna HTTP 200 com `success: true` e `data.items`, cada item válido contra o schema `Manager`.
+- [x] `GET /properties/managers?query=ana&limit=3` repassa `query=ana` e `limit=3` ao Serviço de Usuários e devolve os itens recebidos, na mesma ordem.
+- [x] Com o mock devolvendo lista vazia, a rota retorna HTTP 200 com `data.items` vazio.
+- [x] Com o mock indisponível ou sem resposta dentro do timeout, a rota retorna HTTP 503 com `SERVICE_UNAVAILABLE`.
+- [x] `limit=0`, `limit=51` e `limit=abc` retornam HTTP 400 com `VALIDATION_ERROR`, sem chamar o Serviço de Usuários.
+- [x] A chamada ao Serviço de Usuários não leva o access token do usuário.
 
 Gerais:
 
-- [ ] Nenhuma das duas rotas responde HTTP 404 com `PROPERTY_NOT_FOUND`, e `GET /properties/{id}` com um identificador existente continua devolvendo a propriedade.
-- [ ] Uma consulta com parâmetro desconhecido em qualquer das duas rotas retorna HTTP 400 com `VALIDATION_ERROR`.
-- [ ] As duas rotas sem `structures.properties.read` retornam HTTP 403 com `FORBIDDEN`.
-- [ ] `structures.properties.manage` consta do `PERMISSION_CATALOG` do `org-api`.
+- [x] Nenhuma das duas rotas responde HTTP 404 com `PROPERTY_NOT_FOUND`, e `GET /properties/{id}` com um identificador existente continua devolvendo a propriedade.
+- [x] Uma consulta com parâmetro desconhecido em qualquer das duas rotas retorna HTTP 400 com `VALIDATION_ERROR`.
+- [x] As duas rotas sem `structures.properties.read` retornam HTTP 403 com `FORBIDDEN`.
+- [x] `structures.properties.manage` consta do `PERMISSION_CATALOG` do `org-api`.
 
 Registro do catálogo, contra o `users-api` real da `dev`:
 
-- [ ] O comando de implantação registra em `PUT /permission-catalogs/structures` todas as permissões de `PERMISSION_CATALOG`, com descrição e `allowedScopes: []`, e a resposta informa `registered` igual à quantidade de permissões do catálogo e `discontinued` vazio.
-- [ ] Rodar o comando de novo não muda nada: `registered` é o mesmo e `discontinued` vem vazio.
-- [ ] Com o `users-api` fora do ar, o comando termina com código de saída diferente de zero.
-- [ ] Depois do registro, `getUserAuthorization` de um usuário com o `admin` traz `structures.properties.manage`.
+- [x] O comando de implantação registra em `PUT /permission-catalogs/structures` todas as permissões de `PERMISSION_CATALOG`, com descrição e `allowedScopes: []`, e a resposta informa `registered` igual à quantidade de permissões do catálogo e `discontinued` vazio.
+- [x] Rodar o comando de novo não muda nada: `registered` é o mesmo e `discontinued` vem vazio.
+- [x] Com o `users-api` fora do ar, o comando termina com código de saída diferente de zero.
+- [x] Depois do registro, `getUserAuthorization` de um usuário com o `admin` traz `structures.properties.manage`.
 
 Integração da busca, que exige a [TASK-USER-011](task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md) (ADR-021, limite 3):
 
-- [ ] Contra o `users-api` real, `GET /properties/managers` devolve somente usuários ativos com `structures.properties.manage` (inclusive os com `admin`), filtrados por `query` no nome ou no e-mail e ordenados por nome.
+- [x] Contra o `users-api` real, `GET /properties/managers` devolve somente usuários ativos com `structures.properties.manage` (inclusive os com `admin`), filtrados por `query` no nome ou no e-mail e ordenados por nome.
 
 ## Pendências
 
