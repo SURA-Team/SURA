@@ -17,7 +17,7 @@ SECTOR_REQUIRED_FIELDS = {"id", "name", "type", "presence", "propertiesCount", "
 def _create(api: ContractContext, name: str = "Recepção") -> dict[str, Any]:
     response = api.client.post(
         "/api/v1/sectors",
-        json={"name": name, "type": "operational", "jobTitleIds": []},
+        json={"name": name, "type": "operational"},
         headers=api.headers(),
     )
     assert response.status_code == 201, response.text

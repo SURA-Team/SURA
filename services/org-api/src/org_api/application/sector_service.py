@@ -1,8 +1,10 @@
 """Casos de uso de cadastro, detalhe, edicao, listagem e inativacao de setores.
 
-FEAT-ORG-003, TASK-ORG-009 e TASK-ORG-015. A edicao e a inativacao exigem a versao
-lida (`If-Match`, ADR-017). A presenca e o `propertiesCount` sao derivados dos vinculos
-de setores por tipo de propriedade, sem coluna propria (ADR-017).
+FEAT-ORG-003, TASK-ORG-009, TASK-ORG-015 e TASK-ORG-021. O cadastro nao recebe cargos:
+a lista de cargos do setor e mantida em `sector_job_title_service`. A edicao e a
+inativacao exigem a versao lida (`If-Match`, ADR-017). A presenca e o `propertiesCount`
+sao derivados dos vinculos de setores por tipo de propriedade, sem coluna propria
+(ADR-017).
 """
 
 from __future__ import annotations
@@ -19,12 +21,10 @@ from org_api.application.errors import (
     SectorAlreadyExistsError,
     SectorHasLinkedUsersError,
     SectorNotFoundError,
-    UnknownJobTitlesError,
 )
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
-from org_api.application.ports.job_title_catalog import JobTitleCatalog
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_type_sector_repository import (
@@ -37,7 +37,6 @@ from org_api.application.ports.sector_link_inspector import (
 from org_api.application.ports.sector_repository import SectorQuery, SectorRepository
 from org_api.domain.audit import AuditAction, AuditCategory, AuditEvent
 from org_api.domain.csv_report import build_csv
-from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
     SECTORS_CREATE,
     SECTORS_READ,
@@ -85,14 +84,12 @@ class SectorView:
 
     A `presence` do setor e o `properties_count` vem dos vinculos de setores por tipo de
     propriedade (ADR-017, TASK-ORG-015). `collaborators_count` e None: a contagem por
-    setor vem do Servico de Usuarios (ADR-016), ainda sem cliente. `job_titles` so e
-    preenchido na resposta de cadastro, como diz o contrato.
+    setor vem do Servico de Usuarios (ADR-016), ainda sem cliente.
     """
 
     sector: Sector
     properties_count: int = 0
     collaborators_count: int | None = None
-    job_titles: tuple[JobTitleRef, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,7 +121,6 @@ class SectorService:
     def __init__(
         self,
         repository: SectorRepository,
-        job_title_catalog: JobTitleCatalog,
         audit_trail: AuditTrail,
         link_inspector: SectorLinkInspector,
         property_type_sectors: PropertyTypeSectorRepository,
@@ -135,7 +131,6 @@ class SectorService:
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         self._repository = repository
-        self._job_title_catalog = job_title_catalog
         self._audit_trail = audit_trail
         self._link_inspector = link_inspector
         self._property_type_sectors = property_type_sectors
@@ -150,19 +145,16 @@ class SectorService:
         principal: Principal,
         name: str,
         sector_type: SectorType,
-        job_title_ids: tuple[str, ...],
         correlation_id: str | None = None,
     ) -> SectorView:
-        """Cadastra um setor com nome inedito, ativo e sem presenca.
+        """Cadastra um setor com nome inedito, ativo, sem presenca e sem cargos.
 
-        Lanca UnknownJobTitlesError quando algum cargo nao existe no catalogo e
-        SectorAlreadyExistsError quando o nome ja e usado, sem diferenciar maiusculas e
-        acentos (`RN-ORG-67`). Gravar o vinculo dos cargos ao setor e a TASK-ORG-010.
+        Lanca SectorAlreadyExistsError quando o nome ja e usado, sem diferenciar
+        maiusculas e acentos (`RN-ORG-67`). Os cargos entram depois, por
+        `replaceSectorJobTitles` (TASK-ORG-021).
         """
 
         _require(principal, SECTORS_CREATE)
-
-        job_titles = self._resolve_job_titles(job_title_ids)
 
         if self._repository.get_by_normalized_name(normalize_sector_name(name)) is not None:
             raise SectorAlreadyExistsError
@@ -179,7 +171,7 @@ class SectorService:
         self._repository.save(sector)
         self._audit(AuditAction.SECTOR_CREATED, sector, principal, correlation_id)
 
-        return SectorView(sector=sector, job_titles=job_titles)
+        return SectorView(sector=sector)
 
     def form_options(self, principal: Principal) -> tuple[SectorType, ...]:
         """Tipos de setor do formulario (`getSectorFormOptions`).
@@ -456,15 +448,6 @@ class SectorService:
             raise PreconditionFailedError
 
         return sector
-
-    def _resolve_job_titles(self, job_title_ids: tuple[str, ...]) -> tuple[JobTitleRef, ...]:
-        unique_ids = tuple(dict.fromkeys(job_title_ids))
-        found = self._job_title_catalog.find_by_ids(unique_ids)
-
-        if any(job_title_id not in found for job_title_id in unique_ids):
-            raise UnknownJobTitlesError
-
-        return tuple(found[job_title_id] for job_title_id in unique_ids)
 
     def _audit(
         self,

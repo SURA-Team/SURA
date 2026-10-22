@@ -11,7 +11,7 @@ from property_contract_support import ContractContext
 def _create(api: ContractContext, name: str) -> dict[str, Any]:
     response = api.client.post(
         "/api/v1/sectors",
-        json={"name": name, "type": "operational", "jobTitleIds": []},
+        json={"name": name, "type": "operational"},
         headers=api.headers(),
     )
     assert response.status_code == 201, response.text
@@ -40,7 +40,7 @@ def test_CodeNaEntradaDoCadastroRetorna400SemDevolverOValor(
 ) -> None:
     response = api.client.post(
         "/api/v1/sectors",
-        json={"name": "Recepção", "type": "operational", "jobTitleIds": [], "code": code},
+        json={"name": "Recepção", "type": "operational", "code": code},
         headers=api.headers(),
     )
 

@@ -3,9 +3,9 @@
 Os campos seguem o camelCase do ADR-010, e campos desconhecidos sao recusados com
 HTTP 400 (ADR-011). Os limites de tamanho acompanham as colunas da tabela sectors.
 
-Os campos obrigatorios do setor estao PENDENTES na Task (secao 23.2 das Regras de
-negocio). Esta entrega exige o que o corpo de `createSector` ja declara como
-obrigatorio: name, type e jobTitleIds.
+O corpo de `createSector` tem so `name` e `type`: o cadastro nao aceita cargos, e
+`jobTitleIds` e recusado como qualquer campo desconhecido (TASK-ORG-021). A lista de
+cargos do setor e mantida por `PUT /sectors/{id}/job-titles`.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from org_api.domain.sector import SectorPresence, SectorStatus, SectorType
 from org_api.domain.sector_name import normalize_sector_name
 
 SECTOR_NAME_MAX_LENGTH = 255
-JOB_TITLE_ID_MAX_LENGTH = 64
 
 
 def _normalize_name(value: str) -> str:
@@ -39,22 +38,11 @@ class SectorInput(BaseModel):
 
     name: str = Field(min_length=1, max_length=SECTOR_NAME_MAX_LENGTH)
     type: SectorType
-    jobTitleIds: list[str] = Field(
-        description="Identificadores de cargos, conforme GET /job-titles."
-    )
 
     @field_validator("name")
     @classmethod
     def _normalizar_espacos(cls, value: str) -> str:
         return _normalize_name(value)
-
-    @field_validator("jobTitleIds")
-    @classmethod
-    def _validar_ids(cls, value: list[str]) -> list[str]:
-        for job_title_id in value:
-            if not job_title_id.strip() or len(job_title_id) > JOB_TITLE_ID_MAX_LENGTH:
-                raise ValueError("jobTitleIds contem identificador invalido.")
-        return value
 
 
 class SectorUpdateInput(BaseModel):

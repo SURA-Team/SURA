@@ -15,7 +15,7 @@ from org_api.domain.property import PropertyType
 def _create(api: ContractContext, name: str, sector_type: str = "operational") -> dict[str, Any]:
     response = api.client.post(
         "/api/v1/sectors",
-        json={"name": name, "type": sector_type, "jobTitleIds": []},
+        json={"name": name, "type": sector_type},
         headers=api.headers(),
     )
     assert response.status_code == 201, response.text

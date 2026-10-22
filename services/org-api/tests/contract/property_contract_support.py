@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 from org_api.api.dependencies import (
     get_audit_trail,
     get_collaborator_counter,
-    get_job_title_catalog,
     get_job_title_repository,
     get_permission_resolver,
     get_photo_url_resolver,
@@ -35,7 +34,6 @@ from org_api.application.ports.property_job_titles import (
     PropertyJobTitlesUnavailableError,
 )
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
-from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
     PROPERTIES_READ,
@@ -167,20 +165,6 @@ class ClientQueLeAVersao(TestClient):
 
 
 @dataclass
-class ContractJobTitleCatalog:
-    """Catalogo de cargos dos testes, no lugar do que a TASK-ORG-004 vai entregar."""
-
-    job_titles: dict[str, JobTitleRef] = field(default_factory=dict)
-
-    def find_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitleRef]:
-        return {
-            job_title_id: self.job_titles[job_title_id]
-            for job_title_id in job_title_ids
-            if job_title_id in self.job_titles
-        }
-
-
-@dataclass
 class ContractSectorLinkInspector:
     """Vinculos do setor nos testes, no lugar das fontes que ainda nao existem."""
 
@@ -219,7 +203,6 @@ class ContractContext:
     repository: InMemoryPropertyRepository
     audit: InMemoryAuditTrail
     sector_repository: InMemorySectorRepository
-    job_title_catalog: ContractJobTitleCatalog
     sector_links: ContractSectorLinkInspector
     type_sectors: InMemoryPropertyTypeSectorRepository
     property_job_titles: ContractPropertyJobTitles
@@ -279,7 +262,6 @@ def contract_context() -> Iterator[ContractContext]:
     repository = InMemoryPropertyRepository()
     sector_repository = InMemorySectorRepository()
     type_sectors = InMemoryPropertyTypeSectorRepository(sector_repository)
-    job_title_catalog = ContractJobTitleCatalog()
     sector_links = ContractSectorLinkInspector()
     property_job_titles = ContractPropertyJobTitles()
     job_titles = InMemoryJobTitleRepository()
@@ -297,7 +279,6 @@ def contract_context() -> Iterator[ContractContext]:
     sector_codes = InMemoryCodeSequence()
     app.dependency_overrides[get_sector_code_sequence] = lambda: sector_codes
     app.dependency_overrides[get_property_type_sector_repository] = lambda: type_sectors
-    app.dependency_overrides[get_job_title_catalog] = lambda: job_title_catalog
     app.dependency_overrides[get_sector_link_inspector] = lambda: sector_links
     app.dependency_overrides[get_property_job_titles_reader] = lambda: property_job_titles
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
@@ -316,7 +297,6 @@ def contract_context() -> Iterator[ContractContext]:
             audit=audit,
             sector_repository=sector_repository,
             type_sectors=type_sectors,
-            job_title_catalog=job_title_catalog,
             sector_links=sector_links,
             property_job_titles=property_job_titles,
             job_titles=job_titles,

@@ -31,7 +31,6 @@ from org_api.infrastructure.database import (
     create_session_factory,
 )
 from org_api.infrastructure.repositories import (
-    EmptyJobTitleCatalog,
     InMemoryCodeSequence,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
@@ -218,7 +217,6 @@ def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
     type_sectors.replace(PropertyType.HEADQUARTERS, ("recepcao",), expected_version=1)
     service = SectorService(
         repository=sectors,
-        job_title_catalog=EmptyJobTitleCatalog(),
         audit_trail=InMemoryAuditTrail(),
         link_inspector=PropertyTypeSectorLinkInspector(type_sectors),
         property_type_sectors=type_sectors,
