@@ -120,8 +120,8 @@ def test_CargosDoTipoDeSetorSaoOsDosSetoresAtivosDoTipo() -> None:
 
     sectors = InMemorySectorRepository(
         [
-            Sector.new("op", "Recepcao", SectorType.OPERATIONAL, NOW),
-            Sector.new("adm", "Financeiro", SectorType.ADMINISTRATIVE, NOW),
+            Sector.new("op", "Recepcao", SectorType.OPERATIONAL, NOW, code="SET-op"),
+            Sector.new("adm", "Financeiro", SectorType.ADMINISTRATIVE, NOW, code="SET-adm"),
         ]
     )
     repository = InMemorySectorJobTitleRepository(sectors, _job_titles())
