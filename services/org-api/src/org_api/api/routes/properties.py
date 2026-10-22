@@ -5,27 +5,35 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Request, Response, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ValidationError
 from sura_common.responses import SuccessResponse, build_success_response
 
 from org_api.api.dependencies import (
     get_correlation_id,
     get_principal,
+    get_property_form_service,
     get_property_service,
 )
 from org_api.api.etag import format_etag, parse_if_match
 from org_api.api.presenters import present_property, present_property_list
+from org_api.api.property_form_presenters import present_form_options, present_managers
 from org_api.api.schemas.listing import SortOrder
 from org_api.api.schemas.property import (
+    PropertyFormOptionsQuery,
     PropertyInput,
     PropertyListQuery,
+    PropertyManagersQuery,
     PropertyUpdateInput,
 )
+from org_api.application.property_form_service import PropertyFormService
 from org_api.application.property_service import PropertyService, PropertyView
 from org_api.domain.permissions import Principal
 
 router = APIRouter(prefix="/api/v1/properties", tags=["Propriedades"])
 
 ServiceDep = Annotated[PropertyService, Depends(get_property_service)]
+FormServiceDep = Annotated[PropertyFormService, Depends(get_property_form_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 CorrelationDep = Annotated[str, Depends(get_correlation_id)]
 IfMatchDep = Annotated[str | None, Header(alias="If-Match")]
@@ -63,6 +71,31 @@ def create_property(
     view = service.create(principal, body.to_domain(), correlation_id=correlation_id)
 
     return build_success_response(present_property(view))
+
+
+# As rotas fixas vem antes de `/{property_id}`, para `form-options` e `managers` nao serem
+# tratados como identificador (TASK-ORG-020).
+@router.get("/form-options", operation_id="getPropertyFormOptions")
+def get_property_form_options(
+    request: Request,
+    service: FormServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    _validate_query(PropertyFormOptionsQuery, request)
+
+    return build_success_response(present_form_options(service.form_options(principal)))
+
+
+@router.get("/managers", operation_id="listPropertyManagers")
+def list_property_managers(
+    request: Request,
+    service: FormServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    query = _validate_query(PropertyManagersQuery, request)
+    managers = service.list_managers(principal, query=query.query, limit=query.limit)
+
+    return build_success_response(present_managers(managers))
 
 
 @router.get("/{property_id}", operation_id="getProperty")
@@ -113,6 +146,18 @@ def inactivate_property(
     )
 
     return _with_etag(response, view)
+
+
+def _validate_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:
+    """Valida a query string marcando a origem `query` no erro, para que o campo chamado
+    `query` de `listPropertyManagers` apareca em `details.field`."""
+
+    try:
+        return model.model_validate(dict(request.query_params))
+    except ValidationError as exc:
+        raise RequestValidationError(
+            [{**error, "loc": ("query", *error["loc"])} for error in exc.errors()]
+        ) from exc
 
 
 def _with_etag(response: Response, view: PropertyView) -> SuccessResponse:

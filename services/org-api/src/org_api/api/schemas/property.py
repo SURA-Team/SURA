@@ -132,3 +132,25 @@ class PropertyListQuery(BaseModel):
     search: str | None = Field(default=None, max_length=255)
     type: PropertyType | None = None
     region: str | None = Field(default=None, max_length=32)
+
+
+class PropertyFormOptionsQuery(BaseModel):
+    """`getPropertyFormOptions` nao tem parametro: qualquer um e recusado (ADR-011)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+MANAGERS_LIMIT_DEFAULT = 8
+MANAGERS_LIMIT_MAX = 50
+# O mesmo limite de `query` do Servico de Usuarios: acima dele, a busca seria recusada la
+# e chegaria aqui como indisponibilidade (503), e nao como entrada invalida (400).
+MANAGERS_QUERY_MAX_LENGTH = 254
+
+
+class PropertyManagersQuery(BaseModel):
+    """Parametros de `listPropertyManagers`: `limit` de 1 a 50, padrao 8 (TASK-ORG-020, D3)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    query: str | None = Field(default=None, max_length=MANAGERS_QUERY_MAX_LENGTH)
+    limit: int = Field(default=MANAGERS_LIMIT_DEFAULT, ge=1, le=MANAGERS_LIMIT_MAX)

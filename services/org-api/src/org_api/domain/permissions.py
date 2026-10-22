@@ -11,6 +11,9 @@ from dataclasses import dataclass
 PROPERTIES_READ = "structures.properties.read"
 PROPERTIES_CREATE = "structures.properties.create"
 PROPERTIES_UPDATE = "structures.properties.update"
+# Nao autoriza nenhuma operacao: marca quem pode ser escolhido como responsavel de
+# propriedade em `listPropertyManagers` (TASK-ORG-020, D2).
+PROPERTIES_MANAGE = "structures.properties.manage"
 JOB_TITLES_READ = "structures.jobTitles.read"
 JOB_TITLES_CREATE = "structures.jobTitles.create"
 JOB_TITLES_UPDATE = "structures.jobTitles.update"
@@ -35,7 +38,29 @@ PERMISSION_CATALOG: tuple[str, ...] = (
     SECTORS_CREATE,
     SECTORS_UPDATE,
     SECTOR_JOB_TITLES_UPDATE,
+    PROPERTIES_MANAGE,
 )
+
+# Descricao de cada permissao no registro do catalogo (`registerPermissionCatalog`): o nome
+# da acao na Matriz de permissoes de Estrutura Organizacional (TASK-ORG-020, D6). A matriz
+# nao nomeia a acao de `structures.properties.read`, `.create` e `.update` nem de
+# `structures.sectors.create`; esses quatro nomes seguem o padrao das demais acoes e estao
+# PENDENTES de confirmacao no pull request da TASK-ORG-020.
+PERMISSION_DESCRIPTIONS: dict[str, str] = {
+    PROPERTIES_READ: "Consultar Propriedade",
+    PROPERTIES_CREATE: "Cadastrar Propriedade",
+    PROPERTIES_UPDATE: "Editar Propriedade",
+    JOB_TITLES_READ: "Listar Cargos e Consultar Cargo",
+    JOB_TITLES_CREATE: "Cadastrar Cargo",
+    JOB_TITLES_UPDATE: "Editar Cargo",
+    JOB_TITLES_DELETE: "Excluir Cargo",
+    SECTORS_READ: "Consultar Setor",
+    PROPERTY_TYPES_SECTORS_UPDATE: "Vincular Setor à Propriedade, pelo tipo de propriedade",
+    SECTORS_CREATE: "Cadastrar Setor",
+    SECTORS_UPDATE: "Editar Setor",
+    SECTOR_JOB_TITLES_UPDATE: "Vincular Cargo ao Setor",
+    PROPERTIES_MANAGE: "Ser escolhido como responsável de propriedade",
+}
 
 
 @dataclass(frozen=True, slots=True)

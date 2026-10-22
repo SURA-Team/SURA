@@ -345,7 +345,10 @@ e o `files-api` usa o de Autenticação e Acessos. Desde a TASK-INFRA-016, o
 disponível para serviços fora do Docker. O de Autenticação e Acessos responde `GET /auth/me/permissions`
 enquanto a
 [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md)
-não implementa a operação no `auth-api`.
+não implementa a operação no `auth-api`. Com `ORG_USERS_API_BASE_URL` no
+`infra/compose/.env`, o `org-api` passa a usar o `users-api` real. O registro do
+catálogo de permissões do `org-api` (serviço `org-api-catalogo`) sempre usa o
+`users-api` real; veja o [README do `org-api`](services/org-api/README.md).
 
 O mock serve as rotas sem o prefixo `/api/v1` (por exemplo,
 `http://localhost:8666/job-titles`), porque o contrato declara o servidor como

@@ -1,0 +1,36 @@
+"""Port da busca dos candidatos a responsavel de propriedade no Servico de Usuarios."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Protocol
+
+
+class PropertyManagerDirectoryUnavailableError(Exception):
+    """O Servico de Usuarios nao respondeu a busca dos candidatos a responsavel."""
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyManager:
+    """Usuario que pode ser responsavel de propriedade (`Manager` do contrato)."""
+
+    id: str
+    name: str
+    phone: str | None = None
+    email: str | None = None
+
+
+class PropertyManagerDirectory(Protocol):
+    """Consulta a `listPropertyManagerCandidates`, do Servico de Usuarios (TASK-ORG-020, D1).
+
+    Os responsaveis sao usuarios, cujos dados pertencem ao Servico de Usuarios (ADR-001 e
+    ADR-016); nada e replicado no banco de Estrutura Organizacional.
+    """
+
+    def search(self, query: str | None, limit: int) -> Sequence[PropertyManager]:
+        """Devolve ate `limit` candidatos que casam com `query`, na ordem do servico.
+
+        Lanca PropertyManagerDirectoryUnavailableError quando a busca nao pode ser feita.
+        """
+        ...

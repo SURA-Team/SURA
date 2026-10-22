@@ -62,6 +62,7 @@ SCOPED_TOKEN = "token-escopo-propriedade"
 INVALID_TOKEN = "token-invalido"
 UNAVAILABLE_TOKEN = "token-indisponivel"
 PASSWORD_CHANGE_TOKEN = "token-senha-temporaria"
+WITHOUT_PROPERTY_READ_TOKEN = "token-sem-leitura-de-propriedade"
 
 
 @dataclass
@@ -91,6 +92,8 @@ class ContractPermissionResolver:
             )
         if access_token == READER_TOKEN:
             return _principal("reader-1", PROPERTIES_READ, SECTORS_READ)
+        if access_token == WITHOUT_PROPERTY_READ_TOKEN:
+            return _principal("sectors-1", SECTORS_READ)
         if access_token == SCOPED_TOKEN:
             return Principal(
                 user_id="scoped-1",
