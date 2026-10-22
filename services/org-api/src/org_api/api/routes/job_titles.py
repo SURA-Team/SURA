@@ -17,6 +17,7 @@ from org_api.api.schemas.job_title import JobTitleInput, JobTitleListQuery
 from org_api.api.schemas.listing import SortOrder
 from org_api.application.job_title_service import JobTitleService
 from org_api.domain.permissions import Principal
+from org_api.domain.sector import SectorType
 
 router = APIRouter(prefix="/api/v1/job-titles", tags=["Cargos"])
 
@@ -40,6 +41,7 @@ def list_job_titles(
         search=query.search,
         sort_by=query.sortBy,
         descending=query.sortOrder is SortOrder.DESC,
+        sector_type=SectorType(query.sectorType.value) if query.sectorType else None,
     )
 
     return build_success_response(present_job_title_list(result))

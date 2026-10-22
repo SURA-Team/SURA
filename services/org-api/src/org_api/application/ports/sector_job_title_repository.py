@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from org_api.domain.sector import SectorType
 from org_api.domain.sector_job_titles import SectorJobTitles
 
 
@@ -30,4 +31,9 @@ class SectorJobTitleRepository(Protocol):
 
     def sectors_listing(self, job_title_id: str) -> tuple[str, ...]:
         """Setores cuja lista inclui o cargo: a base do `JOB_TITLE_IN_USE` na exclusao."""
+        ...
+
+    def job_titles_of_sector_type(self, sector_type: SectorType) -> frozenset[str]:
+        """Cargos listados por pelo menos um setor ATIVO do tipo: a base do filtro
+        `sectorType` de `listJobTitles` (TASK-ORG-017)."""
         ...

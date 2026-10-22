@@ -26,6 +26,9 @@ from org_api.application.ports.job_title_usage_inspector import (
     JobTitleUsageInspector,
     NoJobTitleUsageInspector,
 )
+from org_api.application.ports.sector_job_title_repository import (
+    SectorJobTitleRepository,
+)
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.job_title import (
     JobTitle,
@@ -41,6 +44,7 @@ from org_api.domain.permissions import (
     JOB_TITLES_UPDATE,
     Principal,
 )
+from org_api.domain.sector import SectorType
 
 JOB_TITLE_RESOURCE_TYPE = "job_title"
 
@@ -77,6 +81,7 @@ class JobTitleService:
         code_sequence: CodeSequence,
         audit_trail: AuditTrail,
         usage_inspector: JobTitleUsageInspector | None = None,
+        sector_job_titles: SectorJobTitleRepository | None = None,
         job_title_id_factory: Callable[[], str] = _new_job_title_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -85,6 +90,7 @@ class JobTitleService:
         self._code_sequence = code_sequence
         self._audit_trail = audit_trail
         self._usage_inspector = usage_inspector or NoJobTitleUsageInspector()
+        self._sector_job_titles = sector_job_titles
         self._job_title_id_factory = job_title_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -133,6 +139,7 @@ class JobTitleService:
         search: str | None = None,
         sort_by: JobTitleSortBy = JobTitleSortBy.NAME,
         descending: bool = False,
+        sector_type: SectorType | None = None,
     ) -> JobTitleListResult:
         """Lista o catalogo, paginado e ordenado por nome, ascendente, por padrao.
 
@@ -141,8 +148,10 @@ class JobTitleService:
         diferenciar caixa. Pagina alem da ultima devolve a ultima, como o parametro
         `page` do contrato.
 
-        PENDENTE: o filtro `sectorType` do contrato nao existe aqui. O cargo nao tem
-        tipo de setor e o contrato ainda nao define a base do filtro.
+        Com `sector_type`, so entram os cargos listados por pelo menos um setor ativo do
+        tipo (TASK-ORG-017): o cargo nao tem tipo proprio e herda o dos setores que o
+        listam. Um cargo em setores de dois tipos aparece nos dois filtros, uma vez em
+        cada; um cargo que nenhum setor ativo lista nao aparece em nenhum.
         """
 
         _require(principal, JOB_TITLES_READ)
@@ -154,6 +163,7 @@ class JobTitleService:
             descending=descending,
             offset=(page - 1) * page_size,
             limit=page_size,
+            job_title_ids=self._job_titles_of(sector_type),
         )
         result = self._repository.list_page(query)
         total_pages = math.ceil(result.total_items / page_size)
@@ -169,6 +179,7 @@ class JobTitleService:
                     descending=query.descending,
                     offset=(total_pages - 1) * page_size,
                     limit=page_size,
+                    job_title_ids=query.job_title_ids,
                 )
             )
 
@@ -179,6 +190,16 @@ class JobTitleService:
             total_items=result.total_items,
             total_pages=total_pages,
         )
+
+    def _job_titles_of(self, sector_type: SectorType | None) -> frozenset[str] | None:
+        """Base do filtro `sectorType`; sem filtro, None (todos os cargos)."""
+
+        if sector_type is None:
+            return None
+        if self._sector_job_titles is None:
+            return frozenset()
+
+        return self._sector_job_titles.job_titles_of_sector_type(sector_type)
 
     def update(
         self,

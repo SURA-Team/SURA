@@ -64,6 +64,8 @@ class PostgresJobTitleRepository:
                 query.search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             )
             conditions.append(JobTitleModel.name.ilike(f"%{escaped}%", escape="\\"))
+        if query.job_title_ids is not None:
+            conditions.append(JobTitleModel.id.in_(sorted(query.job_title_ids)))
 
         with self._session_factory() as session:
             total_items = (

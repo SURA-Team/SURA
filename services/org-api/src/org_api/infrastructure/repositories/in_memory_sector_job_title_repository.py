@@ -5,7 +5,7 @@ from __future__ import annotations
 from threading import RLock
 
 from org_api.application.errors import PreconditionFailedError, UnknownJobTitlesError
-from org_api.domain.sector import SectorAlreadyInactiveError
+from org_api.domain.sector import SectorAlreadyInactiveError, SectorType
 from org_api.domain.sector_job_titles import SectorJobTitles
 from org_api.infrastructure.repositories.in_memory_job_title_repository import (
     InMemoryJobTitleRepository,
@@ -62,6 +62,21 @@ class InMemorySectorJobTitleRepository:
             for sector_id, job_titles in self._by_sector.items()
             if job_title_id in job_titles.job_title_ids
         )
+
+    def job_titles_of_sector_type(self, sector_type: SectorType) -> frozenset[str]:
+        """Sem o repositorio de setores, o tipo dos setores e desconhecido: nenhum cargo."""
+
+        if self._sectors is None:
+            return frozenset()
+
+        with self._lock:
+            found: set[str] = set()
+            for sector_id, job_titles in self._by_sector.items():
+                sector = self._sectors.get_by_id(sector_id)
+                if sector is not None and sector.is_active and sector.type is sector_type:
+                    found.update(job_titles.job_title_ids)
+
+        return frozenset(found)
 
     def _ensure_sector_active(self, sector_id: str) -> None:
         """Recusa setor inexistente ou inativo, sob a trava dos setores."""

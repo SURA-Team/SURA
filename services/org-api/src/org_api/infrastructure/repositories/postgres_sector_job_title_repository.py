@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from org_api.application.errors import PreconditionFailedError, UnknownJobTitlesError
 from org_api.domain.job_title import JobTitleStatus
-from org_api.domain.sector import SectorAlreadyInactiveError, SectorStatus
+from org_api.domain.sector import SectorAlreadyInactiveError, SectorStatus, SectorType
 from org_api.domain.sector_job_titles import SectorJobTitles
 from org_api.infrastructure.database.models import (
     JobTitleModel,
@@ -85,6 +85,22 @@ class PostgresSectorJobTitleRepository:
                     select(SectorJobTitleModel.sector_id)
                     .where(SectorJobTitleModel.job_title_id == job_title_id)
                     .order_by(SectorJobTitleModel.sector_id)
+                )
+            )
+
+    def job_titles_of_sector_type(self, sector_type: SectorType) -> frozenset[str]:
+        """Cargos das listas dos setores ativos do tipo, em uma consulta (TASK-ORG-017)."""
+
+        with self._session_factory() as session:
+            return frozenset(
+                session.scalars(
+                    select(SectorJobTitleModel.job_title_id)
+                    .join(SectorModel, SectorModel.id == SectorJobTitleModel.sector_id)
+                    .where(
+                        SectorModel.type == sector_type.value,
+                        SectorModel.status == SectorStatus.ACTIVE.value,
+                    )
+                    .distinct()
                 )
             )
 

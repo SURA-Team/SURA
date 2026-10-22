@@ -355,6 +355,7 @@ def get_job_title_service(
         code_sequence=code_sequence,
         audit_trail=audit_trail,
         usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles),
+        sector_job_titles=sector_job_titles,
     )
 
 
