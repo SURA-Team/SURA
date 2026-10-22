@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-AUTH-027
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-09-25
+atualizado_em: 2026-10-22
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-09-24
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-AUTH-027 — Implementar a recuperação de senha em três etapas
@@ -68,17 +70,17 @@ O envio do código depende da [TASK-INFRA-007](../infraestrutura/task-infra-007-
 
 ## Critérios de aceite
 
-- [ ] `password/forgot` para um e-mail existente e para um inexistente produzem respostas idênticas.
-- [ ] O código recebido tem seis dígitos e expira em 10 minutos.
-- [ ] Um novo pedido de código invalida o código anterior.
-- [ ] Um reenvio antes de 60 segundos é recusado.
-- [ ] A sexta tentativa de validar o código retorna HTTP 400 com `PASSWORD_CODE_ATTEMPTS_EXCEEDED`.
-- [ ] Código inválido, expirado e já utilizado retornam códigos de erro distintos entre si.
-- [ ] `password/verify-code` bem-sucedido devolve um `resetToken` que expira em 10 minutos.
-- [ ] Um `resetToken` usado duas vezes é recusado na segunda com `PASSWORD_RESET_TOKEN_ALREADY_USED`.
-- [ ] Concluída a redefinição, todas as sessões e refresh tokens do usuário são revogados, inclusive em outros dispositivos.
-- [ ] Uma consulta ao banco não revela o código nem o `resetToken` em texto claro.
-- [ ] As rotas `password/reset/request` e `password/reset/confirm` retornam HTTP 404.
+- [x] `password/forgot` para um e-mail existente e para um inexistente produzem respostas idênticas.
+- [x] O código recebido tem seis dígitos e expira em 10 minutos.
+- [x] Um novo pedido de código invalida o código anterior.
+- [x] Um reenvio antes de 60 segundos é recusado.
+- [x] A sexta tentativa de validar o código retorna HTTP 400 com `PASSWORD_CODE_ATTEMPTS_EXCEEDED`.
+- [x] Código inválido, expirado e já utilizado retornam códigos de erro distintos entre si.
+- [x] `password/verify-code` bem-sucedido devolve um `resetToken` que expira em 10 minutos.
+- [x] Um `resetToken` usado duas vezes é recusado na segunda com `PASSWORD_RESET_TOKEN_ALREADY_USED`.
+- [x] Concluída a redefinição, todas as sessões e refresh tokens do usuário são revogados, inclusive em outros dispositivos.
+- [x] Uma consulta ao banco não revela o código nem o `resetToken` em texto claro.
+- [x] As rotas `password/reset/request` e `password/reset/confirm` retornam HTTP 404.
 
 ## Pendências
 
