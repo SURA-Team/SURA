@@ -48,6 +48,9 @@ from users_api.application.ports.permission_resolver import (
 )
 from users_api.application.ports.user_link_repository import UserLinkRepository
 from users_api.application.ports.user_repository import UserRepository
+from users_api.application.property_manager_candidate_queries import (
+    PropertyManagerCandidateQueries,
+)
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.domain.permissions import Principal
@@ -144,6 +147,12 @@ def get_authorization_queries(
     authorization: Annotated[AuthorizationRepository, Depends(get_authorization_repository)],
 ) -> AuthorizationQueries:
     return AuthorizationQueries(users, authorization)
+
+
+def get_property_manager_candidate_queries(
+    authorization: Annotated[AuthorizationRepository, Depends(get_authorization_repository)],
+) -> PropertyManagerCandidateQueries:
+    return PropertyManagerCandidateQueries(authorization, env=get_users_settings().sura_env)
 
 
 @lru_cache

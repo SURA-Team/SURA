@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from typing import Protocol
 
 from users_api.domain.authorization import CatalogChange, Grant, PermissionDefinition
+from users_api.domain.user import PropertyManagerCandidate
 
 
 class AuthorizationRepository(Protocol):
@@ -15,6 +16,16 @@ class AuthorizationRepository(Protocol):
 
     def list_role_grants(self, role_codes: Sequence[str]) -> list[Grant]:
         """Permissoes nao descontinuadas vinculadas aos perfis informados."""
+        ...
+
+    def list_roles_granting(self, permission_code: str) -> tuple[str, ...]:
+        """Perfis que concedem a permissao nao descontinuada, com ou sem escopo."""
+        ...
+
+    def list_active_users_with_roles(
+        self, role_codes: Sequence[str]
+    ) -> list[PropertyManagerCandidate]:
+        """Usuarios `active` com algum dos perfis informados, sem repeticao."""
         ...
 
 
