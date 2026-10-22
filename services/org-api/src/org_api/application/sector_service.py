@@ -23,6 +23,7 @@ from org_api.application.errors import (
 )
 from org_api.application.pagination import Slice, paginate
 from org_api.application.ports.audit_trail import AuditTrail
+from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.job_title_catalog import JobTitleCatalog
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.property_counter import PropertyCounter
@@ -45,7 +46,13 @@ from org_api.domain.permissions import (
 )
 from org_api.domain.property import PropertyType
 from org_api.domain.search_text import normalize_search_text
-from org_api.domain.sector import Sector, SectorPresence, SectorStatus, SectorType
+from org_api.domain.sector import (
+    Sector,
+    SectorPresence,
+    SectorStatus,
+    SectorType,
+    format_sector_code,
+)
 from org_api.domain.sector_name import normalize_sector_name
 
 SECTOR_RESOURCE_TYPE = "sector"
@@ -122,6 +129,7 @@ class SectorService:
         link_inspector: SectorLinkInspector,
         property_type_sectors: PropertyTypeSectorRepository,
         property_counter: PropertyCounter,
+        code_sequence: CodeSequence,
         sector_id_factory: Callable[[], str] = _new_sector_id,
         audit_event_id_factory: Callable[[], str] = _new_audit_event_id,
         clock: Callable[[], datetime] = _utc_now,
@@ -132,6 +140,7 @@ class SectorService:
         self._link_inspector = link_inspector
         self._property_type_sectors = property_type_sectors
         self._property_counter = property_counter
+        self._code_sequence = code_sequence
         self._sector_id_factory = sector_id_factory
         self._audit_event_id_factory = audit_event_id_factory
         self._clock = clock
@@ -163,6 +172,9 @@ class SectorService:
             name=name,
             sector_type=sector_type,
             created_at=self._clock(),
+            # O numero e consumido so depois das recusas, e um numero consumido nunca volta
+            # (`RN-ORG-66`): se a gravacao falhar, ele fica sem uso.
+            code=format_sector_code(self._code_sequence.next_value()),
         )
         self._repository.save(sector)
         self._audit(AuditAction.SECTOR_CREATED, sector, principal, correlation_id)

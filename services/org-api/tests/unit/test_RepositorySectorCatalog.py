@@ -15,7 +15,7 @@ NOW = datetime(2026, 10, 20, 12, 0, tzinfo=UTC)
 
 
 def _sector(sector_id: str, name: str) -> Sector:
-    return Sector.new(sector_id=sector_id, name=name, sector_type=SectorType.OPERATIONAL, created_at=NOW)
+    return Sector.new(sector_id=sector_id, name=name, sector_type=SectorType.OPERATIONAL, created_at=NOW, code=f"SET-{sector_id}")
 
 
 def test_DevolveOsSetoresCadastrados() -> None:

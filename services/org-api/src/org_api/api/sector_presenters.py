@@ -26,6 +26,7 @@ def present_sector(view: SectorView) -> dict[str, Any]:
     sector = view.sector
     body: dict[str, Any] = {
         "id": sector.sector_id,
+        "code": sector.code,
         "name": sector.name,
         "type": sector.type.value,
         "presence": [item.value for item in sector.presence],

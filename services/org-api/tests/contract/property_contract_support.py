@@ -18,6 +18,7 @@ from org_api.api.dependencies import (
     get_property_job_titles_reader,
     get_property_repository,
     get_property_type_sector_repository,
+    get_sector_code_sequence,
     get_sector_link_inspector,
     get_sector_repository,
 )
@@ -289,6 +290,9 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_property_code_sequence] = lambda: code_sequence
     app.dependency_overrides[get_audit_trail] = lambda: audit
     app.dependency_overrides[get_sector_repository] = lambda: sector_repository
+    # Uma sequencia por teste, para que o primeiro setor de cada um seja SET-0001.
+    sector_codes = InMemoryCodeSequence()
+    app.dependency_overrides[get_sector_code_sequence] = lambda: sector_codes
     app.dependency_overrides[get_property_type_sector_repository] = lambda: type_sectors
     app.dependency_overrides[get_job_title_catalog] = lambda: job_title_catalog
     app.dependency_overrides[get_sector_link_inspector] = lambda: sector_links

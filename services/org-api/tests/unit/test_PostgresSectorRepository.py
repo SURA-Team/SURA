@@ -34,7 +34,7 @@ def _repository() -> PostgresSectorRepository:
 
 
 def _sector(sector_id: str, name: str, status: SectorStatus = SectorStatus.ACTIVE) -> Sector:
-    return replace(Sector.new(sector_id, name, SectorType.OPERATIONAL, NOW), status=status)
+    return replace(Sector.new(sector_id, name, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"), status=status)
 
 
 

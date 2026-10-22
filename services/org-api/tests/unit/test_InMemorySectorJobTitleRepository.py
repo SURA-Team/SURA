@@ -47,7 +47,7 @@ def test_VersaoDesatualizadaRetorna412() -> None:
 
 
 def test_ComOCadastroDeSetoresAGravacaoRecusaSetorInativoOuInexistente() -> None:
-    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, NOW).inactivated(NOW)
+    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-inativo").inactivated(NOW)
     repository = InMemorySectorJobTitleRepository(InMemorySectorRepository([inativo]))
 
     with pytest.raises(SectorAlreadyInactiveError):
@@ -88,7 +88,7 @@ def test_VinculoSimultaneoEsperaAInativacaoEEncontraOSetorInativo() -> None:
     inativo com cargos novos.
     """
 
-    setor = Sector.new("recepcao", "Recepção", SectorType.OPERATIONAL, NOW)
+    setor = Sector.new("recepcao", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-recepcao")
     sectors = InMemorySectorRepository([setor])
     repository = InMemorySectorJobTitleRepository(sectors, _job_titles())
     resultado: list[str] = []

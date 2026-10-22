@@ -64,7 +64,7 @@ def _repositorio(engine) -> PostgresSectorJobTitleRepository:
     session_factory = create_session_factory(engine)
     sectors = PostgresSectorRepository(session_factory)
     for sector_id in ("s1", "s2"):
-        sectors.save(Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, NOW))
+        sectors.save(Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, NOW, code=f"SET-{sector_id}"))
     sectors.save(sectors.get_by_id("s2").inactivated(NOW))
 
     job_titles = PostgresJobTitleRepository(session_factory)
