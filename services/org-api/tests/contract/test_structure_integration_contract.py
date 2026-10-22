@@ -173,17 +173,16 @@ def test_InativacaoDeSetorSemVinculoPassa(integ: IntegrationContext) -> None:
 def test_InativacaoDoSetorMantemOsCargosDoSetorAtivos(integ: IntegrationContext) -> None:
     """A `RN-ORG-94`, que inativava os cargos do setor junto com ele, foi descontinuada.
 
-    O cargo entra no cadastro do setor e na lista de cargos do setor (TASK-ORG-010). O
-    catalogo do teste guarda a relacao do cadastro e implementa a inativacao em cascata de
-    verdade (`SectorJobTitleCatalog`): se ela voltar a ser chamada, o cargo fica inativo e
-    o teste falha. A lista de cargos do setor tambem nao muda.
+    O cargo entra na lista de cargos do setor (TASK-ORG-010). O apoio do teste guarda essa
+    relacao e implementa a inativacao em cascata de verdade (`SectorJobTitleCascade`): se
+    ela voltar a ser chamada, o cargo fica inativo e o teste falha. A lista de cargos do
+    setor tambem nao muda.
     """
 
     job_title = integ.client.post(
         "/api/v1/job-titles", json={"name": "Recepcionista"}, headers=integ.headers
     ).json()["data"]
-    sector = integ.create_sector(jobTitleIds=[job_title["id"]])
-    assert sector["jobTitles"] == [{"id": job_title["id"], "name": "Recepcionista"}]
+    sector = integ.create_sector()
     assert integ.replace_sector_job_titles(sector["id"], [job_title["id"]]).status_code == 200
 
     assert integ.inactivate_sector(sector["id"]).status_code == 200
@@ -194,15 +193,16 @@ def test_InativacaoDoSetorMantemOsCargosDoSetorAtivos(integ: IntegrationContext)
     assert [item["id"] for item in listed["jobTitles"]] == [job_title["id"]]
 
 
-def test_CatalogoDoTesteInativaOsCargosDoSetorNaCascata(integ: IntegrationContext) -> None:
+def test_CascataDoTesteInativaOsCargosDoSetor(integ: IntegrationContext) -> None:
     """Garante que o teste acima detecta a cascata: chamada, ela inativa o cargo."""
 
     job_title = integ.client.post(
         "/api/v1/job-titles", json={"name": "Recepcionista"}, headers=integ.headers
     ).json()["data"]
-    sector = integ.create_sector(jobTitleIds=[job_title["id"]])
+    sector = integ.create_sector()
+    assert integ.replace_sector_job_titles(sector["id"], [job_title["id"]]).status_code == 200
 
-    assert integ.job_title_catalog.inactivate_by_sector(sector["id"]) == (job_title["id"],)
+    assert integ.cascade.inactivate_by_sector(sector["id"]) == (job_title["id"],)
 
     after = integ.client.get(f"/api/v1/job-titles/{job_title['id']}", headers=integ.headers)
     assert after.json()["data"]["status"] == "inactive"
@@ -240,7 +240,7 @@ def test_PresencaNaEntradaDoCadastroEDaEdicaoRetorna400(integ: IntegrationContex
 
     created = integ.client.post(
         "/api/v1/sectors",
-        json={"name": "Recepção", "type": "operational", "jobTitleIds": [], "presence": ["hotels"]},
+        json={"name": "Recepção", "type": "operational", "presence": ["hotels"]},
         headers=integ.headers,
     )
     sector = integ.create_sector("Financeiro")

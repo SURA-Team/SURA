@@ -29,7 +29,6 @@ from org_api.infrastructure.database import (
     create_session_factory,
 )
 from org_api.infrastructure.repositories import (
-    EmptyJobTitleCatalog,
     PostgresCodeSequence,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
@@ -73,7 +72,6 @@ def _service(engine) -> SectorService:
 
     return SectorService(
         repository=PostgresSectorRepository(session_factory),
-        job_title_catalog=EmptyJobTitleCatalog(),
         audit_trail=InMemoryAuditTrail(),
         link_inspector=PropertyTypeSectorLinkInspector(type_sectors),
         property_type_sectors=type_sectors,
@@ -99,7 +97,7 @@ def test_MigrationNumeraOsExistentesEOCadastroContinuaASequencia(banco) -> None:
             )
     command.upgrade(_alembic(), "head")
 
-    created = _service(banco).create(ADMIN, "Recepção", SectorType.OPERATIONAL, ())
+    created = _service(banco).create(ADMIN, "Recepção", SectorType.OPERATIONAL)
 
     with banco.connect() as connection:
         codes = dict(connection.execute(text("SELECT id, code FROM sectors")).all())
@@ -116,7 +114,7 @@ def test_CadastrosSimultaneosNuncaRepetemOCodigo(banco) -> None:
     with ThreadPoolExecutor(max_workers=8) as pool:
         codes = list(
             pool.map(
-                lambda name: service.create(ADMIN, name, SectorType.OPERATIONAL, ()).sector.code,
+                lambda name: service.create(ADMIN, name, SectorType.OPERATIONAL).sector.code,
                 names,
             )
         )

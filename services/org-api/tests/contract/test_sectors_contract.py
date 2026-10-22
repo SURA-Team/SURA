@@ -1,10 +1,11 @@
-"""Contrato HTTP de listSectors e createSector e criterios de aceite da TASK-ORG-009
-que ja podem ser verificados nesta entrega."""
+"""Contrato HTTP de listSectors e createSector e criterios de aceite da TASK-ORG-009 e
+da TASK-ORG-021 que ja podem ser verificados nesta entrega."""
 
 from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from property_contract_support import (
     INVALID_TOKEN,
     READER_TOKEN,
@@ -13,13 +14,12 @@ from property_contract_support import (
 )
 
 from org_api.domain.audit import AuditAction
-from org_api.domain.job_title import JobTitleRef
 
 SECTOR_REQUIRED_FIELDS = {"id", "name", "type", "presence", "propertiesCount", "status"}
 
 
 def _body(**overrides: Any) -> dict[str, Any]:
-    body: dict[str, Any] = {"name": "Recepção", "type": "operational", "jobTitleIds": []}
+    body: dict[str, Any] = {"name": "Recepção", "type": "operational"}
     body.update(overrides)
     return body
 
@@ -31,6 +31,8 @@ def _create(api: ContractContext, **overrides: Any) -> dict[str, Any]:
 
 
 def test_SetorComNomeIneditoECriadoAtivoComPresencaVazia(api: ContractContext) -> None:
+    """TASK-ORG-021: o cadastro so com nome e tipo cria o setor, sem `jobTitles`."""
+
     response = api.client.post("/api/v1/sectors", json=_body(), headers=api.headers())
 
     assert response.status_code == 201
@@ -39,17 +41,7 @@ def test_SetorComNomeIneditoECriadoAtivoComPresencaVazia(api: ContractContext) -
     assert data["status"] == "active"
     assert data["presence"] == []
     assert data["propertiesCount"] == 0
-    assert data["jobTitles"] == []
-
-
-def test_CadastroDevolveOsCargosResolvidos(api: ContractContext) -> None:
-    api.job_title_catalog.job_titles = {
-        "job-title-receptionist": JobTitleRef("job-title-receptionist", "Recepcionista"),
-    }
-
-    data = _create(api, jobTitleIds=["job-title-receptionist"])
-
-    assert data["jobTitles"] == [{"id": "job-title-receptionist", "name": "Recepcionista"}]
+    assert "jobTitles" not in data
 
 
 def test_NomeJaUsadoComOutraCaixaOuAcentoRetorna409(api: ContractContext) -> None:
@@ -66,12 +58,16 @@ def test_NomeJaUsadoComOutraCaixaOuAcentoRetorna409(api: ContractContext) -> Non
     }
 
 
-def test_CargoInexistenteRetorna400NoCampoJobTitleIdsSemEcoarOValor(
+@pytest.mark.parametrize("job_title_ids", [[], ["job-title-SEGREDO"]])
+def test_CadastroComJobTitleIdsRetorna400ENaoCriaOSetor(
     api: ContractContext,
+    job_title_ids: list[str],
 ) -> None:
+    """TASK-ORG-021: `jobTitleIds` e recusado como qualquer campo desconhecido."""
+
     response = api.client.post(
         "/api/v1/sectors",
-        json=_body(jobTitleIds=["job-title-SEGREDO"]),
+        json=_body(jobTitleIds=job_title_ids),
         headers=api.headers(),
     )
 
@@ -82,6 +78,9 @@ def test_CargoInexistenteRetorna400NoCampoJobTitleIdsSemEcoarOValor(
         "details": {"field": "jobTitleIds"},
     }
     assert "SEGREDO" not in response.text
+    listed = api.client.get("/api/v1/sectors", headers=api.headers(READER_TOKEN))
+    assert listed.json()["data"]["pagination"]["totalItems"] == 0
+    assert api.audit.list_events() == []
 
 
 def test_CadastroComCampoDesconhecidoRetorna400(api: ContractContext) -> None:

@@ -111,7 +111,6 @@ def create_sector(
         principal,
         name=body.name,
         sector_type=body.type,
-        job_title_ids=tuple(body.jobTitleIds),
         correlation_id=correlation_id,
     )
 

@@ -5,7 +5,6 @@ from datetime import UTC, datetime
 
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
 from org_api.application.sector_service import SectorService
-from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
     SECTORS_CREATE,
     SECTORS_READ,
@@ -25,22 +24,6 @@ FIXED_NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
 
 @dataclass
-class FakeJobTitleCatalog:
-    """Catalogo controlado pelos testes, no lugar do que a TASK-ORG-004 vai entregar."""
-
-    job_titles: dict[str, JobTitleRef] = field(default_factory=dict)
-    calls: list[tuple[str, ...]] = field(default_factory=list)
-
-    def find_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitleRef]:
-        self.calls.append(job_title_ids)
-        return {
-            job_title_id: self.job_titles[job_title_id]
-            for job_title_id in job_title_ids
-            if job_title_id in self.job_titles
-        }
-
-
-@dataclass
 class FakeSectorLinkInspector:
     """Vinculos controlados pelos testes, no lugar das fontes que ainda nao existem."""
 
@@ -55,7 +38,6 @@ class SectorContext:
     service: SectorService
     repository: InMemorySectorRepository
     audit: InMemoryAuditTrail
-    catalog: FakeJobTitleCatalog
     links: FakeSectorLinkInspector
     type_sectors: InMemoryPropertyTypeSectorRepository
     properties: InMemoryPropertyRepository
@@ -74,14 +56,12 @@ SECTOR_ADMIN = sector_principal(SECTORS_READ, SECTORS_CREATE, SECTORS_UPDATE)
 def build_sector_context() -> SectorContext:
     audit = InMemoryAuditTrail()
     repository = InMemorySectorRepository()
-    catalog = FakeJobTitleCatalog()
     links = FakeSectorLinkInspector()
     type_sectors = InMemoryPropertyTypeSectorRepository(repository)
     properties = InMemoryPropertyRepository()
     sequence = iter(range(1, 1000))
     service = SectorService(
         repository=repository,
-        job_title_catalog=catalog,
         audit_trail=audit,
         link_inspector=links,
         property_type_sectors=type_sectors,
@@ -95,7 +75,6 @@ def build_sector_context() -> SectorContext:
         service=service,
         repository=repository,
         audit=audit,
-        catalog=catalog,
         links=links,
         type_sectors=type_sectors,
         properties=properties,

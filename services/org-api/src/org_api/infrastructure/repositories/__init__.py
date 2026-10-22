@@ -1,8 +1,5 @@
 """Repositorios do org-api."""
 
-from org_api.infrastructure.repositories.empty_job_title_catalog import (
-    EmptyJobTitleCatalog,
-)
 from org_api.infrastructure.repositories.empty_sector_catalog import (
     InMemorySectorCatalog,
 )
@@ -53,7 +50,6 @@ from org_api.infrastructure.repositories.sector_list_job_title_usage_inspector i
 )
 
 __all__ = [
-    "EmptyJobTitleCatalog",
     "InMemoryCodeSequence",
     "InMemoryJobTitleRepository",
     "InMemoryPropertyRepository",

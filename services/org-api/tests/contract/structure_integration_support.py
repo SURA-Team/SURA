@@ -18,7 +18,6 @@ from users_api_sector_stub import UsersApiSectorStub
 
 from org_api.api.dependencies import (
     get_audit_trail,
-    get_job_title_catalog,
     get_job_title_code_sequence,
     get_job_title_repository,
     get_permission_resolver,
@@ -29,7 +28,6 @@ from org_api.api.dependencies import (
     get_sector_repository,
     get_users_api_client,
 )
-from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import (
     JOB_TITLES_CREATE,
     JOB_TITLES_DELETE,
@@ -80,27 +78,17 @@ class _Resolver:
 
 
 @dataclass
-class SectorJobTitleCatalog:
-    """Catalogo de cargos sobre o repositorio de cargos, que guarda os cargos de cada setor.
+class SectorJobTitleCascade:
+    """Inativacao em cascata da `RN-ORG-94`, descontinuada, sobre o repositorio de cargos.
 
-    O cadastro de setor nao grava `jobTitleIds` na lista de cargos do setor
-    (TASK-ORG-010), e a TASK-ORG-021 retira o campo. Este catalogo resolve os cargos ativos
-    do cadastro de setor e guarda a relacao com o setor criado. `inactivate_by_sector` e a operacao da `RN-ORG-94`, descontinuada:
-    inativa de verdade os cargos do setor. Se a inativacao em cascata voltar a ser
-    chamada, os cargos mudam, e o teste que confere que eles continuam ativos falha.
+    Guarda os cargos que cada setor recebeu por `replaceSectorJobTitles` (o cadastro de
+    setor nao recebe cargos desde a TASK-ORG-021). `inactivate_by_sector` inativa de
+    verdade os cargos do setor: se a cascata voltar a ser chamada, os cargos mudam, e o
+    teste que confere que eles continuam ativos falha.
     """
 
     job_titles: InMemoryJobTitleRepository
     by_sector: dict[str, tuple[str, ...]] = field(default_factory=dict)
-
-    def find_by_ids(self, job_title_ids: tuple[str, ...]) -> dict[str, JobTitleRef]:
-        found = {}
-        for job_title_id in job_title_ids:
-            job_title = self.job_titles.get_by_id(job_title_id)
-            if job_title is not None and job_title.is_active:
-                found[job_title_id] = JobTitleRef(job_title_id, job_title.name)
-
-        return found
 
     def inactivate_by_sector(self, sector_id: str) -> tuple[str, ...]:
         inactivated = []
@@ -120,7 +108,7 @@ class IntegrationContext:
     property_type_sectors: InMemoryPropertyTypeSectorRepository
     properties: InMemoryPropertyRepository
     audit: InMemoryAuditTrail
-    job_title_catalog: SectorJobTitleCatalog
+    cascade: SectorJobTitleCascade
     users: UsersApiSectorStub
 
     headers: ClassVar[dict[str, str]] = {"Authorization": "Bearer token-admin"}
@@ -128,13 +116,11 @@ class IntegrationContext:
     def create_sector(self, name: str = "Recepção", **extra: Any) -> dict[str, Any]:
         response = self.client.post(
             "/api/v1/sectors",
-            json={"name": name, "type": "operational", "jobTitleIds": [], **extra},
+            json={"name": name, "type": "operational", **extra},
             headers=self.headers,
         )
         assert response.status_code == 201, response.text
-        created = response.json()["data"]
-        self.job_title_catalog.by_sector[created["id"]] = tuple(extra.get("jobTitleIds", ()))
-        return created
+        return response.json()["data"]
 
     def get_sector(self, sector_id: str):
         return self.client.get(f"/api/v1/sectors/{sector_id}", headers=self.headers)
@@ -169,11 +155,14 @@ class IntegrationContext:
             if_match = self.get_sector_job_titles(sector_id).headers["ETag"]
         if if_match is not None:
             headers["If-Match"] = if_match
-        return self.client.put(
+        response = self.client.put(
             f"/api/v1/sectors/{sector_id}/job-titles",
             json={"jobTitleIds": job_title_ids},
             headers=headers,
         )
+        if response.status_code == 200:
+            self.cascade.by_sector[sector_id] = tuple(job_title_ids)
+        return response
 
     def replace_type_sectors(self, property_type: str, sector_ids: list[str]):
         etag = self.client.get(
@@ -194,7 +183,7 @@ def integration_context() -> Iterator[IntegrationContext]:
     job_title_codes = InMemoryCodeSequence()
     sector_job_titles = InMemorySectorJobTitleRepository(sectors, job_titles)
     audit = InMemoryAuditTrail()
-    job_title_catalog = SectorJobTitleCatalog(job_titles)
+    cascade = SectorJobTitleCascade(job_titles)
     users = UsersApiSectorStub()
     users_client = users.client()
 
@@ -209,7 +198,6 @@ def integration_context() -> Iterator[IntegrationContext]:
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles
     app.dependency_overrides[get_job_title_code_sequence] = lambda: job_title_codes
     app.dependency_overrides[get_sector_job_title_repository] = lambda: sector_job_titles
-    app.dependency_overrides[get_job_title_catalog] = lambda: job_title_catalog
     app.dependency_overrides[get_users_api_client] = lambda: users_client
 
     try:
@@ -219,7 +207,7 @@ def integration_context() -> Iterator[IntegrationContext]:
             property_type_sectors=property_type_sectors,
             properties=properties,
             audit=audit,
-            job_title_catalog=job_title_catalog,
+            cascade=cascade,
             users=users,
         )
     finally:

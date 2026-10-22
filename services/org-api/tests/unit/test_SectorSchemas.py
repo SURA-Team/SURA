@@ -9,23 +9,31 @@ from pydantic import ValidationError
 from org_api.api.schemas.sector import SectorInput, SectorListQuery
 from org_api.api.sector_presenters import present_sector
 from org_api.application.sector_service import SectorView
-from org_api.domain.job_title import JobTitleRef
 from org_api.domain.sector import Sector, SectorType
 
 NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
 
 
 def _body(**overrides: Any) -> dict[str, Any]:
-    body: dict[str, Any] = {"name": "Recepção", "type": "operational", "jobTitleIds": []}
+    body: dict[str, Any] = {"name": "Recepção", "type": "operational"}
     body.update(overrides)
     return body
 
 
 def test_SectorInputAceitaOCorpoDoContrato() -> None:
-    parsed = SectorInput.model_validate(_body(jobTitleIds=["job-title-receptionist"]))
+    parsed = SectorInput.model_validate(_body())
 
+    assert parsed.name == "Recepção"
     assert parsed.type is SectorType.OPERATIONAL
-    assert parsed.jobTitleIds == ["job-title-receptionist"]
+
+
+@pytest.mark.parametrize("job_title_ids", [[], ["job-title-receptionist"]])
+def test_SectorInputRecusaJobTitleIdsComoCampoDesconhecido(job_title_ids: list[str]) -> None:
+    # TASK-ORG-021: o cadastro nao aceita cargos, nem mesmo uma lista vazia.
+    with pytest.raises(ValidationError) as error:
+        SectorInput.model_validate(_body(jobTitleIds=job_title_ids))
+
+    assert error.value.errors()[0]["type"] == "extra_forbidden"
 
 
 def test_SectorInputJuntaEspacosRepetidosDoNome() -> None:
@@ -34,7 +42,7 @@ def test_SectorInputJuntaEspacosRepetidosDoNome() -> None:
     )
 
 
-@pytest.mark.parametrize("field", ["name", "type", "jobTitleIds"])
+@pytest.mark.parametrize("field", ["name", "type"])
 def test_SectorInputExigeOsCamposObrigatoriosDoContrato(field: str) -> None:
     body = _body()
     del body[field]
@@ -49,9 +57,6 @@ def test_SectorInputExigeOsCamposObrigatoriosDoContrato(field: str) -> None:
         ("name", "   "),
         ("name", "a" * 256),
         ("type", "hotel"),
-        ("jobTitleIds", "job-title-receptionist"),
-        ("jobTitleIds", [""]),
-        ("jobTitleIds", ["a" * 65]),
     ],
 )
 def test_SectorInputRecusaValorInvalido(field: str, value: Any) -> None:
@@ -89,12 +94,12 @@ def test_SectorListQueryUsaPadroesERecusaParametroDesconhecido() -> None:
             SectorListQuery.model_validate(unsupported)
 
 
-def test_PresentSectorMontaOSchemaSectorDoCadastro() -> None:
+def test_PresentSectorMontaOSchemaSectorSemCargos() -> None:
     view = SectorView(
         sector=Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-sector-1"),
-        job_titles=(JobTitleRef("job-title-receptionist", "Recepcionista"),),
     )
 
+    # TASK-ORG-021: `jobTitles` nao faz parte de `Sector`.
     assert present_sector(view) == {
         "id": "sector-1",
         "code": "SET-sector-1",
@@ -103,11 +108,4 @@ def test_PresentSectorMontaOSchemaSectorDoCadastro() -> None:
         "presence": [],
         "propertiesCount": 0,
         "status": "active",
-        "jobTitles": [{"id": "job-title-receptionist", "name": "Recepcionista"}],
     }
-
-
-def test_PresentSectorDaListagemNaoTrazCargos() -> None:
-    view = SectorView(sector=Sector.new("sector-1", "Recepção", SectorType.SUPPORT, NOW, code="SET-sector-1"))
-
-    assert "jobTitles" not in present_sector(view)

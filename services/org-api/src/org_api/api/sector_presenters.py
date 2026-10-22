@@ -19,8 +19,8 @@ def present_sector(view: SectorView) -> dict[str, Any]:
     """Monta o objeto `Sector`.
 
     `collaboratorsCount` fica de fora enquanto a contagem por setor nao vem do Servico
-    de Usuarios. `jobTitles` so aparece quando o caso de uso o preencheu, isto e, na
-    resposta de cadastro.
+    de Usuarios. `jobTitles` nao faz parte de `Sector` (TASK-ORG-021): os cargos do setor
+    sao consultados em `getSectorJobTitles`.
     """
 
     sector = view.sector
@@ -36,12 +36,6 @@ def present_sector(view: SectorView) -> dict[str, Any]:
 
     if view.collaborators_count is not None:
         body["collaboratorsCount"] = view.collaborators_count
-
-    if view.job_titles is not None:
-        body["jobTitles"] = [
-            {"id": job_title.job_title_id, "name": job_title.name}
-            for job_title in view.job_titles
-        ]
 
     return body
 

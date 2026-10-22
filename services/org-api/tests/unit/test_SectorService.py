@@ -2,25 +2,19 @@ from __future__ import annotations
 
 import pytest
 from sector_fixtures import FIXED_NOW, SECTOR_ADMIN, SectorContext, sector_principal
-from sector_query_support import sector_query
 
 from org_api.application.errors import (
     PermissionDeniedError,
     SectorAlreadyExistsError,
-    UnknownJobTitlesError,
 )
 from org_api.domain.audit import AuditAction, AuditCategory
-from org_api.domain.job_title import JobTitleRef
 from org_api.domain.permissions import SECTORS_CREATE, SECTORS_READ
 from org_api.domain.property import PropertyType
 from org_api.domain.sector import SectorPresence, SectorStatus, SectorType
 
-RECEPTIONIST = JobTitleRef("job-title-receptionist", "Recepcionista")
-CONCIERGE = JobTitleRef("job-title-concierge", "Concierge")
 
-
-def _create(ctx: SectorContext, name: str = "Recepção", job_title_ids: tuple[str, ...] = ()):
-    return ctx.service.create(SECTOR_ADMIN, name, SectorType.OPERATIONAL, job_title_ids)
+def _create(ctx: SectorContext, name: str = "Recepção"):
+    return ctx.service.create(SECTOR_ADMIN, name, SectorType.OPERATIONAL)
 
 
 def test_CreateCadastraSetorAtivoESemPresenca(sector_ctx: SectorContext) -> None:
@@ -32,7 +26,6 @@ def test_CreateCadastraSetorAtivoESemPresenca(sector_ctx: SectorContext) -> None
     assert view.sector.created_at == FIXED_NOW
     assert view.properties_count == 0
     assert view.collaborators_count is None
-    assert view.job_titles == ()
     assert sector_ctx.repository.get_by_id("sector-1") == view.sector
 
 
@@ -47,35 +40,12 @@ def test_CreateRecusaNomeJaUsadoSemDiferenciarCaixaEAcento(
         _create(sector_ctx, duplicate)
 
 
-def test_CreateResolveOsCargosNaOrdemInformadaESemRepeticao(sector_ctx: SectorContext) -> None:
-    sector_ctx.catalog.job_titles = {item.job_title_id: item for item in (RECEPTIONIST, CONCIERGE)}
-
-    view = _create(
-        sector_ctx,
-        job_title_ids=("job-title-concierge", "job-title-receptionist", "job-title-concierge"),
-    )
-
-    assert view.job_titles == (CONCIERGE, RECEPTIONIST)
-    assert sector_ctx.catalog.calls == [("job-title-concierge", "job-title-receptionist")]
-
-
-def test_CreateRecusaCargoInexistenteSemGravarOSetor(sector_ctx: SectorContext) -> None:
-    sector_ctx.catalog.job_titles = {RECEPTIONIST.job_title_id: RECEPTIONIST}
-
-    with pytest.raises(UnknownJobTitlesError):
-        _create(sector_ctx, job_title_ids=("job-title-receptionist", "job-title-inexistente"))
-
-    assert sector_ctx.repository.list_page(sector_query()).total_items == 0
-    assert sector_ctx.audit.list_events() == []
-
-
 def test_CreateExigePermissaoDeCadastro(sector_ctx: SectorContext) -> None:
     with pytest.raises(PermissionDeniedError) as error:
         sector_ctx.service.create(
             sector_principal(SECTORS_READ),
             "Recepção",
             SectorType.OPERATIONAL,
-            (),
         )
 
     assert error.value.required_permission == SECTORS_CREATE
@@ -86,7 +56,6 @@ def test_CreateRegistraEventoDeAuditoria(sector_ctx: SectorContext) -> None:
         SECTOR_ADMIN,
         "Recepção",
         SectorType.OPERATIONAL,
-        (),
         correlation_id="corr-1",
     )
 
@@ -129,14 +98,6 @@ def test_ListVaziaMantemAPaginaPedida(sector_ctx: SectorContext) -> None:
 
     assert result.items == ()
     assert (result.page, result.total_items, result.total_pages) == (2, 0, 0)
-
-
-def test_ListNaoTrazOsCargos(sector_ctx: SectorContext) -> None:
-    _create(sector_ctx)
-
-    [view] = sector_ctx.service.list(SECTOR_ADMIN, page=1, page_size=10).items
-
-    assert view.job_titles is None
 
 
 def test_ListExigePermissaoDeLeitura(sector_ctx: SectorContext) -> None:

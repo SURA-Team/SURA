@@ -19,7 +19,6 @@ from org_api.application.job_title_service import JobTitleService
 from org_api.application.ports.audit_trail import AuditTrail
 from org_api.application.ports.code_sequence import CodeSequence
 from org_api.application.ports.collaborator_counter import CollaboratorCounter
-from org_api.application.ports.job_title_catalog import JobTitleCatalog
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
@@ -69,7 +68,6 @@ from org_api.infrastructure.database import (
     create_session_factory,
 )
 from org_api.infrastructure.repositories import (
-    EmptyJobTitleCatalog,
     InMemoryCodeSequence,
     InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
@@ -240,12 +238,6 @@ def build_sector_job_title_repository(
         sectors if isinstance(sectors, InMemorySectorRepository) else None,
         job_titles if isinstance(job_titles, InMemoryJobTitleRepository) else None,
     )
-
-
-@lru_cache
-def get_job_title_catalog() -> JobTitleCatalog:
-    # O catalogo de cargos e a TASK-ORG-004; ate la, nenhum cargo existe.
-    return EmptyJobTitleCatalog()
 
 
 def get_sector_link_inspector(
@@ -439,7 +431,6 @@ def get_job_title_service(
 
 def get_sector_service(
     repository: Annotated[SectorRepository, Depends(get_sector_repository)],
-    job_title_catalog: Annotated[JobTitleCatalog, Depends(get_job_title_catalog)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     link_inspector: Annotated[SectorLinkInspector, Depends(get_sector_link_inspector)],
     property_type_sectors: Annotated[
@@ -451,7 +442,6 @@ def get_sector_service(
 ) -> SectorService:
     return SectorService(
         repository=repository,
-        job_title_catalog=job_title_catalog,
         audit_trail=audit_trail,
         link_inspector=link_inspector,
         property_type_sectors=property_type_sectors,
