@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-010
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-21
+atualizado_em: 2026-10-22
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-21
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-ORG-010 — Implementar o vínculo de cargos ao setor
@@ -29,9 +30,10 @@ A [FEAT-ORG-004 — Vínculo de cargos ao setor](../../03-modulos/estrutura-orga
 
 ## Repositório e branch
 
-- **Repositório:** PENDENTE
+- **Repositório:** [`SURA-Team/SURA`](https://github.com/SURA-Team/SURA), serviço `services/org-api`
 - **Branch de trabalho:** `feature/task-org-010-vinculo-de-cargos-ao-setor`
-- **Branch base:** PENDENTE
+- **Branch base:** `dev`
+- **Pull requests de código:** [SURA-Team/SURA#82](https://github.com/SURA-Team/SURA/pull/82) (critérios 1 a 4) e [SURA-Team/SURA#93](https://github.com/SURA-Team/SURA/pull/93) (critério 5), com a evidência de cada critério de aceite
 
 ## O que deve ser feito (escopo)
 
@@ -74,11 +76,11 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 - [x] O vínculo a um setor inativo é recusado.
 - [x] O vínculo de um cargo inativo é recusado.
 - [x] A alteração do vínculo gera evento de auditoria.
-- [ ] A propriedade devolve `jobTitlesCount` com a quantidade de cargos distintos de quem tem vínculo oficial nela, contando uma vez o cargo repetido, deixando de fora os cargos inativos e sem filtrar pelo setor, e não fixo em `0`. (Vindo da TASK-ORG-004; a decisão está registrada em Pendências.)
+- [x] A propriedade devolve `jobTitlesCount` com a quantidade de cargos distintos de quem tem vínculo oficial nela, contando uma vez o cargo repetido, deixando de fora os cargos inativos e sem filtrar pelo setor, e não fixo em `0`. (Vindo da TASK-ORG-004; a decisão está registrada em Pendências.)
 
 ## Pendências
 
-> **PENDENTE:** definir o repositório e a branch base. O serviço de Estrutura Organizacional ainda não existe no repositório de backend.
+**Repositório e branch base (resolvida).** A entrega foi feita no `SURA-Team/SURA`, serviço `services/org-api`, a partir da `dev`, registrada em "Repositório e branch".
 
 **Modelo do vínculo (decidido).** Um cargo do catálogo pode constar da lista de cargos de vários setores, conforme a `RN-ORG-201`, que substitui a `RN-ORG-79` e a `RN-ORG-91` (descontinuadas por decisão de Eduardo Kipper de 2026-10-06, registrada na [TASK-DOC-038](../documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md)).
 
@@ -90,6 +92,4 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 
 **Setor inativo (resolvida).** O setor não entra no filtro do `jobTitlesCount`, pela decisão de 2026-10-21 registrada na TASK-DOC-046.
 
-> **PENDENTE:** o contrato de Usuários traz a contagem de colaboradores por propriedade, mas não a de cargos distintos. Como o vínculo oficial pertence ao Serviço de Usuários (ADR-016), o cálculo precisa de uma operação desse serviço, e o contrato de Estrutura Organizacional ainda descreve `jobTitlesCount` apenas como "Quantidade de cargos".
-> - **O que destrava:** a [TASK-DOC-046](../documentacao/task-doc-046-declarar-contagem-de-vinculos-por-setor.md), que declara a consulta dos cargos distintos por propriedade no contrato de Usuários e descreve o `jobTitlesCount` no contrato de Estrutura Organizacional, e a [TASK-USER-012](task-user-012-contar-vinculos-por-setor.md), que implementa a consulta.
-> - **O que muda quando destravar:** o cálculo do `jobTitlesCount` passa a consultar o Serviço de Usuários, com cache e degradação como a contagem de colaboradores (TASK-ORG-005), e testes unitário e de contrato.
+**Cargos distintos por propriedade no Serviço de Usuários (resolvida).** A [TASK-DOC-046](../documentacao/task-doc-046-declarar-contagem-de-vinculos-por-setor.md) declarou `listPropertyJobTitles` no contrato de Usuários e descreveu o `jobTitlesCount` no contrato de Estrutura Organizacional, e a [TASK-USER-012](task-user-012-contar-vinculos-por-setor.md) implementou a consulta. O cálculo usa o cache e a degradação da contagem de colaboradores (TASK-ORG-005): sem resposta do Serviço de Usuários, a propriedade sai sem `jobTitlesCount`.
