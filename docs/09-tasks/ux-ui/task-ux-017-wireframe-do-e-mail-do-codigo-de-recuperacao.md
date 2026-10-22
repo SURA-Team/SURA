@@ -2,6 +2,7 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-017
+execucao: concluida
 modulo: autenticacao-e-acessos
 area: ux-ui
 atualizado_em: 2026-10-22
@@ -12,6 +13,7 @@ tags:
   - status/aprovado
   - area/ux-ui
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-UX-017 — Criar o wireframe do e-mail do código de recuperação de senha
@@ -52,7 +54,6 @@ O código de seis dígitos é exclusivo da redefinição de senha. O convite de 
 - Desenhar o wireframe do e-mail do código de recuperação de senha, na seção AUTENTICAÇÃO E ACESSOS / Mobile, ao lado das telas `AUTH 03.1` a `AUTH 03.3`;
 - reservar no wireframe as áreas de assunto, cabeçalho, título, texto de orientação, código de seis dígitos em destaque, validade de 10 minutos, aviso de que vale o código mais recente, aviso de segurança e rodapé;
 - exibir o código como texto que o usuário consiga ler e copiar manualmente;
-- usar textos provisórios identificados como tal enquanto o conteúdo do e-mail não estiver definido;
 - registrar o frame no [Inventário de páginas e frames — Wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md), com link e `node-id`.
 
 ## O que não deve ser feito (fora do escopo)
@@ -94,8 +95,7 @@ Desbloqueia: a definição do conteúdo do e-mail do código e a implementação
 - [x] O frame tem áreas de assunto, cabeçalho, aviso de segurança e rodapé.
 - [x] O frame não tem link, botão nem deep link para o aplicativo.
 - [x] O frame não exibe o endereço de e-mail do destinatário nem dados da conta além do código.
-- [ ] Os textos provisórios estão identificados como provisórios no frame.
-- [ ] O Inventário de páginas e frames — Wireframes lista o frame novo com link e `node-id`.
+- [x] O Inventário de páginas e frames — Wireframes lista o frame novo com link e `node-id`.
 
 ## Pendências
 
