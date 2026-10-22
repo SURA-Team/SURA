@@ -2,13 +2,13 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-016
-execucao:
+execucao: concluida
 modulo:
   - estrutura-organizacional
   - usuarios
 area: ux-ui
 atualizado_em: 2026-10-21
-aprovado_por: Eduardo Kipper
+aprovado_por: Bianca Volpato
 aprovado_em: 2026-10-21
 tags:
   - status/aprovado
@@ -16,6 +16,7 @@ tags:
   - area/ux-ui
   - modulo/estrutura-organizacional
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-UX-016 — Especificar as telas de Vínculos
@@ -37,7 +38,7 @@ A [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-d
 - **Repositório:** `SURA-Team/docs-sura`
 - **Branch de trabalho:** `docs/task-ux-016-especificar-telas-de-vinculos`
 - **Branch base:** `main`
-- **Responsável:** PENDENTE
+- **Responsável:** Bianca Volpato
 
 ## O que deve ser feito (escopo)
 
@@ -80,19 +81,21 @@ Desbloqueia: [TASK-ORG-018 — Implementar as telas de Vínculos](../frontend/ta
 
 ## Critérios de aceite
 
-- [ ] A especificação cobre a entrada do menu e a lista e a seleção de cada um dos quatro tipos de vínculo, com o frame de cada tela.
-- [ ] A especificação diz quais tipos de vínculo e quais ações aparecem para cada permissão da seção 6 da Matriz de permissões.
-- [ ] Cada tela tem os estados de carregando, vazio, nenhum resultado, erro e sem permissão, e os setores do tipo e os cargos do setor têm o conflito de edição.
-- [ ] Os bloqueios da retirada de setor e de cargo, do cargo sem perfil e do cargo superior recusado têm comportamento e mensagem.
-- [ ] O aviso de perfis do cargo não gravados tem texto.
-- [ ] Nenhuma mensagem repete o valor digitado nem mostra o nome técnico de uma permissão.
-- [ ] As pendências da FEAT-ORG-008 sobre os filtros e sobre a leitura parcial de Vínculos → Cargos estão resolvidas ou registradas com o documento que as decide.
+- [x] A especificação cobre a entrada do menu e a lista e a seleção de cada um dos quatro tipos de vínculo, com o frame de cada tela.
+- [x] A especificação diz quais tipos de vínculo e quais ações aparecem para cada permissão da seção 6 da Matriz de permissões.
+- [x] Cada tela tem os estados de carregando, vazio, nenhum resultado, erro e sem permissão, e os setores do tipo e os cargos do setor têm o conflito de edição.
+- [x] Os bloqueios da retirada de setor e de cargo, do cargo sem perfil e do cargo superior recusado têm comportamento e mensagem.
+- [x] O aviso de perfis do cargo não gravados tem texto.
+- [x] Nenhuma mensagem repete o valor digitado nem mostra o nome técnico de uma permissão.
+- [x] As pendências da FEAT-ORG-008 sobre os filtros e sobre a leitura parcial de Vínculos → Cargos estão resolvidas ou registradas com o documento que as decide.
+
+Evidência: [Especificação de UX/UI — Vínculos](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-vinculos.md) e [Conteúdo e Mensagens — Vínculos](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md), entregues no PR #141.
 
 ## Pendências
 
-> **PENDENTE:** definir o responsável pela Task.
+**Responsável (resolvido).** Bianca Volpato, conforme a própria Bianca Volpato em 2026-10-21.
 
-> **PENDENTE:** definir se as telas de Vínculos ficam numa especificação própria ou numa seção nova da Especificação de UX/UI — Estrutura Organizacional, que hoje cobre só Estrutura Organizacional.
+**Documento das telas (resolvido).** As telas de Vínculos ficam numa especificação própria, a Especificação de UX/UI — Vínculos, com o Conteúdo e Mensagens — Vínculos, por decisão de Bianca Volpato de 2026-10-21.
 
 **Aviso de administrador único (resolvido).** O aviso fica no topo da tela de Vínculos, no frame VINC 08, conforme Bianca Volpato em 2026-10-21, no [docs-sura#92](https://github.com/SURA-Team/docs-sura/pull/92).
 
