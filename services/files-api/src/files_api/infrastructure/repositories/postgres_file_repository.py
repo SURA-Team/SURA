@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, exists, select, update
+from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from files_api.application.ports.file_repository import FilePage, FileSearch, FileSortBy
 from files_api.domain.file import FileLink, FileRecord, FileStatus
 from files_api.infrastructure.database.models import FileLinkModel, FileModel
 
@@ -36,6 +37,27 @@ class PostgresFileRepository:
         with self._session_factory() as session:
             model = session.get(FileModel, file_id)
             return model.to_domain() if model is not None else None
+
+    def search(self, query: FileSearch) -> FilePage:
+        conditions = _search_conditions(query)
+
+        with self._session_factory() as session:
+            total_items = (
+                session.scalar(select(func.count()).select_from(FileModel).where(*conditions))
+                or 0
+            )
+            models = session.scalars(
+                select(FileModel)
+                .where(*conditions)
+                .order_by(*_search_order(query))
+                .offset(query.offset)
+                .limit(query.limit)
+            ).all()
+
+            return FilePage(
+                items=tuple(model.to_domain() for model in models),
+                total_items=total_items,
+            )
 
     def add_link(self, link: FileLink) -> bool:
         with self._session_factory.begin() as session:
@@ -173,6 +195,49 @@ def _lock_file(session: Session, file_id: str) -> FileModel | None:
 def _ensure_aware(value: datetime) -> datetime:
     # O SQLite dos testes devolve datas sem fuso; o PostgreSQL devolve em UTC.
     return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
+
+
+def _search_conditions(query: FileSearch) -> list:
+    conditions = [FileModel.status == query.status.value]
+
+    if query.excluded_purposes:
+        conditions.append(
+            FileModel.purpose.not_in([purpose.value for purpose in query.excluded_purposes])
+        )
+    if query.search_text is not None:
+        conditions.append(
+            FileModel.name.ilike(f"%{_escape_like(query.search_text)}%", escape="\\")
+        )
+    if query.content_type is not None:
+        conditions.append(FileModel.content_type == query.content_type.value)
+    if query.uploaded_by_id is not None:
+        conditions.append(FileModel.uploaded_by_id == query.uploaded_by_id)
+    if query.uploaded_from is not None:
+        conditions.append(FileModel.uploaded_at >= query.uploaded_from.astimezone(UTC))
+    if query.uploaded_to is not None:
+        conditions.append(FileModel.uploaded_at < query.uploaded_to.astimezone(UTC))
+
+    return conditions
+
+
+def _search_order(query: FileSearch) -> tuple:
+    if query.sort_by is FileSortBy.NAME:
+        column = func.lower(FileModel.name)
+    else:
+        column = FileModel.uploaded_at
+
+    primary = column.desc() if query.descending else column.asc()
+    tie_breaker = FileModel.id.desc() if query.descending else FileModel.id.asc()
+
+    # Sem nome, o arquivo fica por ultimo nos dois sentidos, como no repositorio em
+    # memoria.
+    return (primary.nulls_last(), tie_breaker)
+
+
+def _escape_like(text: str) -> str:
+    """Trata `%`, `_` e a barra do texto buscado como caracteres comuns."""
+
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _orphan_conditions(unlinked_before: datetime) -> tuple:

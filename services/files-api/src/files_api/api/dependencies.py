@@ -19,6 +19,7 @@ from files_api.application.file_contents import FileContents
 from files_api.application.file_link_service import FileLinkService
 from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
+from files_api.application.file_search_service import FileSearchService
 from files_api.application.file_service import FileService
 from files_api.application.ports.file_repository import FileRepository
 from files_api.application.ports.malware_scanner import MalwareScanner
@@ -226,6 +227,12 @@ def get_file_query_service(
     repository: Annotated[FileRepository, Depends(get_file_repository)],
 ) -> FileQueryService:
     return FileQueryService(repository=repository)
+
+
+def get_file_search_service(
+    repository: Annotated[FileRepository, Depends(get_file_repository)],
+) -> FileSearchService:
+    return FileSearchService(repository=repository)
 
 
 def get_file_read_url_service(

@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy.pool import StaticPool
 
+from files_api.application.ports.file_repository import FileSearch, FileSortBy
 from files_api.domain.file import (
     FileContentType,
     FileLink,
@@ -312,3 +313,112 @@ def test_TransicaoSemDecisaoOuComFalhaNaoMudaNada(any_repository) -> None:
     with pytest.raises(ConnectionError):
         any_repository.transition("file-1", broken)
     assert any_repository.get_by_id("file-1").status is FileStatus.QUARANTINED
+
+
+def _searchable(
+    file_id: str,
+    name: str | None = "fachada.jpg",
+    *,
+    minutes: int = 0,
+    status: FileStatus = FileStatus.RELEASED,
+    content_type: FileContentType = FileContentType.JPEG,
+    purpose: FilePurpose = FilePurpose.GENERAL,
+    uploaded_by_id: str = "user-1",
+) -> FileRecord:
+    record = FileRecord.create(
+        file_id=file_id,
+        data=NewFile(content_type=content_type, size_bytes=1000, purpose=purpose, name=name),
+        uploaded_by_id=uploaded_by_id,
+        now=NOW + timedelta(minutes=minutes),
+    )
+    return replace(record, status=status)
+
+
+def _search(**overrides) -> FileSearch:
+    values = {
+        "status": FileStatus.RELEASED,
+        "excluded_purposes": frozenset({FilePurpose.PROFILE_PHOTO}),
+        "search_text": None,
+        "content_type": None,
+        "uploaded_by_id": None,
+        "uploaded_from": None,
+        "uploaded_to": None,
+        "sort_by": FileSortBy.UPLOADED_AT,
+        "descending": True,
+        "offset": 0,
+        "limit": 20,
+    }
+    values.update(overrides)
+    return FileSearch(**values)
+
+
+def _found(repository, **overrides) -> list[str]:
+    return [record.file_id for record in repository.search(_search(**overrides)).items]
+
+
+def test_BuscaSoDevolveASituacaoESemAsFinalidadesExcluidas(any_repository) -> None:
+    any_repository.save(_searchable("liberado"))
+    any_repository.save(_searchable("quarentena", status=FileStatus.QUARANTINED))
+    any_repository.save(_searchable("removido", status=FileStatus.REMOVED))
+    any_repository.save(_searchable("perfil", purpose=FilePurpose.PROFILE_PHOTO))
+
+    assert _found(any_repository) == ["liberado"]
+
+
+def test_BuscaPorTextoSemCaixaECuringasLiterais(any_repository) -> None:
+    any_repository.save(_searchable("f-1", "Relatorio_100%.jpg"))
+    any_repository.save(_searchable("f-2", "relatorio-1000.jpg"))
+    any_repository.save(_searchable("f-3", None))
+
+    # Mesmo instante de envio: o empate e desfeito pelo identificador, decrescente.
+    assert _found(any_repository, search_text="RELATORIO") == ["f-2", "f-1"]
+    assert _found(any_repository, search_text="_100%") == ["f-1"]
+    assert _found(any_repository, search_text="o-1") == ["f-2"]
+
+
+def test_FiltrosEPeriodoComInicioInclusivoEFimExclusivo(any_repository) -> None:
+    any_repository.save(_searchable("f-0", minutes=0))
+    any_repository.save(_searchable("f-1", minutes=10, content_type=FileContentType.PNG))
+    any_repository.save(_searchable("f-2", minutes=20, uploaded_by_id="user-2"))
+    any_repository.save(_searchable("f-3", minutes=30))
+
+    assert _found(any_repository, content_type=FileContentType.PNG) == ["f-1"]
+    assert _found(any_repository, uploaded_by_id="user-2") == ["f-2"]
+    assert _found(
+        any_repository,
+        uploaded_from=NOW + timedelta(minutes=10),
+        uploaded_to=NOW + timedelta(minutes=30),
+    ) == ["f-2", "f-1"]
+
+
+def test_OrdenacaoComEmpatePeloIdentificadorESemNomePorUltimo(any_repository) -> None:
+    any_repository.save(_searchable("f-b", "beta.jpg"))
+    any_repository.save(_searchable("f-sem", None))
+    any_repository.save(_searchable("f-a2", "Alfa.jpg"))
+    any_repository.save(_searchable("f-a1", "alfa.jpg"))
+
+    assert _found(any_repository, sort_by=FileSortBy.NAME, descending=False) == [
+        "f-a1",
+        "f-a2",
+        "f-b",
+        "f-sem",
+    ]
+    assert _found(any_repository, sort_by=FileSortBy.NAME, descending=True) == [
+        "f-b",
+        "f-a2",
+        "f-a1",
+        "f-sem",
+    ]
+    # Mesmo instante de envio: o identificador desfaz o empate.
+    assert _found(any_repository, descending=False) == ["f-a1", "f-a2", "f-b", "f-sem"]
+
+
+def test_FatiaEOTotalDosQueAtendemAosFiltros(any_repository) -> None:
+    for index in range(5):
+        any_repository.save(_searchable(f"f-{index}", minutes=index))
+    any_repository.save(_searchable("fora", status=FileStatus.QUARANTINED))
+
+    page = any_repository.search(_search(offset=1, limit=2))
+
+    assert [record.file_id for record in page.items] == ["f-3", "f-2"]
+    assert page.total_items == 5

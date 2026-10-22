@@ -4,22 +4,29 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response, status
 from sura_common.responses import SuccessResponse, build_success_response
 
 from files_api.api.dependencies import (
     get_file_link_service,
     get_file_query_service,
     get_file_read_url_service,
+    get_file_search_service,
     get_file_service,
     get_files_settings,
     get_principal,
 )
-from files_api.api.presenters import present_file, present_file_upload, present_read_url
-from files_api.api.schemas.file import CreateFileInput
+from files_api.api.presenters import (
+    present_file,
+    present_file_page,
+    present_file_upload,
+    present_read_url,
+)
+from files_api.api.schemas.file import CreateFileInput, FileSearchQuery
 from files_api.application.file_link_service import FileLinkService
 from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
+from files_api.application.file_search_service import FileSearchService
 from files_api.application.file_service import FileService
 from files_api.domain.permissions import Principal
 from files_api.settings import FilesSettings
@@ -29,6 +36,7 @@ router = APIRouter(prefix="/api/v1/files", tags=["Arquivos"])
 ServiceDep = Annotated[FileService, Depends(get_file_service)]
 QueryServiceDep = Annotated[FileQueryService, Depends(get_file_query_service)]
 ReadUrlServiceDep = Annotated[FileReadUrlService, Depends(get_file_read_url_service)]
+SearchServiceDep = Annotated[FileSearchService, Depends(get_file_search_service)]
 LinkServiceDep = Annotated[FileLinkService, Depends(get_file_link_service)]
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
 
@@ -41,6 +49,19 @@ ResourceIdPath = Annotated[
     str,
     Path(alias="resourceId", min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$"),
 ]
+
+
+@router.get("", operation_id="searchFiles")
+def search_files(
+    request: Request,
+    service: SearchServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    # Os parametros sao validados pelo modelo inteiro, para que um desconhecido seja
+    # recusado com HTTP 400 (ADR-011), e so depois da autenticacao.
+    query = FileSearchQuery.model_validate(dict(request.query_params))
+
+    return build_success_response(present_file_page(service.search(principal, query.to_criteria())))
 
 
 @router.post("", operation_id="createFile", status_code=status.HTTP_201_CREATED)

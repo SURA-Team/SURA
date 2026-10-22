@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
 
+from files_api.application.ports.file_repository import FilePage, FileSearch, FileSortBy
 from files_api.domain.file import FileLink, FileRecord, FileStatus
 
 _LinkKey = tuple[str, str, str]
@@ -29,6 +30,17 @@ class InMemoryFileRepository:
 
     def get_by_id(self, file_id: str) -> FileRecord | None:
         return self._records.get(file_id)
+
+    def search(self, query: FileSearch) -> FilePage:
+        matches = _sorted(
+            [record for record in self._records.values() if _matches(record, query)],
+            query,
+        )
+
+        return FilePage(
+            items=tuple(matches[query.offset : query.offset + query.limit]),
+            total_items=len(matches),
+        )
 
     def add_link(self, link: FileLink) -> bool:
         record = self._records.get(link.file_id)
@@ -109,3 +121,42 @@ class InMemoryFileRepository:
             and record.unlinked_at < unlinked_before
             and not self.has_links(record.file_id)
         )
+
+
+def _matches(record: FileRecord, query: FileSearch) -> bool:
+    if record.status is not query.status or record.purpose in query.excluded_purposes:
+        return False
+    if query.search_text is not None and (
+        record.name is None or query.search_text.lower() not in record.name.lower()
+    ):
+        return False
+    if query.content_type is not None and record.content_type is not query.content_type:
+        return False
+    if query.uploaded_by_id is not None and record.uploaded_by_id != query.uploaded_by_id:
+        return False
+    if query.uploaded_from is not None and record.uploaded_at < query.uploaded_from:
+        return False
+    return query.uploaded_to is None or record.uploaded_at < query.uploaded_to
+
+
+def _sorted(records: list[FileRecord], query: FileSearch) -> list[FileRecord]:
+    """Mesma ordem do repositorio SQL: empate pelo identificador e sem nome por ultimo."""
+
+    if query.sort_by is FileSortBy.UPLOADED_AT:
+        return sorted(
+            records,
+            key=lambda record: (record.uploaded_at, record.file_id),
+            reverse=query.descending,
+        )
+
+    named = sorted(
+        (record for record in records if record.name is not None),
+        key=lambda record: (record.name.lower(), record.file_id),
+        reverse=query.descending,
+    )
+    unnamed = sorted(
+        (record for record in records if record.name is None),
+        key=lambda record: record.file_id,
+        reverse=query.descending,
+    )
+    return named + unnamed

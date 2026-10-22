@@ -31,6 +31,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from files_api.application.file_contents import FileContents, reprocessed_key
+from files_api.application.ports.file_repository import FileSearch, FileSortBy
 from files_api.application.ports.malware_scanner import ScanResult, ScanVerdict
 from files_api.application.quarantine import QuarantineVerification
 from files_api.domain.file import (
@@ -504,3 +505,55 @@ def test_VerificacoesSimultaneasPedemUmaSoVarredura(database: Database) -> None:
     assert outcomes.count("scan_requested") == 1
     assert outcomes.count("already_handled") == 5
     assert scanner.requests == ["file-1"]
+
+
+# Busca (TASK-ARQ-004)
+
+
+def _named(file_id: str, name: str | None, status: FileStatus = FileStatus.RELEASED) -> FileRecord:
+    record = FileRecord.create(
+        file_id=file_id,
+        data=NewFile(
+            content_type=FileContentType.JPEG,
+            size_bytes=1024,
+            purpose=FilePurpose.GENERAL,
+            name=name,
+        ),
+        uploaded_by_id="user-1",
+        now=CREATED_AT,
+    )
+    return replace(record, status=status)
+
+
+def _search_ids(repository: PostgresFileRepository, **overrides) -> list[str]:
+    values = {
+        "status": FileStatus.RELEASED,
+        "excluded_purposes": frozenset({FilePurpose.PROFILE_PHOTO}),
+        "search_text": None,
+        "content_type": None,
+        "uploaded_by_id": None,
+        "uploaded_from": None,
+        "uploaded_to": None,
+        "sort_by": FileSortBy.NAME,
+        "descending": False,
+        "offset": 0,
+        "limit": 20,
+    }
+    values.update(overrides)
+    return [record.file_id for record in repository.search(FileSearch(**values)).items]
+
+
+def test_BuscaNoPostgresSemCaixaComCuringasLiteraisESemNomePorUltimo(
+    database: Database,
+) -> None:
+    # O SQLite dos testes de unidade traduz o ILIKE e o NULLS LAST; aqui vale o do banco.
+    repository = database.repository
+    repository.save(_named("f-1", "Relatório A_100%.jpg"))
+    repository.save(_named("f-2", "relatório B-1000.jpg"))
+    repository.save(_named("f-3", None))
+    repository.save(_named("f-4", "RELATÓRIO.jpg", status=FileStatus.QUARANTINED))
+
+    assert _search_ids(repository, search_text="RELATÓRIO") == ["f-1", "f-2"]
+    assert _search_ids(repository, search_text="_100%") == ["f-1"]
+    assert _search_ids(repository) == ["f-1", "f-2", "f-3"]
+    assert _search_ids(repository, descending=True) == ["f-2", "f-1", "f-3"]

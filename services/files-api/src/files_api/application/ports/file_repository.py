@@ -3,10 +3,56 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
+from enum import Enum
 from typing import Protocol
 
-from files_api.domain.file import FileLink, FileRecord
+from files_api.domain.file import (
+    FileContentType,
+    FileLink,
+    FilePurpose,
+    FileRecord,
+    FileStatus,
+)
+
+
+class FileSortBy(str, Enum):
+    """Campos de ordenacao da busca (`sortBy` do `searchFiles`)."""
+
+    NAME = "name"
+    UPLOADED_AT = "uploadedAt"
+
+
+@dataclass(frozen=True, slots=True)
+class FileSearch:
+    """Filtros, ordenacao e fatia da busca de arquivos (FEAT-ARQ-007).
+
+    `status` e `excluded_purposes` sao as regras de quem aparece na busca, definidas
+    pelo servico; os demais filtros vem do usuario. `uploaded_from` e inclusivo e
+    `uploaded_to`, exclusivo. Empates na ordenacao sao desfeitos pelo identificador,
+    no mesmo sentido, e arquivos sem nome ficam por ultimo na ordenacao por nome.
+    """
+
+    status: FileStatus
+    excluded_purposes: frozenset[FilePurpose]
+    search_text: str | None
+    content_type: FileContentType | None
+    uploaded_by_id: str | None
+    uploaded_from: datetime | None
+    uploaded_to: datetime | None
+    sort_by: FileSortBy
+    descending: bool
+    offset: int
+    limit: int
+
+
+@dataclass(frozen=True, slots=True)
+class FilePage:
+    """Fatia da busca e o total de arquivos que atendem aos filtros."""
+
+    items: tuple[FileRecord, ...]
+    total_items: int
 
 
 class FileRepository(Protocol):
@@ -15,6 +61,14 @@ class FileRepository(Protocol):
     def save(self, record: FileRecord) -> None: ...
 
     def get_by_id(self, file_id: str) -> FileRecord | None: ...
+
+    def search(self, query: FileSearch) -> FilePage:
+        """Fatia pedida da busca e o total de arquivos que atendem aos filtros.
+
+        `search_text` procura no nome sem diferenciar maiusculas de minusculas, e os
+        caracteres curinga do texto sao tratados como literais.
+        """
+        ...
 
     def add_link(self, link: FileLink) -> bool:
         """Grava o vinculo e indica se o arquivo aceitou o vinculo.
