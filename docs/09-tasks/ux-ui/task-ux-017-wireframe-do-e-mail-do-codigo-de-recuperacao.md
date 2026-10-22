@@ -108,5 +108,3 @@ Desbloqueia: a definição do conteúdo do e-mail do código e a implementação
 > **PENDENTE:** definir se o e-mail terá ação de copiar o código. O mesmo problema está registrado para a ação **Copiar senha** no Conteúdo e Mensagens — E-mails do Convite: aplicativos de e-mail em geral não executam scripts.
 
 > **PENDENTE:** definir o nome e o endereço do remetente, conforme a TASK-INFRA-007 e o domínio da [TASK-INFRA-011 — Definir e registrar o domínio público e o provedor de DNS](../infraestrutura/task-infra-011-definir-dominio-e-dns.md).
-
-> **PENDENTE:** na promoção, incluir a TASK-UX-017 no índice das [Tasks do SURA](../README.md).
