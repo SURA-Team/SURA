@@ -62,7 +62,7 @@ class FakeRolesResolver:
     """Perfis vindos do Servico de Usuarios: o convite copia os do cargo (ADR-030), e sem
     perfil nenhum token e emitido (RN-AUTH-12)."""
 
-    def resolve(self, user_id: str) -> UserAuthorization:
+    def resolve(self, user_id: str, *, correlation_id: str | None = None) -> UserAuthorization:
         return UserAuthorization(user_id=user_id, roles=("recepcao",), permissions=())
 
 

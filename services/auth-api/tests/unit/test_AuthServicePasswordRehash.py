@@ -42,7 +42,7 @@ class FailingSaveUserRepository(CountingUserRepository):
 
 
 class FixedRolesResolver:
-    def resolve(self, user_id: str) -> UserAuthorization:
+    def resolve(self, user_id: str, *, correlation_id: str | None = None) -> UserAuthorization:
         return UserAuthorization(user_id=user_id, roles=("gestor",), permissions=())
 
 

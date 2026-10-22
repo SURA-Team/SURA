@@ -19,13 +19,16 @@ class InMemoryUserRepository:
         for user in users:
             self.save(user)
 
-    def get_by_email(self, email: str) -> User | None:
+    def get_by_email(self, email: str, *, correlation_id: str | None = None) -> User | None:
+        del correlation_id
         normalized_email = email.strip().lower()
 
         with self._lock:
             return self._users_by_email.get(normalized_email)
 
-    def get_by_id(self, user_id: str) -> User | None:
+    def get_by_id(self, user_id: str, *, correlation_id: str | None = None) -> User | None:
+        del correlation_id
+
         with self._lock:
             return self._users_by_id.get(user_id)
 
