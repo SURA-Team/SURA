@@ -3,10 +3,12 @@ import { mockLatency, mockTimeoutLatency } from "../mocks/mock-latency";
 import {
   MOCK_EXPIRED_RESET_TOKEN,
   MOCK_FORGOT_PASSWORD_ERROR_EMAIL,
-  MOCK_MIN_PASSWORD_LENGTH,
+  MOCK_FORGOT_PASSWORD_RATE_LIMITED_EMAIL,
   MOCK_PASSWORD,
+  MOCK_PASSWORD_RESET_CODES,
   MOCK_SCENARIOS,
   MOCK_TEMPORARY_PASSWORD,
+  MOCK_USED_RESET_TOKEN,
   MOCK_VALID_RESET_TOKEN,
   buildMockLoginPayload,
   findMockAccount,
@@ -139,10 +141,12 @@ function loginInvitee(invitee, password) {
   return parseSessionResponse(buildMockLoginPayload(sessionAccount));
 }
 
-// Composição da nova senha (ADR-006), como o servidor confere.
+// Composição da nova senha (ADR-006), como o servidor confere: de 8
+// caracteres a 72 bytes em UTF-8, com as quatro classes.
 function meetsPasswordPolicy(value) {
   return (
     [...value].length >= 8 &&
+    new TextEncoder().encode(value).length <= 72 &&
     /\p{Lu}/u.test(value) &&
     /\p{Ll}/u.test(value) &&
     /\p{Nd}/u.test(value) &&
@@ -263,12 +267,55 @@ export async function forgotPassword({ email } = {}) {
 
   await mockLatency();
 
-  // Sucesso para qualquer e-mail valido, sem revelar se a conta existe.
+  if (normalizedEmail.toLowerCase() === MOCK_FORGOT_PASSWORD_RATE_LIMITED_EMAIL) {
+    throw new ApiRequestError("Muitas requisições. Tente novamente mais tarde.", {
+      status: 429,
+      code: "AUTH_RATE_LIMIT_EXCEEDED",
+    });
+  }
+
+  // Sucesso para qualquer e-mail valido, sem revelar se a conta existe. Como
+  // no contrato, a resposta não traz o código nem o `resetToken`.
   return {
-    message:
-      "Se os dados estiverem cadastrados, um link de redefinição será enviado.",
-    resetToken: MOCK_VALID_RESET_TOKEN,
+    message: "Se o e-mail estiver cadastrado, enviaremos um código de verificação.",
   };
+}
+
+// Mensagens do exemplo do contrato; a interface não as exibe.
+const PASSWORD_CODE_ERROR_MESSAGES = Object.freeze({
+  PASSWORD_CODE_INVALID: "Código inválido.",
+  PASSWORD_CODE_EXPIRED: "Código expirado.",
+  PASSWORD_CODE_ALREADY_USED: "Código já utilizado.",
+  PASSWORD_CODE_ATTEMPTS_EXCEEDED: "Limite de tentativas atingido.",
+});
+
+/**
+ * `verifyPasswordCode` (ADR-014). O resultado depende só do código
+ * (`MOCK_PASSWORD_RESET_CODES`), para qualquer e-mail válido: as respostas não
+ * revelam se a conta existe.
+ */
+export async function verifyPasswordCode({ email, code } = {}) {
+  await mockLatency();
+
+  const normalizedEmail = String(email ?? "").trim();
+  if (!EMAIL_PATTERN.test(normalizedEmail) || !/^[0-9]{6}$/.test(String(code ?? ""))) {
+    throw new ApiRequestError("Um ou mais campos são inválidos.", {
+      status: 400,
+      code: "VALIDATION_ERROR",
+    });
+  }
+
+  const scenario = MOCK_PASSWORD_RESET_CODES[code];
+  const errorCode = scenario?.errorCode ?? (scenario ? null : "PASSWORD_CODE_INVALID");
+
+  if (errorCode) {
+    throw new ApiRequestError(PASSWORD_CODE_ERROR_MESSAGES[errorCode], {
+      status: 400,
+      code: errorCode,
+    });
+  }
+
+  return { resetToken: scenario.resetToken, expiresIn: 600 };
 }
 
 export async function resetPassword({ resetToken, newPassword } = {}) {
@@ -291,6 +338,13 @@ export async function resetPassword({ resetToken, newPassword } = {}) {
     });
   }
 
+  if (normalizedToken === MOCK_USED_RESET_TOKEN) {
+    throw new ApiRequestError("O token de redefinição já foi utilizado.", {
+      status: 400,
+      code: "PASSWORD_RESET_TOKEN_ALREADY_USED",
+    });
+  }
+
   if (normalizedToken !== MOCK_VALID_RESET_TOKEN) {
     throw new ApiRequestError("O token de redefinição é inválido.", {
       status: 400,
@@ -298,14 +352,14 @@ export async function resetPassword({ resetToken, newPassword } = {}) {
     });
   }
 
-  if (
-    typeof newPassword !== "string" ||
-    newPassword.length < MOCK_MIN_PASSWORD_LENGTH
-  ) {
-    throw new ApiRequestError(
-      `A nova senha deve ter ao menos ${MOCK_MIN_PASSWORD_LENGTH} caracteres.`,
-      { status: 400, code: "VALIDATION_ERROR", details: { field: "newPassword" } },
-    );
+  // Fora da política do ADR-006: o campo recusado é `newPassword`, sem repetir
+  // o valor (ADR-011).
+  if (typeof newPassword !== "string" || !meetsPasswordPolicy(newPassword)) {
+    throw new ApiRequestError("Um ou mais campos são inválidos.", {
+      status: 400,
+      code: "VALIDATION_ERROR",
+      details: { field: "newPassword" },
+    });
   }
 
   return {

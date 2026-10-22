@@ -115,32 +115,54 @@ describe("composição da nova senha", () => {
 });
 
 describe("PasswordRequirements", () => {
-  function renderedTexts(value) {
+  function renderRequirements(value) {
     let renderer;
     act(() => {
       renderer = create(React.createElement(PasswordRequirements, { value }));
     });
-    return renderer.root
+    const texts = renderer.root
       .findAll(
         (node) => typeof node.type === "string" && typeof node.props.children === "string",
       )
       .map((node) => node.props.children);
+    // Cada item da lista, pelo rótulo acessível: o rótulo quando atendido, a
+    // mensagem da regra quando pendente.
+    const items = renderer.root
+      .findAll((node) => typeof node.type === "string" && node.props.accessible)
+      .map((node) => node.props.accessibilityLabel);
+    return { texts, items };
   }
 
-  it("mostra as classes que faltam sem repetir a senha", () => {
-    const texts = renderedTexts("segredo");
+  it("marca as classes que faltam, sem repetir a senha", () => {
+    const { texts, items } = renderRequirements("segredo");
 
-    expect(texts).toContain("Inclua uma letra maiúscula.");
-    expect(texts).toContain("Inclua um número.");
+    expect(texts).toContain("Sua senha precisa ter:");
+    expect(items).toEqual([
+      "Use 8 caracteres ou mais.",
+      "Inclua uma letra maiúscula.",
+      "Uma letra minúscula: atendido",
+      "Inclua um número.",
+      "Inclua um símbolo.",
+    ]);
     expect(texts.join(" ")).not.toContain("segredo");
   });
 
-  it("não mostra nada quando a senha atende à política", () => {
-    expect(renderedTexts(ASCII_72)).toEqual([]);
+  it("mostra a força da senha", () => {
+    expect(renderRequirements("").texts).not.toContain("Fraca");
+    expect(renderRequirements("segredo").texts).toContain("Fraca");
+    expect(renderRequirements("Segredo1").texts).toContain("Média");
+    expect(renderRequirements(ASCII_72).texts).toContain("Forte");
+  });
+
+  it("marca tudo como atendido quando a senha atende à política", () => {
+    expect(renderRequirements(ASCII_72).items.every((item) => item.endsWith(": atendido"))).toBe(
+      true,
+    );
+    expect(renderRequirements(ASCII_72).texts).not.toContain(PASSWORD_TOO_LONG_MESSAGE);
   });
 
   it("informa o excesso de tamanho", () => {
-    expect(renderedTexts(ASCII_72 + "x")).toEqual([PASSWORD_TOO_LONG_MESSAGE]);
+    expect(renderRequirements(ASCII_72 + "x").texts).toContain(PASSWORD_TOO_LONG_MESSAGE);
   });
 });
 

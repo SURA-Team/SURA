@@ -18,6 +18,7 @@ module.exports = defineConfig([
       "src/components/ui/SearchField/index.jsx",
       "src/components/ui/AutocompleteField/index.jsx",
       "src/features/auth/components/FormField/index.jsx",
+      "src/features/auth/components/ResetCodeInput/index.jsx",
     ],
     rules: {
       "no-restricted-imports": [

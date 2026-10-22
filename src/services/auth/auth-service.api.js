@@ -43,6 +43,15 @@ export async function forgotPassword({ email }) {
   });
 }
 
+// Valida o código de seis dígitos e devolve `{ resetToken, expiresIn }`
+// (ADR-014). O `resetToken` só serve para a chamada a `resetPassword`.
+export async function verifyPasswordCode({ email, code }) {
+  return apiRequest("/auth/password/verify-code", {
+    method: "POST",
+    body: { email: email.trim(), code },
+  });
+}
+
 export async function changePassword({ accessToken, currentPassword, newPassword }) {
   return apiRequest("/auth/password/change", {
     method: "POST",

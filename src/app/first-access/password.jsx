@@ -5,8 +5,7 @@ import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import LoadingOverlay from "@/components/ui/LoadingOverlay";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
-import FormField from "@/features/auth/components/FormField";
-import PasswordRequirements from "@/features/auth/components/PasswordRequirements";
+import NewPasswordFields from "@/features/auth/components/NewPasswordFields";
 import FirstAccessLayout from "@/features/first-access/components/FirstAccessLayout";
 import {
   NEW_PASSWORD_FEEDBACK,
@@ -87,40 +86,20 @@ export default function FirstAccessPasswordScreen() {
           eyebrow="Proteja sua conta"
           title="Crie uma nova senha"
         />
-        <View style={styles.fields}>
-          <View style={styles.field}>
-            <FormField
-              autoCapitalize="none"
-              autoComplete="new-password"
-              error={errors.newPassword}
-              label="Nova senha"
-              onChangeText={(value) => {
-                setNewPassword(value);
-                if (errors.newPassword) setErrors((current) => ({ ...current, newPassword: undefined }));
-              }}
-              placeholder="Digite a nova senha"
-              secureTextEntry
-              value={newPassword}
-            />
-            {/* Os requisitos que faltam aparecem enquanto se digita
-                (TASK-AUTH-020). */}
-            {!errors.newPassword ? <PasswordRequirements value={newPassword} /> : null}
-          </View>
-          <FormField
-            autoCapitalize="none"
-            autoComplete="new-password"
-            error={errors.confirmation}
-            label="Confirmar nova senha"
-            onChangeText={(value) => {
-              setConfirmation(value);
-              if (errors.confirmation) setErrors((current) => ({ ...current, confirmation: undefined }));
-            }}
-            onSubmitEditing={handleSubmit}
-            placeholder="Digite a senha de novo"
-            secureTextEntry
-            value={confirmation}
-          />
-        </View>
+        <NewPasswordFields
+          confirmation={confirmation}
+          errors={errors}
+          newPassword={newPassword}
+          onChangeConfirmation={(value) => {
+            setConfirmation(value);
+            if (errors.confirmation) setErrors((current) => ({ ...current, confirmation: undefined }));
+          }}
+          onChangeNewPassword={(value) => {
+            setNewPassword(value);
+            if (errors.newPassword) setErrors((current) => ({ ...current, newPassword: undefined }));
+          }}
+          onSubmitEditing={handleSubmit}
+        />
         <Button
           label="Criar nova senha"
           onPress={handleSubmit}
@@ -149,7 +128,5 @@ export default function FirstAccessPasswordScreen() {
 
 const styles = StyleSheet.create({
   container: { gap: 20 },
-  fields: { marginTop: -20, gap: 20 },
-  field: { gap: 8 },
   submit: { marginTop: 8, borderRadius: 14 },
 });

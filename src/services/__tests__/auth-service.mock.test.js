@@ -2,6 +2,7 @@ import { ApiRequestError, getLoginErrorMessage } from "../http/errors";
 import {
   MOCK_EXPIRED_RESET_TOKEN,
   MOCK_PASSWORD,
+  MOCK_VALID_RESET_CODE,
   MOCK_VALID_RESET_TOKEN,
 } from "../mocks/fixtures/auth-fixtures";
 
@@ -16,6 +17,7 @@ const {
   login,
   refreshSession,
   resetPassword,
+  verifyPasswordCode,
 } = require("../auth/auth-service");
 
 async function expectApiRequestError(promise) {
@@ -196,14 +198,23 @@ describe("forgotPassword mockado", () => {
     const known = await forgotPassword({ email: "admin@sura.test" });
     const unknown = await forgotPassword({ email: "desconhecido@exemplo.com" });
 
-    expect(known.message).toBe(unknown.message);
+    expect(known).toEqual(unknown);
     expect(unknown.message).toEqual(expect.any(String));
   });
 
-  it("expõe o token de redefinição usado no fluxo de reset", async () => {
+  it("não devolve código nem resetToken, como o contrato (ADR-014)", async () => {
     const result = await forgotPassword({ email: "qualquer@exemplo.com" });
 
-    expect(result.resetToken).toBe(MOCK_VALID_RESET_TOKEN);
+    expect(Object.keys(result)).toEqual(["message"]);
+  });
+
+  it("possui um cenário determinístico de excesso de pedidos (429)", async () => {
+    const error = await expectApiRequestError(
+      forgotPassword({ email: "limite@sura.test" }),
+    );
+
+    expect(error.status).toBe(429);
+    expect(error.code).toBe("AUTH_RATE_LIMIT_EXCEEDED");
   });
 
   it("rejeita e-mail inválido com o equivalente a HTTP 400", async () => {
@@ -223,44 +234,113 @@ describe("forgotPassword mockado", () => {
   });
 });
 
+describe("verifyPasswordCode mockado (TASK-AUTH-033)", () => {
+  it("emite o resetToken para o código válido", async () => {
+    await expect(
+      verifyPasswordCode({ email: "qualquer@exemplo.com", code: MOCK_VALID_RESET_CODE }),
+    ).resolves.toEqual({ resetToken: MOCK_VALID_RESET_TOKEN, expiresIn: 600 });
+  });
+
+  it.each([
+    ["000000", "PASSWORD_CODE_INVALID"],
+    ["111111", "PASSWORD_CODE_EXPIRED"],
+    ["222222", "PASSWORD_CODE_ALREADY_USED"],
+    ["333333", "PASSWORD_CODE_ATTEMPTS_EXCEEDED"],
+  ])("o código %s responde 400 %s, sem repetir o código", async (code, errorCode) => {
+    const error = await expectApiRequestError(
+      verifyPasswordCode({ email: "qualquer@exemplo.com", code }),
+    );
+
+    expect(error.status).toBe(400);
+    expect(error.code).toBe(errorCode);
+    expect(error.message).not.toContain(code);
+  });
+
+  it("dá a mesma resposta para e-mail cadastrado e não cadastrado", async () => {
+    const known = await verifyPasswordCode({ email: "admin@sura.test", code: "000000" }).catch(
+      (error) => error,
+    );
+    const unknown = await verifyPasswordCode({ email: "ninguem@exemplo.com", code: "000000" }).catch(
+      (error) => error,
+    );
+
+    expect([known.status, known.code]).toEqual([unknown.status, unknown.code]);
+  });
+
+  it("recusa código que não tem exatamente seis dígitos", async () => {
+    for (const code of ["12345", "1234567", "12345a"]) {
+      const error = await expectApiRequestError(
+        verifyPasswordCode({ email: "qualquer@exemplo.com", code }),
+      );
+
+      expect(error.code).toBe("VALIDATION_ERROR");
+    }
+  });
+});
+
 describe("resetPassword mockado", () => {
-  it("aceita o token mockado conhecido", async () => {
+  const VALID_PASSWORD = "NovaSenha@1";
+
+  it("aceita o token mockado conhecido com senha dentro da política", async () => {
     const result = await resetPassword({
       resetToken: MOCK_VALID_RESET_TOKEN,
-      newPassword: "nova-senha-123",
+      newPassword: VALID_PASSWORD,
     });
 
     expect(result).toEqual({ message: expect.any(String) });
   });
 
-  it("rejeita token inválido", async () => {
+  it.each([
+    ["444444", "PASSWORD_RESET_TOKEN_INVALID"],
+    ["555555", "PASSWORD_RESET_TOKEN_EXPIRED"],
+    ["666666", "PASSWORD_RESET_TOKEN_ALREADY_USED"],
+  ])("o token emitido pelo código %s responde 400 %s", async (code, errorCode) => {
+    const { resetToken } = await verifyPasswordCode({ email: "qualquer@exemplo.com", code });
     const error = await expectApiRequestError(
-      resetPassword({ resetToken: "token-qualquer", newPassword: "nova-senha" }),
+      resetPassword({ resetToken, newPassword: VALID_PASSWORD }),
     );
 
     expect(error.status).toBe(400);
+    expect(error.code).toBe(errorCode);
+  });
+
+  it("rejeita token desconhecido", async () => {
+    const error = await expectApiRequestError(
+      resetPassword({ resetToken: "token-qualquer", newPassword: VALID_PASSWORD }),
+    );
+
     expect(error.code).toBe("PASSWORD_RESET_TOKEN_INVALID");
   });
 
   it("rejeita token expirado", async () => {
     const error = await expectApiRequestError(
-      resetPassword({
-        resetToken: MOCK_EXPIRED_RESET_TOKEN,
-        newPassword: "nova-senha",
-      }),
+      resetPassword({ resetToken: MOCK_EXPIRED_RESET_TOKEN, newPassword: VALID_PASSWORD }),
     );
 
-    expect(error.status).toBe(400);
     expect(error.code).toBe("PASSWORD_RESET_TOKEN_EXPIRED");
   });
 
-  it("rejeita senha curta demais", async () => {
+  it.each([
+    ["curta", "Ab@1"],
+    ["sem símbolo", "NovaSenha1"],
+    ["acima de 72 bytes", `Aa1@${"é".repeat(35)}`],
+  ])("rejeita senha %s sem repetir o valor", async (_label, newPassword) => {
     const error = await expectApiRequestError(
-      resetPassword({ resetToken: MOCK_VALID_RESET_TOKEN, newPassword: "123" }),
+      resetPassword({ resetToken: MOCK_VALID_RESET_TOKEN, newPassword }),
     );
 
     expect(error.status).toBe(400);
     expect(error.code).toBe("VALIDATION_ERROR");
     expect(error.details).toEqual({ field: "newPassword" });
+    expect(error.message).not.toContain(newPassword);
+  });
+
+  it("aceita senha com exatamente 72 bytes em UTF-8", async () => {
+    const newPassword = `Aa1@${"é".repeat(34)}`;
+    expect(new TextEncoder().encode(newPassword).length).toBe(72);
+
+    await expect(
+      resetPassword({ resetToken: MOCK_VALID_RESET_TOKEN, newPassword }),
+    ).resolves.toEqual({ message: expect.any(String) });
   });
 });

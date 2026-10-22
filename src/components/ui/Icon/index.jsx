@@ -21,6 +21,25 @@ const icons = {
       </>
     ),
   },
+  // Itens da lista de requisitos da senha (AUTH 03.3): atendido e pendente.
+  "check-circle-fill": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={10} fill={color} />
+        <Path d="M7.5 12.2L10.5 15.2L16.5 9" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  "close-circle-fill": {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={12} cy={12} r={10} fill={color} />
+        <Path d="M9 9L15 15M15 9L9 15" stroke="#FFFFFF" strokeWidth={2} strokeLinecap="round" />
+      </>
+    ),
+  },
   "clock-outline": {
     viewBox: "0 0 24 24",
     content: (color) => (

@@ -116,13 +116,39 @@ export const MOCK_ACCOUNTS = Object.freeze([
 /** E-mail que faz `forgotPassword` falhar de forma deterministica. */
 export const MOCK_FORGOT_PASSWORD_ERROR_EMAIL = "erro@sura.test";
 
+/** E-mail cujo pedido de código é recusado por excesso (HTTP 429). */
+export const MOCK_FORGOT_PASSWORD_RATE_LIMITED_EMAIL = "limite@sura.test";
+
 /** Token aceito por `resetPassword` no modo mock. */
 export const MOCK_VALID_RESET_TOKEN = "sura-mock-reset-token";
 
 /** Token reconhecido, porem tratado como expirado. */
 export const MOCK_EXPIRED_RESET_TOKEN = "sura-mock-reset-token-expirado";
 
-export const MOCK_MIN_PASSWORD_LENGTH = 6;
+/** Token reconhecido, porém já utilizado. */
+export const MOCK_USED_RESET_TOKEN = "sura-mock-reset-token-usado";
+
+/** Token que o servidor não reconhece. */
+export const MOCK_INVALID_RESET_TOKEN = "sura-mock-reset-token-invalido";
+
+/**
+ * Códigos de seis dígitos do `verifyPasswordCode` no mock (ADR-014), valendo
+ * para qualquer e-mail. Cada um leva a um cenário fixo: um `resetToken` (que,
+ * por sua vez, decide o resultado do `resetPassword`) ou um código de erro do
+ * contrato. Qualquer outro código responde `PASSWORD_CODE_INVALID`.
+ */
+export const MOCK_PASSWORD_RESET_CODES = Object.freeze({
+  "123456": Object.freeze({ resetToken: MOCK_VALID_RESET_TOKEN }),
+  "111111": Object.freeze({ errorCode: "PASSWORD_CODE_EXPIRED" }),
+  "222222": Object.freeze({ errorCode: "PASSWORD_CODE_ALREADY_USED" }),
+  "333333": Object.freeze({ errorCode: "PASSWORD_CODE_ATTEMPTS_EXCEEDED" }),
+  "444444": Object.freeze({ resetToken: MOCK_INVALID_RESET_TOKEN }),
+  "555555": Object.freeze({ resetToken: MOCK_EXPIRED_RESET_TOKEN }),
+  "666666": Object.freeze({ resetToken: MOCK_USED_RESET_TOKEN }),
+});
+
+/** Código que leva ao fluxo completo de redefinição. */
+export const MOCK_VALID_RESET_CODE = "123456";
 
 // Duracoes em segundos, espelhando os campos numericos do contrato da API.
 export const MOCK_SESSION_TIMINGS = Object.freeze({

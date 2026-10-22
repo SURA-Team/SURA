@@ -14,24 +14,31 @@ export const PASSWORD_MIN_LENGTH = 8;
 
 export const PASSWORD_TOO_LONG_MESSAGE = "Sua senha é muito longa.";
 
+// `message` é o texto da regra não atendida (seção 4 das Mensagens); `label` é
+// o item da lista "Sua senha precisa ter:" do frame AUTH 03.3. Os rótulos de
+// minúscula e símbolo não aparecem no frame e são propostos.
 export const PASSWORD_REQUIREMENTS = Object.freeze([
   Object.freeze({
     id: "minLength",
+    label: "8 caracteres ou mais",
     message: "Use 8 caracteres ou mais.",
     isMet: (value) => [...value].length >= PASSWORD_MIN_LENGTH,
   }),
   Object.freeze({
     id: "uppercase",
+    label: "Uma letra maiúscula",
     message: "Inclua uma letra maiúscula.",
     isMet: (value) => /\p{Lu}/u.test(value),
   }),
   Object.freeze({
     id: "lowercase",
+    label: "Uma letra minúscula",
     message: "Inclua uma letra minúscula.",
     isMet: (value) => /\p{Ll}/u.test(value),
   }),
   Object.freeze({
     id: "number",
+    label: "Um número",
     message: "Inclua um número.",
     // Dígito decimal, como o `isdigit()` do servidor (TASK-AUTH-017): frações
     // e algarismos romanos, como ½ e Ⅳ, não contam como número.
@@ -39,6 +46,7 @@ export const PASSWORD_REQUIREMENTS = Object.freeze([
   }),
   Object.freeze({
     id: "symbol",
+    label: "Um símbolo",
     message: "Inclua um símbolo.",
     // Qualquer caractere que não seja letra, número ou espaço.
     isMet: (value) => /[^\p{L}\p{N}\s]/u.test(value),
@@ -74,6 +82,33 @@ export function getMissingPasswordRequirements(value) {
   return PASSWORD_REQUIREMENTS.filter(
     (requirement) => !requirement.isMet(password),
   ).map(({ id, message }) => ({ id, message }));
+}
+
+// Cada requisito de composição, na ordem de exibição, e se já foi atendido.
+export function getPasswordRequirementsStatus(value) {
+  const password = String(value ?? "");
+
+  return PASSWORD_REQUIREMENTS.map(({ id, label, message, isMet }) => ({
+    id,
+    label,
+    message,
+    met: isMet(password),
+  }));
+}
+
+/**
+ * Força da senha do frame AUTH 03.3, pela quantidade de requisitos atendidos.
+ * Proposto: o acervo não define a escala; "Forte" é só a senha que cumpre a
+ * política inteira, a única que pode ser enviada.
+ */
+export function getPasswordStrength(value) {
+  if (!value) return { level: 0, label: null };
+
+  const met = getPasswordRequirementsStatus(value).filter((item) => item.met).length;
+  if (met === PASSWORD_REQUIREMENTS.length && !isPasswordTooLong(value)) {
+    return { level: 3, label: "Forte" };
+  }
+  return met >= 3 ? { level: 2, label: "Média" } : { level: 1, label: "Fraca" };
 }
 
 // Senha digitada no login: só o limite de bytes. A composição da credencial

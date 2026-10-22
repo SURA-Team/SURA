@@ -5,14 +5,21 @@ import ForgotPasswordScreen from "@/features/auth/components/ForgotPasswordScree
 import HelpScreen from "@/features/auth/components/HelpScreen";
 import LoginPanel from "@/features/auth/components/LoginPanel";
 import LoginScreen from "@/features/auth/components/LoginScreen";
+import ResetNewPasswordScreen from "@/features/auth/components/ResetNewPasswordScreen";
+import VerifyResetCodeScreen from "@/features/auth/components/VerifyResetCodeScreen";
 import useHardwareBack from "@/hooks/useHardwareBack";
 
 const SCREENS = Object.freeze({
   LOGIN: "login",
+  // Redefinição de senha em três etapas (ADR-014, TASK-AUTH-033).
   FORGOT_PASSWORD: "forgot-password",
+  VERIFY_RESET_CODE: "verify-reset-code",
+  RESET_NEW_PASSWORD: "reset-new-password",
   HELP: "help",
   CONTACT_SUPPORT: "contact-support",
 });
+
+const EMPTY_RECOVERY = Object.freeze({ email: "", codeSentAt: null, resetToken: null });
 
 export default function AuthFlow({
   visible,
@@ -25,6 +32,10 @@ export default function AuthFlow({
   const [currentScreen, setCurrentScreen] = useState(SCREENS.LOGIN);
   const [outgoingScreen, setOutgoingScreen] = useState(null);
   const [direction, setDirection] = useState("forward");
+  // Estado da redefinição de senha, só em memória: o e-mail informado, a hora
+  // do último pedido aceito (para os 60 s do reenvio) e o `resetToken`, que
+  // nunca vai para o armazenamento do aparelho e some ao sair da nova senha.
+  const [recovery, setRecovery] = useState(EMPTY_RECOVERY);
   const historyRef = useRef([]);
   const transitionProgress = useRef(new Animated.Value(1)).current;
   const isTransitioningRef = useRef(false);
@@ -64,6 +75,7 @@ export default function AuthFlow({
 
   const returnToLogin = useCallback(() => {
     historyRef.current = [];
+    setRecovery((current) => ({ ...current, resetToken: null }));
     changeScreen(SCREENS.LOGIN, "back");
   }, [changeScreen]);
 
@@ -73,9 +85,45 @@ export default function AuthFlow({
       return;
     }
 
+    if (currentScreen === SCREENS.RESET_NEW_PASSWORD) {
+      setRecovery((current) => ({ ...current, resetToken: null }));
+    }
+
     const previousScreen = historyRef.current.pop() ?? SCREENS.LOGIN;
     changeScreen(previousScreen, "back");
   }, [changeScreen, currentScreen, onClose]);
+
+  const handleCodeRequested = useCallback((email) => {
+    setRecovery({ email, codeSentAt: Date.now(), resetToken: null });
+  }, []);
+
+  const handleCodeResent = useCallback(() => {
+    setRecovery((current) => ({ ...current, codeSentAt: Date.now() }));
+  }, []);
+
+  // O código já foi consumido: a verificação sai do histórico, e o voltar da
+  // nova senha leva ao pedido de um código novo.
+  const handleCodeVerified = useCallback(
+    (resetToken) => {
+      setRecovery((current) => ({ ...current, resetToken }));
+      changeScreen(SCREENS.RESET_NEW_PASSWORD, "forward");
+    },
+    [changeScreen],
+  );
+
+  // Proposto: tentativas esgotadas ou `resetToken` recusado voltam ao pedido
+  // do código, com o e-mail preenchido.
+  const restartRecovery = useCallback(() => {
+    historyRef.current = [SCREENS.LOGIN];
+    setRecovery((current) => ({ ...current, resetToken: null }));
+    changeScreen(SCREENS.FORGOT_PASSWORD, "back");
+  }, [changeScreen]);
+
+  const finishRecovery = useCallback(() => {
+    historyRef.current = [];
+    setRecovery(EMPTY_RECOVERY);
+    changeScreen(SCREENS.LOGIN, "back");
+  }, [changeScreen]);
 
   // Com o painel aberto, o voltar do Android espelha o botão "Voltar": recua uma
   // sub-tela ou fecha o painel. Fechado, o hook nem registra o listener e o
@@ -95,13 +143,40 @@ export default function AuthFlow({
       isTransitioningRef.current = false;
       setOutgoingScreen(null);
       setCurrentScreen(SCREENS.LOGIN);
+      setRecovery(EMPTY_RECOVERY);
     }
   }, [transitionProgress, visible]);
 
   function renderScreen(screen) {
     switch (screen) {
       case SCREENS.FORGOT_PASSWORD:
-        return <ForgotPasswordScreen onBackToLogin={returnToLogin} />;
+        return (
+          <ForgotPasswordScreen
+            initialEmail={recovery.email}
+            lastSentAt={recovery.codeSentAt}
+            onCodeRequested={handleCodeRequested}
+            onEnterCode={() => navigateTo(SCREENS.VERIFY_RESET_CODE)}
+            onBackToLogin={returnToLogin}
+          />
+        );
+      case SCREENS.VERIFY_RESET_CODE:
+        return (
+          <VerifyResetCodeScreen
+            email={recovery.email}
+            lastSentAt={recovery.codeSentAt}
+            onCodeResent={handleCodeResent}
+            onVerified={handleCodeVerified}
+            onRestart={restartRecovery}
+          />
+        );
+      case SCREENS.RESET_NEW_PASSWORD:
+        return (
+          <ResetNewPasswordScreen
+            resetToken={recovery.resetToken}
+            onDone={finishRecovery}
+            onRestart={restartRecovery}
+          />
+        );
       case SCREENS.HELP:
         return (
           <HelpScreen
