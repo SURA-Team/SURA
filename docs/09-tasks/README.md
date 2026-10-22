@@ -148,7 +148,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-010](backend/task-user-010-manter-perfis-do-cargo.md) | Backend | Manter os perfis do cargo | `aprovado` · execução `concluida` |
 | [TASK-USER-011](backend/task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md) | Backend | Expor a busca de candidatos a responsável de propriedade no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-012](backend/task-user-012-contar-vinculos-por-setor.md) | Backend | Contar usuários e convites por setor, consultar os cargos distintos por propriedade e bloquear a retirada de setor do tipo | `aprovado` · execução `concluida` |
-| [TASK-USER-013](frontend/task-user-013-consumir-user-api-real-no-aplicativo.md) | Frontend | Consumir no aplicativo o Serviço de Usuários real | `rascunho` · execução `concluida` |
+| [TASK-USER-013](frontend/task-user-013-consumir-user-api-real-no-aplicativo.md) | Frontend | Consumir no aplicativo o Serviço de Usuários real | `aprovado` · execução `concluida` |
 | [TASK-UX-009](ux-ui/task-ux-009-desbloqueio-local-e-remocao-da-confirmacao.md) | UX/UI | Especificar o desbloqueio local e remover o fluxo de confirmação de atividade | `aprovado` |
 | [TASK-UX-010](ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) | UX/UI | Disponibilizar no repositório as referências do Figma e os wireframes | `aprovado` · execução `concluida` |
 | [TASK-UX-011](ux-ui/task-ux-011-especificar-telas-de-estrutura-organizacional.md) | UX/UI | Especificar as telas de Estrutura Organizacional do MVP | `aprovado` · execução `concluida` |

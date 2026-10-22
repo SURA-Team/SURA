@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-013
 execucao: concluida
 modulo: usuarios
@@ -10,7 +10,7 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/usuarios
   - execucao/concluida
@@ -26,9 +26,9 @@ Fazer o aplicativo chamar o Serviço de Usuários real nas telas de usuários qu
 
 Categoria: frontend. Módulo: Usuários.
 
-A [TASK-USER-008](../../../docs/09-tasks/frontend/task-user-008-telas-de-usuarios.md) entregou as telas de convite, convites pendentes, lista, detalhe e inativação de usuários sobre o mock, porque o backend ainda não expunha as operações. A fachada `src/services/users/users-service.js` reexportava o mock nos dois modos, então, mesmo com os mocks desligados, as telas não chegavam à API.
+A [TASK-USER-008](task-user-008-telas-de-usuarios.md) entregou as telas de convite, convites pendentes, lista, detalhe e inativação de usuários sobre o mock, porque o backend ainda não expunha as operações. A fachada `src/services/users/users-service.js` reexportava o mock nos dois modos, então, mesmo com os mocks desligados, as telas não chegavam à API.
 
-As operações de consulta, inativação e convite já existem no `users-api` do repositório `SURA`, na `dev`, entregues pela [TASK-USER-005](../../../docs/09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md), pela [TASK-USER-006](../../../docs/09-tasks/backend/task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md) e pela [TASK-USER-007](../../../docs/09-tasks/backend/task-user-007-registrar-motivo-na-inativacao.md). O perfil próprio, o autocadastro e a consulta de CEP (`/users/me`, `/users/me/registration` e `/users/address-lookup`) ainda não existem no backend.
+As operações de consulta, inativação e convite já existem no `users-api` do repositório `SURA`, na `dev`, entregues pela [TASK-USER-005](../backend/task-user-005-implementar-cadastro-de-usuario.md), pela [TASK-USER-006](../backend/task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md) e pela [TASK-USER-007](../backend/task-user-007-registrar-motivo-na-inativacao.md). O perfil próprio, o autocadastro e a consulta de CEP (`/users/me`, `/users/me/registration` e `/users/address-lookup`) ainda não existem no backend.
 
 ## Repositório e branch
 
@@ -53,11 +53,11 @@ As operações de consulta, inativação e convite já existem no `users-api` do
 
 ## Regras e referências
 
-- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operações `listUsers`, `getUser`, `inactivateUser`, `inviteUser`, `listInvitations`, `resendInvitation` e `cancelInvitation`;
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listProperties`, `listSectors`, `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`;
-- [FEAT-USER-004](../../../docs/03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md), [FEAT-USER-006](../../../docs/03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md), [FEAT-USER-008](../../../docs/03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md) e [FEAT-USER-012](../../../docs/03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md);
-- [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), seções 5.1 e 9;
-- [ADR-007](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-011](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), [ADR-012](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md), [ADR-017](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) e [ADR-021](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
+- [Contrato OpenAPI de Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operações `listUsers`, `getUser`, `inactivateUser`, `inviteUser`, `listInvitations`, `resendInvitation` e `cancelInvitation`;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `listProperties`, `listSectors`, `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`;
+- [FEAT-USER-004](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md), [FEAT-USER-006](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md), [FEAT-USER-008](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md) e [FEAT-USER-012](../../03-modulos/usuarios/features/feat-user-012-convite-de-funcionario.md);
+- [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), seções 5.1 e 9;
+- [ADR-007](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md), [ADR-011](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md), [ADR-012](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md), [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md) e [ADR-021](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md).
 
 ## Requisitos técnicos
 
