@@ -7,8 +7,8 @@
 # aprovado_em: 2026-10-21
 # Revisor: Eduardo Kipper
 # Status: Autorizado
-# Task: TASK-AUTH-039
-# Branch: backend/task-auth-039-concluir-a-troca-de-senha-no-primeiro-acesso
+# Task: TASK-AUTH-032
+# Branch: feature/task-auth-032-alterar-senha-autenticada
 
 openapi: 3.0.3
 
@@ -385,10 +385,6 @@ paths:
       x-sura-status: IMPLEMENTADO
       x-sura-requisitos: [RF-AUTH-24, RF-AUTH-16, RF-AUTH-26]
       x-sura-regras: [RN-AUTH-22, RN-AUTH-38, RN-AUTH-39, RN-AUTH-40]
-      x-sura-pendencia: >-
-        Na sessão comum (TASK-AUTH-032): definir o efeito da alteração sobre as demais sessões e refresh tokens do usuário.
-        `RN-AUTH-10` exige a invalidação após a redefinição, e o HLD legado do módulo
-        indica, para a alteração autenticada, apenas a invalidação "conforme política".
       description: |
         Exige access token válido e confirmação da senha atual. Esta operação não consta
         do contrato de API de origem e foi acrescentada para atender `RF-AUTH-24`,
@@ -404,12 +400,14 @@ paths:
 
         **Sessão comum.** Numa sessão que não é restrita, a senha atual é a definitiva.
         Incorreta, ou sem senha definitiva, a resposta é HTTP 401 com
-        `AUTH_ACCESS_TOKEN_FAILED`. A troca grava a nova senha e, por enquanto, não mexe
-        nas demais sessões; o efeito sobre elas é da TASK-AUTH-032. Decisão de Eduardo
-        Kipper de 2026-10-21, na revisão do docs-sura#140.
+        `AUTH_ACCESS_TOKEN_FAILED`. Numa só transação, a troca grava a nova senha e
+        revoga as demais sessões do usuário e os refresh tokens delas, inclusive os de
+        sessões vencidas que ainda poderiam ser renovadas; a sessão atual continua
+        ativa (`RN-AUTH-10`). Decisões de Eduardo Kipper, na revisão do docs-sura#140,
+        e de João Emanuel Danielski, na TASK-AUTH-032, ambas de 2026-10-21.
 
         Status de implementação: IMPLEMENTADO para o primeiro acesso e para a sessão
-        comum (TASK-AUTH-039).
+        comum (TASK-AUTH-039 e TASK-AUTH-032).
 
         Limite de requisições: 5 a cada 300 segundos, por IP e por usuário do access
         token, como em `forgotPassword` e `resetPassword`. Decisão de João Emanuel

@@ -6,9 +6,9 @@ aliases:
 status: aprovado
 modulo: autenticacao-e-acessos
 area: produto
-atualizado_em: 2026-10-07
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-07
+atualizado_em: 2026-10-21
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-21
 tags:
   - tipo/regra
   - status/aprovado
@@ -171,7 +171,7 @@ Requisito relacionado: `RF-AUTH-08` em [Requisitos funcionais de Autenticação 
 
 Referência relacionada: [contrato OpenAPI de Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `resetPassword`, que revoga todas as sessões e refresh tokens do usuário.
 
-> **PENDENTE:** confirmar se a mesma regra se aplica à alteração autenticada de senha (`RF-AUTH-24`). O HLD legado do módulo indica, para a alteração autenticada, apenas a invalidação "conforme política", e essa operação não consta do contrato.
+Na alteração autenticada de senha (`RF-AUTH-24`, operação `changePassword`), a regra vale para as demais sessões: elas e os seus refresh tokens são invalidados, e a sessão em que a alteração foi feita continua ativa. Decisão de João Emanuel Danielski de 2026-10-21, responsável pela [TASK-AUTH-032 — Implementar a alteração de senha autenticada](../../09-tasks/backend/task-auth-032-alterar-senha-autenticada.md).
 
 ### RN-AUTH-11 — Uso único da comprovação de redefinição
 
