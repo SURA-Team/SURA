@@ -191,7 +191,7 @@ def integration_context() -> Iterator[IntegrationContext]:
     properties = InMemoryPropertyRepository()
     job_titles = InMemoryJobTitleRepository()
     job_title_codes = InMemoryCodeSequence()
-    sector_job_titles = InMemorySectorJobTitleRepository()
+    sector_job_titles = InMemorySectorJobTitleRepository(sectors, job_titles)
     audit = InMemoryAuditTrail()
     job_title_catalog = SectorJobTitleCatalog(job_titles)
     users = UsersApiSectorStub()

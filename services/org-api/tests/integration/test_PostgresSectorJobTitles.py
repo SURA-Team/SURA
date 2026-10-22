@@ -17,7 +17,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from org_api.application.errors import JobTitleInUseError, UnknownJobTitlesError
-from org_api.domain.job_title import JobTitle, JobTitleData
+from org_api.application.ports.job_title_repository import JobTitleQuery, JobTitleSortBy
+from org_api.domain.job_title import JobTitle, JobTitleData, JobTitleStatus
 from org_api.domain.sector import Sector, SectorAlreadyInactiveError, SectorType
 from org_api.infrastructure.database import (
     create_database_engine,
@@ -128,3 +129,40 @@ def test_ExclusaoQuePerdeACorridaParaUmVinculoRespondeCargoEmUso(banco) -> None:
 
     assert (error.value.sectors_count, error.value.linked_users_count) == (1, 0)
     assert job_titles.get_by_id("a") is not None
+
+
+def test_CargosDoTipoDeSetorSoDeSetoresAtivosEFiltroNaListagem(banco) -> None:
+    """Base do filtro `sectorType` (TASK-ORG-017) e o filtro aplicado antes da paginacao."""
+
+    session_factory = create_session_factory(banco)
+    sectors = PostgresSectorRepository(session_factory)
+    sectors.save(Sector.new("s-op", "Recepcao", SectorType.OPERATIONAL, NOW))
+    sectors.save(Sector.new("s-adm", "Financeiro", SectorType.ADMINISTRATIVE, NOW))
+    job_titles = PostgresJobTitleRepository(session_factory)
+    for number, job_title_id in enumerate(("a", "b", "c", "d"), start=1):
+        job_titles.save(
+            JobTitle.new(job_title_id, f"CAR-{number:04d}", JobTitleData(name=job_title_id), NOW)
+        )
+    repository = PostgresSectorJobTitleRepository(session_factory)
+    repository.replace("s-op", ("a", "b"), expected_version=1)
+    repository.replace("s-adm", ("b", "c"), expected_version=1)
+
+    assert repository.job_titles_of_sector_type(SectorType.OPERATIONAL) == {"a", "b"}
+    assert repository.job_titles_of_sector_type(SectorType.ADMINISTRATIVE) == {"b", "c"}
+    assert repository.job_titles_of_sector_type(SectorType.SUPPORT) == frozenset()
+
+    page = job_titles.list_page(
+        JobTitleQuery(
+            status=JobTitleStatus.ACTIVE,
+            search=None,
+            sort_by=JobTitleSortBy.NAME,
+            descending=False,
+            offset=0,
+            limit=1,
+            job_title_ids=repository.job_titles_of_sector_type(SectorType.OPERATIONAL),
+        )
+    )
+    assert ([item.job_title_id for item in page.items], page.total_items) == (["a"], 2)
+
+    sectors.save(sectors.get_by_id("s-adm").inactivated(NOW))
+    assert repository.job_titles_of_sector_type(SectorType.ADMINISTRATIVE) == frozenset()
