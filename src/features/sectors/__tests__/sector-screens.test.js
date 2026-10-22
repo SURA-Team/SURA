@@ -40,9 +40,13 @@ const { MOCK_PROPERTIES } = require("@/services/mocks/fixtures/properties-fixtur
 const { resetSectors } = require("@/services/mocks/sectors-store");
 const { resetSectorJobTitles } = require("@/services/mocks/sector-job-titles-store");
 const {
+  getSector,
   getSectorJobTitles,
   replaceSectorJobTitles,
+  updateSector,
 } = require("@/services/sectors/sectors-service");
+const propertiesService = require("@/services/properties/properties-service");
+const AppModal = require("@/components/ui/AppModal").default;
 const SectorDataFields = require("@/features/sectors/components/SectorDataFields").default;
 const SectorDetailsScreen = require("../../../app/sectors/[id]/index").default;
 const NewSectorScreen = require("../../../app/sectors/new").default;
@@ -73,9 +77,26 @@ async function pressButton(label) {
   });
 }
 
+// Botão do pop-up aberto, que pode repetir o rótulo de um botão da tela.
+async function pressDialogButton(label) {
+  const modal = renderer.root.findByType(AppModal);
+  const button = modal.find(
+    (node) => node.props.label === label && typeof node.props.onPress === "function",
+  );
+  await act(async () => {
+    await button.props.onPress();
+  });
+}
+
+function dialogTitle() {
+  const modal = renderer.root.findByType(AppModal);
+  return modal.props.visible ? modal.props.title : null;
+}
+
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = null;
+  jest.restoreAllMocks();
   resetSectors();
   resetSectorJobTitles();
 });
@@ -138,6 +159,71 @@ describe("detalhe do setor", () => {
     await render(SectorDetailsScreen, { params: { id: "sector-x" } });
 
     expect(texts()).toContain("Setor não encontrado");
+  });
+
+  it("lista as propriedades de todas as páginas, sem parar nas primeiras 100", async () => {
+    const listProperties = jest
+      .spyOn(propertiesService, "listProperties")
+      .mockImplementation(async ({ page = 1, pageSize }) => ({
+        items: [{ id: `property-page-${page}`, name: `Hotel da página ${page}`, type: "hotel" }],
+        pagination: { page, pageSize, totalItems: 2 * pageSize, totalPages: 2 },
+      }));
+
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+
+    expect(listProperties).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
+    expect(texts()).toEqual(
+      expect.arrayContaining(["Hotel da página 1", "Hotel da página 2"]),
+    );
+  });
+});
+
+describe("inativação de setor", () => {
+  it("pede confirmação e inativa o setor sem vínculos", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+    await pressButton("Inativar");
+
+    expect(dialogTitle()).toBe("Inativar setor?");
+
+    await pressDialogButton("Inativar");
+
+    expect(texts()).toContain("Setor inativado.");
+  });
+
+  it("mostra \"Não é possível inativar\" quando há vínculos ativos", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-recepcao" } });
+    await pressButton("Inativar");
+    await pressDialogButton("Inativar");
+
+    expect(dialogTitle()).toBe("Não é possível inativar");
+  });
+
+  it("mostra \"Edição em conflito\" quando outra pessoa salvou antes (HTTP 412)", async () => {
+    await render(SectorDetailsScreen, { params: { id: "sector-qualidade" } });
+    const { etag } = await getSector("sector-qualidade");
+    await updateSector(
+      "sector-qualidade",
+      { name: "Qualidade e Processos", type: "administrative" },
+      { etag, roles: ["admin"] },
+    );
+
+    await pressButton("Inativar");
+    await pressDialogButton("Inativar");
+
+    expect(dialogTitle()).toBe("Edição em conflito");
+  });
+});
+
+describe("edição de setor", () => {
+  it("mostra \"Edição em conflito\" quando outra pessoa salvou antes (HTTP 412)", async () => {
+    await render(EditSectorScreen, { params: { id: "sector-qualidade" } });
+    const fields = renderer.root.findByType(SectorDataFields);
+    await act(async () => {
+      fields.props.onChange("name", "Conflito");
+    });
+    await pressButton("Salvar alterações");
+
+    expect(dialogTitle()).toBe("Edição em conflito");
   });
 });
 

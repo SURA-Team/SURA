@@ -40,19 +40,28 @@ function loadStateForError(error) {
   return "error";
 }
 
+/** Todas as páginas de um tipo, para a lista não parar nas primeiras 100. */
+async function listAllPropertiesOfType(type) {
+  const first = await listProperties({ pageSize: PROPERTIES_PAGE_SIZE, filters: { type } });
+  const totalPages = first.pagination?.totalPages ?? 1;
+  const rest = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, index) =>
+      listProperties({ page: index + 2, pageSize: PROPERTIES_PAGE_SIZE, filters: { type } }),
+    ),
+  );
+
+  return [first, ...rest].flatMap((page) => page.items);
+}
+
 /**
  * Propriedades ativas dos tipos da presença: o contrato manda obtê-las por
  * `listProperties` com o filtro `type` (`getSector`, ADR-017).
  */
 async function listPropertiesOfPresence(presence) {
-  const pages = await Promise.all(
-    propertyTypesOfPresence(presence).map((type) =>
-      listProperties({ pageSize: PROPERTIES_PAGE_SIZE, filters: { type } }),
-    ),
-  );
+  const lists = await Promise.all(propertyTypesOfPresence(presence).map(listAllPropertiesOfType));
 
-  return pages
-    .flatMap((page) => page.items)
+  return lists
+    .flat()
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
 }
 
