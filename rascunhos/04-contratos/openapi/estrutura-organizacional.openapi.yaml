@@ -2,8 +2,8 @@
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
 # Data: 2026-10-22
-# aprovado_por:
-# aprovado_em:
+# aprovado_por: Guilherme Fischer 
+# aprovado_em: 2026-10-22
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045 e TASK-DOC-046
 # Origem da alteração: TASK-DOC-046: HTTP 503 de `replacePropertyTypeSectors` com o Serviço de Usuários indisponível, conforme a decisão registrada na TASK-USER-012, e `jobTitlesCount` com a base decidida por Guilherme Fischer em 2026-10-21; revisão de Eduardo Kipper no docs-sura#151: `jobTitlesCount` deixa de ser obrigatório e fica ausente quando o Serviço de Usuários não responde
