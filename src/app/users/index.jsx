@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
+import FilterChips from "@/components/ui/FilterChips";
 import Loading from "@/components/ui/Loading";
 import Pagination from "@/components/ui/Pagination";
 import SearchFilterBar from "@/components/ui/SearchFilterBar";
@@ -13,8 +14,10 @@ import UserFilterPanel from "@/features/users/components/UserFilterPanel";
 import UsersScreenFrame from "@/features/users/components/UsersScreenFrame";
 import useServiceContext from "@/features/users/useServiceContext";
 import {
+  buildUserFilterChips,
   EMPTY_USER_FILTERS,
   isListNarrowed,
+  removeUserFilter,
   toServiceFilters,
 } from "@/features/users/user-list-model";
 import useBackTo from "@/hooks/useBackTo";
@@ -42,6 +45,8 @@ export default function UsersScreen() {
   const [filtersRequested, setFiltersRequested] = useState(false);
   const [draftFilters, setDraftFilters] = useState(EMPTY_USER_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState({});
+  // O rascunho que foi aplicado: é dele que saem os chips.
+  const [appliedDraft, setAppliedDraft] = useState(EMPTY_USER_FILTERS);
   const [dateError, setDateError] = useState("");
 
   // Recarrega a cada foco: ao voltar de uma inativação ou de um convite a
@@ -74,24 +79,32 @@ export default function UsersScreen() {
     if (key === "createdFrom" || key === "createdTo") setDateError("");
   }
 
-  function clearAll() {
-    setSearch("");
-    setDraftFilters(EMPTY_USER_FILTERS);
-    setAppliedFilters({});
+  function applyDraft(draft) {
+    setDraftFilters(draft);
+    setAppliedDraft(draft);
+    setAppliedFilters(toServiceFilters(draft).filters);
     setDateError("");
     setPage(1);
   }
 
+  function clearFilters() {
+    applyDraft(EMPTY_USER_FILTERS);
+  }
+
+  function clearAll() {
+    setSearch("");
+    clearFilters();
+  }
+
   function handleApplyFilters() {
-    const { filters, error: filterError } = toServiceFilters(draftFilters);
+    const { error: filterError } = toServiceFilters(draftFilters);
 
     if (filterError) {
       setDateError(filterError);
       return;
     }
 
-    setAppliedFilters(filters);
-    setPage(1);
+    applyDraft(draftFilters);
     setFiltersVisible(false);
   }
 
@@ -194,6 +207,11 @@ export default function UsersScreen() {
           values={draftFilters}
         />
       ) : null}
+      <FilterChips
+        chips={buildUserFilterChips(appliedDraft, filterOptions)}
+        onClear={clearFilters}
+        onRemove={(key) => applyDraft(removeUserFilter(appliedDraft, key))}
+      />
 
       {/* Convidar é de quem tem `users.invitations.create`; o servidor
           recusa por último. */}
