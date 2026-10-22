@@ -45,3 +45,17 @@ class UserIdentity:
     user_id: str
     email: str
     status: UserStatus
+
+
+@dataclass(frozen=True, slots=True)
+class SectorLinkCount:
+    """Contagem de um par setor e propriedade (`SectorUserLinkCount`, TASK-USER-012).
+
+    `linked_users_count` usa `COLLABORATOR_STATUSES`; `pending_invitations_count`, as
+    situacoes de convite pendente (`invited` e `invitation_expired`).
+    """
+
+    sector_id: str
+    property_id: str
+    linked_users_count: int
+    pending_invitations_count: int
