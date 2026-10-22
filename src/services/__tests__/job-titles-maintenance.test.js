@@ -47,7 +47,7 @@ describe("createJobTitle", () => {
     });
   });
 
-  it("recusa nome vazio, campo desconhecido e cargo superior inativo", async () => {
+  it("recusa nome vazio, setor e cargo superior, que o `JobTitleInput` não aceita", async () => {
     await expect(createJobTitle({ name: " " }, HR)).rejects.toMatchObject({
       details: { field: "name" },
     });
@@ -55,8 +55,8 @@ describe("createJobTitle", () => {
       details: { field: "sectorId" },
     });
     await expect(
-      createJobTitle({ name: "X", parentJobTitleId: "job-title-night-auditor" }, HR),
-    ).rejects.toMatchObject({ details: { field: "parentJobTitleId" } });
+      createJobTitle({ name: "X", parentJobTitleId: "job-title-reception-manager" }, HR),
+    ).rejects.toMatchObject({ status: 400, details: { field: "parentJobTitleId" } });
   });
 
   it("exige `structures.jobTitles.create`", async () => {
@@ -78,36 +78,30 @@ describe("getJobTitle e updateJobTitle", () => {
     });
   });
 
-  it("salva nome e descrição sem `If-Match`, mantendo o cargo superior enviado", async () => {
+  it("salva nome e descrição sem `If-Match`, sem mexer no cargo superior", async () => {
+    const { parentJobTitleId } = await getJobTitle("job-title-concierge", HR);
     const updated = await updateJobTitle(
       "job-title-concierge",
-      {
-        name: "Concierge Sênior",
-        description: "",
-        parentJobTitleId: "job-title-reception-manager",
-      },
+      { name: "Concierge Sênior", description: "" },
       HR,
     );
 
-    expect(updated).toMatchObject({
-      name: "Concierge Sênior",
-      parentJobTitleId: "job-title-reception-manager",
-    });
+    expect(updated).toMatchObject({ name: "Concierge Sênior", parentJobTitleId });
     expect(updated).not.toHaveProperty("description");
     await expect(getJobTitle("job-title-concierge", HR)).resolves.toEqual(updated);
   });
 
-  it("recusa o nome de outro cargo e o ciclo na árvore (ADR-030)", async () => {
+  it("recusa o nome de outro cargo e o cargo superior, que tem rota própria (ADR-030)", async () => {
     await expect(
       updateJobTitle("job-title-concierge", { name: "Recepcionista" }, HR),
     ).rejects.toMatchObject({ status: 409, code: "JOB_TITLE_ALREADY_EXISTS" });
     await expect(
       updateJobTitle(
-        "job-title-reception-manager",
-        { name: "Gerente de Recepção", parentJobTitleId: "job-title-receptionist" },
+        "job-title-concierge",
+        { name: "Concierge", parentJobTitleId: "job-title-reception-manager" },
         HR,
       ),
-    ).rejects.toMatchObject({ status: 409, code: "JOB_TITLE_HIERARCHY_CYCLE" });
+    ).rejects.toMatchObject({ status: 400, details: { field: "parentJobTitleId" } });
   });
 });
 

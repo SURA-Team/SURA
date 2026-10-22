@@ -170,14 +170,14 @@ export async function getJobTitle(id, { roles } = {}) {
   return findJobTitleOrThrow(id);
 }
 
-const JOB_TITLE_INPUT_FIELDS = ["name", "description", "parentJobTitleId"];
+const JOB_TITLE_INPUT_FIELDS = ["name", "description"];
 
 /**
- * `JobTitleInput`: nome obrigatório; descrição e cargo superior opcionais. O
- * cargo superior precisa existir, estar ativo e não ser o próprio cargo; o que
- * está abaixo dele formaria ciclo (ADR-030).
+ * `JobTitleInput`: nome obrigatório e descrição opcional. O cargo superior não
+ * é aceito: tem rota própria, `updateJobTitleParent` (ADR-030), do menu
+ * Vínculos (TASK-ORG-018).
  */
-function readJobTitleInput(input = {}, currentId = null) {
+function readJobTitleInput(input = {}) {
   const unknownField = Object.keys(input).find(
     (field) => !JOB_TITLE_INPUT_FIELDS.includes(field),
   );
@@ -187,23 +187,8 @@ function readJobTitleInput(input = {}, currentId = null) {
   if (!name) throw validationError("name");
 
   const description = String(input.description ?? "").trim();
-  const parentJobTitleId = input.parentJobTitleId ?? null;
 
-  if (parentJobTitleId !== null) {
-    const parent = findJobTitleRecord(parentJobTitleId);
-
-    if (!parent || parent.status !== JOB_TITLE_STATUS.ACTIVE || parent.id === currentId) {
-      throw validationError("parentJobTitleId");
-    }
-    if (currentId && descendantIdsOf(currentId).has(parent.id)) {
-      throw new ApiRequestError("O cargo superior escolhido está abaixo deste cargo.", {
-        status: 409,
-        code: "JOB_TITLE_HIERARCHY_CYCLE",
-      });
-    }
-  }
-
-  return { name, description, parentJobTitleId };
+  return { name, description };
 }
 
 function assertNotTheErrorScenario(name) {
@@ -252,7 +237,7 @@ export async function createJobTitle(input = {}, context = {}) {
   return addJobTitleRecord(values);
 }
 
-/** `updateJobTitle`: nome, descrição e cargo superior, sem `If-Match`. */
+/** `updateJobTitle`: nome e descrição, sem `If-Match`; o cargo superior fica como está. */
 export async function updateJobTitle(id, input = {}, { roles } = {}) {
   await mockLatency();
 
@@ -260,7 +245,7 @@ export async function updateJobTitle(id, input = {}, { roles } = {}) {
 
   assertPermission({ roles }, PERMISSIONS.JOB_TITLES_UPDATE);
 
-  const values = readJobTitleInput(input, current.id);
+  const values = readJobTitleInput(input);
 
   assertNotTheErrorScenario(values.name);
   assertNameIsAvailable(values.name, current.id);
@@ -270,7 +255,6 @@ export async function updateJobTitle(id, input = {}, { roles } = {}) {
   return saveJobTitleRecord(rest, {
     name: values.name,
     ...(values.description ? { description: values.description } : {}),
-    parentJobTitleId: values.parentJobTitleId,
   });
 }
 

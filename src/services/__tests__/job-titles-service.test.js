@@ -113,7 +113,7 @@ describe("listJobTitles (API)", () => {
 
     await api.getJobTitle("j1");
     await api.createJobTitle({ name: "Sommelier" });
-    await api.updateJobTitle("j1", { name: "Sommelier", parentJobTitleId: null });
+    await api.updateJobTitle("j1", { name: "Sommelier" });
     await api.inactivateJobTitle("j1");
 
     expect(apiRequest.mock.calls).toEqual([
@@ -121,11 +121,7 @@ describe("listJobTitles (API)", () => {
       ["/job-titles", { method: "POST", authenticated: true, body: { name: "Sommelier" } }],
       [
         "/job-titles/j1",
-        {
-          method: "PUT",
-          authenticated: true,
-          body: { name: "Sommelier", parentJobTitleId: null },
-        },
+        { method: "PUT", authenticated: true, body: { name: "Sommelier" } },
       ],
       ["/job-titles/j1/inactivate", { method: "POST", authenticated: true }],
     ]);

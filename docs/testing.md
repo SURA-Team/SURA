@@ -81,7 +81,8 @@ Cobertos hoje em `src/services/__tests__`:
   412, 403 e reflexo no filtro `sectorType`;
 - manutenção de cargos (TASK-ORG-013, `job-titles-maintenance.test.js`):
   cadastro sem setor, que aparece na busca por trecho; nome repetido; campos
-  inválidos e cargo superior inativo; edição sem `If-Match` e ciclo na árvore;
+  inválidos, inclusive `parentJobTitleId`, recusado no cadastro e na edição;
+  edição sem `If-Match`, que mantém o cargo superior;
   inativação livre e bloqueada por ocupantes, convites e cargos inferiores;
 - cliente HTTP com `responseType: "file"` (`http-client-file.test.js`):
   `Authorization` no cabeçalho, bytes crus com o BOM, nome de

@@ -314,14 +314,15 @@ As telas de setor da TASK-ORG-013 usam essas operações assim:
 | `listJobTitles({ page, pageSize, search, status, sectorType, descendantOf, sortOrder })` | `GET /job-titles?page=&pageSize=&sortOrder=&descendantOf=&status=&search=&sectorType=` |
 | `getJobTitle(id)` | `GET /job-titles/{id}` |
 | `createJobTitle({ name, description? })` | `POST /job-titles` |
-| `updateJobTitle(id, { name, description?, parentJobTitleId })` | `PUT /job-titles/{id}`, sem `If-Match` |
+| `updateJobTitle(id, { name, description? })` | `PUT /job-titles/{id}`, sem `If-Match` |
 | `inactivateJobTitle(id)` | `POST /job-titles/{id}/inactivate`, sem `If-Match` |
 
 As telas de `/job-titles` (TASK-ORG-013) usam a busca por trecho do nome e o
 filtro `status`. A edição e a inativação de cargo não têm controle otimista
-(TASK-DOC-042), por isso não há conflito de edição. A edição reenvia o
-`parentJobTitleId` lido, porque a ausência dele leva o cargo ao topo da árvore
-(ADR-030). `activateJobTitle` e `deleteJobTitle` não são consumidos: a tela não
+(TASK-DOC-042), por isso não há conflito de edição. O `JobTitleInput` só aceita
+`name` e `description`: o cargo superior tem rota própria,
+`PUT /job-titles/{id}/parent` (`updateJobTitleParent`, ADR-030), que é do menu
+Vínculos (TASK-ORG-018) e ainda não é consumida. `activateJobTitle` e `deleteJobTitle` não são consumidos: a tela não
 reativa nem exclui cargo no MVP.
 
 ### Perfis do cargo

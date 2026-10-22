@@ -5,7 +5,8 @@
 // O cargo do catálogo não tem setor (RN-ORG-201). O cadastro pede ao menos um
 // perfil, sem o `admin`, gravado na segunda etapa (`replaceJobTitleRoles`,
 // ADR-030). A edição não oferece perfis nem cargo superior, que ficam no menu
-// Vínculos (TASK-ORG-018); ela reenvia o cargo superior como está.
+// Vínculos (TASK-ORG-018), com rota própria para o cargo superior
+// (`updateJobTitleParent`).
 
 import { ApiRequestError } from "@/services/http/errors";
 
@@ -49,17 +50,15 @@ export function toRoleOptions(roles = []) {
 }
 
 /**
- * `JobTitleInput`, sem os perfis, que vão em `replaceJobTitleRoles`. Na edição,
- * `parentJobTitleId` vai como está: ausente, ele levaria o cargo ao topo da
- * árvore (ADR-030).
+ * `JobTitleInput`: só nome e descrição. Os perfis vão em
+ * `replaceJobTitleRoles`, e o cargo superior não é aceito (ADR-030).
  */
-export function toJobTitleInput(values, { parentJobTitleId } = {}) {
+export function toJobTitleInput(values) {
   const description = values.description.trim();
 
   return {
     name: values.name.trim(),
     ...(description ? { description } : {}),
-    ...(parentJobTitleId !== undefined ? { parentJobTitleId } : {}),
   };
 }
 

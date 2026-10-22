@@ -374,15 +374,15 @@ inexistente.
 `getJobTitle(id, { roles })`, `createJobTitle(input, { roles })`,
 `updateJobTitle(id, input, { roles })` e `inactivateJobTitle(id, { roles })`
 seguem o contrato, sem `If-Match` (TASK-DOC-042). O cadastro nasce ativo, com
-`code` sequencial; a edição substitui nome, descrição e cargo superior.
+`code` sequencial; a edição substitui nome e descrição e mantém o cargo
+superior. O `parentJobTitleId` no corpo é recusado como campo desconhecido,
+como no contrato.
 
 | Situação | Erro |
 | --- | --- |
 | Sem `structures.jobTitles.read`, `.create` ou `.update` | 403 `FORBIDDEN` |
 | Cargo inexistente | 404 `JOB_TITLE_NOT_FOUND` |
-| Nome vazio ou campo desconhecido (inclusive `sectorId`) | 400 `VALIDATION_ERROR`, com `details.field` |
-| Cargo superior inexistente, inativo ou o próprio cargo | 400 `VALIDATION_ERROR`, `details.field: "parentJobTitleId"` |
-| Cargo superior abaixo deste cargo | 409 `JOB_TITLE_HIERARCHY_CYCLE` |
+| Nome vazio ou campo desconhecido (inclusive `sectorId` e `parentJobTitleId`) | 400 `VALIDATION_ERROR`, com `details.field` |
 | Nome de outro cargo, sem diferenciar maiúsculas e acentos | 409 `JOB_TITLE_ALREADY_EXISTS` |
 | Inativar cargo já inativo | 409 `JOB_TITLE_ALREADY_INACTIVE` |
 | Inativar Recepcionista, Camareira ou Concierge (ocupantes ou convites) | 409 `JOB_TITLE_HAS_LINKED_USERS`, com as contagens |

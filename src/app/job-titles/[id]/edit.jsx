@@ -142,11 +142,7 @@ export default function EditJobTitleScreen() {
     setIsSubmitting(true);
 
     try {
-      const result = await updateJobTitle(
-        jobTitleId,
-        toJobTitleInput(values, { parentJobTitleId: jobTitle.parentJobTitleId ?? null }),
-        { roles },
-      );
+      const result = await updateJobTitle(jobTitleId, toJobTitleInput(values), { roles });
 
       setJobTitle(result);
       setValues(toJobTitleFormValues(result));
