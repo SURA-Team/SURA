@@ -447,12 +447,12 @@ sem permissões listadas.
 `src/services/users/users-service.js` segue as operações do contrato de Usuários
 do `docs-sura` (`listUsers`, `getUser`, `inactivateUser`, `inviteUser`,
 `listInvitations`, `resendInvitation` e `cancelInvitation`), com o contexto de
-quem pergunta (`{ roles, userId }`) no segundo argumento. O backend ainda não
-expõe essas operações (TASK-USER-005, 006 e 007), então a fachada usa o mock
-nos dois modos.
+quem pergunta (`{ roles, userId }`) no segundo argumento. A fachada escolhe
+entre a API (`users-service.api.js`) e o mock, como as demais.
 
-Duas operações não existem no contrato e só servem ao mock até as fontes
-definirem o caminho:
+Duas operações não existem no contrato. No mock, elas vêm das fixtures; no
+modo real, são montadas a partir de Estrutura Organizacional (veja
+[api-contract.md](api-contract.md#usuários)):
 
 - `getInvitationOptions(context)`: escopo da permissão de convite e as
   propriedades, setores e cargos ativos convidáveis. O escopo de cada conta de
@@ -599,6 +599,10 @@ src/services/job-titles/
   job-titles-service.js               fachada pública: escolhe entre API e mock
   job-titles-service.api.js           implementação real (`/job-titles`)
   job-titles-service.mock.js          implementação mockada
+src/services/users/
+  users-service.js                    fachada pública: escolhe entre API e mock (perfil próprio só mock)
+  users-service.api.js                implementação real (contrato de Usuários)
+  users-service.mock.js               implementação mockada
 src/services/files/
   files-service.js                    fachada pública: escolhe entre API e mock
   files-service.api.js                implementação real (HTTP e envio pela URL assinada)
@@ -663,7 +667,9 @@ armazenamento local do dispositivo e não dependem de rede.
 ## Limitações conhecidas
 
 - No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
-- `getUserPermissions` e as operações do setor na propriedade ainda usam a
+- `getUserPermissions`, as operações do setor na propriedade e o perfil
+  próprio com o autocadastro (`getMyProfile`, `completeMyRegistration`,
+  `lookupAddressByPostalCode` e `uploadProfilePhoto`) ainda usam a
   implementação local nos dois modos. Quando os endpoints
   existirem, basta criar `*-service.api.js` e trocar o re-export por
   `selectServiceImplementation`, como em `properties-service.js`.

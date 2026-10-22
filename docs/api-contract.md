@@ -325,8 +325,40 @@ lista completa:
   permissão (ADR-019). HTTP 503 e as demais falhas mostram o erro de gravação
   da seleção, e nada é dado como salvo.
 - O aviso de administrador único usa `listUsers` com `role=admin` e
-  `status=active` (`pagination.totalItems` igual a 1). `listUsers` ainda é só
-  mock.
+  `status=active` (`pagination.totalItems` igual a 1).
+
+## Usuários
+
+`services/users/users-service.js` consome o contrato de Usuários, sob o mesmo
+prefixo `/api/v1`. O contexto de quem pergunta (`{ roles, userId }`) só serve
+ao mock: o servidor deriva papéis e identidade do access token.
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listUsers({ page, pageSize, search, filters })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=` (`users.users.read`) |
+| `getUser(id)` | `GET /users/{id}` (`users.users.read`) |
+| `inactivateUser(id, { reason })` | `POST /users/{id}/inactivate` com `{ reason }` (`users.users.inactivate`) |
+| `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
+| `listInvitations({ page, pageSize, status })` | `GET /users/invitations?page=&pageSize=&status=` (`users.invitations.create`) |
+| `resendInvitation(id)` | `POST /users/{id}/invitation/resend`, sem corpo |
+| `cancelInvitation(id)` | `POST /users/{id}/invitation/cancel`, sem corpo |
+
+Divergências conhecidas:
+
+- O filtro "Convite pendente" reúne `invited` e `invitation_expired`, e o
+  contrato aceita uma situação por vez. Com mais de uma, `listUsers` pede a
+  mesma página de cada situação e junta as respostas por nome: cada usuário
+  aparece uma vez, mas a página pode ter até `pageSize` itens por situação.
+- `getUserFilterOptions` e `getInvitationOptions` não existem no contrato. No
+  modo real, as duas são montadas com `listProperties`, `listSectors`,
+  `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
+  Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
+  UX/UI — Usuários) continua pendente: `scope` vem vazio, nenhum campo é
+  travado e o servidor recusa com `FORBIDDEN` o que estiver fora do escopo.
+- `getMyProfile`, `completeMyRegistration` e `lookupAddressByPostalCode` usam o
+  mock nos dois modos, porque o backend ainda não expõe `/users/me`,
+  `/users/me/registration` nem `/users/address-lookup`. `uploadProfilePhoto`
+  também, até o autocadastro consumir o Serviço de Arquivos (ADR-015).
 
 ## Cargos
 
