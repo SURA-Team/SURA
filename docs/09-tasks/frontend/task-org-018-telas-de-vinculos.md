@@ -2,20 +2,21 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-018
-execucao:
+execucao: concluida
 modulo:
   - estrutura-organizacional
   - usuarios
 area: frontend
-atualizado_em: 2026-10-20
+atualizado_em: 2026-10-22
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-20
+aprovado_em: 2026-10-22
 tags:
   - status/aprovado
   - tipo/task
   - area/frontend
   - modulo/estrutura-organizacional
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-ORG-018 — Implementar as telas de Vínculos
@@ -95,19 +96,19 @@ Bloqueada por:
 
 ## Critérios de aceite
 
-- [ ] O item Vínculos não aparece para quem não tem nenhuma das permissões da seção 6 da Matriz de permissões.
-- [ ] Só aparecem os tipos de vínculo que o colaborador pode ver ou editar, e quem só pode ver um tipo não vê as ações de edição dele.
-- [ ] Em Propriedades, a gravação só acontece depois do aviso de alcance, e a lista enviada é a completa.
-- [ ] Em Setores, a retirada bloqueada de cargo mostra os cargos que a impediram, e a lista não muda.
-- [ ] Em Propriedades, a retirada bloqueada de setor mostra as propriedades que a impediram, e a lista não muda.
-- [ ] Em Cargos, não é possível salvar sem nenhum perfil, e o `admin` não é oferecido.
-- [ ] Em Cargos, a escolha de um cargo superior que forma ciclo mostra a recusa, e nada muda.
-- [ ] Em Cargos, salvar os perfis não envia o cargo superior, e salvar o cargo superior não envia os perfis nem o nome do cargo.
-- [ ] Em Perfis, cada permissão só oferece os escopos que aceita, e as permissões do `admin` não são editáveis.
-- [ ] Uma edição sobre versão desatualizada dos setores do tipo ou dos cargos do setor recarrega a lista, sem sobrescrever a alteração de outra pessoa.
-- [ ] A tela de propriedade não oferece a edição dos setores, e o detalhe da propriedade mostra os setores só para leitura.
-- [ ] O botão "adicionar" abre o cadastro correspondente e não aparece para quem não tem a permissão de cadastro.
-- [ ] Cada estado especificado na TASK-UX-016 aparece na situação correspondente.
+- [x] O item Vínculos não aparece para quem não tem nenhuma das permissões da seção 6 da Matriz de permissões.
+- [x] Só aparecem os tipos de vínculo que o colaborador pode ver ou editar, e quem só pode ver um tipo não vê as ações de edição dele.
+- [x] Em Propriedades, a gravação só acontece depois do aviso de alcance, e a lista enviada é a completa.
+- [x] Em Setores, a retirada bloqueada de cargo mostra os cargos que a impediram, e a lista não muda.
+- [x] Em Propriedades, a retirada bloqueada de setor mostra as propriedades que a impediram, e a lista não muda.
+- [x] Em Cargos, não é possível salvar sem nenhum perfil, e o `admin` não é oferecido.
+- [x] Em Cargos, a escolha de um cargo superior que forma ciclo mostra a recusa, e nada muda.
+- [x] Em Cargos, salvar os perfis não envia o cargo superior, e salvar o cargo superior não envia os perfis nem o nome do cargo.
+- [x] Em Perfis, cada permissão só oferece os escopos que aceita, e as permissões do `admin` não são editáveis.
+- [x] Uma edição sobre versão desatualizada dos setores do tipo ou dos cargos do setor recarrega a lista, sem sobrescrever a alteração de outra pessoa.
+- [x] A tela de propriedade não oferece a edição dos setores, e o detalhe da propriedade mostra os setores só para leitura.
+- [x] O botão "adicionar" abre o cadastro correspondente e não aparece para quem não tem a permissão de cadastro.
+- [x] Cada estado especificado na TASK-UX-016 aparece na situação correspondente.
 
 ## Pendências
 
