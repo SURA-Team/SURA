@@ -7,7 +7,7 @@ modulo:
   - usuarios
   - estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-18
+atualizado_em: 2026-10-22
 aprovado_por:
 aprovado_em:
 tags:
@@ -28,13 +28,15 @@ Implementar no Serviço de Usuários o campo `pendingInvitationsCount` de `count
 
 Categoria: backend. Módulo: Usuários, a serviço de Estrutura Organizacional.
 
-O contrato de Usuários passou a declarar `pendingInvitationsCount` em cada item de `countPropertyUserLinks`, como campo obrigatório, no pull request docs-sura#80 (TASK-USER-003). A [TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md) implementa a consulta de vínculos e `collaboratorsCount` e deixa a contagem de convites fora, por decisão de Eduardo Kipper. A [TASK-ORG-008](../../../docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md) registra, na pendência do bloqueio por convites pendentes, que falta a Task que implementa esse campo.
+O [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) declara `pendingInvitationsCount` em cada item de `countPropertyUserLinks`, como campo obrigatório. A [TASK-USER-003](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md) implementou a consulta de vínculos e `collaboratorsCount` e deixou a contagem de convites fora, por decisão de Eduardo Kipper. Por isso, o `users-api` da `dev` ainda devolve só `propertyId` e `collaboratorsCount` em `countPropertyUserLinks`. A [TASK-ORG-008](../../../docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md) registra, na pendência do bloqueio por convites pendentes, que falta a Task que implementa esse campo.
+
+A [TASK-USER-005](../../../docs/09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md), concluída, registra o usuário convidado com o vínculo indicado no convite, que é o dado de que esta contagem depende. A [TASK-USER-012](../../../docs/09-tasks/backend/task-user-012-contar-vinculos-por-setor.md), concluída, já conta os convites pendentes (`invited` e `invitation_expired`) por setor e propriedade em `countSectorUserLinks`, com o mesmo sentido de convite pendente.
 
 ## Repositório e branch
 
-- **Repositório:** PENDENTE
-- **Branch de trabalho:** `feature/task-user-009-convites-pendentes-por-propriedade`
-- **Branch base:** PENDENTE
+- **Repositório:** `SURA-Team/SURA`
+- **Branch de trabalho:** `backend/task-user-009-convites-pendentes-por-propriedade`
+- **Branch base:** `dev`
 
 ## O que deve ser feito (escopo)
 
@@ -51,17 +53,18 @@ O contrato de Usuários passou a declarar `pendingInvitationsCount` em cada item
 
 ## Regras e referências
 
-- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `countPropertyUserLinks` (na versão do docs-sura#80);
+- [Contrato OpenAPI de Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `countPropertyUserLinks`;
 - [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md), `RN-ORG-16` (status: em revisão);
+- [TASK-USER-012 — Contar usuários e convites por setor, consultar os cargos distintos por propriedade e bloquear a retirada de setor do tipo](../../../docs/09-tasks/backend/task-user-012-contar-vinculos-por-setor.md), que já conta os convites pendentes por setor e propriedade;
 - [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md).
 
 ## Dependências
 
-Bloqueada por:
+Bloqueada por: nenhuma. As dependências já foram atendidas:
 
-- merge do docs-sura#80, que declara o campo no contrato;
-- [TASK-USER-003 — Expor a consulta de vínculos e contagens no Serviço de Usuários](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md), que implementa a operação;
-- [TASK-USER-005 — Implementar o convite de funcionário com vínculo oficial](../../../docs/09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md), que cria os usuários em `invited`, com o vínculo indicado no convite.
+- o contrato de Usuários já declara o campo em `countPropertyUserLinks`;
+- a [TASK-USER-003 — Expor a consulta de vínculos e contagens no Serviço de Usuários](../../../docs/09-tasks/backend/task-user-003-consulta-de-vinculos-e-contagens.md), concluída, implementou a operação;
+- a [TASK-USER-005 — Implementar o convite de funcionário com vínculo oficial](../../../docs/09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md), concluída, cria os usuários em `invited`, com o vínculo indicado no convite.
 
 Desbloqueia: o bloqueio da inativação da propriedade por convites pendentes em Estrutura Organizacional, hoje pendente na [TASK-ORG-008](../../../docs/09-tasks/backend/task-org-008-implementar-cadastro-e-manutencao-de-propriedades.md).
 
@@ -77,8 +80,8 @@ Desbloqueia: o bloqueio da inativação da propriedade por convites pendentes em
 
 ## Pendências
 
-> **PENDENTE:** definir o repositório e a branch base.
+Nenhuma. As pendências da primeira versão foram resolvidas:
 
-> **PENDENTE:** confirmar com Eduardo Kipper o identificador, o escopo e a ordem desta Task. Ela foi redigida a partir do pedido registrado na revisão do docs-sura#80 e da pendência da TASK-ORG-008, sem decisão própria.
-
-> **PENDENTE:** a TASK-USER-005 ainda não define onde fica guardado o vínculo indicado no convite, de que depende a contagem por propriedade.
+- repositório e branch base: definidos conforme a sugestão de Eduardo Kipper na revisão de 2026-10-18 do pull request desta Task (docs-sura#98), no padrão da TASK-USER-003 e da TASK-USER-004;
+- identificador, escopo e ordem: Eduardo Kipper confirmou o identificador 009 e aprovou o escopo e os critérios na mesma revisão;
+- vínculo indicado no convite: a TASK-USER-005, concluída, registra o usuário convidado com o vínculo indicado no convite.
