@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import asdict
+
+import pytest
 
 from auth_api.api.dependencies import get_auth_settings, get_rate_limiter
 from auth_api.application.auth_service import (
@@ -195,3 +198,80 @@ def test_auth_password_reset_falha_do_rate_limiter_retorna_503_e_nao_executa_res
         auth_http_context.User.user_id
     ))
     assert tokens_after == tokens_before
+
+
+def _post_reset(auth_http_context, new_password: str, reset_token: str = "qualquer-token"):
+    return auth_http_context.Client.post(
+        "/api/v1/auth/password/reset",
+        json={"resetToken": reset_token, "newPassword": new_password},
+    )
+
+
+@pytest.mark.parametrize(
+    ("password", "regra"),
+    [
+        ("Aa1!aaa", "8 caracteres"),
+        ("NovaSenha1", "simbolo"),
+        ("novasenha@1", "maiuscula"),
+        ("NOVASENHA@1", "minuscula"),
+        ("NovaSenha@", "numero"),
+    ],
+    ids=["sete-caracteres", "sem-simbolo", "sem-maiuscula", "sem-minuscula", "sem-numero"],
+)
+def test_auth_password_reset_indica_a_regra_nao_atendida(
+    auth_http_context, caplog, password: str, regra: str
+) -> None:
+    # TASK-AUTH-017: a resposta indica a regra sem devolver a senha (ADR-006, ADR-011).
+    response = _post_reset(auth_http_context, password)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["details"] == {"field": "newPassword"}
+    assert regra in response.json()["error"]["message"]
+    assert password not in response.text
+    assert password not in caplog.text
+    assert password not in repr(auth_http_context.AuditRepository.list_events())
+
+
+def test_auth_password_reset_aceita_72_bytes_utf8(auth_http_context) -> None:
+    raw_token = _forgot_and_get_raw_token(auth_http_context)
+    password = "A" * 65 + "a1!" + "🦊"
+    assert len(password.encode("utf-8")) == 72
+
+    response = _post_reset(auth_http_context, password, raw_token)
+
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["A" * 70 + "a1!", "A" * 66 + "a1!" + "🦊"],
+    ids=["um-byte", "multiplos-bytes"],
+)
+def test_auth_password_reset_rejeita_73_bytes_sem_expor_senha(
+    auth_http_context, password: str
+) -> None:
+    assert len(password.encode("utf-8")) == 73
+
+    response = _post_reset(auth_http_context, password)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert "72 bytes" in response.json()["error"]["message"]
+    assert password not in response.text
+
+
+def test_auth_password_reset_valido_nao_expoe_senha(
+    auth_http_context, caplog
+) -> None:
+    raw_token = _forgot_and_get_raw_token(auth_http_context)
+    password = "NovaSenha@123"
+    caplog.clear()
+
+    response = _post_reset(auth_http_context, password, raw_token)
+
+    assert response.status_code == 200
+    assert password not in response.text
+    assert password not in caplog.text
+    for event in auth_http_context.AuditRepository.list_events():
+        assert password not in repr(asdict(event))

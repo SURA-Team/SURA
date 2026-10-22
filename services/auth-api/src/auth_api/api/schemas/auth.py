@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+from collections.abc import Callable
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 
+from auth_api.api.validation import PASSWORD_RULE_ERROR_TYPE
 from auth_api.application.password_service import (
     MAX_PASSWORD_BYTES,
     MIN_PASSWORD_CHARACTERS,
+    PasswordPolicyError,
+    PasswordTooLongError,
     validate_new_password,
     validate_password_length,
 )
@@ -30,6 +35,25 @@ def _normalize_and_validate_email(value: str) -> str:
     return normalized
 
 
+def _apply_password_rule(value: Any, rule: Callable[[str], None]) -> Any:
+    """Aplica a regra de senha antes das restricoes do campo (TASK-AUTH-017).
+
+    Roda antes de `min_length` e `max_length` para que a resposta indique a regra nao
+    atendida (ADR-006). A mensagem e fixa e nunca contem a senha recebida (ADR-011).
+    Valor que nao e texto segue para a validacao de tipo do proprio campo.
+    """
+
+    if not isinstance(value, str):
+        return value
+
+    try:
+        rule(value)
+    except (PasswordTooLongError, PasswordPolicyError) as exc:
+        raise PydanticCustomError(PASSWORD_RULE_ERROR_TYPE, str(exc)) from exc
+
+    return value
+
+
 class StrictRequestModel(BaseModel):
     """Base dos corpos de requisicao: so as chaves camelCase do contrato (ADR-010).
 
@@ -46,12 +70,22 @@ class LoginRequest(StrictRequestModel):
     """Payload de login no contrato HTTP.
 
     deviceIdentifier e obrigatorio e opaco (ADR-005); o limite de tamanho e tecnico,
-    porque o contrato ainda nao define maxLength.
+    porque o contrato ainda nao define maxLength. A senha so passa pelo limite de bytes,
+    sem a politica de composicao, para preservar senhas anteriores a ela (ADR-006).
     """
 
     email: str = Field(min_length=1)
-    password: str = Field(min_length=1)
+    password: str = Field(
+        min_length=1,
+        max_length=MAX_PASSWORD_BYTES,
+        description="Limite efetivo de 72 bytes apos codificacao UTF-8.",
+    )
     deviceIdentifier: str = Field(min_length=1, max_length=DEVICE_IDENTIFIER_MAX_LENGTH)
+
+    @field_validator("password", mode="before")
+    @classmethod
+    def _validar_limite_da_senha(cls, value: Any) -> Any:
+        return _apply_password_rule(value, validate_password_length)
 
 
 class RefreshTokenRequest(StrictRequestModel):
@@ -133,7 +167,16 @@ class PasswordResetRequest(StrictRequestModel):
     """Payload para confirmar reset de senha com token recebido por e-mail (ResetPasswordRequest)."""
 
     resetToken: str = Field(min_length=1, max_length=256)
-    newPassword: str = Field(min_length=8, max_length=128)
+    newPassword: str = Field(
+        min_length=MIN_PASSWORD_CHARACTERS,
+        max_length=MAX_PASSWORD_BYTES,
+        description="Minimo de 8 caracteres, quatro classes e maximo de 72 bytes em UTF-8.",
+    )
+
+    @field_validator("newPassword", mode="before")
+    @classmethod
+    def _validar_senha_nova(cls, value: Any) -> Any:
+        return _apply_password_rule(value, validate_new_password)
 
 
 class PasswordResetResponse(BaseModel):
@@ -146,8 +189,8 @@ class ChangePasswordRequest(StrictRequestModel):
     """Corpo de `changePassword` (TASK-AUTH-039).
 
     As duas senhas tem no maximo 72 bytes em UTF-8, sem truncagem; so a nova passa pela
-    politica do ADR-006. A falha responde HTTP 400 `VALIDATION_ERROR` com o campo, nunca
-    com o valor.
+    politica do ADR-006. A falha responde HTTP 400 `VALIDATION_ERROR` com o campo e a
+    regra nao atendida, nunca com o valor (TASK-AUTH-017).
     """
 
     currentPassword: str = Field(min_length=1, max_length=MAX_PASSWORD_BYTES)
@@ -156,17 +199,15 @@ class ChangePasswordRequest(StrictRequestModel):
         max_length=MAX_PASSWORD_BYTES,
     )
 
-    @field_validator("currentPassword")
+    @field_validator("currentPassword", mode="before")
     @classmethod
-    def _validar_senha_atual(cls, value: str) -> str:
-        validate_password_length(value)
-        return value
+    def _validar_senha_atual(cls, value: Any) -> Any:
+        return _apply_password_rule(value, validate_password_length)
 
-    @field_validator("newPassword")
+    @field_validator("newPassword", mode="before")
     @classmethod
-    def _validar_senha_nova(cls, value: str) -> str:
-        validate_new_password(value)
-        return value
+    def _validar_senha_nova(cls, value: Any) -> Any:
+        return _apply_password_rule(value, validate_new_password)
 
 
 class AuthorizationCacheInvalidationRequest(StrictRequestModel):

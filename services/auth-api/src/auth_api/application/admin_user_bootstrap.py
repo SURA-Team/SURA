@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from auth_api.application.password_service import PasswordService
+from auth_api.application.password_service import PasswordService, validate_new_password
 from auth_api.application.ports.credential_repository import CredentialRepository
 from auth_api.domain.user import UserCredential
 from auth_api.settings import DEFAULT_AUTH_DEV_USER_ID, AuthSettings
@@ -56,6 +56,9 @@ def build_configured_credential(
     """Materializa a credencial a partir das configuracoes compartilhadas."""
 
     normalized_user_id = settings.auth_dev_user_id.strip() or DEFAULT_AUTH_DEV_USER_ID
+
+    # A senha configurada e uma senha nova e passa pela politica (TASK-AUTH-017).
+    validate_new_password(settings.auth_dev_user_password)
 
     return UserCredential(
         user_id=normalized_user_id,

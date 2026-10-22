@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 
 def test_auth_login_valido_retorna_tokens_em_camel_case(auth_http_context) -> None:
     # Tokens em camelCase (TASK-AUTH-016); janela de sessao pelo contrato (TASK-AUTH-015).
@@ -130,3 +132,51 @@ def test_auth_routes_estao_registradas_e_health_continua_funcionando(auth_http_c
     # A confirmacao de atividade foi descontinuada pela TASK-AUTH-015.
     assert "/api/v1/auth/session/confirm-activity" not in paths
     assert health_response.status_code == 200
+
+
+def test_auth_login_aceita_72_bytes_utf8_sem_exigir_composicao(auth_http_context) -> None:
+    # TASK-AUTH-017: o login so confere o limite de bytes, sem a politica de composicao.
+    password = "a" * 68 + "🦊"
+    assert len(password.encode("utf-8")) == 72
+
+    response = auth_http_context.Client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": auth_http_context.User.email,
+            "password": password,
+            "deviceIdentifier": "dispositivo-teste",
+        },
+    )
+
+    assert response.status_code == 200
+    assert auth_http_context.PasswordService.VerificationCalls == 1
+
+
+@pytest.mark.parametrize(
+    "password",
+    ["A" * 73, "A" * 69 + "🦊"],
+    ids=["um-byte", "multiplos-bytes"],
+)
+def test_auth_login_rejeita_73_bytes_sem_verificar_senha(
+    auth_http_context, caplog, password: str
+) -> None:
+    # TASK-AUTH-017: acima de 72 bytes, HTTP 400 com a regra, sem chamar o bcrypt (ADR-006).
+    assert len(password.encode("utf-8")) == 73
+
+    response = auth_http_context.Client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": auth_http_context.User.email,
+            "password": password,
+            "deviceIdentifier": "dispositivo-teste",
+        },
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert response.json()["error"]["details"] == {"field": "password"}
+    assert "72 bytes" in response.json()["error"]["message"]
+    assert password not in response.text
+    assert password not in caplog.text
+    assert password not in repr(auth_http_context.AuditRepository.list_events())
+    assert auth_http_context.PasswordService.VerificationCalls == 0

@@ -11,7 +11,7 @@ import hashlib
 import logging
 import secrets
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
 from uuid import uuid4
@@ -23,7 +23,7 @@ from sura_common.responses import (
     build_success_response,
 )
 
-from auth_api.application.password_service import PasswordService
+from auth_api.application.password_service import PasswordService, validate_new_password
 from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.ports.authorization import (
     UserAuthorization,
@@ -349,6 +349,8 @@ class AuthService:
     ) -> SuccessResponse | ErrorResponse:
         """Confirma reset de senha invalidando sessoes e refresh tokens ativos."""
 
+        validate_new_password(new_password)
+
         if self._password_reset_token_repository is None:
             return self._deny_password_reset("password_reset_not_available")
 
@@ -626,6 +628,11 @@ class AuthService:
 
             password_change_required = True
 
+        # Antes de resolver os perfis, para gravar a credencial como ela esta guardada.
+        # A senha temporaria nunca substitui o hash da senha definitiva (ADR-026).
+        if not password_change_required:
+            user = self._rehash_outdated_password(user, password)
+
         user = self._with_current_roles(user, correlation_id=correlation_id)
 
         if user is None:
@@ -650,6 +657,33 @@ class AuthService:
         )
 
         return response
+
+    def _rehash_outdated_password(self, user: User, password: str) -> User:
+        """Regrava em custo 12 o hash com custo defasado, apos a senha conferir (ADR-006).
+
+        A regravacao e transparente ao usuario (TASK-AUTH-017): se a gravacao falhar, o
+        login segue com o hash antigo e a proxima entrada tenta de novo. O log leva so o
+        tipo do erro, porque a mensagem do banco pode conter o hash gravado.
+        """
+
+        if not user.password_hash or not PasswordService.needs_rehash(user.password_hash):
+            return user
+
+        rehashed_user = replace(
+            user,
+            password_hash=self._password_service.hash_password(password),
+        )
+
+        try:
+            self._user_repository.save(rehashed_user)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning(
+                "Falha ao regravar o hash da senha com o custo vigente; login mantido.",
+                extra={"user_id": user.user_id, "error_type": type(exc).__name__},
+            )
+            return user
+
+        return rehashed_user
 
     def refresh(
         self,
