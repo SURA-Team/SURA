@@ -26,7 +26,7 @@ sempre que um fluxo mudar de estado.
 | Contato com suporte | Simulado | Mostra confirmação sem enviar os dados |
 | Seleção de assunto | Simulado | Campo visual sem seletor |
 | Anexo de imagem | Simulado | Botão visual sem seleção ou upload |
-| Home autenticada | Simulado | Painel com quatro tarefas locais: cada toque alterna pendente, andamento e concluída; contadores e progresso refletem todas as tarefas, inclusive as recolhidas |
+| Home autenticada | Planejado | Exibe o cabeçalho padrão e somente uma mensagem provisória |
 | Lembretes, atividade recente, busca e notificações | Simulado | Conteúdo estático; busca e notificações são apenas visuais |
 | Listagem de propriedades | Parcial | PROP 01 a 01.9: busca, filtros de tipo, região e situação, chips dos filtros aplicados, paginação e os estados de carregando, vazio, nenhum resultado, erro e sem permissão. Integrada ao contrato e ao mock; sem validação contra o backend real (TASK-ORG-012) |
 | Detalhes da propriedade | Parcial | PROP 03: resumo com foto, informações cadastrais, setores do tipo só para leitura, resumo organizacional e histórico; integrado ao contrato e ao mock |

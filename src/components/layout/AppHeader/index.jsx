@@ -41,14 +41,14 @@ const AVAILABLE_SCREENS = [
       {
         key: "sectors",
         label: "Setores",
-        icon: "sector",
+        icon: "grid",
         path: "/sectors",
         permission: "structures.sectors.read",
       },
       {
         key: "job-titles",
         label: "Cargos",
-        icon: "sector",
+        icon: "briefcase",
         path: "/job-titles",
         permission: "structures.jobTitles.read",
       },
@@ -64,7 +64,7 @@ const AVAILABLE_SCREENS = [
   {
     key: "files",
     label: "Arquivos",
-    icon: "file",
+    icon: "folder",
     path: "/files",
     permission: "files.files.read",
   },
@@ -77,48 +77,44 @@ function isInsideSection(screen, pathname) {
   );
 }
 
-function Brand({ compact = false }) {
+function Brand() {
   return (
-    <View style={[styles.brand, compact && styles.compactBrand]}>
+    <View style={styles.brand}>
       <Logo
         background
         backgroundColor={colors.surface.brandMark}
         backgroundRadius={16}
         iconColor={colors.brand.accent}
-        iconSize={compact ? 30 : 34}
-        size={compact ? 44 : 52}
+        iconSize={34}
+        size={52}
       />
       <View>
-        <Text style={[styles.brandName, compact && styles.compactBrandName]}>S.U.R.A.</Text>
-        <Text style={[styles.brandSubtitle, compact && styles.compactBrandSubtitle]}>Rede Andrade</Text>
+        <Text style={styles.brandName}>S.U.R.A.</Text>
+        <Text style={styles.brandSubtitle}>Rede Andrade</Text>
       </View>
     </View>
   );
 }
 
-function RoundButton({ icon, label, onPress, compact = false, badge = false }) {
+function RoundButton({ icon, label, onPress }) {
   return (
     <Pressable
       accessibilityLabel={label}
       accessibilityRole="button"
-      accessibilityState={{ disabled: !onPress }}
-      aria-disabled={!onPress}
       disabled={!onPress}
       hitSlop={8}
       onPress={onPress}
       style={({ pressed }) => [
         styles.roundButton,
-        compact && styles.compactRoundButton,
         pressed && styles.buttonPressed,
       ]}
     >
-      <Icon name={icon} size={compact ? 20 : 24} color={colors.text.onBrand} />
-      {badge ? <View style={styles.notificationDot} /> : null}
+      <Icon name={icon} size={24} color={colors.text.onBrand} />
     </Pressable>
   );
 }
 
-function UserCard({ user, onPress }) {
+function UserCard({ user, onLogoutPress }) {
   const name = user?.name || user?.fullName || "Usuário";
   // `role` não é cargo: designa o papel de autorização (ADR-020).
   const detail = user?.position || user?.email || "Dados não informados";
@@ -132,16 +128,7 @@ function UserCard({ user, onPress }) {
       .toUpperCase() || "U";
 
   return (
-    <Pressable
-      accessibilityHint="Abre as opções da conta"
-      accessibilityLabel={`Opções de ${name}`}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.userCard,
-        pressed && styles.buttonPressed,
-      ]}
-    >
+    <View style={styles.userCard}>
       <View style={styles.avatar}>
         <Text style={styles.avatarText}>{initials}</Text>
         <View style={styles.onlineDot} />
@@ -154,7 +141,20 @@ function UserCard({ user, onPress }) {
           {detail}
         </Text>
       </View>
-    </Pressable>
+      <Pressable
+        accessibilityHint="Abre as opções da conta"
+        accessibilityLabel="Sair da conta"
+        accessibilityRole="button"
+        hitSlop={6}
+        onPress={onLogoutPress}
+        style={({ pressed }) => [
+          styles.logoutIconButton,
+          pressed && styles.buttonPressed,
+        ]}
+      >
+        <Icon name="logout" size={18} color={colors.text.onBrand} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -204,20 +204,17 @@ function AccountModal({ visible, onClose, onLogout, isLoggingOut }) {
   );
 }
 
-export default function AppHeader({ user, permissions, onLogout, showDashboardActions = false }) {
+export default function AppHeader({ user, permissions, onLogout }) {
   const pathname = usePathname();
   const requestedPermissions = useUserPermissions();
   const effectivePermissions = permissions ?? requestedPermissions;
-  const { height: screenHeight, width: screenWidth } = useWindowDimensions();
-  const compact = showDashboardActions && screenWidth < 400;
+  const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const usesEdgeToEdgeInsets = insets.top > 0;
-  const verticalGap = showDashboardActions ? 22 : HEADER_VERTICAL_GAP;
-  const collapsedHeight = insets.top + (showDashboardActions ? 96 : HEADER_CONTENT_HEIGHT);
+  const collapsedHeight = insets.top + HEADER_CONTENT_HEIGHT;
   const headerTopLayoutStyle = {
     height: collapsedHeight,
-    paddingTop: insets.top + verticalGap,
-    paddingBottom: verticalGap,
+    paddingTop: insets.top + HEADER_VERTICAL_GAP,
   };
   const [expansion] = useState(() => new Animated.Value(0));
   const [isMenuVisible, setIsMenuVisible] = useState(false);
@@ -312,9 +309,9 @@ export default function AppHeader({ user, permissions, onLogout, showDashboardAc
 
   return (
     <>
-      <View style={[styles.collapsedHeader, showDashboardActions && styles.dashboardHeader, { height: collapsedHeight }]}>
+      <View style={[styles.collapsedHeader, { height: collapsedHeight }]}>
         <LinearGradient
-          colors={showDashboardActions ? [colors.brand.deep, colors.brand.deep, colors.brand.deep] : colors.gradients.header.colors}
+          colors={colors.gradients.header.colors}
           locations={colors.gradients.header.locations}
           style={StyleSheet.absoluteFill}
         />
@@ -322,16 +319,8 @@ export default function AppHeader({ user, permissions, onLogout, showDashboardAc
         <View
           style={[styles.headerTop, headerTopLayoutStyle]}
         >
-          <Brand compact={compact} />
-          <View style={styles.headerActions}>
-            {showDashboardActions ? (
-              <>
-                <RoundButton compact={compact} icon="search" label="Buscar (em breve)" />
-                <RoundButton compact={compact} badge icon="bell" label="Notificações (em breve)" />
-              </>
-            ) : null}
-            <RoundButton compact={compact} icon="menu" label="Abrir menu" onPress={openMenu} />
-          </View>
+          <Brand />
+          <RoundButton icon="menu" label="Abrir menu" onPress={openMenu} />
         </View>
       </View>
 
@@ -368,9 +357,8 @@ export default function AppHeader({ user, permissions, onLogout, showDashboardAc
             <View
               style={[styles.headerTop, headerTopLayoutStyle]}
             >
-              <Brand compact={compact} />
+              <Brand />
               <RoundButton
-                compact={compact}
                 icon="close"
                 label="Fechar menu"
                 onPress={closeMenu}
@@ -421,7 +409,7 @@ export default function AppHeader({ user, permissions, onLogout, showDashboardAc
                           {hasChildren && (
                             <Icon
                               color={colors.text.onBrand}
-                              name={isExpanded ? "arrow-up" : "arrow-down"}
+                              name={isExpanded ? "chevron-up" : "chevron-down"}
                               size={18}
                               style={styles.sectionArrow}
                             />
@@ -442,18 +430,30 @@ export default function AppHeader({ user, permissions, onLogout, showDashboardAc
                                   onPress={() => navigateTo(child.path)}
                                   style={({ pressed }) => [
                                     styles.submenuItem,
-                                    isChildActive && styles.menuItemActive,
+                                    isChildActive && styles.submenuItemActive,
                                     pressed && styles.buttonPressed,
                                   ]}
                                 >
                                   <Icon
                                     name={child.icon}
-                                    size={18}
-                                    color={colors.text.onBrandSoft}
+                                    size={16}
+                                    color={
+                                      isChildActive
+                                        ? colors.text.onBrand
+                                        : colors.text.onBrandMuted
+                                    }
                                   />
-                                  <Text style={styles.submenuLabel}>
+                                  <Text
+                                    style={[
+                                      styles.submenuLabel,
+                                      isChildActive && styles.submenuLabelActive,
+                                    ]}
+                                  >
                                     {child.label}
                                   </Text>
+                                  {isChildActive && (
+                                    <View style={styles.activeDot} />
+                                  )}
                                 </Pressable>
                               );
                             })}
@@ -465,7 +465,7 @@ export default function AppHeader({ user, permissions, onLogout, showDashboardAc
                 </View>
 
                 <UserCard
-                  onPress={() => setIsAccountModalVisible(true)}
+                  onLogoutPress={() => setIsAccountModalVisible(true)}
                   user={user}
                 />
               </ScrollView>
@@ -491,10 +491,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
   },
-  dashboardHeader: {
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 8,
-  },
   menuOverlay: {
     flex: 1,
   },
@@ -514,20 +510,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-  },
-  compactBrand: { gap: 8 },
-  compactBrandName: { fontSize: 18, lineHeight: 22 },
-  compactBrandSubtitle: { fontSize: 10, lineHeight: 14 },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
-  compactRoundButton: { width: 40, height: 40 },
-  notificationDot: {
-    position: "absolute",
-    top: 9,
-    right: 10,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.status.danger,
   },
   brandName: {
     ...typography.h4,
@@ -561,23 +543,25 @@ const styles = StyleSheet.create({
   },
   menuContent: {
     paddingTop: 8,
+    gap: 4,
   },
   menuItem: {
-    minHeight: 46,
-    borderRadius: 23,
+    minHeight: 50,
+    borderRadius: 25,
+    borderWidth: 1,
+    borderColor: "transparent",
     paddingHorizontal: 16,
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
   },
   menuItemActive: {
-    borderWidth: 1,
     borderColor: colors.border.onDarkStrong,
     backgroundColor: colors.overlay.brandActive,
   },
   menuLabel: {
     ...typography.p,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.semiBold,
     flex: 1,
     color: colors.text.onBrand,
   },
@@ -585,21 +569,38 @@ const styles = StyleSheet.create({
     marginLeft: "auto",
   },
   submenu: {
-    marginBottom: 2,
+    marginBottom: 4,
+    gap: 2,
   },
+  // A seleção do submenu ocupa a largura inteira do menu, como no Figma;
+  // o recuo fica no conteúdo, alinhando o ícone ao rótulo da seção.
   submenuItem: {
-    minHeight: 43,
-    marginLeft: 18,
+    minHeight: 44,
     borderRadius: 22,
-    paddingHorizontal: 16,
+    paddingLeft: 50,
+    paddingRight: 20,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
+  submenuItemActive: {
+    backgroundColor: colors.overlay.brandActive,
+  },
   submenuLabel: {
     ...typography.small,
-    ...fontVariants.montserrat.semiBold,
+    ...fontVariants.inter.regular,
+    flex: 1,
+    color: colors.text.onBrandMuted,
+  },
+  submenuLabelActive: {
+    ...fontVariants.inter.semiBold,
     color: colors.text.onBrand,
+  },
+  activeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.palette.primary[300],
   },
   userCard: {
     minHeight: 66,
@@ -641,15 +642,23 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   userName: {
-    ...typography.small,
-    ...fontVariants.montserrat.semiBold,
+    ...typography.p,
+    ...fontVariants.inter.semiBold,
     color: colors.text.onBrand,
   },
   userDetail: {
     ...typography.small,
-    ...fontVariants.montserrat.regular,
+    ...fontVariants.inter.regular,
     marginTop: 2,
     color: colors.text.onBrandDim,
+  },
+  logoutIconButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.overlay.whiteSoft,
   },
   modalOverlay: {
     flex: 1,
