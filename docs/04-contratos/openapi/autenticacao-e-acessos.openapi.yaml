@@ -1,14 +1,14 @@
 # SURA — Controle do documento
 #
 # Nome: Contrato OpenAPI — Autenticação e Acessos
-# Data: 2026-10-20
+# Data: 2026-10-21
 # Responsável: Eduardo Kipper
 # aprovado_por: João Emanuel Danielski
-# aprovado_em: 2026-10-20
+# aprovado_em: 2026-10-21
 # Revisor: Eduardo Kipper
 # Status: Autorizado
-# Task: TASK-AUTH-037
-# Branch: backend/task-auth-037-emitir-e-revogar-credencial-temporaria
+# Task: TASK-AUTH-032
+# Branch: feature/task-auth-032-alterar-senha-autenticada
 
 openapi: 3.0.3
 
@@ -382,13 +382,9 @@ paths:
       tags: [Senha]
       summary: Alterar a senha do usuário autenticado
       operationId: changePassword
-      x-sura-status: APROVADO_NAO_IMPLEMENTADO
+      x-sura-status: IMPLEMENTADO
       x-sura-requisitos: [RF-AUTH-24, RF-AUTH-16, RF-AUTH-26]
       x-sura-regras: [RN-AUTH-22, RN-AUTH-38, RN-AUTH-39, RN-AUTH-40]
-      x-sura-pendencia: >-
-        Definir o efeito da alteração sobre as demais sessões e refresh tokens do usuário.
-        `RN-AUTH-10` exige a invalidação após a redefinição, e o HLD legado do módulo
-        indica, para a alteração autenticada, apenas a invalidação "conforme política".
       description: |
         Exige access token válido e confirmação da senha atual. Esta operação não consta
         do contrato de API de origem e foi acrescentada para atender `RF-AUTH-24`,
@@ -401,6 +397,21 @@ paths:
         `VALIDATION_ERROR` no campo `newPassword`. Concluída a troca, a senha temporária
         deixa de valer, a sessão atual deixa de ser restrita e as demais sessões abertas
         com a senha temporária são revogadas.
+
+        **Sessão comum.** Numa sessão que não é restrita, a senha atual é a definitiva.
+        Incorreta, ou sem senha definitiva, a resposta é HTTP 401 com
+        `AUTH_ACCESS_TOKEN_FAILED`. Numa só transação, a troca grava a nova senha e
+        revoga as demais sessões do usuário e os refresh tokens delas, inclusive os de
+        sessões vencidas que ainda poderiam ser renovadas; a sessão atual continua
+        ativa (`RN-AUTH-10`). Decisões de Eduardo Kipper, na revisão do docs-sura#140,
+        e de João Emanuel Danielski, na TASK-AUTH-032, ambas de 2026-10-21.
+
+        Status de implementação: IMPLEMENTADO para o primeiro acesso e para a sessão
+        comum (TASK-AUTH-039 e TASK-AUTH-032).
+
+        Limite de requisições: 5 a cada 300 segundos, por IP e por usuário do access
+        token, como em `forgotPassword` e `resetPassword`. Decisão de João Emanuel
+        Danielski de 2026-10-21.
       requestBody:
         required: true
         content:
@@ -431,7 +442,28 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimitExceeded'
         '503':
-          $ref: '#/components/responses/RateLimiterUnavailable'
+          description: |
+            `AUTH_RATE_LIMIT_UNAVAILABLE` — o limitador de requisições está
+            indisponível (ADR-009); ou `SERVICE_UNAVAILABLE` — a confirmação da troca
+            falhou, e nada foi alterado: a senha anterior e as sessões continuam como
+            estavam. Decisão de João Emanuel Danielski de 2026-10-21.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                limitador:
+                  value:
+                    success: false
+                    error:
+                      code: AUTH_RATE_LIMIT_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
+                confirmacao:
+                  value:
+                    success: false
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Serviço temporariamente indisponível.
 
   /auth/refresh:
     post:
@@ -1378,7 +1410,7 @@ components:
 
         Esta resposta vale para toda operação protegida do SURA, em qualquer serviço que
         verifique a sessão, conforme o ADR-026 (status: Aceito). Status de
-        implementação: APROVADO_NAO_IMPLEMENTADO.
+        implementação: IMPLEMENTADO na Auth API (TASK-AUTH-039).
       content:
         application/json:
           schema:
