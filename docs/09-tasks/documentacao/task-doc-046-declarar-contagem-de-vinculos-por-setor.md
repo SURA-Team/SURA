@@ -2,20 +2,21 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-046
-execucao:
+execucao: concluida
 modulo:
   - usuarios
   - estrutura-organizacional
 area: documentacao
-atualizado_em: 2026-10-21
+atualizado_em: 2026-10-22
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-21
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/aprovado
   - area/documentacao
   - modulo/usuarios
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-DOC-046 — Declarar nos contratos de Usuários e de Estrutura Organizacional a contagem de vínculos por setor e os cargos distintos por propriedade
@@ -91,28 +92,32 @@ Contratos `usuarios.openapi.yaml` e `estrutura-organizacional.openapi.yaml` atua
 
 ## Critérios de aceite
 
-- [ ] O contrato de Usuários declara a operação de contagem por setor e propriedade, somente leitura, com `x-sura-consumidor: estrutura-organizacional`.
-- [ ] A operação devolve, para cada par setor e propriedade, a contagem de usuários ativos e a de convites pendentes, com os critérios de contagem descritos no contrato.
-- [ ] O contrato define que setor ou propriedade sem vínculos ou desconhecidos devolve contagem zero, e não erro.
-- [ ] O contrato declara a consulta que devolve, por propriedade, os `jobTitleId` distintos das pessoas com vínculo oficial, com `x-sura-consumidor: estrutura-organizacional`, sem filtrar pela situação do cargo nem do setor.
-- [ ] O contrato define que propriedade sem vínculos ou desconhecida devolve lista vazia de cargos, e não erro.
-- [ ] A operação declara a permissão em `x-sura-permissao`, e os códigos de erro constam do catálogo do ADR-019.
-- [ ] O caminho começa com `/api/v1`, e todas as chaves estão em `camelCase`.
-- [ ] A pendência do contrato de Usuários que dizia que a contagem por setor não é coberta foi substituída.
-- [ ] O contrato de Estrutura Organizacional declara em `replacePropertyTypeSectors` o HTTP 503 com `SERVICE_UNAVAILABLE` para a substituição que retira algum setor com o Serviço de Usuários indisponível.
-- [ ] O contrato de Estrutura Organizacional descreve `jobTitlesCount` como a quantidade de cargos distintos de quem tem vínculo oficial na propriedade, sem os cargos inativos.
-- [ ] Os dois arquivos passam em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
+- [x] O contrato de Usuários declara a operação de contagem por setor e propriedade, somente leitura, com `x-sura-consumidor: estrutura-organizacional`.
+- [x] A operação devolve, para cada par setor e propriedade, a contagem de usuários ativos e a de convites pendentes, com os critérios de contagem descritos no contrato.
+- [x] O contrato define que setor ou propriedade sem vínculos ou desconhecidos devolve contagem zero, e não erro.
+- [x] O contrato declara a consulta que devolve, por propriedade, os `jobTitleId` distintos das pessoas com vínculo oficial, com `x-sura-consumidor: estrutura-organizacional`, sem filtrar pela situação do cargo nem do setor.
+- [x] O contrato define que propriedade sem vínculos ou desconhecida devolve lista vazia de cargos, e não erro.
+- [x] A operação declara a permissão em `x-sura-permissao`, e os códigos de erro constam do catálogo do ADR-019.
+- [x] O caminho começa com `/api/v1`, e todas as chaves estão em `camelCase`.
+- [x] A pendência do contrato de Usuários que dizia que a contagem por setor não é coberta foi substituída.
+- [x] O contrato de Estrutura Organizacional declara em `replacePropertyTypeSectors` o HTTP 503 com `SERVICE_UNAVAILABLE` para a substituição que retira algum setor com o Serviço de Usuários indisponível.
+- [x] O contrato de Estrutura Organizacional descreve `jobTitlesCount` como a quantidade de cargos distintos de quem tem vínculo oficial na propriedade, sem os cargos inativos.
+- [x] Os dois arquivos passam em `npx @redocly/cli lint`, e os exemplos são consistentes com os schemas.
 
 ## Pendências
 
-> **PENDENTE:** forma das operações: caminho, nome (`operationId`), parâmetros de entrada (setores e propriedades, ou setores e tipo de propriedade), limite de itens por chamada e se a consulta dos cargos por propriedade é uma operação própria ou parte de outra.
-> - **O que destrava:** decisão do responsável pela Task na elaboração do contrato, com a revisão de Eduardo Kipper no pull request.
+Nenhuma.
 
-> **PENDENTE:** permissão exigida. `countPropertyUserLinks` usa `users.links.read`; reaproveitá-la ou criar outra é decisão do contrato.
-> - **O que destrava:** decisão do responsável pela Task, com a revisão de Eduardo Kipper.
+## Decisões
+
+Decisões de Guilherme Fischer, responsável pela Task, em 2026-10-22, na elaboração dos contratos, sob a revisão de Eduardo Kipper no pull request:
+
+- **Contagem por setor e propriedade:** operação própria, `countSectorUserLinks` (`GET /api/v1/users/sector-link-counts`), que recebe setores e propriedades, até 100 de cada por chamada, e devolve um item por par setor e propriedade. Quando o tipo de propriedade tiver mais de 100 propriedades, Estrutura Organizacional faz mais de uma chamada.
+- **Cargos distintos por propriedade:** operação própria, `listPropertyJobTitles` (`GET /api/v1/users/property-job-titles`), que recebe até 100 propriedades por chamada e devolve, para cada uma, a lista de `jobTitleId` distintos.
+- **Permissão:** as duas operações exigem `users.links.read`, a mesma de `countPropertyUserLinks`, com o mesmo consumidor.
 
 **Base do `jobTitlesCount` (decisão de Guilherme Fischer em 2026-10-21, sob revisão de Eduardo Kipper no pull request desta Task).**
 - **Base:** os cargos de quem tem vínculo oficial na propriedade, com o mesmo critério de colaborador de `countPropertyUserLinks`.
 - **Cargo repetido:** conta uma vez.
 - **Cargo inativo:** fica de fora, e quem o retira é o org-api, porque a situação do cargo pertence a Estrutura Organizacional (ADR-020).
-- **Setor:** não entra no filtro, porque a inativação do setor já é recusada enquanto ele tiver pessoas ativas. Esta decisão substitui a parte dos setores inativos da decisão de 2026-10-16 registrada na [TASK-ORG-010](../backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), cujo critério 5 e cuja pendência sobre o setor inativo serão revistos em rascunho.
+- **Setor:** não entra no filtro, porque a inativação do setor já é recusada enquanto ele tiver pessoas ativas. Esta decisão substitui a parte dos setores inativos da decisão de 2026-10-16 registrada na [TASK-ORG-010](../backend/task-org-010-implementar-vinculo-de-cargos-ao-setor.md), cujo critério 5 e cuja pendência sobre o setor inativo já foram revistos na versão promovida pelo pull request #136 do `docs-sura`.
