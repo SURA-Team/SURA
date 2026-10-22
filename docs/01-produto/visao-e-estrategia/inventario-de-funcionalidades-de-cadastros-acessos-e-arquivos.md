@@ -6,12 +6,12 @@ modulo:
   - usuarios
   - arquivos
 area: produto
-atualizado_em: 2026-10-16
+atualizado_em: 2026-10-18
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-16
+aprovado_em: 2026-10-20
 tags:
-  - tipo/produto
   - status/aprovado
+  - tipo/produto
   - area/produto
   - modulo/estrutura-organizacional
   - modulo/usuarios
@@ -102,6 +102,7 @@ No recorte de 2026-10-02, o MVP tem somente o perfil `admin`, com todas as permi
 | 4 | Vincular permissões ao perfil | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-010` | |
 | 5 | Buscar perfis | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-008` | |
 | 6 | Histórico do perfil | Usuários | Lista de 2026-10-02; Mapa, seção 13 | posterior | precisa de Feature Spec | `FEAT-USER-007` | Conflito C7 |
+| 7 | Consultar os usuários de um perfil | Usuários | Mapa do Módulo (seção 4) | posterior | depende de decisão | `FEAT-USER-009` | Retirada do MVP por decisão de Eduardo Kipper de 2026-10-18; levantar após o MVP, conforme a pendência da `FEAT-USER-009` |
 
 ### 3.3 Usuários
 
@@ -154,7 +155,7 @@ Itens da seção 13 do Mapa do Módulo que não estão na lista de 2026-10-02, c
 | Usuários | Visualizar arquivos do usuário | Descartado: os arquivos se organizam por pastas e etiquetas |
 | Hierarquia | Visualizar estrutura, vínculos e gestores | Descartado: a hierarquia continua nas regras e na derivação do gestor, sem tela própria |
 | Perfis e Permissões | Editar perfil e matriz de permissões | Incluídos na `FEAT-USER-010` |
-| Perfis e Permissões | Usuários vinculados ao perfil | Incluído na `FEAT-USER-009` |
+| Perfis e Permissões | Usuários vinculados ao perfil | Adiado: item 7 da seção 3.2, recorte `posterior` |
 | Arquivos | Arquivos por pré-cadastro (descontinuado), arquivos por usuário e vincular arquivo a registro | Descartados: os arquivos se organizam por pastas e etiquetas |
 | Arquivos | Categorizar arquivo | Incluído nas etiquetas da `FEAT-ARQ-004` (conflito C5) |
 | Arquivos | Baixar arquivo | PENDENTE: definir se baixar é permissão distinta de visualizar, conforme a `FEAT-ARQ-002` |

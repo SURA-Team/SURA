@@ -2,17 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-ORG-017
-execucao:
+execucao: concluida
 modulo: estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-15
+atualizado_em: 2026-10-22
 aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-16
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/aprovado
   - modulo/estrutura-organizacional
   - area/backend
+  - execucao/concluida
 ---
 
 # TASK-ORG-017 — Filtro `sectorType` do catálogo de cargos pelos setores que listam o cargo
@@ -27,7 +28,7 @@ Categoria: backend. Módulo: Estrutura Organizacional.
 
 O filtro `sectorType` de `listJobTitles` é critério da [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md). O código da ORG-004 já aceita e valida o parâmetro, mas **não filtra**: o cargo não tem tipo de setor, e o [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) deixa a base do filtro PENDENTE (pendência de `createJobTitle`). O contrato registra duas alternativas: acrescentar `sectorType` ao cadastro do cargo, ou fazer o filtro considerar os setores que listam o cargo.
 
-Eduardo Kipper escolheu a segunda alternativa, conforme informado pelo responsável pela TASK-ORG-004, Guilherme Fischer, em 2026-10-15: o cargo **não** ganha tipo próprio e herda o tipo dos setores em que aparece. Por exemplo, um cargo listado no setor Recepção, que é do tipo Operacional, aparece no filtro `sectorType=operational`. O critério saiu da TASK-ORG-004 para esta Task, para que a ORG-004 possa ser concluída sem esperar o filtro. **O contrato ainda não registra essa base.**
+Eduardo Kipper escolheu a segunda alternativa, conforme informado pelo responsável pela TASK-ORG-004, Guilherme Fischer, em 2026-10-15: o cargo **não** ganha tipo próprio e herda o tipo dos setores em que aparece. Por exemplo, um cargo listado no setor Recepção, que é do tipo Operacional, aparece no filtro `sectorType=operational`. O critério saiu da TASK-ORG-004 para esta Task, para que a ORG-004 possa ser concluída sem esperar o filtro. A base passa a ser registrada no contrato de Estrutura Organizacional junto com a conclusão desta Task, por decisão de Guilherme Fischer em 2026-10-22 (ver Decisões).
 
 A lista de cargos de cada setor é entregue pela [TASK-ORG-010](task-org-010-implementar-vinculo-de-cargos-ao-setor.md), que esta Task usa como fonte.
 
@@ -36,6 +37,7 @@ A lista de cargos de cada setor é entregue pela [TASK-ORG-010](task-org-010-imp
 - **Repositório:** `SURA-Team/SURA`
 - **Branch de trabalho:** `feature/task-org-017-filtro-sectortype-pelos-setores-do-cargo`
 - **Branch base:** `dev`
+- **Pull request de código:** [SURA-Team/SURA#94](https://github.com/SURA-Team/SURA/pull/94), com a evidência de cada critério de aceite
 
 ## O que deve ser feito (escopo)
 
@@ -67,7 +69,7 @@ A lista de cargos de cada setor é entregue pela [TASK-ORG-010](task-org-010-imp
 
 Bloqueada por:
 
-- registro da base do filtro no contrato de Estrutura Organizacional (`listJobTitles` e `createJobTitle`), por Eduardo Kipper;
+- registro da base do filtro no contrato de Estrutura Organizacional (`listJobTitles` e `createJobTitle`), feito no mesmo pull request da conclusão desta Task (ver Decisões);
 - [TASK-ORG-010](task-org-010-implementar-vinculo-de-cargos-ao-setor.md), que entrega os vínculos entre cargos e setores;
 - [TASK-ORG-004](task-org-004-catalogo-de-cargos-em-rota-propria.md), com o pull request na `dev` (já mesclado em 2026-10-14).
 
@@ -75,21 +77,20 @@ Desbloqueia: o critério do filtro `sectorType` da TASK-ORG-004 e a seleção de
 
 ## Critérios de aceite
 
-- [ ] `GET /job-titles` com `sectorType` informado devolve somente os cargos listados por pelo menos um setor desse tipo.
-- [ ] Um cargo listado em setores de dois tipos aparece nos filtros dos dois tipos, uma única vez em cada.
-- [ ] `GET /job-titles` sem `sectorType` devolve os cargos de todos os tipos, como antes.
-- [ ] Com `sectorType` combinado com `search`, `status`, ordenação e paginação, `totalItems` e `totalPages` correspondem ao resultado filtrado.
-- [ ] Um `sectorType` com valor fora dos valores de `sector.type` retorna HTTP 400 com `VALIDATION_ERROR`.
+- [x] `GET /job-titles` com `sectorType` informado devolve somente os cargos listados por pelo menos um setor desse tipo.
+- [x] Um cargo listado em setores de dois tipos aparece nos filtros dos dois tipos, uma única vez em cada.
+- [x] `GET /job-titles` sem `sectorType` devolve os cargos de todos os tipos, como antes.
+- [x] Com `sectorType` combinado com `search`, `status`, ordenação e paginação, `totalItems` e `totalPages` correspondem ao resultado filtrado.
+- [x] Um `sectorType` com valor fora dos valores de `sector.type` retorna HTTP 400 com `VALIDATION_ERROR`.
+
+## Decisões
+
+- **Base do filtro (Guilherme Fischer, 2026-10-22).** O filtro `sectorType` considera os setores que listam o cargo (a segunda alternativa do contrato), porque está de acordo com o modelo atual, em que o cargo não pertence a um setor, e com as telas atuais, que não têm tipo de setor no cadastro do cargo. É a mesma alternativa atribuída a Eduardo Kipper no Contexto. O registro no contrato de Estrutura Organizacional (`listJobTitles` e `createJobTitle`) acompanha esta Task.
+- **Setor inativo (Guilherme Fischer, 2026-10-22).** Só os setores ativos entram na base do filtro: um cargo listado apenas por setores inativos do tipo não aparece no filtro desse tipo.
+- **Confirmação de Eduardo Kipper (2026-10-22).** A base registrada no contrato é a que ele escolheu em 2026-10-15, e ele confirma as duas decisões acima: só os setores ativos entram na base, e um cargo que nenhum setor ativo lista não aparece com o filtro `sectorType` e continua aparecendo sem ele. Registrada na [revisão de Eduardo Kipper no docs-sura#157](https://github.com/SURA-Team/docs-sura/pull/157#pullrequestreview-5616547276).
 
 ## Pendências
 
-> **PENDENTE:** registro da base do filtro no contrato. O contrato de `createJobTitle` ainda lista as duas alternativas, e a escolha de Eduardo Kipper (os setores que listam o cargo) não está registrada nele.
-> - **O que destrava:** Eduardo Kipper registrar a base no contrato de Estrutura Organizacional.
-> - **O que muda quando destravar:** a pendência do contrato sai, e esta Task deixa de depender de uma decisão não registrada.
+**Registro da base no contrato (resolvida).** A base decidida em 2026-10-22 entra no contrato de Estrutura Organizacional pelo pull request da conclusão desta Task, com a retirada da pendência de `createJobTitle`.
 
-> **PENDENTE:** o que acontece com o cargo que não está na lista de nenhum setor, e com o setor inativo. Com o filtro ativo, um cargo sem setor não pode ser classificado por tipo. Esta Task não decide se ele fica fora do resultado e se os setores inativos contam como base.
-> - **Decisão do responsável:** o caso do cargo sem setor fica para depois, sem bloquear esta Task (Guilherme Fischer, 2026-10-15, ainda sujeita à aprovação do documento). Observação: o cadastro de cargo do contrato (`JobTitleInput`) não traz setor, e o vínculo do cargo ao setor é da TASK-ORG-010, então um cargo novo pode existir sem setor até esse vínculo ser feito.
-> - **O que destrava:** decisão de Eduardo Kipper no contrato e nas regras de negócio.
-> - **O que muda quando destravar:** a consulta do filtro e os critérios de aceite.
-
-> **PENDENTE:** o identificador `TASK-ORG-017` e o nome da branch devem ser conferidos no índice de Tasks na hora da promoção. O número `TASK-ORG-016` não é reutilizado, porque já foi usado por um rascunho descartado (o `sectorType` no próprio cargo).
+**Identificador e branch (resolvida).** `TASK-ORG-017` está no índice de Tasks, e a branch `feature/task-org-017-filtro-sectortype-pelos-setores-do-cargo` foi usada no código e no `docs-sura`. O número `TASK-ORG-016` não foi reutilizado.
