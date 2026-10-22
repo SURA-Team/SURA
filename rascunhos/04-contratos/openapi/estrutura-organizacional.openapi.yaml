@@ -2,8 +2,8 @@
 #
 # Nome: Contrato OpenAPI — Estrutura Organizacional
 # Data: 2026-10-22
-# aprovado_por:
-# aprovado_em:
+# aprovado_por: Guilherme Fischer
+# aprovado_em: 2026-10-22
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046 e TASK-ORG-017
 # Origem da alteração: TASK-ORG-017: base do filtro `sectorType` de `listJobTitles` registrada como os setores ativos que listam o cargo (opção 2), por decisão de Guilherme Fischer em 2026-10-22, e pendência de `createJobTitle` retirada
