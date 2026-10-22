@@ -6,8 +6,8 @@ execucao: concluida
 modulo: estrutura-organizacional
 area: frontend
 atualizado_em: 2026-10-22
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/rascunho
