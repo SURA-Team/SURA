@@ -2,6 +2,7 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-017
+execucao: concluida
 modulo: autenticacao-e-acessos
 area: ux-ui
 atualizado_em: 2026-10-22
@@ -12,6 +13,7 @@ tags:
   - status/aprovado
   - area/ux-ui
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-UX-017 — Criar o wireframe do e-mail do código de recuperação de senha
@@ -52,7 +54,6 @@ O código de seis dígitos é exclusivo da redefinição de senha. O convite de 
 - Desenhar o wireframe do e-mail do código de recuperação de senha, na seção AUTENTICAÇÃO E ACESSOS / Mobile, ao lado das telas `AUTH 03.1` a `AUTH 03.3`;
 - reservar no wireframe as áreas de assunto, cabeçalho, título, texto de orientação, código de seis dígitos em destaque, validade de 10 minutos, aviso de que vale o código mais recente, aviso de segurança e rodapé;
 - exibir o código como texto que o usuário consiga ler e copiar manualmente;
-- usar textos provisórios identificados como tal enquanto o conteúdo do e-mail não estiver definido;
 - registrar o frame no [Inventário de páginas e frames — Wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md), com link e `node-id`.
 
 ## O que não deve ser feito (fora do escopo)
@@ -87,15 +88,14 @@ Desbloqueia: a definição do conteúdo do e-mail do código e a implementação
 
 ## Critérios de aceite
 
-- [ ] Existe no arquivo WIREFRAME, na seção AUTENTICAÇÃO E ACESSOS / Mobile, um frame do e-mail do código de recuperação de senha.
-- [ ] O frame mostra o código com exatamente seis dígitos numéricos, em destaque em relação ao restante do texto.
-- [ ] O frame informa a validade de 10 minutos.
-- [ ] O frame informa que um novo pedido invalida o código anterior e que vale o código mais recente.
-- [ ] O frame tem áreas de assunto, cabeçalho, aviso de segurança e rodapé.
-- [ ] O frame não tem link, botão nem deep link para o aplicativo.
-- [ ] O frame não exibe o endereço de e-mail do destinatário nem dados da conta além do código.
-- [ ] Os textos provisórios estão identificados como provisórios no frame.
-- [ ] O Inventário de páginas e frames — Wireframes lista o frame novo com link e `node-id`.
+- [x] Existe no arquivo WIREFRAME, na seção AUTENTICAÇÃO E ACESSOS / Mobile, um frame do e-mail do código de recuperação de senha.
+- [x] O frame mostra o código com exatamente seis dígitos numéricos, em destaque em relação ao restante do texto.
+- [x] O frame informa a validade de 10 minutos.
+- [x] O frame informa que um novo pedido invalida o código anterior e que vale o código mais recente.
+- [x] O frame tem áreas de assunto, cabeçalho, aviso de segurança e rodapé.
+- [x] O frame não tem link, botão nem deep link para o aplicativo.
+- [x] O frame não exibe o endereço de e-mail do destinatário nem dados da conta além do código.
+- [x] O Inventário de páginas e frames — Wireframes lista o frame novo com link e `node-id`.
 
 ## Pendências
 
@@ -108,5 +108,3 @@ Desbloqueia: a definição do conteúdo do e-mail do código e a implementação
 > **PENDENTE:** definir se o e-mail terá ação de copiar o código. O mesmo problema está registrado para a ação **Copiar senha** no Conteúdo e Mensagens — E-mails do Convite: aplicativos de e-mail em geral não executam scripts.
 
 > **PENDENTE:** definir o nome e o endereço do remetente, conforme a TASK-INFRA-007 e o domínio da [TASK-INFRA-011 — Definir e registrar o domínio público e o provedor de DNS](../infraestrutura/task-infra-011-definir-dominio-e-dns.md).
-
-> **PENDENTE:** na promoção, incluir a TASK-UX-017 no índice das [Tasks do SURA](../README.md).

@@ -2,9 +2,9 @@
 tipo: ux
 status: aprovado
 area: ux-ui
-atualizado_em: 2026-10-15
+atualizado_em: 2026-10-22
 aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-15
+aprovado_em: 2026-10-22
 tags:
   - tipo/ux
   - status/aprovado
@@ -13,7 +13,7 @@ tags:
 
 # Inventário de páginas e frames — Wireframes
 
-Levantamento estrutural em **2026-10-03** do arquivo WIREFRAME, após a reorganização das páginas no Figma, atualizado em **2026-10-08** com as seções ARQUIVOS e USUÁRIOS com os estados e as confirmações de Propriedades, Setores e Cargos e, em **2026-10-15**, com os estados e as telas novas de Arquivos, Usuários e Propriedades. Vinculado à [TASK-UX-010 — Disponibilizar no repositório as referências do Figma e os wireframes](../../09-tasks/ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) (aprovada).
+Levantamento estrutural em **2026-10-03** do arquivo WIREFRAME, após a reorganização das páginas no Figma, atualizado em **2026-10-08** com as seções ARQUIVOS e USUÁRIOS com os estados e as confirmações de Propriedades, Setores e Cargos e, em **2026-10-15**, com os estados e as telas novas de Arquivos, Usuários e Propriedades e, em **2026-10-22**, com o e-mail do código de recuperação de senha. Vinculado à [TASK-UX-010 — Disponibilizar no repositório as referências do Figma e os wireframes](../../09-tasks/ux-ui/task-ux-010-disponibilizar-referencias-do-figma-no-repositorio.md) (aprovada).
 
 | Página no Figma | Seções inventariadas |
 | --- | --- |
@@ -39,6 +39,7 @@ Permissões, decisão de entrega somente por links do Figma e pendências comuns
 | [AUTH 05 · Pop-up — Concluído](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1831) | `2012:1831` |
 | [AUTH 05 · Pop-up — Erro](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1814) | `2012:1814` |
 | [AUTH 05 · Pop-up — Sem conexão](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2012-1839) | `2012:1839` |
+| [EMAIL 02 · Recuperação de senha — Código de seis dígitos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2506-4735) | `2506:4735` |
 
 ## PROPRIEDADES / Mobile
 
@@ -289,5 +290,9 @@ Permissões, decisão de entrega somente por links do Figma e pendências comuns
 - **Frames renomeados ou substituídos em 2026-10-15:** USR 03.2 (2153:1262) passou a se chamar USR 03.2 · Cadastrar — Endereço — CEP encontrado; USR 03.3 · Cadastrar — CEP não encontrado (2153:1427) foi substituído por USR 03.3 · Cadastrar — Endereço — CEP não encontrado (2298:2555).
 - **Frames que deixaram de existir em PROPRIEDADES / Mobile em 2026-10-15:** PROP 05.3 · Setor — Histórico — Versão B (CSV + PDF) (2013:16627) e PROP 06 · Tipo de propriedade — Editar setores (2242:1784). Eles foram retirados da lista, e a consulta não os localizou em outra subseção.
 - Os dois pop-ups AUTH 05 da seção USUÁRIOS são frames próprios, com IDs diferentes dos pop-ups de mesmo nome da página `2012:1495`. O `AUTH 05 · Pop-up — Concluído` (`2165:1244`) está na seção USUÁRIOS, fora da subseção Mobile.
+- **Atualização de 2026-10-22:** a subseção Mobile de AUTENTICAÇÃO E ACESSOS (`2012:1759`) foi consultada para a [TASK-UX-017 — Criar o wireframe do e-mail do código de recuperação de senha](../../09-tasks/ux-ui/task-ux-017-wireframe-do-e-mail-do-codigo-de-recuperacao.md), e foi incluído o frame `EMAIL 02 · Recuperação de senha — Código de seis dígitos` (`2506:4735`). Nenhum frame anterior foi removido.
+- **Frames de AUTENTICAÇÃO E ACESSOS / Mobile ainda não listados em 2026-10-22:** a mesma consulta localizou na subseção `2012:1759` os frames `AUTH 06 · Retomada — Retomando acesso` (`2448:9045`), `AUTH 06.1 · Retomada — Sem conexão antes da renovação` (`2448:9092`), `AUTH 06.2 · Retomada — Conexão perdida durante a renovação` (`2448:9136`) e `AUTH 06.3 · Retomada — Retorno ao login (orientação neutra)` (`2448:9180`). Eles não foram incluídos na lista, e a lista dessa subseção está incompleta até a pendência abaixo ser resolvida.
 
-Foram listadas **224 entradas**, todas frames de telas, pop-ups ou e-mails mobile.
+Foram listadas **225 entradas**, todas frames de telas, pop-ups ou e-mails mobile.
+
+> **PENDENTE:** decidir se os frames `AUTH 06` a `AUTH 06.3` (`2448:9045`, `2448:9092`, `2448:9136` e `2448:9180`) entram neste inventário. Se entrarem, a seção AUTENTICAÇÃO E ACESSOS / Mobile passa a listá-los com link e `node-id`, e o total sobe para 229 entradas.
