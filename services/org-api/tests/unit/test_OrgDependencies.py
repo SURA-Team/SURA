@@ -103,7 +103,7 @@ def test_BackendMemoryLigaOVinculoPorTipoAoCadastroDeSetores() -> None:
     from org_api.domain.sector import Sector, SectorType
 
     now = datetime(2026, 10, 21, tzinfo=UTC)
-    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, now).inactivated(now)
+    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, now, code="SET-inativo").inactivated(now)
     repository = dependencies.build_property_type_sector_repository(
         load_org_settings({}), InMemorySectorRepository([inativo])
     )
@@ -121,7 +121,7 @@ def test_BackendMemoryLigaACargosDoSetorAoCadastroDeSetores() -> None:
     from org_api.infrastructure.repositories import InMemoryJobTitleRepository
 
     now = datetime(2026, 10, 21, tzinfo=UTC)
-    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, now).inactivated(now)
+    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, now, code="SET-inativo").inactivated(now)
     repository = dependencies.build_sector_job_title_repository(
         load_org_settings({}), InMemorySectorRepository([inativo]), InMemoryJobTitleRepository()
     )

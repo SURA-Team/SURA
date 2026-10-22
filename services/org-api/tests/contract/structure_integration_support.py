@@ -24,6 +24,7 @@ from org_api.api.dependencies import (
     get_permission_resolver,
     get_property_repository,
     get_property_type_sector_repository,
+    get_sector_code_sequence,
     get_sector_job_title_repository,
     get_sector_repository,
     get_users_api_client,
@@ -191,7 +192,7 @@ def integration_context() -> Iterator[IntegrationContext]:
     properties = InMemoryPropertyRepository()
     job_titles = InMemoryJobTitleRepository()
     job_title_codes = InMemoryCodeSequence()
-    sector_job_titles = InMemorySectorJobTitleRepository()
+    sector_job_titles = InMemorySectorJobTitleRepository(sectors, job_titles)
     audit = InMemoryAuditTrail()
     job_title_catalog = SectorJobTitleCatalog(job_titles)
     users = UsersApiSectorStub()
@@ -200,6 +201,9 @@ def integration_context() -> Iterator[IntegrationContext]:
     app.dependency_overrides[get_permission_resolver] = _Resolver
     app.dependency_overrides[get_audit_trail] = lambda: audit
     app.dependency_overrides[get_sector_repository] = lambda: sectors
+    # Uma sequencia por teste, para que o primeiro setor de cada um seja SET-0001.
+    sector_codes = InMemoryCodeSequence()
+    app.dependency_overrides[get_sector_code_sequence] = lambda: sector_codes
     app.dependency_overrides[get_property_type_sector_repository] = lambda: property_type_sectors
     app.dependency_overrides[get_property_repository] = lambda: properties
     app.dependency_overrides[get_job_title_repository] = lambda: job_titles

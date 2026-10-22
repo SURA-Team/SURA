@@ -91,12 +91,13 @@ def test_SectorListQueryUsaPadroesERecusaParametroDesconhecido() -> None:
 
 def test_PresentSectorMontaOSchemaSectorDoCadastro() -> None:
     view = SectorView(
-        sector=Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW),
+        sector=Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-sector-1"),
         job_titles=(JobTitleRef("job-title-receptionist", "Recepcionista"),),
     )
 
     assert present_sector(view) == {
         "id": "sector-1",
+        "code": "SET-sector-1",
         "name": "Recepção",
         "type": "operational",
         "presence": [],
@@ -107,6 +108,6 @@ def test_PresentSectorMontaOSchemaSectorDoCadastro() -> None:
 
 
 def test_PresentSectorDaListagemNaoTrazCargos() -> None:
-    view = SectorView(sector=Sector.new("sector-1", "Recepção", SectorType.SUPPORT, NOW))
+    view = SectorView(sector=Sector.new("sector-1", "Recepção", SectorType.SUPPORT, NOW, code="SET-sector-1"))
 
     assert "jobTitles" not in present_sector(view)

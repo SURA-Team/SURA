@@ -47,7 +47,7 @@ def test_VersaoDesatualizadaRetorna412() -> None:
 
 
 def test_ComOCadastroDeSetoresAGravacaoRecusaSetorInativoOuInexistente() -> None:
-    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, NOW).inactivated(NOW)
+    inativo = Sector.new("inativo", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-inativo").inactivated(NOW)
     repository = InMemorySectorJobTitleRepository(InMemorySectorRepository([inativo]))
 
     with pytest.raises(SectorAlreadyInactiveError):
@@ -88,7 +88,7 @@ def test_VinculoSimultaneoEsperaAInativacaoEEncontraOSetorInativo() -> None:
     inativo com cargos novos.
     """
 
-    setor = Sector.new("recepcao", "Recepção", SectorType.OPERATIONAL, NOW)
+    setor = Sector.new("recepcao", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-recepcao")
     sectors = InMemorySectorRepository([setor])
     repository = InMemorySectorJobTitleRepository(sectors, _job_titles())
     resultado: list[str] = []
@@ -113,3 +113,32 @@ def test_VinculoSimultaneoEsperaAInativacaoEEncontraOSetorInativo() -> None:
 
     assert resultado == ["recusado"]
     assert repository.get("recepcao").job_title_ids == ()
+
+
+def test_CargosDoTipoDeSetorSaoOsDosSetoresAtivosDoTipo() -> None:
+    """Base do filtro `sectorType` (TASK-ORG-017): setor inativo nao conta."""
+
+    sectors = InMemorySectorRepository(
+        [
+            Sector.new("op", "Recepcao", SectorType.OPERATIONAL, NOW, code="SET-op"),
+            Sector.new("adm", "Financeiro", SectorType.ADMINISTRATIVE, NOW, code="SET-adm"),
+        ]
+    )
+    repository = InMemorySectorJobTitleRepository(sectors, _job_titles())
+    repository.replace("op", ("a",), expected_version=1)
+    repository.replace("adm", ("a",), expected_version=1)
+
+    assert repository.job_titles_of_sector_type(SectorType.OPERATIONAL) == {"a"}
+    assert repository.job_titles_of_sector_type(SectorType.ADMINISTRATIVE) == {"a"}
+    assert repository.job_titles_of_sector_type(SectorType.SUPPORT) == frozenset()
+
+    sectors.save(sectors.get_by_id("adm").inactivated(NOW))
+
+    assert repository.job_titles_of_sector_type(SectorType.ADMINISTRATIVE) == frozenset()
+
+
+def test_SemORepositorioDeSetoresNenhumCargoTemTipo() -> None:
+    repository = InMemorySectorJobTitleRepository()
+    repository.replace("op", ("a",), expected_version=1)
+
+    assert repository.job_titles_of_sector_type(SectorType.OPERATIONAL) == frozenset()

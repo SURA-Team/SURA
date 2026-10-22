@@ -36,7 +36,7 @@ def _repository() -> PostgresPropertyTypeSectorRepository:
     sectors = PostgresSectorRepository(session_factory)
     for sector_id in SECTOR_IDS:
         sectors.save(
-            Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, datetime(2026, 10, 20, tzinfo=UTC))
+            Sector.new(sector_id, sector_id, SectorType.OPERATIONAL, datetime(2026, 10, 20, tzinfo=UTC), code=f"SET-{sector_id}")
         )
     return PostgresPropertyTypeSectorRepository(session_factory)
 

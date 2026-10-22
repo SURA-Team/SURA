@@ -121,8 +121,8 @@ def test_InspetorPadraoNaoBloqueiaRetirada() -> None:
 def test_ComOCadastroDeSetoresAGravacaoRecusaSetorInativoOuInexistente() -> None:
     """TASK-ORG-015: a substituicao confere de novo os setores, sob a trava dos setores."""
 
-    ativo = Sector.new("ativo", "Recepção", SectorType.OPERATIONAL, NOW)
-    inativo = Sector.new("inativo", "Financeiro", SectorType.ADMINISTRATIVE, NOW).inactivated(NOW)
+    ativo = Sector.new("ativo", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-ativo")
+    inativo = Sector.new("inativo", "Financeiro", SectorType.ADMINISTRATIVE, NOW, code="SET-inativo").inactivated(NOW)
     repository = InMemoryPropertyTypeSectorRepository(InMemorySectorRepository([ativo, inativo]))
 
     for sector_ids in (("ativo", "inativo"), ("ativo", "nao-existe")):
@@ -140,7 +140,7 @@ def test_VinculoSimultaneoEsperaAInativacaoEEncontraOSetorInativo() -> None:
     inativo e vinculado.
     """
 
-    setor = Sector.new("recepcao", "Recepção", SectorType.OPERATIONAL, NOW)
+    setor = Sector.new("recepcao", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-recepcao")
     sectors = InMemorySectorRepository([setor])
     repository = InMemoryPropertyTypeSectorRepository(sectors)
     resultado: list[str] = []

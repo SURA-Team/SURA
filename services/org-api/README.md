@@ -77,6 +77,8 @@ A edição usa o `SectorUpdateInput` (`name` e `type`) e exige `structures.secto
 
 `presence` e `propertiesCount` não são gravados no setor: são calculados a cada resposta a partir dos vínculos de setores por tipo (ADR-017, TASK-ORG-015). `presence` lista `hotels` e `headquarters` conforme os tipos aos quais o setor está vinculado, e `propertiesCount` soma as propriedades não inativas desses tipos. Na listagem, os vínculos são lidos uma vez por página (uma consulta por tipo de propriedade, nenhuma por setor), e a contagem por tipo roda no máximo uma vez por página, só quando algum setor da página está vinculado.
 
+- **Código:** `SET-NNNN`, gerado por uma `SEQUENCE` do PostgreSQL (`sectors_code_seq`) e devolvido em `code` em toda resposta que traz o setor ([TASK-ORG-019](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-019-gerar-codigo-interno-do-setor.md)). É único, não muda na edição nem na inativação e nunca é reutilizado; acima de 9999 a numeração continua com mais dígitos (`RN-ORG-66`). O número só é consumido depois das recusas do cadastro, e um número consumido nunca volta, mesmo que a gravação falhe. `code` na entrada do cadastro ou da edição responde HTTP 400, como qualquer campo desconhecido. A migration `20261022_org019a` numera os setores já cadastrados na ordem de cadastro, com a mesma sequence. Sem PostgreSQL (backend em memória), um contador do processo faz esse papel.
+
 `GET /sectors/form-options` devolve os tipos de setor, com rótulo e valor, e nenhum cargo: os cargos têm rota própria, `GET /job-titles` (ADR-020). Exige `structures.sectors.read`.
 
 ## Cadastro de propriedades
@@ -216,7 +218,7 @@ Este serviço só consulta: nenhuma rota altera lotação ou situação de usuá
 
 O contrato marca estes pontos como provisórios ou PENDENTES, e esta versão não escolhe por conta própria:
 
-- **Filtro `sectorType`:** é aceito e validado, mas **não filtra**. O cargo não tem tipo de setor, e o contrato ainda não define a base do filtro (pendência de `createJobTitle`).
+- **Filtro `sectorType`** ([TASK-ORG-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-017-filtro-sectortype-pelos-setores-do-cargo.md)): o cargo não tem tipo próprio. O filtro devolve os cargos listados por pelo menos um setor **ativo** do tipo, lidos das listas de cargos dos setores (`sector_job_titles`, TASK-ORG-010), antes da paginação, então `totalItems` e `totalPages` acompanham o resultado filtrado. Um cargo em setores de dois tipos aparece nos dois filtros; um cargo que nenhum setor ativo lista não aparece em nenhum. O registro dessa base no contrato de Estrutura Organizacional segue no pull request irmão da Task, no `docs-sura`.
 - **Formato do código:** `CAR-NNNN` segue o exemplo do contrato, que marca o formato como PENDENTE.
 - **Uso do cargo:** a exclusão conta os setores que listam o cargo (`SectorListJobTitleUsageInspector`, TASK-ORG-010). Os ocupantes e convites pendentes pertencem ao Serviço de Usuários, e o contrato de Usuários ainda não os conta por cargo: até a TASK-ORG-005, **a inativação não é bloqueada por ocupantes**, e a retirada de um cargo da lista do setor não é recusada com `JOB_TITLE_HAS_LINKED_USERS`.
 - **Histórico da renomeação** (`RN-ORG-90`): a troca de nome emite o evento `JobTitleUpdated`, mas o histórico funcional (ADR-029) não faz parte desta versão.
