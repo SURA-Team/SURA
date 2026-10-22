@@ -322,8 +322,54 @@ lista completa:
   permissão (ADR-019). HTTP 503 e as demais falhas mostram o erro de gravação
   da seleção, e nada é dado como salvo.
 - O aviso de administrador único usa `listUsers` com `role=admin` e
-  `status=active` (`pagination.totalItems` igual a 1). `listUsers` ainda é só
-  mock.
+  `status=active` (`pagination.totalItems` igual a 1).
+
+## Usuários
+
+`services/users/users-service.js` consome o contrato de Usuários, sob o mesmo
+prefixo `/api/v1`. O contexto de quem pergunta (`{ roles, userId }`) só serve
+ao mock: o servidor deriva papéis e identidade do access token.
+
+| Fachada | Operação do contrato |
+| --- | --- |
+| `listUsers({ page, pageSize, search, filters })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=` (`users.users.read`) |
+| `getUser(id)` | `GET /users/{id}` (`users.users.read`) |
+| `inactivateUser(id, { reason })` | `POST /users/{id}/inactivate` com `{ reason }` (`users.users.inactivate`) |
+| `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
+| `listInvitations({ page, pageSize, status })` | `GET /users/invitations?page=&pageSize=&status=` (`users.invitations.create`) |
+| `resendInvitation(id)` | `POST /users/{id}/invitation/resend`, sem corpo |
+| `cancelInvitation(id)` | `POST /users/{id}/invitation/cancel`, sem corpo |
+
+Divergências conhecidas:
+
+- O filtro "Convite pendente" reúne `invited` e `invitation_expired`, e o
+  contrato aceita uma situação por vez. Com mais de uma, `listUsers` pede a
+  mesma página de cada situação e junta as respostas por nome: cada usuário
+  aparece uma vez, mas a página pode ter até `pageSize` itens por situação,
+  `totalPages` é o maior dos dois, as últimas páginas podem trazer uma
+  situação só e a ordem por nome vale dentro de cada página.
+- `getUserFilterOptions` e `getInvitationOptions` não existem no contrato. No
+  modo real, as duas são montadas com `listProperties`, `listSectors`,
+  `listJobTitles`, `getPropertyTypeSectors` e `getSectorJobTitles`, de
+  Estrutura Organizacional. O escopo do convite (seção 5.1 da Especificação de
+  UX/UI — Usuários) continua pendente: `scope` vem vazio, nenhum campo é
+  travado e o servidor recusa com `FORBIDDEN` o que estiver fora do escopo.
+- Por isso, no modo real, o convite e os filtros também dependem de
+  `structures.properties.read`, `structures.sectors.read` e, nos filtros,
+  `structures.jobTitles.read`, além das permissões de Usuários. A tela de
+  convite só mostra "Sem permissão para esta ação" sem
+  `users.invitations.create`; um `FORBIDDEN` das opções vira o erro de
+  carregamento do formulário. Nos filtros, a listagem recusada deixa só o seu
+  filtro sem opções, sem aviso na tela. Falta decidir se todo perfil que
+  convida ou consulta usuários tem essas leituras.
+- Abrir o convite faz uma chamada `getPropertyTypeSectors` por tipo de
+  propriedade e uma `getSectorJobTitles` por setor, em paralelo, o que pesa em
+  rede móvel e no limite de requisições. Fica junto da pendência das operações
+  que faltam no contrato.
+- `getMyProfile`, `completeMyRegistration` e `lookupAddressByPostalCode` usam o
+  mock nos dois modos, porque o backend ainda não expõe `/users/me`,
+  `/users/me/registration` nem `/users/address-lookup`. `uploadProfilePhoto`
+  também, até o autocadastro consumir o Serviço de Arquivos (ADR-015).
 
 ## Cargos
 

@@ -25,6 +25,8 @@ import {
 import useServiceContext from "@/features/users/useServiceContext";
 import { useHardwareBackAction, useLeave } from "@/hooks/useBackTo";
 import useServiceLoad from "@/hooks/useServiceLoad";
+import { usePermissionsState } from "@/hooks/useUserPermissions";
+import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import { getInvitationOptions, inviteUser } from "@/services/users/users-service";
 
 const DIALOG = Object.freeze({
@@ -42,13 +44,18 @@ function toFieldErrors(messages) {
 
 export default function InviteUserScreen() {
   const context = useServiceContext();
+  const { permissions, isLoading: isLoadingPermissions } = usePermissionsState();
   const {
     data: options,
     error: optionsError,
     isLoading: isLoadingOptions,
     reload: reloadOptions,
   } = useServiceLoad(useCallback(() => getInvitationOptions(context), [context]));
-  const isForbidden = optionsError?.code === "FORBIDDEN";
+  // "Sem permissão" só pela permissão de convite. No modo real, as opções vêm
+  // de Estrutura Organizacional, e um `FORBIDDEN` delas, com a permissão de
+  // convite, é erro de carregamento do formulário.
+  const isForbidden =
+    !isLoadingPermissions && !permissions.includes(PERMISSIONS.USERS_INVITATIONS_CREATE);
   // O escopo vem junto com as opções: o que ele fixa nasce preenchido.
   const initialValues = useMemo(
     () => applyInvitationScope(EMPTY_INVITATION_VALUES, options?.scope),
@@ -131,7 +138,7 @@ export default function InviteUserScreen() {
   }
 
   function renderBody() {
-    if (isLoadingOptions) {
+    if (isLoadingOptions || isLoadingPermissions) {
       return <SkeletonList count={1} label="Carregando formulário…" lines={5} />;
     }
 

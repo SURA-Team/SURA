@@ -26,6 +26,7 @@ const {
   listSectors,
 } = require("../sectors/sectors-service");
 const { listJobTitles } = require("../job-titles/job-titles-service");
+const { getUserFilterOptions, listUsers } = require("../users/users-service");
 
 describe("modo mock não executa rede", () => {
   let fetchSpy;
@@ -87,6 +88,8 @@ describe("modo mock não executa rede", () => {
     await expect(exportSectorsReport()).resolves.toBeTruthy();
     await expect(getPropertyTypeSectors("hotel")).resolves.toBeTruthy();
     await expect(listJobTitles({}, { roles: ["admin"] })).resolves.toBeTruthy();
+    await expect(listUsers({}, { roles: ["admin"] })).resolves.toBeTruthy();
+    await expect(getUserFilterOptions()).resolves.toBeTruthy();
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(xhrOpenSpy).not.toHaveBeenCalled();

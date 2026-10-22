@@ -1,0 +1,199 @@
+// Chamadas da API real de usuários (TASK-USER-005, TASK-USER-006 e
+// TASK-USER-007): caminho sem o prefixo, que o cliente acrescenta, query e corpo
+// de cada operação do contrato `usuarios.openapi.yaml`, e as opções montadas a
+// partir de Estrutura Organizacional.
+jest.mock("../http/client", () => ({ apiRequest: jest.fn() }));
+
+const { apiRequest } = require("../http/client");
+const api = require("../users/users-service.api");
+
+beforeEach(() => {
+  apiRequest.mockReset();
+});
+
+function page(items, { totalItems = items.length, totalPages = 1 } = {}) {
+  return { items, pagination: { page: 1, pageSize: 100, totalItems, totalPages } };
+}
+
+describe("users-service.api", () => {
+  it("lista com busca e filtros na query, sem os vazios e sem o contexto", async () => {
+    apiRequest.mockResolvedValue(page([]));
+
+    await api.listUsers(
+      {
+        page: 2,
+        search: " ana ",
+        filters: { status: "active", propertyId: "property-1", role: "", createdFrom: "2026-10-01" },
+      },
+      { roles: ["admin"], userId: "user-1" },
+    );
+
+    expect(apiRequest).toHaveBeenCalledWith(
+      "/users?page=2&pageSize=6&search=ana&status=active&propertyId=property-1&createdFrom=2026-10-01",
+      { authenticated: true },
+    );
+  });
+
+  it("aceita a situação em lista de um item só", async () => {
+    apiRequest.mockResolvedValue(page([]));
+
+    await api.listUsers({ filters: { status: ["inactive"] } });
+
+    expect(apiRequest).toHaveBeenCalledWith("/users?page=1&pageSize=6&status=inactive", {
+      authenticated: true,
+    });
+  });
+
+  it("com mais de uma situação, pede uma por vez e junta por nome", async () => {
+    apiRequest.mockImplementation(async (path) =>
+      path.includes("status=invited")
+        ? page([{ id: "u2", email: "zeca@exemplo.com" }], { totalItems: 7, totalPages: 2 })
+        : page([{ id: "u1", email: "bia@exemplo.com" }], { totalItems: 1 }),
+    );
+
+    const result = await api.listUsers({
+      filters: { status: ["invited", "invitation_expired"] },
+    });
+
+    expect(apiRequest.mock.calls.map(([path]) => path)).toEqual([
+      "/users?page=1&pageSize=6&status=invited",
+      "/users?page=1&pageSize=6&status=invitation_expired",
+    ]);
+    expect(result.items.map((item) => item.id)).toEqual(["u1", "u2"]);
+    expect(result.pagination).toEqual({ page: 1, pageSize: 6, totalItems: 8, totalPages: 2 });
+  });
+
+  it("consulta, inativa com o motivo e convida", async () => {
+    apiRequest.mockResolvedValue({});
+    const input = {
+      email: "nova@exemplo.com",
+      officialLink: { propertyId: "p1", sectorId: "s1", jobTitleId: "j1" },
+      admissionDate: "2026-10-01",
+    };
+
+    await api.getUser("user 1");
+    await api.inactivateUser("user-1", { reason: "Desligamento" });
+    await api.inviteUser(input);
+
+    expect(apiRequest.mock.calls).toEqual([
+      ["/users/user%201", { authenticated: true }],
+      [
+        "/users/user-1/inactivate",
+        { method: "POST", authenticated: true, body: { reason: "Desligamento" } },
+      ],
+      ["/users/invitations", { method: "POST", authenticated: true, body: input }],
+    ]);
+  });
+
+  it("lista, reenvia e cancela convites", async () => {
+    apiRequest.mockResolvedValue({});
+
+    await api.listInvitations({ pageSize: 1, status: "invited" });
+    await api.resendInvitation("user-2");
+    await api.cancelInvitation("user-2");
+
+    expect(apiRequest.mock.calls).toEqual([
+      ["/users/invitations?page=1&pageSize=1&status=invited", { authenticated: true }],
+      ["/users/user-2/invitation/resend", { method: "POST", authenticated: true }],
+      ["/users/user-2/invitation/cancel", { method: "POST", authenticated: true }],
+    ]);
+  });
+
+  it("monta os filtros com todas as páginas de Estrutura Organizacional", async () => {
+    apiRequest.mockImplementation(async (path) => {
+      if (path.startsWith("/properties?page=1")) {
+        return page([{ id: "p2", name: "Sede Recife" }], { totalPages: 2 });
+      }
+      if (path.startsWith("/properties?page=2")) {
+        return page([{ id: "p1", name: "Hotel Curitiba" }], { totalPages: 2 });
+      }
+      if (path.startsWith("/sectors")) return page([{ id: "s1", name: "Recepção", type: "x" }]);
+      return page([{ id: "j1", name: "Recepcionista", status: "active" }]);
+    });
+
+    await expect(api.getUserFilterOptions()).resolves.toEqual({
+      properties: [
+        { id: "p1", name: "Hotel Curitiba" },
+        { id: "p2", name: "Sede Recife" },
+      ],
+      sectors: [{ id: "s1", name: "Recepção" }],
+      jobTitles: [{ id: "j1", name: "Recepcionista" }],
+    });
+    expect(apiRequest.mock.calls.map(([path]) => path)).toEqual([
+      "/properties?page=1&pageSize=100",
+      "/sectors?page=1&pageSize=100",
+      "/job-titles?page=1&pageSize=100",
+      "/properties?page=2&pageSize=100",
+    ]);
+  });
+
+  it("deixa sem opções só o filtro cuja listagem foi recusada", async () => {
+    const forbidden = Object.assign(new Error("Sem permissão."), { status: 403, code: "FORBIDDEN" });
+    apiRequest.mockImplementation(async (path) => {
+      if (path.startsWith("/job-titles")) throw forbidden;
+      return page([{ id: "x1", name: "Item" }]);
+    });
+
+    await expect(api.getUserFilterOptions()).resolves.toEqual({
+      properties: [{ id: "x1", name: "Item" }],
+      sectors: [{ id: "x1", name: "Item" }],
+      jobTitles: [],
+    });
+
+    apiRequest.mockRejectedValue(forbidden);
+    await expect(api.getUserFilterOptions()).rejects.toBe(forbidden);
+  });
+
+  it("monta o convite com os setores do tipo e os cargos ativos do setor, sem escopo", async () => {
+    apiRequest.mockImplementation(async (path) => {
+      if (path.startsWith("/properties")) {
+        return page([
+          { id: "p2", name: "Sede Recife", type: "headquarters" },
+          { id: "p1", name: "Hotel Curitiba", type: "hotel" },
+        ]);
+      }
+      if (path === "/property-types/hotel/sectors") {
+        return { data: { type: "hotel", sectors: [{ id: "s1", name: "Recepção" }] }, etag: '"1"' };
+      }
+      if (path === "/property-types/headquarters/sectors") {
+        return { data: { type: "headquarters", sectors: [] }, etag: '"1"' };
+      }
+      return {
+        data: {
+          sectorId: "s1",
+          jobTitles: [
+            { id: "j2", name: "Recepcionista", status: "active" },
+            { id: "j3", name: "Auditor Noturno", status: "inactive" },
+            { id: "j1", name: "Concierge", status: "active" },
+          ],
+        },
+        etag: '"2"',
+      };
+    });
+
+    await expect(api.getInvitationOptions({ roles: ["manager"] })).resolves.toEqual({
+      scope: {},
+      properties: [
+        {
+          id: "p1",
+          name: "Hotel Curitiba",
+          sectors: [
+            {
+              id: "s1",
+              name: "Recepção",
+              jobTitles: [
+                { id: "j1", name: "Concierge" },
+                { id: "j2", name: "Recepcionista" },
+              ],
+            },
+          ],
+        },
+        { id: "p2", name: "Sede Recife", sectors: [] },
+      ],
+    });
+    expect(apiRequest).toHaveBeenCalledWith("/sectors/s1/job-titles", {
+      authenticated: true,
+      withEtag: true,
+    });
+  });
+});
