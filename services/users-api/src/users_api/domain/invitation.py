@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import StrEnum
 
@@ -73,6 +73,9 @@ class LinkNames:
     properties: Mapping[str, str]
     sectors: Mapping[str, str]
     job_titles: Mapping[str, str]
+    # Responsavel da propriedade (`managerId` e `managerName`), base do gestor derivado
+    # (RN-ORG-115, TASK-USER-006); a propriedade sem responsavel fica de fora.
+    managers: Mapping[str, NamedRef] = field(default_factory=dict)
 
     def link(self, property_id: str, sector_id: str, job_title_id: str) -> OfficialLinkNames:
         return OfficialLinkNames(

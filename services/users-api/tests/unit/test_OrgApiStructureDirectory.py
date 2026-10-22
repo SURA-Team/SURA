@@ -8,6 +8,7 @@ from users_api.application.ports.invitation import (
     StructureReadDeniedError,
     StructureUnavailableError,
 )
+from users_api.domain.invitation import NamedRef
 from users_api.infrastructure.clients.circuit_breaker import CircuitBreaker
 from users_api.infrastructure.clients.org_api_structure_directory import (
     OrgApiStructureDirectory,
@@ -170,6 +171,29 @@ def test_NomesConsultamUmaVezPorIdDistinto() -> None:
         "/api/v1/job-titles/jt-recep",
     ]
     assert all(r.headers["Authorization"] == "Bearer token-1" for r in requests)
+
+
+def test_NomesTrazemOResponsavelDaPropriedadeSemOutraConsulta() -> None:
+    requests: list[httpx.Request] = []
+    routes = _name_routes()
+    routes["properties/property-1"] = _ok(PROPERTY | {"managerId": "user-10", "managerName": "Ana Prado"})
+
+    names = _names(_directory(routes, requests))
+
+    assert names.managers["property-1"] == NamedRef("user-10", "Ana Prado")
+    assert len(requests) == 4
+
+
+@pytest.mark.parametrize(
+    "manager",
+    [{}, {"managerId": "user-10"}, {"managerName": "Ana Prado"}, {"managerId": "", "managerName": "Ana"}],
+    ids=["sem-responsavel", "sem-nome", "sem-id", "id-vazio"],
+)
+def test_PropriedadeSemResponsavelCompletoFicaSemGestor(manager: dict) -> None:
+    routes = _name_routes()
+    routes["properties/property-1"] = _ok(PROPERTY | manager)
+
+    assert _names(_directory(routes)).managers == {}
 
 
 def test_RecusaDeEstruturaNosNomesInformaAPermissaoDoCargo() -> None:

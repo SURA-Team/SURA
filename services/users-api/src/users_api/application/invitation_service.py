@@ -355,20 +355,7 @@ class InvitationService:
         )
 
     def _expire(self, correlation_id: str | None) -> None:
-        """Expiracao detectada ao consultar, sem agendador (decisao de 2026-10-21).
-
-        Roda antes de cada operacao de convite; cada convite vencido e auditado uma vez,
-        sem autor, porque quem o expira e o sistema.
-        """
-
-        for expired in self._repository.expire(self._clock()):
-            self._record(
-                AuditAction.INVITATION_EXPIRED,
-                expired.user_id,
-                None,
-                correlation_id,
-                expiresAt=expired.expires_at.isoformat(),
-            )
+        expire_overdue(self._repository, self._audit_trail, self._clock(), correlation_id)
 
     def _record(
         self,
@@ -392,5 +379,32 @@ class InvitationService:
                 correlation_id=correlation_id,
                 success=success,
                 metadata=metadata,
+            )
+        )
+
+
+def expire_overdue(
+    repository: InvitationRepository,
+    audit_trail: AuditTrail,
+    now: datetime,
+    correlation_id: str | None,
+) -> None:
+    """Expiracao detectada ao consultar, sem agendador (decisao de 2026-10-21).
+
+    Roda antes de cada operacao de convite e da consulta de usuarios (TASK-USER-006);
+    cada convite vencido e auditado uma vez, sem autor, porque quem o expira e o sistema.
+    """
+
+    for expired in repository.expire(now):
+        audit_trail.record(
+            AuditEvent(
+                event_id=str(uuid.uuid4()),
+                action=AuditAction.INVITATION_EXPIRED,
+                resource_type="user",
+                resource_id=expired.user_id,
+                user_id=None,
+                correlation_id=correlation_id,
+                success=True,
+                metadata={"expiresAt": expired.expires_at.isoformat()},
             )
         )

@@ -47,6 +47,7 @@ from users_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from users_api.application.ports.user_directory import UserDirectory
 from users_api.application.ports.user_link_repository import UserLinkRepository
 from users_api.application.ports.user_repository import UserRepository
 from users_api.application.property_manager_candidate_queries import (
@@ -54,6 +55,7 @@ from users_api.application.property_manager_candidate_queries import (
 )
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
+from users_api.application.user_queries import UserQueries
 from users_api.domain.permissions import Principal
 from users_api.infrastructure.audit_trail import StructuredLogAuditTrail
 from users_api.infrastructure.auth_api_cache_invalidator import (
@@ -98,6 +100,7 @@ from users_api.infrastructure.postgres_invitation_repository import (
 from users_api.infrastructure.postgres_job_title_roles_repository import (
     PostgresJobTitleRolesRepository,
 )
+from users_api.infrastructure.postgres_user_directory import PostgresUserDirectory
 from users_api.infrastructure.postgres_user_link_repository import (
     PostgresUserLinkRepository,
 )
@@ -334,6 +337,19 @@ def get_invitation_service(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> InvitationService:
     return InvitationService(repository, structure, issuer, email_sender, revoker, audit_trail)
+
+
+def get_user_directory() -> UserDirectory:
+    return PostgresUserDirectory(get_session_factory())
+
+
+def get_user_queries(
+    users: Annotated[UserDirectory, Depends(get_user_directory)],
+    invitations: Annotated[InvitationRepository, Depends(get_invitation_repository)],
+    structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> UserQueries:
+    return UserQueries(users, invitations, structure, audit_trail)
 
 
 def get_correlation_id(
