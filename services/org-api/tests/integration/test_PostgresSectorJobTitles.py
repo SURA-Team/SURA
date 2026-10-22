@@ -136,8 +136,8 @@ def test_CargosDoTipoDeSetorSoDeSetoresAtivosEFiltroNaListagem(banco) -> None:
 
     session_factory = create_session_factory(banco)
     sectors = PostgresSectorRepository(session_factory)
-    sectors.save(Sector.new("s-op", "Recepcao", SectorType.OPERATIONAL, NOW))
-    sectors.save(Sector.new("s-adm", "Financeiro", SectorType.ADMINISTRATIVE, NOW))
+    sectors.save(Sector.new("s-op", "Recepcao", SectorType.OPERATIONAL, NOW, code="SET-s-op"))
+    sectors.save(Sector.new("s-adm", "Financeiro", SectorType.ADMINISTRATIVE, NOW, code="SET-s-adm"))
     job_titles = PostgresJobTitleRepository(session_factory)
     for number, job_title_id in enumerate(("a", "b", "c", "d"), start=1):
         job_titles.save(
