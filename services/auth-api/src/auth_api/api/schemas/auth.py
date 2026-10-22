@@ -184,6 +184,34 @@ class PasswordResetResponse(BaseModel):
 
     message: str
 
+
+class ChangePasswordRequest(StrictRequestModel):
+    """Corpo de `changePassword` (TASK-AUTH-039).
+
+    As duas senhas tem no maximo 72 bytes em UTF-8, sem truncagem; so a nova passa pela
+    politica do ADR-006. A falha responde HTTP 400 `VALIDATION_ERROR` com o campo, nunca
+    com o valor.
+    """
+
+    currentPassword: str = Field(min_length=1, max_length=MAX_PASSWORD_BYTES)
+    newPassword: str = Field(
+        min_length=MIN_PASSWORD_CHARACTERS,
+        max_length=MAX_PASSWORD_BYTES,
+    )
+
+    @field_validator("currentPassword")
+    @classmethod
+    def _validar_senha_atual(cls, value: str) -> str:
+        validate_password_length(value)
+        return value
+
+    @field_validator("newPassword")
+    @classmethod
+    def _validar_senha_nova(cls, value: str) -> str:
+        validate_new_password(value)
+        return value
+
+
 class AuthorizationCacheInvalidationRequest(StrictRequestModel):
     """Corpo de `invalidateAuthorizationCache` (TASK-AUTH-018).
 

@@ -56,8 +56,7 @@ class SectorTypeFilter(str, Enum):
 class JobTitleListQuery(BaseModel):
     """Parametros da listagem de cargos; os desconhecidos sao recusados (ADR-011).
 
-    PENDENTE: `sectorType` e aceito e validado, mas nao filtra. O cargo nao tem tipo de
-    setor, e o contrato ainda nao define a base do filtro (pendencia de `createJobTitle`).
+    `sectorType` filtra pelos setores ativos que listam o cargo (TASK-ORG-017).
     """
 
     model_config = ConfigDict(extra="forbid")

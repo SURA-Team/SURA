@@ -12,14 +12,24 @@ from org_api.infrastructure.database.models.property_type_sectors import (
     PropertyTypeSectorModel,
     PropertyTypeSectorVersionModel,
 )
-from org_api.infrastructure.database.models.sector import SectorModel
+from org_api.infrastructure.database.models.sector import (
+    SECTOR_CODE_SEQUENCE_NAME,
+    SectorModel,
+)
+from org_api.infrastructure.database.models.sector_job_titles import (
+    SectorJobTitleModel,
+    SectorJobTitleVersionModel,
+)
 
 __all__ = [
     "JOB_TITLE_CODE_SEQUENCE_NAME",
     "PROPERTY_CODE_SEQUENCE_NAME",
+    "SECTOR_CODE_SEQUENCE_NAME",
     "JobTitleModel",
     "PropertyModel",
     "PropertyTypeSectorModel",
     "PropertyTypeSectorVersionModel",
+    "SectorJobTitleModel",
+    "SectorJobTitleVersionModel",
     "SectorModel",
 ]

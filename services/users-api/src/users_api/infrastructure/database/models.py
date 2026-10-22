@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -35,6 +36,12 @@ class UserModel(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    # Convite (TASK-USER-005). Sem FK em `invited_by`: o autor vem do token, e o registro
+    # do convite nao pode depender de o autor continuar existindo.
+    admission_date: Mapped[date | None] = mapped_column(Date)
+    invited_by: Mapped[str | None] = mapped_column(String(64))
+    invitation_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    invitation_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     def to_domain(self) -> UserIdentity:
         return UserIdentity(user_id=self.id, email=self.email, status=UserStatus(self.status))
@@ -65,6 +72,52 @@ class UserInactivationModel(Base):
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class InvitationSendModel(Base):
+    """Cada envio ou reenvio do convite (TASK-USER-005). Sem `completed_at`, a Auth API ou
+    o e-mail de download ainda nao confirmaram, e o `id` e a chave idempotente da emissao
+    da senha temporaria: a repeticao retoma o envio com a mesma chave (ADR-026)."""
+
+    __tablename__ = "invitation_sends"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    requested_by: Mapped[str | None] = mapped_column(String(64))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class InvitationEventModel(Base):
+    """Historico do convite (TASK-USER-005): envio, reenvio, cancelamento e expiracao.
+
+    Nunca guarda a senha temporaria (ADR-026). `actor_id` e nulo na expiracao, que o
+    sistema detecta sem um autor.
+    """
+
+    __tablename__ = "invitation_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    type: Mapped[str] = mapped_column(String(16), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    actor_id: Mapped[str | None] = mapped_column(String(64))
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+
+
+class InvitationCancellationModel(Base):
+    """Cancelamento do convite (TASK-USER-005). Sem `revoked_at`, a Auth API ainda nao
+    confirmou a revogacao da senha temporaria, e o `id` e a chave idempotente da repeticao,
+    como na inativacao (TASK-USER-002)."""
+
+    __tablename__ = "invitation_cancellations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    requested_by: Mapped[str | None] = mapped_column(String(64))
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class RoleModel(Base):

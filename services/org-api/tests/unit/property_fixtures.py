@@ -8,6 +8,9 @@ from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
 from org_api.application.ports.photo_url_resolver import PhotoUrlUnavailableError
+from org_api.application.ports.property_job_titles import (
+    PropertyJobTitlesUnavailableError,
+)
 from org_api.application.property_service import PropertyService
 from org_api.domain.permissions import (
     PROPERTIES_CREATE,
@@ -25,6 +28,7 @@ from org_api.domain.property import (
 from org_api.infrastructure.audit import InMemoryAuditTrail
 from org_api.infrastructure.repositories import (
     InMemoryCodeSequence,
+    InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
 )
 
@@ -52,6 +56,22 @@ class FakeCollaboratorCounter:
 
 
 @dataclass
+class FakePropertyJobTitles:
+    """Cargos por propriedade controlados pelos testes (TASK-ORG-010)."""
+
+    job_titles: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    available: bool = True
+    calls: list[list[str]] = field(default_factory=list)
+
+    def job_title_ids_by_property(self, property_ids: Sequence[str]) -> dict[str, tuple[str, ...]]:
+        self.calls.append(list(property_ids))
+        if not self.available:
+            raise PropertyJobTitlesUnavailableError
+
+        return {property_id: self.job_titles.get(property_id, ()) for property_id in property_ids}
+
+
+@dataclass
 class FakePhotoUrlResolver:
     """Servico de Arquivos controlado pelos testes; cada chamada emite uma URL nova."""
 
@@ -76,6 +96,8 @@ class ServiceContext:
     audit: InMemoryAuditTrail
     counter: FakeCollaboratorCounter
     files: FakePhotoUrlResolver
+    property_job_titles: FakePropertyJobTitles
+    job_titles: InMemoryJobTitleRepository
 
 
 def principal_with(*codes: str, user_id: str = "user-1") -> Principal:
@@ -118,6 +140,8 @@ def build_context() -> ServiceContext:
     repository = InMemoryPropertyRepository()
     counter = FakeCollaboratorCounter()
     files = FakePhotoUrlResolver()
+    property_job_titles = FakePropertyJobTitles()
+    job_titles = InMemoryJobTitleRepository()
     sequence = iter(range(1, 1000))
     service = PropertyService(
         repository=repository,
@@ -125,6 +149,8 @@ def build_context() -> ServiceContext:
         collaborator_counter=counter,
         audit_trail=audit,
         photo_url_resolver=files,
+        job_titles_reader=property_job_titles,
+        job_titles=job_titles,
         property_id_factory=lambda: f"property-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
@@ -135,6 +161,8 @@ def build_context() -> ServiceContext:
         audit=audit,
         counter=counter,
         files=files,
+        property_job_titles=property_job_titles,
+        job_titles=job_titles,
     )
 
 

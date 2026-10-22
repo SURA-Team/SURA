@@ -35,6 +35,7 @@ class AuditAction(str, Enum):
     SECTOR_UPDATED = "SectorUpdated"
     SECTOR_INACTIVATED = "SectorInactivated"
     PROPERTY_TYPE_SECTORS_REPLACED = "PropertyTypeSectorsReplaced"
+    SECTOR_JOB_TITLES_REPLACED = "SectorJobTitlesReplaced"
     SECTORS_REPORT_EXPORTED = "SectorsReportExported"
 
 

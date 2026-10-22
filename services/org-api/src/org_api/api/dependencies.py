@@ -26,15 +26,25 @@ from org_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
+from org_api.application.ports.properties_of_type import PropertiesOfType
+from org_api.application.ports.property_counter import PropertyCounter
+from org_api.application.ports.property_job_titles import PropertyJobTitlesReader
 from org_api.application.ports.property_repository import PropertyRepository
+from org_api.application.ports.property_type_sector_inspector import (
+    PropertyTypeSectorInspector,
+)
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
 )
 from org_api.application.ports.sector_catalog import SectorCatalog
+from org_api.application.ports.sector_job_title_repository import (
+    SectorJobTitleRepository,
+)
 from org_api.application.ports.sector_link_inspector import SectorLinkInspector
 from org_api.application.ports.sector_repository import SectorRepository
 from org_api.application.property_service import PropertyService
 from org_api.application.property_type_sector_service import PropertyTypeSectorService
+from org_api.application.sector_job_title_service import SectorJobTitleService
 from org_api.application.sector_service import SectorService
 from org_api.domain.permissions import Principal
 from org_api.infrastructure.audit import StructuredLogAuditTrail
@@ -43,28 +53,33 @@ from org_api.infrastructure.clients import (
     CircuitBreaker,
     FilesApiReadUrlClient,
     UsersApiLinkCountClient,
+    UsersApiPropertyTypeSectorInspector,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from org_api.infrastructure.database import (
     JOB_TITLE_CODE_SEQUENCE_NAME,
     PROPERTY_CODE_SEQUENCE_NAME,
+    SECTOR_CODE_SEQUENCE_NAME,
     create_database_engine,
     create_session_factory,
 )
 from org_api.infrastructure.repositories import (
     EmptyJobTitleCatalog,
-    EmptySectorCatalog,
     InMemoryCodeSequence,
     InMemoryJobTitleRepository,
     InMemoryPropertyRepository,
     InMemoryPropertyTypeSectorRepository,
+    InMemorySectorJobTitleRepository,
     InMemorySectorRepository,
-    NoSectorLinksInspector,
     PostgresCodeSequence,
     PostgresJobTitleRepository,
     PostgresPropertyRepository,
     PostgresPropertyTypeSectorRepository,
+    PostgresSectorJobTitleRepository,
     PostgresSectorRepository,
+    PropertyTypeSectorLinkInspector,
+    RepositorySectorCatalog,
+    SectorListJobTitleUsageInspector,
 )
 from org_api.settings import OrgSettings, load_org_settings
 
@@ -90,6 +105,11 @@ def get_property_code_sequence() -> CodeSequence:
 
 
 @lru_cache
+def get_sector_code_sequence() -> CodeSequence:
+    return build_sector_code_sequence(get_org_settings())
+
+
+@lru_cache
 def get_job_title_repository() -> JobTitleRepository:
     return build_job_title_repository(get_org_settings())
 
@@ -99,15 +119,11 @@ def get_job_title_code_sequence() -> CodeSequence:
     return build_job_title_code_sequence(get_org_settings())
 
 
-def get_property_type_sector_repository() -> PropertyTypeSectorRepository:
-    return build_property_type_sector_repository(get_org_settings())
-
-
 @lru_cache
-def get_sector_catalog() -> SectorCatalog:
-    """Catalogo de setores. PENDENTE: os setores chegam com a TASK-ORG-009 (SURA#53)."""
-
-    return EmptySectorCatalog()
+def get_property_type_sector_repository() -> PropertyTypeSectorRepository:
+    # Em cache como os demais repositorios: em memoria, os vinculos precisam ser os
+    # mesmos para o vinculo por tipo e para a presenca do setor (TASK-ORG-015).
+    return build_property_type_sector_repository(get_org_settings(), get_sector_repository())
 
 
 @lru_cache
@@ -133,6 +149,15 @@ def build_property_code_sequence(settings: OrgSettings) -> CodeSequence:
     return InMemoryCodeSequence()
 
 
+def build_sector_code_sequence(settings: OrgSettings) -> CodeSequence:
+    """No PostgreSQL, a sequence do banco; em memoria, um contador do processo."""
+
+    if settings.repository_backend == "postgres":
+        return PostgresCodeSequence(get_session_factory(), SECTOR_CODE_SEQUENCE_NAME)
+
+    return InMemoryCodeSequence()
+
+
 def build_job_title_repository(settings: OrgSettings) -> JobTitleRepository:
     """Escolhe o repositorio de cargos pelo ORG_REPOSITORY_BACKEND."""
 
@@ -151,13 +176,23 @@ def build_job_title_code_sequence(settings: OrgSettings) -> CodeSequence:
     return InMemoryCodeSequence()
 
 
-def build_property_type_sector_repository(settings: OrgSettings) -> PropertyTypeSectorRepository:
-    """Escolhe o repositorio dos setores por tipo pelo ORG_REPOSITORY_BACKEND."""
+def build_property_type_sector_repository(
+    settings: OrgSettings,
+    sectors: SectorRepository | None = None,
+) -> PropertyTypeSectorRepository:
+    """Escolhe o repositorio dos setores por tipo pelo ORG_REPOSITORY_BACKEND.
+
+    Em memoria, o repositorio dos setores por tipo divide a trava com o de setores
+    (`sectors`), para que vinculo e inativacao simultaneos nao deixem setor inativo
+    vinculado (TASK-ORG-015).
+    """
 
     if settings.repository_backend == "postgres":
         return PostgresPropertyTypeSectorRepository(get_session_factory())
 
-    return InMemoryPropertyTypeSectorRepository()
+    return InMemoryPropertyTypeSectorRepository(
+        sectors if isinstance(sectors, InMemorySectorRepository) else None
+    )
 
 
 @lru_cache
@@ -175,16 +210,47 @@ def build_sector_repository(settings: OrgSettings) -> SectorRepository:
 
 
 @lru_cache
+def get_sector_job_title_repository() -> SectorJobTitleRepository:
+    return build_sector_job_title_repository(
+        get_org_settings(), get_sector_repository(), get_job_title_repository()
+    )
+
+
+def build_sector_job_title_repository(
+    settings: OrgSettings,
+    sectors: SectorRepository | None = None,
+    job_titles: JobTitleRepository | None = None,
+) -> SectorJobTitleRepository:
+    """Escolhe o repositorio dos cargos por setor pelo ORG_REPOSITORY_BACKEND.
+
+    Em memoria, o repositorio dos cargos por setor divide a trava com o de setores
+    (`sectors`) e confere os cargos (`job_titles`) sob ela, para que vinculo e inativacao
+    simultaneos nao deixem setor inativo com cargos novos, como no PostgreSQL.
+    """
+
+    if settings.repository_backend == "postgres":
+        return PostgresSectorJobTitleRepository(get_session_factory())
+
+    return InMemorySectorJobTitleRepository(
+        sectors if isinstance(sectors, InMemorySectorRepository) else None,
+        job_titles if isinstance(job_titles, InMemoryJobTitleRepository) else None,
+    )
+
+
+@lru_cache
 def get_job_title_catalog() -> JobTitleCatalog:
     # O catalogo de cargos e a TASK-ORG-004; ate la, nenhum cargo existe.
     return EmptyJobTitleCatalog()
 
 
-@lru_cache
-def get_sector_link_inspector() -> SectorLinkInspector:
-    # PENDENTE: o vinculo ao tipo de propriedade e as contagens por setor do Servico de
-    # Usuarios ainda nao existem; ate la, nenhum vinculo bloqueia a inativacao.
-    return NoSectorLinksInspector()
+def get_sector_link_inspector(
+    property_type_sectors: Annotated[
+        PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
+    ],
+) -> SectorLinkInspector:
+    # So o vinculo ao tipo de propriedade tem fonte (TASK-ORG-015). As contagens por setor
+    # do Servico de Usuarios ficam com a TASK-ORG-005.
+    return PropertyTypeSectorLinkInspector(property_type_sectors)
 
 
 @lru_cache
@@ -274,12 +340,26 @@ def get_photo_url_resolver(
     return client.for_request(access_token, correlation_id)
 
 
+def get_property_job_titles_reader(
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> PropertyJobTitlesReader:
+    """Cargos por propriedade do Servico de Usuarios, para o `jobTitlesCount` (TASK-ORG-010)."""
+
+    return client.job_titles_for_request(access_token, correlation_id)
+
+
 def get_property_service(
     repository: Annotated[PropertyRepository, Depends(get_property_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_property_code_sequence)],
     collaborator_counter: Annotated[CollaboratorCounter, Depends(get_collaborator_counter)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     photo_url_resolver: Annotated[PhotoUrlResolver, Depends(get_photo_url_resolver)],
+    job_titles_reader: Annotated[
+        PropertyJobTitlesReader, Depends(get_property_job_titles_reader)
+    ],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
 ) -> PropertyService:
     return PropertyService(
         repository=repository,
@@ -287,6 +367,8 @@ def get_property_service(
         collaborator_counter=collaborator_counter,
         audit_trail=audit_trail,
         photo_url_resolver=photo_url_resolver,
+        job_titles_reader=job_titles_reader,
+        job_titles=job_titles,
     )
 
 
@@ -294,11 +376,18 @@ def get_job_title_service(
     repository: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_job_title_code_sequence)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    sector_job_titles: Annotated[
+        SectorJobTitleRepository, Depends(get_sector_job_title_repository)
+    ],
 ) -> JobTitleService:
+    # O uso do cargo vem das listas de cargos dos setores (TASK-ORG-010). Ocupantes e
+    # convites pendentes ficam com a TASK-ORG-005.
     return JobTitleService(
         repository=repository,
         code_sequence=code_sequence,
         audit_trail=audit_trail,
+        usage_inspector=SectorListJobTitleUsageInspector(sector_job_titles),
+        sector_job_titles=sector_job_titles,
     )
 
 
@@ -310,6 +399,9 @@ def get_sector_service(
     property_type_sectors: Annotated[
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
     ],
+    # Os repositorios de propriedades tambem respondem `count_by_type` (`PropertyCounter`).
+    property_counter: Annotated[PropertyCounter, Depends(get_property_repository)],
+    code_sequence: Annotated[CodeSequence, Depends(get_sector_code_sequence)],
 ) -> SectorService:
     return SectorService(
         repository=repository,
@@ -317,6 +409,33 @@ def get_sector_service(
         audit_trail=audit_trail,
         link_inspector=link_inspector,
         property_type_sectors=property_type_sectors,
+        property_counter=property_counter,
+        code_sequence=code_sequence,
+    )
+
+
+def get_sector_catalog(
+    repository: Annotated[SectorRepository, Depends(get_sector_repository)],
+) -> SectorCatalog:
+    """Setores do cadastro de setores, para o vinculo por tipo (TASK-ORG-015)."""
+
+    return RepositorySectorCatalog(repository)
+
+
+def get_property_type_sector_inspector(
+    # Os repositorios de propriedades tambem respondem `list_by_type` (`PropertiesOfType`).
+    properties: Annotated[PropertiesOfType, Depends(get_property_repository)],
+    sector_catalog: Annotated[SectorCatalog, Depends(get_sector_catalog)],
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> PropertyTypeSectorInspector:
+    """Retirada de setor do tipo conferida no Servico de Usuarios (TASK-USER-012)."""
+
+    return UsersApiPropertyTypeSectorInspector(
+        properties=properties,
+        sector_catalog=sector_catalog,
+        counter=client.sector_counter_for_request(access_token, correlation_id),
     )
 
 
@@ -326,10 +445,28 @@ def get_property_type_sector_service(
     ],
     sector_catalog: Annotated[SectorCatalog, Depends(get_sector_catalog)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    inspector: Annotated[
+        PropertyTypeSectorInspector, Depends(get_property_type_sector_inspector)
+    ],
 ) -> PropertyTypeSectorService:
     return PropertyTypeSectorService(
         repository=repository,
         sector_catalog=sector_catalog,
+        audit_trail=audit_trail,
+        inspector=inspector,
+    )
+
+
+def get_sector_job_title_service(
+    repository: Annotated[SectorJobTitleRepository, Depends(get_sector_job_title_repository)],
+    sectors: Annotated[SectorRepository, Depends(get_sector_repository)],
+    job_titles: Annotated[JobTitleRepository, Depends(get_job_title_repository)],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> SectorJobTitleService:
+    return SectorJobTitleService(
+        repository=repository,
+        sectors=sectors,
+        job_titles=job_titles,
         audit_trail=audit_trail,
     )
 

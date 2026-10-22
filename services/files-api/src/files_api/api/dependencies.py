@@ -17,6 +17,7 @@ from sura_common.tracing import (
 
 from files_api.application.file_contents import FileContents
 from files_api.application.file_link_service import FileLinkService
+from files_api.application.file_query_service import FileQueryService
 from files_api.application.file_read_url_service import FileReadUrlService
 from files_api.application.file_service import FileService
 from files_api.application.ports.file_repository import FileRepository
@@ -219,6 +220,12 @@ def get_file_service(
     upload_url_signer: Annotated[UploadUrlSigner, Depends(get_upload_url_signer)],
 ) -> FileService:
     return FileService(repository=repository, upload_url_signer=upload_url_signer)
+
+
+def get_file_query_service(
+    repository: Annotated[FileRepository, Depends(get_file_repository)],
+) -> FileQueryService:
+    return FileQueryService(repository=repository)
 
 
 def get_file_read_url_service(

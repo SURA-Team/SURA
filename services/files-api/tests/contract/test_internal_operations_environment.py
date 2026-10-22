@@ -42,3 +42,12 @@ def test_CriacaoDoRegistroNaoDependeDoAmbiente(api: ContractContext) -> None:
     _use_environment("production")
 
     assert api.create().status_code == 201
+
+
+def test_DetalheEPreVisualizacaoNaoDependemDoAmbiente(api: ContractContext) -> None:
+    # Sao operacoes publicas, com a permissao do proprio usuario (TASK-ARQ-003).
+    file_id = api.create().json()["data"]["fileId"]
+    _use_environment("production")
+
+    assert api.get_file(file_id).status_code == 200
+    assert api.preview_url(file_id).status_code == 409

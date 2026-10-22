@@ -1,18 +1,24 @@
 # files-api — Arquivos
 
-Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etapas e o ciclo de vida da [TASK-ARQ-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md) e a quarentena com verificação de conteúdo da [TASK-ARQ-002](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-002-quarentena-e-verificacao-de-conteudo.md) ([ADR-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md)), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), o [ADR-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e o [contrato OpenAPI de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml).
+Serviço de Arquivos do SURA. Nesta versão, ele implementa o envio em duas etapas e o ciclo de vida da [TASK-ARQ-001](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-001-servico-de-arquivos-envio-e-ciclo-de-vida.md), a quarentena com verificação de conteúdo da [TASK-ARQ-002](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-002-quarentena-e-verificacao-de-conteudo.md) e o detalhe e a pré-visualização da [TASK-ARQ-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-arq-003-registrar-detalhes-e-liberar-pre-visualizacao.md) ([ADR-023](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-023-verificacao-de-conteudo-e-antimalware.md)), conforme o [ADR-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), o [ADR-003](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-003-armazenamento-de-arquivos-no-amazon-s3.md) e o [contrato OpenAPI de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml).
 
 ## Rotas
 
 | Operação | Rota | Situação no contrato |
 | --- | --- | --- |
 | `createFile` | `POST /api/v1/files` | Aprovada |
+| `getFile` | `GET /api/v1/files/{fileId}` | Aprovada |
+| `getFilePreviewUrl` | `GET /api/v1/files/{fileId}/preview-url` | Aprovada |
 | `issueFileReadUrl` (interna) | `GET /api/v1/files/{fileId}/read-url` | Aprovada |
 | `linkFile` (interna) | `PUT /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Aprovada na revisão técnica (docs-sura#62), aguardando a promoção do contrato |
 | `unlinkFile` (interna) | `DELETE /api/v1/files/{fileId}/links/{resourceType}/{resourceId}` | Aprovada na revisão técnica (docs-sura#62), aguardando a promoção do contrato |
 | Health check | `GET /health` | — |
 
 `createFile` exige a permissão `files.files.create`, valida `contentType` (JPEG, PNG, WebP ou HEIC) e `sizeBytes` (até 10.485.760 bytes) e responde HTTP 400 com `VALIDATION_ERROR` para tipo, tamanho, campo ausente, inválido ou desconhecido (ADR-011). O registro nasce `quarantined`, com o usuário autenticado como responsável, e a resposta traz o `fileId` e a URL assinada de escrita.
+
+`getFile` devolve o detalhe do arquivo (`File`): nome, quando informado, tipo, finalidade, situação (`quarantined`, `released` ou `removed`), responsável pelo envio e data de envio. Ele responde em qualquer situação, inclusive em quarentena e removido, para o cliente mostrar que o arquivo está em verificação ou foi removido, e nunca entrega conteúdo nem URL. Arquivo inexistente recebe HTTP 404 com `FILE_NOT_FOUND`.
+
+`getFile` e `getFilePreviewUrl` exigem `files.files.read`, resolvida pela Auth API. Sem ela, ou com ela só condicional a escopo (a avaliação de escopo do ADR-007 ainda não existe aqui, e o serviço falha fechado), a resposta é HTTP 403 com `FORBIDDEN` e `details.requiredPermission`. A permissão é verificada antes da busca, e o 403 não revela se o arquivo existe nem a situação dele. Enquanto as permissões por pasta (FEAT-ARQ-005, recorte `posterior`) não existem, quem tem `files.files.read` sem escopo visualiza qualquer arquivo, exceto a foto de perfil de outra pessoa: a foto de perfil só é visualizada por quem a enviou, e os demais recebem HTTP 403, inclusive com a foto em quarentena (TASK-ARQ-003).
 
 As operações internas são chamadas por outros serviços, como Estrutura Organizacional para a foto da propriedade. Elas exigem um access token aceito pela Auth API, mas nenhuma permissão de usuário: o consumidor autoriza o próprio recurso antes de chamar. A autenticação entre serviços ainda é PENDENTE no `docs-sura`; até ela existir, como na TASK-AUTH-031, as operações internas só respondem com `SURA_ENV` `local` ou `test`, e nos demais ambientes respondem HTTP 404, como rota inexistente.
 
@@ -30,7 +36,7 @@ A URL assina `Content-Type` e `Content-Length`. Um envio com outro tipo ou com t
 
 ## Leitura do conteúdo
 
-`issueFileReadUrl` devolve uma URL assinada de `GET` que vale 15 minutos (ADR-015), só para arquivo `released`, e sempre no bucket de liberados (`S3_BUCKET_ARQUIVOS`). Arquivo em quarentena recebe HTTP 409 com `FILE_IN_QUARANTINE`; arquivo inexistente ou removido, HTTP 404 com `FILE_NOT_FOUND`.
+`getFilePreviewUrl`, pedida pelo próprio usuário para a pré-visualização (FEAT-ARQ-002), e `issueFileReadUrl`, de consumo interno, devolvem o mesmo `ReadUrl`: uma URL assinada de `GET` que vale 15 minutos (ADR-015), só para arquivo `released`, e sempre no bucket de liberados (`S3_BUCKET_ARQUIVOS`). Arquivo em quarentena recebe HTTP 409 com `FILE_IN_QUARANTINE`; arquivo inexistente ou removido, HTTP 404 com `FILE_NOT_FOUND`. As duas diferem só em quem é autorizado: a pré-visualização exige `files.files.read` do usuário e responde em qualquer ambiente; a interna não exige permissão de usuário e só responde em `local` e `test`.
 
 ## Vínculos e rotina de órfãos
 
@@ -113,7 +119,7 @@ As variáveis estão em [`.env.example`](.env.example). As do armazenamento (`S3
 
 ### Testes de integração
 
-`tests/integration` verifica, contra o armazenamento local da TASK-INFRA-003, o bloqueio de acesso sem assinatura, a validade de 15 minutos da URL de leitura, a recusa de envio diferente do declarado, a separação entre os buckets de quarentena e de liberados, a liberação de HEIC como JPEG, a reprovação, o reenvio pela mesma URL e a rotina de órfãos. Os testes são pulados sem `FILES_S3_INTEGRATION=1`. Com o S3 local de pé (`docker compose up -d s3 s3-init`, em `infra/compose`) e as variáveis `S3_*` do `infra/compose/.env` exportadas, com `S3_ENDPOINT_URL=http://localhost:9000`:
+`tests/integration` verifica, contra o armazenamento local da TASK-INFRA-003, o bloqueio de acesso sem assinatura, a validade de 15 minutos da URL de leitura, também quando emitida pela pré-visualização, a recusa de envio diferente do declarado, a separação entre os buckets de quarentena e de liberados, a liberação de HEIC como JPEG, a reprovação, o reenvio pela mesma URL e a rotina de órfãos. Os testes são pulados sem `FILES_S3_INTEGRATION=1`. Com o S3 local de pé (`docker compose up -d s3 s3-init`, em `infra/compose`) e as variáveis `S3_*` do `infra/compose/.env` exportadas, com `S3_ENDPOINT_URL=http://localhost:9000`:
 
 ```bash
 FILES_S3_INTEGRATION=1 python -m pytest services/files-api/tests/integration

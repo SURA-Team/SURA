@@ -12,6 +12,9 @@ from auth_api.infrastructure.repositories.in_memory_credential_repository import
 from auth_api.infrastructure.repositories.in_memory_device_repository import (
     InMemoryDeviceRepository,
 )
+from auth_api.infrastructure.repositories.in_memory_password_change_unit import (
+    InMemoryPasswordChangeUnit,
+)
 from auth_api.infrastructure.repositories.in_memory_password_reset_token_repository import (
     InMemoryPasswordResetTokenRepository,
 )
@@ -38,6 +41,9 @@ from auth_api.infrastructure.repositories.postgres_credential_repository import 
 )
 from auth_api.infrastructure.repositories.postgres_device_repository import (
     PostgresDeviceRepository,
+)
+from auth_api.infrastructure.repositories.postgres_password_change_unit import (
+    PostgresPasswordChangeUnit,
 )
 from auth_api.infrastructure.repositories.postgres_password_reset_token_repository import (
     PostgresPasswordResetTokenRepository,
@@ -70,6 +76,7 @@ __all__ = [
     "InMemoryAuthorizationCache",
     "InMemoryCredentialRepository",
     "InMemoryDeviceRepository",
+    "InMemoryPasswordChangeUnit",
     "InMemoryPasswordResetTokenRepository",
     "InMemoryRateLimiter",
     "InMemoryRefreshTokenRepository",
@@ -79,6 +86,7 @@ __all__ = [
     "InMemoryUserRepository",
     "PostgresCredentialRepository",
     "PostgresDeviceRepository",
+    "PostgresPasswordChangeUnit",
     "PostgresPasswordResetTokenRepository",
     "PostgresRefreshTokenRepository",
     "PostgresSessionRefreshUnit",

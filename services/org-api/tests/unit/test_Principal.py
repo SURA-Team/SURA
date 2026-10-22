@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from org_api.domain.permissions import (
     JOB_TITLES_CREATE,
     JOB_TITLES_DELETE,
@@ -10,6 +12,7 @@ from org_api.domain.permissions import (
     PROPERTIES_READ,
     PROPERTIES_UPDATE,
     PROPERTY_TYPES_SECTORS_UPDATE,
+    SECTOR_JOB_TITLES_UPDATE,
     SECTORS_CREATE,
     SECTORS_READ,
     SECTORS_UPDATE,
@@ -31,7 +34,17 @@ def test_CatalogoDeclaraAsPermissoesDePropriedadeCargoESetor() -> None:
         PROPERTY_TYPES_SECTORS_UPDATE,
         SECTORS_CREATE,
         SECTORS_UPDATE,
+        SECTOR_JOB_TITLES_UPDATE,
     )
+
+
+# `PermissionCode` do contrato de Usuarios: exatamente tres partes. Recurso aninhado usa
+# nome composto em camelCase, sem quarta parte (TASK-DOC-045).
+PERMISSION_CODE = re.compile(r"^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$")
+
+
+def test_TodoCodigoDoCatalogoTemTresPartes() -> None:
+    assert [code for code in PERMISSION_CATALOG if not PERMISSION_CODE.fullmatch(code)] == []
 
 
 def test_HasUnrestrictedAceitaPermissaoSemEscopo() -> None:

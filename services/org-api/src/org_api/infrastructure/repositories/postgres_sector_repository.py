@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from org_api.application.errors import PreconditionFailedError, SectorAlreadyExistsError
+from org_api.application.errors import (
+    PreconditionFailedError,
+    SectorAlreadyExistsError,
+)
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
 from org_api.domain.sector import Sector, SectorStatus
@@ -19,8 +24,7 @@ class PostgresSectorRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def save(self, sector: Sector) -> None:
-
+    def save(self, sector: Sector, check: Callable[[], None] | None = None) -> None:
         try:
             with self._session_factory.begin() as session:
                 # A linha fica bloqueada ate o fim da transacao: duas escritas a partir da
@@ -31,6 +35,12 @@ class PostgresSectorRepository:
                 else:
                     if model.version != sector.version - 1:
                         raise PreconditionFailedError
+                    if check is not None:
+                        # Roda com a linha do setor bloqueada para escrita. O vinculo por
+                        # tipo bloqueia os setores para leitura e exige que estejam ativos
+                        # (`_lock_active_sectors`): ou o vinculo gravou antes, e `check` o
+                        # le, ou ele espera esta transacao e encontra o setor inativo.
+                        check()
                     model.update_from_domain(sector)
         except IntegrityError as exc:
             # A restricao unica de normalized_name cobre o cadastro simultaneo do mesmo
@@ -41,6 +51,14 @@ class PostgresSectorRepository:
         with self._session_factory() as session:
             model = session.get(SectorModel, sector_id)
             return model.to_domain() if model is not None else None
+
+    def get_by_ids(self, sector_ids: tuple[str, ...]) -> dict[str, Sector]:
+        if not sector_ids:
+            return {}
+
+        with self._session_factory() as session:
+            models = session.scalars(select(SectorModel).where(SectorModel.id.in_(sector_ids)))
+            return {model.id: model.to_domain() for model in models}
 
     def get_by_normalized_name(self, normalized_name: str) -> Sector | None:
         with self._session_factory() as session:

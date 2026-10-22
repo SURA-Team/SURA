@@ -1,0 +1,168 @@
+"""Repositorio PostgreSQL dos cargos vinculados a cada setor (TASK-ORG-010)."""
+
+from __future__ import annotations
+
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, sessionmaker
+
+from org_api.application.errors import PreconditionFailedError, UnknownJobTitlesError
+from org_api.domain.job_title import JobTitleStatus
+from org_api.domain.sector import SectorAlreadyInactiveError, SectorStatus, SectorType
+from org_api.domain.sector_job_titles import SectorJobTitles
+from org_api.infrastructure.database.models import (
+    JobTitleModel,
+    SectorJobTitleModel,
+    SectorJobTitleVersionModel,
+    SectorModel,
+)
+
+
+class PostgresSectorJobTitleRepository:
+    """Persistencia SQLAlchemy sincrona; a substituicao e uma unica transacao."""
+
+    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+        self._session_factory = session_factory
+
+    def get(self, sector_id: str) -> SectorJobTitles:
+        with self._session_factory() as session:
+            return _read(session, sector_id)
+
+    def replace(
+        self,
+        sector_id: str,
+        job_title_ids: tuple[str, ...],
+        expected_version: int,
+    ) -> SectorJobTitles:
+        try:
+            with self._session_factory.begin() as session:
+                _lock_active_sector(session, sector_id)
+
+                # A linha da versao fica bloqueada ate o fim da transacao: duas substituicoes
+                # a partir da mesma versao nao passam juntas pela comparacao (ADR-017).
+                version_row = session.get(
+                    SectorJobTitleVersionModel, sector_id, with_for_update=True
+                )
+                if version_row is None:
+                    version_row = SectorJobTitleVersionModel(sector_id=sector_id, version=1)
+                    session.add(version_row)
+
+                if version_row.version != expected_version:
+                    raise PreconditionFailedError
+
+                _lock_job_titles(session, sector_id, job_title_ids)
+
+                session.execute(
+                    delete(SectorJobTitleModel).where(SectorJobTitleModel.sector_id == sector_id)
+                )
+                session.add_all(
+                    SectorJobTitleModel(
+                        sector_id=sector_id,
+                        job_title_id=job_title_id,
+                        position=position,
+                    )
+                    for position, job_title_id in enumerate(job_title_ids)
+                )
+                version_row.version = expected_version + 1
+        except IntegrityError as exc:
+            # Duas primeiras substituicoes simultaneas de um setor sem linha de versao
+            # violam a chave primaria da versao. Qualquer outra violacao segue como erro.
+            constraint = getattr(getattr(exc.orig, "diag", None), "constraint_name", None)
+            if constraint != "sector_job_title_versions_pkey":
+                raise
+            raise PreconditionFailedError from exc
+
+        return SectorJobTitles(
+            sector_id=sector_id,
+            job_title_ids=job_title_ids,
+            version=expected_version + 1,
+        )
+
+    def sectors_listing(self, job_title_id: str) -> tuple[str, ...]:
+        with self._session_factory() as session:
+            return tuple(
+                session.scalars(
+                    select(SectorJobTitleModel.sector_id)
+                    .where(SectorJobTitleModel.job_title_id == job_title_id)
+                    .order_by(SectorJobTitleModel.sector_id)
+                )
+            )
+
+    def job_titles_of_sector_type(self, sector_type: SectorType) -> frozenset[str]:
+        """Cargos das listas dos setores ativos do tipo, em uma consulta (TASK-ORG-017)."""
+
+        with self._session_factory() as session:
+            return frozenset(
+                session.scalars(
+                    select(SectorJobTitleModel.job_title_id)
+                    .join(SectorModel, SectorModel.id == SectorJobTitleModel.sector_id)
+                    .where(
+                        SectorModel.type == sector_type.value,
+                        SectorModel.status == SectorStatus.ACTIVE.value,
+                    )
+                    .distinct()
+                )
+            )
+
+
+def _lock_active_sector(session: Session, sector_id: str) -> None:
+    """Bloqueia o setor para leitura ate o fim da transacao e exige que esteja ativo.
+
+    O servico ja conferiu o setor antes, fora desta transacao. Conferir de novo com o
+    bloqueio impede que uma inativacao simultanea, que bloqueia a linha do setor para
+    escrita, deixe um setor inativo receber cargos.
+    """
+
+    status = session.scalar(
+        select(SectorModel.status).where(SectorModel.id == sector_id).with_for_update(read=True)
+    )
+    if status != SectorStatus.ACTIVE.value:
+        raise SectorAlreadyInactiveError
+
+
+def _lock_job_titles(session: Session, sector_id: str, job_title_ids: tuple[str, ...]) -> None:
+    """Bloqueia os cargos para leitura, exige que existam e que os novos estejam ativos.
+
+    So o cargo que entra na lista agora precisa estar ativo (`RN-ORG-98`); o que ja
+    estava nela pode continuar mesmo inativo (`RN-ORG-99`).
+    """
+
+    if not job_title_ids:
+        return
+
+    rows = session.execute(
+        select(JobTitleModel.id, JobTitleModel.status)
+        .where(JobTitleModel.id.in_(job_title_ids))
+        .with_for_update(read=True)
+    )
+    status_by_id = {job_title_id: status for job_title_id, status in rows}
+    kept = set(
+        session.scalars(
+            select(SectorJobTitleModel.job_title_id).where(
+                SectorJobTitleModel.sector_id == sector_id
+            )
+        )
+    )
+    for job_title_id in job_title_ids:
+        status = status_by_id.get(job_title_id)
+        if status is None:
+            raise UnknownJobTitlesError
+        if status != JobTitleStatus.ACTIVE.value and job_title_id not in kept:
+            raise UnknownJobTitlesError
+
+
+def _read(session: Session, sector_id: str) -> SectorJobTitles:
+    version_row = session.get(SectorJobTitleVersionModel, sector_id)
+    job_title_ids = tuple(
+        session.scalars(
+            select(SectorJobTitleModel.job_title_id)
+            .where(SectorJobTitleModel.sector_id == sector_id)
+            .order_by(SectorJobTitleModel.position)
+        )
+    )
+
+    return SectorJobTitles(
+        sector_id=sector_id,
+        job_title_ids=job_title_ids,
+        version=version_row.version if version_row is not None else 1,
+    )

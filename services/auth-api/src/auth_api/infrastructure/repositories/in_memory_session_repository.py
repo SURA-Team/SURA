@@ -51,6 +51,16 @@ class InMemorySessionRepository:
 
             return deepcopy(session) if session is not None else None
 
+    def find_by_user(self, user_id: str) -> list[Session]:
+        """Sessoes do usuario, em qualquer situacao."""
+
+        with self._lock:
+            return [
+                deepcopy(session)
+                for session in self._sessions_by_id.values()
+                if session.user_id == user_id
+            ]
+
     def get_active_by_id(self, session_id: str) -> Session | None:
         """Busca uma sessao ativa e ainda nao expirada."""
 

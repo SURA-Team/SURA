@@ -11,9 +11,11 @@ from job_title_fixtures import (
 )
 
 from org_api.application.errors import PermissionDeniedError
+from org_api.application.job_title_service import JobTitleService
 from org_api.application.ports.job_title_repository import JobTitleSortBy
 from org_api.domain.job_title import JobTitleStatus
 from org_api.domain.permissions import JOB_TITLES_CREATE, JOB_TITLES_READ
+from org_api.domain.sector import SectorType
 
 
 def _context_with(*names: str):
@@ -125,3 +127,39 @@ def test_PermissaoCondicionalAEscopoNaoAutorizaALeitura() -> None:
 
     with pytest.raises(PermissionDeniedError):
         build_job_title_context().service.list(scoped, page=1, page_size=20)
+
+
+class _FakeSectorJobTitles:
+    """Cargos de cada tipo de setor, no lugar das listas dos setores (TASK-ORG-017)."""
+
+    def __init__(self, by_type: dict[SectorType, frozenset[str]]) -> None:
+        self._by_type = by_type
+
+    def job_titles_of_sector_type(self, sector_type: SectorType) -> frozenset[str]:
+        return self._by_type.get(sector_type, frozenset())
+
+
+def test_CA1_FiltroSectorTypeRestringeAosCargosDosSetoresDoTipoAntesDaPaginacao() -> None:
+    ctx = _context_with("Recepcionista", "Auxiliar", "Camareira")
+    service = JobTitleService(
+        repository=ctx.repository,
+        code_sequence=ctx.sequence,
+        audit_trail=ctx.audit,
+        sector_job_titles=_FakeSectorJobTitles(
+            {SectorType.OPERATIONAL: frozenset({"job-title-1", "job-title-3"})}
+        ),
+    )
+
+    result = service.list(ADMIN, page=1, page_size=1, sector_type=SectorType.OPERATIONAL)
+
+    assert [item.name for item in result.items] == ["Camareira"]
+    assert (result.total_items, result.total_pages) == (2, 2)
+    assert service.list(ADMIN, page=1, page_size=20, sector_type=SectorType.SUPPORT).items == ()
+
+
+def test_SemListasDeSetoresOFiltroSectorTypeNaoEncontraCargos() -> None:
+    ctx = _context_with("Recepcionista")
+
+    result = ctx.service.list(ADMIN, page=1, page_size=20, sector_type=SectorType.OPERATIONAL)
+
+    assert (result.items, result.total_items) == ((), 0)

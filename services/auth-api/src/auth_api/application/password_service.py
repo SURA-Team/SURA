@@ -31,7 +31,7 @@ def validate_password_length(plain_password: str) -> None:
 
 
 def validate_new_password(plain_password: str) -> None:
-    """Aplica a politica somente a senhas novas."""
+    """Aplica a politica somente a senhas novas: tamanho e as quatro classes."""
 
     validate_password_length(plain_password)
     if len(plain_password) < MIN_PASSWORD_CHARACTERS:
@@ -43,8 +43,7 @@ def validate_new_password(plain_password: str) -> None:
     if not any(character.isdigit() for character in plain_password):
         raise PasswordPolicyError("A senha deve conter um numero.")
     if not any(
-        not character.isalnum() and not character.isspace()
-        for character in plain_password
+        not character.isalnum() and not character.isspace() for character in plain_password
     ):
         raise PasswordPolicyError("A senha deve conter um simbolo.")
 

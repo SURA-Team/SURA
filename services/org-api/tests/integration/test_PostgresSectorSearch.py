@@ -61,7 +61,7 @@ def _sector(
     sector_type: SectorType = SectorType.OPERATIONAL,
     inactive: bool = False,
 ) -> Sector:
-    sector = Sector.new(sector_id, name, sector_type, NOW)
+    sector = Sector.new(sector_id, name, sector_type, NOW, code=f"SET-{sector_id}")
 
     return sector.inactivated(NOW) if inactive else sector
 

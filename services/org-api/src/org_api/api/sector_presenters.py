@@ -5,6 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from org_api.application.sector_service import SectorListResult, SectorView
+from org_api.domain.sector import SectorType
+
+# Rotulos dos tipos de setor no formulario, como no exemplo de `getSectorFormOptions`.
+SECTOR_TYPE_LABELS = {
+    SectorType.OPERATIONAL: "Operacional",
+    SectorType.ADMINISTRATIVE: "Administrativo",
+    SectorType.SUPPORT: "Suporte",
+}
 
 
 def present_sector(view: SectorView) -> dict[str, Any]:
@@ -18,6 +26,7 @@ def present_sector(view: SectorView) -> dict[str, Any]:
     sector = view.sector
     body: dict[str, Any] = {
         "id": sector.sector_id,
+        "code": sector.code,
         "name": sector.name,
         "type": sector.type.value,
         "presence": [item.value for item in sector.presence],
@@ -48,4 +57,15 @@ def present_sector_list(result: SectorListResult) -> dict[str, Any]:
             "totalItems": result.total_items,
             "totalPages": result.total_pages,
         },
+    }
+
+
+def present_sector_form_options(types: tuple[SectorType, ...]) -> dict[str, Any]:
+    """Monta `data` de `getSectorFormOptions`: so os tipos, sem cargos (ADR-020)."""
+
+    return {
+        "types": [
+            {"label": SECTOR_TYPE_LABELS[sector_type], "value": sector_type.value}
+            for sector_type in types
+        ]
     }

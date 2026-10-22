@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from threading import RLock
+
 from org_api.application.errors import PreconditionFailedError
 from org_api.application.ports.listing import ListSortBy
 from org_api.application.ports.sector_repository import SectorPage, SectorQuery
@@ -9,22 +12,38 @@ from org_api.domain.sector import Sector, SectorStatus
 
 
 class InMemorySectorRepository:
-    """Guarda os setores em dicionario, com a ordenacao da listagem."""
+    """Guarda os setores em dicionario, com a ordenacao da listagem.
+
+    `lock` serializa as gravacoes. Os repositorios em memoria dos setores por tipo
+    (TASK-ORG-015) e dos cargos por setor (TASK-ORG-010) usam a mesma trava: a inativacao,
+    com a sua verificacao, e esses vinculos nao se intercalam, como no PostgreSQL.
+    """
 
     def __init__(self, sectors: list[Sector] | None = None) -> None:
         self._sectors: dict[str, Sector] = {}
+        self.lock = RLock()
         for sector in sectors or []:
             self.save(sector)
 
-    def save(self, sector: Sector) -> None:
-        current = self._sectors.get(sector.sector_id)
-        if current is not None and current.version != sector.version - 1:
-            raise PreconditionFailedError
+    def save(self, sector: Sector, check: Callable[[], None] | None = None) -> None:
+        with self.lock:
+            current = self._sectors.get(sector.sector_id)
+            if current is not None and current.version != sector.version - 1:
+                raise PreconditionFailedError
+            if current is not None and check is not None:
+                check()
 
-        self._sectors[sector.sector_id] = sector
+            self._sectors[sector.sector_id] = sector
 
     def get_by_id(self, sector_id: str) -> Sector | None:
         return self._sectors.get(sector_id)
+
+    def get_by_ids(self, sector_ids: tuple[str, ...]) -> dict[str, Sector]:
+        return {
+            sector_id: self._sectors[sector_id]
+            for sector_id in sector_ids
+            if sector_id in self._sectors
+        }
 
     def get_by_normalized_name(self, normalized_name: str) -> Sector | None:
         for sector in self._sectors.values():

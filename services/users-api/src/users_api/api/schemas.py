@@ -2,24 +2,42 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationInfo,
+    field_validator,
+)
 
 from users_api.domain.authorization import PermissionScope
+from users_api.domain.user import UserStatus
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 SERVICE_PREFIX_PATTERN = r"^[a-z][a-zA-Z]*$"
 PERMISSION_CODE_PATTERN = r"^[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*$"
 # `RoleCode` do contrato de Usuarios (ADR-013).
 ROLE_CODE_PATTERN = r"^[a-z][a-z0-9-]{1,49}$"
-# Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`).
+# Limites do contrato de Usuarios (`Page` e `PageSize` int32, `countPropertyUserLinks`,
+# `countSectorUserLinks` e `listPropertyJobTitles`).
 MAX_PAGE = 2_147_483_647
 MAX_PAGE_SIZE = 100
 MAX_PROPERTY_IDS = 100
+MAX_SECTOR_IDS = 100
+# `listPropertyManagerCandidates`.
+MAX_CANDIDATES_LIMIT = 50
+DEFAULT_CANDIDATES_LIMIT = 8
+MAX_CANDIDATES_QUERY_LENGTH = 254
 
 # Sem caracteres de controle: o PostgreSQL recusa NUL em texto.
 PropertyId = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00-\x1f\x7f]+$")]
+SectorId = PropertyId
+# Texto de busca e identificadores dos filtros de `listUsers`, com a mesma restricao.
+FilterText = PropertyId
 
 
 class UserLinksQuery(BaseModel):
@@ -32,12 +50,76 @@ class UserLinksQuery(BaseModel):
     pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
 
 
+class InvitationListQuery(BaseModel):
+    """`listInvitations`: paginacao padrao 20 e filtro opcional de situacao."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
+    pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
+    status: Literal["invited", "invitation_expired"] | None = None
+
+
+class UserListQuery(BaseModel):
+    """`listUsers`: busca, filtros, ordenacao (padrao `name asc`) e paginacao padrao 20."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
+    pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
+    search: FilterText | None = None
+    status: UserStatus | None = None
+    role: Annotated[str, StringConstraints(pattern=ROLE_CODE_PATTERN)] | None = None
+    propertyId: FilterText | None = None
+    sectorId: FilterText | None = None
+    jobTitleId: FilterText | None = None
+    # `createdTo` vem antes, para a validacao de `createdFrom` ja o conhecer.
+    createdTo: date | None = None
+    createdFrom: date | None = None
+    sortBy: Literal["name", "createdAt"] = "name"
+    sortOrder: Literal["asc", "desc"] = "asc"
+
+    @field_validator("createdFrom")
+    @classmethod
+    def _not_after_created_to(cls, value: date | None, info: ValidationInfo) -> date | None:
+        created_to = info.data.get("createdTo")
+        if value is not None and created_to is not None and value > created_to:
+            raise ValueError("createdFrom posterior a createdTo.")
+        return value
+
+
 class UserLinkCountsQuery(BaseModel):
     """`countPropertyUserLinks`: `propertyId` repetido, de 1 a 100 vezes."""
 
     model_config = ConfigDict(extra="forbid")
 
     propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+class SectorLinkCountsQuery(BaseModel):
+    """`countSectorUserLinks`: `sectorId` e `propertyId` repetidos, de 1 a 100 vezes cada."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sectorId: Annotated[list[SectorId], Field(min_length=1, max_length=MAX_SECTOR_IDS)]
+    propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+class PropertyJobTitlesQuery(BaseModel):
+    """`listPropertyJobTitles`: `propertyId` repetido, de 1 a 100 vezes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+class PropertyManagerCandidatesQuery(BaseModel):
+    """`listPropertyManagerCandidates`: `query` opcional e `limit` de 1 a 50, padrao 8."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    query: Annotated[str, StringConstraints(max_length=MAX_CANDIDATES_QUERY_LENGTH)] = ""
+    limit: Annotated[int, Field(ge=1, le=MAX_CANDIDATES_LIMIT)] = DEFAULT_CANDIDATES_LIMIT
 
 
 class IdentityByEmailQuery(BaseModel):
@@ -82,6 +164,34 @@ class InactivationInput(BaseModel):
 
     # Motivo so com espacos conta como vazio.
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class OfficialLinkInput(BaseModel):
+    """`OfficialLink` do contrato: propriedade, setor e cargo, sempre completos."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    propertyId: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    sectorId: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+    jobTitleId: Annotated[str, StringConstraints(min_length=1, max_length=64)]
+
+
+class InvitationInput(BaseModel):
+    """`InvitationInput` do contrato: so e-mail, vinculo oficial e data de admissao.
+
+    Senha, gestor, nome e qualquer outro campo sao recusados (ADR-011). O intervalo da
+    data de admissao depende do dia atual e e conferido no servico.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Normalizado como no login: sem espacos nas pontas e em minusculas.
+    email: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, to_lower=True, max_length=254, pattern=EMAIL_PATTERN),
+    ]
+    officialLink: OfficialLinkInput
+    admissionDate: date
 
 
 class RoleCodesInput(BaseModel):

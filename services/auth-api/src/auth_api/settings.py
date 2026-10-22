@@ -47,6 +47,9 @@ DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS = 300
 DEFAULT_PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS = 300
+# `changePassword`: os mesmos valores do forgot e do reset (decisao de 2026-10-21, TASK-AUTH-039).
+DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_MAX_REQUESTS = 5
+DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS = 300
 DEFAULT_SURA_ENV = "local"
 DEFAULT_PASSWORD_RESET_EMAIL_SENDER_BACKEND = "noop"
 DEFAULT_PASSWORD_RESET_EMAIL_FROM = ""
@@ -110,6 +113,10 @@ class AuthSettings:
     password_reset_rate_limit_max_requests: int = DEFAULT_PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS
     password_reset_rate_limit_window_seconds: int = (
         DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS
+    )
+    password_change_rate_limit_max_requests: int = DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_MAX_REQUESTS
+    password_change_rate_limit_window_seconds: int = (
+        DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS
     )
     sura_env: str = DEFAULT_SURA_ENV
     password_reset_email_sender_backend: str = DEFAULT_PASSWORD_RESET_EMAIL_SENDER_BACKEND
@@ -317,6 +324,16 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             source,
             "PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS,
+        ),
+        password_change_rate_limit_max_requests=_read_positive_int(
+            source,
+            "PASSWORD_CHANGE_RATE_LIMIT_MAX_REQUESTS",
+            DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_MAX_REQUESTS,
+        ),
+        password_change_rate_limit_window_seconds=_read_positive_int(
+            source,
+            "PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS",
+            DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS,
         ),
         sura_env=sura_env,
         password_reset_email_sender_backend=password_reset_email_sender_backend,

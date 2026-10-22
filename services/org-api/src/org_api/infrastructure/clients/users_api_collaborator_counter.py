@@ -1,8 +1,11 @@
-"""Contagem de colaboradores pelo `countPropertyUserLinks` do Servico de Usuarios (ADR-016).
+"""Consultas do Servico de Usuarios (ADR-016): `countPropertyUserLinks`, `countSectorUserLinks`
+e `listPropertyJobTitles`.
 
-Ate 100 propriedades por chamada, com timeout, retentativa, circuit breaker (HLD 5.4) e um
-cache de vida curta em memoria sobre as contagens. Repassa o token do usuario enquanto a
-autenticacao entre servicos esta PENDENTE.
+Ate 100 propriedades (e 100 setores) por chamada, com timeout, retentativa, circuit breaker
+(HLD 5.4) e, na contagem por propriedade e nos cargos por propriedade (TASK-ORG-010), um
+cache de vida curta em memoria. A contagem por setor (TASK-USER-012) decide uma escrita e
+nao usa cache. Repassa o token do usuario enquanto a autenticacao entre servicos esta
+PENDENTE.
 """
 
 from __future__ import annotations
@@ -18,6 +21,13 @@ from sura_common.tracing import CORRELATION_ID_HEADER
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
 )
+from org_api.application.ports.property_job_titles import (
+    PropertyJobTitlesUnavailableError,
+)
+from org_api.application.ports.sector_link_counter import (
+    SectorLinkCount,
+    SectorLinkCountUnavailableError,
+)
 from org_api.infrastructure.clients.circuit_breaker import (
     CircuitBreaker,
     CircuitOpenError,
@@ -31,14 +41,18 @@ from org_api.infrastructure.clients.dependency_failure_log import (
 )
 
 LINK_COUNTS_PATH = "users/link-counts"
+SECTOR_LINK_COUNTS_PATH = "users/sector-link-counts"
+PROPERTY_JOB_TITLES_PATH = "users/property-job-titles"
 MAX_PROPERTY_IDS_PER_CALL = 100
+MAX_SECTOR_IDS_PER_CALL = 100
 
 
 class UsersApiLinkCountClient:
-    """Cliente HTTP sincrono de `countPropertyUserLinks`, compartilhado pelo servico.
+    """Cliente HTTP sincrono das contagens do Servico de Usuarios, compartilhado pelo servico.
 
-    O circuit breaker e unico para todas as requisicoes: depois das falhas seguidas, o
-    Servico de Usuarios deixa de ser chamado ate o fim do intervalo de reabertura.
+    O circuit breaker e unico para todas as requisicoes, das duas contagens: depois das
+    falhas seguidas, o Servico de Usuarios deixa de ser chamado ate o fim do intervalo de
+    reabertura.
 
     O cache guarda a contagem de cada propriedade por `cache_ttl_seconds` e fica so na
     memoria do processo: nada e gravado no banco de Estrutura Organizacional (ADR-001 e
@@ -64,6 +78,7 @@ class UsersApiLinkCountClient:
         self._cache_ttl_seconds = cache_ttl_seconds
         self._clock = clock
         self._cache: dict[str, tuple[int, float]] = {}
+        self._job_titles_cache: dict[str, tuple[tuple[str, ...], float]] = {}
         self._cache_lock = Lock()
 
     def for_request(
@@ -74,6 +89,104 @@ class UsersApiLinkCountClient:
         """Contador ligado ao token e a correlacao da requisicao em andamento."""
 
         return UsersApiCollaboratorCounter(self, access_token, correlation_id)
+
+    def sector_counter_for_request(
+        self,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> UsersApiSectorLinkCounter:
+        """Contador por setor ligado ao token e a correlacao da requisicao (TASK-USER-012)."""
+
+        return UsersApiSectorLinkCounter(self, access_token, correlation_id)
+
+    def job_titles_for_request(
+        self,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> UsersApiPropertyJobTitlesReader:
+        """Leitor dos cargos por propriedade ligado ao token e a correlacao (TASK-ORG-010)."""
+
+        return UsersApiPropertyJobTitlesReader(self, access_token, correlation_id)
+
+    def list_property_job_titles(
+        self,
+        property_ids: Sequence[str],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> dict[str, tuple[str, ...]]:
+        """Cargos distintos de cada propriedade, com o mesmo cache da contagem por propriedade.
+
+        O `jobTitlesCount` e so exibido e nao decide escrita, por isso usa o cache, como o
+        `collaboratorsCount` (TASK-ORG-005 e TASK-ORG-010).
+        """
+
+        unique_ids = list(dict.fromkeys(property_ids))
+        found = _valid_entries(
+            self._job_titles_cache,
+            unique_ids,
+            self._cache_ttl_seconds,
+            self._clock,
+            self._cache_lock,
+        )
+        missing = [property_id for property_id in unique_ids if property_id not in found]
+        fetched: dict[str, tuple[str, ...]] = {}
+
+        for start in range(0, len(missing), MAX_PROPERTY_IDS_PER_CALL):
+            chunk = missing[start : start + MAX_PROPERTY_IDS_PER_CALL]
+            fetched.update(
+                self._fetch(
+                    PROPERTY_JOB_TITLES_PATH,
+                    [("propertyId", property_id) for property_id in chunk],
+                    lambda body, c=chunk: _parse_job_titles(body, c),
+                    access_token,
+                    correlation_id,
+                    PropertyJobTitlesUnavailableError,
+                )
+            )
+
+        if self._cache_ttl_seconds > 0 and fetched:
+            expires_at = self._clock() + self._cache_ttl_seconds
+            with self._cache_lock:
+                for property_id, job_title_ids in fetched.items():
+                    self._job_titles_cache[property_id] = (job_title_ids, expires_at)
+        found.update(fetched)
+
+        return {property_id: found[property_id] for property_id in unique_ids}
+
+    def count_sector_links(
+        self,
+        sector_ids: Sequence[str],
+        property_ids: Sequence[str],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> dict[tuple[str, str], SectorLinkCount]:
+        """Contagem de cada par (setor, propriedade), sem cache, em blocos de ate 100."""
+
+        unique_sectors = list(dict.fromkeys(sector_ids))
+        unique_properties = list(dict.fromkeys(property_ids))
+        counts: dict[tuple[str, str], SectorLinkCount] = {}
+
+        for sector_start in range(0, len(unique_sectors), MAX_SECTOR_IDS_PER_CALL):
+            sectors = unique_sectors[sector_start : sector_start + MAX_SECTOR_IDS_PER_CALL]
+            for property_start in range(0, len(unique_properties), MAX_PROPERTY_IDS_PER_CALL):
+                properties = unique_properties[
+                    property_start : property_start + MAX_PROPERTY_IDS_PER_CALL
+                ]
+                params = [("sectorId", sector_id) for sector_id in sectors] + [
+                    ("propertyId", property_id) for property_id in properties
+                ]
+                counts.update(
+                    self._fetch(
+                        SECTOR_LINK_COUNTS_PATH,
+                        params,
+                        lambda body, s=sectors, p=properties: _parse_sector_counts(body, s, p),
+                        access_token,
+                        correlation_id,
+                        SectorLinkCountUnavailableError,
+                    )
+                )
+
+        return counts
 
     def count(
         self,
@@ -134,13 +247,33 @@ class UsersApiLinkCountClient:
         access_token: str,
         correlation_id: str | None,
     ) -> dict[str, int]:
+        return self._fetch(
+            LINK_COUNTS_PATH,
+            [("propertyId", property_id) for property_id in property_ids],
+            lambda body: _parse_counts(body, property_ids),
+            access_token,
+            correlation_id,
+            CollaboratorCountUnavailableError,
+        )
+
+    def _fetch[ResultT](
+        self,
+        path: str,
+        params: list[tuple[str, str]],
+        parse: Callable[[Any], ResultT],
+        access_token: str,
+        correlation_id: str | None,
+        unavailable: type[Exception],
+    ) -> ResultT:
+        """Uma consulta com circuit breaker e retentativa; qualquer falha vira `unavailable`."""
+
         try:
             self._circuit_breaker.before_call()
         except CircuitOpenError as exc:
             self._failure_log.record(CIRCUIT_OPEN, correlation_id)
-            raise CollaboratorCountUnavailableError from exc
+            raise unavailable from exc
 
-        response = self._get_with_retry(property_ids, access_token, correlation_id)
+        response = self._get_with_retry(path, params, access_token, correlation_id, unavailable)
 
         if response.status_code != httpx.codes.OK:
             if response.status_code >= 500:
@@ -152,35 +285,36 @@ class UsersApiLinkCountClient:
             self._failure_log.record(
                 HTTP_STATUS, correlation_id, status_code=response.status_code
             )
-            raise CollaboratorCountUnavailableError
+            raise unavailable
 
         try:
-            counts = _parse_counts(response.json(), property_ids)
+            result = parse(response.json())
         except (ValueError, KeyError, TypeError) as exc:
             self._circuit_breaker.record_failure()
             self._failure_log.record(
                 INVALID_RESPONSE, correlation_id, error_type=type(exc).__name__
             )
-            raise CollaboratorCountUnavailableError from exc
+            raise unavailable from exc
 
         self._circuit_breaker.record_success()
 
-        return counts
+        return result
 
     def _get_with_retry(
         self,
-        property_ids: list[str],
+        path: str,
+        params: list[tuple[str, str]],
         access_token: str,
         correlation_id: str | None,
+        unavailable: type[Exception],
     ) -> httpx.Response:
         headers = {"Authorization": f"Bearer {access_token}"}
         if correlation_id:
             headers[CORRELATION_ID_HEADER] = correlation_id
-        params = [("propertyId", property_id) for property_id in property_ids]
 
         for attempt in range(self._max_retries + 1):
             try:
-                response = self._client.get(LINK_COUNTS_PATH, params=params, headers=headers)
+                response = self._client.get(path, params=params, headers=headers)
             except httpx.TransportError as exc:
                 if attempt < self._max_retries:
                     continue
@@ -188,7 +322,7 @@ class UsersApiLinkCountClient:
                 self._failure_log.record(
                     NETWORK_ERROR, correlation_id, error_type=type(exc).__name__
                 )
-                raise CollaboratorCountUnavailableError from exc
+                raise unavailable from exc
 
             if response.status_code >= 500 and attempt < self._max_retries:
                 continue
@@ -222,6 +356,56 @@ class UsersApiCollaboratorCounter:
         )
 
 
+class UsersApiPropertyJobTitlesReader:
+    """Implementa o port PropertyJobTitlesReader para uma requisicao (TASK-ORG-010)."""
+
+    def __init__(
+        self,
+        client: UsersApiLinkCountClient,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> None:
+        self._client = client
+        self._access_token = access_token
+        self._correlation_id = correlation_id
+
+    def job_title_ids_by_property(
+        self, property_ids: Sequence[str]
+    ) -> Mapping[str, tuple[str, ...]]:
+        if not property_ids:
+            return {}
+
+        return self._client.list_property_job_titles(
+            property_ids, self._access_token, self._correlation_id
+        )
+
+
+class UsersApiSectorLinkCounter:
+    """Implementa o port SectorLinkCounter para uma requisicao (TASK-USER-012)."""
+
+    def __init__(
+        self,
+        client: UsersApiLinkCountClient,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> None:
+        self._client = client
+        self._access_token = access_token
+        self._correlation_id = correlation_id
+
+    def count(
+        self,
+        sector_ids: Sequence[str],
+        property_ids: Sequence[str],
+    ) -> Mapping[tuple[str, str], SectorLinkCount]:
+        if not sector_ids or not property_ids:
+            return {}
+
+        return self._client.count_sector_links(
+            sector_ids, property_ids, self._access_token, self._correlation_id
+        )
+
+
 def _parse_counts(body: Any, property_ids: list[str]) -> dict[str, int]:
     items = body["data"]["items"]
     if not isinstance(items, list):
@@ -242,3 +426,86 @@ def _parse_counts(body: Any, property_ids: list[str]) -> dict[str, int]:
         raise KeyError("A resposta nao trouxe todas as propriedades pedidas.")
 
     return {property_id: counts[property_id] for property_id in property_ids}
+
+
+def _parse_sector_counts(
+    body: Any,
+    sector_ids: list[str],
+    property_ids: list[str],
+) -> dict[tuple[str, str], SectorLinkCount]:
+    items = body["data"]["items"]
+    if not isinstance(items, list):
+        raise TypeError("items deve ser uma lista.")
+
+    counts: dict[tuple[str, str], SectorLinkCount] = {}
+    for item in items:
+        sector_id = item["sectorId"]
+        property_id = item["propertyId"]
+        if not isinstance(sector_id, str) or not isinstance(property_id, str):
+            raise TypeError("Contagem em formato invalido.")
+        counts[(sector_id, property_id)] = SectorLinkCount(
+            linked_users_count=_non_negative_int(item["linkedUsersCount"]),
+            pending_invitations_count=_non_negative_int(item["pendingInvitationsCount"]),
+        )
+
+    wanted = [(sector_id, property_id) for sector_id in sector_ids for property_id in property_ids]
+    if any(pair not in counts for pair in wanted):
+        raise KeyError("A resposta nao trouxe todos os pares de setor e propriedade pedidos.")
+
+    return {pair: counts[pair] for pair in wanted}
+
+
+def _non_negative_int(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise TypeError("Contagem em formato invalido.")
+
+    return value
+
+
+def _parse_job_titles(body: Any, property_ids: list[str]) -> dict[str, tuple[str, ...]]:
+    items = body["data"]["items"]
+    if not isinstance(items, list):
+        raise TypeError("items deve ser uma lista.")
+
+    job_titles: dict[str, tuple[str, ...]] = {}
+    for item in items:
+        property_id = item["propertyId"]
+        ids = item["jobTitleIds"]
+        if not isinstance(property_id, str) or not isinstance(ids, list):
+            raise TypeError("Cargos em formato invalido.")
+        if not all(isinstance(job_title_id, str) for job_title_id in ids):
+            raise TypeError("Cargos em formato invalido.")
+        job_titles[property_id] = tuple(dict.fromkeys(ids))
+
+    if any(property_id not in job_titles for property_id in property_ids):
+        raise KeyError("A resposta nao trouxe todas as propriedades pedidas.")
+
+    return {property_id: job_titles[property_id] for property_id in property_ids}
+
+
+def _valid_entries[ValueT](
+    cache: dict[str, tuple[ValueT, float]],
+    keys: list[str],
+    ttl_seconds: float,
+    clock: Callable[[], float],
+    lock: Lock,
+) -> dict[str, ValueT]:
+    """Entradas ainda validas no cache; as vencidas saem dele. Com TTL 0, nada."""
+
+    if ttl_seconds <= 0:
+        return {}
+
+    now = clock()
+    found: dict[str, ValueT] = {}
+    with lock:
+        for key in keys:
+            entry = cache.get(key)
+            if entry is None:
+                continue
+            value, expires_at = entry
+            if now < expires_at:
+                found[key] = value
+            else:
+                del cache[key]
+
+    return found

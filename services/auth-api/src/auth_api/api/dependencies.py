@@ -22,12 +22,18 @@ from auth_api.application.auth_service import (
 )
 from auth_api.application.authorization_service import AuthorizationService
 from auth_api.application.directory_user_repository import DirectoryUserRepository
+from auth_api.application.password_change_service import (
+    PasswordChangeService,
+)
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
 from auth_api.application.ports.authorization import AuthorizationCache
 from auth_api.application.ports.credential_repository import CredentialRepository
 from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.first_access_email_sender import FirstAccessEmailSender
+from auth_api.application.ports.password_change_unit import (
+    PasswordChangeUnit,
+)
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
 )
@@ -59,6 +65,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryAuthorizationCache,
     InMemoryCredentialRepository,
     InMemoryDeviceRepository,
+    InMemoryPasswordChangeUnit,
     InMemoryPasswordResetTokenRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
@@ -66,6 +73,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryTemporaryPasswordRepository,
     PostgresCredentialRepository,
     PostgresDeviceRepository,
+    PostgresPasswordChangeUnit,
     PostgresPasswordResetTokenRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
@@ -177,6 +185,56 @@ def get_temporary_password_service() -> TemporaryPasswordService:
         email_sender=_build_first_access_email_sender(settings),
         auth_service=get_auth_service(),
         audit_repository=_get_or_create_audit_repository(settings),
+    )
+
+
+def get_password_change_service() -> PasswordChangeService:
+    """Troca de senha no primeiro acesso e na sessao comum (TASK-AUTH-039, TASK-AUTH-032)."""
+
+    settings = get_auth_settings()
+    password_service = PasswordService()
+    user_repository = _get_or_create_user_repository(settings, password_service)
+
+    if not isinstance(user_repository, DirectoryUserRepository):
+        raise TypeError("A troca de senha exige o repositorio de usuarios do diretorio.")
+
+    repository = _get_or_create_temporary_password_repository(settings, user_repository)
+
+    return PasswordChangeService(
+        repository=repository,
+        credentials=user_repository.credentials,
+        unit=_build_password_change_unit(settings, repository),
+        password_service=password_service,
+        audit_repository=_get_or_create_audit_repository(settings),
+    )
+
+
+def _build_password_change_unit(
+    settings: AuthSettings,
+    repository: TemporaryPasswordRepository,
+) -> PasswordChangeUnit:
+    """Credencial, senha temporaria, sessoes e refresh tokens precisam do mesmo backend."""
+
+    sessions = _get_or_create_session_repository(settings)
+    refresh_tokens = _get_or_create_refresh_token_repository(settings)
+
+    if isinstance(sessions, PostgresSessionRepository) and isinstance(
+        repository, PostgresTemporaryPasswordRepository
+    ):
+        # Mesmo sessionmaker das sessoes e dos refresh tokens; as tabelas estao no mesmo banco.
+        return PostgresPasswordChangeUnit(sessions.session_factory)
+
+    if (
+        isinstance(sessions, InMemorySessionRepository)
+        and isinstance(refresh_tokens, InMemoryRefreshTokenRepository)
+        and isinstance(repository, InMemoryTemporaryPasswordRepository)
+    ):
+        return InMemoryPasswordChangeUnit(repository, sessions, refresh_tokens)
+
+    raise ValueError(
+        "USER_REPOSITORY_BACKEND, SESSION_REPOSITORY_BACKEND e "
+        "REFRESH_TOKEN_REPOSITORY_BACKEND devem usar o mesmo backend: a troca de senha "
+        "exige uma unica transacao."
     )
 
 
@@ -585,16 +643,46 @@ async def authentication_required_exception_handler(
     )
 
 
+AUTH_PASSWORD_CHANGE_REQUIRED_CODE = "AUTH_PASSWORD_CHANGE_REQUIRED"
+AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE = "Troque sua senha para continuar."
+
+
+class PasswordChangeRequiredError(Exception):
+    """Sessao restrita numa rota que ela nao pode usar (`RN-AUTH-38`, ADR-026)."""
+
+
+async def password_change_required_exception_handler(
+    request: Request,
+    exc: PasswordChangeRequiredError,
+) -> JSONResponse:
+    """HTTP 403 sem `requiredPermission`: excecao do ADR-026 ao ADR-019."""
+
+    del request, exc
+
+    return JSONResponse(
+        status_code=status.HTTP_403_FORBIDDEN,
+        content=jsonable_encoder(
+            build_error_response(
+                code=AUTH_PASSWORD_CHANGE_REQUIRED_CODE,
+                message=AUTH_PASSWORD_CHANGE_REQUIRED_MESSAGE,
+            )
+        ),
+    )
+
+
 AUTHENTICATED_SESSION_ID_STATE = "authenticated_session_id"
 AUTHENTICATED_ACTIVITY_RECORDER_STATE = "authenticated_activity_recorder"
 
 
-def get_current_auth_context(
+def get_auth_context_allowing_restricted_session(
     request: Request,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     authorization: Annotated[str | None, Header(alias="Authorization")] = None,
 ) -> AuthenticatedContext:
-    """Valida o Bearer e marca a requisicao; o middleware grava a atividade depois da resposta."""
+    """Valida o Bearer e marca a requisicao; o middleware grava a atividade depois da resposta.
+
+    Aceita a sessao restrita: use so nas rotas liberadas a ela (`RN-AUTH-38`).
+    """
 
     access_token = _extract_bearer_token(authorization)
 
@@ -612,6 +700,24 @@ def get_current_auth_context(
         AUTHENTICATED_ACTIVITY_RECORDER_STATE,
         auth_service.record_authenticated_activity,
     )
+
+    return context
+
+
+def get_current_auth_context(
+    context: Annotated[
+        AuthenticatedContext,
+        Depends(get_auth_context_allowing_restricted_session),
+    ],
+) -> AuthenticatedContext:
+    """Contexto de toda rota protegida: a sessao restrita e negada por padrao (TASK-AUTH-039).
+
+    So `getCurrentUser`, `logout` e `changePassword` usam a dependencia que a aceita. A
+    restricao e lida da propria sessao, sem consulta a outro servico (ADR-026).
+    """
+
+    if context.session.password_change_required:
+        raise PasswordChangeRequiredError
 
     return context
 

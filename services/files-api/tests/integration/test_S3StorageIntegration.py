@@ -1,4 +1,4 @@
-"""Criterios da TASK-ARQ-001 e da TASK-ARQ-002 contra o armazenamento local.
+"""Criterios das TASK-ARQ-001, TASK-ARQ-002 e TASK-ARQ-003 contra o armazenamento local.
 
 Os testes so rodam com `FILES_S3_INTEGRATION=1` e o ambiente local de pe
 (`docker compose up s3 s3-init`), com as variaveis `S3_*` do `infra/compose/.env`
@@ -27,6 +27,7 @@ from files_api.api.dependencies import (
     build_released_storage,
     build_upload_url_signer,
 )
+from files_api.application.errors import FileInQuarantineError
 from files_api.application.file_contents import reprocessed_key
 from files_api.application.file_link_service import FileLinkService
 from files_api.application.file_read_url_service import FileReadUrlService
@@ -34,7 +35,12 @@ from files_api.application.file_service import FileService
 from files_api.application.orphan_cleanup import OrphanFileCleanup
 from files_api.application.quarantine import QuarantineVerification
 from files_api.domain.file import FileContentType, FileRecord, FileStatus, NewFile
-from files_api.domain.permissions import FILES_CREATE, GrantedPermission, Principal
+from files_api.domain.permissions import (
+    FILES_CREATE,
+    FILES_READ,
+    GrantedPermission,
+    Principal,
+)
 from files_api.infrastructure.images import PillowContentInspector, PillowJpegConverter
 from files_api.infrastructure.repositories import InMemoryFileRepository
 from files_api.infrastructure.scanning import (
@@ -51,6 +57,7 @@ pytestmark = pytest.mark.skipif(
 register_heif_opener()
 
 UPLOADER = Principal(user_id="user-integracao", permissions=(GrantedPermission(FILES_CREATE),))
+READER = Principal(user_id="leitor-integracao", permissions=(GrantedPermission(FILES_READ),))
 
 
 @pytest.fixture
@@ -160,6 +167,55 @@ def test_UrlDeLeituraDeixaDeFuncionarApos15Minutos(
     _sign_as_if(monkeypatch, minutes_ago=15.5)
 
     url = build_read_url_signer(settings).sign_read("arq001-expirada").url
+
+    assert httpx.get(url).status_code in {400, 403}
+
+
+def _jpeg() -> bytes:
+    output = io.BytesIO()
+    Image.new("RGB", (64, 32), (30, 120, 200)).save(output, format="JPEG")
+    return output.getvalue()
+
+
+def _released_for_preview(settings: FilesSettings, s3) -> tuple[FileReadUrlService, str]:
+    """Envia, verifica e libera um JPEG; devolve o servico da pre-visualizacao."""
+
+    _, created = s3
+    repository = InMemoryFileRepository()
+    record = _upload(settings, repository, _jpeg(), "image/jpeg")
+    created.append(record.storage_key)
+    service = FileReadUrlService(repository, build_read_url_signer(settings))
+
+    # Em verificacao, a pre-visualizacao e recusada antes de qualquer assinatura.
+    with pytest.raises(FileInQuarantineError):
+        service.issue_preview(READER, record.file_id)
+
+    assert _verification(settings, repository, SimulatedScanResult.APPROVE).verify(
+        record.file_id
+    ).released
+    return service, record.file_id
+
+
+def test_PreVisualizacaoFuncionaDentroDos15Minutos(
+    settings: FilesSettings, s3, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service, file_id = _released_for_preview(settings, s3)
+    _sign_as_if(monkeypatch, minutes_ago=14)
+
+    response = httpx.get(service.issue_preview(READER, file_id).url)
+
+    assert response.status_code == 200
+    assert response.content[:3] == b"\xff\xd8\xff"
+
+
+def test_PreVisualizacaoDeixaDeFuncionarApos15Minutos(
+    settings: FilesSettings, s3, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service, file_id = _released_for_preview(settings, s3)
+    # Emitida ha 15 minutos e 30 segundos pela propria pre-visualizacao (TASK-ARQ-003).
+    _sign_as_if(monkeypatch, minutes_ago=15.5)
+
+    url = service.issue_preview(READER, file_id).url
 
     assert httpx.get(url).status_code in {400, 403}
 
