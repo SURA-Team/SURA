@@ -52,7 +52,6 @@ O código de seis dígitos é exclusivo da redefinição de senha. O convite de 
 - Desenhar o wireframe do e-mail do código de recuperação de senha, na seção AUTENTICAÇÃO E ACESSOS / Mobile, ao lado das telas `AUTH 03.1` a `AUTH 03.3`;
 - reservar no wireframe as áreas de assunto, cabeçalho, título, texto de orientação, código de seis dígitos em destaque, validade de 10 minutos, aviso de que vale o código mais recente, aviso de segurança e rodapé;
 - exibir o código como texto que o usuário consiga ler e copiar manualmente;
-- usar textos provisórios identificados como tal enquanto o conteúdo do e-mail não estiver definido;
 - registrar o frame no [Inventário de páginas e frames — Wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md), com link e `node-id`.
 
 ## O que não deve ser feito (fora do escopo)
