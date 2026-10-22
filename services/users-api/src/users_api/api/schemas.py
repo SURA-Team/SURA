@@ -20,6 +20,10 @@ MAX_PAGE = 2_147_483_647
 MAX_PAGE_SIZE = 100
 MAX_PROPERTY_IDS = 100
 MAX_SECTOR_IDS = 100
+# `listPropertyManagerCandidates`.
+MAX_CANDIDATES_LIMIT = 50
+DEFAULT_CANDIDATES_LIMIT = 8
+MAX_CANDIDATES_QUERY_LENGTH = 254
 
 # Sem caracteres de controle: o PostgreSQL recusa NUL em texto.
 PropertyId = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00-\x1f\x7f]+$")]
@@ -59,6 +63,15 @@ class PropertyJobTitlesQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     propertyId: Annotated[list[PropertyId], Field(min_length=1, max_length=MAX_PROPERTY_IDS)]
+
+
+class PropertyManagerCandidatesQuery(BaseModel):
+    """`listPropertyManagerCandidates`: `query` opcional e `limit` de 1 a 50, padrao 8."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    query: Annotated[str, StringConstraints(max_length=MAX_CANDIDATES_QUERY_LENGTH)] = ""
+    limit: Annotated[int, Field(ge=1, le=MAX_CANDIDATES_LIMIT)] = DEFAULT_CANDIDATES_LIMIT
 
 
 class IdentityByEmailQuery(BaseModel):

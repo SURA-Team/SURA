@@ -48,6 +48,19 @@ class UserIdentity:
 
 
 @dataclass(frozen=True, slots=True)
+class PropertyManagerCandidate:
+    """Usuario ativo que pode ser responsavel de propriedade (TASK-USER-011).
+
+    Sem telefone: o servico nao o guarda, e `phone` sai sempre omitido.
+    """
+
+    user_id: str
+    # Ausente enquanto o autocadastro nao e concluido.
+    name: str | None
+    email: str
+
+
+@dataclass(frozen=True, slots=True)
 class SectorLinkCount:
     """Contagem de um par setor e propriedade (`SectorUserLinkCount`, TASK-USER-012).
 

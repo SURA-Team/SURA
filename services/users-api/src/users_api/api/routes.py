@@ -3,7 +3,9 @@
 As consultas de identidade da Auth API e as da autorizacao e do catalogo de permissoes nao
 tem credencial: a autenticacao entre servicos depende de ADR proprio, ainda nao criado, e
 as rotas nao podem ser expostas fora do ambiente local ate la. Por isso, a recusa de
-consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). As de vinculos,
+consumidor nao previsto no contrato ainda nao e aplicada (TASK-USER-004). A busca de
+candidatos a responsavel de propriedade, de Estrutura Organizacional, tambem nao tem
+credencial (TASK-USER-011). As de vinculos,
 consumidas por Estrutura Organizacional (contagens por propriedade e por setor e cargos por
 propriedade, TASK-USER-003 e TASK-USER-012), exigem o Bearer de quem chama e a permissao
 `users.links.read`; a inativacao exige `users.users.inactivate` (TASK-USER-002).
@@ -28,6 +30,7 @@ from users_api.api.dependencies import (
     get_job_title_roles_service,
     get_permission_catalog_service,
     get_principal,
+    get_property_manager_candidate_queries,
     get_user_inactivation_service,
     get_user_link_queries,
 )
@@ -39,6 +42,7 @@ from users_api.api.schemas import (
     NoQuery,
     PermissionCatalogInput,
     PropertyJobTitlesQuery,
+    PropertyManagerCandidatesQuery,
     RoleCodesInput,
     SectorLinkCountsQuery,
     UserLinkCountsQuery,
@@ -49,6 +53,9 @@ from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService, InvitedUser
 from users_api.application.job_title_roles_service import JobTitleRolesService
 from users_api.application.permission_catalog_service import PermissionCatalogService
+from users_api.application.property_manager_candidate_queries import (
+    PropertyManagerCandidateQueries,
+)
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.domain.authorization import PermissionDefinition, UserAuthorization
@@ -56,7 +63,12 @@ from users_api.domain.inactivation import InactivatedUser
 from users_api.domain.invitation import InvitationRequest
 from users_api.domain.job_title_roles import RoleRef
 from users_api.domain.permissions import Principal
-from users_api.domain.user import UserIdentity, UserLink, UserStatus
+from users_api.domain.user import (
+    PropertyManagerCandidate,
+    UserIdentity,
+    UserLink,
+    UserStatus,
+)
 
 router = APIRouter(prefix="/api/v1/users", tags=["Interno"])
 catalog_router = APIRouter(prefix="/api/v1/permission-catalogs", tags=["Interno"])
@@ -75,6 +87,9 @@ InactivationServiceDep = Annotated[
 ]
 JobTitleRolesServiceDep = Annotated[JobTitleRolesService, Depends(get_job_title_roles_service)]
 InvitationServiceDep = Annotated[InvitationService, Depends(get_invitation_service)]
+CandidateQueriesDep = Annotated[
+    PropertyManagerCandidateQueries, Depends(get_property_manager_candidate_queries)
+]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
 
@@ -244,6 +259,21 @@ def list_property_job_titles(
     )
 
 
+# Antes de qualquer `/{id}`, para `property-manager-candidates` nao virar identificador.
+@router.get("/property-manager-candidates", operation_id="listPropertyManagerCandidates")
+def list_property_manager_candidates(
+    request: Request,
+    queries: CandidateQueriesDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Candidatos a responsavel de propriedade. Somente leitura e idempotente (TASK-USER-011)."""
+
+    query = _validate_query(PropertyManagerCandidatesQuery, request)
+    candidates = queries.search(query.query, query.limit, correlation_id)
+
+    return build_success_response({"items": [_present_candidate(c) for c in candidates]})
+
+
 @router.get("/{id}/identity", operation_id="getUserIdentity")
 def get_user_identity(
     request: Request,
@@ -397,6 +427,12 @@ def _present_link(link: UserLink) -> dict[str, Any]:
         item["name"] = link.name
 
     return item | {"email": link.email, "sectorId": link.sector_id, "jobTitleId": link.job_title_id}
+
+
+def _present_candidate(candidate: PropertyManagerCandidate) -> dict[str, str | None]:
+    """`PropertyManagerCandidate` do contrato; `phone` omitido, porque nao e guardado."""
+
+    return {"id": candidate.user_id, "name": candidate.name, "email": candidate.email}
 
 
 def _validate_list_query[ModelT: BaseModel](model: type[ModelT], request: Request) -> ModelT:
