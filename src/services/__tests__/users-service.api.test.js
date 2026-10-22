@@ -127,6 +127,23 @@ describe("users-service.api", () => {
     ]);
   });
 
+  it("deixa sem opções só o filtro cuja listagem foi recusada", async () => {
+    const forbidden = Object.assign(new Error("Sem permissão."), { status: 403, code: "FORBIDDEN" });
+    apiRequest.mockImplementation(async (path) => {
+      if (path.startsWith("/job-titles")) throw forbidden;
+      return page([{ id: "x1", name: "Item" }]);
+    });
+
+    await expect(api.getUserFilterOptions()).resolves.toEqual({
+      properties: [{ id: "x1", name: "Item" }],
+      sectors: [{ id: "x1", name: "Item" }],
+      jobTitles: [],
+    });
+
+    apiRequest.mockRejectedValue(forbidden);
+    await expect(api.getUserFilterOptions()).rejects.toBe(forbidden);
+  });
+
   it("monta o convite com os setores do tipo e os cargos ativos do setor, sem escopo", async () => {
     apiRequest.mockImplementation(async (path) => {
       if (path.startsWith("/properties")) {

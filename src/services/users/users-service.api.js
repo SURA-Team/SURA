@@ -147,20 +147,23 @@ const toOption = ({ id, name }) => ({ id, name });
 /**
  * Opções dos filtros da lista. **Não existe no contrato de Usuários:** monta as
  * propriedades, os setores e os cargos ativos a partir das listagens de
- * Estrutura Organizacional.
+ * Estrutura Organizacional, que exigem permissões de leitura próprias. Uma
+ * listagem recusada ou indisponível deixa só o seu filtro sem opções; as três
+ * falhando, o erro chega à tela.
  */
 export async function getUserFilterOptions() {
-  const [properties, sectors, jobTitles] = await Promise.all([
+  const results = await Promise.allSettled([
     listAll(listProperties),
     listAll(listSectors),
     listAll(listJobTitles),
   ]);
+  if (results.every((result) => result.status === "rejected")) throw results[0].reason;
 
-  return {
-    properties: properties.map(toOption).sort(byName),
-    sectors: sectors.map(toOption).sort(byName),
-    jobTitles: jobTitles.map(toOption).sort(byName),
-  };
+  const [properties, sectors, jobTitles] = results.map((result) =>
+    result.status === "fulfilled" ? result.value.map(toOption).sort(byName) : [],
+  );
+
+  return { properties, sectors, jobTitles };
 }
 
 /**
