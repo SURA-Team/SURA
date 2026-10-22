@@ -18,7 +18,11 @@ class JobTitleSortBy(str, Enum):
 
 @dataclass(frozen=True, slots=True)
 class JobTitleQuery:
-    """Filtros, ordenacao e fatia da listagem de cargos."""
+    """Filtros, ordenacao e fatia da listagem de cargos.
+
+    Com `job_title_ids`, so os cargos desse conjunto entram, antes da paginacao; e assim
+    que o filtro `sectorType` chega ao repositorio (TASK-ORG-017).
+    """
 
     status: JobTitleStatus
     search: str | None
@@ -26,6 +30,7 @@ class JobTitleQuery:
     descending: bool
     offset: int
     limit: int
+    job_title_ids: frozenset[str] | None = None
 
 
 @dataclass(frozen=True, slots=True)

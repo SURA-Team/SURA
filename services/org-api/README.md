@@ -218,7 +218,7 @@ Este serviço só consulta: nenhuma rota altera lotação ou situação de usuá
 
 O contrato marca estes pontos como provisórios ou PENDENTES, e esta versão não escolhe por conta própria:
 
-- **Filtro `sectorType`:** é aceito e validado, mas **não filtra**. O cargo não tem tipo de setor, e o contrato ainda não define a base do filtro (pendência de `createJobTitle`).
+- **Filtro `sectorType`** ([TASK-ORG-017](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-017-filtro-sectortype-pelos-setores-do-cargo.md)): o cargo não tem tipo próprio. O filtro devolve os cargos listados por pelo menos um setor **ativo** do tipo, lidos das listas de cargos dos setores (`sector_job_titles`, TASK-ORG-010), antes da paginação, então `totalItems` e `totalPages` acompanham o resultado filtrado. Um cargo em setores de dois tipos aparece nos dois filtros; um cargo que nenhum setor ativo lista não aparece em nenhum. O registro dessa base no contrato de Estrutura Organizacional segue no pull request irmão da Task, no `docs-sura`.
 - **Formato do código:** `CAR-NNNN` segue o exemplo do contrato, que marca o formato como PENDENTE.
 - **Uso do cargo:** a exclusão conta os setores que listam o cargo (`SectorListJobTitleUsageInspector`, TASK-ORG-010). Os ocupantes e convites pendentes pertencem ao Serviço de Usuários, e o contrato de Usuários ainda não os conta por cargo: até a TASK-ORG-005, **a inativação não é bloqueada por ocupantes**, e a retirada de um cargo da lista do setor não é recusada com `JOB_TITLE_HAS_LINKED_USERS`.
 - **Histórico da renomeação** (`RN-ORG-90`): a troca de nome emite o evento `JobTitleUpdated`, mas o histórico funcional (ADR-029) não faz parte desta versão.
