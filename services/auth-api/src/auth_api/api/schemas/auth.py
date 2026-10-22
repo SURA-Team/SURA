@@ -189,8 +189,8 @@ class ChangePasswordRequest(StrictRequestModel):
     """Corpo de `changePassword` (TASK-AUTH-039).
 
     As duas senhas tem no maximo 72 bytes em UTF-8, sem truncagem; so a nova passa pela
-    politica do ADR-006. A falha responde HTTP 400 `VALIDATION_ERROR` com o campo, nunca
-    com o valor.
+    politica do ADR-006. A falha responde HTTP 400 `VALIDATION_ERROR` com o campo e a
+    regra nao atendida, nunca com o valor (TASK-AUTH-017).
     """
 
     currentPassword: str = Field(min_length=1, max_length=MAX_PASSWORD_BYTES)
@@ -199,17 +199,15 @@ class ChangePasswordRequest(StrictRequestModel):
         max_length=MAX_PASSWORD_BYTES,
     )
 
-    @field_validator("currentPassword")
+    @field_validator("currentPassword", mode="before")
     @classmethod
-    def _validar_senha_atual(cls, value: str) -> str:
-        validate_password_length(value)
-        return value
+    def _validar_senha_atual(cls, value: Any) -> Any:
+        return _apply_password_rule(value, validate_password_length)
 
-    @field_validator("newPassword")
+    @field_validator("newPassword", mode="before")
     @classmethod
-    def _validar_senha_nova(cls, value: str) -> str:
-        validate_new_password(value)
-        return value
+    def _validar_senha_nova(cls, value: Any) -> Any:
+        return _apply_password_rule(value, validate_new_password)
 
 
 class AuthorizationCacheInvalidationRequest(StrictRequestModel):

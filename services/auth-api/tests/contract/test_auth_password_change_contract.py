@@ -232,6 +232,58 @@ def test_NovaSenhaSemUmaDasQuatroClassesRetorna400EMantemASenhaAnterior(
     assert harness.password_is(CURRENT)
 
 
+@pytest.mark.parametrize(
+    ("new_password", "regra"),
+    [
+        ("Aa1!aaa", "8 caracteres"),
+        ("NovaSenha1", "simbolo"),
+        ("novasenha@1", "maiuscula"),
+        ("NOVASENHA@1", "minuscula"),
+        ("NovaSenha@", "numero"),
+    ],
+    ids=["sete-caracteres", "sem-simbolo", "sem-maiuscula", "sem-minuscula", "sem-numero"],
+)
+def test_NovaSenhaForaDaPoliticaIndicaARegraNaoAtendida(
+    harness: Harness, caplog, new_password: str, regra: str
+) -> None:
+    # TASK-AUTH-017: como na redefinicao, a resposta indica a regra sem devolver a senha
+    # (ADR-006, ADR-011).
+    response = harness.change(harness.session()["accessToken"], CURRENT, new=new_password)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": "newPassword"}
+    assert regra in response.json()["error"]["message"]
+    assert new_password not in response.text
+    assert new_password not in caplog.text
+    assert harness.password_is(CURRENT)
+
+
+@pytest.mark.parametrize("field", ["currentPassword", "newPassword"])
+@pytest.mark.parametrize(
+    "password",
+    ["A" * 70 + "a1!", "A" * 66 + "a1!" + "🦊"],
+    ids=["um-byte", "multiplos-bytes"],
+)
+def test_SenhaCom73BytesRetorna400IndicandoOLimite(
+    harness: Harness, field: str, password: str
+) -> None:
+    # TASK-AUTH-017: 73 bytes sao recusados no schema, antes do `bcrypt`, nos dois campos.
+    assert len(password.encode("utf-8")) == 73
+    body = {"currentPassword": CURRENT, "newPassword": NEW_PASSWORD, field: password}
+
+    response = harness.client.post(
+        CHANGE_PATH,
+        json=body,
+        headers={"Authorization": f"Bearer {harness.session()['accessToken']}"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["details"] == {"field": field}
+    assert "72 bytes" in response.json()["error"]["message"]
+    assert password not in response.text
+    assert harness.password_is(CURRENT)
+
+
 @pytest.mark.parametrize("field", ["currentPassword", "newPassword"])
 def test_SenhaAcimaDe72BytesRetorna400SemTruncagem(harness: Harness, field: str) -> None:
     # Criterio 5: 39 caracteres e 74 bytes; os primeiros 72 bytes nao sao aproveitados.
