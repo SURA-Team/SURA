@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-AUTH-038
+execucao: concluida
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-20
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-21
+atualizado_em: 2026-10-22
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-AUTH-038 — Propagar o identificador de correlação nas consultas de identidade e de autorização
@@ -84,19 +86,18 @@ Nenhuma em aberto: SURA-Team/SURA#72 (TASK-AUTH-018) e SURA-Team/SURA#76 (TASK-A
 - o identificador não é usado para nenhuma decisão de autenticação ou de autorização e não altera chave de cache nem limite de requisições;
 - as consultas de identidade continuam sem cache, conforme o ADR-025.
 
-> **PENDENTE:** escolher como o identificador chega da rota ao `UserDirectory` e ao `AuthorizationService`: por um parâmetro explícito, acrescentado ao `AuthService` e ao `UserRepository`, ou por um contexto por requisição (por exemplo, um middleware com `contextvars`) lido pelos clientes. A escolha afeta as assinaturas da camada de aplicação, os testes em memória e a forma como as próximas integrações entre serviços propagarão o identificador. Se a escolha valer para todos os serviços, ela pode pedir um ADR transversal. Decisão do responsável pela Task ou pela arquitetura.
 
 ## Critérios de aceite
 
-- [ ] Um login com o cabeçalho `X-Correlation-ID` faz `findUserIdentityByEmail` e `getUserAuthorization` chegarem ao Serviço de Usuários com o mesmo valor no cabeçalho.
-- [ ] Uma renovação com o cabeçalho `X-Correlation-ID` faz `getUserIdentity` e `getUserAuthorization` chegarem ao Serviço de Usuários com o mesmo valor no cabeçalho.
-- [ ] Uma solicitação de recuperação de senha (`POST /auth/password/forgot`) com o cabeçalho faz `findUserIdentityByEmail` chegar ao Serviço de Usuários com o mesmo valor.
-- [ ] Uma redefinição de senha (`POST /auth/password/reset`) com o cabeçalho faz `getUserIdentity` chegar ao Serviço de Usuários com o mesmo valor.
-- [ ] Um `GET /auth/me` com o cabeçalho faz `getUserIdentity` chegar ao Serviço de Usuários com o mesmo valor.
-- [ ] Nos cinco fluxos, uma requisição sem o cabeçalho faz as consultas chegarem ao Serviço de Usuários com um identificador gerado, e todas as consultas da mesma requisição usam esse mesmo valor.
-- [ ] Quando o Serviço de Usuários não responde durante o login ou o `GET /auth/me`, o log de falha da Auth API registra o mesmo identificador enviado ao Serviço de Usuários, e não `None`.
-- [ ] `GET /auth/me/permissions` continua repassando o identificador como antes.
-- [ ] As respostas, os códigos HTTP e os códigos de erro dos cinco fluxos continuam os mesmos, e a suíte de testes existente da Auth API passa.
+- [x] Um login com o cabeçalho `X-Correlation-ID` faz `findUserIdentityByEmail` e `getUserAuthorization` chegarem ao Serviço de Usuários com o mesmo valor no cabeçalho.
+- [x] Uma renovação com o cabeçalho `X-Correlation-ID` faz `getUserIdentity` e `getUserAuthorization` chegarem ao Serviço de Usuários com o mesmo valor no cabeçalho.
+- [x] Uma solicitação de recuperação de senha (`POST /auth/password/forgot`) com o cabeçalho faz `findUserIdentityByEmail` chegar ao Serviço de Usuários com o mesmo valor.
+- [x] Uma redefinição de senha (`POST /auth/password/reset`) com o cabeçalho faz `getUserIdentity` chegar ao Serviço de Usuários com o mesmo valor.
+- [x] Um `GET /auth/me` com o cabeçalho faz `getUserIdentity` chegar ao Serviço de Usuários com o mesmo valor.
+- [x] Nos cinco fluxos, uma requisição sem o cabeçalho faz as consultas chegarem ao Serviço de Usuários com um identificador gerado, e todas as consultas da mesma requisição usam esse mesmo valor.
+- [x] Quando o Serviço de Usuários não responde durante o login ou o `GET /auth/me`, o log de falha da Auth API registra o mesmo identificador enviado ao Serviço de Usuários, e não `None`.
+- [x] `GET /auth/me/permissions` continua repassando o identificador como antes.
+- [x] As respostas, os códigos HTTP e os códigos de erro dos cinco fluxos continuam os mesmos, e a suíte de testes existente da Auth API passa.
 
 ## Pendências
 
@@ -104,4 +105,7 @@ Nenhuma em aberto: SURA-Team/SURA#72 (TASK-AUTH-018) e SURA-Team/SURA#76 (TASK-A
 
 > **PENDENTE:** definir se o Serviço de Usuários deve registrar o identificador recebido nos próprios logs dessas três operações. As TASK-USER-003, TASK-USER-004 e TASK-ORG-007 exigem isso para as suas operações, mas o acervo não traz exigência equivalente para `findUserIdentityByEmail`, `getUserIdentity` e `getUserAuthorization`. Sem essa definição, esta Task garante apenas que o valor chega ao Serviço de Usuários.
 
-> **PENDENTE:** incluir esta Task nas [Tasks do SURA](../../09-tasks/README.md) na promoção.
+Resolvidas em 2026-10-22:
+
+- **Como o identificador chega da rota ao `UserDirectory` e ao `AuthorizationService`:** por parâmetro explícito, e não por um contexto por requisição com `contextvars`. As cinco rotas passam o valor ao `AuthService` (`login`, `refresh`, `request_password_reset`, `confirm_password_reset` e `get_current_user`), que o repassa ao `UserRepository` (`get_by_email` e `get_by_id`) e ao `AuthorizationService.resolve`, sempre com padrão `None`. É o padrão que já existia em `GET /auth/me/permissions` e no `PasswordChangeService`, e não pede ADR. Decisão de João Emanuel Danielski, responsável por esta Task.
+- **Inclusão nas Tasks do SURA:** a Task já consta no índice das [Tasks do SURA](../../09-tasks/README.md) desde a promoção de 2026-10-21.
