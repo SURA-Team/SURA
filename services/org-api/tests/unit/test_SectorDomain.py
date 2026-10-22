@@ -9,6 +9,7 @@ from org_api.domain.sector import (
     SectorAlreadyInactiveError,
     SectorStatus,
     SectorType,
+    format_sector_code,
 )
 
 NOW = datetime(2026, 10, 5, 12, 0, tzinfo=UTC)
@@ -65,3 +66,24 @@ def test_InativarSetorJaInativoELancaErro() -> None:
 
     with pytest.raises(SectorAlreadyInactiveError):
         inactive.inactivated(LATER)
+
+
+def test_CodigoDoSetorTemPrefixoSetEQuatroDigitos() -> None:
+    assert format_sector_code(1) == "SET-0001"
+    assert format_sector_code(42) == "SET-0042"
+
+
+def test_CodigoAcimaDe9999ContinuaSemAlterarOsAnteriores() -> None:
+    """`RN-ORG-66`: acima de 9999 a numeracao continua com mais digitos."""
+
+    assert format_sector_code(9999) == "SET-9999"
+    assert format_sector_code(10000) == "SET-10000"
+
+
+def test_CodigoNaoMudaNaEdicaoNemNaInativacao() -> None:
+    sector = Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-0001")
+
+    edited = sector.edited("Reservas", SectorType.SUPPORT, LATER)
+
+    assert edited.code == "SET-0001"
+    assert edited.inactivated(LATER).code == "SET-0001"

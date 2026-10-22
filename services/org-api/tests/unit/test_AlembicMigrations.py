@@ -75,6 +75,45 @@ def test_MigrationDoCodigoNumeraAsPropriedadesExistentesNaOrdemDoCadastro(
     assert column["nullable"] is False
 
 
+def test_MigrationDoCodigoNumeraOsSetoresExistentesNaOrdemDoCadastro(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Depois do ajuste, todo setor ja cadastrado tem codigo, sem repeticao (TASK-ORG-019)."""
+
+    database_url = f"sqlite+pysqlite:///{tmp_path / 'org.db'}"
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    config = Config(str(SERVICE_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(SERVICE_ROOT / "alembic"))
+    command.upgrade(config, "20261020_org010a")
+    engine = create_engine(database_url)
+    with engine.begin() as connection:
+        for sector_id, created_at in [
+            ("s-b", "2026-10-02 10:00:00"),
+            ("s-a", "2026-10-01 10:00:00"),
+            ("s-c", "2026-10-03 10:00:00"),
+        ]:
+            connection.execute(
+                text(
+                    "INSERT INTO sectors (id, name, normalized_name, type, status, created_at,"
+                    " updated_at, version)"
+                    " VALUES (:id, :id, :id, 'operational', 'active', :created_at, :created_at, 1)"
+                ),
+                {"id": sector_id, "created_at": created_at},
+            )
+
+    command.upgrade(config, "head")
+
+    with engine.connect() as connection:
+        codes = dict(connection.execute(text("SELECT id, code FROM sectors")).all())
+        column = next(
+            item for item in inspect(engine).get_columns("sectors") if item["name"] == "code"
+        )
+
+    assert codes == {"s-a": "SET-0001", "s-b": "SET-0002", "s-c": "SET-0003"}
+    assert column["nullable"] is False
+
+
 def test_TabelaDeSetoresNaoTemColunaDePresenca(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
