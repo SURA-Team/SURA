@@ -186,8 +186,22 @@ describe("AUTH 03.2 — verificação do código", () => {
 
     expect(modal().visible).toBe(true);
     expect(modal().primaryAction.label).toBe("Pedir novo código");
-    modal().primaryAction.onPress();
-    expect(screenProps.onRestart).toHaveBeenCalled();
+    // A ação e o voltar do Android fecham o modal pelo mesmo caminho.
+    await act(async () => modal().onRequestClose());
+    expect(screenProps.onRestart).toHaveBeenCalledTimes(1);
+  });
+
+  it("não verifica o código duas vezes com Enter e toque no mesmo frame", async () => {
+    verifyPasswordCode.mockResolvedValue({ resetToken: "token-opaco", expiresIn: 600 });
+    await render(React.createElement(VerifyResetCodeScreen, props()));
+    await type("Código de verificação", "123456");
+
+    await act(async () => {
+      field("Código de verificação").props.onSubmitEditing();
+      button("Verificar código").props.onPress();
+    });
+
+    expect(verifyPasswordCode).toHaveBeenCalledTimes(1);
   });
 
   it("reenvia o código com a mensagem neutra da seção 3.3", async () => {
@@ -257,6 +271,22 @@ describe("AUTH 03.3 — nova senha", () => {
     expect(resetPassword).not.toHaveBeenCalled();
     expect(field("Nova senha").props.error).toBe("Sua senha é muito longa.");
     expect(field("Confirmar nova senha").props.error).toBe("Sua senha é muito longa.");
+    // O indicador não repete a mensagem que o campo já mostra.
+    expect(renderer.root.findByType("PasswordRequirements").props.showTooLong).toBe(false);
+  });
+
+  it("não envia a nova senha duas vezes com Enter e toque no mesmo frame", async () => {
+    resetPassword.mockResolvedValue({ message: "Senha redefinida com sucesso." });
+    await renderNewPassword();
+    await fill("NovaSenha@1");
+
+    await act(async () => {
+      field("Confirmar nova senha").props.onSubmitEditing();
+      button("Criar nova senha").props.onPress();
+    });
+
+    expect(resetPassword).toHaveBeenCalledTimes(1);
+    expect(modal()).toMatchObject({ visible: true, title: "Senha criada" });
   });
 
   it("envia a senha de exatamente 72 bytes com o resetToken e conclui no login", async () => {

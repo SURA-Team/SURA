@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -36,6 +36,9 @@ export default function VerifyResetCodeScreen({
   const [notice, setNotice] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [busyAction, setBusyAction] = useState(null);
+  // Trava síncrona: o estado só muda na próxima renderização, e um Enter
+  // seguido de um toque no mesmo frame gastaria duas tentativas do código.
+  const busyRef = useRef(false);
   const secondsLeft = useResendCountdown(lastSentAt);
 
   function handleCodeChange(value) {
@@ -48,15 +51,32 @@ export default function VerifyResetCodeScreen({
       iconName: "error",
       title: feedback.title,
       description: feedback.description,
-      primaryAction: {
-        label: feedback.actionLabel,
-        onPress: feedback.type === PASSWORD_RESET_FEEDBACK.RESTART ? onRestart : undefined,
-      },
+      primaryAction: { label: feedback.actionLabel },
+      onRequestClose: feedback.type === PASSWORD_RESET_FEEDBACK.RESTART ? onRestart : undefined,
     });
   }
 
+  // Como na nova senha: a ação do pop-up fecha o modal, e o fechamento segue
+  // adiante, também pelo voltar do Android. Depois de tentativas esgotadas, a
+  // pessoa não fica na verificação de um código já invalidado.
+  function closeDialog() {
+    const next = dialog?.onRequestClose;
+    setDialog(null);
+    next?.();
+  }
+
+  function startBusy(action) {
+    busyRef.current = true;
+    setBusyAction(action);
+  }
+
+  function endBusy() {
+    busyRef.current = false;
+    setBusyAction(null);
+  }
+
   async function handleVerify() {
-    if (busyAction) return;
+    if (busyRef.current) return;
 
     if (!isValidResetCode(code)) {
       setCodeError(PASSWORD_RESET_MESSAGES.CODE_INCOMPLETE);
@@ -65,7 +85,7 @@ export default function VerifyResetCodeScreen({
 
     Keyboard.dismiss();
     setNotice(null);
-    setBusyAction("verify");
+    startBusy("verify");
     try {
       const { resetToken } = await verifyPasswordCode({ email, code });
       setCode("");
@@ -81,15 +101,15 @@ export default function VerifyResetCodeScreen({
         showDialog(feedback);
       }
     } finally {
-      setBusyAction(null);
+      endBusy();
     }
   }
 
   async function handleResend() {
-    if (busyAction || secondsLeft) return;
+    if (busyRef.current || secondsLeft) return;
 
     Keyboard.dismiss();
-    setBusyAction("resend");
+    startBusy("resend");
     try {
       await forgotPassword({ email });
       onCodeResent?.();
@@ -99,7 +119,7 @@ export default function VerifyResetCodeScreen({
     } catch (error) {
       showDialog(getForgotPasswordErrorFeedback(error));
     } finally {
-      setBusyAction(null);
+      endBusy();
     }
   }
 
@@ -107,7 +127,8 @@ export default function VerifyResetCodeScreen({
     <View>
       {/* Título e aviso do frame AUTH 03.2. O frame mostra o e-mail
           mascarado na descrição; aqui ele não aparece, porque a TASK-AUTH-033
-          proíbe repeti-lo (pendência registrada). */}
+          proíbe repeti-lo (pendência registrada). Proposto: a descrição não
+          está nas seções 3.2 e 3.3 das Mensagens de Recuperação. */}
       <AuthScreenHeader
         eyebrow="Recuperar acesso"
         title="Verifique seu e-mail"
@@ -130,7 +151,7 @@ export default function VerifyResetCodeScreen({
           label="Verificar código"
           size={BUTTON_SIZES.LARGE}
           buttonStyle={BUTTON_STYLES.PRIMARY}
-          disabled={!isValidResetCode(code)}
+          disabled={!isValidResetCode(code) || Boolean(busyAction)}
           onPress={handleVerify}
         />
         {/* Proposto: o reenvio fica desabilitado, com a contagem, durante os
@@ -139,7 +160,7 @@ export default function VerifyResetCodeScreen({
           label={secondsLeft ? `Reenviar código em ${formatCountdown(secondsLeft)}` : "Reenviar código"}
           size={BUTTON_SIZES.LARGE}
           buttonStyle={BUTTON_STYLES.OUTLINE}
-          disabled={Boolean(secondsLeft)}
+          disabled={Boolean(secondsLeft) || Boolean(busyAction)}
           onPress={handleResend}
         />
       </View>
@@ -151,8 +172,11 @@ export default function VerifyResetCodeScreen({
 
       <AppModal
         visible={Boolean(dialog)}
-        {...(dialog ?? {})}
-        onRequestClose={() => setDialog(null)}
+        iconName={dialog?.iconName}
+        title={dialog?.title}
+        description={dialog?.description}
+        primaryAction={dialog?.primaryAction}
+        onRequestClose={closeDialog}
       />
       <LoadingOverlay
         accessibilityLabel={busyAction === "resend" ? "Enviando código" : "Verificando código"}

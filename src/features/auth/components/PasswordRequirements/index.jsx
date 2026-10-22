@@ -19,7 +19,8 @@ const STRENGTH_COLORS = Object.freeze({
 // marcado como atendido ou pendente enquanto o usuário digita. Usar abaixo dos
 // campos da senha criada no cadastro e da nova senha na alteração e na
 // redefinição; nunca no login. O valor digitado não aparece no texto.
-export default function PasswordRequirements({ value }) {
+// `showTooLong` desliga o aviso de tamanho quando o campo já mostra o erro.
+export default function PasswordRequirements({ value, showTooLong = true }) {
   const strength = getPasswordStrength(value);
   const requirements = getPasswordRequirementsStatus(value);
   const strengthColor = STRENGTH_COLORS[strength.level];
@@ -49,7 +50,7 @@ export default function PasswordRequirements({ value }) {
         ))}
       </View>
 
-      {isPasswordTooLong(value) ? (
+      {showTooLong && isPasswordTooLong(value) ? (
         <Text accessibilityLiveRegion="polite" style={styles.tooLong}>
           {PASSWORD_TOO_LONG_MESSAGE}
         </Text>

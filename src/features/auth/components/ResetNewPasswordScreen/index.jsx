@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Keyboard, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
@@ -25,15 +25,20 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dialog, setDialog] = useState(null);
+  // O estado só muda na próxima renderização: sem a trava, um Enter seguido de
+  // um toque no mesmo frame enviaria duas vezes, e a segunda chamada, com o
+  // token já consumido, trocaria o "Senha criada" por um erro.
+  const isSubmittingRef = useRef(false);
 
   async function handleSubmit() {
-    if (isSubmitting) return;
+    if (isSubmittingRef.current) return;
 
     const nextErrors = validateNewPasswordForm({ newPassword, confirmation });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
 
     Keyboard.dismiss();
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
       await resetPassword({ resetToken, newPassword });
@@ -62,6 +67,7 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
         });
       }
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -100,6 +106,7 @@ export default function ResetNewPasswordScreen({ resetToken, onDone, onRestart }
       />
       <Button
         label="Criar nova senha"
+        disabled={isSubmitting}
         onPress={handleSubmit}
         size={BUTTON_SIZES.LARGE}
         style={styles.submit}

@@ -115,10 +115,10 @@ describe("composição da nova senha", () => {
 });
 
 describe("PasswordRequirements", () => {
-  function renderRequirements(value) {
+  function renderRequirements(value, props = {}) {
     let renderer;
     act(() => {
-      renderer = create(React.createElement(PasswordRequirements, { value }));
+      renderer = create(React.createElement(PasswordRequirements, { value, ...props }));
     });
     const texts = renderer.root
       .findAll(
@@ -163,6 +163,12 @@ describe("PasswordRequirements", () => {
 
   it("informa o excesso de tamanho", () => {
     expect(renderRequirements(ASCII_72 + "x").texts).toContain(PASSWORD_TOO_LONG_MESSAGE);
+  });
+
+  it("não repete o excesso de tamanho que o campo já mostra", () => {
+    expect(
+      renderRequirements(ASCII_72 + "x", { showTooLong: false }).texts,
+    ).not.toContain(PASSWORD_TOO_LONG_MESSAGE);
   });
 });
 

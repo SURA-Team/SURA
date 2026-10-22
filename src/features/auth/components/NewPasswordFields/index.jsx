@@ -39,7 +39,8 @@ export default function NewPasswordFields({
         secureTextEntry
         value={confirmation}
       />
-      <PasswordRequirements value={newPassword} />
+      {/* Com o erro no campo, o aviso de tamanho não se repete abaixo. */}
+      <PasswordRequirements showTooLong={!errors.newPassword} value={newPassword} />
     </View>
   );
 }
