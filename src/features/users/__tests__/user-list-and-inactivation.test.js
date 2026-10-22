@@ -1,7 +1,9 @@
 const {
   EMPTY_USER_FILTERS,
   INVALID_PERIOD_MESSAGE,
+  buildUserFilterChips,
   isListNarrowed,
+  removeUserFilter,
   toServiceFilters,
 } = require("../user-list-model");
 const {
@@ -59,6 +61,49 @@ describe("toServiceFilters", () => {
     expect(isListNarrowed("", {})).toBe(false);
     expect(isListNarrowed(" ana ", {})).toBe(true);
     expect(isListNarrowed("", { status: "inactive" })).toBe(true);
+  });
+});
+
+describe("chips dos filtros aplicados", () => {
+  const options = {
+    sectors: [{ id: "sector-1", name: "Governança" }],
+    jobTitles: [],
+    properties: [{ id: "property-1", name: "Sede Curitiba" }],
+  };
+
+  it("sem filtros, não mostra chips; Todos não vira chip", () => {
+    expect(buildUserFilterChips(EMPTY_USER_FILTERS, options)).toEqual([]);
+  });
+
+  it("mostra a situação, os nomes e as datas como foram escolhidos", () => {
+    expect(
+      buildUserFilterChips(
+        {
+          ...EMPTY_USER_FILTERS,
+          statusKey: "active",
+          sectorId: "sector-1",
+          propertyId: "property-1",
+          createdFrom: "01/10/2026",
+          createdTo: "31/10/2026",
+        },
+        options,
+      ),
+    ).toEqual([
+      { key: "statusKey", label: "Status: Ativo" },
+      { key: "sectorId", label: "Setor: Governança" },
+      { key: "propertyId", label: "Propriedade: Sede Curitiba" },
+      { key: "createdFrom", label: "Cadastro de: 01/10/2026" },
+      { key: "createdTo", label: "Cadastro até: 31/10/2026" },
+    ]);
+  });
+
+  it("retirar um chip volta só aquele filtro ao padrão", () => {
+    const applied = { ...EMPTY_USER_FILTERS, statusKey: "inactive", sectorId: "sector-1" };
+
+    expect(removeUserFilter(applied, "statusKey")).toEqual({
+      ...EMPTY_USER_FILTERS,
+      sectorId: "sector-1",
+    });
   });
 });
 
