@@ -78,7 +78,17 @@ Desbloqueia: [TASK-ORG-013](../frontend/task-org-013-telas-de-setores-e-cargos.m
 - [x] A alteração do vínculo gera evento de auditoria.
 - [x] A propriedade devolve `jobTitlesCount` com a quantidade de cargos distintos de quem tem vínculo oficial nela, contando uma vez o cargo repetido, deixando de fora os cargos inativos e sem filtrar pelo setor, e não fixo em `0`. (Vindo da TASK-ORG-004; a decisão está registrada em Pendências.)
 
+## Decisões
+
+- **Critério 1 — detalhe do setor (Eduardo Kipper, 2026-10-22).** `getSectorJobTitles` vale como o "detalhe do setor" do critério 1: os cargos saíram de `getSector`, como prevê a [TASK-ORG-021](task-org-021-retirar-cargos-do-cadastro-de-setor.md), e o critério continua marcado. Decisão de Eduardo Kipper em 2026-10-22, registrada em [revisão de Eduardo Kipper no docs-sura#134](https://github.com/SURA-Team/docs-sura/pull/134#pullrequestreview-5616546837).
+- **Critério 5 — cargo fora do catálogo (Eduardo Kipper, 2026-10-22).** Um `jobTitleId` que vem do Serviço de Usuários, mas não está no catálogo de cargos de Estrutura Organizacional, não conta no `jobTitlesCount`, porque não é possível confirmar que é um cargo ativo. Decisão de Eduardo Kipper em 2026-10-22, registrada em [revisão de Eduardo Kipper no docs-sura#134](https://github.com/SURA-Team/docs-sura/pull/134#pullrequestreview-5616546837) e na aprovação do [SURA-Team/SURA#93](https://github.com/SURA-Team/SURA/pull/93#pullrequestreview-5616427445).
+
 ## Pendências
+
+> **PENDENTE:** ajustar a descrição de `jobTitlesCount` no [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), que hoje diz que Estrutura Organizacional "retira os cargos inativos e conta o restante" e não menciona o cargo fora do catálogo, para registrar a decisão de 2026-10-22 sobre o critério 5.
+> - **O que destrava:** uma alteração do contrato, em rascunho, com aprovação humana.
+> - **O que muda quando destravar:** só o texto do contrato; o código do SURA-Team/SURA#93 já segue a decisão.
+
 
 **Repositório e branch base (resolvida).** A entrega foi feita no `SURA-Team/SURA`, serviço `services/org-api`, a partir da `dev`, registrada em "Repositório e branch".
 
