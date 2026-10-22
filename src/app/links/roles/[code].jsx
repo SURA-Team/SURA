@@ -21,7 +21,6 @@ import {
   toRolePermissionsInput,
 } from "@/features/links/link-messages";
 import useLeaveGuard from "@/features/links/use-leave-guard";
-import useAuth from "@/hooks/useAuth";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import {
   getRole,
@@ -47,14 +46,14 @@ export default function LinkRolePermissionsScreen() {
   const params = useLocalSearchParams();
   const code = Array.isArray(params.code) ? params.code[0] : params.code;
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
-  const roles = user?.roles;
   const {
     permissions,
     isLoaded: permissionsLoaded,
     hasError: permissionsFailed,
     reload: reloadPermissions,
+    serviceContext,
   } = useLinkPermissionsState();
+  const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.ROLES_READ);
   const canEdit = permissions.includes(PERMISSIONS.ROLES_UPDATE);
 

@@ -11,10 +11,16 @@ import StateCard from "@/components/ui/StateCard";
 import LinkChecklist from "@/features/links/components/LinkChecklist";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import SelectionActions from "@/features/links/components/SelectionActions";
-import { discardChangesDialog, forbiddenDialog, savedDialog } from "@/features/links/link-dialogs";
+import {
+  discardChangesDialog,
+  forbiddenDialog,
+  replaceMultipleRolesDialog,
+  savedDialog,
+} from "@/features/links/link-dialogs";
 import { listAllActiveJobTitles, listAllRoles } from "@/features/links/link-loaders";
 import {
   JOB_TITLE_HAS_NO_ROLES_NOTICE,
+  describeMultipleRoles,
   JOB_TITLE_ROLES_NOTE,
   JOB_TITLE_WITHOUT_ROLES_MESSAGE,
   NO_PARENT_LABEL,
@@ -25,7 +31,6 @@ import {
   parentFieldError,
 } from "@/features/links/link-messages";
 import useLeaveGuard from "@/features/links/use-leave-guard";
-import useAuth from "@/hooks/useAuth";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import {
   getJobTitleRoles,
@@ -80,14 +85,14 @@ export default function LinkJobTitleScreen() {
   const params = useLocalSearchParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
-  const roles = user?.roles;
   const {
     permissions,
     isLoaded: permissionsLoaded,
     hasError: permissionsFailed,
     reload: reloadPermissions,
+    serviceContext,
   } = useLinkPermissionsState();
+  const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.JOB_TITLES_READ);
   const canReadRoles = permissions.includes(PERMISSIONS.ROLES_READ);
   const canEditRoles = permissions.includes(PERMISSIONS.JOB_TITLE_ROLES_UPDATE);
@@ -211,15 +216,27 @@ export default function LinkJobTitleScreen() {
   }
 
   /** "Salvar perfil": só o perfil, sem o cargo superior. */
-  async function saveRoles() {
+  function saveRoles() {
     setRolesSaveError(null);
 
     if (selectedRoles.length === 0) {
       // O cargo nunca fica sem perfil (ADR-030): a gravação não é enviada.
       setRolesFieldError(JOB_TITLE_WITHOUT_ROLES_MESSAGE);
-      return;
+      return undefined;
     }
 
+    // Um cargo gravado com mais de um perfil (o ADR-030 permite) ficaria só com
+    // o escolhido: a gravação pede confirmação antes (revisão do sura-app#39).
+    if (savedRoles.length > 1) {
+      setDialog(replaceMultipleRolesDialog(savedRoles.length, sendRoles));
+      return undefined;
+    }
+
+    return sendRoles();
+  }
+
+  async function sendRoles() {
+    setDialog(null);
     setIsSavingRoles(true);
     // A ordem das opções: a lista enviada é a completa.
     const codes = roleChoices.map((role) => role.id).filter((code) => selectedRoles.includes(code));
@@ -289,6 +306,12 @@ export default function LinkJobTitleScreen() {
         >
           {savedRoles.length === 0 ? (
             <InlineNotice message={JOB_TITLE_HAS_NO_ROLES_NOTICE} tone={NOTICE_TONES.ERROR} />
+          ) : null}
+          {savedRoles.length > 1 ? (
+            <InlineNotice
+              message={describeMultipleRoles(savedRoles.length)}
+              tone={NOTICE_TONES.ERROR}
+            />
           ) : null}
           <Text style={styles.note}>{JOB_TITLE_ROLES_NOTE}</Text>
         </LinkChecklist>

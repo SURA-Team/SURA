@@ -23,7 +23,6 @@ import {
   sectorJobTitlesErrorMessage,
 } from "@/features/links/link-messages";
 import useLeaveGuard from "@/features/links/use-leave-guard";
-import useAuth from "@/hooks/useAuth";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
@@ -56,14 +55,14 @@ export default function LinkSectorJobTitlesScreen() {
   const params = useLocalSearchParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
-  const roles = user?.roles;
   const {
     permissions,
     isLoaded: permissionsLoaded,
     hasError: permissionsFailed,
     reload: reloadPermissions,
+    serviceContext,
   } = useLinkPermissionsState();
+  const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
   const canEdit = permissions.includes(PERMISSIONS.SECTOR_JOB_TITLES_UPDATE);
   const canCreateJobTitle = permissions.includes(PERMISSIONS.JOB_TITLES_CREATE);

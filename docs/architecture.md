@@ -84,8 +84,18 @@ abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários" e
 "Arquivos" são itens de primeiro nível; um item de primeiro nível com
 `permission` some do menu sem ela, como os filhos de uma seção ("Usuários" exige
 `users.users.read`, e "Arquivos", `files.files.read`), e um item com
-`anyPermission` some sem nenhuma delas ("Vínculos" aparece com qualquer leitura
-de vínculo, as mesmas de `features/links/link-permissions.js`).
+`anyPermission` some sem nenhuma delas ("Vínculos" aparece com a leitura de
+setores ou de cargos, `LINK_MENU_PERMISSIONS` em
+`services/permissions/permissions-service.js`, a mesma lista que a tela Vínculos
+usa; a leitura de perfis fica de fora porque, em Vínculos, os perfis são só do
+`admin`).
+
+As permissões são consultadas pelo conteúdo dos papéis da sessão
+(`rolesKeyOf`, em `hooks/useUserPermissions.js`), e não pela referência do
+`user`: a retomada da sessão traz um `user` novo, lido do armazenamento, e as
+telas não podem recarregar e perder uma edição em andamento. As telas de
+Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
+`features/links/use-link-permissions.js`).
 
 As rotas de propriedades, de usuários e de arquivos são as únicas empilhadas
 sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da

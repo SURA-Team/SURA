@@ -44,6 +44,21 @@ export function forbiddenDialog(subject) {
   };
 }
 
+/**
+ * Confirma a troca dos perfis de um cargo que tem mais de um pelo perfil
+ * escolhido. Texto provisório, sem frame nem Mensagens. Não se fecha sozinho:
+ * `onConfirm` fecha e grava.
+ */
+export function replaceMultipleRolesDialog(count, onConfirm) {
+  return {
+    iconName: "alert",
+    title: "Trocar os perfis do cargo?",
+    description: `O cargo tem ${count} perfis. Ao salvar, os demais deixam de valer para os próximos convites e transferências, e ele fica só com o perfil escolhido.`,
+    primaryAction: { label: "Trocar perfis", onPress: onConfirm, closeOnPress: false },
+    secondaryAction: { label: "Cancelar" },
+  };
+}
+
 /** Retirada bloqueada de cargo do setor (VINC 12.2): `{ title, description }`. */
 export function blockedRemovalDialog({ title, description }) {
   return {

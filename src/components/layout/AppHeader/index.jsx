@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useUserPermissions from "@/hooks/useUserPermissions";
+import { LINK_MENU_PERMISSIONS } from "@/services/permissions/permissions-service";
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
 import Logo from "@/components/ui/Logo";
@@ -55,14 +56,14 @@ const AVAILABLE_SCREENS = [
     ],
   },
   // Aparece com qualquer uma das leituras dos tipos de vínculo (seção 6 da
-  // Matriz de permissões; VINC 01). `users.roles.read` fica de fora: os perfis
-  // em Vínculos são só do `admin` (`features/links/link-permissions.js`).
+  // Matriz de permissões; VINC 01), sem a de perfis, que em Vínculos é só do
+  // `admin`.
   {
     key: "links",
     label: "Vínculos",
     icon: "link",
     path: "/links",
-    anyPermission: ["structures.sectors.read", "structures.jobTitles.read"],
+    anyPermission: LINK_MENU_PERMISSIONS,
   },
   {
     key: "users",

@@ -25,11 +25,13 @@ import {
 } from "../link-permissions";
 
 describe("permissões por tipo de vínculo (seção 6 da Matriz)", () => {
-  it("mostra o menu com qualquer leitura de vínculo, e nada sem elas", () => {
+  it("mostra Vínculos com a leitura de setores ou de cargos, como o menu", () => {
     expect(canSeeLinks([])).toBe(false);
     expect(canSeeLinks(["users.users.read", "files.files.read"])).toBe(false);
     expect(canSeeLinks(["structures.sectors.read"])).toBe(true);
-    expect(canSeeLinks(["users.roles.read"])).toBe(true);
+    expect(canSeeLinks(["structures.jobTitles.read"])).toBe(true);
+    // A leitura de perfis sozinha não basta: os perfis em Vínculos são do admin.
+    expect(canSeeLinks(["users.roles.read"])).toBe(false);
   });
 
   it("deixa as permissões de perfis só para o admin (decisão de 2026-10-22)", () => {

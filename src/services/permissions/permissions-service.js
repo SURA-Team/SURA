@@ -45,3 +45,12 @@ export const PERMISSIONS = Object.freeze({
   FILES_READ: "files.files.read",
   FILES_CREATE: "files.files.create",
 });
+
+// Leituras que mostram o item Vínculos no menu: as dos tipos de vínculo, sem
+// `users.roles.read`, porque os perfis em Vínculos são só do `admin`
+// (TASK-ORG-018). Fonte única do menu (`AppHeader`) e de
+// `features/links/link-permissions.js`.
+export const LINK_MENU_PERMISSIONS = Object.freeze([
+  PERMISSIONS.SECTORS_READ,
+  PERMISSIONS.JOB_TITLES_READ,
+]);

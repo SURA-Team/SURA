@@ -9,7 +9,6 @@ import LinkCard from "@/features/links/components/LinkCard";
 import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/components/LinkStates";
 import { describeRolePermissions } from "@/features/links/link-messages";
 import { findPageOutOfRange } from "@/features/properties/property-list-filters";
-import useAuth from "@/hooks/useAuth";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { listRoles } from "@/services/job-title-roles/job-title-roles-service";
@@ -35,14 +34,14 @@ function leave() {
  */
 export default function LinkRolesScreen() {
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
-  const roles = user?.roles;
   const {
     permissions,
     isLoaded: permissionsLoaded,
     hasError: permissionsFailed,
     reload: reloadPermissions,
+    serviceContext,
   } = useLinkPermissionsState();
+  const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.ROLES_READ);
   const [page, setPage] = useState(1);
   const [response, setResponse] = useState(null);

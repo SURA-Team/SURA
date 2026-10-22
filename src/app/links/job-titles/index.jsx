@@ -16,7 +16,6 @@ import { LinkLoadError, LinkLoading, LinkNoAccess } from "@/features/links/compo
 import { countLabel, describeParent } from "@/features/links/link-messages";
 import { WITHOUT_ROLES_BADGE } from "@/features/links/link-presentation";
 import { findPageOutOfRange } from "@/features/properties/property-list-filters";
-import useAuth from "@/hooks/useAuth";
 import useDebouncedValue from "@/hooks/useDebouncedValue";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
@@ -102,14 +101,14 @@ async function countRoles(jobTitles, context, canReadRoles) {
  */
 export default function LinkJobTitlesScreen() {
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
-  const roles = user?.roles;
   const {
     permissions,
     isLoaded: permissionsLoaded,
     hasError: permissionsFailed,
     reload: reloadPermissions,
+    serviceContext,
   } = useLinkPermissionsState();
+  const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.JOB_TITLES_READ);
   const canReadRoles = permissions.includes(PERMISSIONS.ROLES_READ);
   const canCreate = permissions.includes(PERMISSIONS.JOB_TITLES_CREATE);

@@ -375,6 +375,37 @@ describe("Cargos → perfis e cargo superior", () => {
     });
   });
 
+  it("pede confirmação antes de deixar com um perfil o cargo que tem vários", async () => {
+    const { replaceJobTitleRoles } = require("@/services/job-title-roles/job-title-roles-service");
+    // O ADR-030 e o backend aceitam mais de um perfil por cargo.
+    await replaceJobTitleRoles(
+      "job-title-concierge",
+      { roles: ["recepcao", "governanca"] },
+      ADMIN,
+    );
+    await render(JobTitleScreen, { params: { id: "job-title-concierge" } });
+
+    expect(texts()).toContain(
+      "Este cargo tem 2 perfis. Ao salvar, ele fica só com o perfil escolhido.",
+    );
+
+    await chooseRadio("Colaborador");
+    await pressButton("Salvar perfil");
+
+    // Nada foi gravado antes da confirmação.
+    expect(texts()).toContain("Trocar os perfis do cargo?");
+    await expect(getJobTitleRoles("job-title-concierge", ADMIN)).resolves.toMatchObject({
+      roles: [{ code: "recepcao" }, { code: "governanca" }],
+    });
+
+    await pressButton("Trocar perfis");
+
+    expect(texts()).toContain("O perfil do cargo foi salvo e registrado.");
+    await expect(getJobTitleRoles("job-title-concierge", ADMIN)).resolves.toMatchObject({
+      roles: [{ code: "colaborador" }],
+    });
+  });
+
   it("não salva o cargo sem perfil", async () => {
     await render(JobTitleScreen, { params: { id: "job-title-reservations-agent" } });
 

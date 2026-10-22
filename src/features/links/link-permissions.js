@@ -1,4 +1,8 @@
-import { PERMISSIONS, isAdmin } from "@/services/permissions/permissions-service";
+import {
+  LINK_MENU_PERMISSIONS,
+  PERMISSIONS,
+  isAdmin,
+} from "@/services/permissions/permissions-service";
 
 // Permissões de cada tipo de vínculo, conforme a seção 6 da Matriz de
 // permissões de Estrutura Organizacional (em revisão) e a seção 4 da
@@ -58,19 +62,15 @@ export function linkPermissionsOf(permissions = [], roles = []) {
   return permissions.filter((permission) => !ADMIN_ONLY_PERMISSIONS.includes(permission));
 }
 
-/** As leituras de todos os tipos: basta uma para o item Vínculos aparecer. */
-export const LINK_READ_PERMISSIONS = Object.freeze([
-  ...new Set(Object.values(LINK_TYPE_RULES).flatMap((rule) => rule.read)),
-]);
-
 function hasAny(permissions, required) {
   return required.some((permission) => permissions.includes(permission));
 }
 
 // As três funções abaixo recebem a lista de `linkPermissionsOf`.
 
+/** O item e a tela Vínculos: as mesmas leituras do menu (`LINK_MENU_PERMISSIONS`). */
 export function canSeeLinks(permissions = []) {
-  return hasAny(permissions, LINK_READ_PERMISSIONS);
+  return hasAny(permissions, LINK_MENU_PERMISSIONS);
 }
 
 /** O tipo aparece com ao menos uma leitura dele. */

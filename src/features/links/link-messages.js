@@ -151,6 +151,14 @@ export const JOB_TITLE_HAS_NO_ROLES_NOTICE =
   "Este cargo ainda não tem perfil e não pode receber convites. Selecione um perfil e salve.";
 export const JOB_TITLE_WITHOUT_ROLES_LABEL = "Sem perfil";
 
+/**
+ * Cargo gravado com mais de um perfil, que o ADR-030 permite, na tela que
+ * escolhe um só. Texto provisório: as Mensagens não o preveem.
+ */
+export function describeMultipleRoles(count) {
+  return `Este cargo tem ${count} perfis. Ao salvar, ele fica só com o perfil escolhido.`;
+}
+
 export function jobTitleRolesErrorMessage(error) {
   if (error?.code === "VALIDATION_ERROR" && error?.details?.field === "jobTitleId") {
     return "Este cargo não existe mais ou foi inativado. Nada foi alterado. Volte à lista e tente de novo.";

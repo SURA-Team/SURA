@@ -31,7 +31,6 @@ import {
   describeBlockedRemoval,
   typeSectorsErrorMessage,
 } from "@/features/properties/property-type-sectors-model";
-import useAuth from "@/hooks/useAuth";
 import useLinkPermissionsState from "@/features/links/use-link-permissions";
 import { PERMISSIONS } from "@/services/permissions/permissions-service";
 import {
@@ -55,14 +54,14 @@ export default function LinkPropertyTypeSectorsScreen() {
   const params = useLocalSearchParams();
   const type = Array.isArray(params.type) ? params.type[0] : params.type;
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
-  const roles = user?.roles;
   const {
     permissions,
     isLoaded: permissionsLoaded,
     hasError: permissionsFailed,
     reload: reloadPermissions,
+    serviceContext,
   } = useLinkPermissionsState();
+  const { roles } = serviceContext;
   const canRead = permissions.includes(PERMISSIONS.SECTORS_READ);
   const canEdit = permissions.includes(PERMISSIONS.PROPERTY_TYPE_SECTORS_UPDATE);
   const canCreateSector = permissions.includes(PERMISSIONS.SECTORS_CREATE);
