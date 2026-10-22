@@ -3,8 +3,8 @@ tipo: ux
 status: rascunho
 area: ux-ui
 atualizado_em: 2026-10-22
-aprovado_por:
-aprovado_em:
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-22
 tags:
   - tipo/ux
   - status/rascunho
