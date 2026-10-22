@@ -65,7 +65,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-030](backend/task-auth-030-separar-credencial-e-consultar-servico-de-usuarios.md) | Backend | Separar a credencial e consultar o Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-AUTH-031](backend/task-auth-031-expor-revogacao-imediata-por-usuario.md) | Backend | Expor revogação imediata por usuário | `aprovado` · execução `concluida` |
 | [TASK-AUTH-032](backend/task-auth-032-alterar-senha-autenticada.md) | Backend | Implementar a alteração de senha autenticada | `aprovado` · execução `concluida` |
-| [TASK-AUTH-033](frontend/task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md) | Frontend | Implementar no aplicativo a redefinição de senha em três etapas | `aprovado` |
+| [TASK-AUTH-033](frontend/task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md) | Frontend | Implementar no aplicativo a redefinição de senha em três etapas | `aprovado` · execução `concluida` |
 | [TASK-AUTH-034](backend/task-auth-034-gravar-auditoria-em-log-estruturado.md) | Backend | Gravar a auditoria em log estruturado, e não no PostgreSQL | `aprovado` · execução `concluida` |
 | [TASK-AUTH-036](backend/task-auth-036-devolver-password-change-required-no-login-e-no-refresh.md) | Backend | Devolver `passwordChangeRequired` no login e na renovação | `aprovado` · execução `concluida` |
 | [TASK-AUTH-037](backend/task-auth-037-emitir-e-revogar-credencial-temporaria.md) | Backend | Emitir e revogar a credencial temporária do convite | `aprovado` · execução `concluida` |
