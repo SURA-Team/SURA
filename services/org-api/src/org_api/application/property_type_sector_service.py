@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from org_api.application.errors import (
+    DependencyUnavailableError,
     PermissionDeniedError,
     PreconditionFailedError,
     PreconditionRequiredError,
@@ -24,6 +25,9 @@ from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
 )
 from org_api.application.ports.sector_catalog import SectorCatalog, SectorRef
+from org_api.application.ports.sector_link_counter import (
+    SectorLinkCountUnavailableError,
+)
 from org_api.domain.audit import AuditAction, AuditEvent
 from org_api.domain.permissions import (
     PROPERTY_TYPES_SECTORS_UPDATE,
@@ -90,8 +94,10 @@ class PropertyTypeSectorService:
         """Substitui a lista completa de setores do tipo, ou nao muda nada.
 
         Falha total, sem aplicacao parcial (ADR-017): sem `If-Match` (428), versao
-        desatualizada (412), setor inexistente ou inativo (400, TASK-ORG-015) ou
-        retirada de setor com usuarios ou convites em propriedade do tipo (409).
+        desatualizada (412), setor inexistente ou inativo (400, TASK-ORG-015),
+        retirada de setor com usuarios ou convites em propriedade do tipo (409) ou
+        retirada de setor com o Servico de Usuarios indisponivel (503, TASK-USER-012). A
+        substituicao que so acrescenta setores nao consulta o Servico de Usuarios.
         Repetidos sao tratados como conjunto. O repositorio confere de novo, na
         gravacao, que os setores estao ativos.
 
@@ -137,7 +143,11 @@ class PropertyTypeSectorService:
         if not removed:
             return
 
-        blocked = self._inspector.inspect_removal(property_type, removed)
+        try:
+            blocked = self._inspector.inspect_removal(property_type, removed)
+        except SectorLinkCountUnavailableError as exc:
+            # Sem a contagem, a retirada nao e aplicada (fail closed, TASK-USER-012).
+            raise DependencyUnavailableError from exc
         if blocked:
             raise PropertyTypeSectorRemovalBlockedError({"sectors": _blocked_details(blocked)})
 

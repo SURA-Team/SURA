@@ -12,6 +12,8 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `registerPermissionCatalog` | `PUT /api/v1/permission-catalogs/{service}` | cada serviço |
 | `listPropertyUserLinks` | `GET /api/v1/users/links?propertyId=&page=&pageSize=` | Estrutura Organizacional |
 | `countPropertyUserLinks` | `GET /api/v1/users/link-counts?propertyId=` (repetido, até 100) | Estrutura Organizacional |
+| `countSectorUserLinks` | `GET /api/v1/users/sector-link-counts?sectorId=&propertyId=` (cada um repetido, até 100) | Estrutura Organizacional |
+| `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | Health check | `GET /health` | — |
 
 As consultas de identidade devolvem só `id`, `email` e `status`. O serviço não guarda nem recebe senha: a credencial fica na Auth API. O e-mail é gravado em minúsculas e comparado de forma exata. O log de acesso troca os valores da query string por `***`, para não gravar o e-mail.
@@ -24,9 +26,16 @@ As consultas de identidade não têm credencial: a autenticação entre serviço
 
 São colaboradores da propriedade os usuários com vínculo oficial nela e situação `active`, `registration_pending` ou `blocked`, conforme a decisão de Eduardo Kipper de 2026-10-15. A lista e a contagem usam o mesmo critério, e propriedade sem colaboradores ou desconhecida devolve zero, e não erro. O colaborador que ainda não concluiu o autocadastro aparece sem `name`, no fim da lista.
 
-As duas exigem o Bearer de quem chama, repassado por Estrutura Organizacional, e a permissão `users.links.read`, resolvida pela Auth API (`GET /auth/me/permissions`, ADR-007) com timeout, retentativa e circuit breaker. Sem token, a resposta é 401; sem a permissão, 403 `FORBIDDEN`; com a Auth API fora do ar, 503 `SERVICE_UNAVAILABLE`. A falha da Auth API vai para o log em JSON, com o `X-Correlation-ID` recebido e sem o token.
+A [TASK-USER-012](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-012-contar-vinculos-por-setor.md) acrescenta duas consultas com o mesmo critério de colaborador:
 
-Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), a auth-api não responde `getCurrentUserPermissions`, e no Compose as duas rotas respondem 503.
+- `countSectorUserLinks` devolve um item por par setor e propriedade, sem repetição, na ordem dos setores e, em cada setor, na das propriedades, com `linkedUsersCount` (colaboradores) e `pendingInvitationsCount` (usuários em `invited` ou `invitation_expired` cujo vínculo indicado no convite está no par). Convites cancelados e usuários inativos não entram. Estrutura Organizacional a usa para recusar a retirada de setor do tipo de propriedade.
+- `listPropertyJobTitles` devolve, por propriedade, os `jobTitleId` distintos dos colaboradores, em ordem crescente (por ponto de código, calculada no serviço, e não pela collation do banco), sem filtrar pela situação do cargo nem do setor.
+
+Par ou propriedade sem vínculo, ou desconhecidos, devolvem zero ou lista vazia, e não erro.
+
+As quatro exigem o Bearer de quem chama, repassado por Estrutura Organizacional, e a permissão `users.links.read`, resolvida pela Auth API (`GET /auth/me/permissions`, ADR-007) com timeout, retentativa e circuit breaker. Sem token, a resposta é 401; sem a permissão, 403 `FORBIDDEN`; com a Auth API fora do ar, 503 `SERVICE_UNAVAILABLE`. A falha da Auth API vai para o log em JSON, com o `X-Correlation-ID` recebido e sem o token.
+
+Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), a auth-api não responde `getCurrentUserPermissions`, e no Compose essas rotas respondem 503.
 
 ## Como rodar
 
@@ -42,6 +51,13 @@ cd services/users-api
 alembic upgrade head
 python -m users_api.seed_local
 uvicorn users_api.main:app --port 8020
+```
+
+Os testes de integração contra PostgreSQL de verdade (`tests/integration`) aplicam as migrations e só rodam com `USERS_TEST_POSTGRES_URL` apontando para um banco vazio e descartável; sem a variável, aparecem como ignorados (`skipped`):
+
+```bash
+USERS_TEST_POSTGRES_URL=postgresql+psycopg://postgres:SENHA@127.0.0.1:5432/users_test \
+    python -m pytest services/users-api/tests/integration
 ```
 
 A carga inicial (`users_api.seed_local`) só roda com `SURA_ENV=local`, não fica nas migrations e não duplica registros. Os dados são fictícios e cobrem todas as situações do `UserStatus`. Inclui o `dev-user-local` (`admin@sura.local`), o mesmo usuário de desenvolvimento da auth-api, com o perfil `admin`. Na `property-1` há três colaboradores, e a `property-2` só tem convites, com contagem zero.

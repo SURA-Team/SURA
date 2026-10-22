@@ -1,21 +1,25 @@
-"""Repositorio PostgreSQL dos vinculos oficiais de colaboradores (TASK-USER-003).
+"""Repositorio PostgreSQL dos vinculos oficiais (TASK-USER-003 e TASK-USER-012).
 
 So leitura. Lista e contagem usam o mesmo filtro, para o total da paginacao ser igual
-a contagem da propriedade (contrato de Usuarios).
+a contagem da propriedade (contrato de Usuarios). A contagem por setor e a lista de cargos
+usam o mesmo criterio de colaborador; o convite pendente usa o vinculo indicado no convite,
+gravado na mesma tabela.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Integer, Select, cast, func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from users_api.application.ports.user_link_repository import UserLinkPage
+from users_api.domain.invitation import PENDING_INVITATION_STATUSES
 from users_api.domain.user import COLLABORATOR_STATUSES, UserLink
 from users_api.infrastructure.database import UserModel, UserOfficialLinkModel
 
 _COLLABORATOR_STATUS_VALUES = sorted(status.value for status in COLLABORATOR_STATUSES)
+_PENDING_INVITATION_STATUS_VALUES = sorted(status.value for status in PENDING_INVITATION_STATUSES)
 # Nulo so quando nao ha nome nenhum (o usuario ainda nao concluiu o autocadastro). Com so
 # um dos dois campos preenchido, devolve o que existe, e nao o trata como sem nome.
 _FULL_NAME = func.nullif(
@@ -70,6 +74,54 @@ class PostgresUserLinkRepository:
         counts = {property_id: count for property_id, count in rows}
 
         return {property_id: counts.get(property_id, 0) for property_id in property_ids}
+
+    def count_by_sectors_and_properties(
+        self, sector_ids: Sequence[str], property_ids: Sequence[str]
+    ) -> dict[tuple[str, str], tuple[int, int]]:
+        collaborator = UserModel.status.in_(_COLLABORATOR_STATUS_VALUES)
+        pending = UserModel.status.in_(_PENDING_INVITATION_STATUS_VALUES)
+
+        with self._session_factory() as session:
+            rows = session.execute(
+                select(
+                    UserOfficialLinkModel.sector_id,
+                    UserOfficialLinkModel.property_id,
+                    func.sum(cast(collaborator, Integer)),
+                    func.sum(cast(pending, Integer)),
+                )
+                .select_from(UserOfficialLinkModel)
+                .join(UserModel, UserModel.id == UserOfficialLinkModel.user_id)
+                .where(
+                    UserOfficialLinkModel.sector_id.in_(sector_ids),
+                    UserOfficialLinkModel.property_id.in_(property_ids),
+                    collaborator | pending,
+                )
+                .group_by(UserOfficialLinkModel.sector_id, UserOfficialLinkModel.property_id)
+            ).all()
+
+        return {
+            (sector_id, property_id): (int(linked), int(invited))
+            for sector_id, property_id, linked, invited in rows
+        }
+
+    def job_titles_by_properties(
+        self, property_ids: Sequence[str]
+    ) -> dict[str, tuple[str, ...]]:
+        with self._session_factory() as session:
+            rows = session.execute(
+                _collaborators(
+                    select(UserOfficialLinkModel.property_id, UserOfficialLinkModel.job_title_id)
+                )
+                .where(UserOfficialLinkModel.property_id.in_(property_ids))
+                .distinct()
+            ).all()
+
+        job_titles: dict[str, list[str]] = {}
+        for property_id, job_title_id in rows:
+            job_titles.setdefault(property_id, []).append(job_title_id)
+
+        # Ordenado aqui, e nao no banco, para a ordem nao depender da collation do PostgreSQL.
+        return {property_id: tuple(sorted(ids)) for property_id, ids in job_titles.items()}
 
 
 def _collaborators(statement: Select) -> Select:

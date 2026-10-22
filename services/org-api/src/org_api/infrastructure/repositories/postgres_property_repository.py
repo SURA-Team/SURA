@@ -83,6 +83,18 @@ class PostgresPropertyRepository:
 
             return tuple(model.to_domain() for model in models)
 
+    def list_by_type(self, property_type: PropertyType) -> tuple[Property, ...]:
+        """Todas as propriedades do tipo, inclusive as inativas (TASK-USER-012)."""
+
+        with self._session_factory() as session:
+            models = session.scalars(
+                select(PropertyModel)
+                .where(PropertyModel.type == property_type.value)
+                .order_by(*_LISTING_ORDER)
+            ).all()
+
+            return tuple(model.to_domain() for model in models)
+
     def count_by_type(self) -> dict[PropertyType, int]:
         with self._session_factory() as session:
             rows = session.execute(

@@ -14,6 +14,10 @@ from org_api.infrastructure.clients.files_api_photo_url_resolver import (
 from org_api.infrastructure.clients.users_api_collaborator_counter import (
     UsersApiCollaboratorCounter,
     UsersApiLinkCountClient,
+    UsersApiSectorLinkCounter,
+)
+from org_api.infrastructure.clients.users_api_property_type_sector_inspector import (
+    UsersApiPropertyTypeSectorInspector,
 )
 
 __all__ = [
@@ -24,4 +28,6 @@ __all__ = [
     "FilesApiReadUrlClient",
     "UsersApiCollaboratorCounter",
     "UsersApiLinkCountClient",
+    "UsersApiPropertyTypeSectorInspector",
+    "UsersApiSectorLinkCounter",
 ]
