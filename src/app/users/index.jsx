@@ -92,6 +92,7 @@ export default function UsersScreen() {
 
     setAppliedFilters(filters);
     setPage(1);
+    setFiltersVisible(false);
   }
 
   function openInvite() {
