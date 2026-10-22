@@ -87,13 +87,10 @@ Desbloqueia: o critério do filtro `sectorType` da TASK-ORG-004 e a seleção de
 
 - **Base do filtro (Guilherme Fischer, 2026-10-22).** O filtro `sectorType` considera os setores que listam o cargo (a segunda alternativa do contrato), porque está de acordo com o modelo atual, em que o cargo não pertence a um setor, e com as telas atuais, que não têm tipo de setor no cadastro do cargo. É a mesma alternativa atribuída a Eduardo Kipper no Contexto. O registro no contrato de Estrutura Organizacional (`listJobTitles` e `createJobTitle`) acompanha esta Task.
 - **Setor inativo (Guilherme Fischer, 2026-10-22).** Só os setores ativos entram na base do filtro: um cargo listado apenas por setores inativos do tipo não aparece no filtro desse tipo.
+- **Confirmação de Eduardo Kipper (2026-10-22).** A base registrada no contrato é a que ele escolheu em 2026-10-15, e ele confirma as duas decisões acima: só os setores ativos entram na base, e um cargo que nenhum setor ativo lista não aparece com o filtro `sectorType` e continua aparecendo sem ele. Registrada na [revisão de Eduardo Kipper no docs-sura#157](https://github.com/SURA-Team/docs-sura/pull/157#pullrequestreview-5616547276).
 
 ## Pendências
 
 **Registro da base no contrato (resolvida).** A base decidida em 2026-10-22 entra no contrato de Estrutura Organizacional pelo pull request da conclusão desta Task, com a retirada da pendência de `createJobTitle`.
-
-> **PENDENTE:** o cargo que não está na lista de nenhum setor ativo. Pela base decidida, ele não aparece com o filtro `sectorType` e continua aparecendo sem o filtro; é o que esta Task implementa. A decisão de 2026-10-15 deixou o caso para depois, sem bloquear esta Task.
-> - **O que destrava:** confirmação de Eduardo Kipper, e o registro nas regras de negócio, se ele quiser outro comportamento.
-> - **O que muda quando destravar:** a consulta do filtro, se o comportamento mudar.
 
 **Identificador e branch (resolvida).** `TASK-ORG-017` está no índice de Tasks, e a branch `feature/task-org-017-filtro-sectortype-pelos-setores-do-cargo` foi usada no código e no `docs-sura`. O número `TASK-ORG-016` não foi reutilizado.
