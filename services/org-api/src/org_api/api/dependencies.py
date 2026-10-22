@@ -26,8 +26,12 @@ from org_api.application.ports.permission_resolver import (
     PermissionResolver,
 )
 from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
+from org_api.application.ports.properties_of_type import PropertiesOfType
 from org_api.application.ports.property_counter import PropertyCounter
 from org_api.application.ports.property_repository import PropertyRepository
+from org_api.application.ports.property_type_sector_inspector import (
+    PropertyTypeSectorInspector,
+)
 from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
 )
@@ -48,6 +52,7 @@ from org_api.infrastructure.clients import (
     CircuitBreaker,
     FilesApiReadUrlClient,
     UsersApiLinkCountClient,
+    UsersApiPropertyTypeSectorInspector,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from org_api.infrastructure.database import (
@@ -382,17 +387,38 @@ def get_sector_catalog(
     return RepositorySectorCatalog(repository)
 
 
+def get_property_type_sector_inspector(
+    # Os repositorios de propriedades tambem respondem `list_by_type` (`PropertiesOfType`).
+    properties: Annotated[PropertiesOfType, Depends(get_property_repository)],
+    sector_catalog: Annotated[SectorCatalog, Depends(get_sector_catalog)],
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> PropertyTypeSectorInspector:
+    """Retirada de setor do tipo conferida no Servico de Usuarios (TASK-USER-012)."""
+
+    return UsersApiPropertyTypeSectorInspector(
+        properties=properties,
+        sector_catalog=sector_catalog,
+        counter=client.sector_counter_for_request(access_token, correlation_id),
+    )
+
+
 def get_property_type_sector_service(
     repository: Annotated[
         PropertyTypeSectorRepository, Depends(get_property_type_sector_repository)
     ],
     sector_catalog: Annotated[SectorCatalog, Depends(get_sector_catalog)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+    inspector: Annotated[
+        PropertyTypeSectorInspector, Depends(get_property_type_sector_inspector)
+    ],
 ) -> PropertyTypeSectorService:
     return PropertyTypeSectorService(
         repository=repository,
         sector_catalog=sector_catalog,
         audit_trail=audit_trail,
+        inspector=inspector,
     )
 
 
