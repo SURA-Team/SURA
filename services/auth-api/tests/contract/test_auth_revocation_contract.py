@@ -118,8 +118,7 @@ def test_revogar_usuario_alcanca_todos_os_dispositivos(auth_http_context) -> Non
 def test_redefinicao_de_senha_revoga_tokens_de_todos_os_dispositivos(auth_http_context) -> None:
     primeiro = auth_http_context.login(device_identifier="aparelho-001")
     segundo = auth_http_context.login(device_identifier="aparelho-002")
-    auth_http_context.Client.post("/api/v1/auth/password/forgot", json={"email": auth_http_context.User.email})
-    raw_token = auth_http_context.PasswordResetEmailSender.Emails[-1].RawToken
+    raw_token = auth_http_context.obtain_reset_token()
 
     response = auth_http_context.Client.post(
         "/api/v1/auth/password/reset",

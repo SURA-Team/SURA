@@ -37,8 +37,8 @@ from auth_api.application.ports.password_change_unit import (
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
 )
-from auth_api.application.ports.password_reset_token_repository import (
-    PasswordResetTokenRepository,
+from auth_api.application.ports.password_reset_request_repository import (
+    PasswordResetRequestRepository,
 )
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
@@ -66,7 +66,7 @@ from auth_api.infrastructure.repositories import (
     InMemoryCredentialRepository,
     InMemoryDeviceRepository,
     InMemoryPasswordChangeUnit,
-    InMemoryPasswordResetTokenRepository,
+    InMemoryPasswordResetRequestRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
@@ -74,7 +74,7 @@ from auth_api.infrastructure.repositories import (
     PostgresCredentialRepository,
     PostgresDeviceRepository,
     PostgresPasswordChangeUnit,
-    PostgresPasswordResetTokenRepository,
+    PostgresPasswordResetRequestRepository,
     PostgresRefreshTokenRepository,
     PostgresSessionRepository,
     PostgresTemporaryPasswordRepository,
@@ -97,9 +97,9 @@ _refresh_token_repository_lock = RLock()
 _audit_repository: AuditRepository | None = None
 _audit_repository_config: tuple[str, str] | None = None
 _audit_repository_lock = RLock()
-_password_reset_token_repository: PasswordResetTokenRepository | None = None
-_password_reset_token_repository_config: tuple[str, str] | None = None
-_password_reset_token_repository_lock = RLock()
+_password_reset_request_repository: PasswordResetRequestRepository | None = None
+_password_reset_request_repository_config: tuple[str, str] | None = None
+_password_reset_request_repository_lock = RLock()
 _user_repository: UserRepository | None = None
 _user_repository_config: tuple[str, ...] | None = None
 _user_repository_lock = RLock()
@@ -159,7 +159,9 @@ def get_auth_service() -> AuthService:
             session_repository,
             refresh_token_repository,
         ),
-        password_reset_token_repository=_get_or_create_password_reset_token_repository(settings),
+        password_reset_request_repository=_get_or_create_password_reset_request_repository(
+            settings
+        ),
         password_reset_email_sender=_build_password_reset_email_sender(settings),
         audit_repository=_get_or_create_audit_repository(settings),
         # Perfis do access token vem do Servico de Usuarios, com o mesmo cache (TASK-AUTH-018).
@@ -313,7 +315,6 @@ def _build_password_reset_email_sender(settings: AuthSettings) -> PasswordResetE
         host=settings.smtp_host,
         port=settings.smtp_port,
         sender_address=settings.password_reset_email_from,
-        reset_url_base=settings.password_reset_url_base,
         username=settings.smtp_username,
         password=settings.smtp_password,
         use_tls=settings.smtp_use_tls,
@@ -352,37 +353,40 @@ def _close_audit_repository(repository: AuditRepository | None) -> None:
         repository.close()
 
 
-def _get_or_create_password_reset_token_repository(
+def _get_or_create_password_reset_request_repository(
     settings: AuthSettings,
-) -> PasswordResetTokenRepository:
-    global _password_reset_token_repository, _password_reset_token_repository_config
+) -> PasswordResetRequestRepository:
+    global _password_reset_request_repository, _password_reset_request_repository_config
 
     config = (settings.password_reset_token_repository_backend, settings.database_url)
 
-    with _password_reset_token_repository_lock:
+    with _password_reset_request_repository_lock:
         if (
-            _password_reset_token_repository is None
-            or _password_reset_token_repository_config != config
+            _password_reset_request_repository is None
+            or _password_reset_request_repository_config != config
         ):
-            _password_reset_token_repository = _build_password_reset_token_repository(settings)
-            _password_reset_token_repository_config = config
+            _password_reset_request_repository = _build_password_reset_request_repository(
+                settings
+            )
+            _password_reset_request_repository_config = config
 
-        return _password_reset_token_repository
+        return _password_reset_request_repository
 
 
-def _build_password_reset_token_repository(
+def _build_password_reset_request_repository(
     settings: AuthSettings,
-) -> PasswordResetTokenRepository:
+) -> PasswordResetRequestRepository:
+    # A variavel mantem o nome anterior a TASK-AUTH-027 para nao mudar a configuracao.
     if settings.password_reset_token_repository_backend == "postgres":
         engine = create_database_engine(settings.database_url)
-        return PostgresPasswordResetTokenRepository(create_session_factory(engine))
+        return PostgresPasswordResetRequestRepository(create_session_factory(engine))
 
     if settings.password_reset_token_repository_backend != "memory":
         raise ValueError(
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND deve ser 'memory' ou 'postgres'."
         )
 
-    return InMemoryPasswordResetTokenRepository()
+    return InMemoryPasswordResetRequestRepository()
 
 
 def _get_or_create_refresh_token_repository(settings: AuthSettings) -> RefreshTokenRepository:

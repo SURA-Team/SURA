@@ -14,6 +14,9 @@ SENSITIVE_AUDIT_METADATA_KEYS = frozenset(
         "accesstoken",
         "access_token",
         "authorization",
+        "code",
+        "codehash",
+        "code_hash",
         "cookie",
         "cookies",
         "database_url",
@@ -29,6 +32,8 @@ SENSITIVE_AUDIT_METADATA_KEYS = frozenset(
         "refresh_secret",
         "refreshtoken",
         "refresh_token",
+        "resetcode",
+        "reset_code",
         "reset_token",
         "resettoken",
         "reset_token_hash",
@@ -65,8 +70,12 @@ class AuditEventType(str, Enum):
     ACCESS_TOKEN_VALIDATION_FAILED = "accessTokenValidationFailed"
     PASSWORD_RESET_REQUESTED = "passwordResetRequested"
     PASSWORD_RESET_REQUEST_DENIED = "passwordResetRequestDenied"
+    # Emissao e envio do codigo de seis digitos; o nome vem do fluxo com link (TASK-AUTH-027).
     PASSWORD_RESET_TOKEN_CREATED = "passwordResetTokenCreated"
+    # Codigo validado e `resetToken` emitido (ADR-014, TASK-AUTH-027).
+    PASSWORD_RESET_CODE_VERIFIED = "passwordResetCodeVerified"
     PASSWORD_RESET_SUCCEEDED = "passwordResetSucceeded"
+    # Falha no uso do codigo ou do `resetToken` (`RN-AUTH-23`).
     PASSWORD_RESET_DENIED = "passwordResetDenied"
     # Senha temporaria do convite (ADR-026, TASK-AUTH-037).
     TEMPORARY_PASSWORD_ISSUED = "temporaryPasswordIssued"

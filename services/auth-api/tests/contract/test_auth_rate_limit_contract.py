@@ -20,6 +20,7 @@ class CountingAuthService:
         self.RefreshCalls: list[str] = []
         self.PasswordResetCalls: list[str] = []
         self.ConfirmPasswordResetCalls: list[tuple[str, str]] = []
+        self.VerifyPasswordCodeCalls: list[tuple[str, str]] = []
 
     def refresh(self, refresh_token: str, *, correlation_id: str | None = None):
         self.RefreshCalls.append(refresh_token)
@@ -34,24 +35,26 @@ class CountingAuthService:
 
         return build_success_response(
             {
-                "message": (
-                    "Se o e-mail estiver cadastrado, enviaremos instrucoes "
-                    "para redefinir a senha."
-                )
+                "message": "Se o e-mail estiver cadastrado, enviaremos um codigo de verificacao."
             }
         )
 
+    def verify_password_code(self, email: str, code: str, *, correlation_id: str | None = None):
+        self.VerifyPasswordCodeCalls.append((email, code))
+
+        return build_error_response(code="PASSWORD_CODE_INVALID", message="negado em teste")
+
     def confirm_password_reset(
         self,
-        raw_token: str,
+        reset_token: str,
         new_password: str,
         *,
         correlation_id: str | None = None,
     ):
-        self.ConfirmPasswordResetCalls.append((raw_token, new_password))
+        self.ConfirmPasswordResetCalls.append((reset_token, new_password))
 
         return build_error_response(
-            code="AUTH_PASSWORD_RESET_FAILED",
+            code="PASSWORD_RESET_TOKEN_INVALID",
             message="negado em teste",
         )
 
@@ -87,6 +90,14 @@ def _assert_rate_limit_unavailable(response) -> None:
 
 def _rate_limiter_keys(auth_http_context) -> str:
     return repr(auth_http_context.RateLimiter._hits_by_key)
+
+
+def _clear_resend_interval(auth_http_context) -> None:
+    """Libera so o intervalo de reenvio de 60 segundos, mantendo os demais contadores."""
+
+    hits = auth_http_context.RateLimiter._hits_by_key
+    for key in [key for key in hits if key.startswith("password_forgot_resend:")]:
+        del hits[key]
 
 
 def test_auth_login_retorna_429_e_nao_verifica_senha_apos_limite(auth_http_context) -> None:
@@ -198,11 +209,48 @@ def test_auth_password_forgot_rate_limit_bloqueado_nao_cria_token(auth_http_cont
     assert first_response.status_code == 200
     _assert_rate_limited(second_response)
     assert len(auth_http_context.PasswordResetEmailSender.Emails) == 1
+    assert (
+        len(
+            auth_http_context.PasswordResetRequestRepository.list_by_user(
+                auth_http_context.User.user_id
+            )
+        )
+        == 1
+    )
 
-    raw_token = auth_http_context.PasswordResetEmailSender.Emails[0].RawToken
-    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
-    assert auth_http_context.PasswordResetTokenRepository.find_by_hash(token_hash) is not None
+def test_auth_password_forgot_limite_de_15_minutos_por_email(auth_http_context) -> None:
+    # Cinco pedidos por e-mail em 15 minutos (`RNF-SEG-10`), alem do intervalo de reenvio.
+    respostas = []
+    for _ in range(6):
+        _clear_resend_interval(auth_http_context)
+        respostas.append(
+            auth_http_context.Client.post(
+                "/api/v1/auth/password/forgot",
+                json={"email": "ninguem@example.com"},
+            )
+        )
+
+    assert [r.status_code for r in respostas[:5]] == [200] * 5
+    _assert_rate_limited(respostas[5])
+    assert AuthSettings().password_forgot_rate_limit_window_seconds == 900
+
+
+def test_auth_password_forgot_reenvio_usa_fingerprint_do_email(auth_http_context) -> None:
+    primeira = auth_http_context.Client.post(
+        "/api/v1/auth/password/forgot",
+        json={"email": "alice@example.com"},
+    )
+    reenvio = auth_http_context.Client.post(
+        "/api/v1/auth/password/forgot",
+        json={"email": "  ALICE@EXAMPLE.COM  "},
+    )
+    fingerprint = hashlib.sha256(b"alice@example.com").hexdigest()
+
+    assert primeira.status_code == 200
+    _assert_rate_limited(reenvio)
+    assert f"password_forgot_resend:{fingerprint}" in _rate_limiter_keys(auth_http_context)
+    assert "alice@example.com" not in _rate_limiter_keys(auth_http_context)
 
 
 def test_auth_password_forgot_rate_limit_nao_usa_email_em_claro_na_chave(auth_http_context) -> None:
@@ -232,10 +280,12 @@ def test_auth_password_forgot_rate_limit_usa_fingerprint_estavel_por_email_norma
         "/api/v1/auth/password/forgot",
         json={"email": "alice@example.com"},
     )
+    _clear_resend_interval(auth_http_context)
     segunda_resposta = auth_http_context.Client.post(
         "/api/v1/auth/password/forgot",
         json={"email": "  ALICE@EXAMPLE.COM  "},
     )
+    _clear_resend_interval(auth_http_context)
     terceira_resposta = auth_http_context.Client.post(
         "/api/v1/auth/password/forgot",
         json={"email": "Alice@Example.com"},
@@ -405,6 +455,52 @@ def test_rate_limit_de_refresh_nao_afeta_auth_me_logout_ou_health(auth_http_cont
     assert me_response.status_code == 200
     assert health_response.status_code == 200
     assert logout_response.status_code == 200
+
+
+def test_auth_password_verify_code_rate_limit_por_ip_bloqueia_e_nao_chama_service(
+    auth_http_context,
+) -> None:
+    # TASK-AUTH-027: limite por IP sobre e-mails diferentes, sem e-mail em claro na chave.
+    _override_settings(
+        auth_http_context,
+        AuthSettings(password_verify_code_rate_limit_max_requests=2),
+    )
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+    emails = ["a@example.com", "b@example.com", "c@example.com"]
+
+    responses = [
+        auth_http_context.Client.post(
+            "/api/v1/auth/password/verify-code",
+            json={"email": email, "code": "123456"},
+        )
+        for email in emails
+    ]
+
+    assert [r.status_code for r in responses[:2]] == [400, 400]
+    _assert_rate_limited(responses[2])
+    assert len(counting_service.VerifyPasswordCodeCalls) == 2
+    assert "a@example.com" not in _rate_limiter_keys(auth_http_context)
+    assert "123456" not in _rate_limiter_keys(auth_http_context)
+
+
+def test_auth_password_verify_code_limite_padrao_deixa_a_sexta_tentativa_chegar_ao_servico(
+    auth_http_context,
+) -> None:
+    # A sexta tentativa precisa receber PASSWORD_CODE_ATTEMPTS_EXCEEDED, nao HTTP 429.
+    counting_service = CountingAuthService()
+    auth_http_context.Client.app.dependency_overrides[get_auth_service] = lambda: counting_service
+
+    responses = [
+        auth_http_context.Client.post(
+            "/api/v1/auth/password/verify-code",
+            json={"email": "alice@example.com", "code": "123456"},
+        )
+        for _ in range(6)
+    ]
+
+    assert [r.status_code for r in responses] == [400] * 6
+    assert len(counting_service.VerifyPasswordCodeCalls) == 6
 
 
 def test_auth_password_reset_falha_fechado_quando_rate_limiter_falha(

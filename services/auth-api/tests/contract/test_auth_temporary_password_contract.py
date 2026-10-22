@@ -33,7 +33,7 @@ from auth_api.infrastructure.clients import InMemoryUserDirectory
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryCredentialRepository,
-    InMemoryPasswordResetTokenRepository,
+    InMemoryPasswordResetRequestRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
@@ -81,8 +81,8 @@ class SpyFirstAccessSender:
 class SpyPasswordResetSender:
     sent: list[str] = field(default_factory=list)
 
-    def send_password_reset_email(self, *, email: str, raw_token: str, expires_at: datetime) -> None:
-        del raw_token, expires_at
+    def send_password_reset_code(self, *, email: str, code: str, expires_at: datetime) -> None:
+        del code, expires_at
         self.sent.append(email)
 
 
@@ -137,7 +137,7 @@ def harness() -> Iterator[Harness]:
         session_repository=sessions,
         refresh_token_repository=refresh_tokens,
         session_refresh_unit=build_session_refresh_unit(sessions, refresh_tokens),
-        password_reset_token_repository=InMemoryPasswordResetTokenRepository(),
+        password_reset_request_repository=InMemoryPasswordResetRequestRepository(),
         password_reset_email_sender=reset_sender,
         audit_repository=audit,
         clock=clock,

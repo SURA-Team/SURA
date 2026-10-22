@@ -6,13 +6,13 @@ from datetime import datetime
 
 
 class NoOpPasswordResetEmailSender:
-    """Recebe o token bruto e descarta sem integrar provedor externo de e-mail."""
+    """Recebe o codigo e descarta sem integrar provedor externo de e-mail."""
 
-    def send_password_reset_email(
+    def send_password_reset_code(
         self,
         *,
         email: str,
-        raw_token: str,
+        code: str,
         expires_at: datetime,
     ) -> None:
-        del email, raw_token, expires_at
+        del email, code, expires_at

@@ -26,7 +26,7 @@ from auth_api.domain.user import UserCredential
 from auth_api.infrastructure.clients import InMemoryUserDirectory
 from auth_api.infrastructure.repositories import (
     InMemoryCredentialRepository,
-    InMemoryPasswordResetTokenRepository,
+    InMemoryPasswordResetRequestRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
@@ -44,9 +44,9 @@ PASSWORD = "Admin@123456"
 class SpyEmailSender:
     sent: list[str] = field(default_factory=list)
 
-    def send_password_reset_email(self, *, email: str, raw_token: str, expires_at: datetime) -> None:
+    def send_password_reset_code(self, *, email: str, code: str, expires_at: datetime) -> None:
         del email, expires_at
-        self.sent.append(raw_token)
+        self.sent.append(code)
 
 
 @dataclass
@@ -88,7 +88,7 @@ def harness() -> Iterator[Harness]:
         session_repository=sessions,
         refresh_token_repository=refresh_tokens,
         session_refresh_unit=build_session_refresh_unit(sessions, refresh_tokens),
-        password_reset_token_repository=InMemoryPasswordResetTokenRepository(),
+        password_reset_request_repository=InMemoryPasswordResetRequestRepository(),
         password_reset_email_sender=sender,
     )
     app.dependency_overrides[get_auth_service] = lambda: auth_service
@@ -192,7 +192,13 @@ def test_ServicoDeUsuariosIndisponivelNaSolicitacaoDeRedefinicaoNaoEnviaCodigo(
 
 def test_ServicoDeUsuariosIndisponivelNaConfirmacaoNaoTrocaASenha(harness: Harness) -> None:
     assert harness.client.post("/api/v1/auth/password/forgot", json={"email": EMAIL}).status_code == 200
-    [reset_token] = harness.sender.sent
+    [code] = harness.sender.sent
+    verified = harness.client.post(
+        "/api/v1/auth/password/verify-code",
+        json={"email": EMAIL, "code": code},
+    )
+    assert verified.status_code == 200
+    reset_token = verified.json()["data"]["resetToken"]
     hash_before = harness.credentials.get_by_id(USER_ID).password_hash
     harness.directory.available = False
 
@@ -203,3 +209,25 @@ def test_ServicoDeUsuariosIndisponivelNaConfirmacaoNaoTrocaASenha(harness: Harne
 
     _assert_service_unavailable(response)
     assert harness.credentials.get_by_id(USER_ID).password_hash == hash_before
+
+
+def test_ServicoDeUsuariosIndisponivelNaValidacaoDoCodigoNaoConsomeTentativa(
+    harness: Harness,
+) -> None:
+    # TASK-AUTH-027: sem o diretorio, `verifyPasswordCode` responde 503 sem tocar no codigo.
+    assert harness.client.post("/api/v1/auth/password/forgot", json={"email": EMAIL}).status_code == 200
+    [code] = harness.sender.sent
+    harness.directory.available = False
+
+    response = harness.client.post(
+        "/api/v1/auth/password/verify-code",
+        json={"email": EMAIL, "code": code},
+    )
+
+    _assert_service_unavailable(response)
+    harness.directory.available = True
+    verified = harness.client.post(
+        "/api/v1/auth/password/verify-code",
+        json={"email": EMAIL, "code": code},
+    )
+    assert verified.status_code == 200

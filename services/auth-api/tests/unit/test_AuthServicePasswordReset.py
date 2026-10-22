@@ -1,80 +1,47 @@
+"""Recuperacao de senha em tres etapas no AuthService (TASK-AUTH-027, ADR-014)."""
+
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from auth_api.application.auth_service import AUTH_PASSWORD_FORGOT_MESSAGE, AuthService
+import pytest
+
+from auth_api.application.auth_service import (
+    AUTH_PASSWORD_FORGOT_MESSAGE,
+    AUTH_PASSWORD_RESET_MESSAGE,
+    PASSWORD_CODE_ALREADY_USED_CODE,
+    PASSWORD_CODE_ATTEMPTS_EXCEEDED_CODE,
+    PASSWORD_CODE_EXPIRED_CODE,
+    PASSWORD_CODE_INVALID_CODE,
+    PASSWORD_RESET_TOKEN_ALREADY_USED_CODE,
+    PASSWORD_RESET_TOKEN_EXPIRED_CODE,
+    PASSWORD_RESET_TOKEN_INVALID_CODE,
+    AuthService,
+)
 from auth_api.application.password_service import PasswordService
 from auth_api.application.token_service import JwtTokenService
 from auth_api.domain.audit import AuditEvent, AuditEventType
-from auth_api.domain.password_reset_token import (
-    PasswordResetToken,
+from auth_api.domain.password_reset_request import (
+    EMAIL_SEND_FAILED_REASON,
+    PasswordResetCodeStatus,
     PasswordResetTokenStatus,
 )
+from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
+from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
-    InMemoryPasswordResetTokenRepository,
+    InMemoryPasswordResetRequestRepository,
+    InMemoryRefreshTokenRepository,
+    InMemorySessionRepository,
+    InMemoryUserRepository,
+    build_session_refresh_unit,
 )
 from auth_api.settings import AuthSettings
 
-
-@dataclass
-class PasswordResetUserRepository:
-    UsersByEmail: dict[str, User] = field(default_factory=dict)
-
-    def get_by_email(self, email: str, *, correlation_id: str | None = None) -> User | None:
-        return self.UsersByEmail.get(email)
-
-
-@dataclass
-class CapturedPasswordResetEmail:
-    Email: str
-    RawToken: str
-    ExpiresAt: datetime
-
-
-@dataclass
-class CapturingPasswordResetEmailSender:
-    Emails: list[CapturedPasswordResetEmail] = field(default_factory=list)
-
-    def send_password_reset_email(
-        self,
-        *,
-        email: str,
-        raw_token: str,
-        expires_at: datetime,
-    ) -> None:
-        self.Emails.append(
-            CapturedPasswordResetEmail(
-                Email=email,
-                RawToken=raw_token,
-                ExpiresAt=expires_at,
-            )
-        )
-
-
-@dataclass
-class FailingPasswordResetEmailSender:
-    Emails: list[CapturedPasswordResetEmail] = field(default_factory=list)
-
-    def send_password_reset_email(
-        self,
-        *,
-        email: str,
-        raw_token: str,
-        expires_at: datetime,
-    ) -> None:
-        self.Emails.append(
-            CapturedPasswordResetEmail(
-                Email=email,
-                RawToken=raw_token,
-                ExpiresAt=expires_at,
-            )
-        )
-
-        raise RuntimeError("smtp indisponivel em teste")
+PASSWORD = "senha-original"
+NEW_PASSWORD = "NovaSenha@123"
 
 
 @dataclass
@@ -85,221 +52,425 @@ class MutableClock:
         return self.CurrentTime
 
 
+@dataclass
+class CapturedCode:
+    Email: str
+    Code: str
+    ExpiresAt: datetime
+
+
+@dataclass
+class CapturingCodeSender:
+    Emails: list[CapturedCode] = field(default_factory=list)
+    Fail: bool = False
+
+    def send_password_reset_code(self, *, email: str, code: str, expires_at: datetime) -> None:
+        if self.Fail:
+            raise RuntimeError("smtp indisponivel")
+
+        self.Emails.append(CapturedCode(Email=email, Code=code, ExpiresAt=expires_at))
+
+
 class FailingAuditRepository:
     def record(self, event: AuditEvent) -> None:
         del event
-
         raise RuntimeError("audit unavailable")
 
 
-def test_RequestPasswordResetComEmailExistenteCriaTokenHashENotificaTokenBruto() -> None:
-    auth_service, reset_repository, audit_repository, email_sender, clock, user = _build_service()
+@dataclass
+class Harness:
+    service: AuthService
+    users: InMemoryUserRepository
+    requests: InMemoryPasswordResetRequestRepository
+    sessions: InMemorySessionRepository
+    refresh_tokens: InMemoryRefreshTokenRepository
+    sender: CapturingCodeSender
+    audit: InMemoryAuditRepository
+    clock: MutableClock
+    user: User
 
-    response = auth_service.request_password_reset(user.email)
-    raw_token = email_sender.Emails[0].RawToken
-    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-    reset_token = reset_repository.find_by_hash(token_hash)
+    def request_code(self, email: str | None = None) -> str | None:
+        before = len(self.sender.Emails)
+        response = self.service.request_password_reset(email or self.user.email)
+        assert response == {"success": True, "data": {"message": AUTH_PASSWORD_FORGOT_MESSAGE}}
 
-    assert response["success"] is True
-    assert response["data"]["message"] == AUTH_PASSWORD_FORGOT_MESSAGE
-    assert len(email_sender.Emails) == 1
-    assert email_sender.Emails[0].Email == user.email
-    assert reset_token is not None
-    assert reset_token.user_id == user.user_id
-    assert reset_token.token_hash == token_hash
-    assert reset_token.status == PasswordResetTokenStatus.ACTIVE
-    assert reset_token.requested_at == clock.CurrentTime
-    assert reset_token.expires_at == clock.CurrentTime + timedelta(seconds=1800)
-    assert reset_repository.find_by_hash(raw_token) is None
-    assert raw_token not in repr(reset_token)
-    assert token_hash not in repr(reset_token)
+        return self.sender.Emails[-1].Code if len(self.sender.Emails) > before else None
 
-    event_types = [event.event_type for event in audit_repository.list_events()]
+    def verify(self, code: str, email: str | None = None):
+        return self.service.verify_password_code(email or self.user.email, code)
 
-    assert AuditEventType.PASSWORD_RESET_REQUESTED in event_types
-    assert AuditEventType.PASSWORD_RESET_TOKEN_CREATED in event_types
+    def reset_token(self) -> str:
+        code = self.request_code()
+        assert code is not None
+        response = self.verify(code)
+        assert response["success"] is True
 
+        return response["data"]["reset_token"]
 
-def test_RequestPasswordResetComEmailInexistenteRetornaSucessoGenericoSemCriarToken() -> None:
-    auth_service, reset_repository, audit_repository, email_sender, _, _ = _build_service()
+    def advance(self, seconds: int) -> None:
+        self.clock.CurrentTime += timedelta(seconds=seconds)
 
-    response = auth_service.request_password_reset("nao-existe@example.com")
+    def stored(self):
+        return self.requests.list_by_user(self.user.user_id)
 
-    assert response["success"] is True
-    assert response["data"]["message"] == AUTH_PASSWORD_FORGOT_MESSAGE
-    assert reset_repository.find_active_by_user("user-001") == []
-    assert email_sender.Emails == []
-
-    event_types = [event.event_type for event in audit_repository.list_events()]
-
-    assert AuditEventType.PASSWORD_RESET_REQUESTED in event_types
-    assert AuditEventType.PASSWORD_RESET_REQUEST_DENIED in event_types
+    def events(self, event_type: AuditEventType) -> list[AuditEvent]:
+        return [event for event in self.audit.list_events() if event.event_type == event_type]
 
 
-def test_RequestPasswordResetComUsuarioInativoOuBloqueadoNaoRevelaInformacao() -> None:
-    inactive_user = _create_user(UserId="inactive", Email="inactive@example.com", Status=UserStatus.INACTIVE)
-    blocked_user = _create_user(UserId="blocked", Email="blocked@example.com", Status=UserStatus.BLOCKED)
-    auth_service, reset_repository, _, email_sender, _, _ = _build_service(
-        Users=(inactive_user, blocked_user),
-    )
-
-    inactive_response = auth_service.request_password_reset(inactive_user.email)
-    blocked_response = auth_service.request_password_reset(blocked_user.email)
-
-    assert inactive_response["success"] is True
-    assert blocked_response["success"] is True
-    assert inactive_response["data"] == blocked_response["data"]
-    assert reset_repository.find_active_by_user(inactive_user.user_id) == []
-    assert reset_repository.find_active_by_user(blocked_user.user_id) == []
-    assert email_sender.Emails == []
+@pytest.fixture(scope="module")
+def password_hash() -> str:
+    return PasswordService().hash_password(PASSWORD)
 
 
-def test_RequestPasswordResetRevogaTokensAtivosAnterioresDoUsuario() -> None:
-    auth_service, reset_repository, _, email_sender, clock, user = _build_service()
-    old_token = PasswordResetToken.create(
-        reset_token_id="old-reset",
-        user_id=user.user_id,
-        token_hash="old-hash",
-        requested_at=clock.CurrentTime - timedelta(minutes=5),
-        reset_token_ttl_seconds=1800,
-    )
-    reset_repository.save(old_token)
-
-    response = auth_service.request_password_reset(user.email)
-    old_token_after = reset_repository.find_by_hash("old-hash")
-    new_token_hash = hashlib.sha256(email_sender.Emails[0].RawToken.encode("utf-8")).hexdigest()
-    new_token = reset_repository.find_by_hash(new_token_hash)
-
-    assert response["success"] is True
-    assert old_token_after is not None
-    assert old_token_after.status == PasswordResetTokenStatus.REVOKED
-    assert old_token_after.revoked_at == clock.CurrentTime
-    assert new_token is not None
-    assert new_token.status == PasswordResetTokenStatus.ACTIVE
+@pytest.fixture
+def harness(password_hash: str) -> Harness:
+    return _build(password_hash)
 
 
-def test_RequestPasswordResetUsaTtlConfigurado() -> None:
-    auth_service, reset_repository, _, email_sender, clock, user = _build_service(
-        Settings=AuthSettings(password_reset_token_ttl_seconds=600),
-    )
-
-    auth_service.request_password_reset(user.email)
-
-    token_hash = hashlib.sha256(email_sender.Emails[0].RawToken.encode("utf-8")).hexdigest()
-    reset_token = reset_repository.find_by_hash(token_hash)
-
-    assert reset_token is not None
-    assert reset_token.expires_at == clock.CurrentTime + timedelta(seconds=600)
-
-
-def test_AuditoriaNaoContemTokenBrutoNemTokenHash() -> None:
-    auth_service, _, audit_repository, email_sender, _, user = _build_service()
-
-    auth_service.request_password_reset(user.email)
-
-    raw_token = email_sender.Emails[0].RawToken
-    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-    serialized_metadata = repr([event.metadata for event in audit_repository.list_events()])
-    serialized_events = repr(audit_repository.list_events())
-
-    assert raw_token not in serialized_metadata
-    assert token_hash not in serialized_metadata
-    assert raw_token not in serialized_events
-    assert token_hash not in serialized_events
-    assert "password_hash" not in serialized_metadata
-
-
-def test_FalhaNoEnvioDoEmailRevogaTokenCriadoEMantemRespostaPublicaGenerica() -> None:
-    failing_sender = FailingPasswordResetEmailSender()
-    auth_service, reset_repository, audit_repository, _, clock, user = _build_service(
-        EmailSenderInstance=failing_sender,
-    )
-
-    response = auth_service.request_password_reset(user.email)
-
-    assert response["success"] is True
-    assert response["data"]["message"] == AUTH_PASSWORD_FORGOT_MESSAGE
-    assert len(failing_sender.Emails) == 1
-
-    raw_token = failing_sender.Emails[0].RawToken
-    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-    reset_token = reset_repository.find_by_hash(token_hash)
-
-    assert reset_token is not None
-    assert reset_token.status == PasswordResetTokenStatus.REVOKED
-    assert reset_token.revoked_at == clock.CurrentTime
-    assert reset_repository.find_active_by_hash(token_hash) is None
-    assert reset_repository.find_active_by_user(user.user_id) == []
-
-    event_types = [event.event_type for event in audit_repository.list_events()]
-    serialized_metadata = repr([event.metadata for event in audit_repository.list_events()])
-    serialized_events = repr(audit_repository.list_events())
-
-    assert AuditEventType.PASSWORD_RESET_REQUEST_DENIED in event_types
-    assert AuditEventType.PASSWORD_RESET_TOKEN_CREATED not in event_types
-    assert raw_token not in serialized_metadata
-    assert token_hash not in serialized_metadata
-    assert raw_token not in serialized_events
-    assert token_hash not in serialized_events
-    assert "password_hash" not in serialized_metadata
-
-
-def test_FalhaNoRepositorioDeAuditoriaNaoDerrubaSolicitacao() -> None:
-    auth_service, _, _, email_sender, _, user = _build_service(
-        AuditRepositoryInstance=FailingAuditRepository(),
-    )
-
-    response = auth_service.request_password_reset(user.email)
-
-    assert response["success"] is True
-    assert len(email_sender.Emails) == 1
-
-
-def _build_service(
+def _build(
+    password_hash: str,
     *,
-    Users: tuple[User, ...] | None = None,
-    Settings: AuthSettings | None = None,
-    AuditRepositoryInstance: InMemoryAuditRepository | FailingAuditRepository | None = None,
-    EmailSenderInstance: CapturingPasswordResetEmailSender | FailingPasswordResetEmailSender | None = None,
-) -> tuple[
-    AuthService,
-    InMemoryPasswordResetTokenRepository,
-    InMemoryAuditRepository | FailingAuditRepository,
-    CapturingPasswordResetEmailSender | FailingPasswordResetEmailSender,
-    MutableClock,
-    User,
-]:
-    settings = Settings or AuthSettings()
-    user = _create_user()
-    users = Users or (user,)
-    reset_repository = InMemoryPasswordResetTokenRepository()
-    audit_repository = AuditRepositoryInstance or InMemoryAuditRepository()
-    email_sender = EmailSenderInstance or CapturingPasswordResetEmailSender()
-    clock = MutableClock(datetime(2026, 6, 4, 10, 0, tzinfo=UTC))
-    auth_service = AuthService(
-        PasswordResetUserRepository(UsersByEmail={item.email: item for item in users}),
+    status: UserStatus = UserStatus.ACTIVE,
+    stored_password_hash: str | None = "",
+    audit_repository=None,
+    settings: AuthSettings | None = None,
+) -> Harness:
+    settings = settings or AuthSettings()
+    user = User(
+        user_id="user-001",
+        email="alice@example.com",
+        password_hash=password_hash if stored_password_hash == "" else stored_password_hash,
+        status=status,
+        roles=("operador",),
+    )
+    users = InMemoryUserRepository((user,))
+    requests = InMemoryPasswordResetRequestRepository()
+    sessions = InMemorySessionRepository(
+        inactivity_timeout_seconds=settings.session_inactivity_timeout_seconds,
+        absolute_timeout_seconds=settings.session_absolute_timeout_seconds,
+    )
+    refresh_tokens = InMemoryRefreshTokenRepository()
+    sender = CapturingCodeSender()
+    audit = InMemoryAuditRepository()
+    clock = MutableClock(datetime(2026, 10, 22, 10, 0, tzinfo=UTC))
+    service = AuthService(
+        users,
         PasswordService(),
         JwtTokenService(settings=settings),
         settings=settings,
-        password_reset_token_repository=reset_repository,
-        password_reset_email_sender=email_sender,
-        audit_repository=audit_repository,
+        session_repository=sessions,
+        refresh_token_repository=refresh_tokens,
+        session_refresh_unit=build_session_refresh_unit(sessions, refresh_tokens, clock=clock),
+        password_reset_request_repository=requests,
+        password_reset_email_sender=sender,
+        audit_repository=audit_repository or audit,
         clock=clock,
     )
 
-    return auth_service, reset_repository, audit_repository, email_sender, clock, user
+    return Harness(service, users, requests, sessions, refresh_tokens, sender, audit, clock, user)
 
 
-def _create_user(
-    *,
-    UserId: str = "user-001",
-    Email: str = "alice@example.com",
-    Status: UserStatus = UserStatus.ACTIVE,
-) -> User:
-    return User(
-        user_id=UserId,
-        email=Email,
-        password_hash="hashed-password",
-        status=Status,
-        roles=("operador",),
+def _wrong(code: str) -> str:
+    return f"{(int(code) + 1) % 1_000_000:06d}"
+
+
+# Etapa 1 — forgotPassword -------------------------------------------------------------
+
+
+def test_SolicitacaoEnviaCodigoDeSeisDigitosComValidadeDeDezMinutos(harness: Harness) -> None:
+    code = harness.request_code()
+
+    assert code is not None and len(code) == 6 and code.isdigit()
+    assert harness.sender.Emails[-1].Email == harness.user.email
+    assert harness.sender.Emails[-1].ExpiresAt == harness.clock.CurrentTime + timedelta(minutes=10)
+    (stored,) = harness.stored()
+    assert stored.code_status == PasswordResetCodeStatus.ACTIVE
+    assert stored.reset_token_hash is None
+
+
+def test_CodigoEPersistidoSomentePorHmacLigadoAoUsuario(harness: Harness) -> None:
+    code = harness.request_code()
+    (stored,) = harness.stored()
+
+    assert code is not None
+    assert len(stored.code_hash) == 64
+    assert stored.code_hash != code
+    assert code not in repr(stored)
+    assert stored.code_hash not in repr(stored)
+
+
+def test_HashDoCodigoDependeDaChaveConfigurada(password_hash: str) -> None:
+    padrao = _build(password_hash)
+    outra = _build(password_hash, settings=AuthSettings(password_reset_pepper="outra-chave"))
+
+    assert padrao.service._hash_password_reset_code("user-001", "123456") != (
+        outra.service._hash_password_reset_code("user-001", "123456")
     )
+
+
+@pytest.mark.parametrize(
+    ("status", "stored_password_hash"),
+    [
+        (UserStatus.INACTIVE, ""),
+        (UserStatus.BLOCKED, ""),
+        (UserStatus.ACTIVE, None),
+    ],
+    ids=["inativo", "bloqueado", "so-senha-temporaria"],
+)
+def test_SolicitacaoParaContaInaptaRespondeIgualSemEnviar(
+    password_hash: str,
+    status: UserStatus,
+    stored_password_hash: str | None,
+) -> None:
+    harness = _build(password_hash, status=status, stored_password_hash=stored_password_hash)
+
+    assert harness.request_code() is None
+    assert harness.stored() == []
+
+
+def test_SolicitacaoParaEmailInexistenteRespondeIgualSemEnviar(harness: Harness) -> None:
+    assert harness.request_code("ninguem@example.com") is None
+    assert harness.sender.Emails == []
+
+
+def test_NovoPedidoRevogaCodigoAnterior(harness: Harness) -> None:
+    harness.request_code()
+    harness.advance(60)
+    harness.request_code()
+
+    anterior, atual = sorted(harness.stored(), key=lambda r: r.requested_at)
+    assert anterior.code_status == PasswordResetCodeStatus.REVOKED
+    assert anterior.revoked_reason == "new_password_reset_requested"
+    assert atual.code_status == PasswordResetCodeStatus.ACTIVE
+    (evento,) = harness.events(AuditEventType.PASSWORD_RESET_TOKEN_CREATED)[1:]
+    assert evento.metadata["revokedPreviousResetRequests"] == 1
+
+
+def test_NovoPedidoAntesDeSessentaSegundosNaoEmiteCodigo(harness: Harness) -> None:
+    harness.request_code()
+    harness.advance(59)
+
+    assert harness.request_code() is None
+    assert len(harness.stored()) == 1
+    (negado,) = harness.events(AuditEventType.PASSWORD_RESET_REQUEST_DENIED)
+    assert negado.reason == "resend_too_soon"
+
+
+def test_FalhaNoEnvioRevogaCodigoENaoBloqueiaNovoPedido(harness: Harness) -> None:
+    harness.sender.Fail = True
+
+    assert harness.request_code() is None
+
+    (stored,) = harness.stored()
+    assert stored.code_status == PasswordResetCodeStatus.REVOKED
+    assert stored.revoked_reason == EMAIL_SEND_FAILED_REASON
+    harness.sender.Fail = False
+    assert harness.request_code() is not None
+
+
+def test_FalhaNaAuditoriaNaoDerrubaOFluxo(password_hash: str) -> None:
+    harness = _build(password_hash, audit_repository=FailingAuditRepository())
+
+    response = harness.service.confirm_password_reset(harness.reset_token(), NEW_PASSWORD)
+
+    assert response["success"] is True
+
+
+# Etapa 2 — verifyPasswordCode ---------------------------------------------------------
+
+
+def test_CodigoCorretoEmiteResetTokenDeDezMinutos(harness: Harness) -> None:
+    code = harness.request_code()
+    assert code is not None
+
+    response = harness.verify(code)
+
+    assert response["success"] is True
+    assert response["data"]["expires_in"] == 600
+    (stored,) = harness.stored()
+    assert stored.code_status == PasswordResetCodeStatus.USED
+    assert stored.reset_token_status == PasswordResetTokenStatus.ACTIVE
+    assert stored.reset_token_expires_at == harness.clock.CurrentTime + timedelta(minutes=10)
+    assert stored.reset_token_hash != response["data"]["reset_token"]
+    assert len(harness.events(AuditEventType.PASSWORD_RESET_CODE_VERIFIED)) == 1
+
+
+def test_CincoErrosEsgotamOCodigoEASextaRecebeAttemptsExceeded(harness: Harness) -> None:
+    code = harness.request_code()
+    assert code is not None
+
+    erros = [harness.verify(_wrong(code))["error"]["code"] for _ in range(5)]
+    sexta = harness.verify(code)
+
+    assert erros == [PASSWORD_CODE_INVALID_CODE] * 5
+    assert sexta["error"]["code"] == PASSWORD_CODE_ATTEMPTS_EXCEEDED_CODE
+    (stored,) = harness.stored()
+    assert stored.code_status == PasswordResetCodeStatus.ATTEMPTS_EXCEEDED
+    assert stored.code_attempt_count == 5
+
+
+def test_CodigoExpiradoNaoContaTentativa(harness: Harness) -> None:
+    code = harness.request_code()
+    assert code is not None
+    harness.advance(600)
+
+    expirado = harness.verify(code)
+    errado = harness.verify(_wrong(code))
+
+    assert expirado["error"]["code"] == PASSWORD_CODE_EXPIRED_CODE
+    assert errado["error"]["code"] == PASSWORD_CODE_INVALID_CODE
+    assert harness.stored()[0].code_attempt_count == 0
+
+
+def test_CodigoJaValidadoRespondeAlreadyUsed(harness: Harness) -> None:
+    code = harness.request_code()
+    assert code is not None
+    harness.verify(code)
+
+    assert harness.verify(code)["error"]["code"] == PASSWORD_CODE_ALREADY_USED_CODE
+
+
+def test_CodigoDePedidoAnteriorRespondeAlreadyUsedSemGastarTentativa(harness: Harness) -> None:
+    primeiro = harness.request_code()
+    harness.advance(60)
+    segundo = harness.request_code()
+    assert primeiro is not None and segundo is not None
+    if primeiro == segundo:
+        pytest.skip("os dois codigos aleatorios coincidiram (1 em 1 milhao)")
+
+    response = harness.verify(primeiro)
+
+    assert response["error"]["code"] == PASSWORD_CODE_ALREADY_USED_CODE
+    atual = max(harness.stored(), key=lambda r: r.requested_at)
+    assert atual.code_attempt_count == 0
+    assert harness.verify(segundo)["success"] is True
+
+
+@pytest.mark.parametrize(
+    ("status", "stored_password_hash"),
+    [(UserStatus.INACTIVE, ""), (UserStatus.ACTIVE, None)],
+    ids=["inativo", "so-senha-temporaria"],
+)
+def test_ContaInaptaNaValidacaoRespondeCodigoInvalido(
+    password_hash: str,
+    status: UserStatus,
+    stored_password_hash: str | None,
+) -> None:
+    harness = _build(password_hash, status=status, stored_password_hash=stored_password_hash)
+
+    response = harness.verify("123456")
+
+    assert response["error"]["code"] == PASSWORD_CODE_INVALID_CODE
+
+
+def test_EmailInexistenteNaValidacaoRespondeCodigoInvalido(harness: Harness) -> None:
+    response = harness.verify("123456", email="ninguem@example.com")
+
+    assert response["error"]["code"] == PASSWORD_CODE_INVALID_CODE
+
+
+# Etapa 3 — resetPassword --------------------------------------------------------------
+
+
+def test_ResetTokenTrocaASenhaEMarcaOTokenComoUsado(harness: Harness) -> None:
+    response = harness.service.confirm_password_reset(harness.reset_token(), NEW_PASSWORD)
+
+    assert response == {"success": True, "data": {"message": AUTH_PASSWORD_RESET_MESSAGE}}
+    updated = harness.users.get_by_id(harness.user.user_id)
+    assert updated is not None
+    assert PasswordService().verify_password(NEW_PASSWORD, updated.password_hash)
+    (stored,) = harness.stored()
+    assert stored.reset_token_status == PasswordResetTokenStatus.USED
+    assert stored.reset_token_used_at == harness.clock.CurrentTime
+
+
+def test_ResetRevogaTodasAsSessoesERefreshTokensDoUsuario(harness: Harness) -> None:
+    for session_id in ("sessao-celular", "sessao-tablet"):
+        harness.sessions.save(
+            Session.create(
+                session_id=session_id,
+                user_id=harness.user.user_id,
+                started_at=harness.clock.CurrentTime - timedelta(seconds=60),
+            )
+        )
+        harness.refresh_tokens.save(
+            RefreshToken.create(
+                refresh_token_id=f"rt-{session_id}",
+                user_id=harness.user.user_id,
+                session_id=session_id,
+                token_hash=f"hash-{session_id}",
+                issued_at=harness.clock.CurrentTime - timedelta(seconds=10),
+                refresh_token_ttl_seconds=86400,
+            )
+        )
+
+    harness.service.confirm_password_reset(harness.reset_token(), NEW_PASSWORD)
+
+    for session_id in ("sessao-celular", "sessao-tablet"):
+        session = harness.sessions.get_by_id(session_id)
+        refresh = harness.refresh_tokens.find_by_hash(f"hash-{session_id}")
+        assert session is not None and session.status == SessionStatus.REVOKED
+        assert refresh is not None and refresh.status == RefreshTokenStatus.REVOKED
+    (sucesso,) = harness.events(AuditEventType.PASSWORD_RESET_SUCCEEDED)
+    assert sucesso.metadata["sessionsRevoked"] == 2
+    assert sucesso.metadata["refreshTokensRevoked"] == 2
+
+
+def test_ResetTokenUsadoDuasVezesRecusaASegunda(harness: Harness) -> None:
+    reset_token = harness.reset_token()
+    harness.service.confirm_password_reset(reset_token, NEW_PASSWORD)
+
+    response = harness.service.confirm_password_reset(reset_token, "OutraSenha@456")
+
+    assert response["error"]["code"] == PASSWORD_RESET_TOKEN_ALREADY_USED_CODE
+
+
+def test_ResetTokenExpiradoRespondeCodigoProprio(harness: Harness) -> None:
+    reset_token = harness.reset_token()
+    harness.advance(600)
+
+    response = harness.service.confirm_password_reset(reset_token, NEW_PASSWORD)
+
+    assert response["error"]["code"] == PASSWORD_RESET_TOKEN_EXPIRED_CODE
+
+
+def test_ResetTokenDesconhecidoRespondeInvalido(harness: Harness) -> None:
+    response = harness.service.confirm_password_reset("token-inexistente", NEW_PASSWORD)
+
+    assert response["error"]["code"] == PASSWORD_RESET_TOKEN_INVALID_CODE
+    (negado,) = harness.events(AuditEventType.PASSWORD_RESET_DENIED)
+    assert negado.reason == "reset_token_invalid"
+
+
+def test_ContaInativadaEntreAsEtapasNaoTrocaASenha(harness: Harness) -> None:
+    reset_token = harness.reset_token()
+    harness.users.save(
+        User(
+            user_id=harness.user.user_id,
+            email=harness.user.email,
+            password_hash=harness.user.password_hash,
+            status=UserStatus.INACTIVE,
+            roles=harness.user.roles,
+        )
+    )
+
+    response = harness.service.confirm_password_reset(reset_token, NEW_PASSWORD)
+
+    assert response["error"]["code"] == PASSWORD_RESET_TOKEN_INVALID_CODE
+    stored_user = harness.users.get_by_id(harness.user.user_id)
+    assert stored_user is not None
+    assert stored_user.password_hash == harness.user.password_hash
+
+
+def test_AuditoriaDoFluxoNaoContemCodigoTokenSenhaNemHashes(harness: Harness) -> None:
+    code = harness.request_code()
+    assert code is not None
+    harness.verify(_wrong(code))
+    reset_token = harness.verify(code)["data"]["reset_token"]
+    harness.service.confirm_password_reset(reset_token, NEW_PASSWORD)
+    (stored,) = harness.stored()
+
+    serialized = repr([(e.reason, e.metadata) for e in harness.audit.list_events()])
+
+    for segredo in (code, reset_token, NEW_PASSWORD, stored.code_hash, stored.reset_token_hash):
+        assert segredo not in serialized

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import hashlib
-
 from auth_api.application.auth_service import AUTH_PASSWORD_FORGOT_MESSAGE
 
 
@@ -13,9 +11,10 @@ def test_auth_password_forgot_email_existente_retorna_200_generico_sem_authoriza
         json={"email": auth_http_context.User.email},
     )
     body = response.json()
-    raw_token = auth_http_context.PasswordResetEmailSender.Emails[0].RawToken
-    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-    reset_token = auth_http_context.PasswordResetTokenRepository.find_by_hash(token_hash)
+    code = auth_http_context.PasswordResetEmailSender.Emails[0].Code
+    (reset_request,) = auth_http_context.PasswordResetRequestRepository.list_by_user(
+        auth_http_context.User.user_id
+    )
 
     assert response.status_code == 200
     assert body == {
@@ -24,10 +23,10 @@ def test_auth_password_forgot_email_existente_retorna_200_generico_sem_authoriza
             "message": AUTH_PASSWORD_FORGOT_MESSAGE,
         },
     }
-    assert reset_token is not None
-    assert reset_token.user_id == auth_http_context.User.user_id
-    assert raw_token not in response.text
-    assert token_hash not in response.text
+    assert reset_request.code_hash != code
+    assert len(reset_request.code_hash) == 64
+    assert code not in response.text
+    assert reset_request.code_hash not in response.text
 
 
 def test_auth_password_forgot_email_inexistente_retorna_mesma_resposta_generica(
@@ -102,11 +101,13 @@ def test_auth_password_forgot_audita_eventos_sem_token_ou_hash(auth_http_context
 
     assert response.status_code == 200
 
-    raw_token = auth_http_context.PasswordResetEmailSender.Emails[0].RawToken
-    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    code = auth_http_context.PasswordResetEmailSender.Emails[0].Code
+    (reset_request,) = auth_http_context.PasswordResetRequestRepository.list_by_user(
+        auth_http_context.User.user_id
+    )
     serialized_metadata = repr(
         [event.metadata for event in auth_http_context.AuditRepository.list_events()]
     )
 
-    assert raw_token not in serialized_metadata
-    assert token_hash not in serialized_metadata
+    assert code not in serialized_metadata
+    assert reset_request.code_hash not in serialized_metadata

@@ -15,8 +15,8 @@ from auth_api.infrastructure.repositories.in_memory_device_repository import (
 from auth_api.infrastructure.repositories.in_memory_password_change_unit import (
     InMemoryPasswordChangeUnit,
 )
-from auth_api.infrastructure.repositories.in_memory_password_reset_token_repository import (
-    InMemoryPasswordResetTokenRepository,
+from auth_api.infrastructure.repositories.in_memory_password_reset_request_repository import (
+    InMemoryPasswordResetRequestRepository,
 )
 from auth_api.infrastructure.repositories.in_memory_rate_limiter import (
     InMemoryRateLimiter,
@@ -45,8 +45,8 @@ from auth_api.infrastructure.repositories.postgres_device_repository import (
 from auth_api.infrastructure.repositories.postgres_password_change_unit import (
     PostgresPasswordChangeUnit,
 )
-from auth_api.infrastructure.repositories.postgres_password_reset_token_repository import (
-    PostgresPasswordResetTokenRepository,
+from auth_api.infrastructure.repositories.postgres_password_reset_request_repository import (
+    PostgresPasswordResetRequestRepository,
 )
 from auth_api.infrastructure.repositories.postgres_refresh_token_repository import (
     PostgresRefreshTokenRepository,
@@ -77,7 +77,7 @@ __all__ = [
     "InMemoryCredentialRepository",
     "InMemoryDeviceRepository",
     "InMemoryPasswordChangeUnit",
-    "InMemoryPasswordResetTokenRepository",
+    "InMemoryPasswordResetRequestRepository",
     "InMemoryRateLimiter",
     "InMemoryRefreshTokenRepository",
     "InMemorySessionRefreshUnit",
@@ -87,7 +87,7 @@ __all__ = [
     "PostgresCredentialRepository",
     "PostgresDeviceRepository",
     "PostgresPasswordChangeUnit",
-    "PostgresPasswordResetTokenRepository",
+    "PostgresPasswordResetRequestRepository",
     "PostgresRefreshTokenRepository",
     "PostgresSessionRefreshUnit",
     "PostgresSessionRepository",

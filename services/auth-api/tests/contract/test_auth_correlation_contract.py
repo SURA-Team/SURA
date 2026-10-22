@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
@@ -116,7 +117,7 @@ def correlation(auth_http_context) -> CorrelationContext:
             ctx.SessionRepository, ctx.RefreshTokenRepository, clock=ctx.Clock
         ),
         device_repository=ctx.DeviceRepository,
-        password_reset_token_repository=ctx.PasswordResetTokenRepository,
+        password_reset_request_repository=ctx.PasswordResetRequestRepository,
         password_reset_email_sender=ctx.PasswordResetEmailSender,
         audit_repository=ctx.AuditRepository,
         roles_resolver=authorization_service,
@@ -165,9 +166,11 @@ def _forgot(c: CorrelationContext, correlation_id: str | None = None) -> httpx.R
 
 
 def _reset(c: CorrelationContext, correlation_id: str | None = None) -> httpx.Response:
-    _forgot(c)
+    # Um `_forgot` anterior no mesmo teste ainda estaria no intervalo de reenvio (TASK-AUTH-027).
+    c.Http.Clock.CurrentTime += timedelta(seconds=60)
+    c.Http.RateLimiter.clear()
+    raw_token = c.Http.obtain_reset_token()
     c.Users.take()
-    raw_token = c.Http.PasswordResetEmailSender.Emails[-1].RawToken
 
     return c.Http.Client.post(
         "/api/v1/auth/password/reset",

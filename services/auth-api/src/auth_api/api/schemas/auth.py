@@ -163,8 +163,27 @@ class PasswordForgotResponse(BaseModel):
     message: str
 
 
-class PasswordResetRequest(StrictRequestModel):
-    """Payload para confirmar reset de senha com token recebido por e-mail (ResetPasswordRequest)."""
+class VerifyPasswordCodeRequest(StrictRequestModel):
+    """Payload de `verifyPasswordCode`: e-mail e codigo de seis digitos (TASK-AUTH-027)."""
+
+    email: str = Field(min_length=1, max_length=_EMAIL_MAX_LENGTH)
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+    @field_validator("email")
+    @classmethod
+    def _validar_email(cls, value: str) -> str:
+        return _normalize_and_validate_email(value)
+
+
+class VerifyPasswordCodeResponse(BaseModel):
+    """Resposta HTTP de POST /api/v1/auth/password/verify-code."""
+
+    resetToken: str
+    expiresIn: int
+
+
+class ResetPasswordRequest(StrictRequestModel):
+    """Payload de `resetPassword`: o `resetToken` emitido por `verifyPasswordCode`."""
 
     resetToken: str = Field(min_length=1, max_length=256)
     newPassword: str = Field(

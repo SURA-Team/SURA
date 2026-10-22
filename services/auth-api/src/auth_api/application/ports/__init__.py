@@ -5,8 +5,8 @@ from auth_api.application.ports.device_repository import DeviceRepository
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
 )
-from auth_api.application.ports.password_reset_token_repository import (
-    PasswordResetTokenRepository,
+from auth_api.application.ports.password_reset_request_repository import (
+    PasswordResetRequestRepository,
 )
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
@@ -16,7 +16,7 @@ __all__ = [
     "AuditRepository",
     "DeviceRepository",
     "PasswordResetEmailSender",
-    "PasswordResetTokenRepository",
+    "PasswordResetRequestRepository",
     "RateLimiter",
     "RefreshTokenRepository",
     "SessionRepository",

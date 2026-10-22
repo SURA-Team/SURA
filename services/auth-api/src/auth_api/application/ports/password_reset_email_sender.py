@@ -7,12 +7,12 @@ from typing import Protocol
 
 
 class PasswordResetEmailSender(Protocol):
-    """Contrato minimo para envio do token bruto de reset por e-mail."""
+    """Contrato minimo para enviar por e-mail o codigo de seis digitos (ADR-014)."""
 
-    def send_password_reset_email(
+    def send_password_reset_code(
         self,
         *,
         email: str,
-        raw_token: str,
+        code: str,
         expires_at: datetime,
     ) -> None: ...
