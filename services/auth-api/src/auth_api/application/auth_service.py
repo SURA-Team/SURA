@@ -8,6 +8,7 @@ abaixo replica o comportamento esperado sem depender do pacote legado em
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import secrets
 from collections.abc import Callable
@@ -30,11 +31,14 @@ from auth_api.application.ports.authorization import (
     UserNotAuthorizableError,
 )
 from auth_api.application.ports.device_repository import DeviceRepository
+from auth_api.application.ports.password_code_failure_counter import (
+    PasswordCodeFailureCounter,
+)
 from auth_api.application.ports.password_reset_email_sender import (
     PasswordResetEmailSender,
 )
-from auth_api.application.ports.password_reset_token_repository import (
-    PasswordResetTokenRepository,
+from auth_api.application.ports.password_reset_request_repository import (
+    PasswordResetRequestRepository,
 )
 from auth_api.application.ports.refresh_token_repository import RefreshTokenRepository
 from auth_api.application.ports.session_refresh_unit import (
@@ -53,7 +57,14 @@ from auth_api.domain.audit import (
     AuditEventType,
 )
 from auth_api.domain.device import Device
-from auth_api.domain.password_reset_token import PasswordResetToken
+from auth_api.domain.password_reset_request import (
+    CODE_LENGTH,
+    CODE_MAX_ATTEMPTS,
+    EMAIL_SEND_FAILED_REASON,
+    CodeVerificationOutcome,
+    PasswordResetRequest,
+    ResetTokenOutcome,
+)
 from auth_api.domain.refresh_token import RefreshToken, RefreshTokenStatus
 from auth_api.domain.session import Session, SessionStatus
 from auth_api.domain.temporary_password import TemporaryPassword
@@ -72,11 +83,43 @@ AUTH_ACCESS_TOKEN_FAILED_MESSAGE = "Nao foi possivel autenticar com o token info
 AUTH_LOGOUT_FAILED_CODE = "AUTH_LOGOUT_FAILED"
 AUTH_LOGOUT_FAILED_MESSAGE = "Nao foi possivel encerrar a sessao atual."
 AUTH_PASSWORD_FORGOT_MESSAGE = (
-    "Se o e-mail estiver cadastrado, enviaremos instrucoes para redefinir a senha."
+    "Se o e-mail estiver cadastrado, enviaremos um codigo de verificacao."
 )
-AUTH_PASSWORD_RESET_FAILED_CODE = "AUTH_PASSWORD_RESET_FAILED"
-AUTH_PASSWORD_RESET_FAILED_MESSAGE = "Nao foi possivel redefinir a senha."
 AUTH_PASSWORD_RESET_MESSAGE = "Senha redefinida com sucesso."
+# Erros do codigo e do `resetToken`: descrevem a credencial, nao a conta (ADR-014).
+PASSWORD_CODE_INVALID_CODE = "PASSWORD_CODE_INVALID"
+PASSWORD_CODE_EXPIRED_CODE = "PASSWORD_CODE_EXPIRED"
+PASSWORD_CODE_ALREADY_USED_CODE = "PASSWORD_CODE_ALREADY_USED"
+PASSWORD_CODE_ATTEMPTS_EXCEEDED_CODE = "PASSWORD_CODE_ATTEMPTS_EXCEEDED"
+PASSWORD_RESET_TOKEN_INVALID_CODE = "PASSWORD_RESET_TOKEN_INVALID"
+PASSWORD_RESET_TOKEN_EXPIRED_CODE = "PASSWORD_RESET_TOKEN_EXPIRED"
+PASSWORD_RESET_TOKEN_ALREADY_USED_CODE = "PASSWORD_RESET_TOKEN_ALREADY_USED"
+_PASSWORD_CODE_ERRORS: dict[CodeVerificationOutcome, tuple[str, str]] = {
+    CodeVerificationOutcome.INVALID: (PASSWORD_CODE_INVALID_CODE, "Codigo invalido."),
+    CodeVerificationOutcome.EXPIRED: (PASSWORD_CODE_EXPIRED_CODE, "O codigo expirou."),
+    CodeVerificationOutcome.ALREADY_USED: (
+        PASSWORD_CODE_ALREADY_USED_CODE,
+        "Este codigo ja foi utilizado ou substituido.",
+    ),
+    CodeVerificationOutcome.ATTEMPTS_EXCEEDED: (
+        PASSWORD_CODE_ATTEMPTS_EXCEEDED_CODE,
+        "Limite de tentativas atingido. Solicite um novo codigo.",
+    ),
+}
+_PASSWORD_RESET_TOKEN_ERRORS: dict[ResetTokenOutcome, tuple[str, str]] = {
+    ResetTokenOutcome.INVALID: (
+        PASSWORD_RESET_TOKEN_INVALID_CODE,
+        "Token de redefinicao invalido.",
+    ),
+    ResetTokenOutcome.EXPIRED: (
+        PASSWORD_RESET_TOKEN_EXPIRED_CODE,
+        "O token de redefinicao expirou.",
+    ),
+    ResetTokenOutcome.ALREADY_USED: (
+        PASSWORD_RESET_TOKEN_ALREADY_USED_CODE,
+        "Este token de redefinicao ja foi utilizado.",
+    ),
+}
 AUTH_TEMPORARY_PASSWORD_EXPIRED_CODE = "AUTH_TEMPORARY_PASSWORD_EXPIRED"
 AUTH_TEMPORARY_PASSWORD_EXPIRED_MESSAGE = (
     "Sua senha temporaria venceu. Peca um novo convite ao seu gestor ou a quem cuidou "
@@ -196,13 +239,14 @@ class AuthService:
         session_repository: SessionRepository | None = None,
         refresh_token_repository: RefreshTokenRepository | None = None,
         device_repository: DeviceRepository | None = None,
-        password_reset_token_repository: PasswordResetTokenRepository | None = None,
+        password_reset_request_repository: PasswordResetRequestRepository | None = None,
         password_reset_email_sender: PasswordResetEmailSender | None = None,
         audit_repository: AuditRepository | None = None,
         clock: Callable[[], datetime] | None = None,
         session_refresh_unit: SessionRefreshUnit | None = None,
         roles_resolver: RolesResolver | None = None,
         temporary_password_repository: TemporaryPasswordRepository | None = None,
+        password_code_failure_counter: PasswordCodeFailureCounter | None = None,
     ) -> None:
         auth_settings = settings or load_auth_settings()
 
@@ -223,11 +267,13 @@ class AuthService:
         self._refresh_token_expires_in = auth_settings.refresh_token_ttl_seconds
         self._session_inactivity_timeout_seconds = auth_settings.session_inactivity_timeout_seconds
         self._session_absolute_timeout_seconds = auth_settings.session_absolute_timeout_seconds
+        self._password_reset_code_ttl_seconds = auth_settings.password_reset_code_ttl_seconds
         self._password_reset_token_ttl_seconds = auth_settings.password_reset_token_ttl_seconds
+        self._password_reset_pepper = auth_settings.password_reset_pepper.encode("utf-8")
         self._session_repository = session_repository
         self._refresh_token_repository = refresh_token_repository
         self._device_repository = device_repository
-        self._password_reset_token_repository = password_reset_token_repository
+        self._password_reset_request_repository = password_reset_request_repository
         self._password_reset_email_sender = password_reset_email_sender
         self._audit_repository = audit_repository
         self._session_refresh_unit = session_refresh_unit
@@ -235,6 +281,8 @@ class AuthService:
         self._roles_resolver = roles_resolver
         # Sem repositorio, o login so aceita a senha definitiva (TASK-AUTH-037).
         self._temporary_password_repository = temporary_password_repository
+        # Sem contador, codigo errado so responde INVALID; o servico HTTP sempre o recebe.
+        self._password_code_failure_counter = password_code_failure_counter
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def request_password_reset(
@@ -243,7 +291,13 @@ class AuthService:
         *,
         correlation_id: str | None = None,
     ) -> SuccessResponse:
-        """Solicita reset de senha sem revelar se o e-mail existe."""
+        """Envia um codigo de seis digitos sem revelar se o e-mail existe (ADR-014).
+
+        O intervalo de reenvio e aplicado na rota. As solicitacoes anteriores so sao
+        revogadas depois que o novo codigo sai: se o e-mail falhar, o codigo anterior
+        continua valendo. O contador de codigos errados do e-mail recomeca em qualquer
+        pedido aceito, exista a conta ou nao.
+        """
 
         normalized_email = email.strip().lower()
 
@@ -254,6 +308,9 @@ class AuthService:
                 success=False,
             )
             return self._build_password_forgot_response()
+
+        if self._password_code_failure_counter is not None:
+            self._password_code_failure_counter.reset(self._email_key(normalized_email))
 
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_REQUESTED,
@@ -276,7 +333,7 @@ class AuthService:
             return self._build_password_forgot_response()
 
         if (
-            self._password_reset_token_repository is None
+            self._password_reset_request_repository is None
             or self._password_reset_email_sender is None
         ):
             self._record_audit_event(
@@ -288,86 +345,188 @@ class AuthService:
             return self._build_password_forgot_response()
 
         now = self._clock()
-        raw_token = self._generate_password_reset_token()
-        token_hash = self._hash_password_reset_token(raw_token)
-        revoked_previous_tokens = self._password_reset_token_repository.revoke_active_by_user(
-            user.user_id,
-            now,
-            "new_password_reset_requested",
-        )
-        reset_token = PasswordResetToken.create(
-            reset_token_id=str(uuid4()),
+        code = self._generate_password_reset_code()
+        reset_request = PasswordResetRequest.create(
+            request_id=str(uuid4()),
             user_id=user.user_id,
-            token_hash=token_hash,
+            code_hash=self._hash_password_reset_code(user.user_id, code),
             requested_at=now,
-            reset_token_ttl_seconds=self._password_reset_token_ttl_seconds,
+            code_ttl_seconds=self._password_reset_code_ttl_seconds,
         )
-
-        self._password_reset_token_repository.save(reset_token)
+        self._password_reset_request_repository.add(reset_request)
 
         try:
-            self._password_reset_email_sender.send_password_reset_email(
+            self._password_reset_email_sender.send_password_reset_code(
                 email=user.email,
-                raw_token=raw_token,
-                expires_at=reset_token.expires_at,
+                code=code,
+                expires_at=reset_request.code_expires_at,
             )
-        # Qualquer falha no envio revoga o token emitido, sem expor o erro ao cliente.
+        # Qualquer falha no envio revoga o codigo emitido, sem expor o erro ao cliente.
         except Exception:  # noqa: BLE001
-            self._password_reset_token_repository.mark_revoked(
-                reset_token.reset_token_id,
-                now,
-                "email_send_failed",
+            self._password_reset_request_repository.revoke(
+                reset_request.request_id,
+                revoked_at=now,
+                reason=EMAIL_SEND_FAILED_REASON,
             )
             self._record_audit_event(
                 AuditEventType.PASSWORD_RESET_REQUEST_DENIED,
                 user_id=user.user_id,
-                reason="email_send_failed",
+                reason=EMAIL_SEND_FAILED_REASON,
                 success=False,
-                metadata={"resetTokenId": reset_token.reset_token_id},
+                metadata={"resetRequestId": reset_request.request_id},
             )
             return self._build_password_forgot_response()
 
+        revoked_previous = self._password_reset_request_repository.revoke_previous(
+            reset_request,
+            revoked_at=now,
+            reason="new_password_reset_requested",
+        )
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_TOKEN_CREATED,
             user_id=user.user_id,
-            reason="password_reset_token_created",
+            reason="password_reset_code_sent",
             success=True,
             metadata={
-                "resetTokenId": reset_token.reset_token_id,
-                "revokedPreviousResetTokens": revoked_previous_tokens,
+                "resetRequestId": reset_request.request_id,
+                "revokedPreviousResetRequests": revoked_previous,
             },
         )
 
         return self._build_password_forgot_response()
 
+    def verify_password_code(
+        self,
+        email: str,
+        code: str,
+        *,
+        correlation_id: str | None = None,
+    ) -> SuccessResponse | ErrorResponse:
+        """Valida o codigo e emite o `resetToken` de uso unico (ADR-014, TASK-AUTH-027).
+
+        E-mail desconhecido, conta inapta e codigo errado respondem igual,
+        `PASSWORD_CODE_INVALID`. Os erros contam no contador do e-mail, exista a conta
+        ou nao, e a partir do quinto a resposta passa a `PASSWORD_CODE_ATTEMPTS_EXCEEDED`
+        ate o proximo pedido: a sexta tentativa nao revela se a conta existe
+        (`RNF-SEG-07`).
+        """
+
+        normalized_email = email.strip().lower()
+        email_key = self._email_key(normalized_email)
+
+        if self._password_reset_request_repository is None:
+            return self._deny_password_code(
+                CodeVerificationOutcome.INVALID,
+                reason="password_reset_not_available",
+            )
+
+        if (
+            self._password_code_failure_counter is not None
+            and self._password_code_failure_counter.failures(email_key) >= CODE_MAX_ATTEMPTS
+        ):
+            return self._deny_password_code(
+                CodeVerificationOutcome.ATTEMPTS_EXCEEDED,
+                reason="code_attempts_exceeded",
+            )
+
+        user = self._user_repository.get_by_email(normalized_email, correlation_id=correlation_id)
+
+        if user is None or user.status != UserStatus.ACTIVE or user.password_hash is None:
+            self._record_password_code_failure(email_key)
+            return self._deny_password_code(
+                CodeVerificationOutcome.INVALID,
+                reason="user_not_eligible",
+                user_id=user.user_id if user is not None else None,
+            )
+
+        now = self._clock()
+        reset_token = secrets.token_urlsafe(32)
+        verification = self._password_reset_request_repository.verify_code(
+            user.user_id,
+            self._hash_password_reset_code(user.user_id, code),
+            current_time=now,
+            reset_token_hash=self._hash_password_reset_token(reset_token),
+            reset_token_ttl_seconds=self._password_reset_token_ttl_seconds,
+        )
+        request_id = verification.request.request_id if verification.request is not None else None
+
+        if verification.outcome != CodeVerificationOutcome.VERIFIED:
+            if verification.outcome == CodeVerificationOutcome.INVALID:
+                self._record_password_code_failure(email_key)
+
+            return self._deny_password_code(
+                verification.outcome,
+                reason=f"code_{verification.outcome.value.lower()}",
+                user_id=user.user_id,
+                request_id=request_id,
+            )
+
+        self._record_audit_event(
+            AuditEventType.PASSWORD_RESET_CODE_VERIFIED,
+            user_id=user.user_id,
+            reason="password_reset_code_verified",
+            success=True,
+            metadata={"resetRequestId": request_id},
+        )
+
+        return build_success_response(
+            {
+                "reset_token": reset_token,
+                "expires_in": self._password_reset_token_ttl_seconds,
+            }
+        )
+
     def confirm_password_reset(
         self,
-        raw_token: str,
+        reset_token: str,
         new_password: str,
         *,
         correlation_id: str | None = None,
     ) -> SuccessResponse | ErrorResponse:
-        """Confirma reset de senha invalidando sessoes e refresh tokens ativos."""
+        """Troca a senha com o `resetToken` e revoga todas as sessoes e refresh tokens.
+
+        O usuario e consultado antes do consumo: se o Servico de Usuarios falhar, o
+        `resetToken` continua valido. O consumo e atomico, para que dois usos
+        simultaneos nao troquem a senha duas vezes (`RN-AUTH-11`).
+        """
 
         validate_new_password(new_password)
 
-        if self._password_reset_token_repository is None:
-            return self._deny_password_reset("password_reset_not_available")
+        if self._password_reset_request_repository is None:
+            return self._deny_password_reset(
+                ResetTokenOutcome.INVALID,
+                reason="password_reset_not_available",
+            )
 
-        now = self._clock()
-        token_hash = self._hash_password_reset_token(raw_token)
-        reset_token = self._password_reset_token_repository.find_active_by_hash(token_hash)
+        reset_token_hash = self._hash_password_reset_token(reset_token)
+        found = self._password_reset_request_repository.find_by_reset_token(reset_token_hash)
 
-        if reset_token is None:
-            return self._deny_password_reset("token_not_found")
+        if found is None:
+            return self._deny_password_reset(ResetTokenOutcome.INVALID, reason="reset_token_invalid")
 
-        user = self._user_repository.get_by_id(reset_token.user_id, correlation_id=correlation_id)
+        user = self._user_repository.get_by_id(found.user_id, correlation_id=correlation_id)
 
         if user is None or user.status != UserStatus.ACTIVE:
             return self._deny_password_reset(
-                "user_not_eligible",
-                user_id=reset_token.user_id,
-                reset_token_id=reset_token.reset_token_id,
+                ResetTokenOutcome.INVALID,
+                reason="user_not_eligible",
+                user_id=found.user_id,
+                request_id=found.request_id,
+            )
+
+        now = self._clock()
+        consumption = self._password_reset_request_repository.consume_reset_token(
+            reset_token_hash,
+            current_time=now,
+        )
+        reset_request = consumption.request
+
+        if consumption.outcome != ResetTokenOutcome.ACCEPTED or reset_request is None:
+            return self._deny_password_reset(
+                consumption.outcome,
+                reason=f"reset_token_{consumption.outcome.value.lower()}",
+                user_id=found.user_id,
+                request_id=found.request_id,
             )
 
         new_password_hash = self._password_service.hash_password(new_password)
@@ -380,11 +539,10 @@ class AuthService:
         )
         self._user_repository.save(updated_user)
 
-        self._password_reset_token_repository.mark_used(reset_token.reset_token_id, now)
-        revoked_reset_tokens = self._password_reset_token_repository.revoke_active_by_user(
+        revoked_reset_requests = self._password_reset_request_repository.revoke_active_by_user(
             user.user_id,
-            now,
-            "password_reset_completed",
+            revoked_at=now,
+            reason="password_reset_completed",
         )
 
         revocation = self.revoke_user(user.user_id, reason="password_reset")
@@ -395,10 +553,10 @@ class AuthService:
             reason="password_reset_completed",
             success=True,
             metadata={
-                "resetTokenId": reset_token.reset_token_id,
+                "resetRequestId": reset_request.request_id,
                 "sessionsRevoked": revocation.sessions_revoked,
                 "refreshTokensRevoked": revocation.refresh_tokens_revoked,
-                "resetTokensRevoked": revoked_reset_tokens,
+                "resetRequestsRevoked": revoked_reset_requests,
             },
         )
 
@@ -1706,28 +1864,76 @@ class AuthService:
             if key.lower() not in SENSITIVE_AUDIT_METADATA_KEYS
         }
 
-    def _generate_password_reset_token(self) -> str:
-        """Gera token bruto forte para envio por e-mail."""
+    def _generate_password_reset_code(self) -> str:
+        """Gera o codigo de seis digitos por fonte criptograficamente segura."""
 
-        return secrets.token_urlsafe(48)
+        return f"{secrets.randbelow(10**CODE_LENGTH):0{CODE_LENGTH}d}"
 
-    def _hash_password_reset_token(self, raw_token: str) -> str:
-        """Gera hash persistivel do token de reset sem salvar o valor bruto."""
+    def _hash_password_reset_code(self, user_id: str, code: str) -> str:
+        """HMAC do codigo, ligado ao usuario: sem a chave, o hash nao revela o codigo."""
 
-        return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        return self._password_reset_hmac(f"code:{user_id}:{code}")
+
+    def _hash_password_reset_token(self, reset_token: str) -> str:
+        """HMAC do `resetToken`, a chave de busca na conclusao."""
+
+        return self._password_reset_hmac(f"reset-token:{reset_token}")
+
+    def _email_key(self, normalized_email: str) -> str:
+        """Fingerprint do e-mail para o contador, sem o e-mail em claro."""
+
+        return self._password_reset_hmac(f"email:{normalized_email}")
+
+    def _record_password_code_failure(self, email_key: str) -> None:
+        if self._password_code_failure_counter is not None:
+            self._password_code_failure_counter.record_failure(
+                email_key,
+                window_seconds=self._password_reset_code_ttl_seconds,
+            )
+
+    def _password_reset_hmac(self, value: str) -> str:
+        return hmac.new(self._password_reset_pepper, value.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    def _deny_password_code(
+        self,
+        outcome: CodeVerificationOutcome,
+        *,
+        reason: str,
+        user_id: str | None = None,
+        request_id: str | None = None,
+    ) -> ErrorResponse:
+        """Audita a falha na validacao do codigo (`RN-AUTH-23`) sem o codigo."""
+
+        self._record_password_reset_denied(reason, user_id=user_id, request_id=request_id)
+        code, message = _PASSWORD_CODE_ERRORS[outcome]
+
+        return build_error_response(code=code, message=message)
 
     def _deny_password_reset(
         self,
+        outcome: ResetTokenOutcome,
+        *,
+        reason: str,
+        user_id: str | None = None,
+        request_id: str | None = None,
+    ) -> ErrorResponse:
+        """Audita a falha no uso do `resetToken` (`RN-AUTH-23`) sem o token."""
+
+        self._record_password_reset_denied(reason, user_id=user_id, request_id=request_id)
+        code, message = _PASSWORD_RESET_TOKEN_ERRORS[outcome]
+
+        return build_error_response(code=code, message=message)
+
+    def _record_password_reset_denied(
+        self,
         reason: str,
         *,
-        user_id: str | None = None,
-        reset_token_id: str | None = None,
-    ) -> ErrorResponse:
-        """Audita negacao de reset de senha sem expor o token bruto."""
-
+        user_id: str | None,
+        request_id: str | None,
+    ) -> None:
         metadata: dict[str, Any] = {}
-        if reset_token_id is not None:
-            metadata["resetTokenId"] = reset_token_id
+        if request_id is not None:
+            metadata["resetRequestId"] = request_id
 
         self._record_audit_event(
             AuditEventType.PASSWORD_RESET_DENIED,
@@ -1735,16 +1941,6 @@ class AuthService:
             reason=reason,
             success=False,
             metadata=metadata,
-        )
-
-        return self._build_password_reset_failed_response()
-
-    def _build_password_reset_failed_response(self) -> ErrorResponse:
-        """Cria resposta generica de falha de reset de senha."""
-
-        return build_error_response(
-            code=AUTH_PASSWORD_RESET_FAILED_CODE,
-            message=AUTH_PASSWORD_RESET_FAILED_MESSAGE,
         )
 
     def _build_session_token_response(

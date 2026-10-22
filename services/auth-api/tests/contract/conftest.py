@@ -23,7 +23,8 @@ from auth_api.domain.user import User, UserStatus
 from auth_api.infrastructure.repositories import (
     InMemoryAuditRepository,
     InMemoryDeviceRepository,
-    InMemoryPasswordResetTokenRepository,
+    InMemoryPasswordCodeFailureCounter,
+    InMemoryPasswordResetRequestRepository,
     InMemoryRateLimiter,
     InMemoryRefreshTokenRepository,
     InMemorySessionRepository,
@@ -80,7 +81,7 @@ class ContractClock:
 @dataclass
 class ContractPasswordResetEmail:
     Email: str
-    RawToken: str
+    Code: str
     ExpiresAt: datetime
 
 
@@ -88,17 +89,17 @@ class ContractPasswordResetEmail:
 class ContractPasswordResetEmailSender:
     Emails: list[ContractPasswordResetEmail] = field(default_factory=list)
 
-    def send_password_reset_email(
+    def send_password_reset_code(
         self,
         *,
         email: str,
-        raw_token: str,
+        code: str,
         expires_at: datetime,
     ) -> None:
         self.Emails.append(
             ContractPasswordResetEmail(
                 Email=email,
-                RawToken=raw_token,
+                Code=code,
                 ExpiresAt=expires_at,
             )
         )
@@ -112,12 +113,38 @@ class AuthHttpContext:
     SessionRepository: InMemorySessionRepository
     RefreshTokenRepository: InMemoryRefreshTokenRepository
     DeviceRepository: InMemoryDeviceRepository
-    PasswordResetTokenRepository: InMemoryPasswordResetTokenRepository
+    PasswordResetRequestRepository: InMemoryPasswordResetRequestRepository
+    PasswordCodeFailureCounter: InMemoryPasswordCodeFailureCounter
     PasswordResetEmailSender: ContractPasswordResetEmailSender
     AuditRepository: InMemoryAuditRepository
     RateLimiter: InMemoryRateLimiter
     Clock: ContractClock
     PasswordService: ContractPasswordService
+
+    def request_reset_code(self) -> str:
+        """Etapa 1 (`forgotPassword`): devolve o codigo capturado no e-mail."""
+
+        response = self.Client.post(
+            "/api/v1/auth/password/forgot",
+            json={"email": self.User.email},
+        )
+
+        assert response.status_code == 200
+
+        return self.PasswordResetEmailSender.Emails[-1].Code
+
+    def obtain_reset_token(self) -> str:
+        """Etapas 1 e 2 (`forgotPassword` e `verifyPasswordCode`): devolve o `resetToken`."""
+
+        code = self.request_reset_code()
+        response = self.Client.post(
+            "/api/v1/auth/password/verify-code",
+            json={"email": self.User.email, "code": code},
+        )
+
+        assert response.status_code == 200
+
+        return response.json()["data"]["resetToken"]
 
     def login(
         self,
@@ -204,7 +231,8 @@ def _build_auth_http_context(
     )
     refresh_token_repository = InMemoryRefreshTokenRepository()
     device_repository = InMemoryDeviceRepository()
-    password_reset_token_repository = InMemoryPasswordResetTokenRepository()
+    password_reset_request_repository = InMemoryPasswordResetRequestRepository()
+    password_code_failure_counter = InMemoryPasswordCodeFailureCounter(clock=clock)
     password_reset_email_sender = ContractPasswordResetEmailSender()
     audit_repository = audit_repository or InMemoryAuditRepository()
     rate_limiter = InMemoryRateLimiter()
@@ -228,10 +256,11 @@ def _build_auth_http_context(
             refresh_token_repository=refresh_token_repository,
             session_refresh_unit=build_session_refresh_unit(session_repository, refresh_token_repository, clock=clock),
             device_repository=device_repository,
-            password_reset_token_repository=password_reset_token_repository,
+            password_reset_request_repository=password_reset_request_repository,
             password_reset_email_sender=password_reset_email_sender,
             audit_repository=audit_repository,
             clock=clock,
+            password_code_failure_counter=password_code_failure_counter,
         )
 
     if service_per_request:
@@ -250,7 +279,8 @@ def _build_auth_http_context(
         SessionRepository=session_repository,
         RefreshTokenRepository=refresh_token_repository,
         DeviceRepository=device_repository,
-        PasswordResetTokenRepository=password_reset_token_repository,
+        PasswordResetRequestRepository=password_reset_request_repository,
+        PasswordCodeFailureCounter=password_code_failure_counter,
         PasswordResetEmailSender=password_reset_email_sender,
         AuditRepository=audit_repository,
         RateLimiter=rate_limiter,

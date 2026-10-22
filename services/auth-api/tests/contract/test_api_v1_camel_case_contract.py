@@ -83,7 +83,14 @@ def _public_flow_bodies(auth_http_context) -> dict[str, dict[str, Any]]:
         "/api/v1/auth/password/forgot",
         json={"email": auth_http_context.User.email},
     ).json()
-    raw_token = auth_http_context.PasswordResetEmailSender.Emails[-1].RawToken
+    bodies["verifyPasswordCode"] = client.post(
+        "/api/v1/auth/password/verify-code",
+        json={
+            "email": auth_http_context.User.email,
+            "code": auth_http_context.PasswordResetEmailSender.Emails[-1].Code,
+        },
+    ).json()
+    raw_token = bodies["verifyPasswordCode"]["data"]["resetToken"]
     bodies["resetPassword"] = client.post(
         "/api/v1/auth/password/reset",
         json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
@@ -107,6 +114,10 @@ def _public_flow_bodies(auth_http_context) -> dict[str, dict[str, Any]]:
     bodies["resetFailed"] = client.post(
         "/api/v1/auth/password/reset",
         json={"resetToken": "token-inexistente", "newPassword": "NovaSenha@123"},
+    ).json()
+    bodies["verifyPasswordCodeFailed"] = client.post(
+        "/api/v1/auth/password/verify-code",
+        json={"email": "nao-existe@example.com", "code": "123456"},
     ).json()
     bodies["validationError"] = client.post("/api/v1/auth/login", json={}).json()
 
@@ -179,6 +190,7 @@ def test_respostas_de_sucesso_usam_somente_camel_case(auth_http_context) -> None
         ),
         ("/api/v1/auth/refresh", {"RefreshToken": "qualquer-valor"}),
         ("/api/v1/auth/password/forgot", {"Email": "alice@example.com"}),
+        ("/api/v1/auth/password/verify-code", {"Email": "alice@example.com", "Code": "123456"}),
         ("/api/v1/auth/password/reset", {"ResetToken": "token", "NewPassword": "NovaSenha@123"}),
     ],
 )
@@ -317,6 +329,7 @@ CONTRATO: dict[str, set[str]] = {
     },
     "logout": {"success", "data", "data.loggedOut", "data.sessionId"},
     "forgotPassword": {"success", "data", "data.message"},
+    "verifyPasswordCode": {"success", "data", "data.resetToken", "data.expiresIn"},
     "resetPassword": {"success", "data", "data.message"},
     "revokeUserSessions": {"success", "data", "data.userId"},
     "health": {"success", "data", "data.service", "data.status"},
@@ -324,6 +337,7 @@ CONTRATO: dict[str, set[str]] = {
     "refreshFailed": _ERROR,
     "meWithoutToken": _ERROR,
     "resetFailed": _ERROR,
+    "verifyPasswordCodeFailed": _ERROR,
 }
 
 # Campos obrigatorios do contrato que dependem de outras Tasks, e nao do formato. Quando
@@ -356,6 +370,7 @@ def test_operacoes_implementadas_estao_nos_caminhos_do_contrato() -> None:
         "/api/v1/auth/logout",
         "/api/v1/auth/me/permissions",
         "/api/v1/auth/password/forgot",
+        "/api/v1/auth/password/verify-code",
         "/api/v1/auth/password/reset",
         "/api/v1/auth/password/change",
         "/api/v1/auth/authorization-cache/invalidations",

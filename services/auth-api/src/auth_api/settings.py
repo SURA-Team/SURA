@@ -6,6 +6,10 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from auth_api.domain.password_reset_request import (
+    DEFAULT_CODE_TTL_SECONDS,
+    DEFAULT_RESET_TOKEN_TTL_SECONDS,
+)
 from auth_api.domain.session import (
     DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
     DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS,
@@ -13,12 +17,17 @@ from auth_api.domain.session import (
 
 DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 900
 DEFAULT_REFRESH_TOKEN_TTL_SECONDS = 604800
-DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS = 1800
+# Codigo e `resetToken` valem 600 segundos cada (ADR-014, TASK-AUTH-027).
+DEFAULT_PASSWORD_RESET_CODE_TTL_SECONDS = DEFAULT_CODE_TTL_SECONDS
+DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS = DEFAULT_RESET_TOKEN_TTL_SECONDS
 DEFAULT_JWT_ALGORITHM = "HS256"
 DEFAULT_REFRESH_ROTATION_ENABLED = True
 DEFAULT_JWT_SECRET = "dev-only-jwt-secret"
 DEFAULT_REFRESH_SECRET = "dev-only-refresh-secret"
 DEFAULT_REFRESH_TOKEN_PEPPER = "dev-only-refresh-token-pepper"
+# Chave do HMAC do codigo e do `resetToken`: sem ela, o hash de um codigo de seis
+# digitos seria revertido por tentativa (RNF-SEG-09).
+DEFAULT_PASSWORD_RESET_PEPPER = "dev-only-password-reset-pepper"
 DEFAULT_DATABASE_URL = ""
 # Seleciona so onde fica a credencial local; e-mail e situacao vem sempre do Servico de
 # Usuarios (ADR-025, TASK-AUTH-030).
@@ -43,8 +52,13 @@ DEFAULT_REFRESH_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_REFRESH_IP_RATE_LIMIT_MAX_REQUESTS = 30
 DEFAULT_REFRESH_IP_RATE_LIMIT_WINDOW_SECONDS = 60
 DEFAULT_CORS_ALLOWED_ORIGINS: tuple[str, ...] = ("http://localhost:5173",)
+# Cinco pedidos de codigo por e-mail e por IP em 15 minutos (`RNF-SEG-10`, ADR-014).
 DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS = 5
-DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS = 300
+DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS = 900
+# Acima das cinco tentativas do codigo, para que a sexta receba
+# PASSWORD_CODE_ATTEMPTS_EXCEEDED e nao HTTP 429 (TASK-AUTH-027).
+DEFAULT_PASSWORD_VERIFY_CODE_RATE_LIMIT_MAX_REQUESTS = 10
+DEFAULT_PASSWORD_VERIFY_CODE_RATE_LIMIT_WINDOW_SECONDS = 900
 DEFAULT_PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS = 5
 DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS = 300
 # `changePassword`: os mesmos valores do forgot e do reset (decisao de 2026-10-21, TASK-AUTH-039).
@@ -53,7 +67,6 @@ DEFAULT_PASSWORD_CHANGE_RATE_LIMIT_WINDOW_SECONDS = 300
 DEFAULT_SURA_ENV = "local"
 DEFAULT_PASSWORD_RESET_EMAIL_SENDER_BACKEND = "noop"
 DEFAULT_PASSWORD_RESET_EMAIL_FROM = ""
-DEFAULT_PASSWORD_RESET_URL_BASE = "http://localhost:5173/reset-password"
 DEFAULT_SMTP_HOST = ""
 DEFAULT_SMTP_PORT = 1025
 DEFAULT_SMTP_USERNAME = ""
@@ -77,10 +90,12 @@ class AuthSettings:
     refresh_token_ttl_seconds: int = DEFAULT_REFRESH_TOKEN_TTL_SECONDS
     session_inactivity_timeout_seconds: int = DEFAULT_SESSION_INACTIVITY_TIMEOUT_SECONDS
     session_absolute_timeout_seconds: int = DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS
+    password_reset_code_ttl_seconds: int = DEFAULT_PASSWORD_RESET_CODE_TTL_SECONDS
     password_reset_token_ttl_seconds: int = DEFAULT_PASSWORD_RESET_TOKEN_TTL_SECONDS
     jwt_secret: str = DEFAULT_JWT_SECRET
     refresh_secret: str = DEFAULT_REFRESH_SECRET
     refresh_token_pepper: str = field(default=DEFAULT_REFRESH_TOKEN_PEPPER, repr=False)
+    password_reset_pepper: str = field(default=DEFAULT_PASSWORD_RESET_PEPPER, repr=False)
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     user_repository_backend: str = DEFAULT_USER_REPOSITORY_BACKEND
     session_repository_backend: str = DEFAULT_SESSION_REPOSITORY_BACKEND
@@ -110,6 +125,12 @@ class AuthSettings:
     password_forgot_rate_limit_window_seconds: int = (
         DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS
     )
+    password_verify_code_rate_limit_max_requests: int = (
+        DEFAULT_PASSWORD_VERIFY_CODE_RATE_LIMIT_MAX_REQUESTS
+    )
+    password_verify_code_rate_limit_window_seconds: int = (
+        DEFAULT_PASSWORD_VERIFY_CODE_RATE_LIMIT_WINDOW_SECONDS
+    )
     password_reset_rate_limit_max_requests: int = DEFAULT_PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS
     password_reset_rate_limit_window_seconds: int = (
         DEFAULT_PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS
@@ -121,7 +142,6 @@ class AuthSettings:
     sura_env: str = DEFAULT_SURA_ENV
     password_reset_email_sender_backend: str = DEFAULT_PASSWORD_RESET_EMAIL_SENDER_BACKEND
     password_reset_email_from: str = DEFAULT_PASSWORD_RESET_EMAIL_FROM
-    password_reset_url_base: str = DEFAULT_PASSWORD_RESET_URL_BASE
     smtp_host: str = DEFAULT_SMTP_HOST
     smtp_port: int = DEFAULT_SMTP_PORT
     smtp_username: str = DEFAULT_SMTP_USERNAME
@@ -163,6 +183,11 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         source,
         "REFRESH_TOKEN_PEPPER",
         DEFAULT_REFRESH_TOKEN_PEPPER,
+    )
+    password_reset_pepper = _read_string(
+        source,
+        "PASSWORD_RESET_PEPPER",
+        DEFAULT_PASSWORD_RESET_PEPPER,
     )
     password_reset_email_sender_backend = _read_password_reset_email_sender_backend(source)
     smtp_host = _read_string(source, "SMTP_HOST", DEFAULT_SMTP_HOST)
@@ -206,6 +231,10 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         sura_env=sura_env,
         pepper=refresh_token_pepper,
     )
+    _validate_password_reset_pepper_in_production(
+        sura_env=sura_env,
+        pepper=password_reset_pepper,
+    )
     _validate_password_reset_email_sender_settings(
         backend=password_reset_email_sender_backend,
         smtp_host=smtp_host,
@@ -235,6 +264,11 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "SESSION_ABSOLUTE_TIMEOUT_SECONDS",
             DEFAULT_SESSION_ABSOLUTE_TIMEOUT_SECONDS,
         ),
+        password_reset_code_ttl_seconds=_read_positive_int(
+            source,
+            "PASSWORD_RESET_CODE_TTL_SECONDS",
+            DEFAULT_PASSWORD_RESET_CODE_TTL_SECONDS,
+        ),
         password_reset_token_ttl_seconds=_read_positive_int(
             source,
             "PASSWORD_RESET_TOKEN_TTL_SECONDS",
@@ -243,6 +277,7 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         jwt_secret=_read_string(source, "JWT_SECRET", DEFAULT_JWT_SECRET),
         refresh_secret=_read_string(source, "REFRESH_SECRET", DEFAULT_REFRESH_SECRET),
         refresh_token_pepper=refresh_token_pepper,
+        password_reset_pepper=password_reset_pepper,
         database_url=database_url,
         user_repository_backend=user_repository_backend,
         session_repository_backend=session_repository_backend,
@@ -315,6 +350,16 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
             "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS",
             DEFAULT_PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS,
         ),
+        password_verify_code_rate_limit_max_requests=_read_positive_int(
+            source,
+            "PASSWORD_VERIFY_CODE_RATE_LIMIT_MAX_REQUESTS",
+            DEFAULT_PASSWORD_VERIFY_CODE_RATE_LIMIT_MAX_REQUESTS,
+        ),
+        password_verify_code_rate_limit_window_seconds=_read_positive_int(
+            source,
+            "PASSWORD_VERIFY_CODE_RATE_LIMIT_WINDOW_SECONDS",
+            DEFAULT_PASSWORD_VERIFY_CODE_RATE_LIMIT_WINDOW_SECONDS,
+        ),
         password_reset_rate_limit_max_requests=_read_positive_int(
             source,
             "PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS",
@@ -338,11 +383,6 @@ def load_auth_settings(env: Mapping[str, str] | None = None) -> AuthSettings:
         sura_env=sura_env,
         password_reset_email_sender_backend=password_reset_email_sender_backend,
         password_reset_email_from=password_reset_email_from,
-        password_reset_url_base=_read_string(
-            source,
-            "PASSWORD_RESET_URL_BASE",
-            DEFAULT_PASSWORD_RESET_URL_BASE,
-        ),
         smtp_host=smtp_host,
         smtp_port=_read_positive_int(source, "SMTP_PORT", DEFAULT_SMTP_PORT),
         smtp_username=_read_string(source, "SMTP_USERNAME", DEFAULT_SMTP_USERNAME),
@@ -715,3 +755,13 @@ def _validate_refresh_token_pepper_in_production(*, sura_env: str, pepper: str) 
 
     if pepper == DEFAULT_REFRESH_TOKEN_PEPPER:
         raise ValueError("REFRESH_TOKEN_PEPPER deve ser informado em SURA_ENV=production.")
+
+
+def _validate_password_reset_pepper_in_production(*, sura_env: str, pepper: str) -> None:
+    """Exige chave propria do HMAC do codigo e do `resetToken` em producao (TASK-AUTH-027)."""
+
+    if sura_env != "production":
+        return
+
+    if pepper == DEFAULT_PASSWORD_RESET_PEPPER:
+        raise ValueError("PASSWORD_RESET_PEPPER deve ser informado em SURA_ENV=production.")

@@ -16,7 +16,7 @@ from auth_api.infrastructure.email_senders.smtp_mailer import SmtpMailer
 
 
 class SmtpPasswordResetEmailSender:
-    """Monta e envia, via SMTP, o e-mail com o link de reset e o token bruto."""
+    """Monta e envia, via SMTP, o e-mail com o codigo de seis digitos (ADR-014)."""
 
     def __init__(
         self,
@@ -24,7 +24,6 @@ class SmtpPasswordResetEmailSender:
         host: str,
         port: int,
         sender_address: str,
-        reset_url_base: str,
         username: str = "",
         password: str = "",
         use_tls: bool = False,
@@ -33,7 +32,6 @@ class SmtpPasswordResetEmailSender:
         client_factory: Callable[[], AbstractContextManager[Any]] | None = None,
     ) -> None:
         self._sender_address = sender_address
-        self._reset_url_base = reset_url_base
         self._mailer = SmtpMailer(
             host=host,
             port=port,
@@ -45,26 +43,25 @@ class SmtpPasswordResetEmailSender:
             client_factory=client_factory,
         )
 
-    def send_password_reset_email(
+    def send_password_reset_code(
         self,
         *,
         email: str,
-        raw_token: str,
+        code: str,
         expires_at: datetime,
     ) -> None:
-        self._mailer.send(self._build_message(email=email, raw_token=raw_token, expires_at=expires_at))
+        # A validade vai no texto do e-mail como os 10 minutos do ADR-014.
+        del expires_at
+        self._mailer.send(self._build_message(email=email, code=code))
 
-    def _build_message(self, *, email: str, raw_token: str, expires_at: datetime) -> EmailMessage:
-        reset_link = f"{self._reset_url_base}?token={raw_token}"
+    def _build_message(self, *, email: str, code: str) -> EmailMessage:
         message = EmailMessage()
-        message["Subject"] = "Redefinicao de senha - SURA"
+        message["Subject"] = "Codigo de redefinicao de senha - SURA"
         message["From"] = self._sender_address
         message["To"] = email
-        message.set_content(
-            render_password_reset_email_text(reset_link=reset_link)
-        )
+        message.set_content(render_password_reset_email_text(code=code))
         message.add_alternative(
-            render_password_reset_email_html(reset_link=reset_link),
+            render_password_reset_email_html(code=code),
             subtype="html",
         )
 

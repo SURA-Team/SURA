@@ -12,9 +12,11 @@ from auth_api.api.schemas.auth import (
     LogoutResponse,
     PasswordForgotRequest,
     PasswordForgotResponse,
-    PasswordResetRequest,
     PasswordResetResponse,
     RefreshTokenRequest,
+    ResetPasswordRequest,
+    VerifyPasswordCodeRequest,
+    VerifyPasswordCodeResponse,
 )
 
 __all__ = [
@@ -29,8 +31,10 @@ __all__ = [
     "LogoutResponse",
     "PasswordForgotRequest",
     "PasswordForgotResponse",
-    "PasswordResetRequest",
     "PasswordResetResponse",
     "RefreshTokenRequest",
+    "ResetPasswordRequest",
+    "VerifyPasswordCodeRequest",
+    "VerifyPasswordCodeResponse",
 ]
 

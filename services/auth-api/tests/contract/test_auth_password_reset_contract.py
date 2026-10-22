@@ -1,25 +1,24 @@
 from __future__ import annotations
 
-import hashlib
 from dataclasses import asdict
+from datetime import timedelta
 
 import pytest
 
 from auth_api.api.dependencies import get_auth_settings, get_rate_limiter
 from auth_api.application.auth_service import (
-    AUTH_PASSWORD_RESET_FAILED_CODE,
     AUTH_PASSWORD_RESET_MESSAGE,
+    PASSWORD_RESET_TOKEN_ALREADY_USED_CODE,
+    PASSWORD_RESET_TOKEN_EXPIRED_CODE,
+    PASSWORD_RESET_TOKEN_INVALID_CODE,
 )
 from auth_api.settings import AuthSettings
 
 
 def _forgot_and_get_raw_token(auth_http_context) -> str:
-    response = auth_http_context.Client.post(
-        "/api/v1/auth/password/forgot",
-        json={"email": auth_http_context.User.email},
-    )
-    assert response.status_code == 200
-    return auth_http_context.PasswordResetEmailSender.Emails[-1].RawToken
+    """`resetToken` obtido pelas etapas 1 e 2 (TASK-AUTH-027)."""
+
+    return auth_http_context.obtain_reset_token()
 
 
 class FailingRateLimiter:
@@ -103,7 +102,59 @@ def test_auth_password_reset_token_invalido_retorna_erro_seguro(auth_http_contex
 
     assert response.status_code == 400
     assert body["success"] is False
-    assert body["error"]["code"] == AUTH_PASSWORD_RESET_FAILED_CODE
+    assert body["error"]["code"] == PASSWORD_RESET_TOKEN_INVALID_CODE
+
+
+def test_auth_password_reset_token_usado_duas_vezes_recusa_a_segunda(auth_http_context) -> None:
+    # TASK-AUTH-027: o `resetToken` e de uso unico (ADR-014).
+    raw_token = _forgot_and_get_raw_token(auth_http_context)
+
+    primeira = _post_reset(auth_http_context, "NovaSenha@123", raw_token)
+    segunda = _post_reset(auth_http_context, "OutraSenha@456", raw_token)
+
+    assert primeira.status_code == 200
+    assert segunda.status_code == 400
+    assert segunda.json()["error"]["code"] == PASSWORD_RESET_TOKEN_ALREADY_USED_CODE
+
+
+def test_auth_password_reset_token_expirado_retorna_codigo_proprio(auth_http_context) -> None:
+    raw_token = _forgot_and_get_raw_token(auth_http_context)
+    auth_http_context.Clock.CurrentTime += timedelta(seconds=600)
+
+    response = _post_reset(auth_http_context, "NovaSenha@123", raw_token)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == PASSWORD_RESET_TOKEN_EXPIRED_CODE
+
+
+def test_auth_password_reset_token_vale_ate_dez_minutos(auth_http_context) -> None:
+    raw_token = _forgot_and_get_raw_token(auth_http_context)
+    auth_http_context.Clock.CurrentTime += timedelta(seconds=599)
+
+    response = _post_reset(auth_http_context, "NovaSenha@123", raw_token)
+
+    assert response.status_code == 200
+
+
+def test_auth_password_reset_novo_codigo_revoga_token_ja_emitido(auth_http_context) -> None:
+    raw_token = _forgot_and_get_raw_token(auth_http_context)
+    auth_http_context.Clock.CurrentTime += timedelta(seconds=60)
+    auth_http_context.RateLimiter.clear()
+    auth_http_context.request_reset_code()
+
+    response = _post_reset(auth_http_context, "NovaSenha@123", raw_token)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == PASSWORD_RESET_TOKEN_ALREADY_USED_CODE
+
+
+def test_auth_password_reset_codigo_no_lugar_do_token_e_invalido(auth_http_context) -> None:
+    code = auth_http_context.request_reset_code()
+
+    response = _post_reset(auth_http_context, "NovaSenha@123", code)
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == PASSWORD_RESET_TOKEN_INVALID_CODE
 
 
 def test_auth_password_reset_resposta_nao_contem_token_bruto(auth_http_context) -> None:
@@ -119,14 +170,18 @@ def test_auth_password_reset_resposta_nao_contem_token_bruto(auth_http_context) 
 
 def test_auth_password_reset_resposta_nao_contem_token_hash(auth_http_context) -> None:
     raw_token = _forgot_and_get_raw_token(auth_http_context)
-    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    (reset_request,) = auth_http_context.PasswordResetRequestRepository.list_by_user(
+        auth_http_context.User.user_id
+    )
 
     response = auth_http_context.Client.post(
         "/api/v1/auth/password/reset",
         json={"resetToken": raw_token, "newPassword": "NovaSenha@123"},
     )
 
-    assert token_hash not in response.text
+    assert reset_request.reset_token_hash is not None
+    assert reset_request.reset_token_hash not in response.text
+    assert reset_request.code_hash not in response.text
 
 
 def test_auth_password_reset_rate_limit_por_ip(auth_http_context) -> None:
@@ -181,9 +236,9 @@ def test_auth_password_reset_falha_do_rate_limiter_retorna_503_e_nao_executa_res
         lambda: FailingRateLimiter()
     )
     raw_token = "qualquer-token"
-    tokens_before = len(auth_http_context.PasswordResetTokenRepository.find_active_by_user(
+    requests_before = auth_http_context.PasswordResetRequestRepository.list_by_user(
         auth_http_context.User.user_id
-    ))
+    )
 
     response = auth_http_context.Client.post(
         "/api/v1/auth/password/reset",
@@ -194,10 +249,10 @@ def test_auth_password_reset_falha_do_rate_limiter_retorna_503_e_nao_executa_res
     assert response.status_code == 503
     assert body["success"] is False
     assert body["error"]["code"] == "AUTH_RATE_LIMIT_UNAVAILABLE"
-    tokens_after = len(auth_http_context.PasswordResetTokenRepository.find_active_by_user(
+    requests_after = auth_http_context.PasswordResetRequestRepository.list_by_user(
         auth_http_context.User.user_id
-    ))
-    assert tokens_after == tokens_before
+    )
+    assert requests_after == requests_before
 
 
 def _post_reset(auth_http_context, new_password: str, reset_token: str = "qualquer-token"):

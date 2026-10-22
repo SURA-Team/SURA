@@ -43,8 +43,9 @@ from auth_api.api.schemas import (
     ChangePasswordRequest,
     LoginRequest,
     PasswordForgotRequest,
-    PasswordResetRequest,
     RefreshTokenRequest,
+    ResetPasswordRequest,
+    VerifyPasswordCodeRequest,
 )
 from auth_api.api.validation import StrictQueryRoute, validation_error_response
 from auth_api.application.auth_service import (
@@ -65,6 +66,9 @@ from auth_api.application.ports.authorization import (
     Permission,
     UserNotAuthorizableError,
 )
+from auth_api.application.ports.password_code_failure_counter import (
+    PasswordCodeFailureCounterUnavailableError,
+)
 from auth_api.application.ports.rate_limiter import RateLimiter
 from auth_api.application.ports.user_directory import UserDirectoryUnavailableError
 from auth_api.application.temporary_password_service import (
@@ -72,6 +76,7 @@ from auth_api.application.temporary_password_service import (
     TemporaryPasswordService,
     TemporaryPasswordUserNotFoundError,
 )
+from auth_api.domain.password_reset_request import CODE_RESEND_INTERVAL_SECONDS
 from auth_api.settings import AuthSettings
 
 logger = logging.getLogger(__name__)
@@ -138,7 +143,18 @@ def forgot_password(
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
     correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
 ) -> SuccessResponse | JSONResponse:
-    """Solicita reset de senha sem exigir autenticacao."""
+    """`forgotPassword`: envia o codigo de seis digitos, sem exigir autenticacao (ADR-014)."""
+
+    # Reenvio so depois de 60 segundos, por e-mail, exista ele ou nao (TASK-AUTH-027).
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=_password_forgot_resend_rate_limit_key(request.email),
+        max_requests=1,
+        window_seconds=CODE_RESEND_INTERVAL_SECONDS,
+    )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
 
     rate_limit_response = _enforce_password_forgot_rate_limits(
         rate_limiter,
@@ -159,20 +175,74 @@ def forgot_password(
     # Sem o Servico de Usuarios, nenhum codigo e enviado.
     except UserDirectoryUnavailableError:
         return _service_unavailable_response()
+    # Sem o contador de codigos errados, o pedido nao segue (fail closed).
+    except PasswordCodeFailureCounterUnavailableError:
+        return _rate_limit_unavailable_response()
 
     return build_success_response(_to_password_forgot_payload(response["data"]))
 
 
-@router.post("/password/reset", response_model=None)
-def reset_password(
-    request: PasswordResetRequest,
+@router.post("/password/verify-code", response_model=None)
+def verify_password_code(
+    request: VerifyPasswordCodeRequest,
     http_request: Request,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     settings: Annotated[AuthSettings, Depends(get_auth_settings)],
     rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
     correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
 ) -> SuccessResponse | JSONResponse:
-    """Confirma reset de senha com token recebido por e-mail."""
+    """`verifyPasswordCode`: valida o codigo e emite o `resetToken` (ADR-014, TASK-AUTH-027)."""
+
+    rate_limit_response = _enforce_rate_limit(
+        rate_limiter,
+        key=f"password_verify_code_ip:{_client_ip(http_request)}",
+        max_requests=settings.password_verify_code_rate_limit_max_requests,
+        window_seconds=settings.password_verify_code_rate_limit_window_seconds,
+    )
+
+    if rate_limit_response is None:
+        rate_limit_response = _enforce_rate_limit(
+            rate_limiter,
+            key=f"password_verify_code_email:{_safe_email_fingerprint(request.email)}",
+            max_requests=settings.password_verify_code_rate_limit_max_requests,
+            window_seconds=settings.password_verify_code_rate_limit_window_seconds,
+        )
+
+    if rate_limit_response is not None:
+        return rate_limit_response
+
+    try:
+        response = auth_service.verify_password_code(
+            request.email,
+            request.code,
+            correlation_id=get_or_create_correlation_id(correlation_id),
+        )
+    # Sem o Servico de Usuarios, o codigo nao e conferido nem consome tentativa.
+    except UserDirectoryUnavailableError:
+        return _service_unavailable_response()
+    # Sem o contador de codigos errados, nenhuma tentativa e conferida (fail closed).
+    except PasswordCodeFailureCounterUnavailableError:
+        return _rate_limit_unavailable_response()
+
+    if response["success"]:
+        return build_success_response(_to_verify_password_code_payload(response["data"]))
+
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content=jsonable_encoder(response),
+    )
+
+
+@router.post("/password/reset", response_model=None)
+def reset_password(
+    request: ResetPasswordRequest,
+    http_request: Request,
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+    settings: Annotated[AuthSettings, Depends(get_auth_settings)],
+    rate_limiter: Annotated[RateLimiter, Depends(get_rate_limiter)],
+    correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
+) -> SuccessResponse | JSONResponse:
+    """`resetPassword`: troca a senha com o `resetToken` de `verifyPasswordCode`."""
 
     rate_limit_response = _enforce_password_reset_rate_limits(
         rate_limiter,
@@ -494,6 +564,14 @@ def _service_unavailable_response() -> JSONResponse:
     )
 
 
+def _rate_limit_unavailable_response() -> JSONResponse:
+    return _error_response(
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        AUTH_RATE_LIMIT_UNAVAILABLE_CODE,
+        AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE,
+    )
+
+
 def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
@@ -545,15 +623,7 @@ def _enforce_rate_limit(
         )
     # Qualquer falha do backend de rate limit bloqueia a requisicao com 503 (fail closed).
     except Exception:  # noqa: BLE001
-        return JSONResponse(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content=jsonable_encoder(
-                build_error_response(
-                    code=AUTH_RATE_LIMIT_UNAVAILABLE_CODE,
-                    message=AUTH_RATE_LIMIT_UNAVAILABLE_MESSAGE,
-                )
-            ),
-        )
+        return _rate_limit_unavailable_response()
 
     if result.allowed:
         return None
@@ -707,6 +777,14 @@ def _password_forgot_email_rate_limit_key(email: str) -> str:
     return f"password_forgot_email:{_safe_email_fingerprint(normalized_email)}"
 
 
+def _password_forgot_resend_rate_limit_key(email: str) -> str:
+    """Monta a chave do intervalo de reenvio por fingerprint do e-mail normalizado."""
+
+    normalized_email = email.strip().lower() or "email-ausente"
+
+    return f"password_forgot_resend:{_safe_email_fingerprint(normalized_email)}"
+
+
 def _safe_email_fingerprint(email: str) -> str:
     """Gera fingerprint estavel do e-mail normalizado sem expor o valor em claro."""
 
@@ -812,6 +890,12 @@ def _to_password_forgot_payload(data: dict[str, Any]) -> dict[str, Any]:
     """Converte payload interno de forgot password para o formato publico."""
 
     return {"message": data["message"]}
+
+
+def _to_verify_password_code_payload(data: dict[str, Any]) -> dict[str, Any]:
+    """Converte payload interno de `verifyPasswordCode` para o formato publico."""
+
+    return {"resetToken": data["reset_token"], "expiresIn": data["expires_in"]}
 
 
 def _to_password_reset_payload(data: dict[str, Any]) -> dict[str, Any]:

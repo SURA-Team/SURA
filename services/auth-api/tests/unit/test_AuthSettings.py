@@ -40,7 +40,8 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_token_ttl_seconds=604800,
         session_inactivity_timeout_seconds=1800,
         session_absolute_timeout_seconds=43200,
-        password_reset_token_ttl_seconds=1800,
+        password_reset_code_ttl_seconds=600,
+        password_reset_token_ttl_seconds=600,
         jwt_secret="dev-only-jwt-secret",
         refresh_secret="dev-only-refresh-secret",
         database_url="",
@@ -65,13 +66,16 @@ def test_LoadAuthSettingsUsaValoresPadraoDaPoliticaAtual() -> None:
         refresh_ip_rate_limit_window_seconds=60,
         cors_allowed_origins=("http://localhost:5173",),
         password_forgot_rate_limit_max_requests=5,
-        password_forgot_rate_limit_window_seconds=300,
+        password_forgot_rate_limit_window_seconds=900,
+        password_verify_code_rate_limit_max_requests=10,
+        password_verify_code_rate_limit_window_seconds=900,
         password_reset_rate_limit_max_requests=5,
         password_reset_rate_limit_window_seconds=300,
         password_change_rate_limit_max_requests=5,
         password_change_rate_limit_window_seconds=300,
         sura_env="local",
     )
+    assert settings.password_reset_pepper == "dev-only-password-reset-pepper"
 
 
 def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
@@ -81,7 +85,9 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "REFRESH_TOKEN_TTL_SECONDS": "86401",
             "SESSION_INACTIVITY_TIMEOUT_SECONDS": "1801",
             "SESSION_ABSOLUTE_TIMEOUT_SECONDS": "43201",
+            "PASSWORD_RESET_CODE_TTL_SECONDS": "601",
             "PASSWORD_RESET_TOKEN_TTL_SECONDS": "1801",
+            "PASSWORD_RESET_PEPPER": "pepper-de-teste",
             "JWT_SECRET": "jwt-secret-test",
             "REFRESH_SECRET": "refresh-secret-test",
             "DATABASE_URL": "postgresql://sura:sura@postgres:5432/sura",
@@ -107,6 +113,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
             "CORS_ALLOWED_ORIGINS": "http://localhost:5173, http://127.0.0.1:5173",
             "PASSWORD_FORGOT_RATE_LIMIT_MAX_REQUESTS": "7",
             "PASSWORD_FORGOT_RATE_LIMIT_WINDOW_SECONDS": "301",
+            "PASSWORD_VERIFY_CODE_RATE_LIMIT_MAX_REQUESTS": "12",
+            "PASSWORD_VERIFY_CODE_RATE_LIMIT_WINDOW_SECONDS": "304",
             "PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS": "8",
             "PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS": "302",
             "PASSWORD_CHANGE_RATE_LIMIT_MAX_REQUESTS": "9",
@@ -118,7 +126,9 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     assert settings.refresh_token_ttl_seconds == 86401
     assert settings.session_inactivity_timeout_seconds == 1801
     assert settings.session_absolute_timeout_seconds == 43201
+    assert settings.password_reset_code_ttl_seconds == 601
     assert settings.password_reset_token_ttl_seconds == 1801
+    assert settings.password_reset_pepper == "pepper-de-teste"
     assert settings.jwt_secret == "jwt-secret-test"
     assert settings.refresh_secret == "refresh-secret-test"
     assert settings.database_url == "postgresql+psycopg://sura:sura@postgres:5432/sura"
@@ -147,6 +157,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
     )
     assert settings.password_forgot_rate_limit_max_requests == 7
     assert settings.password_forgot_rate_limit_window_seconds == 301
+    assert settings.password_verify_code_rate_limit_max_requests == 12
+    assert settings.password_verify_code_rate_limit_window_seconds == 304
     assert settings.password_reset_rate_limit_max_requests == 8
     assert settings.password_reset_rate_limit_window_seconds == 302
     assert settings.password_change_rate_limit_max_requests == 9
@@ -161,6 +173,8 @@ def test_LoadAuthSettingsLeVariaveisDeAmbiente() -> None:
         ("SESSION_INACTIVITY_TIMEOUT_SECONDS", "abc"),
         ("SESSION_ABSOLUTE_TIMEOUT_SECONDS", "0"),
         ("PASSWORD_RESET_TOKEN_TTL_SECONDS", "0"),
+        ("PASSWORD_RESET_CODE_TTL_SECONDS", "-1"),
+        ("PASSWORD_VERIFY_CODE_RATE_LIMIT_MAX_REQUESTS", "0"),
         ("LOGIN_RATE_LIMIT_MAX_REQUESTS", "0"),
         ("LOGIN_RATE_LIMIT_WINDOW_SECONDS", "-1"),
         ("REFRESH_RATE_LIMIT_MAX_REQUESTS", "abc"),
@@ -310,6 +324,7 @@ def test_SuraEnvLeVariavelDeAmbiente() -> None:
                 "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
                 "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
                 "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
+                "PASSWORD_RESET_PEPPER": "pepper-da-recuperacao",
             }
         )
         assert settings.sura_env == env_value
@@ -337,6 +352,7 @@ def test_ProductionComPostgresEhAceito() -> None:
             "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
             "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
             "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
+            "PASSWORD_RESET_PEPPER": "pepper-da-recuperacao",
         }
     )
 
@@ -411,7 +427,6 @@ def test_LoadAuthSettingsLeVariaveisDeEnvioDeEmailDeReset() -> None:
         {
             "PASSWORD_RESET_EMAIL_SENDER_BACKEND": "smtp",
             "PASSWORD_RESET_EMAIL_FROM": "no-reply@sura.local",
-            "PASSWORD_RESET_URL_BASE": "http://localhost:5173/reset-password",
             "SMTP_HOST": "mailpit",
             "SMTP_PORT": "1025",
             "SMTP_USERNAME": "smtp-user",
@@ -424,7 +439,6 @@ def test_LoadAuthSettingsLeVariaveisDeEnvioDeEmailDeReset() -> None:
 
     assert settings.password_reset_email_sender_backend == "smtp"
     assert settings.password_reset_email_from == "no-reply@sura.local"
-    assert settings.password_reset_url_base == "http://localhost:5173/reset-password"
     assert settings.smtp_host == "mailpit"
     assert settings.smtp_port == 1025
     assert settings.smtp_username == "smtp-user"
@@ -466,6 +480,31 @@ def test_RefreshTokenPepperLeVariavelENaoApareceNoRepr() -> None:
     assert "pepper-secreto" not in repr(settings)
 
 
+def test_ProductionSemPasswordResetPepperFalha() -> None:
+    # TASK-AUTH-027: a chave do HMAC do codigo e do `resetToken` vem de segredo gerenciado.
+    with pytest.raises(ValueError, match="PASSWORD_RESET_PEPPER"):
+        load_auth_settings(
+            {
+                "SURA_ENV": "production",
+                "DATABASE_URL": "postgresql+psycopg://sura:sura@postgres:5432/sura",
+                "PASSWORD_RESET_TOKEN_REPOSITORY_BACKEND": "postgres",
+                "REFRESH_TOKEN_PEPPER": "pepper-de-producao",
+            }
+        )
+
+
+def test_PasswordResetPepperNaoApareceNoRepr() -> None:
+    settings = load_auth_settings({"PASSWORD_RESET_PEPPER": "pepper-secreto-da-recuperacao"})
+
+    assert settings.password_reset_pepper == "pepper-secreto-da-recuperacao"
+    assert "pepper-secreto-da-recuperacao" not in repr(settings)
+
+
+def test_PasswordResetUrlBaseNaoEhMaisConfiguracao() -> None:
+    # O fluxo com link deixou de existir (TASK-AUTH-027, ADR-014).
+    assert not hasattr(AuthSettings(), "password_reset_url_base")
+
+
 def _field_name_for_env(env_name: str) -> str:
     return {
         "ACCESS_TOKEN_TTL_SECONDS": "access_token_ttl_seconds",
@@ -473,6 +512,10 @@ def _field_name_for_env(env_name: str) -> str:
         "SESSION_INACTIVITY_TIMEOUT_SECONDS": "session_inactivity_timeout_seconds",
         "SESSION_ABSOLUTE_TIMEOUT_SECONDS": "session_absolute_timeout_seconds",
         "PASSWORD_RESET_TOKEN_TTL_SECONDS": "password_reset_token_ttl_seconds",
+        "PASSWORD_RESET_CODE_TTL_SECONDS": "password_reset_code_ttl_seconds",
+        "PASSWORD_VERIFY_CODE_RATE_LIMIT_MAX_REQUESTS": (
+            "password_verify_code_rate_limit_max_requests"
+        ),
         "LOGIN_RATE_LIMIT_MAX_REQUESTS": "login_rate_limit_max_requests",
         "LOGIN_RATE_LIMIT_WINDOW_SECONDS": "login_rate_limit_window_seconds",
         "REFRESH_RATE_LIMIT_MAX_REQUESTS": "refresh_rate_limit_max_requests",
