@@ -2,9 +2,10 @@
 tipo: task
 status: rascunho
 identificador: TASK-AUTH-017
+execucao: concluida
 modulo: autenticacao-e-acessos
 area: backend
-atualizado_em: 2026-10-21
+atualizado_em: 2026-10-22
 aprovado_por:
 aprovado_em:
 tags:
@@ -12,6 +13,7 @@ tags:
   - status/rascunho
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-AUTH-017 — Aplicar bcrypt com custo 12 e a política de composição de senha
@@ -31,7 +33,7 @@ A exigência das quatro classes tende a aumentar o volume do fluxo de recuperaç
 - Gravar toda senha nova com `bcrypt` em custo 12;
 - codificar cada entrada de senha em UTF-8 e rejeitá-la antes do `bcrypt` quando exceder 72 bytes;
 - comparar, no login bem-sucedido, o custo do hash armazenado com o vigente, e regravar quando for menor;
-- validar a composição da senha no cadastro, na alteração e na redefinição;
+- validar a composição da senha no cadastro, na alteração e na redefinição (exceto o cadastro, que não recebe senha; ver Fora do escopo);
 - validar somente o limite de bytes, sem reaplicar a composição, durante o login;
 - retornar erro de validação que identifique a regra não atendida sem devolver o valor recebido.
 
@@ -39,7 +41,8 @@ A exigência das quatro classes tende a aumentar o volume do fluxo de recuperaç
 
 - Bloqueio de reutilização de senhas anteriores, tratado pela fonte legada apenas como evolução futura e não decidido pelo ADR-006;
 - lista de bloqueio de senhas comuns, alternativa avaliada e preterida pelo ADR-006;
-- validação na interface, tratada na [TASK-AUTH-020](../../09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md).
+- validação na interface, tratada na [TASK-AUTH-020](../../09-tasks/frontend/task-auth-020-remover-confirmacao-e-politica-de-senha-na-interface.md);
+- o cadastro, porque o cadastro por convite não recebe senha (docs-sura#39). Por decisão de Eduardo Kipper em 2026-10-22, registrada na [revisão do docs-sura#145](https://github.com/SURA-Team/docs-sura/pull/145), o cadastro sai do critério dos 73 bytes.
 
 ## Regras e referências
 
@@ -72,7 +75,7 @@ A exigência das quatro classes tende a aumentar o volume do fluxo de recuperaç
 - [x] Uma senha com 7 caracteres retorna HTTP 400 com `VALIDATION_ERROR`.
 - [x] Uma senha de 10 caracteres sem símbolo retorna HTTP 400 com `VALIDATION_ERROR`.
 - [x] Uma senha com exatamente 72 bytes em UTF-8, que atenda às demais regras aplicáveis, pode ser criada e autenticada.
-- [ ] Uma entrada com 73 bytes em UTF-8 retorna HTTP 400 com `VALIDATION_ERROR` no login, cadastro, alteração e redefinição, sem invocar o `bcrypt`.
+- [x] Uma entrada com 73 bytes em UTF-8 retorna HTTP 400 com `VALIDATION_ERROR` no login, na alteração e na redefinição, sem invocar o `bcrypt`.
 - [x] Duas entradas com os mesmos primeiros 72 bytes e sufixos diferentes são rejeitadas, e nenhuma delas é truncada, derivada ou verificada.
 - [x] Os testes cobrem o limite com caracteres de um byte e com caracteres UTF-8 de múltiplos bytes.
 - [x] A resposta de erro indica a regra não atendida e não contém a senha enviada.
@@ -80,7 +83,11 @@ A exigência das quatro classes tende a aumentar o volume do fluxo de recuperaç
 
 ## Pendências
 
-- PENDENTE: o critério dos 73 bytes não está marcado porque o `auth-api` só tem login e redefinição; cadastro e alteração de senha não existem nesta API. A alteração já tem o mesmo critério na TASK-AUTH-032, e o cadastro não recebe senha (docs-sura#39). Eduardo Kipper vai revisar esta Task para limitar o critério a login e redefinição ([revisão no SURA#40, 07/10](https://github.com/SURA-Team/SURA/pull/40)). Enquanto a revisão não entrar na `main`, a Task não recebe `execucao: concluida` (seção 8.1 do Guia de execução de tasks).
+Nenhuma.
+
+Resolvida em 2026-10-22:
+
+- **Critério dos 73 bytes:** o critério citava login, cadastro, alteração e redefinição. Por decisão de Eduardo Kipper em 2026-10-22, registrada na [revisão do docs-sura#145](https://github.com/SURA-Team/docs-sura/pull/145), o cadastro sai do critério, porque não recebe senha (docs-sura#39). A alteração, que a TASK-AUTH-039 levou para o `auth-api` com a `changePassword`, continua no critério e é coberta pelo SURA#40. A decisão substitui a de 07/10, registrada na [revisão do SURA#40](https://github.com/SURA-Team/SURA/pull/40), que limitava o critério a login e redefinição.
 
 ---
 
