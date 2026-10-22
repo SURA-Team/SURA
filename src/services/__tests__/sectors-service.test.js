@@ -429,7 +429,7 @@ describe("setores do tipo de propriedade (ADR-017)", () => {
     ).rejects.toMatchObject({
       status: 403,
       code: "FORBIDDEN",
-      details: { requiredPermission: "structures.propertyTypes.sectors.update" },
+      details: { requiredPermission: "structures.propertyTypeSectors.update" },
     });
   });
 });

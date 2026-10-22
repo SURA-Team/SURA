@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import useUserPermissions from "@/hooks/useUserPermissions";
+import { LINK_MENU_PERMISSIONS } from "@/services/permissions/permissions-service";
 import Icon from "@/components/ui/Icon";
 import Loading from "@/components/ui/Loading";
 import Logo from "@/components/ui/Logo";
@@ -53,6 +54,16 @@ const AVAILABLE_SCREENS = [
         permission: "structures.jobTitles.read",
       },
     ],
+  },
+  // Aparece com qualquer uma das leituras dos tipos de vínculo (seção 6 da
+  // Matriz de permissões; VINC 01), sem a de perfis, que em Vínculos é só do
+  // `admin`.
+  {
+    key: "links",
+    label: "Vínculos",
+    icon: "link",
+    path: "/links",
+    anyPermission: LINK_MENU_PERMISSIONS,
   },
   {
     key: "users",
@@ -242,6 +253,8 @@ export default function AppHeader({ user, permissions, onLogout }) {
       })).filter(
         (screen) =>
           (!screen.permission || effectivePermissions.includes(screen.permission)) &&
+          (!screen.anyPermission ||
+            screen.anyPermission.some((permission) => effectivePermissions.includes(permission))) &&
           (!screen.children || screen.children.length > 0),
       ),
     [effectivePermissions],

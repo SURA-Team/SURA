@@ -11,10 +11,16 @@ import { colors, fontVariants, typography } from "@/theme";
  * @param {string[]} values valores marcados.
  * @param {(value: string) => void} onToggle marca ou desmarca o valor.
  * @param {string} [error] mensagem de erro do grupo.
+ * @param {boolean} [single] um valor só, com botões de opção: `onToggle`
+ *   recebe o valor escolhido, e quem usa troca a escolha.
  */
-export default function CheckboxGroup({ label, options, values, onToggle, error }) {
+export default function CheckboxGroup({ label, options, values, onToggle, error, single = false }) {
   return (
-    <View accessibilityLabel={label} accessibilityRole="list" style={styles.container}>
+    <View
+      accessibilityLabel={label}
+      accessibilityRole={single ? "radiogroup" : "list"}
+      style={styles.container}
+    >
       <Text style={styles.label}>{label}</Text>
 
       {options.map((option) => {
@@ -23,15 +29,21 @@ export default function CheckboxGroup({ label, options, values, onToggle, error 
         return (
           <Pressable
             accessibilityLabel={option.label}
-            accessibilityRole="checkbox"
+            accessibilityRole={single ? "radio" : "checkbox"}
             accessibilityState={{ checked }}
             key={option.value}
             onPress={() => onToggle(option.value)}
             style={({ pressed }) => [styles.option, pressed && styles.pressed]}
           >
-            <View style={[styles.box, checked && styles.boxChecked]}>
-              {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
-            </View>
+            {single ? (
+              <View style={styles.radio}>
+                {checked ? <View style={styles.radioDot} /> : null}
+              </View>
+            ) : (
+              <View style={[styles.box, checked && styles.boxChecked]}>
+                {checked ? <Icon color={colors.text.onBrand} name="check" size={14} /> : null}
+              </View>
+            )}
             <View style={styles.texts}>
               <Text style={styles.optionText}>{option.label}</Text>
               {option.description ? (
@@ -73,6 +85,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   boxChecked: { backgroundColor: colors.brand.primary },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: colors.brand.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.brand.primary,
+  },
   texts: { flex: 1, gap: 2 },
   optionText: {
     ...typography.p,

@@ -1,56 +1,8 @@
 // Regras de tela dos setores do tipo de propriedade (seção 5.6 da especificação
-// de UX/UI e seção 4.5 das Mensagens; ADR-017; TASK-ORG-006 e TASK-ORG-012).
-import {
-  buildSectorChoices,
-  describeBlockedRemoval,
-  describeTypeSectorChanges,
-  formatAvailableCount,
-  formatSelectionCounter,
-  isSameSelection,
-  typeSectorsErrorMessage,
-} from "../property-type-sectors-model";
-import {
-  sectorRemovalBlockedDialog,
-  typeSectorsConflictDialog,
-  typeSectorsReachDialog,
-} from "../property-dialogs";
-
-describe("buildSectorChoices", () => {
-  it("junta os ativos aos que já estão no tipo, sem repetir, por nome", () => {
-    const choices = buildSectorChoices({
-      available: [
-        { id: "s-rec", name: "Recepção", status: "active" },
-        { id: "s-copa", name: "Copa", status: "active" },
-      ],
-      current: [
-        { id: "s-rec", name: "Recepção" },
-        { id: "s-mkt", name: "Marketing" },
-      ],
-    });
-
-    expect(choices).toEqual([
-      { id: "s-copa", name: "Copa" },
-      { id: "s-mkt", name: "Marketing" },
-      { id: "s-rec", name: "Recepção" },
-    ]);
-  });
-});
-
-describe("contadores", () => {
-  it("segue os frames: selecionados e disponíveis", () => {
-    expect(formatSelectionCounter(0, 21)).toBe("0 de 21 selecionados");
-    expect(formatSelectionCounter(1, 21)).toBe("1 de 21 selecionado");
-    expect(formatAvailableCount(21)).toBe("21 setores disponíveis");
-    expect(formatAvailableCount(1)).toBe("1 setor disponível");
-  });
-});
-
-describe("isSameSelection", () => {
-  it("compara como conjunto", () => {
-    expect(isSameSelection(["a", "b"], ["b", "a"])).toBe(true);
-    expect(isSameSelection(["a"], ["a", "b"])).toBe(false);
-  });
-});
+// de UX/UI e seção 4.5 das Mensagens; ADR-017; TASK-ORG-006, TASK-ORG-012 e
+// TASK-ORG-018). A seleção, o contador e o conflito ficam em `features/links`.
+import { describeBlockedRemoval, typeSectorsErrorMessage } from "../property-type-sectors-model";
+import { sectorRemovalBlockedDialog, typeSectorsReachDialog } from "../property-dialogs";
 
 describe("describeBlockedRemoval", () => {
   it("cita o setor e lista as propriedades com as contagens de `details`", () => {
@@ -107,17 +59,6 @@ describe("describeBlockedRemoval", () => {
   });
 });
 
-describe("describeTypeSectorChanges", () => {
-  it("diz o que a outra pessoa incluiu e retirou", () => {
-    expect(
-      describeTypeSectorChanges(
-        [{ id: "a", name: "Recepção" }, { id: "b", name: "Copa" }],
-        [{ id: "a", name: "Recepção" }, { id: "c", name: "Qualidade" }],
-      ),
-    ).toBe("Setores incluídos: Qualidade; retirados: Copa. A tela já mostra a lista atual.");
-  });
-});
-
 describe("typeSectorsErrorMessage", () => {
   it("usa os textos da seção 4.5 das Mensagens", () => {
     expect(typeSectorsErrorMessage({ status: 400, code: "VALIDATION_ERROR" })).toMatch(
@@ -143,12 +84,6 @@ describe("pop-ups", () => {
     );
     expect(dialog.primaryAction).toMatchObject({ label: "Aplicar a todas", closeOnPress: false });
     expect(dialog.secondaryAction.label).toBe("Cancelar");
-  });
-
-  it("troca o sujeito do conflito pela lista de setores do tipo", () => {
-    expect(typeSectorsConflictDialog({ onShowChanges: () => {} }).description).toBe(
-      "Outra pessoa atualizou a lista de setores deste tipo enquanto você editava. Suas alterações não foram salvas e nada foi sobrescrito.",
-    );
   });
 
   it("bloqueia a retirada com \"Entendi\" (PROP 06.2)", () => {

@@ -176,6 +176,11 @@ const USER_SEEDS = [
   ["Paulo", "Indisponível", 1, "Tecnologia", "Técnico de Suporte", USER_STATUS.ACTIVE, "2025-05-30"],
 ];
 
+// Usuários com o perfil `admin`, para o filtro `role` de `listUsers`. Há um só
+// administrador ativo, o que mostra o aviso de administrador único em Vínculos
+// (ADR-030). Os demais perfis não têm usuários no mock.
+export const MOCK_ADMIN_USER_EMAILS = Object.freeze(["marina.souza@redeandrade.com.br"]);
+
 /** Cenários determinísticos de inativação, pelo e-mail do usuário. */
 export const MOCK_LAST_MANAGER_EMAIL = "ana.prado@redeandrade.com.br";
 export const MOCK_INACTIVATION_UNAVAILABLE_EMAIL = "paulo.indisponivel@redeandrade.com.br";

@@ -126,4 +126,63 @@ describe("listJobTitles (API)", () => {
       ["/job-titles/j1/inactivate", { method: "POST", authenticated: true }],
     ]);
   });
+
+  // TASK-ORG-018: o cargo superior tem rota própria e só leva `parentJobTitleId`.
+  it("define o cargo superior em `/job-titles/{id}/parent`, com `null` no topo", async () => {
+    const { apiRequest } = require("../http/client");
+    const api = require("../job-titles/job-titles-service.api");
+    apiRequest.mockResolvedValue({ id: "j1" });
+
+    await api.updateJobTitleParent("j1", { parentJobTitleId: "j2" });
+    await api.updateJobTitleParent("j1", { parentJobTitleId: null });
+
+    expect(apiRequest.mock.calls).toEqual([
+      ["/job-titles/j1/parent", { method: "PUT", authenticated: true, body: { parentJobTitleId: "j2" } }],
+      ["/job-titles/j1/parent", { method: "PUT", authenticated: true, body: { parentJobTitleId: null } }],
+    ]);
+  });
+});
+
+describe("updateJobTitleParent (mock, ADR-030)", () => {
+  const { getJobTitle, updateJobTitleParent } = require("../job-titles/job-titles-service.mock");
+  const { resetJobTitles } = require("../mocks/job-titles-store");
+
+  afterEach(() => resetJobTitles());
+
+  it("muda só o cargo superior, e `null` põe o cargo no topo", async () => {
+    const before = await getJobTitle("job-title-concierge", HR);
+    const moved = await updateJobTitleParent(
+      "job-title-concierge",
+      { parentJobTitleId: "job-title-hotel-manager" },
+      HR,
+    );
+
+    expect(moved).toEqual({ ...before, parentJobTitleId: "job-title-hotel-manager" });
+    await expect(
+      updateJobTitleParent("job-title-concierge", { parentJobTitleId: null }, HR),
+    ).resolves.toMatchObject({ parentJobTitleId: null });
+  });
+
+  it("recusa o próprio cargo, cargo inativo e ciclo, sem mudar nada", async () => {
+    await expect(
+      updateJobTitleParent("job-title-hotel-manager", { parentJobTitleId: "job-title-hotel-manager" }, HR),
+    ).rejects.toMatchObject({ status: 400, details: { field: "parentJobTitleId" } });
+    await expect(
+      updateJobTitleParent("job-title-concierge", { parentJobTitleId: "job-title-night-auditor" }, HR),
+    ).rejects.toMatchObject({ status: 400, details: { field: "parentJobTitleId" } });
+    // Recepcionista está abaixo do Gerente Geral: subir o Gerente Geral para
+    // baixo dele formaria ciclo.
+    await expect(
+      updateJobTitleParent("job-title-hotel-manager", { parentJobTitleId: "job-title-receptionist" }, HR),
+    ).rejects.toMatchObject({ status: 409, code: "JOB_TITLE_HIERARCHY_CYCLE" });
+    await expect(getJobTitle("job-title-hotel-manager", HR)).resolves.toMatchObject({
+      parentJobTitleId: null,
+    });
+  });
+
+  it("exige `structures.jobTitles.update`", async () => {
+    await expect(
+      updateJobTitleParent("job-title-concierge", { parentJobTitleId: null }, MANAGER),
+    ).rejects.toMatchObject({ status: 403 });
+  });
 });

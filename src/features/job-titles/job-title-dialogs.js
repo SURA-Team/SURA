@@ -65,17 +65,17 @@ export function jobTitleCreatedDialog(name, { onShowJobTitle, onBackToList }) {
 }
 
 /**
- * Cargo criado, perfis não gravados (seção 7.2 da especificação; ADR-030): o
- * cargo fica sem perfil e não recebe convite até concluir em Vínculos →
- * Cargos. PENDENTE: o texto é definido na TASK-UX-016, e a tela de Vínculos é
- * da TASK-ORG-018; por isso o pop-up indica o caminho, sem abrir a tela.
+ * Cargo criado, perfis não gravados (VINC 07.5; seção 6.3 do Conteúdo e
+ * Mensagens — Vínculos; ADR-030): o cargo fica sem perfil e não recebe convite
+ * até concluir em Vínculos → Cargos, que "Ir para Vínculos" abre.
  */
-export function jobTitleRolesNotSavedDialog(name, { onShowJobTitle, onBackToList }) {
+export function jobTitleRolesNotSavedDialog({ onGoToLinks, onBackToList }) {
   return {
     iconName: "alert",
-    title: "Cargo cadastrado sem perfis",
-    description: `${name} foi criado, mas os perfis não foram gravados. Conclua em Vínculos → Cargos: enquanto o cargo não tiver perfil, ele não recebe convite.`,
-    primaryAction: { label: "Ver cargo", onPress: onShowJobTitle },
-    secondaryAction: { label: "Voltar à lista", onPress: onBackToList },
+    title: "Perfis não gravados",
+    description:
+      "O cargo foi cadastrado, mas os perfis não foram gravados. Conclua em Vínculos → Cargos.",
+    primaryAction: { label: "Ir para Vínculos", onPress: onGoToLinks },
+    secondaryAction: { label: "Agora não", onPress: onBackToList },
   };
 }

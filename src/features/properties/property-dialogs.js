@@ -92,24 +92,6 @@ export function changesDialog(changedLabels) {
 }
 
 /**
- * Conflito nos setores do tipo (seção 3.5 das Mensagens): sem frame próprio, o
- * texto troca "esta propriedade" por "a lista de setores deste tipo".
- */
-export function typeSectorsConflictDialog({ onShowChanges }) {
-  return conflictDialog({ onShowChanges, subject: "a lista de setores deste tipo" });
-}
-
-/** O que a outra pessoa mudou na lista do tipo. Texto provisório. */
-export function typeSectorsChangesDialog(description) {
-  return {
-    iconName: "alert",
-    title: "O que mudou",
-    description,
-    primaryAction: { label: "Entendi" },
-  };
-}
-
-/**
  * PROP 06.1: aviso de alcance antes de salvar. Não se fecha sozinho: `onApply`
  * decide entre fechar e trocar pelo pop-up da recusa.
  */

@@ -419,6 +419,20 @@ const icons = {
       />
     ),
   },
+  // Elos de corrente: o item Vínculos do menu (VINC 01).
+  link: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <Path
+        d="M10 13.5a4.5 4.5 0 0 0 6.36.36l3-3a4.5 4.5 0 0 0-6.36-6.36l-1.72 1.71M14 10.5a4.5 4.5 0 0 0-6.36-.36l-3 3a4.5 4.5 0 0 0 6.36 6.36l1.71-1.71"
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
   plus: {
     viewBox: "0 0 24 24",
     content: (color) => (

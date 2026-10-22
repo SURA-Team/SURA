@@ -47,11 +47,13 @@ Fachada dos serviços (escolhe a implementação)
   essas operações; no modo API, os chips não abrem essas telas.
 - `src/app/sectors/index.jsx`: listagem de setores, com o gráfico de presença,
   busca, filtros, paginação e exportação do relatório.
-- `src/app/properties/types/[type]/sectors.jsx`: setores do tipo de propriedade
-  (PROP 06.1 a 06.4), aberta por "Alterar setores do tipo" no detalhe da
-  propriedade, para quem tem `structures.propertyTypes.sectors.update`. O ponto
-  de entrada é provisório (TASK-ORG-006); as regras de tela ficam em
-  `features/properties/property-type-sectors-model.js`.
+- `src/app/links/`: menu Vínculos (TASK-ORG-018). `index.jsx` escolhe o tipo
+  de vínculo; cada tipo tem a lista e a seleção:
+  `properties/index.jsx` e `properties/[type].jsx` (setores do tipo de
+  propriedade), `sectors/index.jsx` e `sectors/[id].jsx` (cargos do setor),
+  `job-titles/index.jsx` e `job-titles/[id].jsx` (perfis e cargo superior) e
+  `roles/index.jsx` e `roles/[code].jsx` (permissões do perfil). A seleção
+  abre só para consulta sem a permissão de edição do tipo.
 - `src/app/users/index.jsx`: lista de usuários com busca, filtros e paginação
   (TASK-USER-008). Exige `users.users.read`; sem ela mostra o estado de acesso
   negado.
@@ -78,10 +80,22 @@ pendente, e `ready`. Fora de `ready`, `Stack.Protected` só libera
 `first-access`; o restante do app fica bloqueado até a etapa terminar.
 
 Propriedades e setores ficam sob "Estruturas" no menu do `AppHeader`; a seção
-abre expandida quando a rota atual é uma das suas. "Usuários" e "Arquivos" são
-itens de primeiro nível; um item de primeiro nível com `permission` some do menu
-sem ela, como os filhos de uma seção ("Usuários" exige `users.users.read`, e
-"Arquivos", `files.files.read`).
+abre expandida quando a rota atual é uma das suas. "Vínculos", "Usuários" e
+"Arquivos" são itens de primeiro nível; um item de primeiro nível com
+`permission` some do menu sem ela, como os filhos de uma seção ("Usuários" exige
+`users.users.read`, e "Arquivos", `files.files.read`), e um item com
+`anyPermission` some sem nenhuma delas ("Vínculos" aparece com a leitura de
+setores ou de cargos, `LINK_MENU_PERMISSIONS` em
+`services/permissions/permissions-service.js`, a mesma lista que a tela Vínculos
+usa; a leitura de perfis fica de fora porque, em Vínculos, os perfis são só do
+`admin`).
+
+As permissões são consultadas pelo conteúdo dos papéis da sessão
+(`rolesKeyOf`, em `hooks/useUserPermissions.js`), e não pela referência do
+`user`: a retomada da sessão traz um `user` novo, lido do armazenamento, e as
+telas não podem recarregar e perder uma edição em andamento. As telas de
+Vínculos recebem o mesmo cuidado no contexto dos serviços (`serviceContext`, de
+`features/links/use-link-permissions.js`).
 
 As rotas de propriedades, de usuários e de arquivos são as únicas empilhadas
 sobre outra (as demais navegam com `replace`), então mantêm a animação padrão da
@@ -95,7 +109,7 @@ só o contexto do usuário e o que fazer ao sair. As regras puras ficam em
 
 A navegação para `/home` ocorre depois de autenticar e persistir a sessão.
 `AppNavigator` aguarda a restauração e usa `Stack.Protected` para separar a
-tela de acesso da área autenticada (home, propriedades, setores, cargos, usuários e arquivos). Depois da
+tela de acesso da área autenticada (home, propriedades, setores, cargos, vínculos, usuários e arquivos). Depois da
 abertura, a tela de acesso mostra a landing com o painel de login fechado,
 inclusive durante o desbloqueio local; o painel abre por **Continuar** ou
 sozinho quando uma retomada não pode ser concluída. Uma sessão guardada não libera as rotas sozinha: com
@@ -139,7 +153,12 @@ componente (`<Nome>/index.jsx`):
   em `sector-form-model.js`, os filtros em `sector-list-filters.js` e os pop-ups
   em `sector-dialogs.js`) e `job-titles` (`JobTitleCard` e `JobTitleDataFields`,
   com `job-title-presentation.js`, `job-title-form-model.js` e
-  `job-title-dialogs.js`).
+  `job-title-dialogs.js`) e `links` (`LinkCard`, `LinkChecklist`,
+  `PermissionGroup`, `SelectionActions` e os estados de `LinkStates`, com as
+  permissões por tipo em `link-permissions.js` e `use-link-permissions.js`, os
+  textos e regras em `link-messages.js`, os pop-ups em `link-dialogs.js`, os
+  selos em `link-presentation.js`, as leituras completas das seleções em
+  `link-loaders.js` e a saída com confirmação em `use-leave-guard.js`).
 
 O `ReviewStepForm` é o cadastro em duas etapas, "Dados" e "Revisão", do setor e
 do cargo (TASK-ORG-013): recebe os campos da etapa "Dados" por `renderDataStep`,
@@ -338,18 +357,18 @@ também recebe HTTP 401.
 - `services/sectors/sectors-service.js`: fachada de setores (`listSectors`,
   `getSectorPresenceRanking`, `exportSectorsReport`, `getSectorFormOptions`,
   `getSector`, `createSector`, `updateSector`, `inactivateSector`), dos cargos
-  do setor (`getSectorJobTitles`, `replaceSectorJobTitles`, sem tela) e dos
-  setores do tipo de propriedade (`getPropertyTypeSectors`,
-  `replacePropertyTypeSectors`), com a API do contrato e o mock (TASK-ORG-006 e
-  TASK-ORG-013).
+  do setor (`getSectorJobTitles`, `replaceSectorJobTitles`) e dos setores do
+  tipo de propriedade (`getPropertyTypeSectors`, `replacePropertyTypeSectors`),
+  com a API do contrato e o mock (TASK-ORG-006, TASK-ORG-013 e TASK-ORG-018).
 - `services/job-titles/job-titles-service.js`: catálogo de cargos
   (`listJobTitles`, `getJobTitle`, `createJobTitle`, `updateJobTitle`,
-  `inactivateJobTitle`, em `/job-titles`), com a API e o mock (ADR-020 e
-  TASK-ORG-013).
-- `services/job-title-roles/job-title-roles-service.js`: perfis e perfis do
-  cargo, do contrato de Usuários (`listRoles`, `getJobTitleRoles`,
-  `replaceJobTitleRoles`), com a API e o mock (ADR-030 e TASK-ORG-013). O
-  cadastro de cargo grava em duas etapas: `createJobTitle` e
+  `updateJobTitleParent`, `inactivateJobTitle`, em `/job-titles`), com a API e
+  o mock (ADR-020, ADR-030, TASK-ORG-013 e TASK-ORG-018).
+- `services/job-title-roles/job-title-roles-service.js`: perfis, permissões do
+  perfil e perfis do cargo, do contrato de Usuários (`listRoles`, `getRole`,
+  `listPermissions`, `replaceRolePermissions`, `getJobTitleRoles`,
+  `replaceJobTitleRoles`), com a API e o mock (ADR-007, ADR-030, TASK-ORG-013 e
+  TASK-ORG-018). O cadastro de cargo grava em duas etapas: `createJobTitle` e
   `replaceJobTitleRoles`.
 - `services/permissions/permissions-service.js`: fachada de permissões e o
   vocabulário `PERMISSIONS` consumido pelas telas.

@@ -6,6 +6,7 @@ import {
   INVITATION_VALIDITY_MS,
   INVITATIONS_PAGE_SIZE,
   MOCK_ADDRESSES,
+  MOCK_ADMIN_USER_EMAILS,
   MOCK_ALREADY_ACCEPTED_EMAIL,
   MOCK_CANCEL_FAILURE_EMAIL,
   MOCK_INACTIVATION_UNAVAILABLE_EMAIL,
@@ -163,6 +164,10 @@ function matchesFilters(user, filters) {
     return false;
   }
 
+  // `role`: só o `admin` tem usuários no mock (ADR-030).
+  if (filters.role && !(filters.role === "admin" && MOCK_ADMIN_USER_EMAILS.includes(user.email))) {
+    return false;
+  }
   if (filters.propertyId && user.officialLink?.property.id !== filters.propertyId) return false;
   if (filters.sectorId && user.officialLink?.sector.id !== filters.sectorId) return false;
   if (filters.jobTitleId && user.officialLink?.jobTitle.id !== filters.jobTitleId) return false;
