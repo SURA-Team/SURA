@@ -234,7 +234,6 @@ def test_PresentPropertyMontaOSchemaPropertyEOmiteOpcionaisVazios() -> None:
         "stateCode": "PR",
         "zipCode": "80000100",
         "addressLine": "Avenida Central, 120 — Centro",
-        "jobTitlesCount": 0,
         "managerId": "user-10",
     }
 
