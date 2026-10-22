@@ -1,69 +1,77 @@
 import { useState } from "react";
-import { Keyboard, StyleSheet, Text, View } from "react-native";
+import { Keyboard, StyleSheet, View } from "react-native";
 import AppModal from "@/components/ui/AppModal";
 import AuthScreenHeader from "@/features/auth/components/AuthScreenHeader";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import FormField from "@/features/auth/components/FormField";
 import LoadingOverlay from "@/components/ui/LoadingOverlay";
+import {
+  PASSWORD_RESET_FEEDBACK,
+  PASSWORD_RESET_MESSAGES,
+  formatCountdown,
+  getForgotPasswordErrorFeedback,
+  validateRecoveryEmail,
+} from "@/features/auth/password-reset-model";
+import useResendCountdown from "@/features/auth/useResendCountdown";
 import { forgotPassword } from "@/services/auth/auth-service";
-import { colors, fontVariants, typography } from "@/theme";
 
-export default function ForgotPasswordScreen({ onBackToLogin }) {
-  const [destination, setDestination] = useState("");
-  const [modalConfig, setModalConfig] = useState(null);
+/**
+ * Pedido do código de redefinição (AUTH 03.1, TASK-AUTH-033). Toda solicitação
+ * aceita mostra o mesmo conteúdo, exista ou não a conta, sem repetir o e-mail
+ * (seção 3.2 de "Conteúdo e Mensagens — Recuperação e Política de Senha").
+ */
+export default function ForgotPasswordScreen({
+  initialEmail = "",
+  lastSentAt,
+  onCodeRequested,
+  onEnterCode,
+  onBackToLogin,
+}) {
+  const [email, setEmail] = useState(initialEmail);
+  const [emailError, setEmailError] = useState(null);
+  const [dialog, setDialog] = useState(null);
   const [isSending, setIsSending] = useState(false);
-  const [destinationError, setDestinationError] = useState(null);
+  const secondsLeft = useResendCountdown(lastSentAt);
 
-  function handleDestinationChange(value) {
-    setDestination(value);
-    if (destinationError) setDestinationError(null);
+  function handleEmailChange(value) {
+    setEmail(value);
+    if (emailError) setEmailError(null);
   }
 
-  async function handleSendLink() {
-    if (isSending) return;
+  async function handleRequestCode() {
+    if (isSending || secondsLeft) return;
 
-    const email = destination.trim();
-
-    if (!email) {
-      setDestinationError("Digite seu e-mail.");
-      setModalConfig({
-        iconName: "error",
-        title: "Informe seus dados",
-        description: "Digite seu e-mail para continuar.",
-        primaryAction: { label: "Fechar" },
-      });
+    const validationError = validateRecoveryEmail(email);
+    if (validationError) {
+      setEmailError(validationError);
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setDestinationError("Digite um e-mail válido.");
-      return;
-    }
-
+    const normalizedEmail = email.trim();
     Keyboard.dismiss();
     setIsSending(true);
     try {
-      await forgotPassword({ email });
-      setModalConfig({
+      await forgotPassword({ email: normalizedEmail });
+      onCodeRequested?.(normalizedEmail);
+      setDialog({
         iconName: "confirmed",
-        title: "Pedido recebido",
-        description:
-          "Se seus dados estiverem cadastrados, você receberá um link para criar uma nova senha.",
-        primaryAction: { label: "Fechar" },
-        secondaryAction: {
-          label: "Reenviar link",
-          closeOnPress: false,
-          onPress: handleSendLink,
-        },
+        title: PASSWORD_RESET_MESSAGES.REQUEST_SENT_TITLE,
+        description: PASSWORD_RESET_MESSAGES.REQUEST_SENT_DESCRIPTION,
+        primaryAction: { label: PASSWORD_RESET_MESSAGES.REQUEST_SENT_ACTION, onPress: onEnterCode },
       });
-    } catch {
-      setModalConfig({
-        iconName: "error",
-        title: "Não foi possível enviar",
-        description:
-          "Houve um problema ao enviar seu pedido. Tente novamente em alguns instantes.",
-        primaryAction: { label: "Fechar" },
-      });
+    } catch (error) {
+      const feedback = getForgotPasswordErrorFeedback(error);
+
+      if (feedback.type === PASSWORD_RESET_FEEDBACK.FIELD) {
+        setEmailError(feedback.message);
+      } else {
+        setDialog({
+          iconName: "error",
+          title: feedback.title,
+          description: feedback.description,
+          primaryAction: { label: feedback.actionLabel },
+        });
+      }
     } finally {
       setIsSending(false);
     }
@@ -71,26 +79,41 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
 
   return (
     <View style={styles.container}>
+      {/* Frame AUTH 03.1. O frame ainda fala em "e-mail ou telefone" e em
+          link; o canal é só o e-mail e a entrega é um código (ADR-014). */}
       <AuthScreenHeader
         eyebrow="Recuperar acesso"
         title="Redefinir sua senha"
-        description="Informe seu e-mail. Será enviado um link para você criar uma nova senha."
+        description="Informe seu e-mail. Vamos enviar um código de 6 dígitos para você criar uma nova senha."
       />
       <FormField
         label="E-mail"
         placeholder="E-mail"
-        value={destination}
-        onChangeText={handleDestinationChange}
-        error={destinationError}
+        value={email}
+        onChangeText={handleEmailChange}
+        error={emailError}
+        keyboardType="email-address"
         autoCapitalize="none"
+        autoComplete="email"
+        onSubmitEditing={handleRequestCode}
       />
       <View style={styles.buttonGroup}>
         <Button
-          label="Enviar link"
+          label={secondsLeft ? `Enviar código em ${formatCountdown(secondsLeft)}` : "Enviar código"}
           size={BUTTON_SIZES.LARGE}
           buttonStyle={BUTTON_STYLES.PRIMARY}
-          onPress={handleSendLink}
+          disabled={Boolean(secondsLeft)}
+          onPress={handleRequestCode}
         />
+        {/* Proposto: volta ao código já pedido sem pedir outro. */}
+        {lastSentAt ? (
+          <Button
+            label={PASSWORD_RESET_MESSAGES.REQUEST_SENT_ACTION}
+            size={BUTTON_SIZES.LARGE}
+            buttonStyle={BUTTON_STYLES.OUTLINE}
+            onPress={onEnterCode}
+          />
+        ) : null}
         <Button
           label="Voltar à tela de entrada"
           size={BUTTON_SIZES.LARGE}
@@ -98,20 +121,15 @@ export default function ForgotPasswordScreen({ onBackToLogin }) {
           onPress={onBackToLogin}
         />
       </View>
-      <View style={styles.infoBox}>
-        <Text style={styles.infoText}>
-          Você receberá um link seguro para criar uma nova senha.
-        </Text>
-      </View>
 
       <AppModal
-        visible={Boolean(modalConfig)}
-        {...(modalConfig ?? {})}
-        onRequestClose={() => setModalConfig(null)}
+        visible={Boolean(dialog)}
+        {...(dialog ?? {})}
+        onRequestClose={() => setDialog(null)}
       />
       <LoadingOverlay
-        accessibilityLabel="Enviando link"
-        visible={isSending && !modalConfig}
+        accessibilityLabel="Enviando código"
+        visible={isSending && !dialog}
       />
     </View>
   );
@@ -121,18 +139,5 @@ const styles = StyleSheet.create({
   buttonGroup: {
     gap: 10,
     marginVertical: 20,
-  },
-  infoBox: {
-    marginTop: 2,
-    borderWidth: 1,
-    borderColor: colors.border.violet,
-    borderRadius: 14,
-    padding: 14,
-    backgroundColor: colors.surface.tintSoft,
-  },
-  infoText: {
-    ...typography.p,
-    ...fontVariants.montserrat.regular,
-    color: colors.text.violetStrong,
   },
 });

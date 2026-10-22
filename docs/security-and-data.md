@@ -9,6 +9,8 @@ aos usuários.
 O app pode processar:
 
 - e-mail e senha durante o login;
+- e-mail, código de seis dígitos, `resetToken` e nova senha durante a
+  redefinição de senha, só em memória;
 - access token e refresh token;
 - identificador de dispositivo;
 - identificador e e-mail do usuário autenticado;
@@ -143,6 +145,20 @@ O fluxo, os limites e a resposta que não revela se a conta existe estão no
 [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md).
 Cabe ao app não diferenciar, na interface, contas existentes e inexistentes.
 
+No código (TASK-AUTH-033, `features/auth/components/AuthFlow` e
+`features/auth/password-reset-model.js`):
+
+- o pedido e o reenvio do código mostram sempre o mesmo texto, sem o e-mail
+  informado e sem a `message` da resposta;
+- o código digitado é limpo do campo a cada recusa e não aparece em mensagem;
+- o `resetToken` fica só no estado em memória do `AuthFlow`: não vai para o
+  SecureStore, o `sessionStorage` nem log, serve só para a chamada a
+  `resetPassword` e é descartado ao sair da nova senha, ao concluir, ao
+  recomeçar o fluxo ou ao fechar o painel de login;
+- a nova senha e a confirmação passam pela política de senha da interface e não
+  são truncadas; a recusa do servidor mostra um texto fixo, sem o valor
+  digitado.
+
 ## Arquivos
 
 Comportamento do app com o Serviço de Arquivos (TASK-ARQ-005); as regras estão no
@@ -177,7 +193,6 @@ Antes de ativar o envio real:
 - [ ] Logs foram revisados para dados sensíveis.
 - [ ] Rotas autenticadas possuem proteção central.
 - [x] Revogação de tokens no logout foi implementada.
-- [ ] Deep links de reset são restritos e validados.
 - [ ] Dependências foram verificadas quanto a vulnerabilidades conhecidas.
 - [ ] Política de privacidade foi aprovada e publicada.
 - [ ] Fluxo de suporte possui retenção e controles de anexos definidos.

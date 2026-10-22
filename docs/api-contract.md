@@ -135,41 +135,38 @@ estão no contrato de Autenticação e Acessos e no
 [ADR-019 — Respostas e erros de autorização](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
 a troca da busca por texto pelos códigos ainda não foi feita no app.
 
-## Solicitar recuperação de senha
+## Redefinição de senha em três etapas
 
-`POST /api/v1/auth/password/forgot`
+O app segue o [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md)
+([TASK-AUTH-033](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-033-fluxo-de-redefinicao-de-senha-no-aplicativo.md)),
+sem deep link, dentro do painel de login (`features/auth/components/AuthFlow`):
 
-Requisição atual:
+| Etapa (frame) | Fachada | Operação |
+| --- | --- | --- |
+| Pedido do código (AUTH 03.1) e reenvio (AUTH 03.2) | `forgotPassword({ email })` | `POST /api/v1/auth/password/forgot` com `{ email }` |
+| Verificação do código (AUTH 03.2) | `verifyPasswordCode({ email, code })` | `POST /api/v1/auth/password/verify-code`, devolve `{ resetToken, expiresIn }` |
+| Nova senha (AUTH 03.3) | `resetPassword({ resetToken, newPassword })` | `POST /api/v1/auth/password/reset` |
 
-```json
-{
-  "email": "usuario@exemplo.com"
-}
-```
+Como o app trata as respostas (`features/auth/password-reset-model.js`):
 
-A interface informa que aceita e-mail ou telefone, mas o app envia sempre o campo
-`email`. O [ADR-014 — Recuperação de senha com código de seis dígitos](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md)
-define o canal (somente e-mail), os limites de reenvio e a resposta que não
-revela se a conta existe.
+- a `message` das respostas nunca é exibida; o pedido e o reenvio aceitos mostram
+  os textos fixos das seções 3.2 e 3.3 das Mensagens de Recuperação, sem o e-mail;
+- só um código com exatamente seis dígitos é enviado;
+- `PASSWORD_CODE_INVALID`, `PASSWORD_CODE_EXPIRED` e `PASSWORD_CODE_ALREADY_USED`
+  mostram uma mensagem no campo e limpam o código; `PASSWORD_CODE_ATTEMPTS_EXCEEDED`
+  volta ao pedido do código, com o e-mail preenchido;
+- `PASSWORD_RESET_TOKEN_INVALID`, `PASSWORD_RESET_TOKEN_EXPIRED` e
+  `PASSWORD_RESET_TOKEN_ALREADY_USED` também voltam ao pedido do código;
+- `VALIDATION_ERROR` na nova senha mostra uma mensagem fixa no campo, sem o
+  valor digitado nem o texto do servidor;
+- 429 `AUTH_RATE_LIMIT_EXCEEDED` mostra "Muitas tentativas"; o reenvio fica
+  desabilitado, com contagem, nos 60 segundos seguintes a cada pedido aceito.
 
-## Redefinir senha
-
-`POST /api/v1/auth/password/reset`
-
-Requisição:
-
-```json
-{
-  "resetToken": "...",
-  "newPassword": "..."
-}
-```
-
-O serviço existe no aplicativo, mas ainda não há tela ou rota que conclua o
-fluxo. O ADR-014 define a recuperação em três etapas (código de seis dígitos por
-e-mail, validação do código e redefinição com `resetToken`), sem deep link, e o
-[ADR-006 — Proteção e armazenamento de senhas](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-006-protecao-e-armazenamento-de-senhas.md)
-define a política de senha.
+A nova senha passa pela política da interface (`password-policy.js`, ADR-006),
+e a nova senha e a confirmação são recusadas acima de 72 bytes em UTF-8. Os
+textos de erro do código e do token, o comportamento do reenvio e a tela de
+conclusão ainda não estão definidos no acervo e estão marcados como "Proposto"
+no código.
 
 ## Propriedades e permissões
 

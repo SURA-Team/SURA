@@ -96,28 +96,44 @@ resposta não traz `user`.
 O mock não guarda estado entre chamadas: ele não detecta reutilização de um
 refresh token já rotacionado.
 
-### `forgotPassword({ email })`
+### Redefinição de senha (TASK-AUTH-033)
+
+As três operações do ADR-014 seguem o contrato de Autenticação e Acessos. O
+resultado depende só do código digitado, para qualquer e-mail válido, como a
+API, que não revela se a conta existe. Pela tela: "Esqueci minha senha", um
+e-mail qualquer, "Digitar código" e um dos códigos abaixo.
+
+`forgotPassword({ email })`:
 
 | Entrada | Resultado |
 | --- | --- |
-| Qualquer e-mail válido | Sucesso, com a mesma mensagem para conta existente ou não. |
+| Qualquer e-mail válido | Sucesso, só com `message`, a mesma para conta existente ou não. Não traz código nem `resetToken`. |
 | `erro@sura.test` | `ApiRequestError` 500 `INTERNAL_SERVER_ERROR`. |
+| `limite@sura.test` | `ApiRequestError` 429 `AUTH_RATE_LIMIT_EXCEEDED`. |
 | E-mail sem formato válido | `ApiRequestError` 400 `VALIDATION_ERROR`. |
 
-A resposta de sucesso inclui `resetToken` com o token mockado, para encadear o
-fluxo de redefinição durante o desenvolvimento.
+`verifyPasswordCode({ email, code })` (`MOCK_PASSWORD_RESET_CODES`):
 
-### `resetPassword({ resetToken, newPassword })`
+| Código | Resultado | Depois, no `resetPassword` |
+| --- | --- | --- |
+| `123456` | `{ resetToken, expiresIn: 600 }` | Sucesso com senha dentro da política |
+| `444444` | `{ resetToken, expiresIn: 600 }` | 400 `PASSWORD_RESET_TOKEN_INVALID` |
+| `555555` | `{ resetToken, expiresIn: 600 }` | 400 `PASSWORD_RESET_TOKEN_EXPIRED` |
+| `666666` | `{ resetToken, expiresIn: 600 }` | 400 `PASSWORD_RESET_TOKEN_ALREADY_USED` |
+| `111111` | 400 `PASSWORD_CODE_EXPIRED` | — |
+| `222222` | 400 `PASSWORD_CODE_ALREADY_USED` | — |
+| `333333` | 400 `PASSWORD_CODE_ATTEMPTS_EXCEEDED` | — |
+| Qualquer outro com seis dígitos | 400 `PASSWORD_CODE_INVALID` | — |
+| Sem exatamente seis dígitos, ou e-mail inválido | 400 `VALIDATION_ERROR` | — |
 
-| Entrada | Resultado |
-| --- | --- |
-| `sura-mock-reset-token` e senha com 6+ caracteres | Sucesso, com `message`. |
-| `sura-mock-reset-token-expirado` | `ApiRequestError` 400 `PASSWORD_RESET_TOKEN_EXPIRED`. |
-| Qualquer outro token | `ApiRequestError` 400 `PASSWORD_RESET_TOKEN_INVALID`. |
-| Token vazio | `ApiRequestError` 400 `VALIDATION_ERROR`. |
-| Senha com menos de 6 caracteres | `ApiRequestError` 400 `VALIDATION_ERROR`, com `details.field` igual a `newPassword`. |
+`resetPassword({ resetToken, newPassword })` recusa a nova senha fora da
+política do ADR-006 (menos de 8 caracteres, mais de 72 bytes em UTF-8 ou sem
+uma das quatro classes) com 400 `VALIDATION_ERROR` em `details.field:
+"newPassword"`, sem repetir o valor; token vazio também volta 400
+`VALIDATION_ERROR`.
 
-Os códigos e status são os do contrato de Autenticação e Acessos.
+O mock não guarda estado: não conta tentativas, não marca código nem token como
+usados e não troca a senha de nenhuma conta, que continua entrando com `123456`.
 
 ### Propriedades (TASK-ORG-012)
 
@@ -614,6 +630,7 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 
 - `login({ email, password })`
 - `forgotPassword({ email })`
+- `verifyPasswordCode({ email, code })`
 - `resetPassword({ resetToken, newPassword })`
 - `listProperties({ page, pageSize, search, filters })`
 - `getProperty(id)`
@@ -667,8 +684,6 @@ armazenamento local do dispositivo e não dependem de rede.
   implementação local nos dois modos. Quando os endpoints
   existirem, basta criar `*-service.api.js` e trocar o re-export por
   `selectServiceImplementation`, como em `properties-service.js`.
-- Não existe tela ou rota que receba o token de redefinição por deep link, então
-  `resetPassword` ainda não é exercitado pela interface — apenas pelos testes.
 - O mock não persiste alterações entre execuções: cada início do aplicativo volta
   ao estado inicial das fixtures. Uma propriedade, um setor ou um cargo criado
   vive só na memória da execução atual.

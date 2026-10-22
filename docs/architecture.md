@@ -419,7 +419,6 @@ ambiente.
   precisa de um build novo.
 - O cliente HTTP não implementa retry, exceto a repetição única depois de
   recuperar o acesso num HTTP 401.
-- O fluxo de reset de senha não tem uma rota para receber o deep link.
 - Cores, tipografia e sombras reutilizadas entre componentes estão centralizadas
   em `src/theme` (ver seção acima). Espaçamentos, raios e valores estritamente
   locais continuam como literais nos próprios componentes.

@@ -1,4 +1,4 @@
-import { MOCK_PASSWORD, MOCK_VALID_RESET_TOKEN } from "../mocks/fixtures/auth-fixtures";
+import { MOCK_PASSWORD, MOCK_VALID_RESET_CODE } from "../mocks/fixtures/auth-fixtures";
 
 jest.mock("../storage/device-identifier", () => ({
   getOrCreateDeviceIdentifier: jest.fn(async () => "identificador-do-aparelho"),
@@ -15,6 +15,7 @@ const {
   login,
   refreshSession,
   resetPassword,
+  verifyPasswordCode,
 } = require("../auth/auth-service");
 const { listProperties } = require("../properties/properties-service");
 const { getUserPermissions } = require("../permissions/permissions-service");
@@ -70,11 +71,13 @@ describe("modo mock não executa rede", () => {
       forgotPassword({ email: "qualquer@exemplo.com" }),
     ).resolves.toBeTruthy();
 
+    const { resetToken } = await verifyPasswordCode({
+      email: "qualquer@exemplo.com",
+      code: MOCK_VALID_RESET_CODE,
+    });
+
     await expect(
-      resetPassword({
-        resetToken: MOCK_VALID_RESET_TOKEN,
-        newPassword: "nova-senha-123",
-      }),
+      resetPassword({ resetToken, newPassword: "NovaSenha@1" }),
     ).resolves.toBeTruthy();
 
     await expect(listProperties({ page: 2, search: "rede" })).resolves.toBeTruthy();
@@ -197,6 +200,33 @@ describe("modo real continua usando a API", () => {
       refreshToken: "refresh-novo",
       user: null,
     });
+  });
+
+  it("chama POST /api/v1/auth/password/verify-code com e-mail e código", async () => {
+    process.env.EXPO_PUBLIC_USE_MOCKS = "false";
+    process.env.EXPO_PUBLIC_API_BASE_URL = "https://api.sura.test";
+
+    const fetchSpy = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          success: true,
+          data: { resetToken: "token-opaco", expiresIn: 600 },
+        }),
+    }));
+    globalThis.fetch = fetchSpy;
+
+    const result = await verifyPasswordCode({ email: " api@sura.test ", code: "123456" });
+
+    expect(fetchSpy.mock.calls[0][0]).toBe(
+      "https://api.sura.test/api/v1/auth/password/verify-code",
+    );
+    expect(JSON.parse(fetchSpy.mock.calls[0][1].body)).toEqual({
+      email: "api@sura.test",
+      code: "123456",
+    });
+    expect(result).toEqual({ resetToken: "token-opaco", expiresIn: 600 });
   });
 
   it("recusa URL base com caminho, sem chamar a rede nem duplicar /api/v1", async () => {

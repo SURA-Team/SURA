@@ -24,6 +24,12 @@ export async function forgotPassword({ email }) {
   return implementation().forgotPassword({ email });
 }
 
+// Redefinição em três etapas (ADR-014): `forgotPassword`, `verifyPasswordCode`
+// e `resetPassword`.
+export async function verifyPasswordCode({ email, code }) {
+  return implementation().verifyPasswordCode({ email, code });
+}
+
 export async function resetPassword({ resetToken, newPassword }) {
   return implementation().resetPassword({ resetToken, newPassword });
 }

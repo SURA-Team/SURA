@@ -46,8 +46,12 @@ Cobertos hoje em `src/services/__tests__`:
 - login mockado: sucesso, credenciais inválidas, usuário inativo, erro interno,
   timeout e validação de entrada;
 - normalização da sessão entregue ao `AuthProvider`;
-- recuperação de senha, incluindo o cenário determinístico de erro;
-- redefinição de senha com token válido, inválido e expirado;
+- redefinição de senha em três etapas (TASK-AUTH-033): pedido do código com
+  resposta neutra e os cenários de erro e de 429, cada código de erro de
+  `verifyPasswordCode` e de `resetPassword` no mock, a política da nova senha
+  (8 caracteres, quatro classes e o limite de 72 bytes), a chamada real a
+  `verify-code` e, em `features/auth/__tests__`, as regras e as três telas
+  (`password-reset-model.test.js` e `password-reset-screens.test.js`);
 - mock de propriedades conforme o contrato (TASK-ORG-012): lista sem as
   inativas por padrão, filtro de situação, busca pelo CNPJ com e sem máscara,
   campos obrigatórios (RN-ORG-198), situação do cadastro (RN-ORG-199), campos
@@ -113,6 +117,13 @@ Os de `src/features/auth/__tests__/password-policy.test.js` cobrem a política d
 senha da TASK-AUTH-020: medição em bytes UTF-8 com caracteres de um e de vários
 bytes, limite de 72 bytes no login sem truncagem, regras de composição da nova
 senha e o indicador `PasswordRequirements`.
+`src/features/auth/__tests__/password-reset-screens.test.js` cobre os critérios
+de aceite da TASK-AUTH-033 nas três telas da redefinição de senha: resposta
+neutra sem o e-mail, só seis dígitos enviados, código recusado fora da tela,
+reenvio com a contagem de 60 s, limite de 72 bytes na nova senha e na
+confirmação, envio com o `resetToken` e o `resetToken` recusado que volta ao
+pedido do código. A navegação entre as etapas dentro do `AuthFlow` ainda é
+conferida só à mão (checklist abaixo).
 
 `src/features/properties/__tests__/property-list-states.test.js` cobre os estados
 da lista de propriedades (seção 4.1 da especificação de UX/UI): carregando,
@@ -243,8 +254,12 @@ Executar em Android, iOS e web quando a mudança afetar código compartilhado.
 ### Recuperação e ajuda
 
 - [ ] E-mail vazio é rejeitado.
-- [ ] Solicitação válida mostra confirmação sem enumerar contas.
-- [ ] Reenvio respeita limites definidos pelo backend.
+- [ ] Solicitação válida mostra "Confira seu e-mail" sem enumerar contas nem repetir o e-mail.
+- [ ] "Digitar código" abre a verificação; o reenvio fica desabilitado, com contagem, por 60 s.
+- [ ] No mock, os códigos de `mocks.md` levam a cada recusa; tentativas esgotadas voltam ao pedido, com o e-mail preenchido.
+- [ ] A nova senha mostra os requisitos que faltam e recusa mais de 72 bytes.
+- [ ] O voltar da nova senha leva ao pedido do código, e não à verificação de um código já usado.
+- [ ] A conclusão leva ao login.
 - [ ] FAQ abre, fecha e navega para o fluxo correto.
 - [ ] Voltar mantém um histórico coerente.
 

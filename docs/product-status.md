@@ -21,7 +21,7 @@ sempre que um fluxo mudar de estado.
 | Modo mock de desenvolvimento | Implementado | `EXPO_PUBLIC_USE_MOCKS=true` faz o app rodar offline; ver [mocks.md](mocks.md) |
 | Restauração da sessão | Implementado | Restaura os dados armazenados, mas exige novo login ao iniciar para liberar a área autenticada |
 | Logout | Implementado | Limpa a sessão local e encerra a sessão no servidor (`/api/v1/auth/logout`) em segundo plano |
-| Recuperação de senha | Parcial | Solicita o link, mas o app não conclui o reset |
+| Recuperação de senha | Parcial | Três etapas do ADR-014 (AUTH 03.1 a 03.3, TASK-AUTH-033): pedido do código com resposta neutra, verificação do código de seis dígitos com reenvio após 60 s e nova senha com a política do ADR-006. Integrada ao contrato e ao mock; sem validação contra o backend real (TASK-AUTH-027). Textos de erro do código e do token, reenvio e conclusão são propostos, à espera de Produto/UX |
 | Ajuda/FAQ | Implementado | Conteúdo local e estático |
 | Contato com suporte | Simulado | Mostra confirmação sem enviar os dados |
 | Seleção de assunto | Simulado | Campo visual sem seletor |
@@ -58,7 +58,6 @@ sempre que um fluxo mudar de estado.
 | Menu e permissões | Parcial | Permissões resolvidas por papel no mock; `admin` e `hr` cadastram, editam e inativam propriedades, setores e cargos. O menu Estruturas tem Propriedades, Setores e Cargos; Vínculos aparece com qualquer leitura de vínculo |
 | Proteção de rotas | Implementado | `Stack.Protected` governa home, propriedades, setores, cargos, vínculos, usuários e arquivos pela sessão; autorização de operações continua no servidor |
 | Refresh de token e desbloqueio local | Parcial | Retomada com biometria ou PIN e renovação única (TASK-AUTH-019); contra a API real só funciona com a sessão ainda ativa até a TASK-AUTH-015. Web sem identificador de dispositivo |
-| Deep link de reset | Planejado | O scheme existe, sem rota de conclusão |
 
 ## Próximos marcos sugeridos
 
@@ -83,9 +82,8 @@ correspondente precisa virar Task no `docs-sura` antes de ser executado.
 
 - validar expiração durante o uso do aplicativo;
 - aplicar refresh e revogação conforme o ADR-005;
-- concluir a redefinição de senha em três etapas, conforme o ADR-014, que
-  substitui o deep link;
-- restringir a recuperação ao e-mail, conforme o ADR-014;
+- ~~concluir a redefinição de senha em três etapas, conforme o ADR-014~~ —
+  feito na TASK-AUTH-033, falta validar contra o backend da TASK-AUTH-027;
 - acompanhar a migração para `camelCase` e `/api/v1`
   ([TASK-AUTH-024](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-auth-024-acompanhar-migracao-no-aplicativo.md)).
 
