@@ -1,9 +1,11 @@
-"""Contagens do Servico de Usuarios (ADR-016): `countPropertyUserLinks` e `countSectorUserLinks`.
+"""Consultas do Servico de Usuarios (ADR-016): `countPropertyUserLinks`, `countSectorUserLinks`
+e `listPropertyJobTitles`.
 
 Ate 100 propriedades (e 100 setores) por chamada, com timeout, retentativa, circuit breaker
-(HLD 5.4) e, so na contagem por propriedade, um cache de vida curta em memoria. A contagem
-por setor (TASK-USER-012) decide uma escrita e nao usa cache. Repassa o token do usuario
-enquanto a autenticacao entre servicos esta PENDENTE.
+(HLD 5.4) e, na contagem por propriedade e nos cargos por propriedade (TASK-ORG-010), um
+cache de vida curta em memoria. A contagem por setor (TASK-USER-012) decide uma escrita e
+nao usa cache. Repassa o token do usuario enquanto a autenticacao entre servicos esta
+PENDENTE.
 """
 
 from __future__ import annotations
@@ -18,6 +20,9 @@ from sura_common.tracing import CORRELATION_ID_HEADER
 
 from org_api.application.ports.collaborator_counter import (
     CollaboratorCountUnavailableError,
+)
+from org_api.application.ports.property_job_titles import (
+    PropertyJobTitlesUnavailableError,
 )
 from org_api.application.ports.sector_link_counter import (
     SectorLinkCount,
@@ -37,6 +42,7 @@ from org_api.infrastructure.clients.dependency_failure_log import (
 
 LINK_COUNTS_PATH = "users/link-counts"
 SECTOR_LINK_COUNTS_PATH = "users/sector-link-counts"
+PROPERTY_JOB_TITLES_PATH = "users/property-job-titles"
 MAX_PROPERTY_IDS_PER_CALL = 100
 MAX_SECTOR_IDS_PER_CALL = 100
 
@@ -72,6 +78,7 @@ class UsersApiLinkCountClient:
         self._cache_ttl_seconds = cache_ttl_seconds
         self._clock = clock
         self._cache: dict[str, tuple[int, float]] = {}
+        self._job_titles_cache: dict[str, tuple[tuple[str, ...], float]] = {}
         self._cache_lock = Lock()
 
     def for_request(
@@ -91,6 +98,60 @@ class UsersApiLinkCountClient:
         """Contador por setor ligado ao token e a correlacao da requisicao (TASK-USER-012)."""
 
         return UsersApiSectorLinkCounter(self, access_token, correlation_id)
+
+    def job_titles_for_request(
+        self,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> UsersApiPropertyJobTitlesReader:
+        """Leitor dos cargos por propriedade ligado ao token e a correlacao (TASK-ORG-010)."""
+
+        return UsersApiPropertyJobTitlesReader(self, access_token, correlation_id)
+
+    def list_property_job_titles(
+        self,
+        property_ids: Sequence[str],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> dict[str, tuple[str, ...]]:
+        """Cargos distintos de cada propriedade, com o mesmo cache da contagem por propriedade.
+
+        O `jobTitlesCount` e so exibido e nao decide escrita, por isso usa o cache, como o
+        `collaboratorsCount` (TASK-ORG-005 e TASK-ORG-010).
+        """
+
+        unique_ids = list(dict.fromkeys(property_ids))
+        found = _valid_entries(
+            self._job_titles_cache,
+            unique_ids,
+            self._cache_ttl_seconds,
+            self._clock,
+            self._cache_lock,
+        )
+        missing = [property_id for property_id in unique_ids if property_id not in found]
+        fetched: dict[str, tuple[str, ...]] = {}
+
+        for start in range(0, len(missing), MAX_PROPERTY_IDS_PER_CALL):
+            chunk = missing[start : start + MAX_PROPERTY_IDS_PER_CALL]
+            fetched.update(
+                self._fetch(
+                    PROPERTY_JOB_TITLES_PATH,
+                    [("propertyId", property_id) for property_id in chunk],
+                    lambda body, c=chunk: _parse_job_titles(body, c),
+                    access_token,
+                    correlation_id,
+                    PropertyJobTitlesUnavailableError,
+                )
+            )
+
+        if self._cache_ttl_seconds > 0 and fetched:
+            expires_at = self._clock() + self._cache_ttl_seconds
+            with self._cache_lock:
+                for property_id, job_title_ids in fetched.items():
+                    self._job_titles_cache[property_id] = (job_title_ids, expires_at)
+        found.update(fetched)
+
+        return {property_id: found[property_id] for property_id in unique_ids}
 
     def count_sector_links(
         self,
@@ -295,6 +356,30 @@ class UsersApiCollaboratorCounter:
         )
 
 
+class UsersApiPropertyJobTitlesReader:
+    """Implementa o port PropertyJobTitlesReader para uma requisicao (TASK-ORG-010)."""
+
+    def __init__(
+        self,
+        client: UsersApiLinkCountClient,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> None:
+        self._client = client
+        self._access_token = access_token
+        self._correlation_id = correlation_id
+
+    def job_title_ids_by_property(
+        self, property_ids: Sequence[str]
+    ) -> Mapping[str, tuple[str, ...]]:
+        if not property_ids:
+            return {}
+
+        return self._client.list_property_job_titles(
+            property_ids, self._access_token, self._correlation_id
+        )
+
+
 class UsersApiSectorLinkCounter:
     """Implementa o port SectorLinkCounter para uma requisicao (TASK-USER-012)."""
 
@@ -375,3 +460,52 @@ def _non_negative_int(value: Any) -> int:
         raise TypeError("Contagem em formato invalido.")
 
     return value
+
+
+def _parse_job_titles(body: Any, property_ids: list[str]) -> dict[str, tuple[str, ...]]:
+    items = body["data"]["items"]
+    if not isinstance(items, list):
+        raise TypeError("items deve ser uma lista.")
+
+    job_titles: dict[str, tuple[str, ...]] = {}
+    for item in items:
+        property_id = item["propertyId"]
+        ids = item["jobTitleIds"]
+        if not isinstance(property_id, str) or not isinstance(ids, list):
+            raise TypeError("Cargos em formato invalido.")
+        if not all(isinstance(job_title_id, str) for job_title_id in ids):
+            raise TypeError("Cargos em formato invalido.")
+        job_titles[property_id] = tuple(dict.fromkeys(ids))
+
+    if any(property_id not in job_titles for property_id in property_ids):
+        raise KeyError("A resposta nao trouxe todas as propriedades pedidas.")
+
+    return {property_id: job_titles[property_id] for property_id in property_ids}
+
+
+def _valid_entries[ValueT](
+    cache: dict[str, tuple[ValueT, float]],
+    keys: list[str],
+    ttl_seconds: float,
+    clock: Callable[[], float],
+    lock: Lock,
+) -> dict[str, ValueT]:
+    """Entradas ainda validas no cache; as vencidas saem dele. Com TTL 0, nada."""
+
+    if ttl_seconds <= 0:
+        return {}
+
+    now = clock()
+    found: dict[str, ValueT] = {}
+    with lock:
+        for key in keys:
+            entry = cache.get(key)
+            if entry is None:
+                continue
+            value, expires_at = entry
+            if now < expires_at:
+                found[key] = value
+            else:
+                del cache[key]
+
+    return found
