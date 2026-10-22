@@ -203,11 +203,29 @@ def test_SemResultadosDevolveListaVazia(api: ContractContext) -> None:
 
 @pytest.mark.parametrize(
     "params",
+    [{"search": "a" * 256}, {"uploadedById": "u" * 65}],
+    ids=["texto-maior-que-o-nome", "responsavel-maior-que-a-coluna"],
+)
+def test_TextoLongoNaoTemLimiteEDevolveListaVazia(
+    api: ContractContext, params: dict[str, Any]
+) -> None:
+    # O contrato so exige `minLength: 1`: um valor longo e valido e apenas nao encontra nada.
+    _file(api, "f-1")
+
+    response = api.search(**params)
+
+    assert response.status_code == 200
+    assert response.json()["data"]["items"] == []
+
+
+@pytest.mark.parametrize(
+    "params",
     [
         {"pasta": "x"},
         {"pageSize": 101},
         {"pageSize": 0},
         {"page": 0},
+        {"page": 2_147_483_648},
         {"search": ""},
         {"contentType": "application/pdf"},
         {"sortBy": "size"},
@@ -222,6 +240,7 @@ def test_SemResultadosDevolveListaVazia(api: ContractContext) -> None:
         "pagina-acima-de-100",
         "pagina-vazia",
         "pagina-zero",
+        "pagina-acima-do-int32",
         "texto-vazio",
         "tipo-invalido",
         "ordenacao-invalida",

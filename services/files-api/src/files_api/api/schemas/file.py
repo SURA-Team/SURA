@@ -18,6 +18,7 @@ from files_api.application.ports.file_repository import FileSortBy
 from files_api.domain.file import MAX_SIZE_BYTES, FileContentType, FilePurpose, NewFile
 
 PAGE_SIZE_MAX = 100
+INT32_MAX = 2_147_483_647
 
 
 class CreateFileInput(BaseModel):
@@ -72,12 +73,13 @@ class FileSearchQuery(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    page: int = Field(default=1, ge=1)
+    # `page` e `int32` no contrato: acima disso, 400, e nao um OFFSET fora do `bigint`.
+    page: int = Field(default=1, ge=1, le=INT32_MAX)
     pageSize: int = Field(default=20, ge=1, le=PAGE_SIZE_MAX)
-    # O limite acompanha a coluna do nome: um texto maior nunca encontraria nada.
-    search: str | None = Field(default=None, min_length=1, max_length=255)
+    # Sem limite de tamanho, como no contrato: um texto maior que o nome so nao encontra nada.
+    search: str | None = Field(default=None, min_length=1)
     contentType: FileContentType | None = None
-    uploadedById: str | None = Field(default=None, min_length=1, max_length=64)
+    uploadedById: str | None = Field(default=None, min_length=1)
     uploadedFrom: AwareDatetime | None = None
     uploadedTo: AwareDatetime | None = None
     sortBy: FileSortBy = FileSortBy.UPLOADED_AT
