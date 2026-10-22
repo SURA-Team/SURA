@@ -136,6 +136,65 @@ def test_RecusaDeEstruturaInformaAPermissao(path: str, permission: str, status_c
     assert error.value.required_permission == permission
 
 
+def _name_routes() -> dict[str, httpx.Response]:
+    return {
+        "properties/property-1": _ok(PROPERTY),
+        "sectors/sector-reception": _ok(SECTOR),
+        "sectors/sector-kitchen": _ok(SECTOR | {"id": "sector-kitchen", "name": "Cozinha"}),
+        "job-titles/jt-recep": _ok({"id": "jt-recep", "name": "Recepcionista", "status": "inactive"}),
+    }
+
+
+def _names(directory: OrgApiStructureDirectory):
+    return directory.names(
+        ["property-1", "property-1"],
+        ["sector-reception", "sector-kitchen", "sector-reception"],
+        ["jt-recep", "jt-recep"],
+        "token-1",
+        "corr-1",
+    )
+
+
+def test_NomesConsultamUmaVezPorIdDistinto() -> None:
+    requests: list[httpx.Request] = []
+
+    names = _names(_directory(_name_routes(), requests))
+
+    # Cargo inativo continua com nome: a lista nao valida a situacao.
+    assert names.link("property-1", "sector-kitchen", "jt-recep").job_title.name == "Recepcionista"
+    assert names.sectors == {"sector-reception": "Recepção", "sector-kitchen": "Cozinha"}
+    assert [r.url.path for r in requests] == [
+        "/api/v1/properties/property-1",
+        "/api/v1/sectors/sector-reception",
+        "/api/v1/sectors/sector-kitchen",
+        "/api/v1/job-titles/jt-recep",
+    ]
+    assert all(r.headers["Authorization"] == "Bearer token-1" for r in requests)
+
+
+def test_RecusaDeEstruturaNosNomesInformaAPermissaoDoCargo() -> None:
+    routes = _name_routes()
+    routes["job-titles/jt-recep"] = httpx.Response(403, json={"success": False, "error": {"code": "FORBIDDEN"}})
+
+    with pytest.raises(StructureReadDeniedError) as error:
+        _names(_directory(routes))
+
+    assert error.value.required_permission == "structures.jobTitles.read"
+
+
+@pytest.mark.parametrize(
+    "response",
+    [_not_found("SECTOR_NOT_FOUND"), _ok({"id": "sector-kitchen"})],
+    ids=["404", "sem-nome"],
+)
+def test_NomeAusenteEhIndisponibilidade(response: httpx.Response) -> None:
+    routes = _name_routes()
+    routes["sectors/sector-kitchen"] = response
+
+    with pytest.raises(StructureUnavailableError):
+        _names(_directory(routes))
+
+
 @pytest.mark.parametrize(
     "response",
     [httpx.Response(503), httpx.Response(404), httpx.Response(200, json={"success": True})],

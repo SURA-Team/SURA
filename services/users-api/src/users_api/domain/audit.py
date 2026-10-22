@@ -23,6 +23,10 @@ class AuditAction(StrEnum):
     # Convite (TASK-USER-005): o registro do convidado e o resultado de cada envio.
     USER_INVITED = "UserInvited"
     INVITATION_SENT = "InvitationSent"
+    INVITATION_EXPIRED = "InvitationExpired"
+    INVITATION_RESENT = "InvitationResent"
+    INVITATION_CANCELLED = "InvitationCancelled"
+    TEMPORARY_PASSWORD_REVOKED = "TemporaryPasswordRevoked"
 
 
 @dataclass(frozen=True, slots=True)

@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Protocol
 
 from users_api.domain.invitation import (
+    ExpiredInvitation,
+    InvitationEventType,
+    InvitationPage,
+    InvitationRecord,
     InvitationRequest,
     Inviter,
+    LinkNames,
     OfficialLinkNames,
     PreparedInvitation,
+    StartedCancellation,
 )
+from users_api.domain.user import UserStatus
 
 
 class InvitationRepository(Protocol):
@@ -32,12 +40,61 @@ class InvitationRepository(Protocol):
         """
         ...
 
-    def complete(self, send_id: str, sent_at: datetime, expires_at: datetime) -> None:
-        """Marca o envio como concluido e grava a validade da senha temporaria."""
+    def complete(
+        self, send_id: str, sent_at: datetime, expires_at: datetime, event: InvitationEventType
+    ) -> None:
+        """Marca o envio como concluido, grava a validade da senha temporaria e o evento
+        do historico (`sent` ou `resent`). Um envio ja concluido nao muda."""
+        ...
+
+    def expire(self, now: datetime) -> tuple[ExpiredInvitation, ...]:
+        """Passa a `invitation_expired` os convidados com a validade vencida e grava a
+        expiracao no historico, na mesma transacao.
+
+        A condicao `invited` faz cada convite expirar uma vez so; quem tem envio pendente
+        fica de fora, porque a repeticao do envio troca a validade.
+        """
         ...
 
     def inviter(self, user_id: str | None) -> Inviter | None:
         """Quem convidou, com o nome ou, sem ele, o e-mail."""
+        ...
+
+    def list_pending(
+        self, inviter_id: str, status: UserStatus | None, offset: int, limit: int
+    ) -> InvitationPage:
+        """Convites do autor em `invited` ou `invitation_expired` (ou so em `status`), do
+        envio mais recente para o mais antigo. Sem envio concluido, o convite fica de fora,
+        porque ainda nao foi apresentado como criado."""
+        ...
+
+    def check_resend(self, user_id: str, inviter_id: str | None) -> InvitationRecord:
+        """Recusa, sem alterar nada, o usuario inexistente (UserNotFoundError), o convite
+        de outro autor (PermissionDeniedError) e a situacao fora de `invited` e
+        `invitation_expired` (UserInvalidStateError)."""
+        ...
+
+    def prepare_resend(
+        self, user_id: str, inviter_id: str | None, now: datetime
+    ) -> PreparedInvitation:
+        """Repete as recusas de `check_resend` na mesma transacao, volta o usuario a
+        `invited` e cria um envio pendente com chave nova, ou retoma o que ja esta pendente."""
+        ...
+
+    def check_cancel(self, user_id: str, inviter_id: str | None) -> InvitationRecord:
+        """As recusas de `check_resend`, exceto o cancelamento com a revogacao ainda
+        pendente, que a repeticao retoma."""
+        ...
+
+    def start_cancellation(
+        self, user_id: str, inviter_id: str | None, now: datetime
+    ) -> StartedCancellation:
+        """Repete as recusas de `check_cancel` na mesma transacao e grava
+        `invitation_cancelled` com uma revogacao pendente, ou retoma a pendente."""
+        ...
+
+    def confirm_cancellation(self, cancellation_id: str, now: datetime) -> None:
+        """Marca a revogacao como confirmada e grava o evento `cancelled`, uma vez so."""
         ...
 
 
@@ -46,6 +103,15 @@ class TemporaryPasswordIssuer(Protocol):
         """`issueTemporaryPassword` da Auth API; devolve `expiresAt`.
 
         Lanca TemporaryPasswordUnavailableError sem a confirmacao.
+        """
+        ...
+
+
+class TemporaryPasswordRevoker(Protocol):
+    def revoke(self, user_id: str, idempotency_key: str, correlation_id: str | None) -> None:
+        """`revokeTemporaryPassword` da Auth API, no cancelamento do convite.
+
+        Lanca TemporaryPasswordRevocationUnavailableError sem a confirmacao.
         """
         ...
 
@@ -85,5 +151,19 @@ class StructureDirectory(Protocol):
         Propriedade inexistente ou inativa, setor fora do tipo da propriedade ou inativo
         e cargo inativo ou fora do setor lancam InvalidFieldError com o campo recusado.
         Lanca tambem StructureReadDeniedError e StructureUnavailableError.
+        """
+        ...
+
+    def names(
+        self,
+        property_ids: Iterable[str],
+        sector_ids: Iterable[str],
+        job_title_ids: Iterable[str],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> LinkNames:
+        """Nomes para `officialLink`, uma consulta por identificador distinto.
+
+        Nao valida a situacao. Lanca StructureReadDeniedError e StructureUnavailableError.
         """
         ...

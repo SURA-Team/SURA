@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
@@ -38,6 +38,16 @@ class UserLinksQuery(BaseModel):
     propertyId: PropertyId
     page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
     pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
+
+
+class InvitationListQuery(BaseModel):
+    """`listInvitations`: paginacao padrao 20 e filtro opcional de situacao."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
+    pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
+    status: Literal["invited", "invitation_expired"] | None = None
 
 
 class UserLinkCountsQuery(BaseModel):

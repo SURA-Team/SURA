@@ -1,10 +1,16 @@
-"""`inviteUser`: convite de funcionario com vinculo oficial (TASK-USER-005, ADR-026).
+"""Convite de funcionario com vinculo oficial (TASK-USER-005, ADR-026).
 
-Ordem: permissao; corpo (data de admissao); e-mail em uso e cargo sem perfil, locais;
-vinculo em Estrutura Organizacional; registro do convidado com o envio pendente; emissao
-da senha temporaria na Auth API; e-mail de download. So depois do envio o convite e
-apresentado como criado. Sem a Auth API ou o envio, a resposta e 503 e a repeticao do
-mesmo autor retoma o envio com a mesma chave, sem duas senhas validas.
+Toda operacao exige `users.invitations.create` sem escopo e, antes de tudo, detecta os
+convites vencidos (`_expire`), que passam a `invitation_expired` uma vez so.
+
+`inviteUser`, na ordem: permissao; corpo (data de admissao); e-mail em uso e cargo sem
+perfil, locais; vinculo em Estrutura Organizacional; registro do convidado com o envio
+pendente; emissao da senha temporaria na Auth API; e-mail de download. So depois do envio
+o convite e apresentado como criado. Sem a Auth API ou o envio, a resposta e 503 e a
+repeticao do mesmo autor retoma o envio com a mesma chave, sem duas senhas validas.
+
+Lista, reenvio e cancelamento so alcancam os convites do solicitante; quem nao convidou
+recebe 403 (decisao de 2026-10-21, PENDENTE no contrato).
 
 PENDENTE: a avaliacao de escopo `property`/`sector` do ADR-007 e a trava da hierarquia
 de cargos (criterios 6 e 7) dependem de Task propria; sem ela, so a permissao sem escopo
@@ -13,15 +19,17 @@ convida (fail closed).
 
 from __future__ import annotations
 
+import math
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from typing import Any
 
 from users_api.application.errors import (
     DownloadEmailUnavailableError,
     InvalidFieldError,
+    TemporaryPasswordRevocationUnavailableError,
     TemporaryPasswordUnavailableError,
 )
 from users_api.application.permission_checks import require_unrestricted
@@ -31,29 +39,45 @@ from users_api.application.ports.invitation import (
     InvitationRepository,
     StructureDirectory,
     TemporaryPasswordIssuer,
+    TemporaryPasswordRevoker,
 )
 from users_api.domain.audit import AuditAction, AuditEvent
 from users_api.domain.invitation import (
     MIN_ADMISSION_DATE,
+    InvitationEventType,
+    InvitationRecord,
     InvitationRequest,
     Inviter,
     OfficialLinkNames,
+    PreparedInvitation,
 )
 from users_api.domain.permissions import INVITATIONS_CREATE, Principal
+from users_api.domain.user import UserStatus
 
 
 @dataclass(frozen=True, slots=True)
 class InvitedUser:
-    """O que a resposta 201 mostra do convidado (`User` do contrato)."""
+    """O que as respostas do convite mostram do convidado (`User` do contrato)."""
 
     user_id: str
     email: str
     created_at: datetime
     link: OfficialLinkNames
-    admission_date: date
+    admission_date: date | None
     inviter: Inviter | None
-    sent_at: datetime
-    expires_at: datetime
+    # Nulos enquanto nenhum envio foi concluido.
+    sent_at: datetime | None
+    expires_at: datetime | None
+    status: UserStatus = UserStatus.INVITED
+
+
+@dataclass(frozen=True, slots=True)
+class InvitationListResult:
+    items: tuple[InvitedUser, ...]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
 
 
 class InvitationService:
@@ -63,6 +87,7 @@ class InvitationService:
         structure: StructureDirectory,
         issuer: TemporaryPasswordIssuer,
         email_sender: DownloadEmailSender,
+        revoker: TemporaryPasswordRevoker,
         audit_trail: AuditTrail,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
@@ -70,6 +95,7 @@ class InvitationService:
         self._structure = structure
         self._issuer = issuer
         self._email_sender = email_sender
+        self._revoker = revoker
         self._audit_trail = audit_trail
         self._clock = clock or (lambda: datetime.now(UTC))
 
@@ -81,6 +107,7 @@ class InvitationService:
         correlation_id: str | None,
     ) -> InvitedUser:
         require_unrestricted(principal, INVITATIONS_CREATE)
+        self._expire(correlation_id)
 
         now = self._clock()
         if not MIN_ADMISSION_DATE <= request.admission_date <= now.date():
@@ -109,6 +136,121 @@ class InvitationService:
                 jobTitleId=request.job_title_id,
             )
 
+        sent_at, expires_at = self._send(prepared, principal, correlation_id, InvitationEventType.SENT)
+
+        return InvitedUser(
+            user_id=prepared.user_id,
+            email=prepared.email,
+            created_at=prepared.created_at,
+            link=link,
+            admission_date=request.admission_date,
+            inviter=self._repository.inviter(principal.user_id),
+            sent_at=sent_at,
+            expires_at=expires_at,
+        )
+
+    def resend(
+        self,
+        principal: Principal,
+        user_id: str,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> InvitedUser:
+        """Reenvio: nova senha temporaria, com chave nova, e novo e-mail de download.
+
+        Os nomes do vinculo sao buscados antes de mudar algo: sem Estrutura, 503 e nada
+        muda. Sem a Auth API ou o e-mail, o envio fica pendente e a repeticao o retoma
+        com a mesma chave, como no `inviteUser`.
+        """
+
+        require_unrestricted(principal, INVITATIONS_CREATE)
+        self._expire(correlation_id)
+
+        record = self._repository.check_resend(user_id, principal.user_id)
+        [user] = self._present(principal, (record,), access_token, correlation_id)
+
+        prepared = self._repository.prepare_resend(user_id, principal.user_id, self._clock())
+        if not prepared.resumed:
+            self._record(
+                AuditAction.INVITATION_RESENT,
+                user_id,
+                principal,
+                correlation_id,
+                sendId=prepared.send_id,
+            )
+
+        sent_at, expires_at = self._send(
+            prepared, principal, correlation_id, InvitationEventType.RESENT
+        )
+
+        return replace(user, status=UserStatus.INVITED, sent_at=sent_at, expires_at=expires_at)
+
+    def cancel(
+        self,
+        principal: Principal,
+        user_id: str,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> InvitedUser:
+        """Cancelamento, como a inativacao da TASK-USER-002.
+
+        `invitation_cancelled` e gravado antes da chamada a Auth API, para o login ja ser
+        negado (RN-AUTH-01), e o sucesso so e devolvido depois da confirmacao da
+        revogacao. Sem ela, 503, e a repeticao retoma com a mesma chave.
+        """
+
+        require_unrestricted(principal, INVITATIONS_CREATE)
+        self._expire(correlation_id)
+
+        record = self._repository.check_cancel(user_id, principal.user_id)
+        [user] = self._present(principal, (record,), access_token, correlation_id)
+
+        started = self._repository.start_cancellation(user_id, principal.user_id, self._clock())
+        if not started.resumed:
+            self._record(
+                AuditAction.INVITATION_CANCELLED,
+                user_id,
+                principal,
+                correlation_id,
+                cancellationId=started.cancellation_id,
+            )
+
+        try:
+            self._revoker.revoke(user_id, started.cancellation_id, correlation_id)
+        except TemporaryPasswordRevocationUnavailableError:
+            self._record(
+                AuditAction.TEMPORARY_PASSWORD_REVOKED,
+                user_id,
+                principal,
+                correlation_id,
+                success=False,
+                cancellationId=started.cancellation_id,
+            )
+            raise
+
+        self._repository.confirm_cancellation(started.cancellation_id, self._clock())
+        self._record(
+            AuditAction.TEMPORARY_PASSWORD_REVOKED,
+            user_id,
+            principal,
+            correlation_id,
+            cancellationId=started.cancellation_id,
+        )
+
+        return replace(user, status=UserStatus.INVITATION_CANCELLED)
+
+    def _send(
+        self,
+        prepared: PreparedInvitation,
+        principal: Principal,
+        correlation_id: str | None,
+        event: InvitationEventType,
+    ) -> tuple[datetime, datetime]:
+        """Emissao da senha temporaria, e-mail de download e conclusao do envio.
+
+        Devolve `sentAt` e `expiresAt`. Cada resultado e auditado, sem a senha.
+        """
+
         try:
             expires_at = self._issuer.issue(prepared.user_id, prepared.send_id, correlation_id)
             self._email_sender.send_download_email(prepared.email)
@@ -125,7 +267,7 @@ class InvitationService:
             raise
 
         sent_at = self._clock()
-        self._repository.complete(prepared.send_id, sent_at, expires_at)
+        self._repository.complete(prepared.send_id, sent_at, expires_at, event)
         self._record(
             AuditAction.INVITATION_SENT,
             prepared.user_id,
@@ -135,22 +277,104 @@ class InvitationService:
             expiresAt=expires_at.isoformat(),
         )
 
-        return InvitedUser(
-            user_id=prepared.user_id,
-            email=prepared.email,
-            created_at=prepared.created_at,
-            link=link,
-            admission_date=request.admission_date,
-            inviter=self._repository.inviter(principal.user_id),
-            sent_at=sent_at,
-            expires_at=expires_at,
+        return sent_at, expires_at
+
+    def list_invitations(
+        self,
+        principal: Principal,
+        status: UserStatus | None,
+        page: int,
+        page_size: int,
+        access_token: str,
+        correlation_id: str | None,
+    ) -> InvitationListResult:
+        """Convites pendentes do solicitante. Pagina alem da ultima devolve a ultima, como
+        o parametro `page` do contrato."""
+
+        require_unrestricted(principal, INVITATIONS_CREATE)
+        self._expire(correlation_id)
+
+        # Sem usuario no token, nao ha convites dele.
+        if principal.user_id is None:
+            return InvitationListResult((), page, page_size, 0, 0)
+
+        effective_page = page
+        result = self._repository.list_pending(
+            principal.user_id, status, (page - 1) * page_size, page_size
         )
+        total_pages = math.ceil(result.total_items / page_size)
+        if total_pages and page > total_pages:
+            effective_page = total_pages
+            result = self._repository.list_pending(
+                principal.user_id, status, (total_pages - 1) * page_size, page_size
+            )
+
+        return InvitationListResult(
+            items=self._present(principal, result.items, access_token, correlation_id),
+            page=effective_page,
+            page_size=page_size,
+            total_items=result.total_items,
+            total_pages=total_pages,
+        )
+
+    def _present(
+        self,
+        principal: Principal,
+        records: tuple[InvitationRecord, ...],
+        access_token: str,
+        correlation_id: str | None,
+    ) -> tuple[InvitedUser, ...]:
+        """Os convites com os nomes de Estrutura, buscados uma vez por id distinto."""
+
+        if not records:
+            return ()
+
+        names = self._structure.names(
+            [record.property_id for record in records],
+            [record.sector_id for record in records],
+            [record.job_title_id for record in records],
+            access_token,
+            correlation_id,
+        )
+        # So o autor ve, reenvia e cancela os convites: quem convidou e o solicitante.
+        inviter = self._repository.inviter(principal.user_id)
+
+        return tuple(
+            InvitedUser(
+                user_id=record.user_id,
+                email=record.email,
+                created_at=record.created_at,
+                link=names.link(record.property_id, record.sector_id, record.job_title_id),
+                admission_date=record.admission_date,
+                inviter=inviter,
+                sent_at=record.sent_at,
+                expires_at=record.expires_at,
+                status=record.status,
+            )
+            for record in records
+        )
+
+    def _expire(self, correlation_id: str | None) -> None:
+        """Expiracao detectada ao consultar, sem agendador (decisao de 2026-10-21).
+
+        Roda antes de cada operacao de convite; cada convite vencido e auditado uma vez,
+        sem autor, porque quem o expira e o sistema.
+        """
+
+        for expired in self._repository.expire(self._clock()):
+            self._record(
+                AuditAction.INVITATION_EXPIRED,
+                expired.user_id,
+                None,
+                correlation_id,
+                expiresAt=expired.expires_at.isoformat(),
+            )
 
     def _record(
         self,
         action: AuditAction,
         user_id: str,
-        principal: Principal,
+        principal: Principal | None,
         correlation_id: str | None,
         *,
         success: bool = True,
@@ -164,7 +388,7 @@ class InvitationService:
                 action=action,
                 resource_type="user",
                 resource_id=user_id,
-                user_id=principal.user_id,
+                user_id=principal.user_id if principal is not None else None,
                 correlation_id=correlation_id,
                 success=success,
                 metadata=metadata,

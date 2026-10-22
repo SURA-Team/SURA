@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
+from enum import StrEnum
 
 from users_api.domain.user import UserStatus
 
@@ -17,6 +19,23 @@ PENDING_INVITATION_STATUSES = frozenset({UserStatus.INVITED, UserStatus.INVITATI
 EMAIL_IN_USE_STATUSES = frozenset(
     {UserStatus.ACTIVE, UserStatus.REGISTRATION_PENDING, UserStatus.BLOCKED}
 )
+
+
+class InvitationEventType(StrEnum):
+    """Tipos do historico do convite (`invitation_events`)."""
+
+    SENT = "sent"
+    RESENT = "resent"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+
+
+@dataclass(frozen=True, slots=True)
+class ExpiredInvitation:
+    """Convite que passou a `invitation_expired` nesta deteccao, e so nela."""
+
+    user_id: str
+    expires_at: datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +67,46 @@ class OfficialLinkNames:
 
 
 @dataclass(frozen=True, slots=True)
+class LinkNames:
+    """Nomes de Estrutura Organizacional por identificador, para montar `officialLink`."""
+
+    properties: Mapping[str, str]
+    sectors: Mapping[str, str]
+    job_titles: Mapping[str, str]
+
+    def link(self, property_id: str, sector_id: str, job_title_id: str) -> OfficialLinkNames:
+        return OfficialLinkNames(
+            property=NamedRef(property_id, self.properties[property_id]),
+            sector=NamedRef(sector_id, self.sectors[sector_id]),
+            job_title=NamedRef(job_title_id, self.job_titles[job_title_id]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class InvitationRecord:
+    """Convite guardado no servico, sem os nomes, que vem de Estrutura Organizacional."""
+
+    user_id: str
+    email: str
+    status: UserStatus
+    created_at: datetime
+    admission_date: date | None
+    property_id: str
+    sector_id: str
+    job_title_id: str
+    invited_by: str | None
+    # Nulos enquanto nenhum envio foi concluido.
+    sent_at: datetime | None
+    expires_at: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class InvitationPage:
+    items: tuple[InvitationRecord, ...]
+    total_items: int
+
+
+@dataclass(frozen=True, slots=True)
 class PreparedInvitation:
     """Convidado registrado com o envio pendente.
 
@@ -59,6 +118,17 @@ class PreparedInvitation:
     email: str
     send_id: str
     created_at: datetime
+    resumed: bool
+
+
+@dataclass(frozen=True, slots=True)
+class StartedCancellation:
+    """Convite ja em `invitation_cancelled`, com a revogacao pendente.
+
+    `cancellation_id` e a chave idempotente da revogacao: a repeticao usa a mesma chave.
+    """
+
+    cancellation_id: str
     resumed: bool
 
 

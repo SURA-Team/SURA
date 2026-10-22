@@ -22,6 +22,7 @@ from users_api.application.errors import (
     PermissionDeniedError,
     RoleIsProtectedError,
     SessionRevocationUnavailableError,
+    TemporaryPasswordRevocationUnavailableError,
     TemporaryPasswordUnavailableError,
     UserAlreadyInactiveError,
     UserInvalidStateError,
@@ -204,6 +205,7 @@ def register_error_handlers(app: FastAPI) -> None:
         | JobTitleDirectoryUnavailableError
         | StructureUnavailableError
         | TemporaryPasswordUnavailableError
+        | TemporaryPasswordRevocationUnavailableError
         | DownloadEmailUnavailableError,
     ) -> JSONResponse:
         del request, exc
@@ -231,6 +233,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StructureReadDeniedError, on_structure_read_denied)
     app.add_exception_handler(StructureUnavailableError, on_service_unavailable)
     app.add_exception_handler(TemporaryPasswordUnavailableError, on_service_unavailable)
+    app.add_exception_handler(TemporaryPasswordRevocationUnavailableError, on_service_unavailable)
     app.add_exception_handler(DownloadEmailUnavailableError, on_service_unavailable)
 
 
