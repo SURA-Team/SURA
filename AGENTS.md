@@ -45,6 +45,7 @@ Regras:
 | [`docs/product-status.md`](docs/product-status.md) | O que está implementado, parcial, simulado ou planejado no código |
 | [`docs/testing.md`](docs/testing.md) | Testes automatizados e checklist manual |
 | [`docs/release.md`](docs/release.md) | Build e distribuição |
+| [`docs/skills.md`](docs/skills.md) | Skills de agentes versionadas em `.claude/skills` |
 
 Atualize esses arquivos quando o comportamento do código mudar.
 

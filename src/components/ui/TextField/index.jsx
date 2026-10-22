@@ -24,6 +24,9 @@ export const FIELD_APPEARANCES = Object.freeze({
  * @param {string} label rótulo acima do campo, em caixa alta, também usado como
  *   `accessibilityLabel` do input.
  * @param {string} [error] mensagem de erro. Marca o campo como inválido.
+ * @param {"error" | "warning"} [errorTone] "warning" troca o vermelho pelo
+ *   destaque de aviso, para recusas que pedem outra ação e não uma correção
+ *   de digitação (e-mail com convite pendente, por exemplo).
  * @param {string} [hint] texto de apoio, exibido só quando não há erro.
  * @param {boolean} [locked] valor só para leitura, com cadeado (PROP 04.1).
  * @param {"default" | "edit"} [appearance] `FIELD_APPEARANCES`.
@@ -34,6 +37,7 @@ export default function TextField({
   onChangeText,
   placeholder,
   error,
+  errorTone = "error",
   hint,
   multiline = false,
   locked = false,
@@ -79,6 +83,7 @@ export default function TextField({
             appearance === FIELD_APPEARANCES.EDIT && styles.inputEdit,
             multiline && styles.inputMultiline,
             error && styles.inputError,
+            error && errorTone === "warning" && styles.inputWarning,
           ]}
           value={value}
           {...textInputProps}
@@ -86,7 +91,7 @@ export default function TextField({
       )}
 
       {error ? (
-        <FieldError message={error} />
+        <FieldError message={error} tone={errorTone} />
       ) : hint ? (
         <Text style={styles.hintText}>{hint}</Text>
       ) : null}
@@ -113,6 +118,7 @@ export const fieldStyles = StyleSheet.create({
   },
   inputEdit: { borderColor: colors.palette.grey[400] },
   inputError: { borderColor: colors.wireframe.errorStrong },
+  inputWarning: { borderColor: colors.status.warningText },
   locked: {
     borderColor: colors.palette.grey[200],
     backgroundColor: colors.palette.grey[100],

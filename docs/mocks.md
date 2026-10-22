@@ -44,7 +44,8 @@ Todas as contas usam a senha `123456`.
 | --- | --- | --- |
 | `admin@sura.test` | `admin` | Login bem-sucedido. |
 | `rh@sura.test` | `hr` | Login bem-sucedido. |
-| `gestor@sura.test` | `manager` | Login bem-sucedido. |
+| `gestor@sura.test` | `manager` | Login bem-sucedido. No convite de usuário, a propriedade vem travada pelo escopo. |
+| `gestor-setor@sura.test` | `manager` | Login bem-sucedido. No convite de usuário, propriedade e setor vêm travados pelo escopo. |
 | `inativo@sura.test` | `employee` | Usuário sem acesso ativo (equivalente a HTTP 403). |
 | `erro@sura.test` | `employee` | Erro interno (equivalente a HTTP 500). |
 | `timeout@sura.test` | `employee` | Simulação de timeout (equivalente a `status: 0`, código `REQUEST_TIMEOUT`). |
@@ -205,9 +206,9 @@ perfil comum.
 
 | Papel | Permissões |
 | --- | --- |
-| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `structures.sectors.update`, `structures.propertyTypes.sectors.update`, `structures.jobTitles.read` |
-| `hr` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `structures.sectors.update`, `structures.propertyTypes.sectors.update`, `structures.jobTitles.read` |
-| `manager` | `structures.properties.read`, `structures.sectors.read` |
+| `admin` | `structures.properties.read`, `structures.properties.create`, `structures.properties.update`, `structures.sectors.read`, `structures.sectors.create`, `structures.sectors.update`, `structures.propertyTypes.sectors.update`, `structures.jobTitles.read`, `users.users.read`, `users.users.inactivate`, `users.invitations.create`, `users.personalData.read` |
+| `hr` | as mesmas do `admin` |
+| `manager` | `structures.properties.read`, `structures.sectors.read`, `users.users.read`, `users.invitations.create` |
 | `employee` | `structures.properties.read`, `structures.sectors.read` |
 | desconhecido | nenhuma |
 
@@ -391,6 +392,115 @@ seguem o contrato, sem `If-Match` (TASK-DOC-042). O cadastro nasce ativo, com
 Analista de Suporte, Analista Financeiro e Agente de Reservas, por exemplo, podem
 ser inativados.
 
+### Usuários (TASK-USER-008)
+
+`src/services/users/users-service.js` segue as operações do contrato de Usuários
+do `docs-sura` (`listUsers`, `getUser`, `inactivateUser`, `inviteUser`,
+`listInvitations`, `resendInvitation` e `cancelInvitation`), com o contexto de
+quem pergunta (`{ roles, userId }`) no segundo argumento. O backend ainda não
+expõe essas operações (TASK-USER-005, 006 e 007), então a fachada usa o mock
+nos dois modos.
+
+Duas operações não existem no contrato e só servem ao mock até as fontes
+definirem o caminho:
+
+- `getInvitationOptions(context)`: escopo da permissão de convite e as
+  propriedades, setores e cargos ativos convidáveis. O escopo de cada conta de
+  teste está em `MOCK_INVITATION_SCOPES`.
+- `getUserFilterOptions()`: propriedades, setores e cargos dos filtros da lista.
+
+Os dados ficam em `fixtures/users-fixtures.js`: cerca de 30 usuários ligados às
+propriedades e setores das outras fixtures, convites e um cadastro pendente. Os
+convites são datados a partir do início da execução, então "pendente" está
+sempre dentro do prazo e "expirado" sempre fora dele.
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Inativos só com filtro | Lista sem filtro de situação | Inativos e convites cancelados não aparecem |
+| CPF e endereço restritos | Detalhe com `gestor@sura.test` | Os dois campos não vêm na resposta |
+| Último responsável | Inativar **Ana Prado** | 409 `USER_IS_LAST_PROPERTY_MANAGER`, com `details.propertyIds` |
+| Inativação indisponível | Inativar **Paulo Indisponível** | 503 `SERVICE_UNAVAILABLE`; o usuário continua ativo |
+| Motivo ausente | Inativar sem motivo | 400 `VALIDATION_ERROR`, `details.field: "reason"` |
+| E-mail já usado | Convidar `carlos.menezes@redeandrade.com.br` ou `debora.campos@gmail.com` | 409 `USER_EMAIL_ALREADY_IN_USE` |
+| Convite pendente | Convidar `ana.lima@gmail.com` | 409 `USER_INVITATION_ALREADY_PENDING` |
+| Usuário inativo | Convidar `joao.pereira@redeandrade.com.br` | 409 `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
+| Convite cancelado | Convidar `convite.cancelado@gmail.com` | Aceito: o registro volta a `invited` |
+| Falha no envio | Convidar um e-mail que comece com `falha-envio` | 503 na primeira tentativa de cada e-mail na execução; a repetição é aceita sem duplicar |
+| Fora do escopo | Convidar para outra propriedade com `gestor@sura.test` (só chamando o serviço: a tela trava o campo) | 403 `FORBIDDEN` |
+| Reenvio indisponível | Reenviar `reenvio.falha@gmail.com` (admin) | 503; o convite continua na lista |
+| Cancelamento indisponível | Cancelar `cancelamento.falha@gmail.com` (admin) | 503; o convite continua na lista |
+| Convidado já trocou a senha | Reenviar ou cancelar `ja.aceito@gmail.com` (admin) | 409 `USER_INVALID_STATE`; o convite sai da lista |
+
+Cada conta vê só os convites que ela mesma enviou: `gestor@sura.test` tem três
+(dois pendentes e um expirado) e `admin@sura.test` tem os dos cenários acima.
+
+### Primeiro acesso: senha temporária, nova senha e autocadastro
+
+Todo convite do mock tem a mesma senha temporária, `Convite@2026`
+(`MOCK_TEMPORARY_PASSWORD`). Ela vale para quem está na situação `invited`,
+inclusive quem foi convidado pela tela de convite na execução atual.
+
+| Conta | Senha | Resultado |
+| --- | --- | --- |
+| `primeiro.acesso@gmail.com` | `Convite@2026` | Sessão restrita (`passwordChangeRequired: true`): abre "Crie uma nova senha" e, depois, o autocadastro |
+| `falha-cadastro@gmail.com` | `Convite@2026` | Mesmo fluxo; concluir o autocadastro falha na primeira tentativa (503) e passa na repetição |
+| `carlos.rocha@gmail.com` (convite expirado) | `Convite@2026` | 401 `AUTH_TEMPORARY_PASSWORD_EXPIRED`, com a mensagem de senha vencida |
+| `debora.campos@gmail.com` (cadastro pendente) | `123456` | Entra direto no autocadastro, como quem fechou o app no meio |
+| Quem já trocou a senha nesta execução | a nova senha | A temporária deixa de valer; com o cadastro pendente, volta ao autocadastro |
+
+`changePassword({ accessToken, currentPassword, newPassword })` recusa a nova
+senha igual à atual (`RN-AUTH-40`) ou fora da política com
+`VALIDATION_ERROR` em `newPassword`. Senhas trocadas ficam só na memória da
+execução.
+
+No autocadastro:
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| CEP encontrado | `80010-000`, `01310-100` ou `69005-000` | Rua, bairro e cidade/UF preenchidos e travados |
+| CEP de cidade com CEP único | `85960-000` | Só cidade/UF preenchida e travada; rua e bairro livres |
+| CEP não encontrado | Qualquer outro CEP com 8 dígitos | `ADDRESS_NOT_FOUND`: preenchimento manual liberado |
+| CPF já usado | CPF de um usuário que já concluiu o cadastro nesta execução | 409 `USER_CPF_ALREADY_IN_USE` |
+| Foto recusada | Arquivo cujo nome contém "recusad" | A verificação devolve `rejected` |
+
+A primeira consulta de perfil (`getMyProfile`) depois da troca de senha passa o
+convidado a `registration_pending`, como no ADR-026.
+
+### Arquivos
+
+O mock segue o [contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
+e serve às telas da
+[TASK-ARQ-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.md).
+`src/services/mocks/fixtures/files-fixtures.js` traz 18 imagens liberadas, dois
+arquivos de cenário que aparecem na busca e dois que só abrem pelo endereço
+direto. As imagens servidas são as fotos locais das propriedades.
+
+Permissões por papel, só no mock (o contrato ainda não tem matriz):
+
+| Conta | `files.files.read` | `files.files.create` |
+| --- | --- | --- |
+| `admin@sura.test` e `rh@sura.test` | Sim | Sim |
+| `gestor@sura.test` | Sim | Não: o envio mostra "Sem permissão para enviar" |
+| Demais contas | Não: a lista mostra "Você não tem acesso aos arquivos" e o menu esconde Arquivos | Não |
+
+| Cenário | Como reproduzir | Resultado |
+| --- | --- | --- |
+| Erro de carregamento da lista | Buscar `falha` | HTTP 503 |
+| Período inválido | `uploadedFrom` igual ou posterior a `uploadedTo` | HTTP 400 `VALIDATION_ERROR` |
+| Liberação | Enviar uma imagem qualquer | `quarantined` e, depois de 20 vezes a latência (5 s no padrão), `released`; o arquivo passa a aparecer na busca |
+| Recusa na verificação | Nome do arquivo com `recusad` | `removed` depois do mesmo intervalo |
+| Falha no envio do conteúdo | Nome do arquivo com `falha-envio` | `NETWORK_ERROR` no envio do binário; o registro criado fica órfão |
+| Tipo ou tamanho recusado | Escolher um arquivo que não seja JPEG, PNG, WebP ou HEIC, ou acima de 10 MB | O app recusa antes de enviar; o mock também responde `VALIDATION_ERROR` em `contentType` ou `sizeBytes` |
+| Acesso expirado | Abrir "Teste – acesso que expira em 30 s" | O acesso de leitura vale 30 s, em vez dos 15 minutos do ADR-015 |
+| Falha ao carregar a pré-visualização | Abrir "Teste – falha ao carregar" | HTTP 503 em `getFilePreviewUrl` |
+| Em verificação | Abrir `/files/file-em-verificacao` | `getFilePreviewUrl` responde 409 `FILE_IN_QUARANTINE` |
+| Arquivo indisponível | Abrir `/files/file-removido` ou um identificador inexistente | HTTP 404 `FILE_NOT_FOUND` |
+
+A busca devolve só arquivos `released`: removidos e fotos de perfil nunca
+aparecem, como no contrato, e os em verificação também ficam de fora enquanto a
+pendência da TASK-ARQ-004 não for decidida. O nome do responsável pelo envio sai
+de `MOCK_FILE_UPLOADERS`; no contrato ele pertence ao Serviço de Usuários.
+
 ## Organização do código
 
 ```text
@@ -405,6 +515,8 @@ src/services/mocks/
   fixtures/property-sector-fixtures.js equipe e histórico do setor na propriedade
   fixtures/sectors-fixtures.js        dataset de setores e vocabulário (tipo, presença, status)
   fixtures/job-titles-fixtures.js     catálogo de cargos
+  fixtures/users-fixtures.js          usuários, convites, cargos e escopo do convite
+  fixtures/files-fixtures.js          arquivos, responsáveis pelo envio e cenários
   property-type-sectors-store.js      setores vigentes de cada tipo de propriedade e sua versão
   sectors-store.js                    setores vigentes (fixtures, cadastrados e editados) e sua versão
   sector-job-titles-store.js          lista de cargos de cada setor e sua versão
@@ -436,6 +548,12 @@ src/services/job-titles/
   job-titles-service.js               fachada pública: escolhe entre API e mock
   job-titles-service.api.js           implementação real (`/job-titles`)
   job-titles-service.mock.js          implementação mockada
+src/services/files/
+  files-service.js                    fachada pública: escolhe entre API e mock
+  files-service.api.js                implementação real (HTTP e envio pela URL assinada)
+  files-service.mock.js               implementação mockada
+  file-types.js                       vocabulário do contrato (situações, tipos, limites)
+  local-file.js                       leitura do arquivo escolhido no aparelho (conteúdo e tamanho)
 ```
 
 A decisão entre mock e API real acontece **apenas** em
@@ -458,6 +576,11 @@ continuam importando os mesmos módulos de sempre, com as mesmas assinaturas:
 - `listSectors({ page, pageSize, search, filters, sortOrder })`
 - `getSectorPresenceRanking({ metric, limit })`
 - `exportSectorsReport({ search, filters })`
+- `searchFiles(params, { roles })`
+- `getFile(fileId, { roles })`
+- `getFilePreviewUrl(fileId, { roles })`
+- `sendFile({ uri, name, contentType, sizeBytes, purpose }, { roles, userId }, { pendingUpload })`
+- `getFileUploaderOptions({ roles })`
 - `getPropertyTypeSectors(type)`
 - `replacePropertyTypeSectors(type, { sectorIds }, { etag, roles })`
 - `getSectorFormOptions()`

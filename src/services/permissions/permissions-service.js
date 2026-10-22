@@ -28,4 +28,13 @@ export const PERMISSIONS = Object.freeze({
   JOB_TITLES_CREATE: "structures.jobTitles.create",
   // Edição, ativação e inativação de cargo. Desenho provisório do contrato.
   JOB_TITLES_UPDATE: "structures.jobTitles.update",
+  // Usuarios, conforme o contrato de Usuarios (`x-sura-permissao`).
+  USERS_READ: "users.users.read",
+  USERS_INACTIVATE: "users.users.inactivate",
+  USERS_INVITATIONS_CREATE: "users.invitations.create",
+  // CPF e endereco de outro usuario. Sem ela, o servidor omite os campos.
+  USERS_PERSONAL_DATA_READ: "users.personalData.read",
+  // Arquivos, conforme o contrato de Arquivos (`x-sura-permissao`).
+  FILES_READ: "files.files.read",
+  FILES_CREATE: "files.files.create",
 });

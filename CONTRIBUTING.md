@@ -41,6 +41,13 @@ Siga a configuração local do README e nunca versione `.env.local`. Variáveis
 Não existe ainda um formatador ou guia de estilo formal versionado. Evite
 reformatar arquivos não relacionados.
 
+## Skills de agentes
+
+`.claude/skills` guarda skills de terceiros que o Claude Code carrega neste
+repositório. O [guia de skills](docs/skills.md) lista as skills, explica quando
+usar cada uma e como atualizá-las. Quando uma skill divergir da documentação do
+Expo SDK 57 ou de um ADR aprovado no `docs-sura`, valem a documentação e o ADR.
+
 ## Commits e pull requests
 
 Use mensagens curtas e orientadas ao resultado. O histórico atual utiliza

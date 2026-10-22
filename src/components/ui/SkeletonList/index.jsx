@@ -10,13 +10,16 @@ const TITLE_WIDTHS = [180, 170, 160, 150, 140];
  * carregado (PROP 01.5, SET 01.5 e CARG 01.5).
  *
  * @param {string} label texto abaixo dos cartões, como "Carregando propriedades…".
+ * @param {number} [lines] linhas de cada cartão: a primeira é o título, e as
+ *   demais, o texto de apoio.
  */
-export default function SkeletonList({ label, count = 5, style }) {
+export default function SkeletonList({ label, count = 5, lines = 2, style }) {
   return (
     <View
       accessibilityLabel={label}
       accessibilityLiveRegion="polite"
       accessibilityRole="progressbar"
+      accessibilityState={{ busy: true }}
       style={[styles.container, style]}
     >
       {Array.from({ length: count }, (_, index) => (
@@ -29,7 +32,9 @@ export default function SkeletonList({ label, count = 5, style }) {
                 { width: TITLE_WIDTHS[index % TITLE_WIDTHS.length] },
               ]}
             />
-            <View style={styles.lineSoft} />
+            {Array.from({ length: Math.max(lines - 1, 0) }, (_, line) => (
+              <View key={line} style={styles.lineSoft} />
+            ))}
           </View>
         </View>
       ))}

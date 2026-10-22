@@ -143,6 +143,41 @@ const icons = {
       </>
     ),
   },
+  file: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path
+          d="M14 3.5H7.5C6.4 3.5 5.5 4.4 5.5 5.5V18.5C5.5 19.6 6.4 20.5 7.5 20.5H16.5C17.6 20.5 18.5 19.6 18.5 18.5V8L14 3.5Z"
+          stroke={color}
+          strokeWidth={1.6}
+          strokeLinejoin="round"
+        />
+        <Path d="M14 3.5V8H18.5" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+        <Path d="M9 12.5H15M9 16H13" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
+    ),
+  },
+  image: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Path
+          d="M17 4.5H7C5.62 4.5 4.5 5.62 4.5 7V17C4.5 18.38 5.62 19.5 7 19.5H17C18.38 19.5 19.5 18.38 19.5 17V7C19.5 5.62 18.38 4.5 17 4.5Z"
+          stroke={color}
+          strokeWidth={1.6}
+        />
+        <Path
+          d="M4.5 15.5L9 11L14.5 16.5M13 15L15.5 12.5L19.5 16.5"
+          stroke={color}
+          strokeWidth={1.6}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <Path d="M15.5 9.25H15.51" stroke={color} strokeWidth={2.2} strokeLinecap="round" />
+      </>
+    ),
+  },
   security: {
     viewBox: "0 0 16 16",
     content: (color) => (
@@ -345,6 +380,17 @@ const icons = {
     viewBox: "0 0 24 24",
     content: (color) => (
       <Path d="M4.5 10.5L12 4.5L19.5 10.5V19H14.5V14H9.5V19H4.5V10.5Z" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+    ),
+  },
+  users: {
+    viewBox: "0 0 24 24",
+    content: (color) => (
+      <>
+        <Circle cx={9} cy={8.5} r={3.3} stroke={color} strokeWidth={1.6} />
+        <Path d="M3.5 19C3.5 15.96 5.96 13.5 9 13.5C12.04 13.5 14.5 15.96 14.5 19" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Path d="M15.5 5.6C16.92 5.98 17.9 7.27 17.9 8.75C17.9 10.23 16.92 11.52 15.5 11.9" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+        <Path d="M17 13.8C19.03 14.4 20.5 16.28 20.5 18.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      </>
     ),
   },
   search: {

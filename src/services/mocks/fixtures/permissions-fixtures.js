@@ -14,6 +14,14 @@ import { ROLES } from "../../permissions/roles";
 // cadastra e edita setores (ADR-017 e ADR-020), como na seção 8 da
 // especificação de UX/UI. Os perfis reais são definidos na homologação; a
 // escolha aqui é só do mock.
+//
+// Em Usuarios, o gerente consulta a lista e convida dentro do proprio escopo
+// (`getInvitationScope`), mas nao inativa nem ve CPF e endereco de outro
+// usuario. O colaborador comum nao tem acesso a Usuarios.
+//
+// Arquivos ainda nao tem matriz de permissoes (contrato de Arquivos). No mock,
+// administrador e RH consultam e enviam, o gerente so consulta (e ve a recusa
+// do envio) e o colaborador comum nao acessa Arquivos.
 const PERMISSIONS_BY_ROLE = Object.freeze({
   [ROLES.ADMIN]: Object.freeze([
     "structures.properties.read",
@@ -27,6 +35,12 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.jobTitles.read",
     "structures.jobTitles.create",
     "structures.jobTitles.update",
+    "users.users.read",
+    "users.users.inactivate",
+    "users.invitations.create",
+    "users.personalData.read",
+    "files.files.read",
+    "files.files.create",
   ]),
   [ROLES.HR]: Object.freeze([
     "structures.properties.read",
@@ -40,10 +54,19 @@ const PERMISSIONS_BY_ROLE = Object.freeze({
     "structures.jobTitles.read",
     "structures.jobTitles.create",
     "structures.jobTitles.update",
+    "users.users.read",
+    "users.users.inactivate",
+    "users.invitations.create",
+    "users.personalData.read",
+    "files.files.read",
+    "files.files.create",
   ]),
   [ROLES.MANAGER]: Object.freeze([
     "structures.properties.read",
     "structures.sectors.read",
+    "users.users.read",
+    "users.invitations.create",
+    "files.files.read",
   ]),
   [ROLES.EMPLOYEE]: Object.freeze([
     "structures.properties.read",

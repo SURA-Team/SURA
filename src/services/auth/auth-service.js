@@ -27,3 +27,9 @@ export async function forgotPassword({ email }) {
 export async function resetPassword({ resetToken, newPassword }) {
   return implementation().resetPassword({ resetToken, newPassword });
 }
+
+// Alteração de senha autenticada (`changePassword`). No primeiro acesso, a
+// senha temporária vai em `currentPassword` (FEAT-AUTH-009).
+export async function changePassword({ accessToken, currentPassword, newPassword }) {
+  return implementation().changePassword({ accessToken, currentPassword, newPassword });
+}

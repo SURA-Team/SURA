@@ -328,6 +328,51 @@ O setor dentro da propriedade (PROP 05, 05.1 e 05.2) não tem operação no
 contrato e usa só o mock (`services/property-sectors/`). No modo API, os chips
 de setor do detalhe não abrem essas telas (`isPropertySectorDetailAvailable`).
 
+## Arquivos
+
+`src/services/files/files-service.js` consome o
+[contrato de Arquivos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/arquivos.openapi.yaml)
+pela API real ou pelo mock, como a autenticação. As telas são da
+[TASK-ARQ-005](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.md).
+Todas as chamadas são autenticadas.
+
+| Função | Operação | Uso |
+| --- | --- | --- |
+| `searchFiles` | `GET /files` (`searchFiles`) | Lista e busca. O app envia `page`, `search`, `contentType`, `uploadedById`, `uploadedFrom` e `uploadedTo`, e usa a ordenação padrão do servidor (`uploadedAt` decrescente) |
+| `getFile` | `GET /files/{fileId}` (`getFile`) | Detalhe da pré-visualização e acompanhamento da verificação |
+| `getFilePreviewUrl` | `GET /files/{fileId}/preview-url` (`getFilePreviewUrl`) | Acesso de leitura da pré-visualização |
+| `sendFile` | `POST /files` (`createFile`) e envio do binário à `uploadUrl` | Envio em duas etapas do ADR-015 |
+
+Comportamento do app:
+
+- **Envio.** `sendFile` cria o registro com `name`, `contentType`, `sizeBytes` e,
+  se informado, `purpose`, e envia o binário direto ao armazenamento com `PUT` e
+  o `Content-Type` declarado, sem o access token. O contrato ainda não define o
+  método nem os cabeçalhos do envio; se mudarem, só `uploadFileContent`, em
+  `files-service.api.js`, muda. O app confere tipo e tamanho antes de enviar, e o
+  servidor confere de novo.
+- **Verificação.** Depois do envio, a tela consulta `getFile` a cada 5 s
+  enquanto a situação for `quarantined`, até o prazo de 15 minutos do ADR-023
+  mais uma margem. Nada é mostrado como liberado antes de `released`. A
+  consulta para quando a tela sai.
+- **Período.** "De" vira o início do dia local; "Até" vira o início do dia
+  seguinte, porque o contrato trata `uploadedTo` como exclusivo.
+- **Leitura.** A URL de `getFilePreviewUrl` fica só em memória e é descartada em
+  `expiresAt`, nunca depois de 15 minutos da resposta (ADR-015). A imagem é
+  carregada com `cachePolicy="none"`.
+- **Recusas.** `FORBIDDEN` vira os estados de sem permissão (o envio usa o
+  pop-up "Sem permissão para enviar"); `FILE_IN_QUARANTINE` e `quarantined`, o
+  estado em verificação; `FILE_NOT_FOUND` e `removed`, "Arquivo indisponível";
+  `VALIDATION_ERROR` em `contentType` ou `sizeBytes` volta à etapa Arquivo, e em
+  `name`, à etapa Detalhes.
+- **Responsável pelo envio.** O contrato devolve só `uploadedById`, e a forma de
+  obter o nome no Serviço de Usuários ainda não foi definida. O cartão da lista
+  ("Enviado por <nome>") e o bloco "Informações" da pré-visualização tiram o
+  nome de `getFileUploaderOptions`, as mesmas opções do filtro. Contra a API
+  real, essa função devolve lista vazia: o filtro oferece só "Todos os
+  responsáveis", o cartão omite a linha e "Informações" mostra "Não
+  identificado".
+
 ## Sessão e refresh
 
 Validades, rotação e revogação estão definidas no
@@ -415,4 +460,5 @@ código ainda precisa mudar.
 | 2026-10-19 | Prefixo `/api/v1` em `API_PATH_PREFIX`, recuperação de senha em `camelCase` e fim da leitura de `SessionExpiresAt`/`SessionExpiresIn` (TASK-AUTH-024) | Incompatível com a Auth API anterior à TASK-AUTH-023 |
 | 2026-10-19 | Conferência com o contrato de Estrutura Organizacional aprovado em 2026-10-18: `PUT /properties/{id}` como substituição completa, bloqueio da inativação com `pendingInvitationsCount` e 503 `SERVICE_UNAVAILABLE` (TASK-ORG-012) | Compatível: o app já enviava o corpo completo; o mock passou a dar a cada propriedade os setores do seu tipo |
 | 2026-10-20 | Setores pela API do contrato, com `presence` em lista, relatório como arquivo baixado com `Authorization`, setores do tipo com `If-Match` e catálogo em `/job-titles` (TASK-ORG-006) | Incompatível com o mock anterior: `presence` deixa de ser texto único e o relatório deixa de vir em JSON |
-| 2026-10-21 | Cadastro, consulta, edição e inativação de setor com `If-Match`, lista de cargos do setor (só serviço), e cadastro, consulta, edição e inativação de cargo (TASK-ORG-013) | Compatível: operações novas |
+| 2026-10-20 | Consumo do contrato de Arquivos: busca, detalhe, acesso de leitura e envio em duas etapas (TASK-ARQ-005) | Sem impacto nas operações existentes |
+| 2026-10-21 | Cadastro, consulta, edição e inativação de setor com `If-Match`, lista de cargos do setor (leitura no detalhe; alteração só no serviço), e cadastro, consulta, edição e inativação de cargo (TASK-ORG-013) | Compatível: operações novas |
