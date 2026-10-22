@@ -279,6 +279,42 @@ def test_AlteracaoGeraEventoDeAuditoriaSemAsSenhas(harness: Harness, caplog) -> 
         assert secret not in caplog.text
 
 
+def test_DepoisDaAlteracaoASessaoAtualContinuaEAOutraNaoRenova(harness: Harness) -> None:
+    # Criterio 7.
+    current = harness.session("celular-1")
+    other = harness.session("notebook-1")
+
+    harness.change(current["accessToken"], CURRENT)
+
+    headers = {"Authorization": f"Bearer {current['accessToken']}"}
+    assert harness.client.get("/api/v1/auth/me", headers=headers).status_code == 200
+    assert harness.refresh(current["refreshToken"]).status_code == 200
+    assert harness.refresh(other["refreshToken"]).status_code == 401
+    assert harness.events()[-1].metadata["sessionsRevoked"] == 1
+
+
+def test_FalhaNoMeioDaConfirmacaoRetorna503EMantemSenhaESessoes(
+    harness: Harness, monkeypatch
+) -> None:
+    # Criterio 8: o hash novo ja foi gravado na transacao quando a revogacao falha.
+    current = harness.session("celular-1")
+    other = harness.session("notebook-1")
+
+    def falha(*args, **kwargs):
+        raise RuntimeError("banco caiu no meio da confirmacao")
+
+    monkeypatch.setattr(PostgresPasswordChangeUnit, "_revoke_other_sessions", falha)
+
+    response = harness.change(current["accessToken"], CURRENT)
+
+    assert response.status_code == 503
+    assert _error_code(response) == "SERVICE_UNAVAILABLE"
+    assert harness.password_is(CURRENT)
+    assert harness.refresh(other["refreshToken"]).status_code == 200
+    [event] = harness.events()
+    assert (event.success, event.reason) == (False, "confirmation_failed")
+
+
 def test_SextaAlteracaoEm300SegundosRetorna429(harness: Harness) -> None:
     # Criterio 9: o mesmo limite da TASK-AUTH-039.
     access_token = harness.session()["accessToken"]
@@ -287,16 +323,3 @@ def test_SextaAlteracaoEm300SegundosRetorna429(harness: Harness) -> None:
 
     assert [r.status_code for r in responses] == [401] * 5 + [429]
     assert _error_code(responses[-1]) == "AUTH_RATE_LIMIT_EXCEEDED"
-
-
-def test_TrocaComumNaoMexeNasOutrasSessoes(harness: Harness) -> None:
-    # Por enquanto, as demais sessoes nao mudam: o efeito sobre elas e da TASK-AUTH-032
-    # (decisao de Eduardo Kipper de 2026-10-21).
-    current = harness.session("celular-1")
-    other = harness.session("notebook-1")
-
-    harness.change(current["accessToken"], CURRENT)
-
-    assert harness.refresh(current["refreshToken"]).status_code == 200
-    assert harness.refresh(other["refreshToken"]).status_code == 200
-    assert harness.events()[-1].metadata["sessionsRevoked"] == 0

@@ -77,9 +77,8 @@ class InMemoryPasswordChangeUnit:
                 if session.session_id == change.session_id:
                     continue
 
-                # No primeiro acesso, so as sessoes abertas com a senha temporaria. Na sessao
-                # comum, por enquanto, nenhuma: o efeito sobre elas e da TASK-AUTH-032.
-                if not change.first_access or not session.password_change_required:
+                # No primeiro acesso, so as sessoes abertas com a senha temporaria.
+                if change.first_access and not session.password_change_required:
                     continue
 
                 # Tambem nas sessoes vencidas: o refresh criaria a sucessora.

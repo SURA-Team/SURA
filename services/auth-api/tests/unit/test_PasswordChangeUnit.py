@@ -245,6 +245,29 @@ def _with_definitive_password(harness: Harness) -> Harness:
     return harness
 
 
+def test_TrocaComumGravaASenhaERevogaTodasAsOutrasSessoes(harness: Harness) -> None:
+    _with_definitive_password(harness)
+
+    outcome = harness.unit.complete(COMMON_CHANGE)
+
+    assert outcome.completed is True
+    assert harness.credentials.get_by_id(USER_ID).password_hash == "hash-nova"
+    # A sessao atual continua ativa, com o seu refresh token.
+    assert harness.sessions.get_by_id("s-comum").status == SessionStatus.ACTIVE
+    assert _token_status(harness, "s-comum") == RefreshTokenStatus.ACTIVE
+    # As demais caem, restritas ou nao; a vencida perde o refresh token.
+    for session_id in ("s-atual", "s-outra"):
+        session = harness.sessions.get_by_id(session_id)
+        assert (session.status, session.end_reason) == (
+            SessionStatus.REVOKED,
+            PASSWORD_CHANGED_REASON,
+        )
+    assert harness.sessions.get_by_id("s-vencida").status == SessionStatus.EXPIRED
+    for session_id in ("s-atual", "s-outra", "s-vencida"):
+        assert _token_status(harness, session_id) == RefreshTokenStatus.REVOKED
+    assert (outcome.sessions_revoked, outcome.refresh_tokens_revoked) == (2, 3)
+
+
 def test_TrocaComumComASenhaJaTrocadaNoMeioNaoMudaNada(harness: Harness) -> None:
     # Outra requisicao trocou a senha depois que esta conferiu a senha atual.
     harness.credentials.save(UserCredential(USER_ID, "hash-de-outra-troca"))
@@ -272,3 +295,20 @@ def test_TrocaComumNumaSessaoRestritaNaoMudaNada(harness: Harness) -> None:
     assert harness.credentials.get_by_id(USER_ID).password_hash == "hash-definitiva"
 
 
+def test_FalhaNoMeioDaTrocaComumNaoMudaNada(monkeypatch) -> None:
+    # Criterio 8 da TASK-AUTH-032: a senha nova ja foi gravada quando a revogacao falha.
+    harness = _with_definitive_password(_prepare(_postgres()))
+
+    def falha(*args, **kwargs):
+        raise RuntimeError("banco caiu no meio da confirmacao")
+
+    monkeypatch.setattr(PostgresPasswordChangeUnit, "_revoke_other_sessions", falha)
+
+    with pytest.raises(RuntimeError):
+        harness.unit.complete(COMMON_CHANGE)
+
+    assert harness.credentials.get_by_id(USER_ID).password_hash == "hash-definitiva"
+    for session_id in ("s-atual", "s-outra", "s-comum"):
+        assert harness.sessions.get_by_id(session_id).status == SessionStatus.ACTIVE
+    for session_id in ("s-atual", "s-outra", "s-vencida", "s-comum"):
+        assert _token_status(harness, session_id) == RefreshTokenStatus.ACTIVE
