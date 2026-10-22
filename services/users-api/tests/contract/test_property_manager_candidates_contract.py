@@ -26,6 +26,7 @@ from users_api.api.dependencies import (
     get_property_manager_candidate_queries,
     get_user_repository,
 )
+from users_api.api.routes import router as users_router
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
 )
@@ -405,7 +406,9 @@ def test_query_com_254_caracteres_e_aceita(harness: Harness) -> None:
 
 
 def test_rota_fica_antes_de_qualquer_rota_com_id() -> None:
-    paths = [route.path for route in app.routes if isinstance(route, APIRoute)]
+    # A ordem do router de `/users`: desde o FastAPI 0.159, `app.routes` nao lista as
+    # rotas dos routers incluidos.
+    paths = [route.path for route in users_router.routes if isinstance(route, APIRoute)]
     position = paths.index(PATH)
 
     assert all("{id}" not in path for path in paths[:position])
