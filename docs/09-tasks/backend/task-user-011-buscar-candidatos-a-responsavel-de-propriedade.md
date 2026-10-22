@@ -2,20 +2,21 @@
 tipo: task
 status: aprovado
 identificador: TASK-USER-011
-execucao:
+execucao: concluida
 modulo:
   - usuarios
   - estrutura-organizacional
 area: backend
-atualizado_em: 2026-10-19
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-19
+atualizado_em: 2026-10-22
+aprovado_por: João Emanuel Danielski
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/usuarios
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-USER-011 — Expor a busca de candidatos a responsável de propriedade no Serviço de Usuários
@@ -86,18 +87,24 @@ Desbloqueia: o critério de integração da busca da TASK-ORG-020.
 
 ## Critérios de aceite
 
-- [ ] `GET /users/property-manager-candidates` retorna HTTP 200 com `success: true` e `data.items`, cada item válido contra o schema `PropertyManagerCandidate`, com no máximo 8 itens.
-- [ ] Só aparecem usuários com situação `active` cujos perfis concedem `structures.properties.manage`, com ou sem escopo.
-- [ ] Um usuário com o `admin` aparece, mesmo que nenhum outro perfil dele conceda a permissão.
-- [ ] Usuários inativos, convidados, em `registration_pending` ou bloqueados não aparecem, mesmo com a permissão.
-- [ ] Uma permissão descontinuada não torna o usuário candidato.
-- [ ] `query=ana` devolve os candidatos com "ana" no nome ou no e-mail, e `query=ANA` e `query=Âna` devolvem o mesmo resultado.
-- [ ] O resultado vem ordenado por nome crescente e tem no máximo `limit` itens.
-- [ ] Sem candidatos, a resposta é HTTP 200 com `data.items` vazio.
-- [ ] `limit=0`, `limit=51`, `limit=abc` e um parâmetro desconhecido retornam HTTP 400 com `VALIDATION_ERROR`.
-- [ ] `GET /users/{id}` e as demais rotas de `/users` continuam respondendo como antes.
-- [ ] A operação não altera nenhum registro.
+- [x] `GET /users/property-manager-candidates` retorna HTTP 200 com `success: true` e `data.items`, cada item válido contra o schema `PropertyManagerCandidate`, com no máximo 8 itens.
+- [x] Só aparecem usuários com situação `active` cujos perfis concedem `structures.properties.manage`, com ou sem escopo.
+- [x] Um usuário com o `admin` aparece, mesmo que nenhum outro perfil dele conceda a permissão.
+- [x] Usuários inativos, convidados, em `registration_pending` ou bloqueados não aparecem, mesmo com a permissão.
+- [x] Uma permissão descontinuada não torna o usuário candidato.
+- [x] `query=ana` devolve os candidatos com "ana" no nome ou no e-mail, e `query=ANA` e `query=Âna` devolvem o mesmo resultado.
+- [x] O resultado vem ordenado por nome crescente e tem no máximo `limit` itens.
+- [x] Sem candidatos, a resposta é HTTP 200 com `data.items` vazio.
+- [x] `limit=0`, `limit=51`, `limit=abc` e um parâmetro desconhecido retornam HTTP 400 com `VALIDATION_ERROR`.
+- [x] `GET /users/{id}` e as demais rotas de `/users` continuam respondendo como antes.
+- [x] A operação não altera nenhum registro.
 
 ## Pendências
 
-Nenhuma.
+> **PENDENTE:** registrar no contrato de Usuários que o usuário ativo sem nome (`firstName` e `lastName` ausentes) não aparece como candidato, porque o schema `PropertyManagerCandidate` exige `name`. A implementação já o deixa de fora, por decisão de João Emanuel Danielski em 2026-10-22.
+
+> **PENDENTE:** o Serviço de Usuários ainda não guarda telefone, a mesma lacuna de dados pessoais da [TASK-USER-006](task-user-006-implementar-listagem-detalhe-e-busca-de-usuarios.md). Por decisão de João Emanuel Danielski em 2026-10-22, `phone` sai sempre omitido.
+
+> **PENDENTE:** sem `structures.properties.manage` registrada, o seed local grava o resto da carga, pula só a concessão e termina com sucesso, com a mensagem que manda rodar antes o registro do catálogo da [TASK-ORG-020](task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md), para não derrubar o `users-api-init` do Compose. Decisão de João Emanuel Danielski em 2026-10-22.
+
+> **PENDENTE:** por decisão de João Emanuel Danielski em 2026-10-22, a busca e a ordem ignoram acento e caixa na aplicação, sem a extensão `unaccent`, e a rota grava um log próprio por chamada com `correlationId`, `limit` e `itemsCount`, sem o valor de `query`.
