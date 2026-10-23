@@ -92,13 +92,24 @@ Regras comuns de busca e paginação (FEAT-ORG-007):
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, o botão "Limpar busca" limpa também os filtros aplicados, em coerência com o texto "Revise a busca ou limpe os filtros" dos frames de nenhum resultado.
 
-> Os frames [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1465), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2305) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-3430) desenham o campo "Situação" do painel de filtros, com as opções "Todas", "Ativas" e "Inativas".
+> Os frames [PROP 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-1465), [SET 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-2305) e [CARG 01.7](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2235-3430) desenham o campo "Situação" do painel de filtros, com as opções "Todas", "Ativas" e "Inativas". A opção "Todas" deixa de ser usada, conforme a decisão abaixo.
+
+**Filtro de situação.** O campo "Situação" das listas de propriedades, setores e cargos oferece só "Ativas", que é o padrão, e "Inativas":
+
+| Opção | Parâmetro enviado | Resultado |
+| --- | --- | --- |
+| Ativas (padrão) | `status` omitido | Os itens que não estão inativos. Na lista de propriedades, inclui as em implantação, que o contrato devolve junto com as ativas |
+| Inativas | `status=inactive` | Só os itens inativos |
+
+"Limpar" e "Limpar busca" voltam a situação para "Ativas".
+
+> **Decisão:** por Bianca Volpato em 2026-10-23, em resposta à pendência da [TASK-ORG-027 — Ajustes do aplicativo de Estrutura vistos no teste sem mocks](../../09-tasks/frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) e ao item 4 da issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191): o filtro de situação deixa de oferecer "Todas" e passa a ter "Ativas" como padrão, porque o contrato aceita uma situação por vez e devolve os não inativos quando `status` é omitido. A decisão vale para propriedades, setores e cargos e mantém o contrato e o aplicativo sem chamadas combinadas.
 
 > A lista filtrada aparece em [PROP 01.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-1859), [SET 01.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2195) e [CARG 01.8](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2644), com chips dos filtros aplicados (por exemplo, "Tipo: Hotel" e "Região: Sul"), o link "Limpar filtros" e a contagem "Mostrando 1–3 de 3 propriedades". As opções dos filtros aparecem em [PROP 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2016), [SET 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2414) e [CARG 01.9](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2260-2928). No PROP 01.9, o filtro escolhido ainda não foi aplicado: a lista só é filtrada ao tocar em "Aplicar filtros".
 
 > O filtro de situação é o parâmetro `status` das listagens do contrato (`RN-ORG-168`).
 
-> **PENDENTE:** as opções de situação do frame de propriedades não incluem "Em implantação" (`RN-ORG-169`).
+> **PENDENTE:** as opções de situação do frame de propriedades não incluem "Em implantação" (`RN-ORG-169`). Definir também se, na lista de propriedades, o rótulo "Ativas" deve indicar que inclui as em implantação.
 
 ### 4.2 Estados dos formulários e das ações
 
@@ -142,7 +153,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 1. O colaborador abre "Propriedades" ("Gerencie todas as propriedades cadastradas.").
 2. A lista mostra cards com nome, CNPJ, situação e quantidade de colaboradores, ordenados com as propriedades operacionais primeiro (`RN-ORG-169`).
 3. O colaborador busca em "Buscar propriedade" por nome ou CNPJ, sem diferenciar maiúsculas, acentos e máscara do CNPJ.
-4. Em "Filtros", o painel "Filtrar propriedades" oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Todas", "Ativas" e "Inativas"), com "Limpar" e "Aplicar filtros".
+4. Em "Filtros", o painel "Filtrar propriedades" oferece "Tipo de propriedade" ("Todos os tipos"), "Região" ("Todas as regiões") e "Situação" ("Ativas", o padrão, e "Inativas", conforme 4.1), com "Limpar" e "Aplicar filtros".
 5. O colaborador abre o detalhe da propriedade ou, com permissão de edição, a edição pelo ícone de lápis.
 6. "Adicionar propriedade" abre o cadastro e só aparece para quem tem a permissão de cadastro.
 
@@ -413,7 +424,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 1. O colaborador abre "Setores" ("Veja em quantos hotéis ou sedes cada setor está presente.").
 2. O gráfico "Presença nos hotéis e sedes" compara os setores por "Propriedades" ou "Colaboradores" (`getSectorPresenceRanking`, métricas `properties` e `collaborators`).
 3. Em "Todos os setores", cada card mostra nome, situação, "Presente em", "Hotéis/sedes", "Colaboradores" e "Ver detalhes". Os ativos aparecem primeiro (`RN-ORG-170`).
-4. "Buscar setor" e "Filtros" refinam a lista. O painel "Filtrar setores" oferece "Propriedade" ("Todas as propriedades"), "Tipo de setor" ("Todos os tipos") e "Situação" ("Todas", "Ativas" e "Inativas"), com "Limpar" e "Aplicar filtros".
+4. "Buscar setor" e "Filtros" refinam a lista. O painel "Filtrar setores" oferece "Propriedade" ("Todas as propriedades"), "Tipo de setor" ("Todos os tipos") e "Situação" ("Ativas", o padrão, e "Inativas", conforme 4.1), com "Limpar" e "Aplicar filtros".
 5. "Exportar relatório" gera o CSV com os mesmos filtros, sem paginação (6.6).
 6. "Adicionar setor" abre o cadastro (`structures.sectors.create`).
 
@@ -537,7 +548,7 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 1. "Cargos" mostra indicadores ("Cargos ativos", "Total de cargos", "Cargos inativos" e "Colaboradores") e "Cargos cadastrados".
 2. O catálogo é paginado e ordenado por nome (ADR-020).
-3. "Buscar cargo" procura por trecho do nome, sem diferenciar maiúsculas. O painel "Filtrar cargos" oferece "Setor" ("Todos os setores") e "Situação" ("Todas", "Ativas" e "Inativas").
+3. "Buscar cargo" procura por trecho do nome, sem diferenciar maiúsculas. O painel "Filtrar cargos" oferece "Setor" ("Todos os setores") e "Situação" ("Ativas", o padrão, e "Inativas", conforme 4.1).
 4. Cada card mostra nome, situação e a quantidade de colaboradores vinculados, e abre o detalhe. O "setor" do card nos frames deixa de existir, porque o cargo não tem setor (`RN-ORG-107` e `RN-ORG-201`).
 5. "Adicionar cargo" abre o cadastro.
 
@@ -683,7 +694,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 
 | Tela | Estados ou telas sem frame |
 | --- | --- |
-| Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor |
+| Listas (PROP, SET, CARG) | Opções dos filtros de região e de tipo de setor; campo "Situação" sem a opção "Todas" e com "Ativas" selecionada por padrão, no lugar de PROP 01.7, SET 01.7 e CARG 01.7 (4.1) |
 | Setores do tipo de propriedade | Erros de setor inexistente e sem permissão |
 | Setor | Botões de editar e inativar no detalhe |
 | Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`), e somente "Ativa" e "Em implantação" no "Status" do cadastro de propriedade |
@@ -700,6 +711,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 ## 12. Critérios de validação
 
 - [ ] As listas de propriedades, setores e cargos ocultam os inativos por padrão e os mostram com o filtro de situação.
+- [ ] O filtro de situação oferece só "Ativas" e "Inativas", com "Ativas" por padrão; "Inativas" mostra somente os itens inativos.
 - [ ] A busca de propriedades encontra por CNPJ com ou sem máscara e por nome sem diferenciar maiúsculas nem acentos.
 - [ ] Cada lista apresenta os estados vazio, nenhum resultado e erro de carregamento conforme os frames 01.2 a 01.4.
 - [ ] O cadastro de propriedade não é enviado sem tipo, nome, CNPJ, situação, CEP, UF, cidade, logradouro e responsável, e oferece somente as situações "Ativa" e "Em implantação".
