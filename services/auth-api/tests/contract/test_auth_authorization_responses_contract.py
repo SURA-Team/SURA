@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -79,6 +80,7 @@ ERROR_CODE_CATALOG = frozenset(
     }
 )
 
+ERROR_CODE_FORMAT = re.compile(r"[A-Z][A-Z0-9_]*")
 DISCONTINUED_CODES = ("AUTH_CONFIRM_ACTIVITY_FAILED", "AUTH_PERMISSION_RESOLUTION_UNAVAILABLE")
 
 
@@ -286,13 +288,16 @@ def test_RequisicaoAutenticadaNaoGeraEventoDeFalha(routes_behind_authentication)
 
 
 def _emitted_error_codes() -> dict[str, str]:
-    """Todo codigo de erro declarado nos modulos da auth-api, pela convencao `*_CODE`."""
+    """Todo codigo de erro declarado nos modulos da auth-api, pela convencao `*_CODE`.
+
+    So valores no formato de codigo: textos de e-mail tambem usam o sufixo `_CODE`.
+    """
 
     codes: dict[str, str] = {}
     for module_info in pkgutil.walk_packages(auth_api.__path__, f"{auth_api.__name__}."):
         module = importlib.import_module(module_info.name)
         for name, value in vars(module).items():
-            if name.endswith("_CODE") and isinstance(value, str):
+            if name.endswith("_CODE") and isinstance(value, str) and ERROR_CODE_FORMAT.fullmatch(value):
                 codes[value] = f"{module_info.name}.{name}"
 
     return codes
