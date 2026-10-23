@@ -6,7 +6,7 @@
 # aprovado_em:
 # Status: rascunho
 # Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017 e TASK-DOC-047
-# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (422 sem ele) e responde 409 para propriedade em `implementation`, por decisões de Eduardo Kipper de 2026-10-22
+# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22
 # Branch: docs/task-doc-047-reativacao-de-setor-e-propriedade
 
 openapi: 3.0.3
@@ -579,12 +579,6 @@ paths:
       x-sura-status: APROVADO_NAO_IMPLEMENTADO
       x-sura-permissao: structures.properties.update
       x-sura-regras: [RN-ORG-10, RN-ORG-21, RN-ORG-27, RN-ORG-28, RN-ORG-29, RN-ORG-30, RN-ORG-31]
-      x-sura-pendencias:
-        - >-
-          O HTTP 422 da reativação sem responsável, decidido por Eduardo Kipper em
-          2026-10-22, diverge do ADR-011, que fixa HTTP 400 para toda falha de validação
-          com `VALIDATION_ERROR` e rejeita o 422. Confirmar se o 422 é exceção registrada
-          ao ADR-011 ou se a resposta passa a ser 400. Aguarda decisão do responsável.
       description: |
         Reativa uma propriedade inativa (RN-ORG-10). A propriedade volta sempre à situação
         `active`, nunca a `implementation`, por decisão de Eduardo Kipper de 2026-10-22.
@@ -593,9 +587,9 @@ paths:
         propriedade reativada, com o mesmo campo e as mesmas validações do cadastro e da
         edição (`PropertyInput` e `PropertyUpdateInput`). Assim, a propriedade reativada
         atende à `RN-ORG-31`, embora a inativação tenha encerrado as responsabilidades
-        anteriores (`RN-ORG-21`). Sem o responsável, a reativação é recusada com HTTP 422 e
-        `VALIDATION_ERROR`, por decisão de Eduardo Kipper de 2026-10-22. As demais falhas de
-        validação do corpo, como campo desconhecido, seguem o HTTP 400 do ADR-011.
+        anteriores (`RN-ORG-21`). Sem o responsável, a reativação é recusada com HTTP 400 e
+        `VALIDATION_ERROR`, como toda falha de validação do corpo (ADR-011), por decisão de
+        Eduardo Kipper de 2026-10-22.
 
         A reativação não restaura vínculos, responsáveis nem convites: os vínculos com
         setores e as responsabilidades encerrados na inativação não voltam (RN-ORG-27);
@@ -606,12 +600,9 @@ paths:
         **Permissão.** `structures.properties.update`, a mesma da edição e da inativação,
         por decisão de Eduardo Kipper de 2026-10-22.
 
-        **Já ativa.** Reativar uma propriedade `active` retorna HTTP 409 com
-        `PROPERTY_ALREADY_ACTIVE`, por decisão de Eduardo Kipper de 2026-10-22.
-
-        **Em implantação.** Reativar uma propriedade em `implementation`, que não está
-        inativa, também retorna HTTP 409 com `PROPERTY_ALREADY_ACTIVE`, porque a operação
-        só se aplica a propriedade `inactive`, por decisão de Eduardo Kipper de 2026-10-22.
+        **Propriedade não inativa.** A operação só se aplica a propriedade `inactive`.
+        Reativar uma propriedade `active` ou em `implementation` retorna HTTP 409 com
+        `PROPERTY_NOT_INACTIVE`, por decisões de Eduardo Kipper de 2026-10-22.
 
         Exige controle otimista de concorrência, como a inativação: o cliente envia em
         `If-Match` o `ETag` obtido em `GET /properties/{id}` (ADR-017), por decisão de
@@ -635,30 +626,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/PropertyEnvelope'
         '400':
-          $ref: '#/components/responses/ValidationError'
-        '401':
-          $ref: '#/components/responses/AccessTokenFailed'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/PropertyNotFound'
-        '409':
           description: |
-            `PROPERTY_ALREADY_ACTIVE` — a propriedade não está inativa: está `active` ou em
-            `implementation`.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-              example:
-                success: false
-                error:
-                  code: PROPERTY_ALREADY_ACTIVE
-                  message: A propriedade já está ativa.
-        '422':
-          description: |
-            `VALIDATION_ERROR` — o corpo não informa o responsável (`managerId`) da
-            propriedade reativada (RN-ORG-31). Decisão de Eduardo Kipper de 2026-10-22.
+            `VALIDATION_ERROR` — campo ausente, vazio, inválido ou desconhecido no corpo,
+            inclusive a falta do responsável (`managerId`, RN-ORG-31), conforme o ADR-011.
           content:
             application/json:
               schema:
@@ -670,6 +640,25 @@ paths:
                   message: Um ou mais campos são inválidos.
                   details:
                     field: managerId
+        '401':
+          $ref: '#/components/responses/AccessTokenFailed'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/PropertyNotFound'
+        '409':
+          description: |
+            `PROPERTY_NOT_INACTIVE` — a propriedade não está inativa: está `active` ou em
+            `implementation`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error:
+                  code: PROPERTY_NOT_INACTIVE
+                  message: A propriedade não está inativa.
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '428':
