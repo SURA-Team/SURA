@@ -9,7 +9,9 @@ credencial (TASK-USER-011). As de vinculos,
 consumidas por Estrutura Organizacional (contagens por propriedade e por setor e cargos por
 propriedade, TASK-USER-003 e TASK-USER-012), exigem o Bearer de quem chama e a permissao
 `users.links.read`; a inativacao exige `users.users.inactivate` (TASK-USER-002), e o
-detalhe e a listagem de usuarios, `users.users.read` (TASK-USER-006).
+detalhe e a listagem de usuarios, `users.users.read` (TASK-USER-006). As de perfis e do
+catalogo, consumidas pelo aplicativo, exigem `users.roles.read` e, para substituir as
+permissoes do perfil, `users.roles.update` (TASK-USER-015).
 """
 
 from __future__ import annotations
@@ -32,11 +34,13 @@ from users_api.api.dependencies import (
     get_permission_catalog_service,
     get_principal,
     get_property_manager_candidate_queries,
+    get_role_service,
     get_user_inactivation_service,
     get_user_link_queries,
     get_user_queries,
 )
 from users_api.api.schemas import (
+    ROLE_CODE_PATTERN,
     SERVICE_PREFIX_PATTERN,
     IdentityByEmailQuery,
     InactivationInput,
@@ -44,9 +48,12 @@ from users_api.api.schemas import (
     InvitationListQuery,
     NoQuery,
     PermissionCatalogInput,
+    PermissionListQuery,
     PropertyJobTitlesQuery,
     PropertyManagerCandidatesQuery,
     RoleCodesInput,
+    RoleListQuery,
+    RolePermissionsInput,
     SectorLinkCountsQuery,
     UserLinkCountsQuery,
     UserLinksQuery,
@@ -60,10 +67,17 @@ from users_api.application.permission_catalog_service import PermissionCatalogSe
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
 )
+from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.application.user_queries import UserQueries, UserView
-from users_api.domain.authorization import PermissionDefinition, UserAuthorization
+from users_api.domain.authorization import (
+    CatalogPermission,
+    Grant,
+    PermissionDefinition,
+    Role,
+    UserAuthorization,
+)
 from users_api.domain.inactivation import InactivatedUser
 from users_api.domain.invitation import InvitationRequest
 from users_api.domain.job_title_roles import RoleRef
@@ -81,6 +95,8 @@ catalog_router = APIRouter(prefix="/api/v1/permission-catalogs", tags=["Interno"
 job_title_roles_router = APIRouter(
     prefix="/api/v1/job-title-roles", tags=["Perfis e permissões"]
 )
+roles_router = APIRouter(prefix="/api/v1/roles", tags=["Perfis e permissões"])
+permissions_router = APIRouter(prefix="/api/v1/permissions", tags=["Perfis e permissões"])
 
 QueriesDep = Annotated[IdentityQueries, Depends(get_identity_queries)]
 AuthorizationQueriesDep = Annotated[AuthorizationQueries, Depends(get_authorization_queries)]
@@ -99,6 +115,105 @@ CandidateQueriesDep = Annotated[
 ]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
+RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
+RoleCodePath = Annotated[str, Path(alias="code", pattern=ROLE_CODE_PATTERN)]
+
+
+@roles_router.get("", operation_id="listRoles")
+def list_roles(
+    request: Request, principal: PrincipalDep, service: RoleServiceDep
+) -> SuccessResponse:
+    """Perfis cadastrados, inclusive o `admin`, ordenados por `name` (TASK-USER-015)."""
+
+    query = _validate_query(RoleListQuery, request)
+    result = service.list_roles(principal, query.page, query.pageSize)
+
+    return build_success_response(
+        {
+            "items": [_present_role(role) for role in result.items],
+            "pagination": {
+                "page": result.page,
+                "pageSize": result.page_size,
+                "totalItems": result.total_items,
+                "totalPages": result.total_pages,
+            },
+        }
+    )
+
+
+@roles_router.get("/{code}", operation_id="getRole")
+def get_role(
+    request: Request, code: RoleCodePath, principal: PrincipalDep, service: RoleServiceDep
+) -> SuccessResponse:
+    """O perfil com as permissoes; o `admin` sai com `permissions` vazio (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+
+    return build_success_response(_present_role(service.get_role(principal, code)))
+
+
+@roles_router.put("/{code}/permissions", operation_id="replaceRolePermissions")
+def replace_role_permissions(
+    request: Request,
+    code: RoleCodePath,
+    body: Annotated[RolePermissionsInput, Body()],
+    principal: PrincipalDep,
+    service: RoleServiceDep,
+    correlation_id: CorrelationIdDep,
+) -> SuccessResponse:
+    """Substitui a lista completa e so responde depois da invalidacao do cache (ADR-030)."""
+
+    _validate_query(NoQuery, request)
+    role = service.replace_permissions(
+        principal,
+        code,
+        [Grant(item.code, item.scope) for item in body.permissions],
+        correlation_id,
+    )
+
+    return build_success_response(_present_role(role))
+
+
+@permissions_router.get("", operation_id="listPermissions")
+def list_permissions(
+    request: Request, principal: PrincipalDep, service: RoleServiceDep
+) -> SuccessResponse:
+    """Catalogo registrado, ordenado por `code`; sem as descontinuadas por padrao."""
+
+    query = _validate_query(PermissionListQuery, request)
+    permissions = service.list_permissions(
+        principal, query.service, query.includeDiscontinued == "true"
+    )
+
+    return build_success_response({"items": [_present_catalog_permission(p) for p in permissions]})
+
+
+def _present_role(role: Role) -> dict[str, Any]:
+    """`Role` do contrato. Sem `description`, que o servico ainda nao guarda."""
+
+    return {
+        "code": role.code,
+        "name": role.name,
+        "protected": role.protected,
+        "permissions": [
+            {"code": grant.code, "scope": grant.scope.value}
+            if grant.scope is not None
+            else {"code": grant.code}
+            for grant in role.permissions
+        ],
+    }
+
+
+def _present_catalog_permission(permission: CatalogPermission) -> dict[str, Any]:
+    """`CatalogPermission` do contrato."""
+
+    return {
+        "code": permission.code,
+        "service": permission.service,
+        "description": permission.description,
+        "allowedScopes": [scope.value for scope in permission.allowed_scopes],
+        "status": "discontinued" if permission.discontinued else "active",
+    }
 
 
 @job_title_roles_router.get("/{jobTitleId}", operation_id="getJobTitleRoles")

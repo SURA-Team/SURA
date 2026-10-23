@@ -24,7 +24,22 @@ class SessionRevocationUnavailableError(Exception):
 
 
 class RoleIsProtectedError(Exception):
-    """O `admin` nao pode ser vinculado a cargo (ADR-030)."""
+    """A operacao nao e permitida para o `admin` (ADR-030).
+
+    A mensagem muda conforme a operacao: vincular a cargo ou editar as permissoes.
+    """
+
+    message: str = "O perfil admin não pode ser vinculado a cargo."
+
+
+class RolePermissionsProtectedError(RoleIsProtectedError):
+    """As permissoes do `admin` nao sao editaveis (`replaceRolePermissions`)."""
+
+    message = "O perfil de administrador não pode ser alterado desta forma."
+
+
+class RoleNotFoundError(Exception):
+    """O perfil consultado nao existe."""
 
 
 class InvalidFieldError(Exception):
