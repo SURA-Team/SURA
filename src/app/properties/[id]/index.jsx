@@ -189,7 +189,7 @@ export default function PropertyDetailsScreen() {
           const isManager = error.details?.field === "managerId";
           setActivation((current) => ({
             ...current,
-            fieldError: isManager ? INVALID_ACTIVATION_MANAGER_MESSAGE : current.fieldError,
+            fieldError: isManager ? INVALID_ACTIVATION_MANAGER_MESSAGE : null,
             failure: isManager ? null : "Não foi possível salvar. Tente novamente.",
           }));
           return;
@@ -304,19 +304,17 @@ export default function PropertyDetailsScreen() {
         {renderContent()}
       </ScrollView>
 
+      {/* Um só pop-up: a recusa da reativação troca o conteúdo sem fechar e
+          reabrir um Modal nativo, o que no iOS pode engolir o segundo. */}
       <AppModal
-        {...(dialog ?? {})}
-        onRequestClose={() => setDialog(null)}
-        visible={Boolean(dialog)}
-      />
-
-      <AppModal
-        {...activationConfirmDialog({
-          onConfirm: confirmActivation,
-          canConfirm: Boolean(activation?.manager),
-        })}
-        onRequestClose={() => setActivation(null)}
-        visible={Boolean(activation)}
+        {...(activation
+          ? activationConfirmDialog({
+              onConfirm: confirmActivation,
+              canConfirm: Boolean(activation.manager),
+            })
+          : (dialog ?? {}))}
+        onRequestClose={() => (activation ? setActivation(null) : setDialog(null))}
+        visible={Boolean(activation || dialog)}
       >
         {activation ? (
           <>

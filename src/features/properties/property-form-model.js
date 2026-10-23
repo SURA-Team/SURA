@@ -64,10 +64,9 @@ export function filterStatusOptionsForCreate(statusOptions = []) {
 }
 
 /**
- * Situações oferecidas na edição. Inativar é a ação própria do detalhe
- * (`inactivateProperty`), e a reativação ainda não existe no contrato
- * (RN-ORG-10, pendência da seção 5.4 da especificação). Por isso a propriedade
- * inativa mostra a situação só para leitura (`isStatusEditable`).
+ * Situações oferecidas na edição. Inativar e reativar são ações próprias do
+ * detalhe (`inactivateProperty` e `activateProperty`, TASK-ORG-024). Por isso a
+ * propriedade inativa mostra a situação só para leitura (`isStatusEditable`).
  */
 export function filterStatusOptionsForEditing(statusOptions = [], currentStatus) {
   if (currentStatus === PROPERTY_STATUS.INACTIVE) {

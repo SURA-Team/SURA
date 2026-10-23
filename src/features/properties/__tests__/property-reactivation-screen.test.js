@@ -136,7 +136,9 @@ describe("reativação de propriedade", () => {
     await chooseManager(manager);
     await confirm();
 
-    expect(activationDialog().props.visible).toBe(false);
+    expect(
+      renderer.root.findAll((node) => node.type === AppModal && node.props.visible),
+    ).toHaveLength(0);
     expect(texts()).toContain("Propriedade reativada.");
     expect(texts()).toContain("Inativar");
   });

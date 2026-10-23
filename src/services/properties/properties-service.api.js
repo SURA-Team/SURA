@@ -89,7 +89,7 @@ export async function inactivateProperty(id, { etag } = {}) {
 }
 
 /** `activateProperty`: `PropertyActivateInput` (`managerId`), com `If-Match`. */
-export async function activateProperty(id, { managerId }, { etag } = {}) {
+export async function activateProperty(id, { managerId } = {}, { etag } = {}) {
   const { data, etag: nextEtag } = await apiRequest(
     `/properties/${encodeURIComponent(id)}/activate`,
     {

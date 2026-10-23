@@ -499,6 +499,8 @@ export async function activateProperty(id, { managerId } = {}, { etag, roles } =
   const current = findPropertyOrThrow(id);
 
   assertPermission({ roles }, PERMISSIONS.PROPERTIES_UPDATE);
+  // `managerId` ausente é erro do corpo, recusado antes das regras de estado.
+  if (!managerId) throw validationError("managerId");
   assertCurrentVersion(current, etag);
 
   if (current.status !== PROPERTY_STATUS.INACTIVE) {
