@@ -12,6 +12,8 @@ tags:
   - status/rascunho
   - area/backend
   - modulo/usuarios
+  - execucao/concluida
+execucao: concluida
 ---
 
 # TASK-USER-015 — Consultar perfis e substituir as permissões do perfil
@@ -77,7 +79,7 @@ Esta Task fica restrita às operações que o aplicativo já consome. O cadastro
 - [x] `PUT /roles/{code}/permissions` com código fora do catálogo, código descontinuado, código repetido, escopo fora de `allowedScopes` ou `users.adminRole.assign` retorna HTTP 400 com `VALIDATION_ERROR` e o código recusado em `details.field`, sem alterar o perfil.
 - [x] `PUT /roles/admin/permissions` retorna HTTP 409 com `ROLE_IS_PROTECTED`.
 - [x] Com a Auth API indisponível, `PUT /roles/{code}/permissions` retorna HTTP 503 com `SERVICE_UNAVAILABLE`, e as permissões do perfil não mudam.
-- [ ] Com a TASK-INFRA-019 e a TASK-USER-014 aplicadas, o cadastro de cargo no aplicativo, sem mocks, lista os perfis da carga local.
+- [x] Com a TASK-INFRA-019 e a TASK-USER-014 aplicadas, o cadastro de cargo no aplicativo, sem mocks, lista os perfis da carga local. (Ponto 2 do teste no aparelho, 2026-10-23: Galaxy S24 pelo Expo Go listou Cozinha, Gerente de propriedade e Recepção; `GET /roles` 200 pelo gateway.)
 
 ## Pendências
 
