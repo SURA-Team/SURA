@@ -221,6 +221,15 @@ convertido para `image/jpeg`; tipo vazio ou fora de `FileContentType` é recusad
 no aparelho com `VALIDATION_ERROR`, sem chamar o `POST /files`. O contrato não fixa o método da URL
 assinada; o app usa `PUT`.
 
+O arquivo é lido antes do `POST /files` (`services/files/local-file.js`, com a
+classe `File` do `expo-file-system` no Android e no iOS, e
+`local-file.web.js`, com `fetch` conferindo `response.ok`, na web). O
+`sizeBytes` é o tamanho dos bytes lidos, e não o informado pelo seletor; o `PUT`
+leva esses mesmos bytes e o mesmo `Content-Type` declarado no `POST /files`, que
+a assinatura da URL exige. Arquivo inexistente, sem acesso ou vazio recusa com
+`FILE_READ_FAILED`, sem chamar o `POST /files` nem o `PUT` (TASK-ARQ-007). O
+mesmo vale para o envio pelas telas de Arquivos (`sendFile`).
+
 A `photoUrl` vale 15 minutos (ADR-015). O app não a guarda: cada leitura da
 propriedade traz uma nova, e as imagens dela usam `cachePolicy="none"` no
 `expo-image` (`PROPERTY_PHOTO_CACHE_POLICY`, em

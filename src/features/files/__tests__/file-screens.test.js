@@ -20,6 +20,21 @@ jest.mock("@/components/layout/KeyboardAwareScrollView", () => {
   };
 });
 jest.mock("expo-image", () => ({ Image: "ExpoImage" }));
+// Arquivos locais do aparelho, lidos pelo `expo-file-system` (TASK-ARQ-007).
+const mockLocalFiles = new Map();
+jest.mock("expo-file-system", () => ({
+  File: class {
+    constructor(uri) {
+      this.entry = mockLocalFiles.get(uri);
+      this.exists = Boolean(this.entry);
+      this.type = this.entry?.type ?? "";
+    }
+
+    async bytes() {
+      return this.entry.bytes;
+    }
+  },
+}));
 jest.mock("expo-image-picker", () => ({
   launchImageLibraryAsync: jest.fn(),
   requestMediaLibraryPermissionsAsync: jest.fn(async () => ({ granted: true })),
@@ -94,6 +109,7 @@ function signIn(role) {
 
 beforeEach(() => {
   resetFilesMock();
+  mockLocalFiles.clear();
   signIn(ROLES.ADMIN);
 });
 
@@ -333,20 +349,14 @@ describe("envio de arquivo (FEAT-ARQ-001)", () => {
   });
 
   it("sem tamanho no seletor, lê o tamanho e recusa acima de 10 MB (ARQ 02.6)", async () => {
-    const originalFetch = global.fetch;
-    global.fetch = jest.fn(() =>
-      Promise.resolve({ blob: () => Promise.resolve({ size: 11 * 1024 * 1024 }) }),
-    );
-    try {
-      await render(UploadFileScreen);
-      pickNext({ ...PHOTO, fileSize: undefined });
-      await press("Selecionar arquivo");
+    mockLocalFiles.set(PHOTO.uri, { bytes: new Uint8Array(11 * 1024 * 1024) });
 
-      expect(hasText("Arquivo acima do tamanho máximo")).toBe(true);
-      expect(hasText('O arquivo "Fachada nova.jpg" tem 11 MB.')).toBe(true);
-    } finally {
-      global.fetch = originalFetch;
-    }
+    await render(UploadFileScreen);
+    pickNext({ ...PHOTO, fileSize: undefined });
+    await press("Selecionar arquivo");
+
+    expect(hasText("Arquivo acima do tamanho máximo")).toBe(true);
+    expect(hasText('O arquivo "Fachada nova.jpg" tem 11 MB.')).toBe(true);
   });
 
   it("deixa de prometer o aviso quando a verificação não se confirma no prazo", async () => {

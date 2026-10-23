@@ -626,7 +626,9 @@ src/services/files/
   files-service.api.js                implementação real (HTTP e envio pela URL assinada)
   files-service.mock.js               implementação mockada
   file-types.js                       vocabulário do contrato (situações, tipos, limites)
-  local-file.js                       leitura do arquivo escolhido no aparelho (conteúdo e tamanho)
+  local-file.js                       leitura do arquivo escolhido no aparelho, com `expo-file-system` (conteúdo e tamanho)
+  local-file.web.js                   leitura do arquivo escolhido no navegador
+  local-file-error.js                 erro `FILE_READ_FAILED` da leitura
 ```
 
 A decisão entre mock e API real acontece **apenas** em

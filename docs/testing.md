@@ -93,6 +93,11 @@ Cobertos hoje em `src/services/__tests__`:
   `Content-Disposition` e erro no envelope JSON;
 - entrega do arquivo (`deliver-file.test.js`): gravação dos bytes no cache e
   folha de compartilhamento no Android e no iOS; `Blob` local na web;
+- leitura do arquivo local (TASK-ARQ-007, `local-file.test.js` e
+  `files-service.api.test.js`): bytes, tamanho e tipo no Android/iOS e na web;
+  arquivo inexistente, vazio ou com erro na leitura como `FILE_READ_FAILED`;
+  `sizeBytes` do `POST /files` igual aos bytes lidos; `PUT` com os mesmos bytes
+  e o mesmo `Content-Type`; leitura que falha sem `POST /files` nem `PUT`;
 - permissões do usuário: tabela por papel no modo mock
   (`permissions-service.test.js`) e, com os mocks desligados
   (TASK-AUTH-040, `permissions-service.api.test.js`), `GET /api/v1/auth/me/permissions`
@@ -380,6 +385,10 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
       e "Solicitar novo acesso" a traz de volta.
 - [ ] Sair do envio com arquivo escolhido pede "Descartar este envio?".
 - [ ] O voltar do Android volta uma etapa do envio e, na primeira, sai dele.
+- [ ] Sem mocks, no Android e no iOS, a foto da propriedade e o envio por
+      Arquivos chegam ao armazenamento: o `PUT` na URL assinada responde 200, e
+      o `sizeBytes` do `POST /files` é o tamanho do arquivo escolhido
+      (TASK-ARQ-007).
 
 ### Teclado
 

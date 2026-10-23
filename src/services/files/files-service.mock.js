@@ -24,6 +24,8 @@ import {
   FILE_MAX_SIZE_BYTES,
   isAcceptedImageContentType,
 } from "./file-rules";
+import { readLocalFileSize } from "./local-file";
+import { localFileReadError } from "./local-file-error";
 
 // Conteúdo servido pelos arquivos das fixtures. O Metro precisa enxergar cada
 // `require` estaticamente para incluir a imagem no bundle.
@@ -281,6 +283,17 @@ export async function createFile(
     uploadUrl: `${UPLOAD_URL_PREFIX}${file.id}`,
     uploadUrlExpiresAt: new Date(now + UPLOAD_URL_VALIDITY_MS).toISOString(),
   };
+}
+
+// Tamanho do arquivo antes do `createFile`. No mock, vale o informado pelo
+// seletor; sem ele, o próprio arquivo o informa, como na API.
+export async function readFileContent({ uri, sizeBytes }) {
+  const resolvedSize = Number.isFinite(sizeBytes)
+    ? sizeBytes
+    : await readLocalFileSize(uri);
+  if (resolvedSize === null) throw localFileReadError();
+
+  return { content: null, sizeBytes: resolvedSize };
 }
 
 // Envio do binário pela URL assinada. No mock, só registra a `uri` local.
