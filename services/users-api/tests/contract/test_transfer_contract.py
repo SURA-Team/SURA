@@ -395,7 +395,7 @@ def test_troca_de_cargo_com_roles_substitui_os_perfis_e_invalida_o_cache(api: Ap
 
     assert response.status_code == 200
     assert api.roles("recep") == {"cozinha"}
-    assert api.invalidator.calls == [("recep",)]
+    assert api.invalidator.calls == [("recep",), ("recep",)]
 
 
 def test_admin_do_usuario_e_mantido_na_troca_de_cargo(api: Api) -> None:
@@ -410,14 +410,14 @@ def test_sem_troca_de_cargo_os_perfis_nao_mudam_e_o_cache_e_invalidado(api: Api)
     api.transfer("recep", SAME_JOB)
 
     assert api.roles("recep") == {"recepcao"}
-    assert api.invalidator.calls == [("recep",)]
+    assert api.invalidator.calls == [("recep",), ("recep",)]
 
 
 def test_troca_de_cargo_com_os_mesmos_perfis_tambem_invalida_o_cache(api: Api) -> None:
     response = api.transfer("recep", {**NEW_JOB, "roles": ["recepcao"]})
 
     assert response.status_code == 200
-    assert api.invalidator.calls == [("recep",)]
+    assert api.invalidator.calls == [("recep",), ("recep",)]
 
 
 def test_roles_vazio_de_quem_tem_admin_mantem_so_o_admin(api: Api) -> None:
@@ -623,6 +623,24 @@ def test_auth_api_indisponivel_com_perfis_alterados_retorna_503_sem_mudar_nada(a
     assert api.history("recep") == []
     [event] = api.events()
     assert event.success is False
+
+
+def test_falha_da_segunda_invalidacao_nao_desfaz_a_transferencia(api: Api) -> None:
+    # A primeira invalidacao, antes do commit, confirma; a segunda, depois, falha.
+    def fail_after_commit(user_ids, correlation_id):
+        api.invalidator.calls.append(tuple(user_ids))
+        if len(api.invalidator.calls) > 1:
+            raise AuthorizationCacheUnavailableError
+
+    api.invalidator.invalidate_users = fail_after_commit  # type: ignore[method-assign]
+    response = api.transfer("recep", {**NEW_JOB, "roles": ["cozinha"]})
+
+    assert response.status_code == 200
+    assert api.invalidator.calls == [("recep",), ("recep",)]
+    assert api.roles("recep") == {"cozinha"}
+    assert len(api.history("recep")) == 1
+    [event] = api.events()
+    assert event.success is True
 
 
 def test_auth_api_indisponivel_sem_mudar_perfis_tambem_retorna_503(api: Api) -> None:

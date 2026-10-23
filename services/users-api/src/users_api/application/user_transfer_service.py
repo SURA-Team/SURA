@@ -12,7 +12,8 @@ Na ordem, para nada mudar numa recusa:
 7. alcance do escopo e trava do cargo inferior, pela arvore de cargos (403 ou 503);
 8. gravacao numa so transacao. Em toda transferencia, a invalidacao do cache de
    autorizacao do usuario na Auth API roda antes da confirmacao (ADR-030); sem ela, 503
-   e nada muda.
+   e nada muda. Depois do commit, a invalidacao e repetida como melhor esforco, como em
+   `replaceRolePermissions` e no registro do catalogo.
 
 As travas seguem o ADR-030: o cargo atual do transferido precisa ser inferior ao de quem
 transfere, exceto para quem tem o `admin`, e um usuario com o `admin` so e transferido por
@@ -23,6 +24,7 @@ ser inferior ao de quem transfere. Regras decididas por Eduardo Kipper em 2026-1
 
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -60,6 +62,8 @@ from users_api.domain.transfer import (
 )
 from users_api.domain.user import UserStatus
 from users_api.domain.user_query import OfficialLinkIds
+
+logger = logging.getLogger(__name__)
 
 
 class UserTransferService:
@@ -140,6 +144,16 @@ class UserTransferService:
         result = self._repository.transfer(
             subject, request.target, final_roles, principal.user_id, self._clock(), invalidate
         )
+        # Entre a primeira invalidacao e o commit, a Auth API pode ter recarregado o cache
+        # com o vinculo e os perfis anteriores. A segunda, depois do commit, fecha essa
+        # janela; e de melhor esforco, porque a transferencia ja foi gravada.
+        try:
+            self._invalidator.invalidate_users([user_id], correlation_id)
+        except AuthorizationCacheUnavailableError:
+            logger.warning(
+                "Segunda invalidacao do cache de autorizacao falhou",
+                extra={"correlationId": correlation_id, "userId": user_id},
+            )
         self._record(principal, user_id, request, result, transfer_id, correlation_id)
 
         record = self._users.get(user_id)
