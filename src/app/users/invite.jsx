@@ -56,6 +56,9 @@ export default function InviteUserScreen() {
   // convite, é erro de carregamento do formulário.
   const isForbidden =
     !isLoadingPermissions && !permissions.includes(PERMISSIONS.USERS_INVITATIONS_CREATE);
+  // "Vincular perfis ao cargo" só para quem pode gravar os perfis do cargo
+  // (seção 5.6 da especificação de UX/UI de Usuários).
+  const canUpdateJobTitleRoles = permissions.includes(PERMISSIONS.JOB_TITLE_ROLES_UPDATE);
   // O escopo vem junto com as opções: o que ele fixa nasce preenchido.
   const initialValues = useMemo(
     () => applyInvitationScope(EMPTY_INVITATION_VALUES, options?.scope),
@@ -172,6 +175,11 @@ export default function InviteUserScreen() {
           disabled={isSubmitting}
           errors={errors}
           onChange={handleChange}
+          onOpenJobTitleRoles={
+            canUpdateJobTitleRoles && values.jobTitleId
+              ? () => router.push(`/links/job-titles/${values.jobTitleId}`)
+              : undefined
+          }
           onOpenPendingInvitations={() => router.push("/users/invitations")}
           options={options}
           values={values}

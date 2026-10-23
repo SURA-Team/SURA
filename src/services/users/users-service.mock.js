@@ -12,6 +12,7 @@ import {
   MOCK_INACTIVATION_UNAVAILABLE_EMAIL,
   MOCK_INVITATION_SCOPES,
   MOCK_INVITE_FAILURE_PREFIX,
+  MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX,
   MOCK_LAST_MANAGER_EMAIL,
   MOCK_REGISTRATION_FAILURE_PREFIX,
   MOCK_RESEND_FAILURE_EMAIL,
@@ -419,6 +420,17 @@ export async function inviteUser(input = {}, context = {}) {
   const existing = users.find((user) => user.email === email);
   if (existing && existing.status !== USER_STATUS.INVITATION_CANCELLED) {
     throw emailConflict(existing);
+  }
+
+  // O cargo escolhido ainda não tem perfil: o convidado não conseguiria
+  // autenticar (ADR-030). O mock de convite não guarda os perfis do cargo, então
+  // o caso é simulado pelo prefixo do e-mail.
+  if (email.startsWith(MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX)) {
+    throw error(
+      409,
+      "JOB_TITLE_WITHOUT_ROLES",
+      "O cargo escolhido ainda não tem perfil e não pode receber convites.",
+    );
   }
 
   // A Auth API ou o envio do e-mail falham na primeira tentativa. A repetição

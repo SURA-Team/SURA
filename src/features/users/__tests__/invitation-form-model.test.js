@@ -159,6 +159,19 @@ describe("getInvitationErrorFeedback", () => {
     );
   });
 
+  // TASK-USER-019: repetir o envio seria recusado de novo, então não é falha
+  // de conexão.
+  it("leva o JOB_TITLE_WITHOUT_ROLES ao cargo, com o link para os perfis", () => {
+    expect(getInvitationErrorFeedback({ code: "JOB_TITLE_WITHOUT_ROLES" })).toEqual({
+      type: INVITATION_FEEDBACK.FIELD,
+      field: "jobTitleId",
+      tone: "error",
+      message:
+        "Este cargo ainda não tem perfil e não pode receber convites. Escolha outro cargo ou vincule perfis a ele em Vínculos → Cargos.",
+      showJobTitleRolesLink: true,
+    });
+  });
+
   it("trata indisponibilidade e falha de conexão como não enviado", () => {
     expect(getInvitationErrorFeedback({ code: "SERVICE_UNAVAILABLE" }).type).toBe(
       INVITATION_FEEDBACK.UNAVAILABLE,

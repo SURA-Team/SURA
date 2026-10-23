@@ -292,6 +292,8 @@ export const MOCK_ALREADY_ACCEPTED_EMAIL = "ja.aceito@gmail.com";
 // Prefixo de e-mail cujo convite falha na primeira tentativa de cada execução
 // (`SERVICE_UNAVAILABLE`), e é aceito na repetição.
 export const MOCK_INVITE_FAILURE_PREFIX = "falha-envio";
+/** Convites para e-mails com este prefixo caem em cargo sem perfil (409). */
+export const MOCK_JOB_TITLE_WITHOUT_ROLES_PREFIX = "sem-perfil";
 // O mesmo, para a conclusão do autocadastro (USR 03.11).
 export const MOCK_REGISTRATION_FAILURE_PREFIX = "falha-cadastro";
 
