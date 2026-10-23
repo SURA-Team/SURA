@@ -5,9 +5,9 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-13
-aprovado_por: Bianca Volpato
-aprovado_em: 2026-10-13
+atualizado_em: 2026-10-22
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-23
 tags:
   - tipo/ux
   - status/aprovado
@@ -31,14 +31,17 @@ Esta especificação define o comportamento, os estados, as validações e as me
 - passagem do login com a senha temporária para a troca obrigatória de senha, que reutiliza a tela de nova senha;
 - autocadastro no primeiro acesso, com o bloqueio do aplicativo ([FEAT-USER-013 — Autocadastro no primeiro acesso](../../03-modulos/usuarios/features/feat-user-013-autocadastro-no-primeiro-acesso.md));
 - lista de usuários com busca e filtros, e detalhe do usuário ([FEAT-USER-004 — Consulta e edição de usuários](../../03-modulos/usuarios/features/feat-user-004-consulta-e-edicao-de-usuarios.md) e [FEAT-USER-008 — Busca de usuários e perfis](../../03-modulos/usuarios/features/feat-user-008-busca-de-usuarios-e-perfis.md));
-- inativação com motivo e confirmação ([FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md)).
+- inativação com motivo e confirmação ([FEAT-USER-006 — Inativação de usuário com motivo e lista restritiva](../../03-modulos/usuarios/features/feat-user-006-inativacao-de-usuario.md));
+- transferência do usuário para outra propriedade, setor e cargo ([FEAT-USER-005 — Transferência de usuário](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md)), cujo comportamento é acrescentado a esta especificação pela [TASK-UX-019 — Especificar a transferência de usuário](../../09-tasks/ux-ui/task-ux-019-especificar-a-transferencia-de-usuario.md).
+
+> **Decisão de recorte:** por Eduardo Kipper em 2026-10-22, a transferência de usuário passa do recorte `posterior` para `entrega de 23/10`, para destravar os testes sem mocks. A implementação é feita na [TASK-USER-017 — Transferir usuário de propriedade ou de setor](../../09-tasks/backend/task-user-017-transferir-usuario.md) e na [TASK-USER-018](../../09-tasks/frontend/task-user-018-transferir-usuario-no-aplicativo.md). A transferência com aceite pelo destino continua `posterior`, conforme o contrato de Usuários.
 
 ### Fora do escopo
 
 - Redesenho da tela de nova senha, que é reutilizada;
 - dados do próprio perfil e documentos opcionais (FEAT-USER-014);
 - conteúdo dos e-mails do convite, definido em [Conteúdo e Mensagens — E-mails do Convite](../conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md), e mensagens do login com senha temporária, definidas na seção 9 de [Conteúdo e Mensagens — Recuperação e Política de Senha](../conteudo-e-mensagens/mensagens-de-recuperacao-e-politica-de-senha.md);
-- edição, transferência, histórico e perfis, cujo recorte é `posterior`;
+- edição, histórico e perfis, cujo recorte é `posterior`. A transferência saiu desta lista pela decisão de recorte de 2026-10-22, registrada acima;
 - propriedades visuais, medidas, cores e tipografia, que permanecem no Figma e no Design System;
 - decisão das regras de negócio em aberto nas Feature Specs, que permanecem como pendências na seção 15.
 
@@ -453,6 +456,8 @@ Os componentes abaixo são citados pelo nome do [Design System do SURA](../desig
 > **PENDENTE:** definir se outros colaboradores com `users.invitations.create` no mesmo escopo veem, reenviam e cancelam os convites de quem convidou (FEAT-USER-012).
 
 > **PENDENTE:** definir a resposta do detalhe com Estrutura Organizacional indisponível, e o que o detalhe do usuário inativo mostra.
+
+> **PENDENTE:** acrescentar a seção da transferência de usuário, incluída no escopo pela decisão de recorte de 2026-10-22, conforme a TASK-UX-019.
 
 ## Referências
 

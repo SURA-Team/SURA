@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-21
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-21
+atualizado_em: 2026-10-22
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-23
 tags:
   - tipo/ux
   - status/aprovado
@@ -31,10 +31,14 @@ Esta especificação define o comportamento, os estados, as validações e as me
 
 ### Fora do escopo
 
-- Histórico, ocupantes do cargo e transferência ou inativação de usuários pela propriedade, cujo recorte é `posterior`, conforme a TASK-UX-011;
+- Histórico, ocupantes do cargo e inativação de usuários pela propriedade, cujo recorte é `posterior`, conforme a TASK-UX-011;
 - as telas do menu Vínculos — setores do tipo de propriedade, cargos do setor, perfis e cargo superior do cargo e permissões do perfil —, descritas na [FEAT-ORG-008 — Vínculos](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md) e especificadas na [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). Por decisão de Eduardo Kipper de 2026-10-09, registrada na [TASK-DOC-043](../../09-tasks/documentacao/task-doc-043-documentar-o-menu-de-vinculos.md), os cadastros de setor e de cargo não mantêm vínculos;
 - propriedades visuais, medidas, cores e tipografia, que permanecem no Figma e no Design System;
 - decisão das regras de negócio em aberto nas Feature Specs, que permanecem como pendências na seção 11.
+
+> **Decisão de recorte:** por Eduardo Kipper em 2026-10-22, a transferência de usuários ([FEAT-USER-005 — Transferência de usuário](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md)) passa do recorte `posterior` para `entrega de 23/10`, para destravar os testes sem mocks. Por isso, ela saiu do "Fora do escopo" acima. A transferência é do módulo de Usuários: o backend é a [TASK-USER-017 — Transferir usuário de propriedade ou de setor](../../09-tasks/backend/task-user-017-transferir-usuario.md), e a tela é especificada na Especificação de UX/UI de Usuários pela [TASK-UX-019 — Especificar a transferência de usuário](../../09-tasks/ux-ui/task-ux-019-especificar-a-transferencia-de-usuario.md), que a coloca no detalhe do usuário.
+
+> **PENDENTE:** definir se a tela da propriedade também oferece a transferência dos usuários vinculados, como prevê o inventário de funcionalidades ("Aparece na tela da propriedade"), ou se a ação fica só no detalhe do usuário.
 
 ## 2. Fontes e situação delas
 
