@@ -162,7 +162,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-USER-011](backend/task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md) | Backend | Expor a busca de candidatos a responsável de propriedade no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-012](backend/task-user-012-contar-vinculos-por-setor.md) | Backend | Contar usuários e convites por setor, consultar os cargos distintos por propriedade e bloquear a retirada de setor do tipo | `aprovado` · execução `concluida` |
 | [TASK-USER-013](frontend/task-user-013-consumir-user-api-real-no-aplicativo.md) | Frontend | Consumir no aplicativo o Serviço de Usuários real | `aprovado` · execução `concluida` |
-| [TASK-USER-014](backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) | Backend | Registrar o catálogo de permissões de Usuários | `aprovado` |
+| [TASK-USER-014](backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) | Backend | Registrar o catálogo de permissões de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-015](backend/task-user-015-consultar-perfis-e-substituir-permissoes.md) | Backend | Consultar perfis e substituir as permissões do perfil | `aprovado` |
 | [TASK-USER-016](backend/task-user-016-consultar-endereco-por-cep.md) | Backend | Consultar endereço pelo CEP no Serviço de Usuários | `aprovado` |
 | [TASK-USER-017](backend/task-user-017-transferir-usuario.md) | Backend | Transferir usuário de propriedade ou de setor | `aprovado` |
