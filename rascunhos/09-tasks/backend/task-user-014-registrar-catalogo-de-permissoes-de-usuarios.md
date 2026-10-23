@@ -4,6 +4,7 @@ status: rascunho
 identificador: TASK-USER-014
 modulo: usuarios
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por:
 aprovado_em:
@@ -12,6 +13,7 @@ tags:
   - status/rascunho
   - area/backend
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-USER-014 — Registrar o catálogo de permissões de Usuários
@@ -69,7 +71,7 @@ O [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.y
 - [x] Depois do comando, `listPermissions` com `service=users`, ou a consulta direta ao banco enquanto a TASK-USER-015 não estiver na `dev`, devolve as 13 permissões `users.*` do contrato, com os escopos aceitos definidos.
 - [x] Rodar o comando duas vezes com o mesmo catálogo não altera o catálogo e não chama a invalidação do cache.
 - [x] Com o comando executado, `getUserAuthorization` do administrador local devolve as permissões `users.*`, sem escopo.
-- [ ] Com o comando executado e a TASK-INFRA-019 aplicada, o administrador local recebe HTTP 200 em `listUsers` e em `getJobTitleRoles` pelo ponto de entrada.
+- [x] Com o comando executado e a TASK-INFRA-019 aplicada, o administrador local recebe HTTP 200 em `listUsers` e em `getJobTitleRoles` pelo ponto de entrada. (Ponto 4, composição da branch local `teste/ponto-4` (SURA#101–#111 juntos), pelo ponto de entrada, 2026-10-23: `admin@sura.local` recebeu `GET /api/v1/users` 200 e `GET /api/v1/job-title-roles/job-title-receptionist` 200, com o perfil `recepcao`; `GET /users` 200 também nos Pontos 1 a 3.)
 - [x] Na composição local, o comando roda a cada subida, e uma falha aparece no log e no código de saída do serviço que o executa. (Subidas da composição nos Pontos 2 e 3, 2026-10-23: `users-api-catalogo` rodou em cada `up` e terminou com código 0; com banco inexistente, a imagem gravou o log `ERROR` com `reason` e saiu com código 1, como no SURA#103.)
 
 ## Pendências
