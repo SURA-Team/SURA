@@ -15,7 +15,9 @@ import {
   readSubmitError,
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
-import usePropertyAddressLookup from "@/features/properties/use-property-address-lookup";
+import usePropertyAddressLookup, {
+  isZipCodeIncomplete,
+} from "@/features/properties/use-property-address-lookup";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import { fontVariants } from "@/theme";
@@ -74,6 +76,9 @@ export default function PropertyForm({
   // disso enviaria o cadastro duas vezes.
   const isSubmittingRef = useRef(false);
   const addressLookup = usePropertyAddressLookup();
+  const isAddressBlocked =
+    currentStep === ADDRESS_STEP &&
+    (addressLookup.isLookingUp || isZipCodeIncomplete(values.zipCode));
 
   const goToStep = useCallback(
     (nextStep) => {
@@ -152,6 +157,9 @@ export default function PropertyForm({
       goToStep(step);
       return;
     }
+
+    // Avançar espera a consulta do CEP, como "Próximo" (seção 5.2.1).
+    if (isAddressBlocked) return;
 
     if (validateUntil(step)) goToStep(step);
   }
@@ -294,14 +302,14 @@ export default function PropertyForm({
           textStyle={styles.actionText}
         />
         <Button
-          // Seção 5.2.1: "Próximo" espera a consulta do CEP.
-          disabled={currentStep === ADDRESS_STEP && addressLookup.isLookingUp}
+          // Seção 5.2.1: "Próximo" espera a consulta do CEP e o CEP completo.
+          disabled={isAddressBlocked}
           label={currentStep === LAST_STEP ? submitLabel : "Próximo"}
           loading={isSubmitting}
           loadingLabel="Enviando…"
           onPress={handleNext}
           size={BUTTON_SIZES.LARGE}
-          style={styles.actionButton}
+          style={[styles.actionButton, isAddressBlocked && styles.dimmed]}
           textStyle={styles.actionText}
         />
       </View>

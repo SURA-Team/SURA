@@ -104,11 +104,36 @@ describe("endereço da propriedade pelo CEP", () => {
     expect(field("Número").props.value).toBe("1250");
   });
 
-  it("não consulta CEP incompleto", async () => {
+  it("não consulta CEP incompleto, aponta o erro e desabilita \"Salvar alterações\"", async () => {
     await render();
     await type("CEP", "01310");
 
     expect(apiRequest).not.toHaveBeenCalled();
+    expect(field("CEP").props.error).toBe("Informe um CEP válido.");
+    expect(saveButton().props.disabled).toBe(true);
+  });
+
+  it("sessão recusada não apaga o endereço nem diz que o CEP não existe", async () => {
+    apiRequest.mockRejectedValue(
+      new ApiRequestError("Sessão", { status: 401, code: "AUTH_ACCESS_TOKEN_FAILED" }),
+    );
+    await render();
+    await type("CEP", "01310100");
+
+    expect(field("Logradouro").props.value).toBe("Rua Bento Viana");
+    expect(field("Número").props.value).toBe("1250");
+    expect(field("CEP").props.error).toBeUndefined();
+  });
+
+  it("logradouro e bairro que o CEP novo não traz não ficam do endereço anterior", async () => {
+    apiRequest.mockResolvedValue({ postalCode: "89990000", street: "", district: "", city: "Cidade X", state: "SC" });
+    await render();
+    await type("CEP", "89990000");
+
+    expect(field("Cidade").props.value).toBe("Cidade X");
+    expect(field("Logradouro").props.value).toBe("");
+    expect(field("Bairro").props.value).toBe("");
+    expect(field("Logradouro").props.locked).toBeFalsy();
   });
 
   it("consulta o CEP completo, preenche e bloqueia os campos encontrados", async () => {

@@ -3,8 +3,11 @@ import FormSection from "@/components/ui/FormSection";
 import InlineNotice from "@/components/ui/InlineNotice";
 import SelectField from "@/components/ui/SelectField";
 import TextField, { FIELD_APPEARANCES } from "@/components/ui/TextField";
-import { maskZipCode } from "@/features/properties/property-form-model";
-import { ADDRESS_LOOKUP_STATE } from "@/features/properties/use-property-address-lookup";
+import { PROPERTY_FIELD_MESSAGES, maskZipCode } from "@/features/properties/property-form-model";
+import {
+  ADDRESS_LOOKUP_STATE,
+  isZipCodeIncomplete,
+} from "@/features/properties/use-property-address-lookup";
 
 // Textos da consulta do CEP (seção 4.1 das Mensagens).
 const LOOKUP_HINTS = Object.freeze({
@@ -34,6 +37,11 @@ export default function PropertyAddressStep({
   const lookupState = addressLookup?.lookupState ?? ADDRESS_LOOKUP_STATE.IDLE;
   const isLookingUp = lookupState === ADDRESS_LOOKUP_STATE.LOADING;
   const isNotFound = lookupState === ADDRESS_LOOKUP_STATE.NOT_FOUND;
+  // Com a consulta, o CEP incompleto já aparece como erro (seção 5.2.1).
+  const isIncomplete = Boolean(addressLookup) && isZipCodeIncomplete(values.zipCode);
+  let zipCodeNotice;
+  if (isIncomplete) zipCodeNotice = PROPERTY_FIELD_MESSAGES.zipCode;
+  else if (isNotFound) zipCodeNotice = ZIP_CODE_NOT_FOUND_MESSAGE;
   const isLocked = (field) => addressLookup?.lockedFields.includes(field) ?? false;
   const stateLabel =
     options.states?.find((option) => option.value === values.stateCode)?.label ??
@@ -56,8 +64,8 @@ export default function PropertyAddressStep({
 
       <TextField
         appearance={appearance}
-        error={errors.zipCode ?? (isNotFound ? ZIP_CODE_NOT_FOUND_MESSAGE : undefined)}
-        errorTone={errors.zipCode ? "error" : "warning"}
+        error={errors.zipCode ?? zipCodeNotice}
+        errorTone={errors.zipCode || isIncomplete ? "error" : "warning"}
         hint={LOOKUP_HINTS[lookupState]}
         keyboardType="number-pad"
         label="CEP"
@@ -72,7 +80,7 @@ export default function PropertyAddressStep({
         style={[styles.fields, isLookingUp && styles.dimmed]}
       >
         {isLocked("stateCode") ? (
-          <TextField label="Estado" locked value={stateLabel} />
+          <TextField error={errors.stateCode} label="Estado" locked value={stateLabel} />
         ) : (
           <SelectField
             appearance={appearance}

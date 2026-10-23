@@ -2,6 +2,27 @@ import { useRef, useState } from "react";
 import { digitsOf } from "@/features/properties/property-form-model";
 import { lookupAddressByPostalCode } from "@/services/users/users-service";
 
+/** CEP começado e ainda sem os 8 dígitos (seção 5.2.1: CEP em formato inválido). */
+export function isZipCodeIncomplete(zipCode) {
+  const length = digitsOf(zipCode).length;
+
+  return length > 0 && length < 8;
+}
+
+// Recusas que liberam o preenchimento manual (ADR-027): CEP não encontrado,
+// serviço indisponível ou sem resposta. As demais, como sessão expirada, não
+// apagam o que já está no formulário.
+function allowsManualAddress(error) {
+  const status = error?.status;
+
+  return (
+    error?.code === "ADDRESS_NOT_FOUND" ||
+    error?.code === "SERVICE_UNAVAILABLE" ||
+    !status ||
+    status >= 500
+  );
+}
+
 export const ADDRESS_LOOKUP_STATE = Object.freeze({
   IDLE: "idle",
   LOADING: "loading",
@@ -56,11 +77,17 @@ export default function usePropertyAddressLookup() {
         }).filter(([, value]) => String(value ?? "").trim()),
       );
 
-      onChange(found);
+      // Logradouro e bairro que o CEP novo não trouxe eram do endereço anterior.
+      onChange({ street: "", district: "", ...found });
       setLockedFields(Object.keys(found));
       setLookupState(ADDRESS_LOOKUP_STATE.FOUND);
-    } catch {
+    } catch (error) {
       if (lookupId !== lookupIdRef.current) return;
+
+      if (!allowsManualAddress(error)) {
+        setLookupState(ADDRESS_LOOKUP_STATE.IDLE);
+        return;
+      }
 
       onChange(Object.fromEntries(MANUAL_ADDRESS_FIELDS.map((field) => [field, ""])));
       setLookupState(ADDRESS_LOOKUP_STATE.NOT_FOUND);

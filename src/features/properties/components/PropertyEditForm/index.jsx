@@ -18,7 +18,9 @@ import {
   readSubmitError,
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
-import usePropertyAddressLookup from "@/features/properties/use-property-address-lookup";
+import usePropertyAddressLookup, {
+  isZipCodeIncomplete,
+} from "@/features/properties/use-property-address-lookup";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -76,6 +78,7 @@ export default function PropertyEditForm({
   const [pendingSection, setPendingSection] = useState(null);
   // Abrir a seção não consulta o CEP; só mudá-lo consulta (seção 5.2.1).
   const addressLookup = usePropertyAddressLookup();
+  const isAddressBlocked = addressLookup.isLookingUp || isZipCodeIncomplete(values.zipCode);
 
   // Depois de salvar, o que foi gravado passa a ser o ponto de partida.
   if (savedValues !== valuesSource) {
@@ -144,9 +147,9 @@ export default function PropertyEditForm({
     setIsSubmitting(true);
 
     try {
+      // Os campos preenchidos pelo CEP continuam bloqueados depois de salvar:
+      // `onSubmit` também resolve no conflito e na falta de permissão.
       await onSubmit(mergeStepValues(step, values, savedValues));
-      // O que foi gravado deixa de ser resultado de consulta.
-      addressLookup.reset();
     } catch (error) {
       // Conflito e falta de permissão são pop-ups da tela (`onSubmit` resolve
       // sem lançar). Aqui chegam as recusas de campo e as falhas gerais.
@@ -205,7 +208,7 @@ export default function PropertyEditForm({
           textStyle={styles.actionText}
         />
         <Button
-          disabled={!isDirty || addressLookup.isLookingUp}
+          disabled={!isDirty || isAddressBlocked}
           label="Salvar alterações"
           loading={isSubmitting}
           loadingLabel="Enviando…"
@@ -213,7 +216,7 @@ export default function PropertyEditForm({
           size={BUTTON_SIZES.LARGE}
           style={[
             styles.actionButton,
-            (!isDirty || addressLookup.isLookingUp) && !isSubmitting && styles.dimmed,
+            (!isDirty || isAddressBlocked) && !isSubmitting && styles.dimmed,
           ]}
           textStyle={styles.actionText}
         />

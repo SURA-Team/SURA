@@ -125,6 +125,9 @@ export const INITIAL_PROPERTY_FORM_VALUES = Object.freeze({
   number: "",
   complement: "",
   district: "",
+  // `addressLine` como veio do servidor: sem mudança nos campos do endereço, é
+  // ele que volta no `PUT`, sem recompor o texto.
+  savedAddressLine: "",
   managerId: "",
   // Só `managerId` identifica o responsável; o texto da busca não vale.
   managerQuery: "",
@@ -204,8 +207,11 @@ export function splitAddressLine(addressLine) {
   const line = separator >= 0 ? text.slice(0, separator) : text;
   const district = separator >= 0 ? text.slice(separator + 3).trim() : "";
   const [street, number, ...complement] = line.split(",").map((part) => part.trim());
+  // Travessão ou hífen solto fora do separador do bairro é formato antigo, como
+  // "R. Bento Viana, 1250 – Batel".
+  const hasLooseDash = /\s[–—-]\s/.test(line);
 
-  if (!street || !number || complement.some((part) => !part)) {
+  if (!street || !number || hasLooseDash || complement.some((part) => !part)) {
     return { street: text, number: "", complement: "", district: "" };
   }
 
@@ -229,6 +235,7 @@ export function toPropertyFormValues(property) {
     stateCode: property.stateCode ?? "",
     city: property.city ?? "",
     ...splitAddressLine(property.addressLine),
+    savedAddressLine: property.addressLine ?? "",
     managerId: property.managerId ?? "",
     managerQuery: property.managerName ?? "",
     managerName: property.managerName ?? "",
@@ -247,6 +254,17 @@ function optionalText(value) {
   return text ? text : undefined;
 }
 
+/**
+ * `addressLine` a enviar: o gravado, quando os campos do endereço continuam os
+ * que vieram dele, para que salvar outra seção não reescreva o texto.
+ */
+function addressLineOf(values) {
+  const composed = composeAddressLine(values);
+  const saved = values.savedAddressLine;
+
+  return saved && composeAddressLine(splitAddressLine(saved)) === composed ? saved : composed;
+}
+
 /** Campos comuns a `PropertyInput` e `PropertyUpdateInput`, sem os vazios. */
 function toEditableInput(values) {
   const input = {
@@ -256,7 +274,7 @@ function toEditableInput(values) {
     zipCode: digitsOf(values.zipCode),
     stateCode: values.stateCode,
     city: values.city.trim(),
-    addressLine: composeAddressLine(values),
+    addressLine: addressLineOf(values),
     managerId: values.managerId,
     phone: optionalText(digitsOf(values.phone)),
     email: optionalText(values.email),

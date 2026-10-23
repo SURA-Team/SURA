@@ -423,6 +423,21 @@ describe("endereço em campos separados", () => {
       complement: "",
       district: "",
     });
+    expect(splitAddressLine("R. Bento Viana, 1250 – Batel").street).toBe(
+      "R. Bento Viana, 1250 – Batel",
+    );
+  });
+
+  it("salvar outra seção não reescreve o `addressLine` gravado", () => {
+    const values = toPropertyFormValues({
+      name: "X",
+      document: "46905193000120",
+      zipCode: "80420100",
+      addressLine: "Rua A,10",
+    });
+
+    expect(toPropertyUpdateInput(values).addressLine).toBe("Rua A,10");
+    expect(toPropertyUpdateInput({ ...values, number: "12" }).addressLine).toBe("Rua A, 12");
   });
 
   it("aponta Logradouro quando o servidor recusa `addressLine`", () => {
