@@ -18,6 +18,9 @@ import {
   readSubmitError,
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
+import usePropertyAddressLookup, {
+  isZipCodeIncomplete,
+} from "@/features/properties/use-property-address-lookup";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import { colors, fontVariants, typography } from "@/theme";
 
@@ -73,6 +76,9 @@ export default function PropertyEditForm({
   const isSubmittingRef = useRef(false);
   const [submitError, setSubmitError] = useState("");
   const [pendingSection, setPendingSection] = useState(null);
+  // Abrir a seção não consulta o CEP; só mudá-lo consulta (seção 5.2.1).
+  const addressLookup = usePropertyAddressLookup();
+  const isAddressBlocked = addressLookup.isLookingUp || isZipCodeIncomplete(values.zipCode);
 
   // Depois de salvar, o que foi gravado passa a ser o ponto de partida.
   if (savedValues !== valuesSource) {
@@ -113,6 +119,7 @@ export default function PropertyEditForm({
     setValues(savedValues);
     setErrors({});
     setSubmitError("");
+    addressLookup.reset();
     onSectionChange(nextSection);
   }
 
@@ -140,6 +147,8 @@ export default function PropertyEditForm({
     setIsSubmitting(true);
 
     try {
+      // Os campos preenchidos pelo CEP continuam bloqueados depois de salvar:
+      // `onSubmit` também resolve no conflito e na falta de permissão.
       await onSubmit(mergeStepValues(step, values, savedValues));
     } catch (error) {
       // Conflito e falta de permissão são pop-ups da tela (`onSubmit` resolve
@@ -176,6 +185,7 @@ export default function PropertyEditForm({
       />
 
       <StepComponent
+        addressLookup={addressLookup}
         currentStatus={currentStatus}
         errors={errors}
         isEditing
@@ -198,13 +208,16 @@ export default function PropertyEditForm({
           textStyle={styles.actionText}
         />
         <Button
-          disabled={!isDirty}
+          disabled={!isDirty || isAddressBlocked}
           label="Salvar alterações"
           loading={isSubmitting}
           loadingLabel="Enviando…"
           onPress={handleSubmit}
           size={BUTTON_SIZES.LARGE}
-          style={[styles.actionButton, !isDirty && !isSubmitting && styles.dimmed]}
+          style={[
+            styles.actionButton,
+            (!isDirty || isAddressBlocked) && !isSubmitting && styles.dimmed,
+          ]}
           textStyle={styles.actionText}
         />
       </View>

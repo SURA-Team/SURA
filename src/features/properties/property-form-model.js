@@ -36,7 +36,11 @@ export function getFormErrorNotice(errors) {
 
 export const PROPERTY_FORM_STEPS = Object.freeze([
   Object.freeze({ key: "data", label: "Dados", fields: ["name", "type", "document", "status"] }),
-  Object.freeze({ key: "address", label: "Endereço", fields: ["zipCode", "stateCode", "city", "addressLine"] }),
+  Object.freeze({
+    key: "address",
+    label: "Endereço",
+    fields: ["zipCode", "stateCode", "city", "street", "number", "complement", "district"],
+  }),
   Object.freeze({
     key: "contact",
     label: "Contato",
@@ -64,10 +68,9 @@ export function filterStatusOptionsForCreate(statusOptions = []) {
 }
 
 /**
- * Situações oferecidas na edição. Inativar é a ação própria do detalhe
- * (`inactivateProperty`), e a reativação ainda não existe no contrato
- * (RN-ORG-10, pendência da seção 5.4 da especificação). Por isso a propriedade
- * inativa mostra a situação só para leitura (`isStatusEditable`).
+ * Situações oferecidas na edição. Inativar e reativar são ações próprias do
+ * detalhe (`inactivateProperty` e `activateProperty`, TASK-ORG-024). Por isso a
+ * propriedade inativa mostra a situação só para leitura (`isStatusEditable`).
  */
 export function filterStatusOptionsForEditing(statusOptions = [], currentStatus) {
   if (currentStatus === PROPERTY_STATUS.INACTIVE) {
@@ -115,7 +118,15 @@ export const INITIAL_PROPERTY_FORM_VALUES = Object.freeze({
   zipCode: "",
   stateCode: "",
   city: "",
-  addressLine: "",
+  // Campos separados que compõem `addressLine` (seção 5.2.1;
+  // `composeAddressLine`).
+  street: "",
+  number: "",
+  complement: "",
+  district: "",
+  // `addressLine` como veio do servidor: sem mudança nos campos do endereço, é
+  // ele que volta no `PUT`, sem recompor o texto.
+  savedAddressLine: "",
   managerId: "",
   // Só `managerId` identifica o responsável; o texto da busca não vale.
   managerQuery: "",
@@ -169,6 +180,47 @@ export function maskPhone(value) {
 }
 
 /**
+ * `addressLine` do contrato a partir dos campos separados, no formato
+ * `<logradouro>, <número>, <complemento> — <bairro>` da seção 5.2.1, sem as
+ * partes vazias: "Avenida Central, 120 — Centro".
+ */
+export function composeAddressLine({ street, number, complement, district }) {
+  const line = [street, number, complement]
+    .map((part) => String(part ?? "").trim())
+    .filter(Boolean)
+    .join(", ");
+  const neighborhood = String(district ?? "").trim();
+
+  return neighborhood ? `${line} — ${neighborhood}` : line;
+}
+
+/**
+ * Campos separados a partir do `addressLine` gravado. O texto no formato de
+ * `composeAddressLine`, com ao menos logradouro e número, volta às partes; o
+ * que não segue o formato, como os endereços gravados antes dos campos
+ * separados, vai inteiro para Logradouro, para o colaborador corrigir.
+ */
+export function splitAddressLine(addressLine) {
+  const text = String(addressLine ?? "").trim();
+  const separator = text.lastIndexOf(" — ");
+  const line = separator >= 0 ? text.slice(0, separator) : text;
+  const district = separator >= 0 ? text.slice(separator + 3).trim() : "";
+  const [street, number, ...complement] = line.split(",").map((part) => part.trim());
+  // Travessão ou hífen solto no logradouro ou no número, ou travessão no
+  // complemento, é formato antigo, como "R. Bento Viana, 1250 – Batel". O
+  // hífen no complemento é do próprio texto: "Bloco B - Apto 3".
+  const hasLooseDash =
+    [street, number].some((part) => /\s[–—-]\s/.test(part ?? "")) ||
+    complement.some((part) => /\s[–—]\s/.test(part));
+
+  if (!street || !number || hasLooseDash || complement.some((part) => !part)) {
+    return { street: text, number: "", complement: "", district: "" };
+  }
+
+  return { street, number, complement: complement.join(", "), district };
+}
+
+/**
  * Valores do formulário a partir de uma `Property` do contrato. As máscaras são
  * reaplicadas porque o contrato guarda CNPJ, CEP e telefone só com dígitos.
  */
@@ -184,7 +236,8 @@ export function toPropertyFormValues(property) {
     zipCode: maskZipCode(property.zipCode),
     stateCode: property.stateCode ?? "",
     city: property.city ?? "",
-    addressLine: property.addressLine ?? "",
+    ...splitAddressLine(property.addressLine),
+    savedAddressLine: property.addressLine ?? "",
     managerId: property.managerId ?? "",
     managerQuery: property.managerName ?? "",
     managerName: property.managerName ?? "",
@@ -203,6 +256,17 @@ function optionalText(value) {
   return text ? text : undefined;
 }
 
+/**
+ * `addressLine` a enviar: o gravado, quando os campos do endereço continuam os
+ * que vieram dele, para que salvar outra seção não reescreva o texto.
+ */
+function addressLineOf(values) {
+  const composed = composeAddressLine(values);
+  const saved = values.savedAddressLine;
+
+  return saved && composeAddressLine(splitAddressLine(saved)) === composed ? saved : composed;
+}
+
 /** Campos comuns a `PropertyInput` e `PropertyUpdateInput`, sem os vazios. */
 function toEditableInput(values) {
   const input = {
@@ -212,7 +276,7 @@ function toEditableInput(values) {
     zipCode: digitsOf(values.zipCode),
     stateCode: values.stateCode,
     city: values.city.trim(),
-    addressLine: values.addressLine.trim(),
+    addressLine: addressLineOf(values),
     managerId: values.managerId,
     phone: optionalText(digitsOf(values.phone)),
     email: optionalText(values.email),
@@ -260,7 +324,10 @@ const STEP_VALIDATORS = [
     else if (zipDigits.length !== 8) errors.zipCode = PROPERTY_FIELD_MESSAGES.zipCode;
     if (!values.stateCode) errors.stateCode = PROPERTY_FIELD_MESSAGES.invalidOption;
     if (!values.city.trim()) errors.city = PROPERTY_FIELD_MESSAGES.required;
-    if (!values.addressLine.trim()) errors.addressLine = PROPERTY_FIELD_MESSAGES.required;
+    // Logradouro (RN-ORG-198) e Número obrigatórios; Complemento e Bairro
+    // opcionais, por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-025).
+    if (!values.street.trim()) errors.street = PROPERTY_FIELD_MESSAGES.required;
+    if (!values.number.trim()) errors.number = PROPERTY_FIELD_MESSAGES.required;
 
     return errors;
   },
@@ -307,7 +374,8 @@ export function findFirstInvalidStep(values) {
 }
 
 // Campo do contrato -> campo do formulário, para apontar o erro do servidor.
-const FORM_FIELD_BY_API_FIELD = Object.freeze({ photoFileId: "photo" });
+// `addressLine` é composto dos campos separados; a recusa aponta Logradouro.
+const FORM_FIELD_BY_API_FIELD = Object.freeze({ photoFileId: "photo", addressLine: "street" });
 const SELECT_FIELDS = Object.freeze(["type", "status", "stateCode", "managerId"]);
 const FIELD_FORMAT_MESSAGES = Object.freeze({
   document: PROPERTY_FIELD_MESSAGES.document,

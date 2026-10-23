@@ -91,7 +91,10 @@ export async function completeMyRegistration(input, context = {}) {
   return implementation().completeMyRegistration(input, context);
 }
 
-/** `lookupAddressByPostalCode`: endereço do CEP, pelo ViaCEP (ADR-027). */
+/**
+ * `lookupAddressByPostalCode`: endereço do CEP, pelo ViaCEP (ADR-027). Usada no
+ * autocadastro e no endereço da propriedade (TASK-ORG-025).
+ */
 export async function lookupAddressByPostalCode(postalCode) {
   return implementation().lookupAddressByPostalCode(postalCode);
 }

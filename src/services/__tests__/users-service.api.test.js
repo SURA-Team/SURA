@@ -228,3 +228,35 @@ describe("users-service.api", () => {
     });
   });
 });
+
+// TASK-ORG-025: a consulta do CEP sai do mock no modo real, para o autocadastro
+// e para o endereço da propriedade.
+describe("lookupAddressByPostalCode", () => {
+  it("chama `GET /users/address-lookup` com o CEP na query", async () => {
+    apiRequest.mockResolvedValue({ postalCode: "80010000", street: "Rua XV de Novembro" });
+
+    await expect(api.lookupAddressByPostalCode("80010-000")).resolves.toEqual(
+      expect.objectContaining({ street: "Rua XV de Novembro" }),
+    );
+    expect(apiRequest).toHaveBeenCalledWith("/users/address-lookup?postalCode=80010-000", {
+      authenticated: true,
+    });
+  });
+
+  it("a fachada usa a API real quando os mocks estão desligados", async () => {
+    const previous = process.env.EXPO_PUBLIC_USE_MOCKS;
+    process.env.EXPO_PUBLIC_USE_MOCKS = "false";
+    apiRequest.mockResolvedValue({ postalCode: "01310100" });
+
+    try {
+      const { lookupAddressByPostalCode } = require("../users/users-service");
+      await lookupAddressByPostalCode("01310100");
+    } finally {
+      process.env.EXPO_PUBLIC_USE_MOCKS = previous;
+    }
+
+    expect(apiRequest).toHaveBeenCalledWith("/users/address-lookup?postalCode=01310100", {
+      authenticated: true,
+    });
+  });
+});

@@ -142,6 +142,21 @@ export async function inactivateSector(id, { etag } = {}) {
   return { sector: data, etag: nextEtag };
 }
 
+/** `activateSector`: sem corpo, com `If-Match`. */
+export async function activateSector(id, { etag } = {}) {
+  const { data, etag: nextEtag } = await apiRequest(
+    `/sectors/${encodeURIComponent(id)}/activate`,
+    {
+      method: "POST",
+      authenticated: true,
+      headers: etag ? { "If-Match": etag } : undefined,
+      withEtag: true,
+    },
+  );
+
+  return { sector: data, etag: nextEtag };
+}
+
 /** `getSectorJobTitles`, com o `ETag` da lista de cargos do setor. */
 export async function getSectorJobTitles(id) {
   const { data, etag } = await apiRequest(`/sectors/${encodeURIComponent(id)}/job-titles`, {

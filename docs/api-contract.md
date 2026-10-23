@@ -185,8 +185,15 @@ autenticadas.
 | `createProperty(input)` | `POST /properties` com `PropertyInput` |
 | `updateProperty(id, input, { etag })` | `PUT /properties/{id}` com `PropertyUpdateInput` e `If-Match` |
 | `inactivateProperty(id, { etag })` | `POST /properties/{id}/inactivate` com `If-Match` |
+| `activateProperty(id, { managerId }, { etag })` | `POST /properties/{id}/activate` com `{ managerId }` e `If-Match`, devolve `{ property, etag }` (TASK-ORG-024) |
 
 Como o app monta os corpos (`features/properties/property-form-model.js`):
+
+- `addressLine` é composto dos campos Logradouro, Número, Complemento e Bairro
+  no formato `<logradouro>, <número>, <complemento> — <bairro>`, sem as partes
+  vazias (seção 5.2.1 da especificação, TASK-ORG-025). Na edição, o texto
+  gravado nesse formato volta aos campos; o que não segue o formato vai inteiro
+  para Logradouro. Uma recusa em `addressLine` aponta Logradouro.
 
 - CNPJ, CEP e telefone vão só com dígitos; a máscara é da interface;
 - a UF vai em `stateCode`; a região é derivada pelo servidor;
@@ -279,6 +286,7 @@ autenticadas e os caminhos vão sem o prefixo, que o cliente acrescenta.
 | `createSector({ name, type })` | `POST /sectors`, sem `jobTitleIds` |
 | `updateSector(id, { name, type }, { etag })` | `PUT /sectors/{id}` com `If-Match`, devolve `{ sector, etag }` |
 | `inactivateSector(id, { etag })` | `POST /sectors/{id}/inactivate` com `If-Match`, devolve `{ sector, etag }` |
+| `activateSector(id, { etag })` | `POST /sectors/{id}/activate` com `If-Match`, devolve `{ sector, etag }` (TASK-ORG-024) |
 | `getSectorJobTitles(id)` | `GET /sectors/{id}/job-titles`, devolve `{ sectorId, jobTitles, etag }` |
 | `replaceSectorJobTitles(id, { jobTitleIds }, { etag })` | `PUT /sectors/{id}/job-titles` com `{ jobTitleIds }` e `If-Match` |
 
@@ -405,7 +413,9 @@ Divergências conhecidas:
   que faltam no contrato.
 - `getMyProfile`, `completeMyRegistration` e `lookupAddressByPostalCode`
   chamam `/users/me`, `/users/me/registration` e `/users/address-lookup` no
-  modo real (TASK-USER-022). `uploadProfilePhoto` envia a foto ao Serviço de
+  modo real (TASK-USER-022). O endereço da propriedade usa a mesma consulta
+  (TASK-ORG-025); `ADDRESS_NOT_FOUND`, falha de conexão e 503 levam ao
+  preenchimento manual (ADR-027). `uploadProfilePhoto` envia a foto ao Serviço de
   Arquivos com `purpose: "profilePhoto"` (ADR-015) e devolve
   `verification: "pending"`, porque a verificação do ADR-023 é assíncrona: a
   recusa posterior da foto não aparece na tela do autocadastro.
@@ -424,14 +434,15 @@ Divergências conhecidas:
 | `updateJobTitle(id, { name, description? })` | `PUT /job-titles/{id}`, sem `If-Match` |
 | `updateJobTitleParent(id, { parentJobTitleId })` | `PUT /job-titles/{id}/parent`, com `parentJobTitleId` ou `null` |
 | `inactivateJobTitle(id)` | `POST /job-titles/{id}/inactivate`, sem `If-Match` |
+| `activateJobTitle(id)` | `POST /job-titles/{id}/activate`, sem corpo e sem `If-Match` (TASK-ORG-024) |
 
 As telas de `/job-titles` (TASK-ORG-013) usam a busca por trecho do nome e o
 filtro `status`. A edição e a inativação de cargo não têm controle otimista
 (TASK-DOC-042), por isso não há conflito de edição. O `JobTitleInput` só aceita
 `name` e `description`: o cargo superior tem rota própria,
 `PUT /job-titles/{id}/parent` (`updateJobTitleParent`, ADR-030), usada só em
-Vínculos → Cargos (TASK-ORG-018). `activateJobTitle` e `deleteJobTitle` não são consumidos: a tela não
-reativa nem exclui cargo no MVP.
+Vínculos → Cargos (TASK-ORG-018). A reativação (`activateJobTitle`) fica no detalhe do cargo (TASK-ORG-024);
+`deleteJobTitle` não é consumido: a tela não exclui cargo no MVP.
 
 ### Perfis do cargo
 

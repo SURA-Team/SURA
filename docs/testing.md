@@ -409,6 +409,20 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
 - [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no
       console.
 
+### Endereço da propriedade pelo CEP
+
+- [ ] Com mocks e sem mocks, digitar um CEP completo na etapa Endereço do
+      cadastro de propriedade mostra "Buscando o endereço…", preenche Estado,
+      Cidade, Logradouro e Bairro bloqueados e deixa Número e Complemento livres
+      (TASK-ORG-025). No mock, use 80010-000 ou 01310-100.
+- [ ] Um CEP inexistente mostra "CEP não encontrado. Preencha o endereço
+      abaixo." e o cadastro segue com o endereço digitado.
+- [ ] Sem mocks, com o users-api parado, o preenchimento manual continua e o
+      cadastro é salvo.
+- [ ] Na edição, abrir a seção Endereço não consulta o CEP e mostra o endereço
+      gravado nos campos separados.
+- [ ] Sem mocks, o CEP do autocadastro também é consultado na API real.
+
 ### Transferência de usuário
 
 - [ ] Com `admin@sura.test` ou a conta de RH, o detalhe de um usuário ativo
@@ -429,6 +443,19 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
       acessíveis.
 - [ ] Nas telas de setores, cargos, Vínculos, usuários e arquivos, nenhum
       conteúdo fica sob a barra do sistema ao rolar.
+
+### Reativação de cargo, setor e propriedade
+
+- [ ] Com mocks e sem mocks, o detalhe de um cargo, de um setor e de uma
+      propriedade inativos mostra "Reativar" a quem tem a permissão de edição,
+      e o item ativo mostra "Inativar" (TASK-ORG-024).
+- [ ] A confirmação avisa que os vínculos anteriores não são restaurados; na
+      propriedade, "Reativar" só habilita depois de escolher o responsável.
+- [ ] Depois de reativar, o detalhe mostra o item ativo e a lista, sem filtro de
+      situação, volta a listá-lo.
+- [ ] Sem mocks, reativar um item que outra pessoa reativou antes mostra o
+      pop-up de item já ativo (ou "Edição em conflito", no setor e na
+      propriedade lidos antes da mudança).
 
 ### Acessibilidade
 

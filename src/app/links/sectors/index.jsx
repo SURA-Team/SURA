@@ -223,6 +223,7 @@ export default function LinkSectorsScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
+        extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
