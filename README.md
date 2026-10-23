@@ -241,6 +241,14 @@ Portas locais:
 | Mock de Autenticação e Acessos (via Toxiproxy) | `8669` | Prism na porta interna `4010` |
 | Mailpit | `1025` (SMTP) e `8025` (interface) | `http://localhost:8025` |
 
+Os e-mails da `auth-api` (código de redefinição de senha e e-mail único do convite, com a
+senha temporária e o link de download do aplicativo) chegam ao Mailpit. O link do convite
+vem de `APP_DOWNLOAD_URL`, fictício e fixo no `infra/compose/.env.example`
+(`https://sura.local/app`); sem ele, a `auth-api` não sobe, salvo com `SURA_ENV` `local` ou
+`test` e `PASSWORD_RESET_EMAIL_SENDER_BACKEND=noop`, que não envia e-mail. Conforme o
+[ADR-026](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md)
+e a TASK-AUTH-041. O `users-api` não envia e-mail no convite (TASK-USER-020).
+
 O ambiente segue o
 [ADR-022](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md):
 não usa credencial da AWS e sobe sem conexão com a internet depois que as

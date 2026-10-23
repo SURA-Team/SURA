@@ -328,6 +328,10 @@ services:
       SMTP_USE_TLS: ${SMTP_USE_TLS:-false}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
       SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-10}
+      # Link de download do aplicativo no e-mail único do convite (ADR-026, TASK-AUTH-041).
+      # Fictício no ambiente local; sem ele a auth-api não sobe. PENDENTE: o link definitivo
+      # depende da TASK-INFRA-012.
+      APP_DOWNLOAD_URL: ${APP_DOWNLOAD_URL:-https://sura.local/app}
     ports:
       - "8000:8000"
     depends_on:

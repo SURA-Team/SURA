@@ -16,7 +16,7 @@ from uuid import uuid4
 from auth_api.application.auth_service import AuthService
 from auth_api.application.password_service import PasswordService
 from auth_api.application.ports.audit_repository import AuditRepository
-from auth_api.application.ports.first_access_email_sender import FirstAccessEmailSender
+from auth_api.application.ports.invitation_email_sender import InvitationEmailSender
 from auth_api.application.ports.temporary_password_repository import (
     TemporaryPasswordRepository,
 )
@@ -52,7 +52,7 @@ class TemporaryPasswordService:
         directory: UserDirectory,
         repository: TemporaryPasswordRepository,
         password_service: PasswordService,
-        email_sender: FirstAccessEmailSender,
+        email_sender: InvitationEmailSender,
         auth_service: AuthService,
         audit_repository: AuditRepository | None = None,
         clock: Callable[[], datetime] | None = None,
@@ -95,7 +95,7 @@ class TemporaryPasswordService:
         )
         issued = self._repository.issue(
             candidate,
-            before_commit=lambda: self._email_sender.send_first_access_email(
+            before_commit=lambda: self._email_sender.send_invitation_email(
                 email=identity.email,
                 temporary_password=raw_password,
             ),

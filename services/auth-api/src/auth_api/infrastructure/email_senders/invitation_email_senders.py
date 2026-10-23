@@ -1,0 +1,58 @@
+"""Envio do e-mail unico do convite: SMTP (Mailpit local) e no-op (ADR-026, TASK-AUTH-041)."""
+
+from __future__ import annotations
+
+from email.message import EmailMessage
+
+from auth_api.infrastructure.email_senders.invitation_email_templates import (
+    INVITATION_EMAIL_SUBJECT,
+    render_invitation_email_html,
+    render_invitation_email_text,
+)
+from auth_api.infrastructure.email_senders.smtp_mailer import SmtpMailer
+
+
+class SmtpInvitationEmailSender:
+    """Monta e envia o e-mail com a senha temporaria e o link de download, pelo SMTP do reset.
+
+    O link vem da configuracao da Auth API (`APP_DOWNLOAD_URL`), igual para todos os
+    convites; sem ele o e-mail nao e montado, para nunca sair incompleto (ADR-026).
+    """
+
+    def __init__(self, *, mailer: SmtpMailer, sender_address: str, app_download_url: str) -> None:
+        if not app_download_url:
+            raise ValueError("O e-mail do convite exige o link de download (APP_DOWNLOAD_URL).")
+
+        self._mailer = mailer
+        self._sender_address = sender_address
+        self._app_download_url = app_download_url
+
+    def send_invitation_email(self, *, email: str, temporary_password: str) -> None:
+        message = EmailMessage()
+        message["Subject"] = INVITATION_EMAIL_SUBJECT
+        message["From"] = self._sender_address
+        message["To"] = email
+        message.set_content(
+            render_invitation_email_text(
+                email=email,
+                temporary_password=temporary_password,
+                app_download_url=self._app_download_url,
+            )
+        )
+        message.add_alternative(
+            render_invitation_email_html(
+                email=email,
+                temporary_password=temporary_password,
+                app_download_url=self._app_download_url,
+            ),
+            subtype="html",
+        )
+
+        self._mailer.send(message)
+
+
+class NoOpInvitationEmailSender:
+    """Descarta o e-mail, como o no-op do reset; proibido em producao."""
+
+    def send_invitation_email(self, *, email: str, temporary_password: str) -> None:
+        del email, temporary_password

@@ -6,6 +6,7 @@ espiao, que guarda a senha bruta so para o teste conseguir fazer login.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -67,11 +68,11 @@ class FakeRolesResolver:
 
 
 @dataclass
-class SpyFirstAccessSender:
+class SpyInvitationSender:
     sent: list[tuple[str, str]] = field(default_factory=list)
     failing: bool = False
 
-    def send_first_access_email(self, *, email: str, temporary_password: str) -> None:
+    def send_invitation_email(self, *, email: str, temporary_password: str) -> None:
         if self.failing:
             raise ConnectionRefusedError("SMTP fora do ar")
         self.sent.append((email, temporary_password))
@@ -92,7 +93,7 @@ class Harness:
     directory: InMemoryUserDirectory
     credentials: InMemoryCredentialRepository
     repository: InMemoryTemporaryPasswordRepository
-    sender: SpyFirstAccessSender
+    sender: SpyInvitationSender
     audit: InMemoryAuditRepository
     clock: Clock
     reset_sender: SpyPasswordResetSender
@@ -126,7 +127,7 @@ def harness() -> Iterator[Harness]:
     repository = InMemoryTemporaryPasswordRepository(credentials)
     sessions = InMemorySessionRepository()
     refresh_tokens = InMemoryRefreshTokenRepository()
-    sender = SpyFirstAccessSender()
+    sender = SpyInvitationSender()
     reset_sender = SpyPasswordResetSender()
     audit = InMemoryAuditRepository()
     auth_service = AuthService(
@@ -225,6 +226,38 @@ def test_NovaEmissaoInvalidaAAnteriorEAuditaOReenvio(harness: Harness) -> None:
     assert harness.repository.find_active(USER_ID).idempotency_key == "convite-2"
     assert len(harness.events(AuditEventType.TEMPORARY_PASSWORD_ISSUED)) == 1
     assert len(harness.events(AuditEventType.TEMPORARY_PASSWORD_REISSUED)) == 1
+
+
+def test_ReenvioMandaNovoEmailComNovaSenhaEAAnteriorDeixaDeValer(harness: Harness) -> None:
+    # TASK-AUTH-041: cada reenvio gera um novo e-mail unico, com a nova senha.
+    harness.issue("convite-1")
+    harness.clock.now = START + timedelta(hours=1)
+    harness.issue("convite-2")
+
+    [(first_email, old_password), (second_email, new_password)] = harness.sender.sent
+    assert first_email == second_email == EMAIL
+    assert old_password != new_password
+    assert harness.login(old_password).status_code == 401
+    assert harness.login(new_password).status_code == 200
+
+
+def test_SenhaNaoApareceEmLogNemEmAuditoria(
+    harness: Harness, caplog: pytest.LogCaptureFixture
+) -> None:
+    # TASK-AUTH-041 e ADR-026: a senha so existe no e-mail do convite.
+    caplog.set_level(logging.DEBUG)
+    harness.issue("convite-1")
+    harness.issue("convite-2")
+    harness.sender.failing = True
+    harness.issue("convite-3")
+    passwords = [password for _, password in harness.sender.sent]
+
+    logged = caplog.text + "".join(str(record.__dict__) for record in caplog.records)
+    audited = "".join(repr(event) for event in harness.audit.list_events())
+    assert len(passwords) == 2
+    for password in passwords:
+        assert password not in logged
+        assert password not in audited
 
 
 def test_ConviteExpiradoTambemRecebeNovaSenha(harness: Harness) -> None:
