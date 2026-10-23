@@ -5,9 +5,10 @@ convites vencidos (`_expire`), que passam a `invitation_expired` uma vez so.
 
 `inviteUser`, na ordem: permissao; corpo (data de admissao); e-mail em uso e cargo sem
 perfil, locais; vinculo em Estrutura Organizacional; registro do convidado com o envio
-pendente; emissao da senha temporaria na Auth API; e-mail de download. So depois do envio
-o convite e apresentado como criado. Sem a Auth API ou o envio, a resposta e 503 e a
-repeticao do mesmo autor retoma o envio com a mesma chave, sem duas senhas validas.
+pendente; emissao da senha temporaria na Auth API, que envia o e-mail unico do convite
+(ADR-026, TASK-USER-020). So depois da confirmacao da Auth API o convite e apresentado
+como criado. Sem ela, a resposta e 503 e a repeticao do mesmo autor retoma o envio com a
+mesma chave, sem duas senhas validas. Este servico nao envia e-mail.
 
 Lista, reenvio e cancelamento so alcancam os convites do solicitante; quem nao convidou
 recebe 403 (decisao de 2026-10-21, PENDENTE no contrato).
@@ -27,7 +28,6 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from users_api.application.errors import (
-    DownloadEmailUnavailableError,
     InvalidFieldError,
     TemporaryPasswordRevocationUnavailableError,
     TemporaryPasswordUnavailableError,
@@ -35,7 +35,6 @@ from users_api.application.errors import (
 from users_api.application.permission_checks import require_unrestricted
 from users_api.application.ports.audit_trail import AuditTrail
 from users_api.application.ports.invitation import (
-    DownloadEmailSender,
     InvitationRepository,
     StructureDirectory,
     TemporaryPasswordIssuer,
@@ -86,7 +85,6 @@ class InvitationService:
         repository: InvitationRepository,
         structure: StructureDirectory,
         issuer: TemporaryPasswordIssuer,
-        email_sender: DownloadEmailSender,
         revoker: TemporaryPasswordRevoker,
         audit_trail: AuditTrail,
         clock: Callable[[], datetime] | None = None,
@@ -94,7 +92,6 @@ class InvitationService:
         self._repository = repository
         self._structure = structure
         self._issuer = issuer
-        self._email_sender = email_sender
         self._revoker = revoker
         self._audit_trail = audit_trail
         self._clock = clock or (lambda: datetime.now(UTC))
@@ -156,10 +153,11 @@ class InvitationService:
         access_token: str,
         correlation_id: str | None,
     ) -> InvitedUser:
-        """Reenvio: nova senha temporaria, com chave nova, e novo e-mail de download.
+        """Reenvio: nova senha temporaria, com chave nova; a Auth API envia de novo o
+        e-mail unico do convite (ADR-026).
 
         Os nomes do vinculo sao buscados antes de mudar algo: sem Estrutura, 503 e nada
-        muda. Sem a Auth API ou o e-mail, o envio fica pendente e a repeticao o retoma
+        muda. Sem a confirmacao da Auth API, o envio fica pendente e a repeticao o retoma
         com a mesma chave, como no `inviteUser`.
         """
 
@@ -246,15 +244,17 @@ class InvitationService:
         correlation_id: str | None,
         event: InvitationEventType,
     ) -> tuple[datetime, datetime]:
-        """Emissao da senha temporaria, e-mail de download e conclusao do envio.
+        """Emissao da senha temporaria e conclusao do envio.
 
-        Devolve `sentAt` e `expiresAt`. Cada resultado e auditado, sem a senha.
+        A Auth API envia o e-mail unico do convite e so confirma a emissao depois de o
+        envio ser aceito; o convite e apresentado como enviado assim que ela confirma
+        (ADR-026, TASK-USER-020). Devolve `sentAt` e `expiresAt`. Cada resultado e
+        auditado, sem a senha.
         """
 
         try:
             expires_at = self._issuer.issue(prepared.user_id, prepared.send_id, correlation_id)
-            self._email_sender.send_download_email(prepared.email)
-        except (TemporaryPasswordUnavailableError, DownloadEmailUnavailableError) as exc:
+        except TemporaryPasswordUnavailableError as exc:
             self._record(
                 AuditAction.INVITATION_SENT,
                 prepared.user_id,

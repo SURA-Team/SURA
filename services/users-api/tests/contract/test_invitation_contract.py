@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import smtplib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -14,14 +15,12 @@ from sqlalchemy.pool import StaticPool
 
 from users_api.api.dependencies import (
     get_audit_trail,
-    get_download_email_sender,
     get_invitation_repository,
     get_permission_resolver,
     get_structure_directory,
     get_temporary_password_issuer,
 )
 from users_api.application.errors import (
-    DownloadEmailUnavailableError,
     InvalidFieldError,
     TemporaryPasswordUnavailableError,
 )
@@ -105,23 +104,11 @@ class FakeIssuer:
 
 
 @dataclass
-class FakeEmail:
-    failing: bool = False
-    sent: list[str] = field(default_factory=list)
-
-    def send_download_email(self, email: str) -> None:
-        if self.failing:
-            raise DownloadEmailUnavailableError
-        self.sent.append(email)
-
-
-@dataclass
 class Api:
     client: TestClient
     factory: sessionmaker[Session]
     structure: FakeStructure
     issuer: FakeIssuer
-    email: FakeEmail
     audit: InMemoryAuditTrail
 
     def invite(self, body: dict | None = None, token: str = "pode-convidar"):
@@ -172,16 +159,15 @@ def api() -> Iterator[Api]:
         session.flush()
         session.add(JobTitleRoleModel(job_title_id="jt-recep", role_code="recepcao"))
 
-    structure, issuer, email, audit = FakeStructure(), FakeIssuer(), FakeEmail(), InMemoryAuditTrail()
+    structure, issuer, audit = FakeStructure(), FakeIssuer(), InMemoryAuditTrail()
     app.dependency_overrides[get_permission_resolver] = lambda: FakeResolver()
     app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(factory)
     app.dependency_overrides[get_structure_directory] = lambda: structure
     app.dependency_overrides[get_temporary_password_issuer] = lambda: issuer
-    app.dependency_overrides[get_download_email_sender] = lambda: email
     app.dependency_overrides[get_audit_trail] = lambda: audit
 
     try:
-        yield Api(TestClient(app), factory, structure, issuer, email, audit)
+        yield Api(TestClient(app), factory, structure, issuer, audit)
     finally:
         app.dependency_overrides.clear()
 
@@ -216,10 +202,23 @@ def test_convite_valido_registra_o_convidado_com_vinculo_e_perfis_do_cargo(api: 
         roles = list(session.scalars(select(UserRoleModel.role_code).where(UserRoleModel.user_id == user.id)))
     assert (link.property_id, link.sector_id, link.job_title_id) == ("property-1", "sector-reception", "jt-recep")
     assert roles == ["recepcao"]
-    # Aciona a emissao da senha temporaria e envia o e-mail de download.
+    # Aciona a emissao da senha temporaria; a Auth API envia o e-mail unico do convite, e o
+    # convite e apresentado como enviado com a confirmacao dela (TASK-USER-020).
     [(issued_for, key)] = api.issuer.calls
     assert issued_for == user.id and key
-    assert api.email.sent == ["nova@exemplo.com"]
+
+
+def test_convite_nao_envia_e_mail_pelo_servico_de_usuarios(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # TASK-USER-020: o e-mail unico do convite e da Auth API (ADR-026).
+    def no_smtp(*args, **kwargs):
+        raise AssertionError("o Servico de Usuarios nao envia e-mail no convite")
+
+    monkeypatch.setattr(smtplib, "SMTP", no_smtp)
+    monkeypatch.setattr(smtplib, "SMTP_SSL", no_smtp)
+
+    assert api.invite().status_code == 201
 
 
 def test_email_e_normalizado(api: Api) -> None:
@@ -380,19 +379,16 @@ def test_novo_convite_para_convite_cancelado_reaproveita_o_registro(api: Api) ->
 # Criterio 13 -------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("falha", ["auth-api", "email"])
-def test_falha_no_envio_retorna_503_e_a_repeticao_retoma_sem_duplicar(api: Api, falha: str) -> None:
-    if falha == "auth-api":
-        api.issuer.failing = True
-    else:
-        api.email.failing = True
+def test_falha_no_envio_retorna_503_e_a_repeticao_retoma_sem_duplicar(api: Api) -> None:
+    # Sem a confirmacao da Auth API, que envia o e-mail unico do convite (TASK-USER-020).
+    api.issuer.failing = True
 
     first = api.invite()
 
     assert first.status_code == 503
     assert _error(first)["code"] == "SERVICE_UNAVAILABLE"
 
-    api.issuer.failing = api.email.failing = False
+    api.issuer.failing = False
     again = api.invite()
 
     assert again.status_code == 201
@@ -458,13 +454,13 @@ def test_envio_gera_auditoria_com_os_campos_do_adr_008_sem_segredo(api: Api) -> 
 
 
 def test_falha_no_envio_e_auditada(api: Api) -> None:
-    api.email.failing = True
+    api.issuer.failing = True
 
     api.invite()
 
     sent = api.audit.events[-1]
     assert (sent.action, sent.success) == (AuditAction.INVITATION_SENT, False)
-    assert sent.metadata["failure"] == "DownloadEmailUnavailableError"
+    assert sent.metadata["failure"] == "TemporaryPasswordUnavailableError"
 
 
 def test_repasse_do_token_e_da_correlacao_a_estrutura(api: Api) -> None:

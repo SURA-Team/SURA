@@ -1,12 +1,12 @@
 """Gestao dos convites do contrato de Usuarios (TASK-USER-005, parte 2).
 
 `listInvitations`, `resendInvitation`, `cancelInvitation`, expiracao ao consultar e
-historico. Os fakes de Estrutura, da Auth API e do e-mail sao os
-da parte 1.
+historico. Os fakes de Estrutura e da Auth API sao os da parte 1.
 """
 
 from __future__ import annotations
 
+import smtplib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -16,11 +16,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
-from test_invitation_contract import FakeEmail, FakeIssuer, FakeResolver, FakeStructure
+from test_invitation_contract import FakeIssuer, FakeResolver, FakeStructure
 
 from users_api.api.dependencies import (
     get_audit_trail,
-    get_download_email_sender,
     get_invitation_repository,
     get_permission_resolver,
     get_structure_directory,
@@ -153,7 +152,6 @@ class Api:
     factory: sessionmaker[Session]
     structure: Structure
     issuer: FakeIssuer
-    email: FakeEmail
     audit: InMemoryAuditTrail
     revoker: FakeRevoker
 
@@ -233,18 +231,17 @@ def api() -> Iterator[Api]:
             + _invited("pend-convidado", "registration_pending")
         )
 
-    structure, issuer, email, audit = Structure(), FakeIssuer(), FakeEmail(), InMemoryAuditTrail()
+    structure, issuer, audit = Structure(), FakeIssuer(), InMemoryAuditTrail()
     revoker = FakeRevoker(factory)
     app.dependency_overrides[get_permission_resolver] = lambda: Resolver()
     app.dependency_overrides[get_temporary_password_revoker] = lambda: revoker
     app.dependency_overrides[get_invitation_repository] = lambda: PostgresInvitationRepository(factory)
     app.dependency_overrides[get_structure_directory] = lambda: structure
     app.dependency_overrides[get_temporary_password_issuer] = lambda: issuer
-    app.dependency_overrides[get_download_email_sender] = lambda: email
     app.dependency_overrides[get_audit_trail] = lambda: audit
 
     try:
-        yield Api(TestClient(app), factory, structure, issuer, email, audit, revoker)
+        yield Api(TestClient(app), factory, structure, issuer, audit, revoker)
     finally:
         app.dependency_overrides.clear()
 
@@ -405,14 +402,26 @@ def test_reenvio_invalida_a_senha_anterior_reenvia_os_emails_e_volta_a_convidado
     assert data["invitation"]["expiresAt"] == "2030-01-02T13:00:00Z"
     assert data["officialLink"]["property"] == {"id": "property-1", "name": "Sede Curitiba"}
     assert api.status(user_id) == "invited"
-    # Outra `Idempotency-Key`: a Auth API invalida a senha anterior e envia o e-mail de
-    # primeiro acesso; o Servico de Usuarios reenvia o de download.
+    # Outra `Idempotency-Key`: a Auth API invalida a senha anterior e envia de novo o
+    # e-mail unico do convite; o Servico de Usuarios nao envia e-mail (TASK-USER-020).
     [(issued_for, key)] = api.issuer.calls
     assert issued_for == user_id and key != f"send-{user_id}"
-    assert api.email.sent == [f"{user_id}@exemplo.com"]
     with api.factory() as session:
         user = session.get(UserModel, user_id)
         assert user.invitation_expires_at.replace(tzinfo=UTC) == datetime(2030, 1, 2, 13, 0, tzinfo=UTC)
+
+
+def test_reenvio_nao_envia_e_mail_pelo_servico_de_usuarios(
+    api: Api, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # TASK-USER-020: so a Auth API envia o e-mail unico do convite (ADR-026).
+    def no_smtp(*args, **kwargs):
+        raise AssertionError("o Servico de Usuarios nao envia e-mail no reenvio")
+
+    monkeypatch.setattr(smtplib, "SMTP", no_smtp)
+    monkeypatch.setattr(smtplib, "SMTP_SSL", no_smtp)
+
+    assert api.call("POST", _resend("conv-2")).status_code == 200
 
 
 def test_reenvio_volta_a_convidado_antes_de_chamar_a_auth_api(api: Api) -> None:
@@ -431,14 +440,14 @@ def test_reenvio_volta_a_convidado_antes_de_chamar_a_auth_api(api: Api) -> None:
 
 
 def test_reenvio_que_falhou_retoma_com_a_mesma_chave(api: Api) -> None:
-    api.email.failing = True
+    api.issuer.failing = True
 
     first = api.call("POST", _resend("conv-2"))
 
     assert first.status_code == 503
     assert _error(first)["code"] == "SERVICE_UNAVAILABLE"
 
-    api.email.failing = False
+    api.issuer.failing = False
     again = api.call("POST", _resend("conv-2"))
 
     assert again.status_code == 200
@@ -615,9 +624,9 @@ def test_convite_inicial_repetido_depois_de_24_horas_usa_chave_nova(api: Api) ->
 
 
 def test_cancelamento_descarta_o_reenvio_pendente(api: Api) -> None:
-    api.email.failing = True
+    api.issuer.failing = True
     assert api.call("POST", _resend("conv-2")).status_code == 503
-    api.email.failing = False
+    api.issuer.failing = False
     [(_, stale)] = api.issuer.calls
 
     assert api.call("POST", _cancel("conv-2")).status_code == 200

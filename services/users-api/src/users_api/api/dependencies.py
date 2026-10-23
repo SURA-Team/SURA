@@ -33,7 +33,6 @@ from users_api.application.ports.inactivation import (
     SessionRevoker,
 )
 from users_api.application.ports.invitation import (
-    DownloadEmailSender,
     InvitationRepository,
     StructureDirectory,
     TemporaryPasswordIssuer,
@@ -83,10 +82,6 @@ from users_api.infrastructure.clients.org_api_structure_directory import (
 from users_api.infrastructure.database import (
     create_database_engine,
     create_session_factory,
-)
-from users_api.infrastructure.download_email_senders import (
-    NoOpDownloadEmailSender,
-    SmtpDownloadEmailSender,
 )
 from users_api.infrastructure.postgres_authorization_repository import (
     PostgresAuthorizationRepository,
@@ -313,30 +308,14 @@ def get_temporary_password_revoker() -> TemporaryPasswordRevoker:
     )
 
 
-@lru_cache
-def get_download_email_sender() -> DownloadEmailSender:
-    settings = get_users_settings()
-    if settings.email_sender_backend == "noop":
-        return NoOpDownloadEmailSender()
-
-    return SmtpDownloadEmailSender(
-        host=settings.smtp_host,
-        port=settings.smtp_port,
-        sender_address=settings.email_from,
-        download_url=settings.app_download_url,
-        timeout_seconds=settings.smtp_timeout_seconds,
-    )
-
-
 def get_invitation_service(
     repository: Annotated[InvitationRepository, Depends(get_invitation_repository)],
     structure: Annotated[StructureDirectory, Depends(get_structure_directory)],
     issuer: Annotated[TemporaryPasswordIssuer, Depends(get_temporary_password_issuer)],
-    email_sender: Annotated[DownloadEmailSender, Depends(get_download_email_sender)],
     revoker: Annotated[TemporaryPasswordRevoker, Depends(get_temporary_password_revoker)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> InvitationService:
-    return InvitationService(repository, structure, issuer, email_sender, revoker, audit_trail)
+    return InvitationService(repository, structure, issuer, revoker, audit_trail)
 
 
 def get_user_directory() -> UserDirectory:
