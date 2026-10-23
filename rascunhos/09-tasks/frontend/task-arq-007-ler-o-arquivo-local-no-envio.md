@@ -1,16 +1,16 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ARQ-007
 modulo: arquivos
 area: frontend
 execucao: concluida
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/arquivos
   - execucao/concluida
