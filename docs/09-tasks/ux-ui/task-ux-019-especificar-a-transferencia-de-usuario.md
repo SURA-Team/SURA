@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-UX-019
+execucao: concluida
 modulo: usuarios
 area: ux-ui
 atualizado_em: 2026-10-23
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_por: Bianca Volpato
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/ux-ui
   - modulo/usuarios
+  - execucao/concluida
 ---
 
 # TASK-UX-019 — Especificar a transferência de usuário
@@ -62,11 +64,11 @@ O backend entra pela [TASK-USER-017](../backend/task-user-017-transferir-usuario
 
 ## Critérios de aceite
 
-- [ ] A especificação tem a seção de transferência, com ponto de entrada, escolha do destino, perfis, confirmação, sucesso, erros do contrato e permissão.
-- [ ] A seção diz que só aparecem como destino as combinações válidas de propriedade, setor e cargo, e que o cargo de destino respeita o alcance da permissão.
-- [ ] Quando o cargo muda, a seção descreve a sugestão dos perfis do cargo de destino e a confirmação ou ajuste por quem transfere, sem o `admin`.
-- [ ] O "Fora do escopo" da especificação não lista mais a transferência, e a decisão de recorte está registrada com nome e data.
-- [ ] Os textos novos estão no documento de mensagens de Usuários.
+- [x] A especificação tem a seção de transferência, com ponto de entrada, escolha do destino, perfis, confirmação, sucesso, erros do contrato e permissão.
+- [x] A seção diz que só aparecem como destino as combinações válidas de propriedade, setor e cargo, e que o cargo de destino respeita o alcance da permissão.
+- [x] Quando o cargo muda, a seção descreve a sugestão dos perfis do cargo de destino e a confirmação ou ajuste por quem transfere, sem o `admin`.
+- [x] O "Fora do escopo" da especificação não lista mais a transferência, e a decisão de recorte está registrada com nome e data.
+- [x] Os textos novos estão no documento de mensagens de Usuários.
 
 ## Pendências
 
