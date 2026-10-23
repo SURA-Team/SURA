@@ -61,7 +61,7 @@ A causa está em `src/services/files/local-file.js`, na `dev` do `sura-app`: `re
 
 ## Critérios de aceite
 
-- [ ] No Android pelo Expo Go, com os serviços reais, a foto da propriedade é enviada, e o `PUT` na URL assinada responde 200.
+- [x] No Android pelo Expo Go, com os serviços reais, a foto da propriedade é enviada, e o `PUT` na URL assinada responde 200.
 - [x] O `sizeBytes` enviado a `createFile` é igual ao tamanho do arquivo escolhido.
 - [x] O `PUT` leva o mesmo `Content-Type` informado em `createFile`.
 - [ ] Uma leitura que falha mostra o erro de leitura da tela e não chama `createFile` nem o `PUT`.
