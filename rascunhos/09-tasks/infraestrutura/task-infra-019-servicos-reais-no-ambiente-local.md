@@ -3,6 +3,7 @@ tipo: task
 status: rascunho
 identificador: TASK-INFRA-019
 area: infraestrutura
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por:
 aprovado_em:
@@ -10,6 +11,7 @@ tags:
   - tipo/task
   - status/rascunho
   - area/infraestrutura
+  - execucao/concluida
 ---
 
 # TASK-INFRA-019 — Ligar os serviços reais entre si no ambiente local
@@ -83,7 +85,7 @@ O [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs
 - [x] `GET /api/v1/users/{id}/authorization`, `GET /api/v1/users/identity` e `PUT /api/v1/permission-catalogs/structures` pelo ponto de entrada respondem 404.
 - [x] Uma rota sem serviço dono responde 404 com `Access-Control-Allow-Origin` para uma origem permitida.
 - [x] Sem nenhuma variável no `.env`, o `org-api` e o `files-api` resolvem as permissões na Auth API real: o administrador local recebe do `files-api` HTTP 201 em `createFile`, depois que a TASK-ARQ-006 registrar o catálogo de Arquivos. (Ponto 2 do teste no aparelho, 2026-10-23: `.env` sem as variáveis de volta ao mock, `admin@sura.local` pelo Expo Go, `POST /api/v1/files` 201 pelo ponto de entrada; `GET /files` 200 nos Pontos 1 a 3.)
-- [ ] Sem nenhuma variável no `.env`, o convite feito pelo `users-api` valida o cargo no `org-api` real: um cargo cadastrado pelo aplicativo é aceito, e um identificador inexistente no `org-api` é recusado com `VALIDATION_ERROR`.
+- [x] Sem nenhuma variável no `.env`, o convite feito pelo `users-api` valida o cargo no `org-api` real: um cargo cadastrado pelo aplicativo é aceito, e um identificador inexistente no `org-api` é recusado com `VALIDATION_ERROR`. (Cargo cadastrado pelo aplicativo aceito no Ponto 2. O cargo inexistente respondia 409 `JOB_TITLE_WITHOUT_ROLES`, porque o `users-api` conferia os perfis do cargo antes de consultar Estrutura; por decisão do responsável em 2026-10-23, a ordem foi corrigida no SURA#101 (commit ac2ef90). No mesmo dia, pela composição da branch local `teste/ponto-4` com esse commit, pelo ponto de entrada, o convite com `jobTitleId` inexistente respondeu 400 `VALIDATION_ERROR` com `details.field: jobTitleId`.)
 - [x] Na composição padrão, um convite pelo aplicativo para um cargo com perfil responde HTTP 201, e os e-mails do convite chegam ao Mailpit. (Ponto 2, 2026-10-23: convite pelo aplicativo no aparelho para convidado.ponto2@exemplo.com com o cargo "Recepcionista Ponto 2", perfil Recepção, `POST /api/v1/users/invitations` 201 e os 2 e-mails no Mailpit; também no Ponto 1.)
 - [x] Com a variável de cada consumidor apontada para o Toxiproxy, o consumidor volta a usar o mock correspondente.
 - [x] Com o endereço do S3 liberado e `S3_PUBLIC_ENDPOINT_URL` apontado para o IP da máquina, o aplicativo no aparelho físico envia a foto da propriedade pela URL assinada. (Ponto 4, composição da branch local `teste/ponto-4` (SURA#101–#111 juntos), pelo ponto de entrada, 2026-10-23: com `S3_BIND=0.0.0.0` e `S3_PUBLIC_ENDPOINT_URL=http://192.168.0.73:9000`, `createFile` 201 devolveu a URL assinada no IP da máquina, o `PUT` de um JPEG de teste por essa URL, sem `adb reverse`, respondeu 200, a quarentena liberou o arquivo e a `photoUrl` da propriedade baixou a imagem pelo IP. O envio partiu do próprio computador pelo IP da rede, porque o aparelho estava sem autorização do `adb`; o envio pelo aplicativo no aparelho com `adb reverse` já tinha passado no Ponto 2.)
