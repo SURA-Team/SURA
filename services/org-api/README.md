@@ -111,19 +111,37 @@ USERS_API_BASE_URL=http://localhost:8020/api/v1 python -m org_api.register_permi
 
 O comando é idempotente: rodar de novo devolve o mesmo `registered` e `discontinued` vazio. Ele escreve uma linha JSON no logger `org_api.permission_catalog` com `registered` e `discontinued` e termina com código de saída 1 quando o registro falha (Serviço de Usuários fora do ar, recusa ou resposta fora do contrato). Uma permissão retirada do catálogo é descontinuada no Serviço de Usuários, sai dos perfis e não volta.
 
-No Docker Compose, o serviço `org-api-catalogo` roda o comando uma vez contra o `users-api` real, depois que ele fica saudável. A falha não impede o `org-api` de subir; confira com `docker compose logs org-api-catalogo`. A carga inicial do `users-api` (`users-api-init`) roda antes do registro e só dá `structures.properties.manage` ao perfil `gerente-de-propriedade` quando a permissão já está registrada. Na primeira subida, repita a carga depois do registro:
+No Docker Compose, o serviço `org-api-catalogo` roda o comando uma vez contra o `users-api` real, depois que ele fica saudável. A falha não impede o `org-api` de subir; confira com `docker compose logs org-api-catalogo`. A carga inicial do `users-api` (`users-api-carga`) só roda depois que o registro termina com sucesso (TASK-INFRA-019), porque ela dá `structures.properties.manage` ao perfil `gerente-de-propriedade`. Se o registro falhar, a carga não roda: corrija e suba de novo os dois, o que não duplica nada:
 
 ```bash
-docker compose -f infra/compose/docker-compose.yml run --rm users-api-init
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d org-api-catalogo users-api-carga
+```
+
+### Carga inicial local
+
+A carga `org_api.seed_local` (TASK-INFRA-019) cria os registros que a carga do `users-api` usa nos vínculos oficiais, com os mesmos identificadores. Sem eles, o `users-api` recebe 404 ao buscar no `org-api` os nomes dos vínculos, e `listUsers` responde HTTP 503:
+
+| Registro | Identificadores |
+| --- | --- |
+| Cargos | `job-title-receptionist`, `job-title-cook` |
+| Setores (`operational`) | `sector-reception`, `sector-kitchen` |
+| Propriedades (`hotel`, `active`) | `property-1`, `property-2` |
+| Setores do tipo `hotel` | `sector-reception`, `sector-kitchen`, acrescentados ao fim da lista atual |
+| Cargos de cada setor | `job-title-receptionist` em `sector-reception`, `job-title-cook` em `sector-kitchen` |
+
+Os nomes terminam em "(carga local)", para não colidir com o que a equipe cadastra pelo aplicativo, e os códigos saem das mesmas sequências do cadastro. A carga só roda com `SURA_ENV=local`, não fica nas migrations e não duplica registros: o que já existe com o mesmo identificador fica como está, e só os vínculos que faltam são acrescentados. Um nome ou CNPJ já usado por outro registro vira aviso no log, e a carga segue com o restante. No Compose, o serviço `org-api-carga` a roda uma vez, depois que o `org-api` aplica as migrations e fica saudável. Fora do Docker:
+
+```bash
+SURA_ENV=local DATABASE_URL=postgresql+psycopg://sura_org:SENHA@localhost:5432/sura_org python -m org_api.seed_local
 ```
 
 ### Busca de responsáveis com o mock
 
-No Compose, o `org-api` usa o mock do Serviço de Usuários (ADR-021) pelo Toxiproxy, que devolve o exemplo de `listPropertyManagerCandidates` do contrato. Para usar o `users-api` real, defina `ORG_USERS_API_BASE_URL=http://users-api:8020/api/v1` no `infra/compose/.env`. Os cenários de falha usam o Toxiproxy:
+No Compose, o `org-api` usa por padrão o `users-api` real (TASK-INFRA-019). Para usar o mock do Serviço de Usuários (ADR-021) pelo Toxiproxy, que devolve o exemplo de `listPropertyManagerCandidates` do contrato, defina `ORG_USERS_API_BASE_URL=http://toxiproxy:8667` no `infra/compose/.env` e recrie o `org-api`. Com o mock, os cenários de falha usam o Toxiproxy:
 
 | Cenário | Como provocar |
 | --- | --- |
-| Sucesso | Padrão: o mock devolve o exemplo do contrato |
+| Sucesso | O mock devolve o exemplo do contrato |
 | Indisponibilidade | `docker compose -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toggle mock-usuarios` (repita para religar) |
 | Sem resposta no timeout | `docker compose -f infra/compose/docker-compose.yml exec toxiproxy /toxiproxy-cli toxic add -t latency -a latency=5000 mock-usuarios` (retire com `toxic remove -n latency_downstream mock-usuarios`) |
 | Lista vazia | O contrato de Usuários não tem exemplo de lista vazia, e o Prism não a devolve. O caso é coberto pelos testes de contrato, com o Serviço de Usuários simulado |
@@ -249,7 +267,7 @@ Este serviço só consulta: nenhuma rota altera lotação ou situação de usuá
 - O `org-api` ainda não chama o `linkFile` do Serviço de Arquivos ao salvar o `photoFileId`. Sem o vínculo, a rotina de órfãos do ADR-015 apaga a foto 24 horas depois do envio. A chamada fica para uma Task própria.
 - A inativação ainda não é bloqueada por convites pendentes (`RN-ORG-16`): os contratos ainda não têm o código de erro nem a contagem de convites por propriedade.
 - A lista de propriedades selecionáveis para novos vínculos existe no caso de uso (`PropertyService.list_selectable`), mas o contrato ainda não tem rota para ela.
-- No Docker Compose local, o serviço sobe com PostgreSQL e os mocks de dependência e é acessado pelo ponto de entrada único (TASK-INFRA-015); veja a seção "Ponto de entrada único" do [`README.md`](../../README.md#ponto-de-entrada-único) da raiz.
+- No Docker Compose local, o serviço sobe com PostgreSQL e os serviços reais de Autenticação e Acessos, Usuários e Arquivos (TASK-INFRA-019), com a volta ao mock por variável, e é acessado pelo ponto de entrada único (TASK-INFRA-015); veja a seção "Ponto de entrada único" do [`README.md`](../../README.md#ponto-de-entrada-único) da raiz.
 - **Cargos nos setores:** o cadastro de setor não recebe cargos ([TASK-ORG-021](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-org-021-retirar-cargos-do-cadastro-de-setor.md)). `createSector` aceita só `name` e `type`, e `jobTitleIds`, mesmo vazio, responde HTTP 400 com `VALIDATION_ERROR` no campo `jobTitleIds`, como qualquer campo desconhecido. As respostas de setor (`createSector`, `getSector`, `listSectors`, `updateSector` e `inactivateSector`) não trazem `jobTitles`. A lista de cargos do setor é consultada em `GET /sectors/{id}/job-titles` e mantida por `PUT /sectors/{id}/job-titles` (TASK-ORG-010), sem mudança.
 - **`collaboratorsCount` do setor:** fica de fora da resposta, porque a contagem por setor depende do Serviço de Usuários (TASK-ORG-005).
 
