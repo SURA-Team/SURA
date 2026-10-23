@@ -2,15 +2,17 @@
 tipo: task
 status: aprovado
 identificador: TASK-USER-019
+execucao: concluida
 modulo: usuarios
 area: frontend
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
+  - execucao/concluida
   - modulo/usuarios
 ---
 
@@ -33,7 +35,7 @@ Na `dev` do `sura-app`, `getInvitationErrorFeedback` (`src/features/users/invita
 - **Repositório:** [`SURA-Team/sura-app`](https://github.com/SURA-Team/sura-app)
 - **Branch de trabalho:** `feature/task-user-019-cargo-sem-perfil-no-convite`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** Eduardo Kipper
 
 ## Escopo
 
@@ -55,11 +57,11 @@ Na `dev` do `sura-app`, `getInvitationErrorFeedback` (`src/features/users/invita
 
 ## Critérios de aceite
 
-- [ ] Um convite recusado com HTTP 409 `JOB_TITLE_WITHOUT_ROLES` mostra a mensagem definida junto ao campo de cargo e não mostra "Verifique sua conexão".
-- [ ] Depois dessa recusa, os dados do formulário continuam preenchidos.
-- [ ] As demais recusas já tratadas continuam com o comportamento atual.
-- [ ] Os testes automatizados de `getInvitationErrorFeedback` cobrem `JOB_TITLE_WITHOUT_ROLES`.
+- [x] Um convite recusado com HTTP 409 `JOB_TITLE_WITHOUT_ROLES` mostra a mensagem definida junto ao campo de cargo e não mostra "Verifique sua conexão".
+- [x] Depois dessa recusa, os dados do formulário continuam preenchidos.
+- [x] As demais recusas já tratadas continuam com o comportamento atual.
+- [x] Os testes automatizados de `getInvitationErrorFeedback` cobrem `JOB_TITLE_WITHOUT_ROLES`.
 
 ## Pendências
 
-> **PENDENTE:** definir o texto da recusa no convite e se ela leva a Vínculos → Cargos. Proposta, a confirmar com UX: reaproveitar o texto da seção 6.1 das Mensagens de Vínculos e registrá-lo na especificação de Usuários.
+Sem pendências. O texto da recusa e o link para Vínculos → Cargos, só para quem tem `users.jobTitleRoles.update`, foram definidos por Bianca Volpato em 2026-10-23 na seção 5.6 da [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) (docs-sura#193), e a entrega os segue ([sura-app#46](https://github.com/SURA-Team/sura-app/pull/46)).
