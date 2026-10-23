@@ -24,6 +24,7 @@ from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from org_api.application.ports.photo_file_links import PhotoFileLinks
 from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
 from org_api.application.ports.properties_of_type import PropertiesOfType
 from org_api.application.ports.property_counter import PropertyCounter
@@ -39,6 +40,9 @@ from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
 )
 from org_api.application.ports.sector_catalog import SectorCatalog
+from org_api.application.ports.sector_collaborator_counter import (
+    SectorCollaboratorCounter,
+)
 from org_api.application.ports.sector_job_title_repository import (
     SectorJobTitleRepository,
 )
@@ -54,10 +58,12 @@ from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
     AuthApiPermissionResolver,
     CircuitBreaker,
+    FilesApiPhotoFileLinksClient,
     FilesApiReadUrlClient,
     UsersApiLinkCountClient,
     UsersApiPropertyManagerClient,
     UsersApiPropertyTypeSectorInspector,
+    UsersApiSectorCollaboratorCounter,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from org_api.infrastructure.database import (
@@ -294,6 +300,18 @@ def get_property_manager_client() -> UsersApiPropertyManagerClient:
 
 
 @lru_cache
+def get_files_api_circuit_breaker() -> CircuitBreaker:
+    """Um circuit breaker para todo o Servico de Arquivos, dividido pelos dois clientes."""
+
+    settings = get_org_settings()
+
+    return CircuitBreaker(
+        failure_threshold=settings.files_api_circuit_failure_threshold,
+        reset_timeout_seconds=settings.files_api_circuit_reset_seconds,
+    )
+
+
+@lru_cache
 def get_files_api_client() -> FilesApiReadUrlClient:
     settings = get_org_settings()
 
@@ -302,10 +320,22 @@ def get_files_api_client() -> FilesApiReadUrlClient:
             base_url=settings.files_api_base_url,
             timeout=settings.files_api_timeout_seconds,
         ),
-        circuit_breaker=CircuitBreaker(
-            failure_threshold=settings.files_api_circuit_failure_threshold,
-            reset_timeout_seconds=settings.files_api_circuit_reset_seconds,
+        circuit_breaker=get_files_api_circuit_breaker(),
+        max_retries=settings.files_api_max_retries,
+        failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
+    )
+
+
+@lru_cache
+def get_files_api_links_client() -> FilesApiPhotoFileLinksClient:
+    settings = get_org_settings()
+
+    return FilesApiPhotoFileLinksClient(
+        client=httpx.Client(
+            base_url=settings.files_api_base_url,
+            timeout=settings.files_api_timeout_seconds,
         ),
+        circuit_breaker=get_files_api_circuit_breaker(),
         max_retries=settings.files_api_max_retries,
         failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
     )
@@ -361,6 +391,16 @@ def get_photo_url_resolver(
     return client.for_request(access_token, correlation_id)
 
 
+def get_photo_file_links(
+    client: Annotated[FilesApiPhotoFileLinksClient, Depends(get_files_api_links_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> PhotoFileLinks:
+    """Vinculos da foto no Servico de Arquivos, ligados ao token e a correlacao (TASK-ORG-022)."""
+
+    return client.for_request(access_token, correlation_id)
+
+
 def get_property_job_titles_reader(
     client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
     access_token: Annotated[str, Depends(get_access_token)],
@@ -377,6 +417,7 @@ def get_property_service(
     collaborator_counter: Annotated[CollaboratorCounter, Depends(get_collaborator_counter)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     photo_url_resolver: Annotated[PhotoUrlResolver, Depends(get_photo_url_resolver)],
+    photo_file_links: Annotated[PhotoFileLinks, Depends(get_photo_file_links)],
     job_titles_reader: Annotated[
         PropertyJobTitlesReader, Depends(get_property_job_titles_reader)
     ],
@@ -391,6 +432,7 @@ def get_property_service(
         collaborator_counter=collaborator_counter,
         audit_trail=audit_trail,
         photo_url_resolver=photo_url_resolver,
+        photo_file_links=photo_file_links,
         job_titles_reader=job_titles_reader,
         job_titles=job_titles,
         manager_directory=manager_candidates,
@@ -445,6 +487,21 @@ def get_job_title_service(
     )
 
 
+def get_sector_collaborator_counter(
+    # Os repositorios de propriedades tambem respondem `list_by_type` (`PropertiesOfType`).
+    properties: Annotated[PropertiesOfType, Depends(get_property_repository)],
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> SectorCollaboratorCounter:
+    """`collaboratorsCount` dos setores pelo Servico de Usuarios (TASK-ORG-026)."""
+
+    return UsersApiSectorCollaboratorCounter(
+        properties=properties,
+        counter=client.sector_counter_for_request(access_token, correlation_id),
+    )
+
+
 def get_sector_service(
     repository: Annotated[SectorRepository, Depends(get_sector_repository)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
@@ -455,6 +512,9 @@ def get_sector_service(
     # Os repositorios de propriedades tambem respondem `count_by_type` (`PropertyCounter`).
     property_counter: Annotated[PropertyCounter, Depends(get_property_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_sector_code_sequence)],
+    collaborator_counter: Annotated[
+        SectorCollaboratorCounter, Depends(get_sector_collaborator_counter)
+    ],
 ) -> SectorService:
     return SectorService(
         repository=repository,
@@ -463,6 +523,7 @@ def get_sector_service(
         property_type_sectors=property_type_sectors,
         property_counter=property_counter,
         code_sequence=code_sequence,
+        collaborator_counter=collaborator_counter,
     )
 
 

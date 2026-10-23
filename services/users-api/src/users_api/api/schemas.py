@@ -14,6 +14,7 @@ from pydantic import (
     field_validator,
 )
 
+from users_api.domain.address import POSTAL_CODE_PATTERN
 from users_api.domain.authorization import PermissionScope
 from users_api.domain.user import UserStatus
 
@@ -128,6 +129,14 @@ class IdentityByEmailQuery(BaseModel):
     email: Annotated[str, StringConstraints(max_length=254, pattern=EMAIL_PATTERN)]
 
 
+class AddressLookupQuery(BaseModel):
+    """`lookupAddressByPostalCode`: CEP com 8 digitos, com ou sem hifen (ADR-027)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    postalCode: Annotated[str, StringConstraints(pattern=POSTAL_CODE_PATTERN)]
+
+
 class NoQuery(BaseModel):
     """Rotas sem parametro de consulta: qualquer parametro e desconhecido."""
 
@@ -210,3 +219,56 @@ class RoleCodesInput(BaseModel):
         if len(set(value)) != len(value):
             raise ValueError("Perfil repetido.")
         return value
+
+
+class RoleListQuery(BaseModel):
+    """`listRoles`: paginacao padrao 20."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    page: Annotated[int, Field(ge=1, le=MAX_PAGE)] = 1
+    pageSize: Annotated[int, Field(ge=1, le=MAX_PAGE_SIZE)] = 20
+
+
+class PermissionListQuery(BaseModel):
+    """`listPermissions`: filtro `service` e `includeDiscontinued` (padrao `false`).
+
+    O booleano so aceita `true` e `false`, sem as outras grafias do Pydantic (ADR-011).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    service: (
+        Annotated[str, StringConstraints(max_length=50, pattern=SERVICE_PREFIX_PATTERN)] | None
+    ) = None
+    includeDiscontinued: Literal["true", "false"] = "false"
+
+
+class RolePermissionItem(BaseModel):
+    """`Permission` do contrato: sem `scope`, irrestrita."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: Annotated[str, StringConstraints(max_length=150, pattern=PERMISSION_CODE_PATTERN)]
+    scope: PermissionScope | None = None
+
+    @field_validator("scope", mode="before")
+    @classmethod
+    def _sem_nulo(cls, value: object) -> object:
+        # O contrato nao aceita `scope: null`: a permissao irrestrita omite o campo. O
+        # validador nao roda no padrao, so no valor recebido.
+        if value is None:
+            raise ValueError("Escopo nulo.")
+        return value
+
+
+class RolePermissionsInput(BaseModel):
+    """`RolePermissionsInput` do contrato: a lista completa; vazia remove todas.
+
+    O codigo repetido e a validacao contra o catalogo ficam no servico, que devolve o
+    codigo recusado em `details.field`.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    permissions: list[RolePermissionItem]

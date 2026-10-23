@@ -98,10 +98,10 @@ class FakeAuthorizationSource:
 
 
 @dataclass
-class SpyFirstAccessSender:
+class SpyInvitationSender:
     sent: list[str] = field(default_factory=list)
 
-    def send_first_access_email(self, *, email: str, temporary_password: str) -> None:
+    def send_invitation_email(self, *, email: str, temporary_password: str) -> None:
         del email
         self.sent.append(temporary_password)
 
@@ -114,7 +114,7 @@ class Harness:
     temporary_passwords: InMemoryTemporaryPasswordRepository
     sessions: InMemorySessionRepository
     refresh_tokens: InMemoryRefreshTokenRepository
-    sender: SpyFirstAccessSender
+    sender: SpyInvitationSender
     audit: InMemoryAuditRepository
     clock: Clock
     service: TemporaryPasswordService
@@ -172,7 +172,7 @@ def harness() -> Iterator[Harness]:
     temporary_passwords = InMemoryTemporaryPasswordRepository(credentials)
     sessions = InMemorySessionRepository()
     refresh_tokens = InMemoryRefreshTokenRepository()
-    sender = SpyFirstAccessSender()
+    sender = SpyInvitationSender()
     audit = InMemoryAuditRepository()
     source = FakeAuthorizationSource()
     auth_service = AuthService(

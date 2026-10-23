@@ -25,11 +25,13 @@ from org_api.api.schemas.sector import (
     SectorFormOptionsQuery,
     SectorInput,
     SectorListQuery,
+    SectorPresenceRankingQuery,
     SectorReportQuery,
     SectorUpdateInput,
 )
 from org_api.api.schemas.sector_job_titles import SectorJobTitlesInput
 from org_api.api.sector_presenters import (
+    present_presence_ranking,
     present_sector,
     present_sector_form_options,
     present_sector_list,
@@ -98,6 +100,21 @@ def export_sectors_report(
         media_type=CSV_MEDIA_TYPE,
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# Declarada antes de /{sector_id}, para "presence-ranking" nao ser lido como identificador.
+@router.get("/presence-ranking", operation_id="getSectorPresenceRanking")
+def get_sector_presence_ranking(
+    request: Request,
+    service: ServiceDep,
+    principal: PrincipalDep,
+) -> SuccessResponse:
+    """Ranking de presenca dos setores ativos (TASK-ORG-026)."""
+
+    query = SectorPresenceRankingQuery.model_validate(dict(request.query_params))
+    result = service.presence_ranking(principal, metric=query.metric, limit=query.limit)
+
+    return build_success_response(present_presence_ranking(result))
 
 
 @router.post("", operation_id="createSector", status_code=status.HTTP_201_CREATED)

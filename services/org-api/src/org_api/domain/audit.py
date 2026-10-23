@@ -26,6 +26,8 @@ class AuditAction(str, Enum):
     PROPERTY_CREATED = "PropertyCreated"
     PROPERTY_UPDATED = "PropertyUpdated"
     PROPERTY_INACTIVATED = "PropertyInactivated"
+    PROPERTY_PHOTO_LINK_FAILED = "PropertyPhotoLinkFailed"
+    PROPERTY_PHOTO_UNLINK_FAILED = "PropertyPhotoUnlinkFailed"
     PROPERTY_ACTIVATED = "PropertyActivated"
     JOB_TITLE_CREATED = "JobTitleCreated"
     JOB_TITLE_UPDATED = "JobTitleUpdated"

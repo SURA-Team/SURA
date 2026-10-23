@@ -15,7 +15,15 @@ from property_contract_support import (
 
 from org_api.domain.audit import AuditAction
 
-SECTOR_REQUIRED_FIELDS = {"id", "name", "type", "presence", "propertiesCount", "status"}
+SECTOR_REQUIRED_FIELDS = {
+    "id",
+    "name",
+    "type",
+    "presence",
+    "propertiesCount",
+    "collaboratorsCount",
+    "status",
+}
 
 
 def _body(**overrides: Any) -> dict[str, Any]:

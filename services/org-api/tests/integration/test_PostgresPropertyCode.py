@@ -53,6 +53,12 @@ class _NoPhotos:
     def resolve_read_url(self, file_id: str) -> None:
         return None
 
+    def link(self, file_id: str, property_id: str) -> None:
+        return None
+
+    def unlink(self, file_id: str, property_id: str) -> None:
+        return None
+
 
 def _alembic() -> Config:
     config = Config(str(SERVICE_ROOT / "alembic.ini"))
@@ -82,6 +88,7 @@ def _service(engine) -> PropertyService:
         collaborator_counter=_NoCollaborators(),
         audit_trail=InMemoryAuditTrail(),
         photo_url_resolver=_NoPhotos(),
+        photo_file_links=_NoPhotos(),
     )
 
 

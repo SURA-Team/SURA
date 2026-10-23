@@ -14,6 +14,10 @@ do `createFile` e pode ser ajustado sem mudar o codigo.
 `FILES_SCAN_BACKEND` escolhe a implementacao da varredura antimalware (ADR-021). Vazio,
 nenhuma varredura esta configurada e nenhum arquivo e liberado. `simulated` so e aceito
 com `SURA_ENV` `local` ou `test`: em qualquer outro ambiente, a configuracao e recusada.
+
+As variaveis `USERS_API_*` so sao usadas pelo comando de registro do catalogo de
+permissoes (`files_api.register_permission_catalog`, TASK-ARQ-006): a API nao chama o
+Servico de Usuarios.
 """
 
 from __future__ import annotations
@@ -37,6 +41,9 @@ DEFAULT_AUTH_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_AUTH_API_MAX_RETRIES = 1
 DEFAULT_AUTH_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_AUTH_API_CIRCUIT_RESET_SECONDS = 30.0
+DEFAULT_USERS_API_BASE_URL = "http://localhost:8020/api/v1"
+DEFAULT_USERS_API_TIMEOUT_SECONDS = 2.0
+DEFAULT_USERS_API_MAX_RETRIES = 1
 DEFAULT_REPOSITORY_BACKEND = "memory"
 DEFAULT_DATABASE_URL = ""
 DEFAULT_SURA_ENV = "local"
@@ -54,6 +61,9 @@ class FilesSettings:
     auth_api_max_retries: int = DEFAULT_AUTH_API_MAX_RETRIES
     auth_api_circuit_failure_threshold: int = DEFAULT_AUTH_API_CIRCUIT_FAILURE_THRESHOLD
     auth_api_circuit_reset_seconds: float = DEFAULT_AUTH_API_CIRCUIT_RESET_SECONDS
+    users_api_base_url: str = DEFAULT_USERS_API_BASE_URL
+    users_api_timeout_seconds: float = DEFAULT_USERS_API_TIMEOUT_SECONDS
+    users_api_max_retries: int = DEFAULT_USERS_API_MAX_RETRIES
     repository_backend: str = DEFAULT_REPOSITORY_BACKEND
     database_url: str = field(default=DEFAULT_DATABASE_URL, repr=False)
     sura_env: str = DEFAULT_SURA_ENV
@@ -133,6 +143,17 @@ def load_files_settings(env: Mapping[str, str] | None = None) -> FilesSettings:
             source,
             "AUTH_API_CIRCUIT_RESET_SECONDS",
             DEFAULT_AUTH_API_CIRCUIT_RESET_SECONDS,
+        ),
+        users_api_base_url=_read_string(source, "USERS_API_BASE_URL", DEFAULT_USERS_API_BASE_URL),
+        users_api_timeout_seconds=_read_positive_float(
+            source,
+            "USERS_API_TIMEOUT_SECONDS",
+            DEFAULT_USERS_API_TIMEOUT_SECONDS,
+        ),
+        users_api_max_retries=_read_non_negative_int(
+            source,
+            "USERS_API_MAX_RETRIES",
+            DEFAULT_USERS_API_MAX_RETRIES,
         ),
         repository_backend=repository_backend,
         database_url=database_url,
