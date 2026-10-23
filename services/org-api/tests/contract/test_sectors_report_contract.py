@@ -39,7 +39,7 @@ def test_RelatorioComecaComBomEUsaOsCabecalhosDoContrato(api: ContractContext) -
     assert response.headers["content-type"] == "text/csv; charset=utf-8"
     assert response.content[:3] == UTF8_BOM
     assert _lines(response.content)[0] == "Setor;Tipo;Presença;Propriedades;Colaboradores;Status"
-    assert _lines(response.content)[1] == "Recepção;Operacional;;;;Ativo"
+    assert _lines(response.content)[1] == "Recepção;Operacional;;;0;Ativo"
 
 
 def test_NomeDoArquivoSegueOPadraoDoContrato(api: ContractContext) -> None:
@@ -59,8 +59,8 @@ def test_PresencaVemDosVinculosPorTipoDePropriedade(api: ContractContext) -> Non
     response = api.client.get("/api/v1/sectors/report", headers=api.headers())
 
     assert _lines(response.content)[1:] == [
-        "Financeiro;Administrativo;Sedes;;;Ativo",
-        "Recepção;Operacional;Hotéis, Sedes;;;Ativo",
+        "Financeiro;Administrativo;Sedes;;0;Ativo",
+        "Recepção;Operacional;Hotéis, Sedes;;0;Ativo",
     ]
 
 
@@ -72,7 +72,7 @@ def test_FiltrosSaoOsMesmosDaListagem(api: ContractContext) -> None:
         "/api/v1/sectors/report", params={"type": "administrative"}, headers=api.headers()
     )
 
-    assert _lines(response.content)[1:] == ["Financeiro;Administrativo;;;;Ativo"]
+    assert _lines(response.content)[1:] == ["Financeiro;Administrativo;;;0;Ativo"]
 
 
 def test_NomeComPontoEVirgulaEAspasVaiEntreAspas(api: ContractContext) -> None:
@@ -80,7 +80,7 @@ def test_NomeComPontoEVirgulaEAspasVaiEntreAspas(api: ContractContext) -> None:
 
     response = api.client.get("/api/v1/sectors/report", headers=api.headers())
 
-    assert _lines(response.content)[1] == '"Eventos; ""VIP""";Operacional;;;;Ativo'
+    assert _lines(response.content)[1] == '"Eventos; ""VIP""";Operacional;;;0;Ativo'
 
 
 def test_SemPermissaoRetorna403EmJsonSemGerarEvento(api: ContractContext) -> None:

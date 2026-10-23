@@ -97,6 +97,7 @@ def test_SectorListQueryUsaPadroesERecusaParametroDesconhecido() -> None:
 def test_PresentSectorMontaOSchemaSectorSemCargos() -> None:
     view = SectorView(
         sector=Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-sector-1"),
+        collaborators_count=7,
     )
 
     # TASK-ORG-021: `jobTitles` nao faz parte de `Sector`.
@@ -107,5 +108,19 @@ def test_PresentSectorMontaOSchemaSectorSemCargos() -> None:
         "type": "operational",
         "presence": [],
         "propertiesCount": 0,
+        "collaboratorsCount": 7,
         "status": "active",
     }
+
+
+def test_PresentSectorMandaCollaboratorsCountNullSemAContagem() -> None:
+    """TASK-ORG-026: com o Servico de Usuarios fora do ar, o campo vem null, nao omitido."""
+
+    view = SectorView(
+        sector=Sector.new("sector-1", "Recepção", SectorType.OPERATIONAL, NOW, code="SET-sector-1"),
+    )
+
+    body = present_sector(view)
+
+    assert "collaboratorsCount" in body
+    assert body["collaboratorsCount"] is None

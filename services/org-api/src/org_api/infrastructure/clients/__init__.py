@@ -24,6 +24,9 @@ from org_api.infrastructure.clients.users_api_property_manager_directory import 
 from org_api.infrastructure.clients.users_api_property_type_sector_inspector import (
     UsersApiPropertyTypeSectorInspector,
 )
+from org_api.infrastructure.clients.users_api_sector_collaborator_counter import (
+    UsersApiSectorCollaboratorCounter,
+)
 
 __all__ = [
     "AuthApiPermissionResolver",
@@ -37,5 +40,6 @@ __all__ = [
     "UsersApiPropertyManagerClient",
     "UsersApiPropertyManagerDirectory",
     "UsersApiPropertyTypeSectorInspector",
+    "UsersApiSectorCollaboratorCounter",
     "UsersApiSectorLinkCounter",
 ]

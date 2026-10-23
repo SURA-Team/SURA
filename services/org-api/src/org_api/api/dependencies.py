@@ -39,6 +39,9 @@ from org_api.application.ports.property_type_sector_repository import (
     PropertyTypeSectorRepository,
 )
 from org_api.application.ports.sector_catalog import SectorCatalog
+from org_api.application.ports.sector_collaborator_counter import (
+    SectorCollaboratorCounter,
+)
 from org_api.application.ports.sector_job_title_repository import (
     SectorJobTitleRepository,
 )
@@ -58,6 +61,7 @@ from org_api.infrastructure.clients import (
     UsersApiLinkCountClient,
     UsersApiPropertyManagerClient,
     UsersApiPropertyTypeSectorInspector,
+    UsersApiSectorCollaboratorCounter,
 )
 from org_api.infrastructure.clients.dependency_failure_log import DependencyFailureLog
 from org_api.infrastructure.database import (
@@ -429,6 +433,21 @@ def get_job_title_service(
     )
 
 
+def get_sector_collaborator_counter(
+    # Os repositorios de propriedades tambem respondem `list_by_type` (`PropertiesOfType`).
+    properties: Annotated[PropertiesOfType, Depends(get_property_repository)],
+    client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> SectorCollaboratorCounter:
+    """`collaboratorsCount` dos setores pelo Servico de Usuarios (TASK-ORG-026)."""
+
+    return UsersApiSectorCollaboratorCounter(
+        properties=properties,
+        counter=client.sector_counter_for_request(access_token, correlation_id),
+    )
+
+
 def get_sector_service(
     repository: Annotated[SectorRepository, Depends(get_sector_repository)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
@@ -439,6 +458,9 @@ def get_sector_service(
     # Os repositorios de propriedades tambem respondem `count_by_type` (`PropertyCounter`).
     property_counter: Annotated[PropertyCounter, Depends(get_property_repository)],
     code_sequence: Annotated[CodeSequence, Depends(get_sector_code_sequence)],
+    collaborator_counter: Annotated[
+        SectorCollaboratorCounter, Depends(get_sector_collaborator_counter)
+    ],
 ) -> SectorService:
     return SectorService(
         repository=repository,
@@ -447,6 +469,7 @@ def get_sector_service(
         property_type_sectors=property_type_sectors,
         property_counter=property_counter,
         code_sequence=code_sequence,
+        collaborator_counter=collaborator_counter,
     )
 
 
