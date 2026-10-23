@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import PageHeading from "@/components/ui/PageHeading";
@@ -39,7 +38,6 @@ import { colors } from "@/theme";
 export default function NewSectorScreen() {
   const { user } = useAuth();
   const roles = user?.roles;
-  const insets = useSafeAreaInsets();
   const [permissions, setPermissions] = useState(null);
   const [options, setOptions] = useState(null);
   const [loadError, setLoadError] = useState(false);
@@ -139,7 +137,7 @@ export default function NewSectorScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
-        extraBottomInset={Math.max(insets.bottom, 24)}
+        extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
         {canShowForm ? (

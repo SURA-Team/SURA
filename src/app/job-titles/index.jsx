@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
@@ -26,16 +25,16 @@ const PAGE_SIZE = 6;
 
 const EMPTY_FILTERS = Object.freeze({ status: "" });
 
-// "Situação" é o `status` de `listJobTitles` (RN-ORG-168). PENDENTE na
+// "Situação" é o `status` de `listJobTitles` (RN-ORG-168): "Ativas", o padrão,
+// omite `status`, e não há "Todas" (seção 4.1, TASK-ORG-027). PENDENTE na
 // especificação (seção 7.1): o filtro "Setor" do frame não existe no contrato,
 // que tem `sectorType`, sem base definida até a TASK-ORG-017.
 const STATUS_FIELD = Object.freeze({
   key: "status",
   label: "Situação",
-  placeholder: "Todas",
+  placeholder: "Ativas",
   options: [
-    { label: "Todas", value: "" },
-    { label: "Ativas", value: "active" },
+    { label: "Ativas", value: "" },
     { label: "Inativas", value: "inactive" },
   ],
 });
@@ -56,7 +55,6 @@ function buildChips(filters) {
  * indicadores do CARG 01 ficam de fora: o contrato não tem as contagens.
  */
 export default function JobTitlesScreen() {
-  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const roles = user?.roles;
   const {
@@ -230,7 +228,6 @@ export default function JobTitlesScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
-        extraBottomInset={insets.bottom}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading

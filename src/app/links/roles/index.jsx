@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import PageHeading from "@/components/ui/PageHeading";
 import Pagination from "@/components/ui/Pagination";
 import StateCard from "@/components/ui/StateCard";
@@ -33,7 +32,6 @@ function leave() {
  * isso "+ Adicionar perfil" não aparece.
  */
 export default function LinkRolesScreen() {
-  const insets = useSafeAreaInsets();
   const {
     permissions,
     isLoaded: permissionsLoaded,
@@ -128,7 +126,7 @@ export default function LinkRolesScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
@@ -146,6 +144,7 @@ export default function LinkRolesScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
+    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",

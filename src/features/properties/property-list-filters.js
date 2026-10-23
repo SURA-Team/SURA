@@ -1,9 +1,11 @@
 // Filtros da lista de propriedades (PROP 01.1, 01.7, 01.8 e 01.9).
 //
-// "Situação" é o parâmetro `status` de `listProperties` (RN-ORG-168). "Todas"
-// não envia `status`, e o servidor devolve as ativas e as em implantação: as
-// inativas só aparecem com "Inativas" (RN-ORG-167). PENDENTE na especificação
-// de UX/UI (seção 4.1): as opções do frame não incluem "Em implantação".
+// "Situação" é o parâmetro `status` de `listProperties` (RN-ORG-168). "Ativas",
+// o padrão, não envia `status`, e o servidor devolve as ativas e as em
+// implantação; "Inativas" envia `status=inactive` (RN-ORG-167). Não há "Todas":
+// o contrato aceita uma situação por vez (seção 4.1 da especificação de UX/UI,
+// TASK-ORG-027). PENDENTE na especificação: as opções não incluem "Em
+// implantação".
 //
 // PENDENTE no contrato: o vocabulário de `region`. As opções abaixo seguem o
 // que o mock deriva da UF.
@@ -44,10 +46,9 @@ export const PROPERTY_FILTER_FIELDS = Object.freeze([
     key: "status",
     label: "Situação",
     chipLabel: "Situação",
-    placeholder: "Todas",
+    placeholder: "Ativas",
     options: [
-      { label: "Todas", value: "" },
-      { label: "Ativas", value: "active" },
+      { label: "Ativas", value: "" },
       { label: "Inativas", value: "inactive" },
     ],
   },

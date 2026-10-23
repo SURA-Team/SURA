@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Card, { CARD_VARIANTS } from "@/components/ui/Card";
@@ -41,7 +40,6 @@ function Tile({ value, label }) {
  * desenha.
  */
 export default function PropertySectorScreen() {
-  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const permissions = useUserPermissions();
   const canUpdate = permissions.includes(PERMISSIONS.SECTORS_UPDATE);
@@ -93,7 +91,7 @@ export default function PropertySectorScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
@@ -233,6 +231,7 @@ export default function PropertySectorScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
+    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",

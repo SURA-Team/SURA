@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
 import Loading from "@/components/ui/Loading";
@@ -30,7 +29,6 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 /** Lista e busca de arquivos (FEAT-ARQ-007, frames ARQ 01). */
 export default function FilesScreen() {
-  const insets = useSafeAreaInsets();
   const context = useFileServiceContext();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -235,7 +233,6 @@ export default function FilesScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
-        extraBottomInset={insets.bottom}
         showsVerticalScrollIndicator={false}
       >
         <ScreenHeader

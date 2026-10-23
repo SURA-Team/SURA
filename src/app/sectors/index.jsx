@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -51,7 +50,6 @@ const SECTORS_REPORT_FALLBACK_FILE_NAME = "relatorio-setores.csv";
  * resultado e erro (seção 6.1).
  */
 export default function SectorsScreen() {
-  const insets = useSafeAreaInsets();
   const {
     permissions,
     isLoaded: permissionsLoaded,
@@ -292,7 +290,6 @@ export default function SectorsScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
-        extraBottomInset={insets.bottom}
         showsVerticalScrollIndicator={false}
       >
         <ScreenHeader

@@ -1,12 +1,14 @@
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppHeader from "@/components/layout/AppHeader";
 import useAuth from "@/hooks/useAuth";
 import { colors } from "@/theme";
 
 export default function PropertiesLayout() {
   const { signOut, user } = useAuth();
+  const insets = useSafeAreaInsets();
 
   async function handleLogout() {
     await signOut();
@@ -18,7 +20,10 @@ export default function PropertiesLayout() {
       <StatusBar style="light" />
       <AppHeader onLogout={handleLogout} user={user} />
 
-      <View style={styles.content}>
+      {/* A área segura inferior fica fora da rolagem das telas: assim nada é
+          desenhado sob a barra de navegação translúcida do Android, onde um
+          toque aciona o sistema e não o botão (TASK-ORG-027). */}
+      <View style={[styles.content, { paddingBottom: insets.bottom }]}>
         <Stack
           screenOptions={{
             contentStyle: styles.screen,

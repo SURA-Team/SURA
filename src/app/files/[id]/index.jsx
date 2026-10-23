@@ -2,7 +2,6 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BackButton from "@/components/ui/BackButton";
 import Loading from "@/components/ui/Loading";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -66,7 +65,6 @@ const FULL_SCREEN_STATES = Object.freeze({
 export default function FilePreviewScreen() {
   const { id } = useLocalSearchParams();
   const fileId = Array.isArray(id) ? id[0] : id;
-  const insets = useSafeAreaInsets();
   const context = useFileServiceContext();
   const [file, setFile] = useState(null);
   const [state, setState] = useState(PREVIEW_STATE.LOADING);
@@ -145,7 +143,7 @@ export default function FilePreviewScreen() {
     return (
       <View style={styles.screen}>
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
           <BackButton accessibilityLabel="Voltar para arquivos" onPress={leavePreview} />
@@ -185,7 +183,7 @@ export default function FilePreviewScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
         <BackButton accessibilityLabel="Voltar para arquivos" onPress={leavePreview} />
@@ -260,6 +258,7 @@ export default function FilePreviewScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.default },
   content: {
+    paddingBottom: 24,
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",

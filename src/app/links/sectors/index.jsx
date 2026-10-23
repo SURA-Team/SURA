@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import Button, { BUTTON_SIZES } from "@/components/ui/Button";
 import FilterChips from "@/components/ui/FilterChips";
@@ -66,7 +65,6 @@ async function countJobTitles(sectors) {
  * (`presence`, `type` e `status`), os mesmos da lista de setores.
  */
 export default function LinkSectorsScreen() {
-  const insets = useSafeAreaInsets();
   const {
     permissions,
     isLoaded: permissionsLoaded,
@@ -225,7 +223,6 @@ export default function LinkSectorsScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
-        extraBottomInset={insets.bottom}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading

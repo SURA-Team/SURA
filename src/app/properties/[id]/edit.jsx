@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Card, { CARD_VARIANTS } from "@/components/ui/Card";
@@ -65,7 +64,6 @@ export default function EditPropertyScreen() {
   const propertyId = Array.isArray(id) ? id[0] : id;
   const { user } = useAuth();
   const roles = user?.roles;
-  const insets = useSafeAreaInsets();
   const [permissions, setPermissions] = useState(null);
   const [options, setOptions] = useState(null);
   const [record, setRecord] = useState(null);
@@ -234,7 +232,7 @@ export default function EditPropertyScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
-        extraBottomInset={Math.max(insets.bottom, 24)}
+        extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading

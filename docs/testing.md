@@ -283,8 +283,10 @@ Com `EXPO_PUBLIC_USE_MOCKS=true`, comparar com os frames do
 
 - [ ] Abrir, buscar, filtrar e trocar de página mostram os cartões em esqueleto
       e "Carregando propriedades…" (PROP 01.5).
-- [ ] As inativas só aparecem com "Situação: Inativas"; os filtros aplicados
-      viram chips com "Limpar filtros" (PROP 01.8).
+- [ ] "Situação" oferece só "Ativas" (o padrão, que inclui as em implantação) e
+      "Inativas"; as inativas só aparecem com "Inativas", e os filtros
+      aplicados viram chips com "Limpar filtros" (PROP 01.8, TASK-ORG-027). O
+      mesmo vale para setores e cargos.
 - [ ] Buscar um nome inexistente mostra "Nenhuma propriedade encontrada", e
       "Limpar busca" limpa a busca e os filtros (PROP 01.2).
 - [ ] O CNPJ é encontrado com e sem máscara.
@@ -399,6 +401,16 @@ telas sobre o mock; o checklist confere o que eles não alcançam.
       mantém o campo novo centralizado.
 - [ ] Nenhum aviso "Campo focado fora de um KeyboardAwareScrollView" aparece no
       console.
+
+### Área segura inferior
+
+- [ ] Num Android com a navegação de três botões, o "Concluir" do cadastro de
+      propriedade e o "Adicionar foto" da edição ficam acima da barra do
+      sistema e respondem ao toque, sem acionar o "Início" (TASK-ORG-027).
+- [ ] Com a navegação por gestos, os mesmos botões continuam visíveis e
+      acessíveis.
+- [ ] Nas telas de setores, cargos, Vínculos, usuários e arquivos, nenhum
+      conteúdo fica sob a barra do sistema ao rolar.
 
 ### Acessibilidade
 

@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import KeyboardAwareScrollView from "@/components/layout/KeyboardAwareScrollView";
 import AppModal from "@/components/ui/AppModal";
 import Button, { BUTTON_SIZES, BUTTON_STYLES } from "@/components/ui/Button";
@@ -54,7 +53,6 @@ export default function EditSectorScreen() {
   const sectorId = Array.isArray(id) ? id[0] : id;
   const { user } = useAuth();
   const roles = user?.roles;
-  const insets = useSafeAreaInsets();
   const [permissions, setPermissions] = useState(null);
   const [options, setOptions] = useState(null);
   const [record, setRecord] = useState(null);
@@ -246,7 +244,7 @@ export default function EditSectorScreen() {
     <View style={styles.screen}>
       <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
-        extraBottomInset={Math.max(insets.bottom, 24)}
+        extraBottomInset={24}
         showsVerticalScrollIndicator={false}
       >
         <PageHeading
