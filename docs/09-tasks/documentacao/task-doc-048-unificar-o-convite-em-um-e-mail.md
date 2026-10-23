@@ -2,16 +2,18 @@
 tipo: task
 status: aprovado
 identificador: TASK-DOC-048
+execucao: concluida
 modulo:
   - usuarios
   - autenticacao-e-acessos
 area: documentacao
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/documentacao
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
@@ -64,11 +66,11 @@ Para não fazer a senha passar pelo Serviço de Usuários, a forma que preserva 
 
 ## Critérios de aceite
 
-- [ ] Há em `rascunhos/` a revisão do ADR-026 com o e-mail único enviado pela Auth API, a decisão de Eduardo Kipper de 2026-10-23 e a alternativa de dois e-mails descrita.
-- [ ] A revisão mantém que a senha temporária não passa pelo Serviço de Usuários.
-- [ ] `issueTemporaryPassword`, `inviteUser` e `resendInvitation` descrevem um único e-mail, e o reenvio manda de novo o mesmo e-mail único.
-- [ ] O Conteúdo e Mensagens — E-mails do Convite traz um só texto, com senha, link de download e o link do frame do Figma, sem a pendência do desdobramento.
-- [ ] Os dois arquivos OpenAPI alterados passam na validação usada no repositório.
+- [x] Há em `rascunhos/` a revisão do ADR-026 com o e-mail único enviado pela Auth API, a decisão de Eduardo Kipper de 2026-10-23 e a alternativa de dois e-mails descrita.
+- [x] A revisão mantém que a senha temporária não passa pelo Serviço de Usuários.
+- [x] `issueTemporaryPassword`, `inviteUser` e `resendInvitation` descrevem um único e-mail, e o reenvio manda de novo o mesmo e-mail único.
+- [x] O Conteúdo e Mensagens — E-mails do Convite traz um só texto, com senha, link de download e o link do frame do Figma, sem a pendência do desdobramento.
+- [x] Os dois arquivos OpenAPI alterados passam na validação usada no repositório.
 
 ## Pendências
 

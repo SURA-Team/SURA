@@ -5,8 +5,8 @@
 # atualizado_em: 2026-10-23
 # aprovado_por: Eduardo Kipper
 # aprovado_em: 2026-10-23
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046 e TASK-USER-017
-# Origem da alteração: decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016 e TASK-USER-017
+# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
 
 openapi: 3.0.3
 
@@ -351,8 +351,9 @@ paths:
       x-sura-regras: [RN-AUTH-01, RN-AUTH-02, RN-ORG-113]
       x-sura-pendencia: >-
         Definir o nome da permissão de reativação de usuário inativo, que depende de uma
-        feature ainda não especificada (FEAT-USER-012). Definir a origem do link de
-        download do aplicativo enviado no e-mail (TASK-INFRA-012).
+        feature ainda não especificada (FEAT-USER-012). Definir o valor definitivo do
+        link de download do aplicativo, mantido na configuração da Auth API
+        (TASK-INFRA-012).
       description: |
         Convida um funcionário, conforme a FEAT-USER-012 e o ADR-026 (status: Aceito).
         Substitui o `createUser`, do cadastro completo pelo RH, removido em 2026-10-07.
@@ -404,9 +405,10 @@ paths:
         | Usuário inativo, que é reativado pelo fluxo próprio, e não por convite | `USER_EMAIL_BELONGS_TO_INACTIVE_USER` |
 
         **Efeito.** O usuário é registrado na situação `invited`. O Serviço de Usuários
-        solicita à Auth API a emissão da senha temporária, que a Auth API gera e envia no
-        e-mail de primeiro acesso, e envia o e-mail com o link de download do aplicativo
-        (ADR-026). Se a Auth API ou o envio falharem, o convite não é apresentado como
+        solicita à Auth API a emissão da senha temporária, e a Auth API a gera e envia um
+        único e-mail do convite, com a senha temporária e o link de download do
+        aplicativo. O Serviço de Usuários não envia e-mail (ADR-026). Se a Auth API ou o
+        envio falharem, o convite não é apresentado como
         criado, a resposta é `SERVICE_UNAVAILABLE` e a repetição é segura, sem convite
         duplicado.
 
@@ -549,8 +551,9 @@ paths:
         conforme a FEAT-USER-012. Só quem convidou pode reenviar. Sem corpo.
 
         A Auth API invalida a senha temporária anterior, gera uma nova, válida por 24
-        horas, e reenvia o e-mail de primeiro acesso; o Serviço de Usuários reenvia o
-        e-mail com o link de download (ADR-026). O usuário volta à situação `invited`.
+        horas, e envia de novo o mesmo e-mail único do convite, com a nova senha e o link
+        de download. O Serviço de Usuários não envia e-mail (ADR-026). O usuário volta à
+        situação `invited`.
         Em outra situação, a resposta é `USER_INVALID_STATE`. O reenvio gera evento de
         auditoria.
       responses:
@@ -772,9 +775,6 @@ paths:
             type: string
             pattern: '^[0-9]{5}-?[0-9]{3}$'
           example: 80010-000
-      x-sura-pendencia: >-
-        Definir a validade do cache das respostas e se há limite de consultas por usuário
-        (ADR-027 e ADR-009).
       description: |
         Consulta o endereço de um CEP no ViaCEP, pelo Serviço de Usuários, conforme o
         ADR-027 (status: Aceito). Somente o CEP é enviado ao ViaCEP. O cliente nunca
@@ -783,7 +783,13 @@ paths:
         CEP em formato inválido retorna `VALIDATION_ERROR`, sem consulta ao ViaCEP. CEP
         não encontrado, ViaCEP sem resposta no tempo limite ou com o circuito aberto
         retornam `ADDRESS_NOT_FOUND` (HTTP 404): em todos os casos, o cliente oferece o
-        preenchimento manual, sem bloquear o autocadastro.
+        preenchimento manual, sem bloquear o autocadastro. O mesmo vale quando o ViaCEP
+        recusa a consulta por excesso de requisições ou quando o serviço não tem acesso à
+        internet: o ViaCEP é opcional, e o cliente só não preenche o endereço
+        automaticamente.
+
+        A consulta não tem cache nem limite próprio de consultas: vale só o limite do
+        próprio ViaCEP. Decisão de Eduardo Kipper de 2026-10-23.
       responses:
         '200':
           description: Endereço encontrado.

@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-ORG-023
 modulo: estrutura-organizacional
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-ORG-023 — Reativar setor e propriedade no org-api
@@ -39,7 +41,9 @@ As operações e seus códigos de erro ainda não existem no contrato: são defi
 
 - Implementar `activateSector` e `activateProperty` como o contrato definir, no modelo de `activateJobTitle`: verificação de permissão, controle otimista quando o contrato exigir, mudança de situação, resposta com o recurso e o `ETag`, e evento de auditoria;
 - na propriedade, voltar à situação que o contrato definir;
-- não restaurar vínculos, responsáveis nem convites encerrados na inativação.
+- não restaurar vínculos, responsáveis nem convites encerrados na inativação;
+- na inativação da propriedade, encerrar o responsável (`RN-ORG-21`), com o histórico do encerramento na auditoria (`RN-ORG-23`), por decisão de Eduardo Kipper de 2026-10-23;
+- conferir o `managerId` no cadastro, na edição e na reativação da propriedade em `listPropertyManagerCandidates` do Serviço de Usuários (é candidato o usuário `active` com `structures.properties.manage`), com timeout, retentativa e circuit breaker, sem cache; quem não é candidato recebe HTTP 400 `VALIDATION_ERROR` em `managerId`, e, sem resposta do Serviço de Usuários, a resposta é HTTP 503 e nada é gravado, por decisão de Eduardo Kipper de 2026-10-23.
 
 ## Fora do escopo
 
@@ -62,15 +66,19 @@ As operações e seus códigos de erro ainda não existem no contrato: são defi
 
 ## Critérios de aceite
 
-- [ ] `POST /sectors/{id}/activate` com a permissão do contrato reativa um setor inativo e devolve o setor com situação ativa.
-- [ ] `POST /properties/{id}/activate` com a permissão do contrato reativa uma propriedade inativa e devolve a propriedade na situação definida no contrato.
-- [ ] Sem a permissão, as duas operações retornam HTTP 403 com `FORBIDDEN`, sem alterar nada.
-- [ ] Reativar um setor ou uma propriedade já ativos responde como o contrato definir.
-- [ ] Um identificador inexistente retorna HTTP 404 com o código de não encontrado do recurso.
-- [ ] Quando o contrato exigir `If-Match`, um `ETag` desatualizado retorna HTTP 412 e a ausência do cabeçalho retorna HTTP 428.
-- [ ] Depois da reativação, o setor não volta a nenhum tipo de propriedade nem a nenhuma propriedade de que tenha saído, e a propriedade não recupera responsáveis nem convites.
-- [ ] Cada reativação gera evento de auditoria.
+- [x] `POST /sectors/{id}/activate` com a permissão do contrato reativa um setor inativo e devolve o setor com situação ativa.
+- [x] `POST /properties/{id}/activate` com a permissão do contrato reativa uma propriedade inativa e devolve a propriedade na situação definida no contrato.
+- [x] Sem a permissão, as duas operações retornam HTTP 403 com `FORBIDDEN`, sem alterar nada.
+- [x] Reativar um setor ou uma propriedade já ativos responde como o contrato definir.
+- [x] Um identificador inexistente retorna HTTP 404 com o código de não encontrado do recurso.
+- [x] Quando o contrato exigir `If-Match`, um `ETag` desatualizado retorna HTTP 412 e a ausência do cabeçalho retorna HTTP 428.
+- [x] Depois da reativação, o setor não volta a nenhum tipo de propriedade nem a nenhuma propriedade de que tenha saído, e a propriedade não recupera responsáveis nem convites.
+- [x] Cada reativação gera evento de auditoria.
 
 ## Pendências
 
-> **PENDENTE:** todas as escolhas abertas da TASK-DOC-047 (permissão, resposta para recurso já ativo, `If-Match` e situação de volta da propriedade). Esta Task só começa depois que o contrato estiver aprovado.
+> **Decidido por Eduardo Kipper em 2026-10-22:** as reativações seguem o modelo das inativações: permissão `structures.sectors.update` e `structures.properties.update`, `If-Match` obrigatório, HTTP 409 `SECTOR_ALREADY_ACTIVE` para o setor ativo e `PROPERTY_NOT_INACTIVE` para a propriedade `active` ou em `implementation`, e a propriedade volta sempre como `active`. `activateProperty` exige o responsável (`managerId`) no corpo e responde HTTP 400 `VALIDATION_ERROR` sem ele (ADR-011).
+
+> **PENDENTE:** a implementação seguiu o contrato da TASK-DOC-047 ainda em rascunho ([docs-sura#175](https://github.com/SURA-Team/docs-sura/pull/175)). Esta cópia só pode ser aprovada depois do merge daquele PR.
+
+> **PENDENTE:** `listPropertyManagerCandidates`, no contrato de Usuários, não busca por identificador. O `org-api` pede a lista sem `query`, com o `limit` máximo (50), e procura o `managerId` nela; quando a lista vem cheia sem o `managerId`, o resultado não é conclusivo, e a escrita responde HTTP 503. Com mais de 50 candidatos, um responsável válido pode ser recusado. Resolver com uma busca por identificador no contrato de Usuários.
