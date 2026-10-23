@@ -370,7 +370,8 @@ também recebe HTTP 401.
   `replaceJobTitleRoles`), com a API e o mock (ADR-007, ADR-030, TASK-ORG-013 e
   TASK-ORG-018). O cadastro de cargo grava em duas etapas: `createJobTitle` e
   `replaceJobTitleRoles`.
-- `services/permissions/permissions-service.js`: fachada de permissões e o
+- `services/permissions/permissions-service.js`: fachada de permissões, que
+  escolhe entre `GET /auth/me/permissions` e o mock (TASK-AUTH-040), e o
   vocabulário `PERMISSIONS` consumido pelas telas.
 - `services/service-mode.js`: único ponto de escolha entre implementação real e
   mockada.

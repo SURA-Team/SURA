@@ -236,7 +236,22 @@ propriedade traz uma nova, e as imagens dela usam `cachePolicy="none"` no
 `features/properties/property-images.js`), sem cache em memória nem em disco
 (TASK-ORG-006).
 
-`getUserPermissions({ roles })` ainda é só mock. As permissões são strings no
+## Permissões efetivas
+
+`services/permissions/permissions-service.js` escolhe entre
+`permissions-service.api.js` e o mock por `selectServiceImplementation`
+(TASK-AUTH-040). Com os mocks desligados, `getUserPermissions()` chama
+`getCurrentUserPermissions` (`GET /auth/me/permissions`, autenticado, do
+[contrato de Autenticação e Acessos](https://github.com/SURA-Team/docs-sura/blob/main/docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml))
+e devolve os `code` de `data.permissions`, sem repetir; os papéis da sessão não
+são enviados nem usados. Uma permissão com `scope` entra pelo código, como a
+irrestrita: o app ainda não avalia o escopo (pendência da TASK-AUTH-040). O HTTP
+401 segue o tratamento de sessão do cliente HTTP; 403, 503, falha de rede ou
+resposta sem a lista rejeitam a consulta, e a tela mostra o estado de falha de
+carregamento, sem conceder nenhuma permissão. Com os mocks, as permissões saem da
+tabela por papel de [mocks.md](mocks.md#getuserpermissions-roles-), sem rede.
+
+As permissões são strings no
 formato `dominio.recurso.acao` (`structures.properties.read`, `.create` e
 `.update`; `structures.sectors.read`, `.create` e `.update`;
 `structures.sectorJobTitles.update`; `structures.propertyTypeSectors.update`;

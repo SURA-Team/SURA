@@ -215,10 +215,11 @@ mock nos dois modos. A equipe, os responsáveis e o histórico são gerados em
 
 ### `getUserPermissions({ roles })`
 
-As permissões são resolvidas a partir dos papéis da sessão. O endpoint real vai
-derivá-los do próprio token e ignorar o que o cliente mandar; no mock eles
-chegam por parâmetro porque não há sessão para consultar. Sem papéis, cai no
-perfil comum.
+No modo mock, as permissões são resolvidas a partir dos papéis da sessão, que
+chegam por parâmetro porque o mock não tem sessão para consultar. Sem papéis,
+cai no perfil comum. Com os mocks desligados, elas vêm de
+`GET /auth/me/permissions`, que deriva o usuário do token
+([api-contract.md](api-contract.md#permissões-efetivas), TASK-AUTH-040).
 
 | Papel | Permissões |
 | --- | --- |
@@ -605,7 +606,8 @@ src/services/property-sectors/
   property-sectors-service.js         fachada pública (só mock, sem contrato)
   property-sectors-service.mock.js    implementação local
 src/services/permissions/
-  permissions-service.js              fachada pública
+  permissions-service.js              fachada pública: escolhe entre API e mock
+  permissions-service.api.js          implementação real (`GET /auth/me/permissions`)
   permissions-service.mock.js         implementação local
 src/services/sectors/
   sectors-service.js                  fachada pública: escolhe entre API e mock
@@ -686,7 +688,7 @@ armazenamento local do dispositivo e não dependem de rede.
 ## Limitações conhecidas
 
 - No mock, a foto "enviada" é só a URI local, guardada na memória da execução.
-- `getUserPermissions`, as operações do setor na propriedade e o perfil
+- As operações do setor na propriedade e o perfil
   próprio com o autocadastro (`getMyProfile`, `completeMyRegistration`,
   `lookupAddressByPostalCode` e `uploadProfilePhoto`) ainda usam a
   implementação local nos dois modos. Quando os endpoints
