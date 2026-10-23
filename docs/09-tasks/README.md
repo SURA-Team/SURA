@@ -5,7 +5,7 @@ aliases:
   - Tasks do SURA
 status: aprovado
 area: governanca
-atualizado_em: 2026-10-22
+atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-20
 tags:
@@ -105,7 +105,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-DOC-043](documentacao/task-doc-043-documentar-o-menu-de-vinculos.md) | Documentação | Documentar o menu de Vínculos e tirar os vínculos dos cadastros | `aprovado` · execução `concluida` |
 | [TASK-DOC-045](documentacao/task-doc-045-renomear-permissoes-aninhadas.md) | Documentação | Renomear as permissões de recurso aninhado para três partes | `aprovado` · execução `concluida` |
 | [TASK-DOC-046](documentacao/task-doc-046-declarar-contagem-de-vinculos-por-setor.md) | Documentação | Declarar nos contratos de Usuários e de Estrutura Organizacional a contagem de vínculos por setor e os cargos distintos por propriedade | `aprovado` · execução `concluida` |
-| [TASK-DOC-047](documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md) | Documentação | Registrar no contrato a reativação de setor e de propriedade | `aprovado` |
+| [TASK-DOC-047](documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md) | Documentação | Registrar no contrato a reativação de setor e de propriedade | `aprovado` · execução `concluida` |
 | [TASK-DOC-048](documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md) | Documentação | Unificar o convite em um e-mail, como no Figma | `aprovado` |
 | [TASK-INFRA-001](infraestrutura/task-infra-001-arquivar-auditoria-em-s3-com-object-lock.md) | Infraestrutura | Arquivar a auditoria no S3 com Object Lock | `aprovado` |
 | [TASK-INFRA-002](infraestrutura/task-infra-002-provisionar-elasticache-serverless.md) | Infraestrutura | Provisionar o ElastiCache Serverless por ambiente | `aprovado` |

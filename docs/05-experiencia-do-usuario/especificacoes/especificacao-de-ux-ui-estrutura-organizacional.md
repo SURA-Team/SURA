@@ -3,9 +3,9 @@ tipo: ux
 status: aprovado
 modulo: estrutura-organizacional
 area: ux-ui
-atualizado_em: 2026-10-21
-aprovado_por: Guilherme Fischer
-aprovado_em: 2026-10-21
+atualizado_em: 2026-10-23
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-23
 tags:
   - tipo/ux
   - status/aprovado
@@ -233,7 +233,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 > **Decisão:** por Bianca Volpato em 2026-10-08, na edição o "Tipo de propriedade" é somente leitura ("O tipo não pode ser alterado depois do cadastro."), conforme o ADR-017, e o "Status" é um campo selecionável.
 
-> A suspensão temporária foi retirada por decisão de Eduardo Kipper de 2026-10-09 (`RN-ORG-03` e `RN-ORG-08`). **PENDENTE:** a reativação da propriedade (`RN-ORG-10`) não existe no contrato.
+> A suspensão temporária foi retirada por decisão de Eduardo Kipper de 2026-10-09 (`RN-ORG-03` e `RN-ORG-08`). A reativação da propriedade (`RN-ORG-10`) não é feita pela edição, que não entra nem sai de `inactive` (`RN-ORG-199`): ela é a operação `activateProperty` do [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), registrada pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md). O comportamento da tela é especificado na [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md).
 
 > A remoção da foto pede confirmação: "Remover foto?" / "A foto deixará de aparecer nos detalhes da propriedade. Você poderá enviar outra depois.", com "Remover foto" e "Cancelar". O texto está na seção 4.3 das Mensagens.
 
