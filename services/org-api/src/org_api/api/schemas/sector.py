@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from org_api.api.schemas.listing import PAGE_SIZE_MAX, SortOrder
 from org_api.application.ports.listing import ListSortBy
+from org_api.application.sector_service import PresenceRankingMetric
 from org_api.domain.sector import SectorPresence, SectorStatus, SectorType
 from org_api.domain.sector_name import normalize_sector_name
 
@@ -100,3 +101,19 @@ class SectorReportQuery(BaseModel):
     search: str | None = Field(default=None, max_length=SECTOR_NAME_MAX_LENGTH)
     presence: SectorPresence | None = None
     type: SectorType | None = None
+
+
+INT32_MAX = 2_147_483_647
+
+
+class SectorPresenceRankingQuery(BaseModel):
+    """Parametros de `getSectorPresenceRanking`; os desconhecidos sao recusados (ADR-011).
+
+    Sem `metric`, o ranking usa `properties`. `limit` e um inteiro a partir de 1, no
+    formato `int32` do contrato; sem ele, a lista traz todos os setores ativos.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    metric: PresenceRankingMetric = PresenceRankingMetric.PROPERTIES
+    limit: int | None = Field(default=None, ge=1, le=INT32_MAX)

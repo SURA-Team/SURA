@@ -11,7 +11,15 @@ from property_contract_support import READER_TOKEN, ContractContext
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
 from org_api.domain.audit import AuditAction
 
-SECTOR_REQUIRED_FIELDS = {"id", "name", "type", "presence", "propertiesCount", "status"}
+SECTOR_REQUIRED_FIELDS = {
+    "id",
+    "name",
+    "type",
+    "presence",
+    "propertiesCount",
+    "collaboratorsCount",
+    "status",
+}
 
 
 def _create(api: ContractContext, name: str = "Recepção") -> dict[str, Any]:
