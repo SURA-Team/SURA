@@ -5,11 +5,13 @@ identificador: TASK-ORG-026
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-10-23
+execucao: concluida
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
+  - execucao/concluida
   - area/backend
   - modulo/estrutura-organizacional
 ---
@@ -58,11 +60,11 @@ A contagem por setor já existe no Serviço de Usuários: `countSectorUserLinks`
 
 ## Critérios de aceite
 
-- [ ] `GET /sectors` e `GET /sectors/{id}` devolvem `collaboratorsCount` igual à soma da contagem do setor em todas as propriedades.
-- [ ] A coluna Colaboradores do relatório de setores traz a mesma contagem.
-- [ ] `GET /sectors/presence-ranking` sem `metric` ordena por número de propriedades; com `metric=collaborators`, por colaboradores; só setores ativos aparecem, e `limit` corta a lista.
-- [ ] Com o Serviço de Usuários indisponível, as respostas seguem a pendência abaixo, e a chamada abre o circuito depois de falhas seguidas.
+- [x] `GET /sectors` e `GET /sectors/{id}` devolvem `collaboratorsCount` igual à soma da contagem do setor em todas as propriedades. (Também com o `users-api` real, Ponto 4, composição da branch local `teste/ponto-4` (SURA#101–#111 juntos), pelo ponto de entrada, 2026-10-23: `listSectors` com 1, 2 e 0, iguais à soma de `linkedUsersCount` de `countSectorUserLinks` nas quatro propriedades.)
+- [x] A coluna Colaboradores do relatório de setores traz a mesma contagem.
+- [x] `GET /sectors/presence-ranking` sem `metric` ordena por número de propriedades; com `metric=collaborators`, por colaboradores; só setores ativos aparecem, e `limit` corta a lista. (Ponto 4: `metric=collaborators` contra o `users-api` real ordenou 2, 1, 0 com `max` 2.)
+- [x] Com o Serviço de Usuários indisponível, as respostas seguem a pendência abaixo, e a chamada abre o circuito depois de falhas seguidas. (Ponto 4: com o `users-api` parado, `listSectors` e `getSector` 200 com `collaboratorsCount: null`, e o ranking `metric=collaborators` 200 com `value: null` e `max: null`; o `users-api` voltou em seguida.)
 
 ## Pendências
 
-> **PENDENTE:** definir a resposta quando o Serviço de Usuários não responder: o campo é obrigatório no schema `Sector`, e a TASK-ORG-015 já registra a pendência (campo `null`, omitido ou recusa da operação). O mesmo vale para o ranking com `metric=collaborators`.
+> **DECIDIDO (Eduardo Kipper, 2026-10-22):** com o Serviço de Usuários fora do ar, `collaboratorsCount` vem `null` (nullable no contrato), e o mesmo vale para o ranking com `metric=collaborators` (`value` e `max` `null`). O ajuste do [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) está em rascunho no pull request irmão da Task.
