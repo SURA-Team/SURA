@@ -19,7 +19,7 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 
 As consultas de identidade devolvem só `id`, `email` e `status`. O serviço não guarda nem recebe senha: a credencial fica na Auth API. O e-mail é gravado em minúsculas e comparado de forma exata. O log de acesso troca os valores da query string por `***`, para não gravar o e-mail.
 
-`getUserAuthorization` devolve os perfis do usuário e a união das permissões deles; o `admin` recebe todas as permissões ativas, sem escopo. `registerPermissionCatalog` substitui o catálogo de um serviço: a permissão ausente é descontinuada, sai dos perfis e não volta; nesse caso, o registro só é concluído depois que a Auth API confirma `POST /auth/authorization-cache/invalidations` com `all: true` e, sem a confirmação, responde HTTP 503 sem mudar nada. Todo registro gera evento de auditoria em JSON na saída padrão. O perfil `admin` é criado pela migration.
+`getUserAuthorization` devolve os perfis do usuário e a união das permissões deles; o `admin` recebe todas as permissões ativas, sem escopo. `registerPermissionCatalog` substitui o catálogo de um serviço: a permissão ausente é descontinuada, sai dos perfis e não volta; nesse caso, o registro só é concluído depois que a Auth API confirma `POST /auth/authorization-cache/invalidations` com `all: true` e, sem a confirmação, responde HTTP 503 sem mudar nada. Todo registro gera evento de auditoria em JSON na saída padrão. O perfil `admin` é criado pela migration, e o catálogo `users` é registrado pelo comando da seção [Catálogo de permissões](#catálogo-de-permissões).
 
 As consultas de identidade não têm credencial: a autenticação entre serviços depende de ADR próprio, ainda não criado, e até lá o serviço não pode ser exposto fora do ambiente local.
 
@@ -42,7 +42,7 @@ Até a [TASK-AUTH-018](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-
 
 ## Como rodar
 
-Na composição local, `users-api-init` aplica as migrations e encerra; depois sobe o `users-api`, na porta `8020`, com o banco `sura_usuarios`. A carga inicial roda no `users-api-carga`, depois que o `users-api` fica saudável e o registro do catálogo de Estrutura Organizacional (`org-api-catalogo`) termina com sucesso (TASK-INFRA-019).
+Na composição local, `users-api-init` aplica as migrations e encerra; `users-api-catalogo` registra o [catálogo de permissões de Usuários](#catálogo-de-permissões) e encerra; o `users-api` sobe depois das migrations, sem esperar o registro, na porta `8020`, com o banco `sura_usuarios`. A carga inicial roda no `users-api-carga`, depois que o `users-api` fica saudável e os registros dos catálogos de Usuários (`users-api-catalogo`) e de Estrutura Organizacional (`org-api-catalogo`) terminam com sucesso (TASK-INFRA-019).
 
 Fora do Docker, da raiz do monorepo, com as variáveis de [`.env.example`](.env.example):
 
@@ -52,6 +52,7 @@ python -m ruff check services/users-api/src services/users-api/tests services/us
 python -m pytest services/users-api
 cd services/users-api
 alembic upgrade head
+python -m users_api.register_permission_catalog
 python -m users_api.seed_local
 uvicorn users_api.main:app --port 8020
 ```
@@ -68,6 +69,45 @@ A carga inicial (`users_api.seed_local`) só roda com `SURA_ENV=local`, não fic
 Para a busca de responsáveis de propriedade, a carga inclui a `user-8` (Ana Prado), ativa, com o perfil `gerente-de-propriedade`, que concede `structures.properties.manage` sem escopo, e a `user-9` (Mariana Souza), ativa, com o perfil `recepcao`, que não a concede. A carga não registra o catálogo de Estrutura Organizacional, para não descontinuar as demais permissões `structures.*`. Se `structures.properties.manage` ainda não estiver registrada, a carga grava o resto, pula só a concessão, avisa para rodar antes o registro do catálogo de Estrutura Organizacional (TASK-ORG-020) e termina com sucesso. No Compose, o `users-api-carga` já roda depois do registro; fora dele, rode o registro antes da carga, ou repita a carga depois, para completar a concessão.
 
 Os cargos, setores e propriedades dos vínculos (`job-title-receptionist`, `job-title-cook`, `sector-reception`, `sector-kitchen`, `property-1` e `property-2`) são criados no `org-api` pela carga dele, `org_api.seed_local` (serviço `org-api-carga` no Compose), com os mesmos identificadores.
+
+## Catálogo de permissões
+
+O serviço declara as 13 permissões `users.*` do contrato de Usuários em `PERMISSION_CATALOG` (`users_api/domain/permissions.py`) e as registra pelo comando de implantação da [TASK-USER-014](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md):
+
+```bash
+cd services/users-api
+python -m users_api.register_permission_catalog
+```
+
+O comando usa as mesmas variáveis do serviço (`DATABASE_URL`, `SURA_ENV` e `AUTH_API_*`) e o mesmo caso de uso de `registerPermissionCatalog` (`PUT /api/v1/permission-catalogs/users`), direto no banco, sem passar pela rota HTTP; por isso roda antes de o `users-api` atender. O efeito é o da operação: inclui as permissões novas, descontinua as ausentes e, nesse caso, só conclui depois que a Auth API confirma a invalidação de todo o cache de autorização; todo registro gera evento de auditoria. Repetir com o mesmo catálogo não muda nada e não chama a invalidação. Cada execução grava uma linha de log em JSON com o resultado (`registered`, `included` e `discontinued`), e uma falha (banco ou Auth API indisponível, catálogo inválido) grava o motivo e termina com código de saída 1.
+
+Escopos aceitos: `users.invitations.create` e `users.users.transfer` aceitam `property` e `sector`; as demais, inclusive `users.adminRole.assign`, ficam com `allowedScopes: []`, por decisão de Eduardo Kipper de 2026-10-22. As rotas continuam exigindo a permissão sem escopo.
+
+No Compose, o serviço `users-api-catalogo` roda o comando a cada subida, depois de `users-api-init`. Como no `org-api-catalogo`, uma falha não impede o `users-api` de subir: só o `users-api-carga` espera que ele termine com sucesso. PENDENTE: em homologação e produção, a falha do registro deve barrar a implantação. Se falhar, confira `docker compose logs users-api-catalogo`, corrija e suba de novo, o que não duplica nada:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml up -d users-api-catalogo users-api-carga
+```
+
+A descontinuação de uma permissão chama a Auth API, e o `users-api-catalogo` não espera por ela: se ela ainda não estiver saudável, o registro falha e basta repetir o comando acima.
+
+### Limpeza manual do cache do administrador
+
+> **PENDENTE:** hoje o registro só invalida o cache de autorização quando **descontinua** uma permissão ([ADR-030](https://github.com/SURA-Team/docs-sura/blob/main/docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), "Invalidação do cache de autorização"). A invalidação ao **incluir** permissões aguarda a revisão do ADR-030 e do contrato de Usuários, em rascunho.
+
+A entrada do cache não expira. Num banco em que o administrador local já tem cache, como uma composição que já subia antes deste registro, ele só recebe as permissões recém-incluídas (`users.*` ou de outro serviço) depois que a entrada dele for apagada no Redis da composição:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec redis redis-cli DEL "auth-api:authorization:{dev-user-local}:entry"
+```
+
+Para apagar o cache de todos os usuários, incremente a versão global, como faz a invalidação da Auth API:
+
+```powershell
+docker compose --env-file infra/compose/.env -f infra/compose/docker-compose.yml exec redis redis-cli INCR auth-api:authorization:global-version
+```
+
+A limpeza vale só para o ambiente local. Ela não muda nada no banco, e a próxima requisição recarrega as permissões do `users-api`.
 
 ## Auth API: mock ou serviço real
 
