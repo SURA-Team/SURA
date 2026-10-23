@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from sura_common.responses import build_error_response
 
 from users_api.application.errors import (
+    AddressNotFoundError,
     AdminMinimumError,
     AuthorizationCacheUnavailableError,
     DownloadEmailUnavailableError,
@@ -63,6 +64,9 @@ FORBIDDEN_CODE = "FORBIDDEN"
 FORBIDDEN_MESSAGE = "Você não tem permissão para realizar esta ação."
 SERVICE_UNAVAILABLE_CODE = "SERVICE_UNAVAILABLE"
 SERVICE_UNAVAILABLE_MESSAGE = "Serviço temporariamente indisponível. Tente novamente."
+# Consulta de CEP (TASK-USER-016, ADR-027).
+ADDRESS_NOT_FOUND_CODE = "ADDRESS_NOT_FOUND"
+ADDRESS_NOT_FOUND_MESSAGE = "Não encontramos o endereço deste CEP. Preencha os dados manualmente."
 
 
 def error_response(
@@ -223,7 +227,16 @@ def register_error_handlers(app: FastAPI) -> None:
             SERVICE_UNAVAILABLE_MESSAGE,
         )
 
+    async def on_address_not_found(request: Request, exc: AddressNotFoundError) -> JSONResponse:
+        del request, exc
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            ADDRESS_NOT_FOUND_CODE,
+            ADDRESS_NOT_FOUND_MESSAGE,
+        )
+
     app.add_exception_handler(RequestValidationError, on_request_validation)
+    app.add_exception_handler(AddressNotFoundError, on_address_not_found)
     app.add_exception_handler(UserNotFoundError, on_not_found)
     app.add_exception_handler(UserInvalidStateError, on_invalid_state)
     app.add_exception_handler(InvalidFieldError, on_invalid_field)

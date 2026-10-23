@@ -26,6 +26,7 @@ from sura_common.responses import SuccessResponse, build_success_response
 
 from users_api.api.dependencies import (
     get_access_token,
+    get_address_lookup_service,
     get_authorization_queries,
     get_correlation_id,
     get_identity_queries,
@@ -42,6 +43,7 @@ from users_api.api.dependencies import (
 from users_api.api.schemas import (
     ROLE_CODE_PATTERN,
     SERVICE_PREFIX_PATTERN,
+    AddressLookupQuery,
     IdentityByEmailQuery,
     InactivationInput,
     InvitationInput,
@@ -59,6 +61,7 @@ from users_api.api.schemas import (
     UserLinksQuery,
     UserListQuery,
 )
+from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService, InvitedUser
@@ -71,6 +74,7 @@ from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.application.user_queries import UserQueries, UserView
+from users_api.domain.address import normalize_postal_code
 from users_api.domain.authorization import (
     CatalogPermission,
     Grant,
@@ -114,6 +118,7 @@ CandidateQueriesDep = Annotated[
     PropertyManagerCandidateQueries, Depends(get_property_manager_candidate_queries)
 ]
 AccessTokenDep = Annotated[str, Depends(get_access_token)]
+AddressLookupServiceDep = Annotated[AddressLookupService, Depends(get_address_lookup_service)]
 JobTitleIdPath = Annotated[str, Path(alias="jobTitleId", min_length=1, max_length=64)]
 RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
 RoleCodePath = Annotated[str, Path(alias="code", pattern=ROLE_CODE_PATTERN)]
@@ -315,6 +320,35 @@ def list_invitations(
                 "totalItems": result.total_items,
                 "totalPages": result.total_pages,
             },
+        }
+    )
+
+
+@router.get("/address-lookup", operation_id="lookupAddressByPostalCode", tags=["Perfil próprio"])
+def lookup_address_by_postal_code(
+    request: Request,
+    principal: PrincipalDep,
+    service: AddressLookupServiceDep,
+) -> SuccessResponse:
+    """Endereco do CEP pelo ViaCEP (ADR-027, TASK-USER-016).
+
+    So exige autenticacao: o token e conferido pela Auth API antes da validacao, entao a
+    consulta sem token responde 401 mesmo com o CEP invalido. CEP fora do formato responde
+    400 sem chamar o ViaCEP. Sem cache nem limite proprio (decisao de 2026-10-23).
+    Declarada antes de `/{id}`.
+    """
+
+    del principal  # so a autenticacao, sem permissao especifica
+    query = _validate_query(AddressLookupQuery, request)
+    address = service.lookup(normalize_postal_code(query.postalCode))
+
+    return build_success_response(
+        {
+            "postalCode": address.postal_code,
+            "street": address.street,
+            "district": address.district,
+            "city": address.city,
+            "state": address.state,
         }
     )
 
