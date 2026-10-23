@@ -386,7 +386,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 4. O colaborador escolhe o responsável no campo "Responsável", obrigatório. As opções vêm de `listPropertyManagers`, como no campo "Responsável" do cadastro (5.2). Enquanto nenhum responsável for escolhido, "Reativar" fica desabilitado.
 5. Confirmada, a reativação é enviada com o `managerId` escolhido e o `ETag` da leitura em `If-Match`.
 
-> **Proposta, a confirmar por UX:** a escolha do responsável fica no próprio pop-up de confirmação, com um campo "Responsável" no lugar de uma tela própria, porque o contrato pede só esse dado. Ver pendência abaixo.
+> **Decisão:** por Bianca Volpato em 2026-10-23, a escolha do responsável fica no próprio pop-up de confirmação, com um campo "Responsável" no lugar de uma etapa própria, porque o contrato pede só esse dado.
 
 **Vínculos não restaurados:** a reativação não restaura os vínculos nem as responsabilidades encerrados durante a inativação (`RN-ORG-21` e `RN-ORG-27`). Usuários e demais vínculos são associados de novo, de forma explícita (`RN-ORG-28`), e os convites cancelados não são reenviados (`RN-ORG-29`). O histórico anterior à inativação continua consultável (`RN-ORG-30`). O responsável escolhido na confirmação é o único vínculo criado pela reativação.
 
@@ -399,8 +399,6 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | Sem permissão | `FORBIDDEN`; segue 4.2 |
 | Versão desatualizada | `PRECONDITION_FAILED` (HTTP 412); segue 4.3 |
 | Serviço indisponível | `SERVICE_UNAVAILABLE` (HTTP 503), inclusive quando o Serviço de Usuários não confere o responsável. Nada é gravado; o pop-up continua aberto, com o texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
-
-> **PENDENTE:** confirmar onde o colaborador escolhe o responsável na reativação: no pop-up de confirmação, como proposto acima, ou em uma etapa própria antes da confirmação.
 
 > **PENDENTE:** a `RN-ORG-28` (em revisão), repetida na descrição de `activateProperty`, pede que os setores sejam associados de novo após a reativação, mas, pelo [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), os setores da propriedade vêm do tipo dela e não são associados a uma propriedade isolada (5.6). Conciliar a regra e o contrato com o ADR. Até lá, a mensagem de confirmação não cita setores.
 

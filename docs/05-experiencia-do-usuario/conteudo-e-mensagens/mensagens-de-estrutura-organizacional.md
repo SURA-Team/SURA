@@ -249,7 +249,7 @@ Nenhuma alteração é feita quando a retirada é bloqueada. O frame PROP 06.2 n
 | Ação principal | **Reativar**, desabilitada até a escolha do responsável |
 | Ação secundária | **Cancelar** |
 
-A mensagem segue `RN-ORG-21` e `RN-ORG-27` a `RN-ORG-29` e não cita setores, que vêm do tipo da propriedade (ADR-017); ver a seção 8. O campo "Responsável" segue `RN-ORG-31` e `activateProperty`, que exige o responsável da propriedade reativada. Texto e campo propostos: a posição do campo no pop-up depende da confirmação de UX registrada na seção 5.8 da especificação de UX/UI.
+A mensagem segue `RN-ORG-21` e `RN-ORG-27` a `RN-ORG-29` e não cita setores, que vêm do tipo da propriedade (ADR-017); ver a seção 8. O campo "Responsável" segue `RN-ORG-31` e `activateProperty`, que exige o responsável da propriedade reativada. O texto é proposto, porque ainda não tem frame. O campo fica no pop-up por decisão de Bianca Volpato de 2026-10-23, registrada na seção 5.8 da especificação de UX/UI.
 
 **Erros** (sem frame)
 
@@ -400,8 +400,6 @@ A lista de cargos do setor passou para o menu Vínculos, por decisão de Eduardo
 Os textos de reativação de propriedade e de setor (seções 4.6 e 5.4) seguem o contrato publicado pela [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md): `PROPERTY_NOT_INACTIVE`, para a propriedade ativa ou em implantação, `SECTOR_ALREADY_ACTIVE` e o responsável obrigatório (`managerId`) na reativação da propriedade, por decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23.
 
 > **PENDENTE:** no cargo, `JOB_TITLE_ALREADY_ACTIVE` ainda é desenho provisório no contrato. Se a operação for idempotente, o texto de cargo já ativo (seção 6.4) deixa de ser usado.
-
-> **PENDENTE:** confirmar com UX a posição do campo "Responsável" na reativação da propriedade (seção 4.6), proposto no próprio pop-up de confirmação.
 
 > **PENDENTE:** a `RN-ORG-28` (em revisão) pede que os setores da propriedade reativada sejam associados de novo, mas os setores vêm do tipo da propriedade (ADR-017). A confirmação da seção 4.6 não cita setores até a conciliação.
 
