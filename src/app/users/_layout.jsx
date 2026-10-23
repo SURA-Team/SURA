@@ -35,6 +35,7 @@ export default function UsersLayout() {
           <Stack.Screen name="invitations" />
           <Stack.Screen name="[id]/index" />
           <Stack.Screen name="[id]/inactivate" />
+          <Stack.Screen name="[id]/transfer" />
         </Stack>
       </View>
     </View>

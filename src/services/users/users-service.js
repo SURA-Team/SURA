@@ -27,6 +27,22 @@ export async function inactivateUser(id, { reason } = {}, context = {}) {
   return implementation().inactivateUser(id, { reason }, context);
 }
 
+/**
+ * `transferUser` (TASK-USER-018): `{ propertyId, sectorId, jobTitleId, roles? }`.
+ * `roles` só vai quando o cargo muda. Devolve o usuário com o novo vínculo.
+ */
+export async function transferUser(id, input, context = {}) {
+  return implementation().transferUser(id, input, context);
+}
+
+/**
+ * Destinos da transferência, no formato das opções do convite. Fora do
+ * contrato, como `getInvitationOptions`.
+ */
+export async function getTransferOptions(context = {}) {
+  return implementation().getTransferOptions(context);
+}
+
 /** `input` no formato de `InvitationInput`; devolve o convidado. */
 export async function inviteUser(input, context = {}) {
   return implementation().inviteUser(input, context);

@@ -277,6 +277,89 @@ export async function inactivateUser(id, { reason } = {}, context = {}) {
   return present(user, context);
 }
 
+// Situações que o contrato transfere (`transferUser`).
+const TRANSFERABLE_STATUSES = Object.freeze([
+  USER_STATUS.ACTIVE,
+  USER_STATUS.REGISTRATION_PENDING,
+  USER_STATUS.BLOCKED,
+]);
+
+/**
+ * `transferUser`: troca o vínculo oficial na hora (ADR-016, TASK-USER-018).
+ * Destino incompleto ou fora da estrutura volta `VALIDATION_ERROR` com o campo;
+ * `roles` é obrigatório só na troca de cargo, sem o `admin`. Lista vazia volta
+ * `USER_WITHOUT_ROLES`, exceto para quem tem o `admin`. O usuário de
+ * `MOCK_INACTIVATION_UNAVAILABLE_EMAIL` simula a Auth API indisponível (503).
+ * O mock não guarda os perfis do usuário, então `roles` só é validado.
+ */
+export async function transferUser(id, input = {}, context = {}) {
+  await mockLatency();
+  requirePermission(context, PERMISSIONS.USERS_TRANSFER);
+
+  const user = findVisibleUser(id);
+
+  for (const field of ["propertyId", "sectorId", "jobTitleId"]) {
+    if (!input[field]) throw validationError(field);
+  }
+  const { property, sector, jobTitle } = findLinkInStructure(input);
+  if (!property) throw validationError("propertyId");
+  if (!sector) throw validationError("sectorId");
+  if (!jobTitle) throw validationError("jobTitleId");
+
+  if (user.status === USER_STATUS.INACTIVE) {
+    throw error(409, "USER_ALREADY_INACTIVE", "O usuário está inativo.");
+  }
+  if (!TRANSFERABLE_STATUSES.includes(user.status)) throw invalidState();
+
+  const current = user.officialLink;
+  const jobTitleChanged = current?.jobTitle?.id !== jobTitle.id;
+  if (jobTitleChanged && !Array.isArray(input.roles)) throw validationError("roles");
+  if (!jobTitleChanged && input.roles !== undefined) throw validationError("roles");
+  if (input.roles?.includes("admin")) throw validationError("roles");
+  if (
+    jobTitleChanged &&
+    input.roles.length === 0 &&
+    !MOCK_ADMIN_USER_EMAILS.includes(user.email)
+  ) {
+    throw error(409, "USER_WITHOUT_ROLES", "O usuário precisa ter ao menos um perfil.");
+  }
+
+  if (current?.property?.id === property.id && current?.sector?.id === sector.id && !jobTitleChanged) {
+    throw error(409, "TRANSFER_SAME_DESTINATION", "O destino é igual ao vínculo atual.");
+  }
+
+  if (user.email === MOCK_INACTIVATION_UNAVAILABLE_EMAIL) throw serviceUnavailable();
+
+  user.officialLink = {
+    property: { id: property.id, name: property.name },
+    sector: { id: sector.id, name: sector.name },
+    jobTitle: { id: jobTitle.id, name: jobTitle.name },
+  };
+
+  return present(user, context);
+}
+
+/**
+ * Destinos da transferência. **Não existe no contrato**, como
+ * `getInvitationOptions`: a estrutura inteira, sem escopo.
+ */
+export async function getTransferOptions(context = {}) {
+  await mockLatency();
+  requirePermission(context, PERMISSIONS.USERS_TRANSFER);
+
+  return {
+    properties: MOCK_STRUCTURE.map((property) => ({
+      id: property.id,
+      name: property.name,
+      sectors: property.sectors.map((sector) => ({
+        id: sector.id,
+        name: sector.name,
+        jobTitles: sector.jobTitles.map((jobTitle) => ({ ...jobTitle })),
+      })),
+    })),
+  };
+}
+
 /**
  * Escopo da permissão de convite e as opções do vínculo.
  *

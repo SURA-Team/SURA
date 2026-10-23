@@ -359,6 +359,7 @@ ao mock: o servidor deriva papéis e identidade do access token.
 | `listUsers({ page, pageSize, search, filters })` | `GET /users?page=&pageSize=&search=&status=&role=&propertyId=&sectorId=&jobTitleId=&createdFrom=&createdTo=` (`users.users.read`) |
 | `getUser(id)` | `GET /users/{id}` (`users.users.read`) |
 | `inactivateUser(id, { reason })` | `POST /users/{id}/inactivate` com `{ reason }` (`users.users.inactivate`) |
+| `transferUser(id, { propertyId, sectorId, jobTitleId, roles? })` | `POST /users/{id}/transfer` com `TransferInput` (`users.users.transfer`); `roles` só quando o cargo muda (TASK-USER-018) |
 | `inviteUser(input)` | `POST /users/invitations` com `InvitationInput` (`users.invitations.create`) |
 | `listInvitations({ page, pageSize, status })` | `GET /users/invitations?page=&pageSize=&status=` (`users.invitations.create`) |
 | `resendInvitation(id)` | `POST /users/{id}/invitation/resend`, sem corpo |
@@ -386,6 +387,16 @@ Divergências conhecidas:
   carregamento do formulário. Nos filtros, a listagem recusada deixa só o seu
   filtro sem opções, sem aviso na tela. Falta decidir se todo perfil que
   convida ou consulta usuários tem essas leituras.
+- `getTransferOptions` também não existe no contrato: devolve as mesmas
+  propriedades, setores e cargos de `getInvitationOptions`, sem escopo, e o
+  servidor recusa com `FORBIDDEN` o destino fora do alcance (seção 12.2 da
+  Especificação de UX/UI — Usuários).
+- A transferência usa `listRoles` e `getJobTitleRoles` para os perfis do novo
+  cargo, e por isso "Transferir usuário" só aparece com `users.users.transfer`
+  e `users.roles.read` (decisão de 2026-10-23, pendência da seção 12.3).
+  `getUserRoles` está `APROVADO_NAO_IMPLEMENTADO` no backend: sem saber se o
+  usuário tem o `admin`, a tela nunca envia a lista de perfis vazia, embora o
+  contrato a aceite para quem tem o `admin`.
 - Abrir o convite faz uma chamada `getPropertyTypeSectors` por tipo de
   propriedade e uma `getSectorJobTitles` por setor, em paralelo, o que pesa em
   rede móvel e no limite de requisições. Fica junto da pendência das operações
