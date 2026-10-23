@@ -15,7 +15,13 @@ from pathlib import Path
 import pytest
 
 import auth_api
-from auth_api.api.dependencies import get_authorization_service, get_password_change_service
+from auth_api.api.dependencies import (
+    get_auth_service,
+    get_authorization_service,
+    get_password_change_service,
+)
+from auth_api.application.ports.authorization import UserNotAuthorizableError
+from auth_api.domain.audit import AuditEventType
 from auth_api.domain.session import SessionStatus
 from auth_api.main import app
 
@@ -81,6 +87,13 @@ class UnreachableService:
 
     def __getattr__(self, name: str):
         raise AssertionError(f"A rota passou da autenticacao e chamou {name}.")
+
+
+class NotAuthorizableService:
+    """Resolucao de permissoes de um usuario que nao existe mais ou nao tem acesso."""
+
+    def resolve(self, user_id: str, **kwargs) -> None:
+        raise UserNotAuthorizableError
 
 
 @pytest.fixture
@@ -189,6 +202,87 @@ def test_SessaoExpiradaPorInatividadeRetorna401(
 
     _assert_access_token_failed(_call(context, method, path, body, _bearer(fresh_access_token)))
     assert context.SessionRepository.get_by_id(session_id).status == SessionStatus.EXPIRED
+
+
+def _authentication_failures(context) -> list:
+    return [
+        event
+        for event in context.AuditRepository.list_events()
+        if event.event_type == AuditEventType.ACCESS_TOKEN_VALIDATION_FAILED
+    ]
+
+
+@pytest.mark.parametrize(("method", "path", "body"), PROTECTED_ROUTES)
+def test_401SemCredencialGeraEventoDeFalhaDeAutenticacao(
+    routes_behind_authentication, method: str, path: str, body: dict | None
+) -> None:
+    # Criterio 9.
+    context = routes_behind_authentication
+
+    _assert_access_token_failed(_call(context, method, path, body, {}))
+
+    [event] = _authentication_failures(context)
+    assert event.reason == "missing_access_token"
+    assert event.success is False
+    assert event.metadata == {"path": path}
+    assert event.user_id is None
+    assert event.session_id is None
+
+
+@pytest.mark.parametrize(("method", "path", "body"), PROTECTED_ROUTES)
+def test_401ComTokenExpiradoGeraEventoSemOToken(
+    routes_behind_authentication, method: str, path: str, body: dict | None
+) -> None:
+    # Criterio 9.
+    context = routes_behind_authentication
+    access_token = context.login()["accessToken"]
+    context.Clock.CurrentTime += timedelta(seconds=901)
+
+    _assert_access_token_failed(_call(context, method, path, body, _bearer(access_token)))
+
+    [event] = _authentication_failures(context)
+    assert event.reason == "invalid_access_token"
+    assert event.metadata == {"path": path}
+    assert access_token not in repr(event)
+
+
+def test_401DeUsuarioSemAcessoNoMeGeraEventoComUsuarioESessao(
+    routes_behind_authentication, monkeypatch
+) -> None:
+    # Criterio 9: o token e valido, mas o usuario deixou de ter situacao que permita sessao.
+    context = routes_behind_authentication
+    access_token = context.login()["accessToken"]
+    auth_service = app.dependency_overrides[get_auth_service]()
+    monkeypatch.setattr(auth_service, "get_current_user", lambda *args, **kwargs: None)
+
+    _assert_access_token_failed(context.Client.get(ME_PATH, headers=_bearer(access_token)))
+
+    [event] = _authentication_failures(context)
+    assert event.reason == "user_not_eligible"
+    assert event.user_id == context.User.user_id
+    assert event.session_id == _session_id(context, access_token)
+
+
+def test_401DeUsuarioSemAcessoNasPermissoesGeraEvento(routes_behind_authentication) -> None:
+    # Criterio 9.
+    context = routes_behind_authentication
+    access_token = context.login()["accessToken"]
+    app.dependency_overrides[get_authorization_service] = NotAuthorizableService
+
+    _assert_access_token_failed(context.Client.get(PERMISSIONS_PATH, headers=_bearer(access_token)))
+
+    [event] = _authentication_failures(context)
+    assert event.reason == "user_not_eligible"
+    assert event.metadata == {"path": PERMISSIONS_PATH}
+    assert event.user_id == context.User.user_id
+
+
+def test_RequisicaoAutenticadaNaoGeraEventoDeFalha(routes_behind_authentication) -> None:
+    context = routes_behind_authentication
+    access_token = context.login()["accessToken"]
+
+    assert context.Client.get(ME_PATH, headers=_bearer(access_token)).status_code == 200
+    assert _authentication_failures(context) == []
 
 
 def _emitted_error_codes() -> dict[str, str]:

@@ -365,6 +365,7 @@ def refresh(
 
 @router.get("/me", response_model=None)
 def me(
+    http_request: Request,
     auth_context: Annotated[
         AuthenticatedContext, Depends(get_auth_context_allowing_restricted_session)
     ],
@@ -387,6 +388,12 @@ def me(
         return _service_unavailable_response()
 
     if current_user is None:
+        auth_service.record_access_token_validation_failure(
+            "user_not_eligible",
+            path=http_request.url.path,
+            user_id=auth_context.user_id,
+            session_id=auth_context.session_id,
+        )
         return _access_token_failed_response()
 
     return build_success_response(_to_current_user_payload(auth_context, current_user))
@@ -394,9 +401,11 @@ def me(
 
 @router.get("/me/permissions", response_model=None)
 def my_permissions(
+    http_request: Request,
     auth_context: Annotated[AuthenticatedContext, Depends(get_current_auth_context)],
     access_token: Annotated[str | None, Depends(get_current_access_token)],
     authorization_service: Annotated[AuthorizationService, Depends(get_authorization_service)],
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
     correlation_id: Annotated[str | None, Header(alias=CORRELATION_ID_HEADER)] = None,
 ) -> SuccessResponse | JSONResponse:
     """`getCurrentUserPermissions`: permissoes efetivas do usuario (TASK-AUTH-018, ADR-019).
@@ -414,6 +423,12 @@ def my_permissions(
         return _service_unavailable_response()
     except UserNotAuthorizableError:
         # O usuario nao existe mais ou nao tem acesso: a credencial deixa de valer.
+        auth_service.record_access_token_validation_failure(
+            "user_not_eligible",
+            path=http_request.url.path,
+            user_id=auth_context.user_id,
+            session_id=auth_context.session_id,
+        )
         return _access_token_failed_response()
 
     return build_success_response(

@@ -726,11 +726,17 @@ def get_auth_context_allowing_restricted_session(
     access_token = _extract_bearer_token(authorization)
 
     if access_token is None:
+        auth_service.record_access_token_validation_failure(
+            "missing_access_token", path=request.url.path
+        )
         _raise_authentication_required()
 
     context = auth_service.get_authenticated_context(access_token)
 
     if context is None:
+        auth_service.record_access_token_validation_failure(
+            "invalid_access_token", path=request.url.path
+        )
         _raise_authentication_required()
 
     setattr(request.state, AUTHENTICATED_SESSION_ID_STATE, context.session_id)
