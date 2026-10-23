@@ -12,6 +12,7 @@ from org_api.api.dependencies import (
     get_collaborator_counter,
     get_job_title_repository,
     get_permission_resolver,
+    get_photo_file_links,
     get_photo_url_resolver,
     get_property_code_sequence,
     get_property_job_titles_reader,
@@ -28,6 +29,11 @@ from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PasswordChangeRequiredError,
     PermissionResolutionUnavailableError,
+)
+from org_api.application.ports.photo_file_links import (
+    FILE_NOT_FOUND,
+    FILES_API_UNAVAILABLE,
+    PhotoFileLinkError,
 )
 from org_api.application.ports.photo_url_resolver import PhotoUrlUnavailableError
 from org_api.application.ports.property_job_titles import (
@@ -189,6 +195,28 @@ class ContractPhotoUrlResolver:
         return photo_url_for(file_id)
 
 
+@dataclass
+class ContractPhotoFileLinks:
+    """Substitui `linkFile` e `unlinkFile` do Servico de Arquivos (TASK-ORG-022)."""
+
+    available: bool = True
+    missing_files: set[str] = field(default_factory=set)
+    calls: list[tuple[str, str, str]] = field(default_factory=list)
+
+    def link(self, file_id: str, property_id: str) -> None:
+        self._call("link", file_id, property_id)
+
+    def unlink(self, file_id: str, property_id: str) -> None:
+        self._call("unlink", file_id, property_id)
+
+    def _call(self, operation: str, file_id: str, property_id: str) -> None:
+        self.calls.append((operation, file_id, property_id))
+        if not self.available:
+            raise PhotoFileLinkError(FILES_API_UNAVAILABLE)
+        if operation == "link" and file_id in self.missing_files:
+            raise PhotoFileLinkError(FILE_NOT_FOUND)
+
+
 def photo_url_for(file_id: str) -> str:
     return f"https://armazenamento.exemplo.com/arquivos/{file_id}?assinatura=exemplo"
 
@@ -200,6 +228,7 @@ class ContractContext:
     resolver: ContractPermissionResolver
     counter: ContractCollaboratorCounter
     files: ContractPhotoUrlResolver
+    links: ContractPhotoFileLinks
     repository: InMemoryPropertyRepository
     audit: InMemoryAuditTrail
     sector_repository: InMemorySectorRepository
@@ -258,6 +287,7 @@ def contract_context() -> Iterator[ContractContext]:
     resolver = ContractPermissionResolver()
     counter = ContractCollaboratorCounter()
     files = ContractPhotoUrlResolver()
+    links = ContractPhotoFileLinks()
     audit = InMemoryAuditTrail()
     repository = InMemoryPropertyRepository()
     sector_repository = InMemorySectorRepository()
@@ -269,6 +299,7 @@ def contract_context() -> Iterator[ContractContext]:
     app.dependency_overrides[get_permission_resolver] = lambda: resolver
     app.dependency_overrides[get_collaborator_counter] = lambda: counter
     app.dependency_overrides[get_photo_url_resolver] = lambda: files
+    app.dependency_overrides[get_photo_file_links] = lambda: links
     app.dependency_overrides[get_property_repository] = lambda: repository
     # Uma sequencia por teste, para que o primeiro cadastro de cada um seja PRO-0001.
     code_sequence = InMemoryCodeSequence()
@@ -293,6 +324,7 @@ def contract_context() -> Iterator[ContractContext]:
             resolver=resolver,
             counter=counter,
             files=files,
+            links=links,
             repository=repository,
             audit=audit,
             sector_repository=sector_repository,

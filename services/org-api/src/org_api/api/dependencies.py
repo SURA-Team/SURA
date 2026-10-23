@@ -24,6 +24,7 @@ from org_api.application.ports.permission_resolver import (
     AccessTokenRejectedError,
     PermissionResolver,
 )
+from org_api.application.ports.photo_file_links import PhotoFileLinks
 from org_api.application.ports.photo_url_resolver import PhotoUrlResolver
 from org_api.application.ports.properties_of_type import PropertiesOfType
 from org_api.application.ports.property_counter import PropertyCounter
@@ -54,6 +55,7 @@ from org_api.infrastructure.audit import StructuredLogAuditTrail
 from org_api.infrastructure.clients import (
     AuthApiPermissionResolver,
     CircuitBreaker,
+    FilesApiPhotoFileLinksClient,
     FilesApiReadUrlClient,
     UsersApiLinkCountClient,
     UsersApiPropertyManagerClient,
@@ -294,6 +296,18 @@ def get_property_manager_client() -> UsersApiPropertyManagerClient:
 
 
 @lru_cache
+def get_files_api_circuit_breaker() -> CircuitBreaker:
+    """Um circuit breaker para todo o Servico de Arquivos, dividido pelos dois clientes."""
+
+    settings = get_org_settings()
+
+    return CircuitBreaker(
+        failure_threshold=settings.files_api_circuit_failure_threshold,
+        reset_timeout_seconds=settings.files_api_circuit_reset_seconds,
+    )
+
+
+@lru_cache
 def get_files_api_client() -> FilesApiReadUrlClient:
     settings = get_org_settings()
 
@@ -302,10 +316,22 @@ def get_files_api_client() -> FilesApiReadUrlClient:
             base_url=settings.files_api_base_url,
             timeout=settings.files_api_timeout_seconds,
         ),
-        circuit_breaker=CircuitBreaker(
-            failure_threshold=settings.files_api_circuit_failure_threshold,
-            reset_timeout_seconds=settings.files_api_circuit_reset_seconds,
+        circuit_breaker=get_files_api_circuit_breaker(),
+        max_retries=settings.files_api_max_retries,
+        failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
+    )
+
+
+@lru_cache
+def get_files_api_links_client() -> FilesApiPhotoFileLinksClient:
+    settings = get_org_settings()
+
+    return FilesApiPhotoFileLinksClient(
+        client=httpx.Client(
+            base_url=settings.files_api_base_url,
+            timeout=settings.files_api_timeout_seconds,
         ),
+        circuit_breaker=get_files_api_circuit_breaker(),
         max_retries=settings.files_api_max_retries,
         failure_log=DependencyFailureLog("files-api", env=settings.sura_env),
     )
@@ -361,6 +387,16 @@ def get_photo_url_resolver(
     return client.for_request(access_token, correlation_id)
 
 
+def get_photo_file_links(
+    client: Annotated[FilesApiPhotoFileLinksClient, Depends(get_files_api_links_client)],
+    access_token: Annotated[str, Depends(get_access_token)],
+    correlation_id: Annotated[str, Depends(get_correlation_id)],
+) -> PhotoFileLinks:
+    """Vinculos da foto no Servico de Arquivos, ligados ao token e a correlacao (TASK-ORG-022)."""
+
+    return client.for_request(access_token, correlation_id)
+
+
 def get_property_job_titles_reader(
     client: Annotated[UsersApiLinkCountClient, Depends(get_users_api_client)],
     access_token: Annotated[str, Depends(get_access_token)],
@@ -377,6 +413,7 @@ def get_property_service(
     collaborator_counter: Annotated[CollaboratorCounter, Depends(get_collaborator_counter)],
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
     photo_url_resolver: Annotated[PhotoUrlResolver, Depends(get_photo_url_resolver)],
+    photo_file_links: Annotated[PhotoFileLinks, Depends(get_photo_file_links)],
     job_titles_reader: Annotated[
         PropertyJobTitlesReader, Depends(get_property_job_titles_reader)
     ],
@@ -388,6 +425,7 @@ def get_property_service(
         collaborator_counter=collaborator_counter,
         audit_trail=audit_trail,
         photo_url_resolver=photo_url_resolver,
+        photo_file_links=photo_file_links,
         job_titles_reader=job_titles_reader,
         job_titles=job_titles,
     )

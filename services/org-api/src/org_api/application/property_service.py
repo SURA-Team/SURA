@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -26,6 +26,10 @@ from org_api.application.ports.collaborator_counter import (
 )
 from org_api.application.ports.job_title_repository import JobTitleRepository
 from org_api.application.ports.listing import ListSortBy
+from org_api.application.ports.photo_file_links import (
+    PhotoFileLinkError,
+    PhotoFileLinks,
+)
 from org_api.application.ports.photo_url_resolver import (
     PhotoUrlResolver,
     PhotoUrlUnavailableError,
@@ -107,6 +111,7 @@ class PropertyService:
         collaborator_counter: CollaboratorCounter,
         audit_trail: AuditTrail,
         photo_url_resolver: PhotoUrlResolver,
+        photo_file_links: PhotoFileLinks,
         job_titles_reader: PropertyJobTitlesReader | None = None,
         job_titles: JobTitleRepository | None = None,
         property_id_factory: Callable[[], str] = _new_property_id,
@@ -118,6 +123,7 @@ class PropertyService:
         self._collaborator_counter = collaborator_counter
         self._audit_trail = audit_trail
         self._photo_url_resolver = photo_url_resolver
+        self._photo_file_links = photo_file_links
         self._job_titles_reader = job_titles_reader
         self._job_titles = job_titles
         self._property_id_factory = property_id_factory
@@ -150,6 +156,7 @@ class PropertyService:
         )
         self._repository.save(prop)
         self._audit(AuditAction.PROPERTY_CREATED, prop, principal, correlation_id)
+        self._sync_photo_links(None, prop, principal, correlation_id)
 
         return self._view(prop)
 
@@ -180,6 +187,7 @@ class PropertyService:
         updated = current.with_data(data, updated_at=self._clock())
         self._repository.save(updated)
         self._audit(AuditAction.PROPERTY_UPDATED, updated, principal, correlation_id)
+        self._sync_photo_links(current.data.photo_file_id, updated, principal, correlation_id)
 
         return self._view(updated)
 
@@ -410,6 +418,68 @@ class PropertyService:
                 urls[prop.property_id] = url
 
         return urls
+
+    def _sync_photo_links(
+        self,
+        previous_file_id: str | None,
+        prop: Property,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        """Vincula a foto nova e desfaz o vinculo da anterior no Servico de Arquivos.
+
+        Sem mudanca de `photoFileId`, o Servico de Arquivos nao e chamado. O vinculo da
+        nova vem antes do desvinculo da anterior (TASK-ORG-022, ADR-015). A propriedade
+        ja esta salva: uma falha nao desfaz a gravacao nem muda a resposta, e fica no
+        log estruturado do cliente e num evento de auditoria com resultado `failure`,
+        por decisao de Eduardo Kipper em 2026-10-22.
+        """
+
+        current_file_id = prop.data.photo_file_id
+        if previous_file_id == current_file_id:
+            return
+
+        if current_file_id:
+            try:
+                self._photo_file_links.link(current_file_id, prop.property_id)
+            except PhotoFileLinkError as exc:
+                self._audit_photo_link_failure(
+                    AuditAction.PROPERTY_PHOTO_LINK_FAILED,
+                    prop,
+                    current_file_id,
+                    exc.reason,
+                    principal,
+                    correlation_id,
+                )
+
+        if previous_file_id:
+            try:
+                self._photo_file_links.unlink(previous_file_id, prop.property_id)
+            except PhotoFileLinkError as exc:
+                self._audit_photo_link_failure(
+                    AuditAction.PROPERTY_PHOTO_UNLINK_FAILED,
+                    prop,
+                    previous_file_id,
+                    exc.reason,
+                    principal,
+                    correlation_id,
+                )
+
+    def _audit_photo_link_failure(
+        self,
+        action: AuditAction,
+        prop: Property,
+        file_id: str,
+        reason: str,
+        principal: Principal,
+        correlation_id: str | None,
+    ) -> None:
+        event = replace(
+            self._audit_event(action, prop, principal, correlation_id),
+            success=False,
+            metadata={"fileId": file_id, "reason": reason},
+        )
+        self._audit_trail.record(event)
 
     def _audit(
         self,
