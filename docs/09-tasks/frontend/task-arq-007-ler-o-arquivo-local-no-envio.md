@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-ARQ-007
 modulo: arquivos
 area: frontend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/arquivos
+  - execucao/concluida
 ---
 
 # TASK-ARQ-007 — Ler o arquivo local corretamente no envio pelo aplicativo
@@ -61,12 +63,14 @@ A causa está em `src/services/files/local-file.js`, na `dev` do `sura-app`: `re
 
 ## Critérios de aceite
 
-- [ ] No Android pelo Expo Go, com os serviços reais, a foto da propriedade é enviada, e o `PUT` na URL assinada responde 200.
-- [ ] O `sizeBytes` enviado a `createFile` é igual ao tamanho do arquivo escolhido.
-- [ ] O `PUT` leva o mesmo `Content-Type` informado em `createFile`.
-- [ ] Uma leitura que falha mostra o erro de leitura da tela e não chama `createFile` nem o `PUT`.
-- [ ] O envio pelas telas de Arquivos funciona no mesmo aparelho.
+- [x] No Android pelo Expo Go, com os serviços reais, a foto da propriedade é enviada, e o `PUT` na URL assinada responde 200.
+- [x] O `sizeBytes` enviado a `createFile` é igual ao tamanho do arquivo escolhido.
+- [x] O `PUT` leva o mesmo `Content-Type` informado em `createFile`.
+- [x] Uma leitura que falha mostra o erro de leitura da tela e não chama `createFile` nem o `PUT`. (Aceito pela evidência dos testes automatizados, por decisão do responsável em 2026-10-23: `local-file.test.js` (arquivo inexistente, vazio ou com erro na leitura recusado com `FILE_READ_FAILED`), "leitura que falha não chama o `createFile` nem o envio" em `files-service.api.test.js` e "mantém os dados e oferece nova tentativa na falha do envio (ARQ 02.12)" em `file-screens.test.js`, no sura-app#43.)
+- [x] O envio pelas telas de Arquivos funciona no mesmo aparelho. (2026-10-23, Galaxy S24 pelo Expo Go, `admin@sura.local`, app da branch local `teste/ponto-2-app` contra a composição `teste/ponto-4`: Arquivos › Enviar arquivo com um JPEG de teste gerado para isso (6332 bytes, posto no aparelho pelo `adb` numa pasta própria e apagado logo depois), escolhido no seletor do sistema; `POST /api/v1/files` 201 com `sizeBytes` 6332, a tela mostrou "Arquivo enviado" em verificação, a quarentena liberou o arquivo (`released`) e ele apareceu na lista de Arquivos.)
 
 ## Pendências
 
 > **PENDENTE:** confirmar o envio no iOS, que não foi testado em 2026-10-22.
+>
+> **Decidido (Eduardo Kipper, 2026-10-23):** a Task é aceita só com o Android. O envio no iOS fica aprovado por decisão do responsável, sem teste, porque não há iPhone disponível no momento.

@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-AUTH-041
 modulo: autenticacao-e-acessos
 area: backend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
+  - execucao/concluida
 ---
 
 # TASK-AUTH-041 — Enviar o convite em um único e-mail pela Auth API
@@ -57,12 +59,12 @@ Na `dev` do `SURA`, em 2026-10-23, o `auth-api` envia o e-mail "Primeiro acesso 
 
 ## Critérios de aceite
 
-- [ ] Um convite na composição local gera, no Mailpit, um único e-mail da Auth API, com o assunto do documento de conteúdo, a senha temporária e o link de download.
-- [ ] O reenvio do convite gera um novo e-mail único, com a nova senha, e a senha anterior deixa de valer.
-- [ ] Sem o link de download configurado, a Auth API não sobe ou recusa a emissão conforme a TASK-DOC-048 definir, sem enviar e-mail incompleto.
-- [ ] Com falha no envio do e-mail, a emissão não é confirmada, como hoje.
-- [ ] Nenhum log nem evento de auditoria contém a senha temporária.
-- [ ] Os testes automatizados do envio cobrem assunto, senha e link no corpo.
+- [x] Um convite na composição local gera, no Mailpit, um único e-mail da Auth API, com o assunto do documento de conteúdo, a senha temporária e o link de download.
+- [x] O reenvio do convite gera um novo e-mail único, com a nova senha, e a senha anterior deixa de valer.
+- [x] Sem o link de download configurado, a Auth API não sobe ou recusa a emissão conforme a TASK-DOC-048 definir, sem enviar e-mail incompleto.
+- [x] Com falha no envio do e-mail, a emissão não é confirmada, como hoje.
+- [x] Nenhum log nem evento de auditoria contém a senha temporária.
+- [x] Os testes automatizados do envio cobrem assunto, senha e link no corpo.
 
 ## Pendências
 

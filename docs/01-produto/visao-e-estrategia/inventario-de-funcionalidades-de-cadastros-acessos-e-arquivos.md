@@ -6,9 +6,9 @@ modulo:
   - usuarios
   - arquivos
 area: produto
-atualizado_em: 2026-10-18
-aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-20
+atualizado_em: 2026-10-22
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-23
 tags:
   - status/aprovado
   - tipo/produto
@@ -57,7 +57,7 @@ O comportamento de cada funcionalidade está nas Feature Specs da seção 7. Est
 | 4 | Listar propriedades | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | precisa de Feature Spec | `TASK-ORG-005` (parcial); `FEAT-ORG-001` | |
 | 5 | Inativar propriedade | Estrutura Organizacional | Lista de 2026-10-02; ADR-016 | entrega de 23/10 | precisa de Feature Spec | `FEAT-ORG-001` | |
 | 6 | Vincular setores à propriedade e detalhar o setor vinculado | Estrutura Organizacional | Lista de 2026-10-02 | entrega de 23/10 | coberta por Task existente | `TASK-ORG-002`; `FEAT-ORG-002` | |
-| 7 | Transferir usuários | Usuários | Lista de 2026-10-02; ADR-016 | posterior | precisa de Feature Spec | `FEAT-USER-005` | Aparece na tela da propriedade |
+| 7 | Transferir usuários | Usuários | Lista de 2026-10-02; ADR-016 | entrega de 23/10 | precisa de Feature Spec | `FEAT-USER-005` | Aparece na tela da propriedade. Recorte antecipado de `posterior` por decisão de Eduardo Kipper em 2026-10-22, para destravar os testes sem mocks (`TASK-USER-017`) |
 | 8 | Inativar usuários a partir da propriedade | Usuários | Lista de 2026-10-02; ADR-016 | posterior | coberta por Task existente | `TASK-USER-002`; `FEAT-USER-006` | Mesma operação da seção 3.3, item 7 |
 | 9 | Histórico da propriedade | Estrutura Organizacional | Lista de 2026-10-02 | posterior | precisa de Feature Spec | `FEAT-ORG-006` | Conflito C7 |
 | 10 | Buscar propriedades, com filtro | Estrutura Organizacional | Lista de 2026-10-02; Mapa, seção 13 | entrega de 23/10 | precisa de Feature Spec | `FEAT-ORG-007` | |
@@ -222,6 +222,8 @@ As Feature Specs foram rascunhadas em 2026-10-02 para todas as funcionalidades, 
 ## 8. Validação do recorte
 
 O recorte da seção 3 foi validado pelo solicitante, Eduardo Kipper, em 2026-10-07.
+
+Em 2026-10-22, Eduardo Kipper antecipou a transferência de usuários (seção 3.1, item 7) de `posterior` para `entrega de 23/10`, para destravar os testes sem mocks. A decisão está registrada também na Especificação de UX/UI de Usuários e na de Estrutura Organizacional.
 
 ## 9. Pendências
 
