@@ -5,7 +5,13 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
-from users_api.domain.authorization import CatalogChange, Grant, PermissionDefinition
+from users_api.domain.authorization import (
+    CatalogChange,
+    CatalogPermission,
+    Grant,
+    PermissionDefinition,
+    Role,
+)
 from users_api.domain.user import PropertyManagerCandidate
 
 
@@ -39,5 +45,35 @@ class PermissionCatalogRepository(Protocol):
         """Substitui o catalogo do servico em uma transacao.
 
         `before_commit` roda antes da confirmacao; se levantar, nada muda.
+        """
+        ...
+
+
+class RoleRepository(Protocol):
+    """Perfis e as permissoes vinculadas (TASK-USER-015)."""
+
+    def list_roles(self, offset: int, limit: int) -> tuple[tuple[Role, ...], int]:
+        """Pagina de perfis ordenada por `name` (e `code`, no empate) e o total."""
+        ...
+
+    def get_role(self, code: str) -> Role | None: ...
+
+    def list_catalog(
+        self, service: str | None, include_discontinued: bool
+    ) -> tuple[CatalogPermission, ...]:
+        """Catalogo registrado, ordenado por `code`."""
+        ...
+
+    def replace_role_permissions(
+        self,
+        code: str,
+        grants: Sequence[Grant],
+        before_commit: Callable[[tuple[str, ...]], None],
+    ) -> tuple[Role, tuple[str, ...]] | None:
+        """Substitui as permissoes do perfil em uma transacao.
+
+        `before_commit` recebe os usuarios com o perfil e roda antes da confirmacao; se
+        levantar, nada muda. Devolve o perfil gravado e esses usuarios, ou None se o
+        perfil nao existe.
         """
         ...

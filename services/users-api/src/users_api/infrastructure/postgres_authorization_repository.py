@@ -1,4 +1,5 @@
-"""Repositorio PostgreSQL de perfis, permissoes e vinculos (TASK-USER-004 e TASK-USER-011)."""
+"""Repositorio PostgreSQL de perfis, permissoes e vinculos (TASK-USER-004, TASK-USER-011 e
+TASK-USER-015)."""
 
 from __future__ import annotations
 
@@ -11,13 +12,16 @@ from sqlalchemy.orm import Session, sessionmaker
 from users_api.application.errors import InvalidCatalogError
 from users_api.domain.authorization import (
     CatalogChange,
+    CatalogPermission,
     Grant,
     PermissionDefinition,
     PermissionScope,
+    Role,
 )
 from users_api.domain.user import PropertyManagerCandidate, UserStatus
 from users_api.infrastructure.database import (
     PermissionModel,
+    RoleModel,
     RolePermissionModel,
     UserModel,
     UserRoleModel,
@@ -172,3 +176,128 @@ class PostgresAuthorizationRepository:
             before_commit(change)
 
             return change
+
+    def list_roles(self, offset: int, limit: int) -> tuple[tuple[Role, ...], int]:
+        with self._session_factory() as session:
+            total = session.scalar(select(func.count()).select_from(RoleModel)) or 0
+            models = list(
+                session.scalars(
+                    select(RoleModel)
+                    .order_by(RoleModel.name, RoleModel.code)
+                    .offset(offset)
+                    .limit(limit)
+                )
+            )
+            grants = _grants_of(session, [model.code for model in models if not model.protected])
+
+            return tuple(_role(model, grants.get(model.code, ())) for model in models), total
+
+    def get_role(self, code: str) -> Role | None:
+        with self._session_factory() as session:
+            model = session.get(RoleModel, code)
+            if model is None:
+                return None
+
+            return _role(model, _grants_of(session, [code]).get(code, ()))
+
+    def list_catalog(
+        self, service: str | None, include_discontinued: bool
+    ) -> tuple[CatalogPermission, ...]:
+        statement = select(PermissionModel).order_by(PermissionModel.code)
+        if service is not None:
+            statement = statement.where(PermissionModel.service == service)
+        if not include_discontinued:
+            statement = statement.where(PermissionModel.discontinued.is_(False))
+
+        with self._session_factory() as session:
+            return tuple(
+                CatalogPermission(
+                    code=model.code,
+                    service=model.service,
+                    description=model.description,
+                    allowed_scopes=tuple(PermissionScope(scope) for scope in model.allowed_scopes),
+                    discontinued=model.discontinued,
+                )
+                for model in session.scalars(statement)
+            )
+
+    def replace_role_permissions(
+        self,
+        code: str,
+        grants: Sequence[Grant],
+        before_commit: Callable[[tuple[str, ...]], None],
+    ) -> tuple[Role, tuple[str, ...]] | None:
+        with self._session_factory.begin() as session:
+            # Serializa substituicoes simultaneas do mesmo perfil: em READ COMMITTED, o
+            # DELETE da segunda nao veria as linhas da primeira. So no PostgreSQL.
+            if session.get_bind().dialect.name == "postgresql":
+                session.execute(
+                    select(func.pg_advisory_xact_lock(func.hashtext(f"role-permissions:{code}")))
+                )
+            model = session.get(RoleModel, code)
+            if model is None:
+                return None
+
+            session.execute(
+                delete(RolePermissionModel).where(RolePermissionModel.role_code == code)
+            )
+            session.add_all(
+                RolePermissionModel(
+                    role_code=code,
+                    permission_code=grant.code,
+                    scope=grant.scope.value if grant.scope is not None else None,
+                )
+                for grant in grants
+            )
+            session.flush()
+
+            # Os perfis do cargo sao copiados para `user_roles` no convite (ADR-030): os
+            # usuarios com o perfil, pelo cargo ou por atribuicao direta, estao todos ali.
+            user_ids = tuple(
+                session.scalars(
+                    select(UserRoleModel.user_id)
+                    .where(UserRoleModel.role_code == code)
+                    .order_by(UserRoleModel.user_id)
+                )
+            )
+            role = _role(model, _grants_of(session, [code]).get(code, ()))
+            before_commit(user_ids)
+
+            return role, user_ids
+
+
+def _grants_of(session: Session, role_codes: Sequence[str]) -> dict[str, tuple[Grant, ...]]:
+    """Permissoes nao descontinuadas de cada perfil, ordenadas por `code` e escopo."""
+
+    if not role_codes:
+        return {}
+
+    rows = session.execute(
+        _active_role_permissions(
+            RolePermissionModel.role_code,
+            RolePermissionModel.permission_code,
+            RolePermissionModel.scope,
+        ).where(RolePermissionModel.role_code.in_(role_codes))
+    )
+    grants: dict[str, list[Grant]] = {}
+    for role_code, permission_code, scope in rows:
+        grants.setdefault(role_code, []).append(
+            Grant(permission_code, PermissionScope(scope) if scope is not None else None)
+        )
+
+    # A concessao sem escopo vem antes das condicionais do mesmo codigo.
+    def order(grant: Grant) -> tuple[str, str]:
+        return grant.code, "" if grant.scope is None else grant.scope.value
+
+    return {role_code: tuple(sorted(items, key=order)) for role_code, items in grants.items()}
+
+
+def _role(model: RoleModel, grants: tuple[Grant, ...]) -> Role:
+    """O `admin` sai com `permissions` vazio: tem todas, sem escopo (ADR-030)."""
+
+    return Role(
+        code=model.code,
+        name=model.name,
+        protected=model.protected,
+        permissions=() if model.protected else grants,
+    )

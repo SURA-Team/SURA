@@ -57,6 +57,31 @@ class UserAuthorization:
 
 
 @dataclass(frozen=True, slots=True)
+class CatalogPermission:
+    """Permissao registrada no catalogo, ativa ou descontinuada (`CatalogPermission`)."""
+
+    code: str
+    service: str
+    description: str
+    allowed_scopes: tuple[PermissionScope, ...]
+    discontinued: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Role:
+    """Perfil com as permissoes vinculadas (`Role` do contrato, TASK-USER-015).
+
+    O `admin` (`protected`) tem todas as permissoes registradas, sem escopo, e por isso
+    sai com `permissions` vazio (ADR-030).
+    """
+
+    code: str
+    name: str
+    protected: bool
+    permissions: tuple[Grant, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class CatalogChange:
     """Resultado do registro do catalogo de um servico."""
 

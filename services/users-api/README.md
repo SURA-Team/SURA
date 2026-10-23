@@ -15,6 +15,10 @@ Serviço de Usuários do SURA. Nesta versão, expõe à Auth API as duas consult
 | `countSectorUserLinks` | `GET /api/v1/users/sector-link-counts?sectorId=&propertyId=` (cada um repetido, até 100) | Estrutura Organizacional |
 | `listPropertyJobTitles` | `GET /api/v1/users/property-job-titles?propertyId=` (repetido, até 100) | Estrutura Organizacional |
 | `listPropertyManagerCandidates` | `GET /api/v1/users/property-manager-candidates?query=&limit=` | Estrutura Organizacional |
+| `listRoles` | `GET /api/v1/roles?page=&pageSize=` | aplicativo |
+| `getRole` | `GET /api/v1/roles/{code}` | aplicativo |
+| `replaceRolePermissions` | `PUT /api/v1/roles/{code}/permissions` | aplicativo |
+| `listPermissions` | `GET /api/v1/permissions?service=&includeDiscontinued=` | aplicativo |
 | Health check | `GET /health` | — |
 
 As consultas de identidade devolvem só `id`, `email` e `status`. O serviço não guarda nem recebe senha: a credencial fica na Auth API. O e-mail é gravado em minúsculas e comparado de forma exata. O log de acesso troca os valores da query string por `***`, para não gravar o e-mail.
@@ -24,6 +28,12 @@ As consultas de identidade devolvem só `id`, `email` e `status`. O serviço nã
 As consultas de identidade não têm credencial: a autenticação entre serviços depende de ADR próprio, ainda não criado, e até lá o serviço não pode ser exposto fora do ambiente local.
 
 `listPropertyManagerCandidates` ([TASK-USER-011](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-011-buscar-candidatos-a-responsavel-de-propriedade.md)) também não tem credencial. Devolve os usuários `active` cujos perfis concedem `structures.properties.manage`, com ou sem escopo, com o mesmo cálculo de `getUserAuthorization`: o `admin` entra quando a permissão está registrada, e permissão descontinuada não conta. O serviço busca `query` no nome ou no e-mail sem caixa e sem acento, ordena pelo nome sem acento, com desempate por `id`, e corta em `limit` (1 a 50, padrão 8). Usuário sem nome fica de fora, e `phone` nunca vem, porque o serviço não guarda telefone. Cada chamada grava uma linha de log em JSON com o `X-Correlation-ID` e a quantidade de itens, sem o texto buscado.
+
+### Perfis e catálogo
+
+A [TASK-USER-015](https://github.com/SURA-Team/docs-sura/blob/main/docs/09-tasks/backend/task-user-015-consultar-perfis-e-substituir-permissoes.md) expõe ao aplicativo as consultas de perfis e do catálogo, com `users.roles.read`, e a substituição das permissões de um perfil, com `users.roles.update`. `listRoles` ordena por `name` (e `code`, no empate); o `admin` sai com `protected: true` e `permissions` vazio, porque recebe todas as permissões ativas. `listPermissions` ordena por `code` e só devolve as descontinuadas com `includeDiscontinued=true`. O serviço ainda não guarda a descrição do perfil, e `description` não vem.
+
+`replaceRolePermissions` confere a lista contra o catálogo e responde 400 `VALIDATION_ERROR` com o código recusado em `details.field`; o `admin` é recusado com 409 `ROLE_IS_PROTECTED`. A gravação só é confirmada depois que a Auth API confirma `POST /auth/authorization-cache/invalidations` com os `userIds` dos usuários com o perfil (lotes de até 1000); sem a confirmação, a resposta é 503 e nada muda. Depois do commit, a invalidação é repetida como melhor esforço. Perfil sem usuários não chama a Auth API. Toda substituição gera evento de auditoria em JSON na saída padrão.
 
 ### Vínculos e contagens
 
