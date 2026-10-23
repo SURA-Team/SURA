@@ -47,7 +47,7 @@ Esta especificação define o comportamento, os estados, as validações e as me
 | --- | --- | --- |
 | Feature Specs FEAT-ORG-001 a 005 e 007 | aprovado | Comportamento esperado e critérios |
 | [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), [ADR-018 — Exportação CSV direta e localizada](../../02-arquitetura/adrs/ADR-018-exportacao-csv-direta-localizada.md), [ADR-019 — Respostas e erros de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md) e [ADR-020 — Catálogo de cargos em rota própria](../../02-arquitetura/adrs/ADR-020-catalogo-cargos-rota-propria.md) | aprovado | Foto, vínculo de setores, controle otimista, relatório, códigos de erro e catálogo de cargos |
-| [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) | vigente, completado pela [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) e pela [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md) | Campos, valores, operações, permissões e códigos de erro |
+| [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) | vigente, completado pela [TASK-DOC-038](../../09-tasks/documentacao/task-doc-038-completar-contrato-de-estrutura-para-as-features.md) , pela [TASK-DOC-042](../../09-tasks/documentacao/task-doc-042-conciliar-estrutura-organizacional-com-as-decisoes-do-mvp.md) e, na reativação de setor e de propriedade, pela [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md) | Campos, valores, operações, permissões e códigos de erro |
 | [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) | em revisão, ainda não validado | Regras citadas por identificador |
 | [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) | em revisão, ainda não validado | Quem executa cada ação |
 | [Fluxos principais do usuário de Estrutura Organizacional](../userflows/fluxos-principais-do-usuario-estrutura-organizacional.md) e [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 16 e 17 | em revisão, ainda não validado | Navegação e estados previstos |
@@ -376,27 +376,33 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 **Frames:** ainda não desenhados (seção 11). A ação fica no detalhe da propriedade inativa ([PROP 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2013-15477)), no lugar de "Inativar".
 
-**Fluxo** (`RN-ORG-10`):
+**Contrato:** `activateProperty` (`POST /properties/{id}/activate`), com a permissão `structures.properties.update`, `If-Match` e, no corpo, o responsável da propriedade reativada em `managerId`, obrigatório. A propriedade volta sempre a `active`, nunca a `implementation`. Decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23, registradas pela [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md).
+
+**Fluxo** (`RN-ORG-10` e `RN-ORG-31`):
 
 1. O colaborador encontra a propriedade inativa pelo filtro de situação da lista (4.1) e abre o detalhe.
-2. No detalhe da propriedade inativa, a ação "Reativar" aparece no lugar de "Inativar", somente para quem tem a permissão.
-3. O aplicativo pede confirmação, informando que os vínculos anteriores não são restaurados. O texto está na seção 4.6 das Mensagens.
-4. Confirmada, a reativação é enviada (`activateProperty`).
+2. No detalhe da propriedade inativa, a ação "Reativar" aparece no lugar de "Inativar", somente para quem tem `structures.properties.update`.
+3. O aplicativo abre o pop-up de confirmação, que informa que os vínculos anteriores não são restaurados e pede o responsável da propriedade reativada. O texto está na seção 4.6 das Mensagens.
+4. O colaborador escolhe o responsável no campo "Responsável", obrigatório. As opções vêm de `listPropertyManagers`, como no campo "Responsável" do cadastro (5.2). Enquanto nenhum responsável for escolhido, "Reativar" fica desabilitado.
+5. Confirmada, a reativação é enviada com o `managerId` escolhido e o `ETag` da leitura em `If-Match`.
 
-**Vínculos não restaurados:** a reativação não restaura os vínculos encerrados durante a inativação (`RN-ORG-27`). Responsáveis, usuários e demais vínculos são associados de novo, de forma explícita (`RN-ORG-28`), e os convites cancelados não são reenviados (`RN-ORG-29`). O histórico anterior à inativação continua consultável (`RN-ORG-30`).
+> **Proposta, a confirmar por UX:** a escolha do responsável fica no próprio pop-up de confirmação, com um campo "Responsável" no lugar de uma tela própria, porque o contrato pede só esse dado. Ver pendência abaixo.
+
+**Vínculos não restaurados:** a reativação não restaura os vínculos nem as responsabilidades encerrados durante a inativação (`RN-ORG-21` e `RN-ORG-27`). Usuários e demais vínculos são associados de novo, de forma explícita (`RN-ORG-28`), e os convites cancelados não são reenviados (`RN-ORG-29`). O histórico anterior à inativação continua consultável (`RN-ORG-30`). O responsável escolhido na confirmação é o único vínculo criado pela reativação.
 
 | Resultado | Comportamento |
 | --- | --- |
-| Reativada | A situação passa a "Ativa" no detalhe (`RN-ORG-10`), a ação volta a ser "Inativar", e a propriedade volta à lista padrão. A tela mostra o aviso da seção 3.3 das Mensagens |
-| Já ativa | A tela recarrega a situação atual, com o texto da seção 4.6 das Mensagens. Código: ver pendência |
+| Reativada | A situação passa a "Ativa" no detalhe (`RN-ORG-10`), o responsável aparece em "Informações cadastrais", a ação volta a ser "Inativar", e a propriedade volta à lista padrão. A tela mostra o aviso da seção 3.3 das Mensagens |
+| Propriedade não inativa | `PROPERTY_NOT_INACTIVE` (HTTP 409): a propriedade está ativa ou em implantação. Nada é alterado; a tela recarrega a situação atual, com o texto da seção 4.6 das Mensagens |
+| Responsável ausente ou que não pode ser responsável | `VALIDATION_ERROR` (HTTP 400) com `details.field` igual a `managerId`. Nada é alterado; o pop-up continua aberto, com o campo "Responsável" em destaque e o texto da seção 4.6 das Mensagens |
 | Propriedade inexistente | `PROPERTY_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
 | Sem permissão | `FORBIDDEN`; segue 4.2 |
-| Falha ao salvar ou serviço indisponível | Nada é alterado; texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
-| Versão desatualizada | Ver 4.3, se a operação exigir `If-Match` (ver pendência) |
+| Versão desatualizada | `PRECONDITION_FAILED` (HTTP 412); segue 4.3 |
+| Serviço indisponível | `SERVICE_UNAVAILABLE` (HTTP 503), inclusive quando o Serviço de Usuários não confere o responsável. Nada é gravado; o pop-up continua aberto, com o texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
 
-> **PENDENTE:** `activateProperty` ainda não existe no contrato. A operação, a permissão (proposta: `structures.properties.update`), o código de propriedade já ativa (proposta: `PROPERTY_ALREADY_ACTIVE`, HTTP 409), a exigência de `If-Match` e a situação de retorno (`active` ou também `implementation`) são definidos na [TASK-DOC-047 — Registrar no contrato a reativação de setor e de propriedade](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md). Atualizar esta seção quando o contrato for publicado.
+> **PENDENTE:** confirmar onde o colaborador escolhe o responsável na reativação: no pop-up de confirmação, como proposto acima, ou em uma etapa própria antes da confirmação.
 
-> **PENDENTE:** a `RN-ORG-28` (em revisão) pede que os setores sejam associados de novo após a reativação, mas, pelo [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), os setores da propriedade vêm do tipo dela e não são associados a uma propriedade isolada (5.6). Conciliar a regra com o ADR. Até lá, a mensagem de confirmação não cita setores.
+> **PENDENTE:** a `RN-ORG-28` (em revisão), repetida na descrição de `activateProperty`, pede que os setores sejam associados de novo após a reativação, mas, pelo [ADR-017](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), os setores da propriedade vêm do tipo dela e não são associados a uma propriedade isolada (5.6). Conciliar a regra e o contrato com o ADR. Até lá, a mensagem de confirmação não cita setores.
 
 ## 6. Setores
 
@@ -501,25 +507,25 @@ O cadastro do setor não pede cargos, e o contrato não aceita `jobTitleIds` no 
 
 **Frames:** ainda não desenhados (seção 11). A ação fica no detalhe do setor inativo ([SET 03 · Detalhes](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2019-3441)).
 
+**Contrato:** `activateSector` (`POST /sectors/{id}/activate`), sem corpo, com a permissão `structures.sectors.update` e `If-Match`. Decisões de Eduardo Kipper de 2026-10-22, registradas pela [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md).
+
 **Fluxo** (FEAT-ORG-003 e `RN-ORG-70`):
 
 1. O colaborador encontra o setor inativo pelo filtro de situação da lista (4.1) e abre o detalhe.
-2. No detalhe do setor inativo, a ação "Reativar" aparece no lugar de "Inativar", somente para quem tem a permissão.
+2. No detalhe do setor inativo, a ação "Reativar" aparece no lugar de "Inativar", somente para quem tem `structures.sectors.update`.
 3. O aplicativo pede confirmação, informando que os vínculos anteriores não são restaurados. O texto está na seção 5.4 das Mensagens.
-4. Confirmada, a reativação é enviada (`activateSector`).
+4. Confirmada, a reativação é enviada com o `ETag` da leitura em `If-Match`.
 
 **Vínculos não restaurados:** a reativação não restaura os vínculos anteriores com propriedades, usuários ou responsáveis (`RN-ORG-71`). O setor reativado não volta a nenhum tipo de propriedade: a presença continua vazia até que ele seja incluído de novo em Vínculos → Propriedades ([FEAT-ORG-008](../../03-modulos/estrutura-organizacional/features/feat-org-008-vinculos.md)), e "Presente em" mostra o texto de setor sem presença da seção 5.1 das Mensagens.
 
 | Resultado | Comportamento |
 | --- | --- |
 | Reativado | A situação passa a "Ativo" no detalhe, a ação volta a ser "Inativar", e o setor volta à lista padrão e passa a ser oferecido para novos vínculos. A tela mostra o aviso da seção 3.3 das Mensagens |
-| Já ativo | A tela recarrega a situação atual, com o texto da seção 5.4 das Mensagens. Código: ver pendência |
+| Já ativo | `SECTOR_ALREADY_ACTIVE` (HTTP 409); nada é alterado, e a tela recarrega a situação atual, com o texto da seção 5.4 das Mensagens |
 | Setor inexistente | `SECTOR_NOT_FOUND`; texto da seção 3.2 das Mensagens e volta à lista |
 | Sem permissão | `FORBIDDEN`; segue 4.2 |
-| Falha ao salvar ou serviço indisponível | Nada é alterado; texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
-| Versão desatualizada | Ver 4.3, se a operação exigir `If-Match` (ver pendência) |
-
-> **PENDENTE:** `activateSector` ainda não existe no contrato. A operação, a permissão (proposta: `structures.sectors.update`), o código de setor já ativo (proposta: `SECTOR_ALREADY_ACTIVE`, HTTP 409) e a exigência de `If-Match` são definidos na [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md). Atualizar esta seção quando o contrato for publicado.
+| Versão desatualizada | `PRECONDITION_FAILED` (HTTP 412); segue 4.3 |
+| Serviço indisponível | `SERVICE_UNAVAILABLE` (HTTP 503); nada é alterado; texto "Não foi possível salvar. Tente novamente." da seção 3.2 das Mensagens |
 
 > **PENDENTE:** o detalhe do setor não mostra os botões de editar e inativar (6.3), e por isso também não tem onde mostrar "Reativar". Desenhar a ação no detalhe junto com os demais botões (seção 11).
 
@@ -625,13 +631,13 @@ A edição do cargo não tem controle otimista: não há estado de conflito de e
 | Listar e consultar propriedades | `structures.properties.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar propriedade | `structures.properties.create` | RH e Administrador |
 | Editar e inativar propriedade | `structures.properties.update` | RH e Administrador; os perfis que inativam são definidos na homologação (5.5) |
-| Reativar propriedade | PENDENTE na TASK-DOC-047 (proposta: `structures.properties.update`) | RH e Administrador ("Ativar/Inativar Propriedade") |
+| Reativar propriedade | `structures.properties.update` (TASK-DOC-047) | RH e Administrador ("Ativar/Inativar Propriedade") |
 | Consultar o endereço pelo CEP, no cadastro e na edição de propriedade | Nenhuma; `lookupAddressByPostalCode` exige apenas autenticação | Não consta da Matriz |
 | Alterar setores do tipo de propriedade, em Vínculos → Propriedades | `structures.propertyTypeSectors.update` | Não consta da Matriz |
 | Listar, consultar setores e exportar relatório | `structures.sectors.read` | RH e Administrador; demais conforme escopo |
 | Cadastrar setor | `structures.sectors.create` | RH e Administrador |
 | Editar e inativar setor | `structures.sectors.update` | Editar: RH e Administrador; inativar: Administrador |
-| Reativar setor | PENDENTE na TASK-DOC-047 (proposta: `structures.sectors.update`) | Administrador ("Ativar/Inativar Setor") |
+| Reativar setor | `structures.sectors.update` (TASK-DOC-047) | Administrador ("Ativar/Inativar Setor") |
 | Alterar a lista de cargos do setor, em Vínculos → Setores | `structures.sectorJobTitles.update` | RH e Administrador |
 | Consultar cargos | `structures.jobTitles.read` (ADR-020) | RH e Administrador; demais conforme escopo |
 | Cadastrar cargo | `structures.jobTitles.create` e, para gravar os perfis, `users.jobTitleRoles.update` (ADR-030) | RH e Administrador; a permissão dos perfis não consta da Matriz |
@@ -684,7 +690,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Setor | Botões de editar e inativar no detalhe |
 | Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`), e somente "Ativa" e "Em implantação" no "Status" do cadastro de propriedade |
 | Endereço da propriedade, no cadastro (PROP 02.2) e na edição (PROP 04.2) | Campos Logradouro, Número, Complemento e Bairro no lugar de "Endereço completo", e os estados consultando o CEP, CEP encontrado, CEP não encontrado e CEP inválido (5.2.1), no modelo de USR 03.12, 03.2, 03.3 e 03.4 |
-| Reativação de propriedade (detalhe, PROP 03) | Ação "Reativar" no detalhe da propriedade inativa, pop-up de confirmação, aviso de reativada e propriedade já ativa (5.8) |
+| Reativação de propriedade (detalhe, PROP 03) | Ação "Reativar" no detalhe da propriedade inativa, pop-up de confirmação com o campo "Responsável", responsável recusado, aviso de reativada e propriedade não inativa (5.8) |
 | Reativação de setor (detalhe, SET 03) | Ação "Reativar" no detalhe do setor inativo, pop-up de confirmação, aviso de reativado e setor já ativo (6.7) |
 | Reativação de cargo (detalhe, CARG 03) | Ação "Reativar cargo" no detalhe do cargo inativo, pop-up de confirmação, aviso de reativado e cargo já ativo (7.6) |
 | Ação sem permissão (PROP 07, SET 07, CARG 07) | Variante "reativar" do pop-up "Sem permissão para esta ação" |
@@ -719,8 +725,10 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] O detalhe de uma propriedade, de um setor e de um cargo inativos oferece a ação de reativar no lugar da de inativar, somente para quem tem a permissão.
 - [ ] A reativação pede confirmação, e o texto da confirmação informa que os vínculos anteriores não são restaurados.
 - [ ] Depois da reativação, a situação aparece como "Ativa" na propriedade e "Ativo" no setor e no cargo, e o item volta à lista padrão.
-- [ ] Depois da reativação, a propriedade não recupera responsáveis, usuários nem convites, o setor continua sem presença, e o cargo não recupera ocupantes.
-- [ ] Reativar um item já ativo não altera nada e recarrega a situação atual.
+- [ ] A reativação de propriedade não é enviada sem um responsável escolhido, e a propriedade reativada aparece "Ativa", com o responsável escolhido.
+- [ ] Depois da reativação, a propriedade não recupera os responsáveis anteriores, usuários nem convites, o setor continua sem presença, e o cargo não recupera ocupantes.
+- [ ] Reativar uma propriedade que não está inativa, um setor ativo ou um cargo ativo não altera nada e recarrega a situação atual.
+- [ ] A reativação de propriedade e de setor sobre versão desatualizada recebe HTTP 412 e segue o conflito de edição concorrente.
 - [ ] No cadastro e na edição da propriedade, um CEP encontrado preenche Estado, Cidade, Logradouro e Bairro, bloqueados, e deixa Número e Complemento editáveis.
 - [ ] Um CEP não encontrado, ou a consulta sem resposta, deixa Estado, Cidade, Logradouro, Número, Complemento e Bairro vazios e editáveis, e não bloqueia o cadastro.
 - [ ] O cadastro com Logradouro "Avenida Central", Número "120", sem Complemento e com Bairro "Centro" envia `addressLine` igual a "Avenida Central, 120 — Centro".

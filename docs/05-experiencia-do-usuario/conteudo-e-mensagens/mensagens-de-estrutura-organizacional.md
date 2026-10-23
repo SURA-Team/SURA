@@ -244,17 +244,19 @@ Nenhuma alteração é feita quando a retirada é bloqueada. O frame PROP 06.2 n
 | Elemento | Conteúdo |
 | --- | --- |
 | Título | **Reativar propriedade?** |
-| Mensagem | **Esta propriedade volta a ficar ativa e pode receber novos vínculos. Responsáveis, usuários e convites anteriores não são restaurados e precisam ser associados de novo.** |
-| Ação principal | **Reativar** |
+| Mensagem | **Esta propriedade volta a ficar ativa e pode receber novos vínculos. Os responsáveis, usuários e convites anteriores não são restaurados. Escolha quem será o responsável pela propriedade.** |
+| Campo | **Responsável**, obrigatório |
+| Ação principal | **Reativar**, desabilitada até a escolha do responsável |
 | Ação secundária | **Cancelar** |
 
-A mensagem segue `RN-ORG-27` a `RN-ORG-29` e não cita setores, que vêm do tipo da propriedade (ADR-017); ver a seção 8.
+A mensagem segue `RN-ORG-21` e `RN-ORG-27` a `RN-ORG-29` e não cita setores, que vêm do tipo da propriedade (ADR-017); ver a seção 8. O campo "Responsável" segue `RN-ORG-31` e `activateProperty`, que exige o responsável da propriedade reativada. Texto e campo propostos: a posição do campo no pop-up depende da confirmação de UX registrada na seção 5.8 da especificação de UX/UI.
 
-**Já ativa** (sem frame)
+**Erros** (sem frame)
 
-| Título | Mensagem |
-| --- | --- |
-| **Propriedade já ativa** | **Esta propriedade já está ativa. Atualizamos a tela com a situação atual.** |
+| Situação | Título | Mensagem |
+| --- | --- | --- |
+| Propriedade não inativa (`PROPERTY_NOT_INACTIVE`) | **Propriedade não está inativa** | **Esta propriedade já está ativa ou em implantação. Atualizamos a tela com a situação atual.** |
+| Responsável ausente ou que não pode ser responsável (`VALIDATION_ERROR` em `managerId`), no campo Responsável | — | **Escolha um responsável válido para a propriedade.** |
 
 ## 5. Setores
 
@@ -311,7 +313,7 @@ O relatório da lista usa os filtros aplicados, e a mensagem de sucesso não rep
 
 A mensagem segue `RN-ORG-71`.
 
-**Já ativo** (sem frame)
+**Já ativo** (`SECTOR_ALREADY_ACTIVE`, sem frame)
 
 | Título | Mensagem |
 | --- | --- |
@@ -376,7 +378,7 @@ A mensagem segue `RN-ORG-87`.
 
 ## 7. Textos que o Figma ainda não desenha
 
-Os estados abaixo têm texto proposto neste documento, mas ainda não têm frame: carregamento de detalhe, falha genérica ao salvar, registro não encontrado, validação de e-mail, CNPJ, CEP e telefone, limite da descrição da foto, erro do servidor sem campo identificado, confirmação de inativação concluída, setores do tipo atualizados, erros 400 e 403 dos setores do tipo, foto enviada sem salvar, serviços vizinhos indisponíveis, setor sem presença, setor inativo escolhido e relatório baixado. Também não têm frame a reativação de propriedade, setor e cargo (confirmação, sucesso e item já ativo), a variante "reativar" da ação sem permissão e os estados da consulta do CEP na propriedade. O texto do cargo cadastrado, na seção 3.3, também é proposto, porque o frame CARG 02.8 cita o setor do cargo.
+Os estados abaixo têm texto proposto neste documento, mas ainda não têm frame: carregamento de detalhe, falha genérica ao salvar, registro não encontrado, validação de e-mail, CNPJ, CEP e telefone, limite da descrição da foto, erro do servidor sem campo identificado, confirmação de inativação concluída, setores do tipo atualizados, erros 400 e 403 dos setores do tipo, foto enviada sem salvar, serviços vizinhos indisponíveis, setor sem presença, setor inativo escolhido e relatório baixado. Também não têm frame a reativação de propriedade, setor e cargo (confirmação, com o campo "Responsável" na propriedade, sucesso, responsável recusado e item que não está inativo), a variante "reativar" da ação sem permissão e os estados da consulta do CEP na propriedade. O texto do cargo cadastrado, na seção 3.3, também é proposto, porque o frame CARG 02.8 cita o setor do cargo.
 
 ## 8. Pendências
 
@@ -395,7 +397,11 @@ A lista de cargos do setor passou para o menu Vínculos, por decisão de Eduardo
 
 > **PENDENTE:** falta definir como "Ver alterações", no conflito de edição, apresenta o que mudou.
 
-> **PENDENTE:** os textos de propriedade e setor já ativos (seções 4.6 e 5.4) dependem da [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md), que decide se a reativação de um item já ativo retorna `PROPERTY_ALREADY_ACTIVE` e `SECTOR_ALREADY_ACTIVE` ou é idempotente. No cargo, `JOB_TITLE_ALREADY_ACTIVE` ainda é desenho provisório no contrato. Se a operação for idempotente, o texto de item já ativo deixa de ser usado.
+Os textos de reativação de propriedade e de setor (seções 4.6 e 5.4) seguem o contrato publicado pela [TASK-DOC-047](../../09-tasks/documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md): `PROPERTY_NOT_INACTIVE`, para a propriedade ativa ou em implantação, `SECTOR_ALREADY_ACTIVE` e o responsável obrigatório (`managerId`) na reativação da propriedade, por decisões de Eduardo Kipper de 2026-10-22 e 2026-10-23.
+
+> **PENDENTE:** no cargo, `JOB_TITLE_ALREADY_ACTIVE` ainda é desenho provisório no contrato. Se a operação for idempotente, o texto de cargo já ativo (seção 6.4) deixa de ser usado.
+
+> **PENDENTE:** confirmar com UX a posição do campo "Responsável" na reativação da propriedade (seção 4.6), proposto no próprio pop-up de confirmação.
 
 > **PENDENTE:** a `RN-ORG-28` (em revisão) pede que os setores da propriedade reativada sejam associados de novo, mas os setores vêm do tipo da propriedade (ADR-017). A confirmação da seção 4.6 não cita setores até a conciliação.
 
