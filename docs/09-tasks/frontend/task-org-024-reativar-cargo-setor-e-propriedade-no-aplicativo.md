@@ -4,14 +4,16 @@ status: aprovado
 identificador: TASK-ORG-024
 modulo: estrutura-organizacional
 area: frontend
+execucao: concluida
 atualizado_em: 2026-10-23
 aprovado_por: Eduardo Kipper
-aprovado_em: 2026-10-22
+aprovado_em: 2026-10-23
 tags:
   - tipo/task
   - status/aprovado
   - area/frontend
   - modulo/estrutura-organizacional
+  - execucao/concluida
 ---
 
 # TASK-ORG-024 — Reativar cargo, setor e propriedade no aplicativo
@@ -33,7 +35,7 @@ O backend já reativa cargo (`activateJobTitle`, no `org-api`). A reativação d
 - **Repositório:** [`SURA-Team/sura-app`](https://github.com/SURA-Team/sura-app)
 - **Branch de trabalho:** `feature/task-org-024-reativar-cargo-setor-e-propriedade`
 - **Branch base:** `dev`
-- **Responsável:** PENDENTE
+- **Responsável:** Eduardo Kipper
 
 ## Escopo
 
@@ -62,13 +64,13 @@ O backend já reativa cargo (`activateJobTitle`, no `org-api`). A reativação d
 
 ## Critérios de aceite
 
-- [ ] No detalhe de um cargo inativo, quem tem `structures.jobTitles.update` vê a ação de reativar, e, depois da confirmação, o cargo aparece ativo no detalhe e na lista.
-- [ ] No detalhe de um setor inativo e de uma propriedade inativa, quem tem a permissão do contrato vê a ação de reativar, e, depois da confirmação, o item aparece ativo.
-- [ ] A ação não aparece para item ativo nem para quem não tem a permissão.
-- [ ] A confirmação mostra o aviso de que os vínculos anteriores não são restaurados.
-- [ ] Os erros do contrato aparecem com os textos das Mensagens de Estrutura Organizacional, e o conflito de edição concorrente segue a seção 4.3.
-- [ ] Com mocks e sem mocks, o fluxo funciona; os testes automatizados cobrem sucesso, recusa por permissão e item já ativo.
+- [x] No detalhe de um cargo inativo, quem tem `structures.jobTitles.update` vê a ação de reativar, e, depois da confirmação, o cargo aparece ativo no detalhe e na lista.
+- [x] No detalhe de um setor inativo e de uma propriedade inativa, quem tem a permissão do contrato vê a ação de reativar, e, depois da confirmação, o item aparece ativo.
+- [x] A ação não aparece para item ativo nem para quem não tem a permissão.
+- [x] A confirmação mostra o aviso de que os vínculos anteriores não são restaurados.
+- [x] Os erros do contrato aparecem com os textos das Mensagens de Estrutura Organizacional, e o conflito de edição concorrente segue a seção 4.3.
+- [x] Com mocks e sem mocks, o fluxo funciona; os testes automatizados cobrem sucesso, recusa por permissão e item já ativo.
 
 ## Pendências
 
-> **PENDENTE:** os textos e a posição da ação dependem da TASK-UX-018, e a reativação de setor e propriedade, da TASK-DOC-047 e da TASK-ORG-023. A reativação de cargo pode começar antes, se a especificação dela estiver aprovada.
+Sem pendências. As dependências da pendência original foram resolvidas: TASK-UX-018, TASK-DOC-047 e TASK-ORG-023 estão concluídas na `main`. O fluxo foi testado num Android em 2026-10-23, com mocks e sem mocks, pelo roteiro "Reativação de cargo, setor e propriedade" de `docs/testing.md` do `sura-app`. A entrega está em [sura-app#49](https://github.com/SURA-Team/sura-app/pull/49).
