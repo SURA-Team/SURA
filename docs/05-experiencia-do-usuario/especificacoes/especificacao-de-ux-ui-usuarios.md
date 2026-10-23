@@ -5,8 +5,8 @@ modulo:
   - usuarios
   - autenticacao-e-acessos
 area: ux-ui
-atualizado_em: 2026-10-22
-aprovado_por: Eduardo Kipper
+atualizado_em: 2026-10-23
+aprovado_por: Bianca Volpato
 aprovado_em: 2026-10-23
 tags:
   - tipo/ux
@@ -161,6 +161,17 @@ No frame USR 02.5, um alerta no topo do formulário diz "Não foi possível envi
 ### 5.5 Convite enviado
 
 Só depois da resposta 201, a tela mostra "Convite enviado!" / "Enviamos o e-mail para <e-mail>: o convite e a senha temporária de primeiro acesso. Quando ele concluir o cadastro, o acesso será liberado.", com o resumo (Propriedade, Setor, Cargo e Admissão) e as ações "Convidar outro colaborador", que reabre o formulário vazio, e "Voltar para usuários".
+
+### 5.6 Cargo sem perfil
+
+O convite é recusado com HTTP 409 e `JOB_TITLE_WITHOUT_ROLES` quando o cargo escolhido ainda não tem perfil, porque o convidado não conseguiria autenticar ([Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `inviteUser`, e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md)).
+
+- O formulário mantém os dados preenchidos.
+- O campo Cargo fica em destaque de erro, com "Este cargo ainda não tem perfil e não pode receber convites. Escolha outro cargo ou vincule perfis a ele em Vínculos → Cargos."
+- A tela não mostra o alerta de falha de conexão da seção 5.4, e o botão de envio continua "Enviar convite".
+- Para quem tem `users.jobTitleRoles.update`, a mensagem traz o link "Vincular perfis ao cargo", que abre o cargo em Vínculos → Cargos, especificado na [TASK-UX-016 — Especificar as telas de Vínculos](../../09-tasks/ux-ui/task-ux-016-especificar-as-telas-de-vinculos.md). Sem essa permissão, o link não aparece, e o colaborador escolhe outro cargo.
+
+> **Decisão:** por Bianca Volpato em 2026-10-23, em resposta à pendência da [TASK-USER-019 — Tratar no convite a recusa por cargo sem perfil](../../09-tasks/frontend/task-user-019-tratar-cargo-sem-perfil-no-convite.md) e ao item 3 da issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191): o texto adapta ao convite o da seção 6.1 das [Mensagens de Vínculos](../conteudo-e-mensagens/mensagens-de-vinculos.md), e o caminho para Vínculos → Cargos aparece só para quem pode gravar os perfis do cargo.
 
 ## 6. Lista de convites pendentes
 
@@ -401,7 +412,7 @@ Os frames de Usuários cobrem o convite e seus estados, os convites pendentes, o
 
 | Tela | Estados sem frame |
 | --- | --- |
-| Convite | Propriedade não escolhida; data fora do intervalo; setor não ativo na propriedade e cargo de outro setor; descartar alterações |
+| Convite | Propriedade não escolhida; data fora do intervalo; setor não ativo na propriedade e cargo de outro setor; descartar alterações; cargo sem perfil (`JOB_TITLE_WITHOUT_ROLES`), com e sem o link "Vincular perfis ao cargo" (5.6) |
 | Convites pendentes | Reenviando; `USER_INVALID_STATE` |
 | Autocadastro | Nome ou sobrenome vazio |
 | Lista | Período de datas inválido |
