@@ -5,8 +5,8 @@
 # atualizado_em: 2026-10-23
 # aprovado_por: Eduardo Kipper
 # aprovado_em: 2026-10-23
-# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048 e TASK-USER-016
-# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`
+# Tasks: TASK-DOC-030, TASK-DOC-039, TASK-DOC-041 (subtask 041.4), TASK-DOC-031, TASK-AUTH-029, TASK-USER-003, TASK-AUTH-018, TASK-ORG-020, TASK-USER-011, TASK-DOC-045, TASK-DOC-046, TASK-DOC-048, TASK-USER-016 e TASK-USER-017
+# Origem da alteração: revisão do ADR-026 pela TASK-DOC-048: `inviteUser` e `resendInvitation` passam a um único e-mail do convite, enviado pela Auth API, e o Serviço de Usuários deixa de enviar o e-mail de download; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-016): `lookupAddressByPostalCode` sem cache e sem limite próprio de consultas, valendo só o limite do próprio ViaCEP; o ViaCEP é opcional e, fora do ar ou sem internet, a consulta responde `ADDRESS_NOT_FOUND`; decisões de Eduardo Kipper de 2026-10-23 (TASK-USER-017) sobre `transferUser`: origem e destino no alcance do escopo, com o escopo `sector` na própria propriedade e no próprio setor; invalidação do cache do usuário em toda transferência (ADR-030); `roles` vazio aceito para quem tem o `admin`; 409 `USER_INVALID_STATE` para convite pendente e 409 `TRANSFER_SAME_DESTINATION` para destino igual ao vínculo atual
 
 openapi: 3.0.3
 
@@ -1555,9 +1555,13 @@ paths:
 
         **Alcance.** `users.users.transfer` aceita os escopos `property` e `sector`, ou
         nenhum (ADR-030). Com escopo, o cargo de destino precisa ser inferior ao cargo do
-        solicitante na árvore de cargos, dentro da própria propriedade ou do próprio
-        setor. Sem escopo, o destino pode ser qualquer cargo. A mesma operação dá vínculo
-        oficial a um usuário que ainda não tem, como o administrador inicial.
+        solicitante na árvore de cargos, e tanto o vínculo atual do usuário (origem)
+        quanto o destino precisam estar no alcance: com `property`, na propriedade do
+        solicitante; com `sector`, na propriedade e no setor do solicitante, porque o
+        mesmo setor existe em várias propriedades. Sem escopo, o destino pode ser
+        qualquer cargo. A mesma operação dá vínculo oficial a um usuário que ainda não
+        tem, como o administrador inicial; como a origem não existe, só quem tem o
+        `admin` faz essa transferência. Decisão de Eduardo Kipper de 2026-10-23.
 
         **Travas.** Valem mesmo para a permissão sem escopo (ADR-030):
 
@@ -1566,19 +1570,26 @@ paths:
            trava, e quem não tem vínculo oficial nem o `admin` não transfere;
         2. um usuário com o `admin` só é transferido por quem também tem o `admin`.
 
-        Cargo de destino fora do alcance ou qualquer das travas retorna `FORBIDDEN`.
+        Origem ou cargo de destino fora do alcance, ou qualquer das travas, retorna
+        `FORBIDDEN`. Destino igual ao vínculo atual (mesma propriedade, setor e cargo)
+        retorna `TRANSFER_SAME_DESTINATION` e não gera histórico. Transferem-se os
+        usuários `active`, `registration_pending` e `blocked`; o convite pendente
+        (`invited`, `invitation_expired` ou `invitation_cancelled`) retorna
+        `USER_INVALID_STATE`.
 
         **Perfis.** Quando o cargo muda, `roles` é obrigatório e traz a lista final de
         perfis do usuário. O cliente a preenche com a sugestão de `getJobTitleRoles` para o
         cargo de destino, e quem transfere confirma ou ajusta. Sem mudança de cargo,
         `roles` não é aceito e os perfis não mudam. `roles` não aceita o `admin`, e um
         `admin` que o usuário já tenha é mantido: a transferência nunca atribui nem remove
-        o `admin`. Lista vazia retorna `USER_WITHOUT_ROLES` (`RN-AUTH-12`).
+        o `admin`. Lista vazia retorna `USER_WITHOUT_ROLES` (`RN-AUTH-12`), exceto para o
+        usuário que tem o `admin`, que fica só com ele.
 
-        Com os perfis alterados, o Serviço de Usuários solicita à Auth API a invalidação
-        do cache de autorização do usuário (`invalidateAuthorizationCache`, contrato de
-        Autenticação e Acessos) e só devolve sucesso depois da confirmação; com a Auth API
-        indisponível, a resposta é `SERVICE_UNAVAILABLE` e nada muda. Os perfis no token
+        Em toda transferência, como manda o ADR-030, o Serviço de Usuários solicita à
+        Auth API a invalidação do cache de autorização do usuário
+        (`invalidateAuthorizationCache`, contrato de Autenticação e Acessos) e só devolve
+        sucesso depois da confirmação; com a Auth API indisponível, a resposta é
+        `SERVICE_UNAVAILABLE` e nada muda. Os perfis no token
         mudam na renovação seguinte (ADR-013).
 
         A rota não fica sob `/properties`: a mutação pertence ao dono do dado (ADR-016).
@@ -1651,7 +1662,9 @@ paths:
             | Código | Condição |
             |---|---|
             | `USER_ALREADY_INACTIVE` | O usuário está inativo e não tem vínculo oficial a transferir |
-            | `USER_WITHOUT_ROLES` | `roles` vazio na troca de cargo; o usuário ficaria sem perfil (`RN-AUTH-12`) |
+            | `USER_INVALID_STATE` | O usuário é um convite pendente (`invited`, `invitation_expired` ou `invitation_cancelled`) |
+            | `USER_WITHOUT_ROLES` | `roles` vazio na troca de cargo de quem não tem o `admin`; o usuário ficaria sem perfil (`RN-AUTH-12`) |
+            | `TRANSFER_SAME_DESTINATION` | O destino é igual ao vínculo atual: mesma propriedade, setor e cargo |
           content:
             application/json:
               schema:
@@ -2898,7 +2911,7 @@ components:
             Obrigatório quando o cargo muda e não aceito quando o cargo continua o mesmo.
             Lista final de perfis do usuário, sugerida a partir de `getJobTitleRoles` do
             cargo de destino e confirmada por quem transfere. Não aceita o `admin`; um
-            `admin` que o usuário já tenha é mantido.
+            `admin` que o usuário já tenha é mantido, e só então a lista pode vir vazia.
           items:
             $ref: '#/components/schemas/RoleCode'
           example: [recepcao]
