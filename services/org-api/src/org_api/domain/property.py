@@ -150,13 +150,18 @@ class Property:
         )
 
     def inactivate(self, updated_at: datetime | None = None) -> Property:
-        """Retorna a propriedade inativa; recusa quando ela ja esta inativa."""
+        """Retorna a propriedade inativa e sem responsavel; recusa quando ela ja esta inativa.
+
+        A inativacao encerra a responsabilidade da propriedade (`RN-ORG-21`): o
+        `manager_id` deixa de existir no cadastro, e o historico do encerramento fica na
+        auditoria (`RN-ORG-23`). A reativacao exige um responsavel novo (`RN-ORG-31`).
+        """
 
         if self.is_inactive:
             raise PropertyAlreadyInactiveError
 
         return self.with_data(
-            replace(self.data, status=PropertyStatus.INACTIVE),
+            replace(self.data, status=PropertyStatus.INACTIVE, manager_id=None),
             updated_at=updated_at,
         )
 

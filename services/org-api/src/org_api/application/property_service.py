@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from org_api.application.errors import (
@@ -218,7 +219,13 @@ class PropertyService:
 
         inactive = current.inactivate(updated_at=self._clock())
         self._repository.save(inactive)
-        self._audit(AuditAction.PROPERTY_INACTIVATED, inactive, principal, correlation_id)
+        self._audit(
+            AuditAction.PROPERTY_INACTIVATED,
+            inactive,
+            principal,
+            correlation_id,
+            metadata=_ended_manager_metadata(current, inactive),
+        )
 
         return PropertyView(
             property=inactive,
@@ -443,10 +450,13 @@ class PropertyService:
         prop: Property,
         principal: Principal,
         correlation_id: str | None,
+        metadata: dict[str, Any] | None = None,
     ) -> None:
         """Emite o evento de "Alteracoes de cadastro" (ADR-008) depois da gravacao."""
 
-        self._audit_trail.record(self._audit_event(action, prop, principal, correlation_id))
+        self._audit_trail.record(
+            self._audit_event(action, prop, principal, correlation_id, metadata)
+        )
 
     def _audit_event(
         self,
@@ -454,6 +464,7 @@ class PropertyService:
         prop: Property,
         principal: Principal,
         correlation_id: str | None,
+        metadata: dict[str, Any] | None = None,
     ) -> AuditEvent:
         return AuditEvent(
             event_id=self._audit_event_id_factory(),
@@ -462,8 +473,30 @@ class PropertyService:
             resource_id=prop.property_id,
             user_id=principal.user_id,
             correlation_id=correlation_id,
+            metadata=metadata or {},
             created_at=self._clock(),
         )
+
+
+def _ended_manager_metadata(before: Property, after: Property) -> dict[str, Any]:
+    """Historico do responsavel encerrado pela inativacao (`RN-ORG-21` e `RN-ORG-23`).
+
+    Registra usuario, escopo, propriedade, data de encerramento e origem no evento
+    `PropertyInactivated`; vazio quando a propriedade nao tinha responsavel.
+    """
+
+    if before.data.manager_id is None:
+        return {}
+
+    return {
+        "endedResponsibility": {
+            "userId": before.data.manager_id,
+            "scope": "property",
+            "propertyId": before.property_id,
+            "endedAt": after.updated_at.isoformat(),
+            "origin": "inactivateProperty",
+        }
+    }
 
 
 def _ensure_status_change_allowed(current: PropertyStatus, requested: PropertyStatus) -> None:

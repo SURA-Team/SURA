@@ -306,3 +306,37 @@ def test_ReativacaoDePropriedadeGeraEventoDeAuditoria(api: ContractContext) -> N
     ]
     assert (events[-1].resource_id, events[-1].user_id) == (property_id, "admin-1")
     assert events[-1].success is True
+
+
+def test_InativacaoEncerraOResponsavelEAPropriedadeInativaSaiSemManagerId(
+    api: ContractContext,
+) -> None:
+    # RN-ORG-21: o responsavel e encerrado; RN-ORG-23: o historico fica na auditoria.
+    property_id = api.create(managerId="user-10")["id"]
+
+    inactivated = api.raw_client.post(
+        f"/api/v1/properties/{property_id}/inactivate", headers=_headers(api, '"v1"')
+    )
+
+    assert inactivated.status_code == 200
+    assert "managerId" not in inactivated.json()["data"]
+    assert "managerId" not in _property(api, property_id)
+    listing = api.raw_client.get(
+        "/api/v1/properties?status=inactive", headers=api.headers()
+    ).json()["data"]
+    assert ["managerId" in item for item in listing["items"]] == [False]
+    event = [e for e in api.audit.list_events() if e.resource_type == "property"][-1]
+    assert event.action is AuditAction.PROPERTY_INACTIVATED
+    assert event.metadata["endedResponsibility"]["userId"] == "user-10"
+    assert event.metadata["endedResponsibility"]["origin"] == "inactivateProperty"
+
+
+def test_ReativacaoExigeNovoResponsavelDepoisDoEncerramento(api: ContractContext) -> None:
+    property_id = _inactive_property(api, managerId="user-10")
+
+    without = _activate_property(api, property_id, '"v2"', {})
+    with_manager = _activate_property(api, property_id, '"v2"', {"managerId": "user-10"})
+
+    assert (without.status_code, _error(without)["details"]) == (400, {"field": "managerId"})
+    assert with_manager.status_code == 200
+    assert with_manager.json()["data"]["managerId"] == "user-10"
