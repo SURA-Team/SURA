@@ -1,6 +1,6 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-043
 execucao: concluida
 modulo: autenticacao-e-acessos
@@ -10,7 +10,7 @@ aprovado_por: Eduardo Kipper
 aprovado_em: 2026-10-23
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
   - execucao/concluida
@@ -26,7 +26,7 @@ Fazer o e-mail do código de redefinição de senha e o e-mail do convite, envia
 
 Categoria: backend. Módulo: Autenticação e Acessos.
 
-A Auth API envia dois e-mails: o do código de seis dígitos da redefinição de senha ([TASK-AUTH-027](../../../docs/09-tasks/backend/task-auth-027-recuperacao-de-senha-em-tres-etapas.md), ADR-014) e o e-mail único do convite, com a senha temporária e o link de download ([TASK-AUTH-041](../../../docs/09-tasks/backend/task-auth-041-enviar-e-mail-unico-do-convite.md), ADR-026). Os dois usavam um layout próprio, com cabeçalho centralizado e cores do frontend web, diferente dos frames desenhados no Figma.
+A Auth API envia dois e-mails: o do código de seis dígitos da redefinição de senha ([TASK-AUTH-027](task-auth-027-recuperacao-de-senha-em-tres-etapas.md), ADR-014) e o e-mail único do convite, com a senha temporária e o link de download ([TASK-AUTH-041](task-auth-041-enviar-e-mail-unico-do-convite.md), ADR-026). Os dois usavam um layout próprio, com cabeçalho centralizado e cores do frontend web, diferente dos frames desenhados no Figma.
 
 Em 2026-10-23, Eduardo Kipper pediu que os e-mails enviados pelo backend tivessem a estética destes frames do arquivo WIREFRAME:
 
@@ -35,7 +35,7 @@ Em 2026-10-23, Eduardo Kipper pediu que os e-mails enviados pelo backend tivesse
 | Código de seis dígitos | [EMAIL 02 · Recuperação de senha — Código de seis dígitos](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2506-4735) (`2506:4735`) |
 | Senha temporária do primeiro acesso | [EMAIL 01 · Primeiro acesso — Senha temporária](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2208-7978) (`2208:7978`) |
 
-O e-mail do código não tem documento de conteúdo próprio (pendência da [TASK-UX-017](../../../docs/09-tasks/ux-ui/task-ux-017-wireframe-do-e-mail-do-codigo-de-recuperacao.md)), então os textos dele vêm do frame. Os textos do e-mail do convite continuam os do [Conteúdo e Mensagens — E-mails do Convite](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md), que já registra os ajustes em relação à tela.
+O e-mail do código não tem documento de conteúdo próprio (pendência da [TASK-UX-017](../ux-ui/task-ux-017-wireframe-do-e-mail-do-codigo-de-recuperacao.md)), então os textos dele vêm do frame. Os textos do e-mail do convite continuam os do [Conteúdo e Mensagens — E-mails do Convite](../../05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md), que já registra os ajustes em relação à tela.
 
 ## Repositório e branch
 
@@ -60,11 +60,11 @@ O e-mail do código não tem documento de conteúdo próprio (pendência da [TAS
 
 ## Regras e referências
 
-- [ADR-014 — Recuperação de senha com código de seis dígitos](../../../docs/02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md);
-- [ADR-026 — Convite e credencial temporária](../../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md);
-- [Conteúdo e Mensagens — E-mails do Convite](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md);
-- [Inventário de páginas e frames — Wireframes](../../../docs/05-experiencia-do-usuario/figma/inventario-de-wireframes.md);
-- [TASK-AUTH-042 — Gerar a senha temporária do convite curta e fácil de copiar](../../../docs/09-tasks/backend/task-auth-042-senha-temporaria-curta-e-facil-de-copiar.md), formato `Kmpt-4829` exibido no e-mail.
+- [ADR-014 — Recuperação de senha com código de seis dígitos](../../02-arquitetura/adrs/ADR-014-recuperacao-senha-codigo-seis-digitos.md);
+- [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md);
+- [Conteúdo e Mensagens — E-mails do Convite](../../05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md);
+- [Inventário de páginas e frames — Wireframes](../../05-experiencia-do-usuario/figma/inventario-de-wireframes.md);
+- [TASK-AUTH-042 — Gerar a senha temporária do convite curta e fácil de copiar](task-auth-042-senha-temporaria-curta-e-facil-de-copiar.md), formato `Kmpt-4829` exibido no e-mail.
 
 ## Requisitos técnicos
 
