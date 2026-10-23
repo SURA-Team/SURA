@@ -31,6 +31,7 @@ Em 2026-10-22, a equipe subiu o aplicativo contra a composição local sem os mo
 | `org-api` e `files-api` | `AUTH_API_BASE_URL` fixo em `http://toxiproxy:8669`, o mock da Auth API gerado pelo Prism. O exemplo de `getCurrentUserPermissions` só concede `structures.properties.read` e `structures.properties.update` com escopo | O `files-api` recusa toda operação com `FORBIDDEN`, inclusive para o administrador; o `org-api` recusa as operações que exigem outras permissões |
 | `auth-api` e `org-api` | Consultam o mock de Usuários por padrão; o serviço real depende de descomentar `AUTH_USERS_API_BASE_URL` e `ORG_USERS_API_BASE_URL` no `.env` | Permissões, identidade e contagens vêm de dados fictícios do contrato |
 | `users-api` | `ORG_API_BASE_URL` fixo em `http://toxiproxy:8666`, o mock de Estrutura Organizacional | O convite e os perfis do cargo validam o cargo no mock, e não nos cargos cadastrados no `org-api` |
+| `auth-api` | Roda com `SURA_ENV=development`, padrão do `.env.example`. As operações internas que o `users-api` chama (`POST /auth/users/{userId}/temporary-password`, `POST /auth/authorization-cache/invalidations` e `POST /auth/users/{userId}/sessions/revoke`) só existem em `local` e `test` | O convite responde HTTP 503 depois de gravar o usuário como `invited`; com `SURA_ENV=local`, o convite respondeu 201 no teste de 2026-10-22 |
 | Armazenamento S3 | Publicado só em `127.0.0.1:9000`, e `S3_PUBLIC_ENDPOINT_URL` padrão `http://localhost:9000` | No emulador Android e no aparelho físico, a URL assinada de envio aponta para o próprio aparelho, e o envio da foto falha |
 
 O [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) prevê o mock de dependência "quando o serviço dependente não estiver desenvolvido ou estiver inoperante". Os quatro serviços já existem na composição; os mocks continuam úteis para simular falhas com o Toxiproxy.
@@ -48,6 +49,7 @@ O [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitet
 - manter fora do ponto de entrada as operações de consumo interno do contrato de Usuários (`x-sura-consumidor`): `/users/links`, `/users/link-counts`, `/users/sector-link-counts`, `/users/property-job-titles`, `/users/property-manager-candidates`, `/users/identity`, `/users/{id}/identity`, `/users/{id}/authorization` e `/permission-catalogs/{service}`, como a TASK-INFRA-018 fez com as da Auth API;
 - incluir os cabeçalhos CORS da TASK-INFRA-018 na resposta 404 do caminho sem serviço dono;
 - apontar, por padrão, o `org-api` e o `files-api` para a Auth API real (`http://auth-api:8000/api/v1`), o `auth-api` e o `org-api` para o `users-api` real e o `users-api` para o `org-api` real, mantendo uma variável por consumidor para voltar ao mock pelo Toxiproxy;
+- rodar o `auth-api` da composição com `SURA_ENV=local`, para que as operações internas chamadas pelo `users-api` existam;
 - tornar o endereço publicado do S3 configurável, como o `GATEWAY_BIND`, com padrão `127.0.0.1`, e documentar o valor de `S3_PUBLIC_ENDPOINT_URL` para emulador e aparelho físico;
 - atualizar o `.env.example` e o `README.md` do `SURA` com o modo padrão, as variáveis de volta ao mock e o passo a passo para o aplicativo com `EXPO_PUBLIC_USE_MOCKS=false`.
 
@@ -82,6 +84,7 @@ O [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitet
 - [ ] Uma rota sem serviço dono responde 404 com `Access-Control-Allow-Origin` para uma origem permitida.
 - [ ] Sem nenhuma variável no `.env`, o `org-api` e o `files-api` resolvem as permissões na Auth API real: o administrador local recebe do `files-api` HTTP 201 em `createFile`, depois que a TASK-ARQ-006 registrar o catálogo de Arquivos.
 - [ ] Sem nenhuma variável no `.env`, o convite feito pelo `users-api` valida o cargo no `org-api` real: um cargo cadastrado pelo aplicativo é aceito, e um identificador inexistente no `org-api` é recusado com `VALIDATION_ERROR`.
+- [ ] Na composição padrão, um convite pelo aplicativo para um cargo com perfil responde HTTP 201, e os e-mails do convite chegam ao Mailpit.
 - [ ] Com a variável de cada consumidor apontada para o Toxiproxy, o consumidor volta a usar o mock correspondente.
 - [ ] Com o endereço do S3 liberado e `S3_PUBLIC_ENDPOINT_URL` apontado para o IP da máquina, o aplicativo no aparelho físico envia a foto da propriedade pela URL assinada.
 - [ ] O `.env.example` lista as novas variáveis sem valor real, e o `README.md` do `SURA` descreve o modo padrão, a volta ao mock e a configuração do aplicativo sem mocks.
@@ -92,4 +95,8 @@ O [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitet
 
 > **PENDENTE:** a liberação do S3 na rede local expõe o armazenamento com as credenciais do `.env`. Confirmar se o aviso no `README.md`, como o do `GATEWAY_BIND=0.0.0.0`, basta.
 
-> **PENDENTE:** o `org-api` não tem carga inicial de cargos, setores e propriedades, enquanto a carga do `users-api` usa `job-title-receptionist`, `job-title-cook`, `sector-reception`, `sector-kitchen`, `property-1` e `property-2`. Com os serviços reais ligados, esses vínculos fictícios apontam para registros que não existem no `org-api`. Definir se uma carga local do `org-api` com esses identificadores entra nesta Task ou em outra.
+> **PENDENTE:** o `org-api` não tem carga inicial de cargos, setores e propriedades, enquanto a carga do `users-api` usa `job-title-receptionist`, `job-title-cook`, `sector-reception`, `sector-kitchen`, `property-1` e `property-2`. Com os serviços reais ligados, esses vínculos fictícios apontam para registros que não existem no `org-api`. Definir se uma carga local do `org-api` com esses identificadores entra nesta Task ou em outra. No teste de 2026-10-22, esses vínculos fizeram `listUsers` responder HTTP 503 inteiro, porque o `users-api` busca no `org-api` o nome de `property-1` e recebe 404.
+
+> **PENDENTE:** um único vínculo para uma propriedade inexistente derruba `listUsers` inteiro (HTTP 503), o que também aconteceria com um dado real removido. Definir no contrato de Usuários o que a lista devolve quando o nome de uma propriedade, setor ou cargo não é encontrado, e criar a Task de backend correspondente. Esta Task resolve só o caso da carga fictícia.
+
+> **Registro — teste no celular.** Em 2026-10-22, a equipe aplicou localmente o equivalente a esta Task (gateway com o `users-api` e consumidores apontados para os serviços reais), num Galaxy S24 pelo Expo Go com `adb reverse`, e encontrou os dois pontos acima. O relatório está nos arquivos do projeto (`relatorio-testes-sem-mocks.md`).

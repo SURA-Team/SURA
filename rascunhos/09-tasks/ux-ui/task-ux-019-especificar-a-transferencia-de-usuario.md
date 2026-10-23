@@ -46,7 +46,7 @@ O backend entra pela [TASK-USER-017](../backend/task-user-017-transferir-usuario
 
 - A transferência com aceite pelo destino e a troca de cargo no mesmo setor, ainda sem definição no contrato;
 - propriedades visuais, que ficam no Figma e no Design System;
-- a implementação no aplicativo, em Task de frontend a criar depois desta especificação.
+- a implementação no aplicativo, na [TASK-USER-018](../frontend/task-user-018-transferir-usuario-no-aplicativo.md).
 
 ## Dependências e entregáveis
 

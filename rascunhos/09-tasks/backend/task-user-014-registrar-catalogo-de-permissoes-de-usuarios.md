@@ -61,13 +61,13 @@ O [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.o
 ## Requisitos técnicos
 
 - Os escopos aceitos seguem o contrato: `users.invitations.create` e `users.users.transfer` aceitam `property` e `sector`; `users.adminRole.assign` não aceita escopo. As demais seguem a pendência abaixo;
-- repetir o comando não duplica permissões, não descontinua nenhuma e não chama a invalidação;
+- repetir o comando com o mesmo catálogo não duplica permissões, não descontinua nenhuma e não chama a invalidação; a inclusão de permissões segue a pendência da invalidação, abaixo;
 - o comando termina com código de saída diferente de zero quando o registro falha.
 
 ## Critérios de aceite
 
 - [ ] Depois do comando, `listPermissions` com `service=users`, ou a consulta direta ao banco enquanto a TASK-USER-015 não estiver na `dev`, devolve as 13 permissões `users.*` do contrato, com os escopos aceitos definidos.
-- [ ] Rodar o comando duas vezes não altera o catálogo e não chama a invalidação do cache.
+- [ ] Rodar o comando duas vezes com o mesmo catálogo não altera o catálogo e não chama a invalidação do cache.
 - [ ] Com o comando executado, `getUserAuthorization` do administrador local devolve as permissões `users.*`, sem escopo.
 - [ ] Com o comando executado e a TASK-INFRA-019 aplicada, o administrador local recebe HTTP 200 em `listUsers` e em `getJobTitleRoles` pelo ponto de entrada.
 - [ ] Na composição local, o comando roda a cada subida, e uma falha aparece no log e no código de saída do serviço que o executa.
@@ -77,3 +77,5 @@ O [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.o
 > **PENDENTE:** definir os escopos aceitos de `users.users.read`, `users.users.inactivate`, `users.personalData.read`, `users.links.read`, `users.roles.*`, `users.jobTitleRoles.update` e `users.userRoles.update`. O contrato não os informa. Proposta, a confirmar: registrar sem escopo (`allowedScopes: []`), como o `org-api` fez na TASK-ORG-020, porque o `users-api` exige hoje a permissão sem escopo.
 
 > **PENDENTE:** a Auth API declara `auth.audit.read` (contrato de Usuários, descrição geral) e também não registra o próprio catálogo. Criar a Task da Auth API, se a consulta da auditoria precisar dessa permissão.
+
+> **PENDENTE — invalidação ao incluir permissões:** o `admin` recebe todas as permissões registradas, mas o [ADR-030](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seção "Invalidação do cache de autorização", e a operação `registerPermissionCatalog` só invalidam o cache quando o registro **descontinua** uma permissão. A entrada do cache não expira. No teste de 2026-10-22, depois de registrar os catálogos `users` e `files`, o administrador só recebeu as permissões novas quando a chave do cache foi apagada à mão. Proposta, a confirmar: o registro que **inclui** permissões invalida o cache dos usuários com o `admin`. A mudança exige revisar o ADR-030 e o contrato de Usuários antes da implementação. Sem ela, numa base em que o administrador já tem cache, os critérios que dependem das permissões `users.*` só passam depois de invalidar o cache manualmente.

@@ -50,7 +50,7 @@ Implementar `transferUser` exatamente como o contrato descreve:
 
 - A transferência com aceite pelo destino, de recorte `posterior` no contrato;
 - a troca de cargo no mesmo setor e na mesma propriedade, pendente no contrato;
-- as telas do aplicativo, que dependem da [TASK-UX-019](../ux-ui/task-ux-019-especificar-a-transferencia-de-usuario.md).
+- as telas do aplicativo, na [TASK-USER-018](../frontend/task-user-018-transferir-usuario-no-aplicativo.md), que dependem da [TASK-UX-019](../ux-ui/task-ux-019-especificar-a-transferencia-de-usuario.md).
 
 ## Regras e referências
 
