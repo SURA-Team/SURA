@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from org_api.application.sector_service import SectorListResult, SectorView
+from org_api.application.sector_service import (
+    PresenceRankingResult,
+    SectorListResult,
+    SectorView,
+)
 from org_api.domain.sector import SectorType
 
 # Rotulos dos tipos de setor no formulario, como no exemplo de `getSectorFormOptions`.
@@ -18,8 +22,8 @@ SECTOR_TYPE_LABELS = {
 def present_sector(view: SectorView) -> dict[str, Any]:
     """Monta o objeto `Sector`.
 
-    `collaboratorsCount` fica de fora enquanto a contagem por setor nao vem do Servico
-    de Usuarios. `jobTitles` nao faz parte de `Sector` (TASK-ORG-021): os cargos do setor
+    `collaboratorsCount` e null quando o Servico de Usuarios nao responde (TASK-ORG-026).
+    `jobTitles` nao faz parte de `Sector` (TASK-ORG-021): os cargos do setor
     sao consultados em `getSectorJobTitles`.
     """
 
@@ -31,13 +35,29 @@ def present_sector(view: SectorView) -> dict[str, Any]:
         "type": sector.type.value,
         "presence": [item.value for item in sector.presence],
         "propertiesCount": view.properties_count,
+        "collaboratorsCount": view.collaborators_count,
         "status": sector.status.value,
     }
 
-    if view.collaborators_count is not None:
-        body["collaboratorsCount"] = view.collaborators_count
-
     return body
+
+
+def present_presence_ranking(result: PresenceRankingResult) -> dict[str, Any]:
+    """Monta `data` de `getSectorPresenceRanking`; `value` e `max` null sem a contagem."""
+
+    return {
+        "metric": result.metric.value,
+        "items": [
+            {
+                "id": item.sector.sector_id,
+                "name": item.sector.name,
+                "presence": [presence.value for presence in item.sector.presence],
+                "value": item.value,
+            }
+            for item in result.items
+        ],
+        "max": result.max,
+    }
 
 
 def present_sector_list(result: SectorListResult) -> dict[str, Any]:

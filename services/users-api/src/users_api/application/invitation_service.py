@@ -110,7 +110,9 @@ class InvitationService:
         if not MIN_ADMISSION_DATE <= request.admission_date <= now.date():
             raise InvalidFieldError("admissionDate")
 
-        # Locais e baratas antes da chamada remota: nada muda numa recusa.
+        # E-mail em uso, local e barato, antes da chamada remota: nada muda numa recusa.
+        # O cargo sem perfil so e conferido no `prepare`, depois da Estrutura: um cargo
+        # inexistente e 400 antes de ser 409 (TASK-INFRA-019).
         self._repository.check(request, principal.user_id)
         link = self._structure.resolve_link(
             request.property_id,

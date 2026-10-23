@@ -222,7 +222,7 @@ def test_CargaNaoRecolocaPerfisTrocadosPelaSubstituicao(factory) -> None:
     repository = PostgresJobTitleRolesRepository(factory)
     repository.replace("job-title-receptionist", ["cozinha"])
 
-    # O `users-api-init` roda a cada `docker compose up`.
+    # O `users-api-carga` roda a cada `docker compose up`.
     seed_local_users(LOCAL, factory)
 
     assert repository.list_roles("job-title-receptionist") == (RoleRef("cozinha", "Cozinha"),)

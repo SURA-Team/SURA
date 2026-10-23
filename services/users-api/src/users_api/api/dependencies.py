@@ -15,6 +15,7 @@ from sura_common.tracing import (
     get_or_create_correlation_id,
 )
 
+from users_api.application.address_lookup_service import AddressLookupService
 from users_api.application.authorization_queries import AuthorizationQueries
 from users_api.application.identity_queries import IdentityQueries
 from users_api.application.invitation_service import InvitationService
@@ -27,6 +28,7 @@ from users_api.application.ports.authorization_cache_invalidator import (
 from users_api.application.ports.authorization_repository import (
     AuthorizationRepository,
     PermissionCatalogRepository,
+    RoleRepository,
 )
 from users_api.application.ports.inactivation import (
     InactivationRepository,
@@ -52,6 +54,7 @@ from users_api.application.ports.user_repository import UserRepository
 from users_api.application.property_manager_candidate_queries import (
     PropertyManagerCandidateQueries,
 )
+from users_api.application.role_service import RoleService
 from users_api.application.user_inactivation_service import UserInactivationService
 from users_api.application.user_link_queries import UserLinkQueries
 from users_api.application.user_queries import UserQueries
@@ -78,6 +81,9 @@ from users_api.infrastructure.clients.org_api_job_title_directory import (
 )
 from users_api.infrastructure.clients.org_api_structure_directory import (
     OrgApiStructureDirectory,
+)
+from users_api.infrastructure.clients.viacep_address_provider import (
+    ViaCepAddressProvider,
 )
 from users_api.infrastructure.database import (
     create_database_engine,
@@ -200,6 +206,16 @@ def get_permission_catalog_service(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> PermissionCatalogService:
     return PermissionCatalogService(repository, invalidator, audit_trail)
+
+
+def get_role_service(
+    repository: Annotated[RoleRepository, Depends(get_authorization_repository)],
+    invalidator: Annotated[
+        AuthorizationCacheInvalidator, Depends(get_authorization_cache_invalidator)
+    ],
+    audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
+) -> RoleService:
+    return RoleService(repository, invalidator, audit_trail)
 
 
 def get_inactivation_repository() -> InactivationRepository:
@@ -329,6 +345,32 @@ def get_user_queries(
     audit_trail: Annotated[AuditTrail, Depends(get_audit_trail)],
 ) -> UserQueries:
     return UserQueries(users, invitations, structure, audit_trail)
+
+
+@lru_cache
+def get_address_lookup_service() -> AddressLookupService:
+    """`lookupAddressByPostalCode`: ViaCEP real, sem cache nem limite proprio (TASK-USER-016).
+
+    Nao ha implementacao simulada selecionavel por configuracao: os testes trocam esta
+    dependencia por um duble, e nenhum ambiente a escolhe (limite 1 do ADR-021).
+    """
+
+    settings = get_users_settings()
+
+    return AddressLookupService(
+        provider=ViaCepAddressProvider(
+            client=httpx.Client(
+                base_url=settings.viacep_base_url,
+                timeout=settings.viacep_timeout_seconds,
+            ),
+            circuit_breaker=CircuitBreaker(
+                failure_threshold=settings.viacep_circuit_failure_threshold,
+                reset_timeout_seconds=settings.viacep_circuit_reset_seconds,
+            ),
+            max_retries=settings.viacep_max_retries,
+            env=settings.sura_env,
+        ),
+    )
 
 
 def get_correlation_id(

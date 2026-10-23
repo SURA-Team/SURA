@@ -222,6 +222,7 @@ def test_InativacaoDeSetorVinculadoLeOsVinculosUmaVezNaGravacao(banco) -> None:
         property_type_sectors=type_sectors,
         property_counter=PostgresPropertyRepository(session_factory),
         code_sequence=InMemoryCodeSequence(),
+        collaborator_counter=_SemColaboradores(),
     )
 
     with pytest.raises(SectorHasLinkedUsersError) as erro:
@@ -285,3 +286,10 @@ def test_ListByTypeLeTodasAsPropriedadesDoTipoNoPostgres(banco) -> None:
     assert [p.property_id for p in repository.list_by_type(PropertyType.HEADQUARTERS)] == [
         "p-sede"
     ]
+
+
+class _SemColaboradores:
+    """Contagem de colaboradores por setor sem o Servico de Usuarios (TASK-ORG-026)."""
+
+    def count_by_sector(self, sector_ids):  # type: ignore[no-untyped-def]
+        return dict.fromkeys(sector_ids, 0)

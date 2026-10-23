@@ -7,6 +7,10 @@ from org_api.infrastructure.clients.circuit_breaker import (
     CircuitBreaker,
     CircuitOpenError,
 )
+from org_api.infrastructure.clients.files_api_photo_file_links import (
+    FilesApiPhotoFileLinks,
+    FilesApiPhotoFileLinksClient,
+)
 from org_api.infrastructure.clients.files_api_photo_url_resolver import (
     FilesApiPhotoUrlResolver,
     FilesApiReadUrlClient,
@@ -24,11 +28,16 @@ from org_api.infrastructure.clients.users_api_property_manager_directory import 
 from org_api.infrastructure.clients.users_api_property_type_sector_inspector import (
     UsersApiPropertyTypeSectorInspector,
 )
+from org_api.infrastructure.clients.users_api_sector_collaborator_counter import (
+    UsersApiSectorCollaboratorCounter,
+)
 
 __all__ = [
     "AuthApiPermissionResolver",
     "CircuitBreaker",
     "CircuitOpenError",
+    "FilesApiPhotoFileLinks",
+    "FilesApiPhotoFileLinksClient",
     "FilesApiPhotoUrlResolver",
     "FilesApiReadUrlClient",
     "UsersApiCollaboratorCounter",
@@ -37,5 +46,6 @@ __all__ = [
     "UsersApiPropertyManagerClient",
     "UsersApiPropertyManagerDirectory",
     "UsersApiPropertyTypeSectorInspector",
+    "UsersApiSectorCollaboratorCounter",
     "UsersApiSectorLinkCounter",
 ]

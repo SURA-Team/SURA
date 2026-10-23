@@ -166,14 +166,50 @@ def test_ClienteDoServicoDeArquivosUsaTimeoutECircuitoConfigurados(
         }
     )
     monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
+    dependencies.get_files_api_circuit_breaker.cache_clear()
     dependencies.get_files_api_client.cache_clear()
 
     try:
         client = dependencies.get_files_api_client()
     finally:
         dependencies.get_files_api_client.cache_clear()
+        dependencies.get_files_api_circuit_breaker.cache_clear()
 
     http_client = client._client
     assert str(http_client.base_url) == "http://toxiproxy:8668"
     assert http_client.timeout == httpx.Timeout(0.5)
     assert client._circuit_breaker._failure_threshold == 1
+
+
+def test_ClienteDosVinculosDaFotoUsaTimeoutEOCircuitoDoServicoDeArquivos(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`linkFile`/`unlinkFile` e `issueFileReadUrl` dividem o circuito (TASK-ORG-022)."""
+
+    settings = load_org_settings(
+        {
+            "FILES_API_BASE_URL": "http://toxiproxy:8668",
+            "FILES_API_TIMEOUT_SECONDS": "0.5",
+            "FILES_API_MAX_RETRIES": "2",
+            "FILES_API_CIRCUIT_FAILURE_THRESHOLD": "1",
+        }
+    )
+    monkeypatch.setattr(dependencies, "get_org_settings", lambda: settings)
+    dependencies.get_files_api_circuit_breaker.cache_clear()
+    dependencies.get_files_api_client.cache_clear()
+    dependencies.get_files_api_links_client.cache_clear()
+
+    try:
+        links_client = dependencies.get_files_api_links_client()
+        read_client = dependencies.get_files_api_client()
+    finally:
+        dependencies.get_files_api_links_client.cache_clear()
+        dependencies.get_files_api_client.cache_clear()
+        dependencies.get_files_api_circuit_breaker.cache_clear()
+
+    http_client = links_client._client
+    assert str(http_client.base_url) == "http://toxiproxy:8668"
+    assert http_client.timeout == httpx.Timeout(0.5)
+    assert links_client._max_retries == 2
+    assert links_client._circuit_breaker._failure_threshold == 1
+    assert links_client._circuit_breaker is read_client._circuit_breaker

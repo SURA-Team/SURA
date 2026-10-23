@@ -25,7 +25,9 @@ def test_CreateCadastraSetorAtivoESemPresenca(sector_ctx: SectorContext) -> None
     assert view.sector.presence == ()
     assert view.sector.created_at == FIXED_NOW
     assert view.properties_count == 0
-    assert view.collaborators_count is None
+    # TASK-ORG-026: setor recem-cadastrado nao tem vinculo; o Servico de Usuarios nao e chamado.
+    assert view.collaborators_count == 0
+    assert sector_ctx.collaborators.calls == []
     assert sector_ctx.repository.get_by_id("sector-1") == view.sector
 
 

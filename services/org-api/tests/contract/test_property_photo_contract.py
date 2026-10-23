@@ -1,4 +1,4 @@
-"""Contrato HTTP da foto da propriedade e criterios de aceite da TASK-ORG-001 (ADR-015)."""
+"""Contrato HTTP da foto da propriedade e criterios de aceite da TASK-ORG-001 e da TASK-ORG-022 (ADR-015)."""
 
 from __future__ import annotations
 
@@ -10,8 +10,17 @@ from property_contract_support import (
     property_update_body,
 )
 
-from org_api.api.dependencies import get_files_api_client, get_photo_url_resolver
-from org_api.infrastructure.clients import CircuitBreaker, FilesApiReadUrlClient
+from org_api.api.dependencies import (
+    get_files_api_client,
+    get_files_api_links_client,
+    get_photo_file_links,
+    get_photo_url_resolver,
+)
+from org_api.infrastructure.clients import (
+    CircuitBreaker,
+    FilesApiPhotoFileLinksClient,
+    FilesApiReadUrlClient,
+)
 from org_api.main import app
 
 
@@ -186,3 +195,131 @@ def test_ListagemComUmPhotoFileIdRecusadoResolveAsDemaisFotos(
         "/api/v1/files/file-002/read-url",
     ]
     assert not breaker.is_open
+
+
+# TASK-ORG-022: vinculo da foto no Servico de Arquivos (`linkFile` e `unlinkFile`).
+
+
+def test_CadastroComFotoRegistraOVinculoDaPropriedade(api: ContractContext) -> None:
+    created = api.create(photoFileId="file-001")
+
+    assert api.links.calls == [("link", "file-001", created["id"])]
+
+
+def test_EdicaoQueTrocaAFotoVinculaANovaEDesvinculaAAnterior(api: ContractContext) -> None:
+    created = api.create(photoFileId="file-001")
+    api.links.calls.clear()
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}",
+        json=property_update_body(photoFileId="file-002"),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 200
+    assert api.links.calls == [
+        ("link", "file-002", created["id"]),
+        ("unlink", "file-001", created["id"]),
+    ]
+
+
+def test_EdicaoQueRetiraAFotoDesvinculaAAnterior(api: ContractContext) -> None:
+    created = api.create(photoFileId="file-001")
+    api.links.calls.clear()
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}",
+        json=property_update_body(),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 200
+    assert "photoFileId" not in response.json()["data"]
+    assert api.links.calls == [("unlink", "file-001", created["id"])]
+
+
+def test_EdicaoSemMudarAFotoNaoChamaOServicoDeArquivos(api: ContractContext) -> None:
+    created = api.create(photoFileId="file-001")
+    api.links.calls.clear()
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}",
+        json=property_update_body(photoFileId="file-001", name="Rede Andrade Centro"),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 200
+    assert api.links.calls == []
+
+
+def test_CadastroComArquivoInexistenteRespondeSucessoEAuditaAFalha(
+    api: ContractContext,
+) -> None:
+    api.links.missing_files.add("file-removido")
+
+    response = api.client.post(
+        "/api/v1/properties",
+        json=property_body(photoFileId="file-removido"),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 201
+    created = response.json()["data"]
+    assert created["photoFileId"] == "file-removido"
+    assert api.repository.get_by_id(created["id"]) is not None
+    [failure] = [event for event in api.audit.list_events() if not event.success]
+    assert failure.action.value == "PropertyPhotoLinkFailed"
+    assert failure.metadata == {"fileId": "file-removido", "reason": "file_not_found"}
+
+
+def test_EdicaoComServicoDeArquivosForaDoArRespondeSucesso(api: ContractContext) -> None:
+    created = api.create(photoFileId="file-001")
+    api.links.available = False
+
+    response = api.client.put(
+        f"/api/v1/properties/{created['id']}",
+        json=property_update_body(photoFileId="file-002"),
+        headers=api.headers(),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["photoFileId"] == "file-002"
+
+
+def test_VinculoComOClienteRealEArquivosForaDoArSalvaEAbreOCircuito(
+    api: ContractContext,
+) -> None:
+    attempts: list[str] = []
+
+    def files_down(request: httpx.Request) -> httpx.Response:
+        attempts.append(request.method)
+        raise httpx.ConnectError("Servico de Arquivos fora do ar", request=request)
+
+    breaker = CircuitBreaker(failure_threshold=2, reset_timeout_seconds=30)
+    links_client = FilesApiPhotoFileLinksClient(
+        client=httpx.Client(
+            base_url="http://files-api/api/v1",
+            transport=httpx.MockTransport(files_down),
+        ),
+        circuit_breaker=breaker,
+        max_retries=0,
+    )
+    app.dependency_overrides.pop(get_photo_file_links)
+    app.dependency_overrides[get_files_api_links_client] = lambda: links_client
+
+    for index in range(3):
+        response = api.client.post(
+            "/api/v1/properties",
+            json=property_body(document=DOCUMENTS[index], photoFileId=f"file-{index}"),
+            headers=api.headers(),
+        )
+
+        assert response.status_code == 201
+        assert response.json()["data"]["photoFileId"] == f"file-{index}"
+
+    assert breaker.is_open
+    assert attempts == ["PUT", "PUT"]
+
+
+# CNPJs validos e distintos para os cadastros seguidos.
+DOCUMENTS = ("46905193000120", "11222333000181", "11444777000161")

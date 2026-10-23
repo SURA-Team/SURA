@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from org_api.application.ports.sector_collaborator_counter import (
+    SectorCollaboratorCountUnavailableError,
+)
 from org_api.application.ports.sector_link_inspector import SectorBlockingLinks
 from org_api.application.sector_service import SectorService
 from org_api.domain.permissions import (
@@ -34,6 +38,22 @@ class FakeSectorLinkInspector:
 
 
 @dataclass
+class FakeSectorCollaboratorCounter:
+    """Contagem de colaboradores por setor controlada pelos testes (TASK-ORG-026)."""
+
+    counts: dict[str, int] = field(default_factory=dict)
+    available: bool = True
+    calls: list[list[str]] = field(default_factory=list)
+
+    def count_by_sector(self, sector_ids: Sequence[str]) -> dict[str, int]:
+        self.calls.append(list(sector_ids))
+        if not self.available:
+            raise SectorCollaboratorCountUnavailableError
+
+        return {sector_id: self.counts.get(sector_id, 0) for sector_id in sector_ids}
+
+
+@dataclass
 class SectorContext:
     service: SectorService
     repository: InMemorySectorRepository
@@ -41,6 +61,7 @@ class SectorContext:
     links: FakeSectorLinkInspector
     type_sectors: InMemoryPropertyTypeSectorRepository
     properties: InMemoryPropertyRepository
+    collaborators: FakeSectorCollaboratorCounter
 
 
 def sector_principal(*codes: str, user_id: str = "user-1") -> Principal:
@@ -59,6 +80,7 @@ def build_sector_context() -> SectorContext:
     links = FakeSectorLinkInspector()
     type_sectors = InMemoryPropertyTypeSectorRepository(repository)
     properties = InMemoryPropertyRepository()
+    collaborators = FakeSectorCollaboratorCounter()
     sequence = iter(range(1, 1000))
     service = SectorService(
         repository=repository,
@@ -67,6 +89,7 @@ def build_sector_context() -> SectorContext:
         property_type_sectors=type_sectors,
         property_counter=properties,
         code_sequence=InMemoryCodeSequence(),
+        collaborator_counter=collaborators,
         sector_id_factory=lambda: f"sector-{next(sequence)}",
         audit_event_id_factory=lambda: f"audit-{next(sequence)}",
         clock=lambda: FIXED_NOW,
@@ -78,4 +101,5 @@ def build_sector_context() -> SectorContext:
         links=links,
         type_sectors=type_sectors,
         properties=properties,
+        collaborators=collaborators,
     )

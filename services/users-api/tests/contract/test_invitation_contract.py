@@ -339,7 +339,20 @@ def test_cargo_sem_perfil_retorna_409_sem_registrar(api: Api) -> None:
     assert response.status_code == 409
     assert _error(response)["code"] == "JOB_TITLE_WITHOUT_ROLES"
     assert api.user("nova@exemplo.com") is None
-    assert api.structure.calls == []
+    assert len(api.structure.calls) == 1
+
+
+def test_cargo_inexistente_retorna_400_antes_do_409_sem_perfil(api: Api) -> None:
+    # Cargo que a Estrutura nao conhece tambem nao tem perfil: vale o 400 (TASK-INFRA-019).
+    api.structure.error = InvalidFieldError("jobTitleId")
+    body = _body()
+    body["officialLink"]["jobTitleId"] = "jt-inexistente"
+
+    response = api.invite(body)
+
+    assert response.status_code == 400
+    assert _error(response)["details"] == {"field": "jobTitleId"}
+    assert api.user("nova@exemplo.com") is None
 
 
 # Criterios 10 a 12 -------------------------------------------------------------------

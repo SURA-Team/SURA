@@ -25,6 +25,14 @@ DEFAULT_ORG_API_TIMEOUT_SECONDS = 2.0
 DEFAULT_ORG_API_MAX_RETRIES = 1
 DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD = 5
 DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS = 30.0
+# Consulta de endereco por CEP (TASK-USER-016, ADR-027): ViaCEP real em todos os ambientes,
+# inclusive o local (decisao de Eduardo Kipper de 2026-10-22); os testes automatizados usam
+# um duble. Sem cache nem limite proprio de consultas (decisao de 2026-10-23).
+DEFAULT_VIACEP_BASE_URL = "https://viacep.com.br/ws"
+DEFAULT_VIACEP_TIMEOUT_SECONDS = 2.0
+DEFAULT_VIACEP_MAX_RETRIES = 1
+DEFAULT_VIACEP_CIRCUIT_FAILURE_THRESHOLD = 5
+DEFAULT_VIACEP_CIRCUIT_RESET_SECONDS = 30.0
 
 
 @dataclass(frozen=True)
@@ -43,6 +51,11 @@ class UsersSettings:
     org_api_max_retries: int = DEFAULT_ORG_API_MAX_RETRIES
     org_api_circuit_failure_threshold: int = DEFAULT_ORG_API_CIRCUIT_FAILURE_THRESHOLD
     org_api_circuit_reset_seconds: float = DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS
+    viacep_base_url: str = DEFAULT_VIACEP_BASE_URL
+    viacep_timeout_seconds: float = DEFAULT_VIACEP_TIMEOUT_SECONDS
+    viacep_max_retries: int = DEFAULT_VIACEP_MAX_RETRIES
+    viacep_circuit_failure_threshold: int = DEFAULT_VIACEP_CIRCUIT_FAILURE_THRESHOLD
+    viacep_circuit_reset_seconds: float = DEFAULT_VIACEP_CIRCUIT_RESET_SECONDS
 
 
 def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
@@ -96,6 +109,27 @@ def load_users_settings(env: Mapping[str, str] | None = None) -> UsersSettings:
             source,
             "ORG_API_CIRCUIT_RESET_SECONDS",
             DEFAULT_ORG_API_CIRCUIT_RESET_SECONDS,
+            float,
+            0,
+        ),
+        viacep_base_url=_read_string(source, "VIACEP_BASE_URL", DEFAULT_VIACEP_BASE_URL),
+        viacep_timeout_seconds=_read_number(
+            source, "VIACEP_TIMEOUT_SECONDS", DEFAULT_VIACEP_TIMEOUT_SECONDS, float, 0
+        ),
+        viacep_max_retries=_read_number(
+            source, "VIACEP_MAX_RETRIES", DEFAULT_VIACEP_MAX_RETRIES, int, -1
+        ),
+        viacep_circuit_failure_threshold=_read_number(
+            source,
+            "VIACEP_CIRCUIT_FAILURE_THRESHOLD",
+            DEFAULT_VIACEP_CIRCUIT_FAILURE_THRESHOLD,
+            int,
+            0,
+        ),
+        viacep_circuit_reset_seconds=_read_number(
+            source,
+            "VIACEP_CIRCUIT_RESET_SECONDS",
+            DEFAULT_VIACEP_CIRCUIT_RESET_SECONDS,
             float,
             0,
         ),
