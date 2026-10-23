@@ -1,6 +1,22 @@
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 
+// Arquivos locais do aparelho, lidos pelo `expo-file-system` (TASK-ARQ-007).
+const mockLocalFiles = new Map();
+jest.mock("expo-file-system", () => ({
+  File: class {
+    constructor(uri) {
+      this.entry = mockLocalFiles.get(uri);
+      this.exists = Boolean(this.entry);
+      this.type = this.entry?.type ?? "";
+    }
+
+    async bytes() {
+      return this.entry.bytes;
+    }
+  },
+}));
+
 const {
   FILE_STATUS,
   getFile,
@@ -29,6 +45,7 @@ const PHOTO = {
 
 beforeEach(() => {
   resetFilesMock();
+  mockLocalFiles.clear();
 });
 
 afterEach(() => {
@@ -223,31 +240,18 @@ describe("sendFile (FEAT-ARQ-001, ADR-015 e ADR-023)", () => {
   });
 
   it("lê o tamanho do próprio arquivo quando o seletor não o informa", async () => {
-    const originalFetch = global.fetch;
-    global.fetch = jest.fn(() =>
-      Promise.resolve({ blob: () => Promise.resolve({ size: 2048, type: "image/jpeg" }) }),
-    );
-    try {
-      const { fileId } = await sendFile({ ...PHOTO, sizeBytes: null }, ADMIN);
-      expect(global.fetch).toHaveBeenCalledWith(PHOTO.uri);
-      await expect(getFile(fileId, ADMIN)).resolves.toMatchObject({
-        status: FILE_STATUS.QUARANTINED,
-      });
-    } finally {
-      global.fetch = originalFetch;
-    }
+    mockLocalFiles.set(PHOTO.uri, { bytes: new Uint8Array(2048), type: "image/jpeg" });
+
+    const { fileId } = await sendFile({ ...PHOTO, sizeBytes: null }, ADMIN);
+    await expect(getFile(fileId, ADMIN)).resolves.toMatchObject({
+      status: FILE_STATUS.QUARANTINED,
+    });
   });
 
   it("sem tamanho legível, falha antes de criar o registro", async () => {
-    const originalFetch = global.fetch;
-    global.fetch = jest.fn(() => Promise.reject(new Error("sem acesso")));
-    try {
-      await expect(
-        sendFile({ ...PHOTO, sizeBytes: undefined }, ADMIN),
-      ).rejects.toMatchObject({ code: "FILE_READ_FAILED" });
-    } finally {
-      global.fetch = originalFetch;
-    }
+    await expect(
+      sendFile({ ...PHOTO, sizeBytes: undefined }, ADMIN),
+    ).rejects.toMatchObject({ code: "FILE_READ_FAILED" });
   });
 
   it("foto de perfil nunca aparece na busca", async () => {
