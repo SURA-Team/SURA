@@ -58,17 +58,35 @@ export async function getUserFilterOptions() {
   return implementation().getUserFilterOptions();
 }
 
-// Perfil próprio e autocadastro (`getMyProfile`, `lookupAddressByPostalCode` e
-// `completeMyRegistration`) recebem `{ userId, email }` da sessão. O backend
-// ainda não expõe `/users/me`, `/users/me/registration` nem
-// `/users/address-lookup`, então os dois modos usam o mock; quando existirem,
-// passar essas operações para `users-service.api.js`. `uploadProfilePhoto` faz
-// as vezes do Serviço de Arquivos (ADR-015), que o autocadastro ainda não
-// consome.
-export {
-  completeMyRegistration,
-  getMyProfile,
-  lookupAddressByPostalCode,
-  uploadProfilePhoto,
-} from "./users-service.mock";
+// Perfil próprio e autocadastro (TASK-USER-022). `context` é `{ userId, email }`
+// da sessão, usado só pelo mock: na API o servidor obtém o usuário do token.
+
+/**
+ * `getMyProfile`: o próprio usuário, com CPF e endereço. A primeira consulta de
+ * um convidado depois da troca da senha temporária o passa a
+ * `registration_pending` (ADR-026).
+ */
+export async function getMyProfile(context = {}) {
+  return implementation().getMyProfile(context);
+}
+
+/** `completeMyRegistration`: `input` no formato de `RegistrationInput`. */
+export async function completeMyRegistration(input, context = {}) {
+  return implementation().completeMyRegistration(input, context);
+}
+
+/** `lookupAddressByPostalCode`: endereço do CEP, pelo ViaCEP (ADR-027). */
+export async function lookupAddressByPostalCode(postalCode) {
+  return implementation().lookupAddressByPostalCode(postalCode);
+}
+
+/**
+ * Envio da foto de perfil ao Serviço de Arquivos (ADR-015), antes do
+ * autocadastro, que leva só o `fileId`. Devolve `{ fileId, verification }`;
+ * na API, a verificação do ADR-023 é assíncrona e sempre começa `pending`.
+ */
+export async function uploadProfilePhoto(file) {
+  return implementation().uploadProfilePhoto(file);
+}
+
 export { USER_STATUS, USER_STATUS_LABELS } from "./user-status";
