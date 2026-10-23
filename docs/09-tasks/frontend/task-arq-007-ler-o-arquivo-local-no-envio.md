@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ARQ-007
 modulo: arquivos
 area: frontend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/arquivos
 ---
@@ -26,7 +26,7 @@ Categoria: frontend. Módulo: Arquivos.
 
 No teste de 2026-10-22, num Galaxy S24 pelo Expo Go, com o catálogo `files` registrado, `createFile` passou a responder 201, mas o envio do binário falhou. Um proxy de diagnóstico na frente do S3 mostrou que o aplicativo mandava um `PUT` com `Content-Type` vazio e corpo de 14 bytes, o texto `File not found`. O S3 recusou com `SignatureDoesNotMatch`. Do computador, o mesmo fluxo (`createFile` e `PUT` na URL assinada) respondeu 200.
 
-A causa está em `src/services/files/local-file.js`, na `dev` do `sura-app`: `readLocalFile` faz `fetch(uri).blob()` no `file://` da imagem recortada e não confere `response.ok`. No Android, o corpo de erro volta como se fosse o arquivo, e o `sizeBytes` enviado a `createFile` também sai errado (14). A leitura é usada pela foto da propriedade e pelas telas de Arquivos ([TASK-ARQ-005](../../../docs/09-tasks/frontend/task-arq-005-telas-de-arquivos.md)).
+A causa está em `src/services/files/local-file.js`, na `dev` do `sura-app`: `readLocalFile` faz `fetch(uri).blob()` no `file://` da imagem recortada e não confere `response.ok`. No Android, o corpo de erro volta como se fosse o arquivo, e o `sizeBytes` enviado a `createFile` também sai errado (14). A leitura é usada pela foto da propriedade e pelas telas de Arquivos ([TASK-ARQ-005](../../09-tasks/frontend/task-arq-005-telas-de-arquivos.md)).
 
 ## Repositório e branch
 
@@ -50,8 +50,8 @@ A causa está em `src/services/files/local-file.js`, na `dev` do `sura-app`: `re
 
 ## Regras e referências
 
-- [ADR-015 — Fotos pelo Serviço de Arquivos](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), envio em duas etapas pela URL assinada;
-- [Contrato OpenAPI — Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml), operação `createFile` (`sizeBytes`, `contentType` e `uploadUrl`);
+- [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), envio em duas etapas pela URL assinada;
+- [Contrato OpenAPI — Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml), operação `createFile` (`sizeBytes`, `contentType` e `uploadUrl`);
 - documentação versionada do Expo SDK 57, para a leitura de arquivos locais.
 
 ## Requisitos técnicos

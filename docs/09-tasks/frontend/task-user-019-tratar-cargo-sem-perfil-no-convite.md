@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-019
 modulo: usuarios
 area: frontend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/usuarios
 ---
@@ -26,7 +26,7 @@ Categoria: frontend. Módulo: Usuários.
 
 No teste de 2026-10-22, o convite foi recusado com HTTP 409 `JOB_TITLE_WITHOUT_ROLES`, porque o cargo não tinha perfil, e o aplicativo mostrou "Não foi possível enviar o convite — Verifique sua conexão e tente novamente". A mensagem leva a pessoa a repetir o envio, que continuará sendo recusado.
 
-Na `dev` do `sura-app`, `getInvitationErrorFeedback` (`src/features/users/invitation-form-model.js`) trata `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `VALIDATION_ERROR` e `FORBIDDEN`; qualquer outro código cai no caso de indisponibilidade. O [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), na resposta `InvitationConflict`, diz que, com `JOB_TITLE_WITHOUT_ROLES`, "o cliente orienta a vincular perfis ao cargo". A [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) não tem texto para esse caso. O texto mais próximo está na seção 6.1 das [Mensagens de Vínculos](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md): "Este cargo ainda não tem perfil e não pode receber convites. Selecione ao menos um perfil e salve."
+Na `dev` do `sura-app`, `getInvitationErrorFeedback` (`src/features/users/invitation-form-model.js`) trata `USER_EMAIL_ALREADY_IN_USE`, `USER_INVITATION_ALREADY_PENDING`, `USER_EMAIL_BELONGS_TO_INACTIVE_USER`, `VALIDATION_ERROR` e `FORBIDDEN`; qualquer outro código cai no caso de indisponibilidade. O [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), na resposta `InvitationConflict`, diz que, com `JOB_TITLE_WITHOUT_ROLES`, "o cliente orienta a vincular perfis ao cargo". A [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) não tem texto para esse caso. O texto mais próximo está na seção 6.1 das [Mensagens de Vínculos](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md): "Este cargo ainda não tem perfil e não pode receber convites. Selecione ao menos um perfil e salve."
 
 ## Repositório e branch
 
@@ -48,10 +48,10 @@ Na `dev` do `sura-app`, `getInvitationErrorFeedback` (`src/features/users/invita
 
 ## Regras e referências
 
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), `inviteUser` e `InvitationConflict`;
-- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
-- [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), seção do convite;
-- [Mensagens de Vínculos](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md), seção 6.1.
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `inviteUser` e `InvitationConflict`;
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
+- [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), seção do convite;
+- [Mensagens de Vínculos](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-vinculos.md), seção 6.1.
 
 ## Critérios de aceite
 

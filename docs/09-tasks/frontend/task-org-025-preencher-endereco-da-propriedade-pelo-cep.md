@@ -1,17 +1,17 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-025
 modulo:
   - estrutura-organizacional
   - usuarios
 area: frontend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/estrutura-organizacional
   - modulo/usuarios
@@ -51,10 +51,10 @@ O backend entra pela [TASK-USER-016](../backend/task-user-016-consultar-endereco
 
 ## Regras e referências
 
-- [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção 5.2, depois da TASK-UX-018;
-- [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../../docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md): a consulta é uma ajuda e nunca bloqueia o formulário;
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), `lookupAddressByPostalCode`;
-- [TASK-USER-013](../../../docs/09-tasks/frontend/task-user-013-consumir-user-api-real-no-aplicativo.md), que deixou a consulta no mock.
+- [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção 5.2, depois da TASK-UX-018;
+- [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md): a consulta é uma ajuda e nunca bloqueia o formulário;
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `lookupAddressByPostalCode`;
+- [TASK-USER-013](../../09-tasks/frontend/task-user-013-consumir-user-api-real-no-aplicativo.md), que deixou a consulta no mock.
 
 ## Requisitos técnicos
 

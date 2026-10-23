@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-027
 modulo: estrutura-organizacional
 area: frontend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/estrutura-organizacional
 ---
@@ -24,7 +24,7 @@ Corrigir dois comportamentos das telas de Estrutura Organizacional encontrados n
 
 Categoria: frontend. Módulo: Estrutura Organizacional.
 
-**Rodapé sob a barra de navegação.** Num Galaxy S24 com a navegação de três botões, o "Concluir" do cadastro de propriedade e o "Adicionar foto" da edição ficaram sob a barra do sistema. Tocar no botão acionou o "Início" do Android e tirou o aplicativo da tela. A seção 9 da [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) trata de acessibilidade e responsividade.
+**Rodapé sob a barra de navegação.** Num Galaxy S24 com a navegação de três botões, o "Concluir" do cadastro de propriedade e o "Adicionar foto" da edição ficaram sob a barra do sistema. Tocar no botão acionou o "Início" do Android e tirou o aplicativo da tela. A seção 9 da [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) trata de acessibilidade e responsividade.
 
 **Filtro "Todas".** A seção 7.1 da especificação oferece "Situação" com "Todas", "Ativas" e "Inativas". Na `dev` do `sura-app`, "Todas" omite `status` em `listJobTitles` (`src/app/job-titles/index.jsx`), e o contrato diz que, com `status` omitido, "os inativos não são devolvidos". Assim, "Todas" mostra só os ativos. O contrato aceita uma situação por vez, então não há como pedir as duas numa chamada (ver Pendências).
 
@@ -48,8 +48,8 @@ Categoria: frontend. Módulo: Estrutura Organizacional.
 
 ## Regras e referências
 
-- [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções 5.2, 5.4, 7.1 e 9;
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), parâmetro `status` de `listJobTitles`;
+- [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções 5.2, 5.4, 7.1 e 9;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), parâmetro `status` de `listJobTitles`;
 - documentação versionada do Expo SDK 57, para a área segura.
 
 ## Critérios de aceite

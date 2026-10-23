@@ -1,17 +1,17 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-022
 modulo:
   - estrutura-organizacional
   - arquivos
 area: backend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
   - modulo/arquivos
@@ -27,9 +27,9 @@ Fazer o `org-api` registrar no Serviço de Arquivos o vínculo entre a proprieda
 
 Categoria: backend. Módulos: Estrutura Organizacional e Arquivos.
 
-Pelo [ADR-015 — Fotos pelo Serviço de Arquivos](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), um arquivo nasce sem vínculo, e uma rotina diária remove os que ficarem sem vínculo por mais de 24 horas. O [Contrato OpenAPI — Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml) define `linkFile` e `unlinkFile` (`PUT` e `DELETE /files/{fileId}/links/{resourceType}/{resourceId}`), já implementadas no `files-api`, e diz que "o consumidor chama esta operação ao salvar o `fileId` no próprio recurso", com `resourceType` igual a `property` para a foto da propriedade.
+Pelo [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), um arquivo nasce sem vínculo, e uma rotina diária remove os que ficarem sem vínculo por mais de 24 horas. O [Contrato OpenAPI — Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml) define `linkFile` e `unlinkFile` (`PUT` e `DELETE /files/{fileId}/links/{resourceType}/{resourceId}`), já implementadas no `files-api`, e diz que "o consumidor chama esta operação ao salvar o `fileId` no próprio recurso", com `resourceType` igual a `property` para a foto da propriedade.
 
-Na `dev` do `SURA`, em 2026-10-23, o `org-api` grava `photoFileId` e resolve `photoUrl` por `issueFileReadUrl` (`files_api_photo_url_resolver.py`), mas não chama `linkFile` nem `unlinkFile`. Nenhuma Task cobre essa chamada: a [TASK-ORG-001](../../../docs/09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md) trata só da gravação de `photoFileId` e da leitura de `photoUrl`. Assim, mesmo depois de o envio da foto funcionar (TASK-INFRA-019 e TASK-ARQ-006), a foto some da propriedade no dia seguinte.
+Na `dev` do `SURA`, em 2026-10-23, o `org-api` grava `photoFileId` e resolve `photoUrl` por `issueFileReadUrl` (`files_api_photo_url_resolver.py`), mas não chama `linkFile` nem `unlinkFile`. Nenhuma Task cobre essa chamada: a [TASK-ORG-001](../../09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md) trata só da gravação de `photoFileId` e da leitura de `photoUrl`. Assim, mesmo depois de o envio da foto funcionar (TASK-INFRA-019 e TASK-ARQ-006), a foto some da propriedade no dia seguinte.
 
 ## Repositório e branch
 
@@ -53,11 +53,11 @@ Na `dev` do `SURA`, em 2026-10-23, o `org-api` grava `photoFileId` e resolve `ph
 
 ## Regras e referências
 
-- [ADR-015 — Fotos pelo Serviço de Arquivos](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), seção "Arquivos órfãos";
-- [Contrato OpenAPI — Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml), operações `linkFile` e `unlinkFile` e parâmetro `ResourceType`;
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), `createProperty` e `updateProperty`;
-- [TASK-ORG-001](../../../docs/09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md);
-- [HLD geral do SURA, seção 5.4](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
+- [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), seção "Arquivos órfãos";
+- [Contrato OpenAPI — Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml), operações `linkFile` e `unlinkFile` e parâmetro `ResourceType`;
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), `createProperty` e `updateProperty`;
+- [TASK-ORG-001](../../09-tasks/backend/task-org-001-foto-da-propriedade-por-filed.md);
+- [HLD geral do SURA, seção 5.4](../../02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
 
 ## Requisitos técnicos
 

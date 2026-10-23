@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-UX-019
 modulo: usuarios
 area: ux-ui
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/ux-ui
   - modulo/usuarios
 ---
@@ -18,13 +18,13 @@ tags:
 
 ## Objetivo
 
-Acrescentar à [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) o fluxo de transferência de um usuário para outra propriedade, setor e cargo, para que o aplicativo ofereça a ação que hoje não existe.
+Acrescentar à [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) o fluxo de transferência de um usuário para outra propriedade, setor e cargo, para que o aplicativo ofereça a ação que hoje não existe.
 
 ## Contexto
 
 Categoria: UX/UI. Módulo: Usuários.
 
-No teste manual de 2026-10-22, a equipe registrou que "na tela de usuário não tem nada como transferir um funcionário de propriedade ou de setor" e que não há como colocar um usuário num setor de uma propriedade fora do convite. A [FEAT-USER-005 — Transferência de usuário](../../../docs/03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md) está aprovada, e o contrato de Usuários define `transferUser`, mas a Especificação de UX/UI de Usuários deixa "edição, transferência, histórico e perfis" fora do escopo, com recorte `posterior`. O [Mapa do módulo](../../../docs/05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md) já lista "Transferir usuário", com a permissão `users.users.transfer`.
+No teste manual de 2026-10-22, a equipe registrou que "na tela de usuário não tem nada como transferir um funcionário de propriedade ou de setor" e que não há como colocar um usuário num setor de uma propriedade fora do convite. A [FEAT-USER-005 — Transferência de usuário](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md) está aprovada, e o contrato de Usuários define `transferUser`, mas a Especificação de UX/UI de Usuários deixa "edição, transferência, histórico e perfis" fora do escopo, com recorte `posterior`. O [Mapa do módulo](../../05-experiencia-do-usuario/sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md) já lista "Transferir usuário", com a permissão `users.users.transfer`.
 
 O backend entra pela [TASK-USER-017](../backend/task-user-017-transferir-usuario.md).
 
@@ -55,10 +55,10 @@ O backend entra pela [TASK-USER-017](../backend/task-user-017-transferir-usuario
 
 ## Regras e referências
 
-- [FEAT-USER-005 — Transferência de usuário](../../../docs/03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md);
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), `transferUser` e `getJobTitleRoles`;
-- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
-- [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), convite (escolha de propriedade, setor e cargo), como referência de comportamento.
+- [FEAT-USER-005 — Transferência de usuário](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md);
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `transferUser` e `getJobTitleRoles`;
+- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md) e [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
+- [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), convite (escolha de propriedade, setor e cargo), como referência de comportamento.
 
 ## Critérios de aceite
 

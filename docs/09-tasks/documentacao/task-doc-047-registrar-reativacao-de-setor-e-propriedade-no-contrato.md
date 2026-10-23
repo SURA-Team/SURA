@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-047
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
@@ -18,7 +18,7 @@ tags:
 
 ## Objetivo
 
-Acrescentar ao [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml) as operações de reativação de setor e de propriedade, que as regras de negócio preveem e o contrato não tem, para que o backend e o aplicativo possam implementá-las.
+Acrescentar ao [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml) as operações de reativação de setor e de propriedade, que as regras de negócio preveem e o contrato não tem, para que o backend e o aplicativo possam implementá-las.
 
 ## Contexto
 
@@ -32,7 +32,7 @@ No teste manual de 2026-10-22, a equipe não conseguiu reativar um setor nem um 
 | Setor | `RN-ORG-70` e `RN-ORG-71` | Sem operação | Sem rota | Sem a ação |
 | Propriedade | `RN-ORG-10` e `RN-ORG-27` a `RN-ORG-30` | Sem operação. A edição recusa entrar e sair de `inactive` (`RN-ORG-199`, decisão de Eduardo Kipper de 2026-10-19) | Sem rota; a edição recusa a mudança de `inactive` | Sem a ação |
 
-A [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) registra a lacuna da propriedade: "**PENDENTE:** a reativação da propriedade (`RN-ORG-10`) não existe no contrato". As [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) e a [Matriz de permissões](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md) estão `em-revisao`: as regras citadas aqui ainda não foram validadas. A Matriz agrupa "Ativar/Inativar" de propriedade, setor e cargo numa mesma linha.
+A [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) registra a lacuna da propriedade: "**PENDENTE:** a reativação da propriedade (`RN-ORG-10`) não existe no contrato". As [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) e a [Matriz de permissões](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) estão `em-revisao`: as regras citadas aqui ainda não foram validadas. A Matriz agrupa "Ativar/Inativar" de propriedade, setor e cargo numa mesma linha.
 
 ## Repositório e branch
 
@@ -56,11 +56,11 @@ A [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-exper
 
 ## Regras e referências
 
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `activateJobTitle`, `inactivateSector` e `inactivateProperty`;
-- [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão), `RN-ORG-10`, `RN-ORG-27` a `RN-ORG-30`, `RN-ORG-70`, `RN-ORG-71`, `RN-ORG-83`, `RN-ORG-87` e `RN-ORG-199`;
-- [Matriz de permissões de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão);
-- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), quanto ao `If-Match`;
-- [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção 5.4.
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), operações `activateJobTitle`, `inactivateSector` e `inactivateProperty`;
+- [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão), `RN-ORG-10`, `RN-ORG-27` a `RN-ORG-30`, `RN-ORG-70`, `RN-ORG-71`, `RN-ORG-83`, `RN-ORG-87` e `RN-ORG-199`;
+- [Matriz de permissões de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/matriz-de-permissoes.md) (status: em revisão);
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md), quanto ao `If-Match`;
+- [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seção 5.4.
 
 ## Critérios de aceite
 

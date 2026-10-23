@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-020
 modulo: usuarios
 area: backend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
 ---
@@ -49,9 +49,9 @@ Na `dev` do `SURA`, em 2026-10-23, o `users-api` envia o e-mail "Convite para o 
 
 ## Regras e referências
 
-- Revisão do [ADR-026 — Convite e credencial temporária](../../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) pela TASK-DOC-048;
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), `inviteUser` e `resendInvitation`, depois da TASK-DOC-048;
-- [TASK-USER-005](../../../docs/09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md), que implementou o convite.
+- Revisão do [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) pela TASK-DOC-048;
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `inviteUser` e `resendInvitation`, depois da TASK-DOC-048;
+- [TASK-USER-005](../../09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md), que implementou o convite.
 
 ## Critérios de aceite
 

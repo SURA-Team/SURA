@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-UX-018
 modulo: estrutura-organizacional
 area: ux-ui
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/ux-ui
   - modulo/estrutura-organizacional
 ---
@@ -18,15 +18,15 @@ tags:
 
 ## Objetivo
 
-Acrescentar à [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) e às [Mensagens de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) dois comportamentos que faltaram no teste manual de 2026-10-22: reativar cargo, setor e propriedade inativos, e preencher o endereço da propriedade a partir do CEP.
+Acrescentar à [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md) e às [Mensagens de Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) dois comportamentos que faltaram no teste manual de 2026-10-22: reativar cargo, setor e propriedade inativos, e preencher o endereço da propriedade a partir do CEP.
 
 ## Contexto
 
 Categoria: UX/UI. Módulo: Estrutura Organizacional.
 
-**Reativação.** A especificação tem as seções de inativação (5.5, 6.5 e 7.5) e nenhuma de reativação. As regras preveem a reativação de propriedade (`RN-ORG-10`), setor (`RN-ORG-70`) e cargo (`RN-ORG-83`), sem restaurar vínculos (`RN-ORG-27`, `RN-ORG-71` e `RN-ORG-87`), nas [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão). O cargo já tem `activateJobTitle` no contrato; setor e propriedade entram pela [TASK-DOC-047](../documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md).
+**Reativação.** A especificação tem as seções de inativação (5.5, 6.5 e 7.5) e nenhuma de reativação. As regras preveem a reativação de propriedade (`RN-ORG-10`), setor (`RN-ORG-70`) e cargo (`RN-ORG-83`), sem restaurar vínculos (`RN-ORG-27`, `RN-ORG-71` e `RN-ORG-87`), nas [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão). O cargo já tem `activateJobTitle` no contrato; setor e propriedade entram pela [TASK-DOC-047](../documentacao/task-doc-047-registrar-reativacao-de-setor-e-propriedade-no-contrato.md).
 
-**CEP.** A seção 5.2 lista "CEP; Estado; Cidade; Endereço completo" na etapa de endereço do cadastro de propriedade, sem consulta do CEP. O [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../../docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e a operação `lookupAddressByPostalCode` do contrato de Usuários foram desenhados para o autocadastro, e a [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) já descreve esse comportamento lá. A equipe esperava o mesmo no cadastro de propriedade.
+**CEP.** A seção 5.2 lista "CEP; Estado; Cidade; Endereço completo" na etapa de endereço do cadastro de propriedade, sem consulta do CEP. O [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e a operação `lookupAddressByPostalCode` do contrato de Usuários foram desenhados para o autocadastro, e a [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) já descreve esse comportamento lá. A equipe esperava o mesmo no cadastro de propriedade.
 
 ## Repositório e branch
 
@@ -55,11 +55,11 @@ Categoria: UX/UI. Módulo: Estrutura Organizacional.
 
 ## Regras e referências
 
-- [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções 5.2, 5.4, 5.5, 6.5, 7.5, 8, 11 e 12;
-- [Mensagens de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md);
-- [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), consulta do CEP no autocadastro, como referência de comportamento;
-- [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../../docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md);
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), `activateJobTitle`, e [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), `lookupAddressByPostalCode`.
+- [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções 5.2, 5.4, 5.5, 6.5, 7.5, 8, 11 e 12;
+- [Mensagens de Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md);
+- [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md), consulta do CEP no autocadastro, como referência de comportamento;
+- [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md);
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), `activateJobTitle`, e [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `lookupAddressByPostalCode`.
 
 ## Critérios de aceite
 

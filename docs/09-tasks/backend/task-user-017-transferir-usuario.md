@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-017
 modulo: usuarios
 area: backend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
 ---
@@ -24,9 +24,9 @@ Implementar no Serviço de Usuários a operação `transferUser` (`POST /users/{
 
 Categoria: backend. Módulo: Usuários.
 
-No teste manual de 2026-10-22, a equipe não encontrou como colocar um usuário num setor de uma propriedade nem como transferi-lo de propriedade ou de setor. O vínculo oficial nasce no convite (`inviteUser`, [TASK-USER-005](../../../docs/09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md)) e só muda pela transferência, conforme a [FEAT-USER-005 — Transferência de usuário](../../../docs/03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md) e o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md). O resumo organizacional mostra só setores e cargos com colaboradores; como nenhum usuário foi convidado nem transferido, os setores não aparecem.
+No teste manual de 2026-10-22, a equipe não encontrou como colocar um usuário num setor de uma propriedade nem como transferi-lo de propriedade ou de setor. O vínculo oficial nasce no convite (`inviteUser`, [TASK-USER-005](../../09-tasks/backend/task-user-005-implementar-cadastro-de-usuario.md)) e só muda pela transferência, conforme a [FEAT-USER-005 — Transferência de usuário](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md) e o [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md). O resumo organizacional mostra só setores e cargos com colaboradores; como nenhum usuário foi convidado nem transferido, os setores não aparecem.
 
-O [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) define `transferUser` com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`. Na `dev` do `SURA`, em 2026-10-23, o `users-api` não tem a rota, e nenhuma Task a cobre. A [Especificação de UX/UI — Usuários](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) deixa a transferência fora do escopo, com recorte `posterior` (ver Pendências).
+O [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) define `transferUser` com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`. Na `dev` do `SURA`, em 2026-10-23, o `users-api` não tem a rota, e nenhuma Task a cobre. A [Especificação de UX/UI — Usuários](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-usuarios.md) deixa a transferência fora do escopo, com recorte `posterior` (ver Pendências).
 
 ## Repositório e branch
 
@@ -54,12 +54,12 @@ Implementar `transferUser` exatamente como o contrato descreve:
 
 ## Regras e referências
 
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `transferUser` e schema `TransferInput`;
-- [FEAT-USER-005 — Transferência de usuário](../../../docs/03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md);
-- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../../docs/02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
-- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
-- [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-- `RN-ORG-118`, nas [Regras de negócio de Estrutura Organizacional](../../../docs/03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão).
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operação `transferUser` e schema `TransferInput`;
+- [FEAT-USER-005 — Transferência de usuário](../../03-modulos/usuarios/features/feat-user-005-transferencia-de-usuario.md);
+- [ADR-016 — Mutações de colaboradores no Serviço de Usuários](../../02-arquitetura/adrs/ADR-016-mutacoes-colaboradores-servico-usuarios.md);
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
+- [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
+- `RN-ORG-118`, nas [Regras de negócio de Estrutura Organizacional](../../03-modulos/estrutura-organizacional/regras-de-negocio.md) (status: em revisão).
 
 ## Requisitos técnicos
 

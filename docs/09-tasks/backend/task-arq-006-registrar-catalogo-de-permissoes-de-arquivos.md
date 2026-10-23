@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ARQ-006
 modulo: arquivos
 area: backend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/arquivos
 ---
@@ -24,7 +24,7 @@ Registrar no Serviço de Usuários as permissões `files.files.read` e `files.fi
 
 Categoria: backend. Módulo: Arquivos.
 
-Pelo [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), o `admin` recebe todas as permissões registradas, e cada serviço registra as próprias em `registerPermissionCatalog`, do [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml). O [Contrato OpenAPI — Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml) declara duas permissões, por decisão de Eduardo Kipper em 2026-10-06:
+Pelo [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), o `admin` recebe todas as permissões registradas, e cada serviço registra as próprias em `registerPermissionCatalog`, do [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml). O [Contrato OpenAPI — Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml) declara duas permissões, por decisão de Eduardo Kipper em 2026-10-06:
 
 - `files.files.create` — criar o registro de um arquivo e obter a URL de escrita;
 - `files.files.read` — consultar e buscar arquivos e obter o acesso de leitura.
@@ -53,12 +53,12 @@ Na `dev` do `SURA`, em 2026-10-23, o `files-api` não registra esse catálogo, e
 
 ## Regras e referências
 
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
-- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seção "Registro do catálogo de permissões";
-- [Contrato OpenAPI — Arquivos](../../../docs/04-contratos/openapi/arquivos.openapi.yaml), descrição geral (permissões);
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `registerPermissionCatalog`;
-- [TASK-ORG-020](../../../docs/09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md), como referência do comando e do serviço `org-api-catalogo`;
-- [HLD geral do SURA, seção 5.4](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seção "Registro do catálogo de permissões";
+- [Contrato OpenAPI — Arquivos](../../04-contratos/openapi/arquivos.openapi.yaml), descrição geral (permissões);
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operação `registerPermissionCatalog`;
+- [TASK-ORG-020](../../09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md), como referência do comando e do serviço `org-api-catalogo`;
+- [HLD geral do SURA, seção 5.4](../../02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
 
 ## Requisitos técnicos
 
@@ -78,4 +78,4 @@ Na `dev` do `SURA`, em 2026-10-23, o `files-api` não registra esse catálogo, e
 
 > **PENDENTE:** Arquivos não tem matriz de permissões, e o contrato não informa os escopos aceitos. Proposta, a confirmar: registrar as duas sem escopo (`allowedScopes: []`), como o `org-api` fez na TASK-ORG-020.
 
-> **PENDENTE — invalidação ao incluir permissões:** o `admin` recebe todas as permissões registradas, mas o [ADR-030](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seção "Invalidação do cache de autorização", e a operação `registerPermissionCatalog` só invalidam o cache quando o registro **descontinua** uma permissão. A entrada do cache não expira. No teste de 2026-10-22, depois de registrar os catálogos `users` e `files`, o administrador só recebeu as permissões novas quando a chave do cache foi apagada à mão. Proposta, a confirmar: o registro que **inclui** permissões invalida o cache dos usuários com o `admin`. A mudança exige revisar o ADR-030 e o contrato de Usuários antes da implementação. Sem ela, numa base em que o administrador já tem cache, os critérios que dependem das permissões `files.*` só passam depois de invalidar o cache manualmente.
+> **PENDENTE — invalidação ao incluir permissões:** o `admin` recebe todas as permissões registradas, mas o [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seção "Invalidação do cache de autorização", e a operação `registerPermissionCatalog` só invalidam o cache quando o registro **descontinua** uma permissão. A entrada do cache não expira. No teste de 2026-10-22, depois de registrar os catálogos `users` e `files`, o administrador só recebeu as permissões novas quando a chave do cache foi apagada à mão. Proposta, a confirmar: o registro que **inclui** permissões invalida o cache dos usuários com o `admin`. A mudança exige revisar o ADR-030 e o contrato de Usuários antes da implementação. Sem ela, numa base em que o administrador já tem cache, os critérios que dependem das permissões `files.*` só passam depois de invalidar o cache manualmente.

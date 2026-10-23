@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-024
 modulo: estrutura-organizacional
 area: frontend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/estrutura-organizacional
 ---
@@ -49,10 +49,10 @@ O backend já reativa cargo (`activateJobTitle`, no `org-api`). A reativação d
 
 ## Regras e referências
 
-- [Especificação de UX/UI — Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções de reativação acrescentadas pela TASK-UX-018 e seção 4.3;
-- [Mensagens de Estrutura Organizacional](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md);
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), `activateJobTitle` e, depois da TASK-DOC-047, `activateSector` e `activateProperty`;
-- [TASK-ORG-013](../../../docs/09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) e [TASK-ORG-012](../../../docs/09-tasks/frontend/task-org-012-telas-de-propriedades.md), que entregaram o detalhe e a inativação.
+- [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-do-usuario/especificacoes/especificacao-de-ux-ui-estrutura-organizacional.md), seções de reativação acrescentadas pela TASK-UX-018 e seção 4.3;
+- [Mensagens de Estrutura Organizacional](../../05-experiencia-do-usuario/conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md);
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), `activateJobTitle` e, depois da TASK-DOC-047, `activateSector` e `activateProperty`;
+- [TASK-ORG-013](../../09-tasks/frontend/task-org-013-telas-de-setores-e-cargos.md) e [TASK-ORG-012](../../09-tasks/frontend/task-org-012-telas-de-propriedades.md), que entregaram o detalhe e a inativação.
 
 ## Requisitos técnicos
 

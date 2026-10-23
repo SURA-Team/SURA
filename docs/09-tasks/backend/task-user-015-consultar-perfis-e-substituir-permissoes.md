@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-015
 modulo: usuarios
 area: backend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
 ---
@@ -24,7 +24,7 @@ Implementar no Serviço de Usuários as quatro operações de perfis que o aplic
 
 Categoria: backend. Módulo: Usuários.
 
-A [TASK-USER-010](../../../docs/09-tasks/backend/task-user-010-manter-perfis-do-cargo.md) implementou os perfis do cargo e registrou como pendência: "criar a Task da gestão de perfis (`listRoles`, `createRole`, `getRole`, `updateRole`, `deleteRole`, `replaceRolePermissions` e `listPermissions`, todas `APROVADO_NAO_IMPLEMENTADO` no contrato)". Essa Task não foi criada.
+A [TASK-USER-010](../../09-tasks/backend/task-user-010-manter-perfis-do-cargo.md) implementou os perfis do cargo e registrou como pendência: "criar a Task da gestão de perfis (`listRoles`, `createRole`, `getRole`, `updateRole`, `deleteRole`, `replaceRolePermissions` e `listPermissions`, todas `APROVADO_NAO_IMPLEMENTADO` no contrato)". Essa Task não foi criada.
 
 O aplicativo, na `dev` do `sura-app` em 2026-10-23, chama `listRoles` no cadastro de cargo (`src/app/job-titles/new.jsx`) e `getRole`, `listPermissions` e `replaceRolePermissions` em Vínculos (TASK-ORG-018). O `users-api` não tem nenhuma dessas rotas. No teste manual de 2026-10-22, o cadastro de cargo parou em "Não foi possível carregar o cadastro — Verifique sua conexão", porque `listRoles` não respondeu.
 
@@ -53,13 +53,13 @@ Esta Task fica restrita às operações que o aplicativo já consome. O cadastro
 
 ## Regras e referências
 
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operações `listRoles`, `getRole`, `listPermissions` e `replaceRolePermissions`, e respostas `RoleNotFound` e `RoleIsProtected`;
-- [Contrato OpenAPI — Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `invalidateAuthorizationCache`, com `userIds`;
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
-- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
-- [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-- [FEAT-USER-009 — Gestão de perfis](../../../docs/03-modulos/usuarios/features/feat-user-009-gestao-de-perfis.md) e [FEAT-USER-010 — Vínculo de permissões ao perfil](../../../docs/03-modulos/usuarios/features/feat-user-010-vinculo-de-permissoes-ao-perfil.md);
-- [TASK-USER-004](../../../docs/09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), que criou as tabelas de perfis e permissões.
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operações `listRoles`, `getRole`, `listPermissions` e `replaceRolePermissions`, e respostas `RoleNotFound` e `RoleIsProtected`;
+- [Contrato OpenAPI — Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `invalidateAuthorizationCache`, com `userIds`;
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md);
+- [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
+- [FEAT-USER-009 — Gestão de perfis](../../03-modulos/usuarios/features/feat-user-009-gestao-de-perfis.md) e [FEAT-USER-010 — Vínculo de permissões ao perfil](../../03-modulos/usuarios/features/feat-user-010-vinculo-de-permissoes-ao-perfil.md);
+- [TASK-USER-004](../../09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md), que criou as tabelas de perfis e permissões.
 
 ## Requisitos técnicos
 

@@ -1,14 +1,14 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-INFRA-019
 area: infraestrutura
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/infraestrutura
 ---
 
@@ -34,7 +34,7 @@ Em 2026-10-22, a equipe subiu o aplicativo contra a composição local sem os mo
 | `auth-api` | Roda com `SURA_ENV=development`, padrão do `.env.example`. As operações internas que o `users-api` chama (`POST /auth/users/{userId}/temporary-password`, `POST /auth/authorization-cache/invalidations` e `POST /auth/users/{userId}/sessions/revoke`) só existem em `local` e `test` | O convite responde HTTP 503 depois de gravar o usuário como `invited`; com `SURA_ENV=local`, o convite respondeu 201 no teste de 2026-10-22 |
 | Armazenamento S3 | Publicado só em `127.0.0.1:9000`, e `S3_PUBLIC_ENDPOINT_URL` padrão `http://localhost:9000` | No emulador Android e no aparelho físico, a URL assinada de envio aponta para o próprio aparelho, e o envio da foto falha |
 
-O [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) prevê o mock de dependência "quando o serviço dependente não estiver desenvolvido ou estiver inoperante". Os quatro serviços já existem na composição; os mocks continuam úteis para simular falhas com o Toxiproxy.
+O [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md) prevê o mock de dependência "quando o serviço dependente não estiver desenvolvido ou estiver inoperante". Os quatro serviços já existem na composição; os mocks continuam úteis para simular falhas com o Toxiproxy.
 
 ## Repositório e branch
 
@@ -58,17 +58,17 @@ O [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitet
 - O registro dos catálogos de permissões de Usuários e de Arquivos, tratados na [TASK-USER-014](../backend/task-user-014-registrar-catalogo-de-permissoes-de-usuarios.md) e na [TASK-ARQ-006](../backend/task-arq-006-registrar-catalogo-de-permissoes-de-arquivos.md);
 - a carga inicial de cargos, setores e propriedades no `org-api`;
 - a autenticação entre serviços, ainda sem ADR;
-- API Gateway, WAF e rede da AWS, tratados na [TASK-INFRA-009](../../../docs/09-tasks/infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md) e na [TASK-INFRA-008](../../../docs/09-tasks/infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md).
+- API Gateway, WAF e rede da AWS, tratados na [TASK-INFRA-009](../../09-tasks/infraestrutura/task-infra-009-provisionar-api-gateway-e-waf.md) e na [TASK-INFRA-008](../../09-tasks/infraestrutura/task-infra-008-provisionar-a-rede-dos-ambientes.md).
 
 ## Regras e referências
 
-- [TASK-INFRA-015 — Ponto de entrada único no ambiente de desenvolvimento local](../../../docs/09-tasks/infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md) e [TASK-INFRA-018 — Encaminhar a autenticação e liberar o CORS no ponto de entrada local](../../../docs/09-tasks/infraestrutura/task-infra-018-autenticacao-e-cors-no-ponto-de-entrada-local.md);
-- [TASK-INFRA-016](../../../docs/09-tasks/infraestrutura/task-infra-016-servico-de-arquivos-no-ambiente-local.md), que pôs o Serviço de Arquivos na composição;
-- [ADR-012 — Versionamento em /api/v1](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md);
-- [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), seção "Uso" e limite 1;
-- [ADR-022 — Ambiente de desenvolvimento local](../../../docs/02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
-- [ADR-015 — Fotos pelo Serviço de Arquivos](../../../docs/02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), quanto ao envio direto do binário pela URL assinada;
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), campo `x-sura-consumidor`.
+- [TASK-INFRA-015 — Ponto de entrada único no ambiente de desenvolvimento local](../../09-tasks/infraestrutura/task-infra-015-ponto-de-entrada-unico-no-ambiente-local.md) e [TASK-INFRA-018 — Encaminhar a autenticação e liberar o CORS no ponto de entrada local](../../09-tasks/infraestrutura/task-infra-018-autenticacao-e-cors-no-ponto-de-entrada-local.md);
+- [TASK-INFRA-016](../../09-tasks/infraestrutura/task-infra-016-servico-de-arquivos-no-ambiente-local.md), que pôs o Serviço de Arquivos na composição;
+- [ADR-012 — Versionamento em /api/v1](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md);
+- [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), seção "Uso" e limite 1;
+- [ADR-022 — Ambiente de desenvolvimento local](../../02-arquitetura/adrs/ADR-022-ambiente-de-desenvolvimento-local.md);
+- [ADR-015 — Fotos pelo Serviço de Arquivos](../../02-arquitetura/adrs/ADR-015-fotos-pelo-servico-de-arquivos.md), quanto ao envio direto do binário pela URL assinada;
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), campo `x-sura-consumidor`.
 
 ## Requisitos técnicos
 

@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-ORG-026
 modulo: estrutura-organizacional
 area: backend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/estrutura-organizacional
 ---
@@ -29,7 +29,7 @@ No teste de 2026-10-22, a lista de setores mostrou "Colaboradores: undefined" e 
 - `listSectors` e `getSector` omitem `collaboratorsCount` (`sector_presenters.py`: "fica de fora enquanto a contagem por setor não vem do Serviço de Usuários"), embora o campo seja obrigatório no schema `Sector` do contrato;
 - `GET /sectors/presence-ranking` responde 404: a operação está `APROVADO_NAO_IMPLEMENTADO` no contrato.
 
-A contagem por setor já existe no Serviço de Usuários: `countSectorUserLinks`, entregue pela [TASK-USER-012](../../../docs/09-tasks/backend/task-user-012-contar-vinculos-por-setor.md), que deixou fora do escopo "`Sector.collaboratorsCount`, o ranking de presença e a coluna Colaboradores do relatório de setores". A [TASK-ORG-015](../../../docs/09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) registra a pendência de o campo ser obrigatório enquanto a contagem não existia. Nenhuma Task implementa esses pontos.
+A contagem por setor já existe no Serviço de Usuários: `countSectorUserLinks`, entregue pela [TASK-USER-012](../../09-tasks/backend/task-user-012-contar-vinculos-por-setor.md), que deixou fora do escopo "`Sector.collaboratorsCount`, o ranking de presença e a coluna Colaboradores do relatório de setores". A [TASK-ORG-015](../../09-tasks/backend/task-org-015-integrar-setores-tipos-de-propriedade-e-cargos.md) registra a pendência de o campo ser obrigatório enquanto a contagem não existia. Nenhuma Task implementa esses pontos.
 
 ## Repositório e branch
 
@@ -47,14 +47,14 @@ A contagem por setor já existe no Serviço de Usuários: `countSectorUserLinks`
 ## Fora do escopo
 
 - A contagem no Serviço de Usuários, já entregue pela TASK-USER-012;
-- telas do aplicativo, já entregues pela [TASK-ORG-006](../../../docs/09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md).
+- telas do aplicativo, já entregues pela [TASK-ORG-006](../../09-tasks/frontend/task-org-006-ajustes-do-aplicativo-de-estrutura.md).
 
 ## Regras e referências
 
-- [Contrato OpenAPI de Estrutura Organizacional](../../../docs/04-contratos/openapi/estrutura-organizacional.openapi.yaml), schema `Sector`, `listSectors`, `getSector`, `exportSectorsReport` e `getSectorPresenceRanking`;
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), `countSectorUserLinks`;
-- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../../docs/02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
-- [HLD geral do SURA, seção 5.4](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
+- [Contrato OpenAPI de Estrutura Organizacional](../../04-contratos/openapi/estrutura-organizacional.openapi.yaml), schema `Sector`, `listSectors`, `getSector`, `exportSectorsReport` e `getSectorPresenceRanking`;
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `countSectorUserLinks`;
+- [ADR-017 — Presença multivalorada e vínculo atômico de setores](../../02-arquitetura/adrs/ADR-017-presenca-e-vinculo-setores.md);
+- [HLD geral do SURA, seção 5.4](../../02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
 
 ## Critérios de aceite
 

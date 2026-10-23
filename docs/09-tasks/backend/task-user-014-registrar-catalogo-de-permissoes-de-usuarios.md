@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-014
 modulo: usuarios
 area: backend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
 ---
@@ -24,11 +24,11 @@ Registrar no próprio Serviço de Usuários o catálogo das permissões `users.*
 
 Categoria: backend. Módulo: Usuários.
 
-Pelo [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), o `admin` recebe todas as permissões **registradas**, e cada serviço registra o próprio catálogo em `registerPermissionCatalog`. A [TASK-USER-004](../../../docs/09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) entregou o registro e deixou fora do escopo "o registro do catálogo de permissões dentro de cada serviço de domínio, que pertence a cada serviço". A [TASK-ORG-020](../../../docs/09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md) fez isso para Estrutura Organizacional (`org-api-catalogo`).
+Pelo [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), o `admin` recebe todas as permissões **registradas**, e cada serviço registra o próprio catálogo em `registerPermissionCatalog`. A [TASK-USER-004](../../09-tasks/backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) entregou o registro e deixou fora do escopo "o registro do catálogo de permissões dentro de cada serviço de domínio, que pertence a cada serviço". A [TASK-ORG-020](../../09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md) fez isso para Estrutura Organizacional (`org-api-catalogo`).
 
 Na `dev` do `SURA`, em 2026-10-23, nenhuma permissão `users.*` é registrada: a migration cria só o perfil `admin` (`20261018_user004a_create_roles_and_permissions.py`), e a carga local não registra catálogo. Em `getUserAuthorization`, o `admin` recebe só as `structures.*`. Com os serviços reais ligados (TASK-INFRA-019), o `users-api` recusa o administrador em `listUsers`, `inviteUser`, `getJobTitleRoles` e `replaceJobTitleRoles`, o que bloqueia o cadastro de cargo e o convite.
 
-O [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) lista, na descrição e no `x-sura-permissao` das operações, estas permissões: `users.users.read`, `users.users.inactivate`, `users.users.transfer`, `users.invitations.create`, `users.personalData.read`, `users.links.read`, `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`.
+O [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) lista, na descrição e no `x-sura-permissao` das operações, estas permissões: `users.users.read`, `users.users.inactivate`, `users.users.transfer`, `users.invitations.create`, `users.personalData.read`, `users.links.read`, `users.roles.read`, `users.roles.create`, `users.roles.update`, `users.roles.delete`, `users.jobTitleRoles.update`, `users.userRoles.update` e `users.adminRole.assign`.
 
 ## Repositório e branch
 
@@ -52,11 +52,11 @@ O [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.o
 
 ## Regras e referências
 
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
-- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seções "Perfil `admin`" e "Registro do catálogo de permissões";
-- [ADR-008 — Retenção e integridade da auditoria](../../../docs/02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), descrição geral, operação `registerPermissionCatalog` e `x-sura-permissao` de cada operação;
-- [TASK-ORG-020](../../../docs/09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md), como referência do comando de registro do `org-api`.
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md);
+- [ADR-030 — Perfis por cargo, hierarquia de cargos e administrador inicial](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seções "Perfil `admin`" e "Registro do catálogo de permissões";
+- [ADR-008 — Retenção e integridade da auditoria](../../02-arquitetura/adrs/ADR-008-retencao-e-integridade-da-auditoria.md);
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), descrição geral, operação `registerPermissionCatalog` e `x-sura-permissao` de cada operação;
+- [TASK-ORG-020](../../09-tasks/backend/task-org-020-opcoes-do-formulario-e-responsaveis-de-propriedade.md), como referência do comando de registro do `org-api`.
 
 ## Requisitos técnicos
 
@@ -78,4 +78,4 @@ O [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.o
 
 > **PENDENTE:** a Auth API declara `auth.audit.read` (contrato de Usuários, descrição geral) e também não registra o próprio catálogo. Criar a Task da Auth API, se a consulta da auditoria precisar dessa permissão.
 
-> **PENDENTE — invalidação ao incluir permissões:** o `admin` recebe todas as permissões registradas, mas o [ADR-030](../../../docs/02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seção "Invalidação do cache de autorização", e a operação `registerPermissionCatalog` só invalidam o cache quando o registro **descontinua** uma permissão. A entrada do cache não expira. No teste de 2026-10-22, depois de registrar os catálogos `users` e `files`, o administrador só recebeu as permissões novas quando a chave do cache foi apagada à mão. Proposta, a confirmar: o registro que **inclui** permissões invalida o cache dos usuários com o `admin`. A mudança exige revisar o ADR-030 e o contrato de Usuários antes da implementação. Sem ela, numa base em que o administrador já tem cache, os critérios que dependem das permissões `users.*` só passam depois de invalidar o cache manualmente.
+> **PENDENTE — invalidação ao incluir permissões:** o `admin` recebe todas as permissões registradas, mas o [ADR-030](../../02-arquitetura/adrs/ADR-030-perfis-por-cargo-e-hierarquia-de-cargos.md), seção "Invalidação do cache de autorização", e a operação `registerPermissionCatalog` só invalidam o cache quando o registro **descontinua** uma permissão. A entrada do cache não expira. No teste de 2026-10-22, depois de registrar os catálogos `users` e `files`, o administrador só recebeu as permissões novas quando a chave do cache foi apagada à mão. Proposta, a confirmar: o registro que **inclui** permissões invalida o cache dos usuários com o `admin`. A mudança exige revisar o ADR-030 e o contrato de Usuários antes da implementação. Sem ela, numa base em que o administrador já tem cache, os critérios que dependem das permissões `users.*` só passam depois de invalidar o cache manualmente.

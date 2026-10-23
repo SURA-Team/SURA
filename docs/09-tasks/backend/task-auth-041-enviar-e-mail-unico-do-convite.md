@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-041
 modulo: autenticacao-e-acessos
 area: backend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/autenticacao-e-acessos
 ---
@@ -24,7 +24,7 @@ Fazer a Auth API enviar, na emissão e no reenvio da senha temporária (`issueTe
 
 Categoria: backend. Módulo: Autenticação e Acessos.
 
-Por decisão de Eduardo Kipper em 2026-10-23, o convite segue a tela do Figma, com um e-mail só. A revisão do ADR-026, dos contratos e do texto é a [TASK-DOC-048](../documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md), da qual esta Task depende. Para preservar o [ADR-025 — Dados de usuário na autenticação](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), quem envia o e-mail único é a Auth API, que gera a senha; o Serviço de Usuários deixa de enviar o e-mail de download pela [TASK-USER-020](task-user-020-deixar-de-enviar-o-e-mail-de-download.md).
+Por decisão de Eduardo Kipper em 2026-10-23, o convite segue a tela do Figma, com um e-mail só. A revisão do ADR-026, dos contratos e do texto é a [TASK-DOC-048](../documentacao/task-doc-048-unificar-o-convite-em-um-e-mail.md), da qual esta Task depende. Para preservar o [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md), quem envia o e-mail único é a Auth API, que gera a senha; o Serviço de Usuários deixa de enviar o e-mail de download pela [TASK-USER-020](task-user-020-deixar-de-enviar-o-e-mail-de-download.md).
 
 Na `dev` do `SURA`, em 2026-10-23, o `auth-api` envia o e-mail "Primeiro acesso - SURA" (`infrastructure/email_senders/first_access_email_senders.py` e `first_access_email_templates.py`), e o `users-api` envia "Convite para o SURA" com `APP_DOWNLOAD_URL`. Os dois assuntos já divergem do documento de conteúdo aprovado ("Boas-vindas à Rede Andrade: baixe o aplicativo S.U.R.A." e "Sua senha temporária do S.U.R.A.").
 
@@ -50,9 +50,9 @@ Na `dev` do `SURA`, em 2026-10-23, o `auth-api` envia o e-mail "Primeiro acesso 
 
 ## Regras e referências
 
-- Revisão do [ADR-026 — Convite e credencial temporária](../../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) e do [Contrato OpenAPI — Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), `issueTemporaryPassword`, pela TASK-DOC-048;
-- [Conteúdo e Mensagens — E-mails do Convite](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md), depois da TASK-DOC-048;
-- [ADR-025 — Dados de usuário na autenticação](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md);
+- Revisão do [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) e do [Contrato OpenAPI — Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), `issueTemporaryPassword`, pela TASK-DOC-048;
+- [Conteúdo e Mensagens — E-mails do Convite](../../05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md), depois da TASK-DOC-048;
+- [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md);
 - `RN-AUTH-39` e `RF-AUTH-27`.
 
 ## Critérios de aceite

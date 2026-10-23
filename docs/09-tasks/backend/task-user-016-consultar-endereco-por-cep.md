@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-USER-016
 modulo: usuarios
 area: backend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/backend
   - modulo/usuarios
 ---
@@ -24,9 +24,9 @@ Implementar no Serviço de Usuários a operação `lookupAddressByPostalCode` (`
 
 Categoria: backend. Módulo: Usuários.
 
-O [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../../docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) decidiu que o aplicativo não chama o ViaCEP diretamente: o Serviço de Usuários expõe a consulta, autenticada, e chama o ViaCEP com timeout, retentativa e circuit breaker. O [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml) define `lookupAddressByPostalCode` com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`.
+O [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) decidiu que o aplicativo não chama o ViaCEP diretamente: o Serviço de Usuários expõe a consulta, autenticada, e chama o ViaCEP com timeout, retentativa e circuit breaker. O [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml) define `lookupAddressByPostalCode` com `x-sura-status: APROVADO_NAO_IMPLEMENTADO`.
 
-Na `dev` do `SURA`, em 2026-10-23, o `users-api` não tem a rota, e nenhuma Task a cobre. A [TASK-USER-013](../../../docs/09-tasks/frontend/task-user-013-consumir-user-api-real-no-aplicativo.md) registrou que "o perfil próprio, o autocadastro e a consulta de CEP (`/users/me`, `/users/me/registration` e `/users/address-lookup`) ainda não existem no backend", e o aplicativo usa o mock da consulta nos dois modos. No teste manual de 2026-10-22, a equipe esperava o preenchimento pelo CEP no cadastro de propriedade, que hoje não tem consulta nenhuma (ver [TASK-UX-018](../ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md)).
+Na `dev` do `SURA`, em 2026-10-23, o `users-api` não tem a rota, e nenhuma Task a cobre. A [TASK-USER-013](../../09-tasks/frontend/task-user-013-consumir-user-api-real-no-aplicativo.md) registrou que "o perfil próprio, o autocadastro e a consulta de CEP (`/users/me`, `/users/me/registration` e `/users/address-lookup`) ainda não existem no backend", e o aplicativo usa o mock da consulta nos dois modos. No teste manual de 2026-10-22, a equipe esperava o preenchimento pelo CEP no cadastro de propriedade, que hoje não tem consulta nenhuma (ver [TASK-UX-018](../ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md)).
 
 ## Repositório e branch
 
@@ -52,11 +52,11 @@ Na `dev` do `SURA`, em 2026-10-23, o `users-api` não tem a rota, e nenhuma Task
 
 ## Regras e referências
 
-- [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../../docs/02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md);
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), operação `lookupAddressByPostalCode` e schema `AddressLookup`;
-- [ADR-011 — Validação HTTP 400 segura e estrita](../../../docs/02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
-- [ADR-021 — Mocks de dependências entre serviços](../../../docs/02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), limites de uso;
-- [HLD geral do SURA, seção 5.4](../../../docs/02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
+- [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md);
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), operação `lookupAddressByPostalCode` e schema `AddressLookup`;
+- [ADR-011 — Validação HTTP 400 segura e estrita](../../02-arquitetura/adrs/ADR-011-validacao-http-400-segura-e-estrita.md);
+- [ADR-021 — Mocks de dependências entre serviços](../../02-arquitetura/adrs/ADR-021-mocks-de-dependencias-entre-servicos.md), limites de uso;
+- [HLD geral do SURA, seção 5.4](../../02-arquitetura/hld/hld-geral-sura.md#54-comunicação-entre-serviços).
 
 ## Requisitos técnicos
 

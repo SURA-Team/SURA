@@ -1,17 +1,17 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-DOC-048
 modulo:
   - usuarios
   - autenticacao-e-acessos
 area: documentacao
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/documentacao
   - modulo/usuarios
   - modulo/autenticacao-e-acessos
@@ -27,7 +27,7 @@ Revisar o ADR-026, o contrato de Autenticação e Acessos, o contrato de Usuári
 
 Categoria: documentação. Módulos: Usuários e Autenticação e Acessos.
 
-No teste de 2026-10-22, o convite gerou dois e-mails no Mailpit: um com o link de download e outro com a senha temporária. Isso segue o [ADR-026 — Convite e credencial temporária](../../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (aprovado), que divide o envio: a Auth API gera a senha e envia o e-mail de primeiro acesso, para que a senha não passe pelo Serviço de Usuários ([ADR-025 — Dados de usuário na autenticação](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)), e o Serviço de Usuários envia depois o e-mail com o link de download (seção "Comando de emissão da credencial temporária", passo 6). O [Conteúdo e Mensagens — E-mails do Convite](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md) dividiu em dois textos a tela do e-mail de boas-vindas enviada por Bianca Volpato em 2026-10-08, que reunia senha e download numa mensagem só, e deixou pendente a confirmação com UX/UI.
+No teste de 2026-10-22, o convite gerou dois e-mails no Mailpit: um com o link de download e outro com a senha temporária. Isso segue o [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md) (aprovado), que divide o envio: a Auth API gera a senha e envia o e-mail de primeiro acesso, para que a senha não passe pelo Serviço de Usuários ([ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md)), e o Serviço de Usuários envia depois o e-mail com o link de download (seção "Comando de emissão da credencial temporária", passo 6). O [Conteúdo e Mensagens — E-mails do Convite](../../05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md) dividiu em dois textos a tela do e-mail de boas-vindas enviada por Bianca Volpato em 2026-10-08, que reunia senha e download numa mensagem só, e deixou pendente a confirmação com UX/UI.
 
 **Decisão de Eduardo Kipper em 2026-10-23:** o convite segue o Figma, com um único e-mail.
 
@@ -55,12 +55,12 @@ Para não fazer a senha passar pelo Serviço de Usuários, a forma que preserva 
 
 ## Regras e referências
 
-- [ADR-026 — Convite e credencial temporária](../../../docs/02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), seções "Comando de emissão da credencial temporária" e "Reenvio e cancelamento";
-- [ADR-025 — Dados de usuário na autenticação](../../../docs/02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md);
-- [Contrato OpenAPI — Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), `issueTemporaryPassword`;
-- [Contrato OpenAPI — Usuários](../../../docs/04-contratos/openapi/usuarios.openapi.yaml), `inviteUser` e `resendInvitation`;
-- [Conteúdo e Mensagens — E-mails do Convite](../../../docs/05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md);
-- [TASK-DOC-041](../../../docs/09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md), que registrou a decisão de 2026-10-06.
+- [ADR-026 — Convite e credencial temporária](../../02-arquitetura/adrs/ADR-026-convite-e-credencial-temporaria.md), seções "Comando de emissão da credencial temporária" e "Reenvio e cancelamento";
+- [ADR-025 — Dados de usuário na autenticação](../../02-arquitetura/adrs/ADR-025-dados-de-usuario-na-autenticacao.md);
+- [Contrato OpenAPI — Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), `issueTemporaryPassword`;
+- [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `inviteUser` e `resendInvitation`;
+- [Conteúdo e Mensagens — E-mails do Convite](../../05-experiencia-do-usuario/conteudo-e-mensagens/conteudo-dos-e-mails-do-convite.md);
+- [TASK-DOC-041](../../09-tasks/documentacao/task-doc-041-atualizar-acervo-para-cadastro-por-convite.md), que registrou a decisão de 2026-10-06.
 
 ## Critérios de aceite
 

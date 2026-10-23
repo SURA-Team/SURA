@@ -1,15 +1,15 @@
 ---
 tipo: task
-status: rascunho
+status: aprovado
 identificador: TASK-AUTH-040
 modulo: autenticacao-e-acessos
 area: frontend
 atualizado_em: 2026-10-23
-aprovado_por:
-aprovado_em:
+aprovado_por: Eduardo Kipper
+aprovado_em: 2026-10-22
 tags:
   - tipo/task
-  - status/rascunho
+  - status/aprovado
   - area/frontend
   - modulo/autenticacao-e-acessos
 ---
@@ -26,7 +26,7 @@ Categoria: frontend. Módulo: Autenticação e Acessos.
 
 Na `dev` do `sura-app`, em 2026-10-23, a fachada `src/services/permissions/permissions-service.js` reexporta `getUserPermissions` do mock nos dois modos. O mock deriva as permissões dos papéis da sessão por uma tabela fixa (`src/services/mocks/fixtures/permissions-fixtures.js`), em que o `admin` tem, por exemplo, `files.files.read` e `files.files.create`. Os usos estão no hook `useUserPermissions` e nas telas de cadastro e edição de propriedade, setor e cargo.
 
-A Auth API já implementa `getCurrentUserPermissions` ([TASK-AUTH-018](../../../docs/09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), concluída), e o ponto de entrada local já encaminha `/api/v1/auth/me/permissions` ([TASK-INFRA-018](../../../docs/09-tasks/infraestrutura/task-infra-018-autenticacao-e-cors-no-ponto-de-entrada-local.md)). Sem esta Task, o aplicativo sem mocks oferece ações que o servidor recusa e esconde ações que o servidor aceita, o que confunde o diagnóstico dos testes manuais, como o do módulo de Arquivos em 2026-10-22.
+A Auth API já implementa `getCurrentUserPermissions` ([TASK-AUTH-018](../../09-tasks/backend/task-auth-018-resolucao-de-permissoes-com-cache-e-fail-closed.md), concluída), e o ponto de entrada local já encaminha `/api/v1/auth/me/permissions` ([TASK-INFRA-018](../../09-tasks/infraestrutura/task-infra-018-autenticacao-e-cors-no-ponto-de-entrada-local.md)). Sem esta Task, o aplicativo sem mocks oferece ações que o servidor recusa e esconde ações que o servidor aceita, o que confunde o diagnóstico dos testes manuais, como o do módulo de Arquivos em 2026-10-22.
 
 ## Repositório e branch
 
@@ -50,10 +50,10 @@ A Auth API já implementa `getCurrentUserPermissions` ([TASK-AUTH-018](../../../
 
 ## Regras e referências
 
-- [Contrato OpenAPI — Autenticação e Acessos](../../../docs/04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `getCurrentUserPermissions` e respostas 401, 403 e 503;
-- [ADR-007 — Modelo de autorização](../../../docs/02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md): a interface pode ocultar ações, mas o backend valida toda permissão (`RNF-SEG-04`);
-- [ADR-019 — Respostas de autorização](../../../docs/02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
-- [ADR-012 — Versionamento em /api/v1](../../../docs/02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md).
+- [Contrato OpenAPI — Autenticação e Acessos](../../04-contratos/openapi/autenticacao-e-acessos.openapi.yaml), operação `getCurrentUserPermissions` e respostas 401, 403 e 503;
+- [ADR-007 — Modelo de autorização](../../02-arquitetura/adrs/ADR-007-modelo-de-autorizacao.md): a interface pode ocultar ações, mas o backend valida toda permissão (`RNF-SEG-04`);
+- [ADR-019 — Respostas de autorização](../../02-arquitetura/adrs/ADR-019-respostas-autorizacao.md);
+- [ADR-012 — Versionamento em /api/v1](../../02-arquitetura/adrs/ADR-012-versionamento-publico-api-v1.md).
 
 ## Requisitos técnicos
 
