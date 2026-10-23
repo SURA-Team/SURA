@@ -2,6 +2,7 @@
 tipo: task
 status: rascunho
 identificador: TASK-DOC-047
+execucao: concluida
 modulo: estrutura-organizacional
 area: documentacao
 atualizado_em: 2026-10-23
@@ -10,6 +11,7 @@ aprovado_em:
 tags:
   - tipo/task
   - status/rascunho
+  - execucao/concluida
   - area/documentacao
   - modulo/estrutura-organizacional
 ---
@@ -64,7 +66,7 @@ A [Especificação de UX/UI — Estrutura Organizacional](../../05-experiencia-d
 
 ## Critérios de aceite
 
-- [ ] O contrato tem `activateSector` e `activateProperty`, com permissão, `If-Match`, respostas e regras declaradas, e o arquivo passa na validação OpenAPI usada no repositório.
+- [x] O contrato tem `activateSector` e `activateProperty`, com permissão, `If-Match`, respostas e regras declaradas, e o arquivo passa na validação OpenAPI usada no repositório.
 - [x] A descrição das duas operações diz que a reativação não restaura vínculos, responsáveis nem convites, com as regras citadas por identificador.
 - [x] `activateProperty` declara que a propriedade volta à situação `active`.
 - [x] `activateJobTitle` tem `x-sura-status` igual à situação no `org-api`.
