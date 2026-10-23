@@ -4,13 +4,8 @@ status: aprovado
 identificador: TASK-DOC-018
 modulo: autenticacao-e-acessos
 area: documentacao
-<<<<<<< HEAD
-atualizado_em: 2026-09-23
-aprovado_por: Guilherme Fischer
-=======
 atualizado_em: 2026-09-27
 aprovado_por: Eduardo Kipper
->>>>>>> 78a4d7d142566e512b5c42e560807b4f3c5d98d2
 aprovado_em: 2026-09-27
 tags:
   - tipo/task
