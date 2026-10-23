@@ -50,6 +50,13 @@ describe("perfis do cargo (mock)", () => {
     await expect(getJobTitleRoles("job-title-concierge", HR)).resolves.toEqual(result);
   });
 
+  it("sugere perfis para os cargos usados no mock de Usuários (TASK-USER-018)", async () => {
+    await expect(getJobTitleRoles("job-title-recepcionista", HR)).resolves.toEqual({
+      jobTitleId: "job-title-recepcionista",
+      roles: [{ code: "recepcao", name: "Recepção" }],
+    });
+  });
+
   it("devolve lista vazia para cargo sem perfil", async () => {
     await expect(getJobTitleRoles("job-title-x", HR)).resolves.toEqual({
       jobTitleId: "job-title-x",

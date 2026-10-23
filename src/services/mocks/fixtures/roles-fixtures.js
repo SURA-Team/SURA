@@ -65,6 +65,18 @@ export const MOCK_JOB_TITLE_ROLE_SEEDS = Object.freeze({
   "job-title-financial-analyst": ["colaborador"],
   "job-title-hr-analyst": ["recursos-humanos"],
   "job-title-it-support": ["colaborador"],
+  // A estrutura do mock de Usuários (`users-fixtures.js`) dá aos cargos ids
+  // tirados do nome em português; sem estas entradas, a transferência no mock
+  // nunca teria perfis sugeridos (TASK-USER-018).
+  "job-title-recepcionista": ["recepcao"],
+  "job-title-supervisor-de-recepcao": ["recepcao"],
+  "job-title-camareira": ["governanca"],
+  "job-title-governanta": ["governanca"],
+  "job-title-auxiliar-de-governanca": ["governanca"],
+  "job-title-analista-financeiro": ["colaborador"],
+  "job-title-assistente-financeiro": ["colaborador"],
+  "job-title-analista-de-rh": ["recursos-humanos"],
+  "job-title-atendente": ["recepcao"],
 });
 
 // Salvar as permissões deste perfil simula a Auth API indisponível na
