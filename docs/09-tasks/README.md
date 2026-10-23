@@ -150,7 +150,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-ORG-023](backend/task-org-023-reativar-setor-e-propriedade.md) | Backend | Reativar setor e propriedade no org-api | `aprovado` |
 | [TASK-ORG-024](frontend/task-org-024-reativar-cargo-setor-e-propriedade-no-aplicativo.md) | Frontend | Reativar cargo, setor e propriedade no aplicativo | `aprovado` |
 | [TASK-ORG-025](frontend/task-org-025-preencher-endereco-da-propriedade-pelo-cep.md) | Frontend | Preencher o endereço da propriedade pelo CEP no aplicativo | `aprovado` |
-| [TASK-ORG-026](backend/task-org-026-contagem-de-colaboradores-e-ranking-de-presenca-dos-setores.md) | Backend | Contar colaboradores dos setores e expor o ranking de presença | `aprovado` |
+| [TASK-ORG-026](backend/task-org-026-contagem-de-colaboradores-e-ranking-de-presenca-dos-setores.md) | Backend | Contar colaboradores dos setores e expor o ranking de presença | `aprovado` · execução `concluida` |
 | [TASK-ORG-027](frontend/task-org-027-ajustes-do-aplicativo-vistos-no-teste-sem-mocks.md) | Frontend | Ajustes do aplicativo de Estrutura vistos no teste sem mocks | `aprovado` |
 | [TASK-USER-003](backend/task-user-003-consulta-de-vinculos-e-contagens.md) | Backend | Expor a consulta de vínculos e contagens no Serviço de Usuários | `aprovado` · execução `concluida` |
 | [TASK-USER-004](backend/task-user-004-manter-perfis-e-expor-a-auth-api.md) | Backend | Manter perfis e expô-los à Auth API | `aprovado` · execução `concluida` |

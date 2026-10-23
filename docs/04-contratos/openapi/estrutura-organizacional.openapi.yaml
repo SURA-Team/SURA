@@ -5,9 +5,9 @@
 # aprovado_por: Eduardo Kipper
 # aprovado_em: 2026-10-23
 # Status: aprovado
-# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017 e TASK-DOC-047
-# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023)
-# Branch: docs/task-doc-047-reativacao-de-setor-e-propriedade
+# Task: TASK-DOC-038, TASK-DOC-041 (subtask 041.5), TASK-DOC-042, TASK-ORG-020, TASK-DOC-043, TASK-DOC-045, TASK-DOC-046, TASK-ORG-017, TASK-DOC-047 e TASK-ORG-026
+# Origem da alteração: TASK-DOC-047: operações `activateSector` e `activateProperty`, no modelo das inativações decidido por Eduardo Kipper em 2026-10-22, e `x-sura-status` de `activateJobTitle` igual à implementação do `org-api`; `activateProperty` exige o responsável no corpo (400 `VALIDATION_ERROR` sem ele) e responde 409 `PROPERTY_NOT_INACTIVE` para propriedade `active` ou em `implementation`, por decisões de Eduardo Kipper de 2026-10-22; `inactivateProperty` encerra o responsável (`managerId` ausente na propriedade inativa, histórico na auditoria), por decisão de Eduardo Kipper de 2026-10-23; `createProperty`, `updateProperty` e `activateProperty` conferem o `managerId` em `listPropertyManagerCandidates` (400 `VALIDATION_ERROR` para quem não é candidato, 503 sem resposta do Serviço de Usuários), por decisão de Eduardo Kipper de 2026-10-23 (TASK-ORG-023); TASK-ORG-026: `Sector.collaboratorsCount` nullable, null quando o Serviço de Usuários não responde, e `value` e `max` de `getSectorPresenceRanking` nullable, null com `metric=collaborators` nessa situação, por decisão de Eduardo Kipper em 2026-10-22; coluna Colaboradores de `exportSectorsReport` vazia na mesma situação; desempate do ranking pela ordem alfabética do nome do setor, por decisão de Eduardo Kipper em 2026-10-23
+# Branch: backend/task-org-026-colaboradores-e-ranking-dos-setores
 
 openapi: 3.0.3
 
@@ -1086,8 +1086,15 @@ paths:
       x-sura-permissao: structures.sectors.read
       description: |
         Somente setores ativos participam. A ordenação é decrescente por `value`, com
-        desempate estável. O ranking representa toda a rede e ignora os filtros da
-        listagem.
+        desempate estável pela ordem alfabética do nome do setor. O ranking representa
+        toda a rede e ignora os filtros da listagem.
+
+        Com `metric=collaborators`, o `value` vem de `countSectorUserLinks`, do contrato
+        de Usuários, com o mesmo critério de `Sector.collaboratorsCount`. Quando o Serviço
+        de Usuários não responde dentro do timeout ou está com o circuit breaker aberto,
+        a resposta continua 200, com `value` de todos os itens e `max` null, e os itens
+        ficam na ordem alfabética do nome. Com `metric=properties`, `value` e `max` nunca são
+        null.
       parameters:
         - name: metric
           in: query
@@ -1141,9 +1148,17 @@ paths:
                             value:
                               type: integer
                               format: int32
+                              nullable: true
+                              description: |
+                                Null somente com `metric=collaborators` e o Serviço de
+                                Usuários indisponível.
                       max:
                         type: integer
                         format: int32
+                        nullable: true
+                        description: |
+                          Maior `value` da rede. Null somente com `metric=collaborators`
+                          e o Serviço de Usuários indisponível.
               example:
                 success: true
                 data:
@@ -1250,6 +1265,9 @@ paths:
         | Cabeçalhos e valores | Traduzidos para português do Brasil |
 
         Colunas: Setor, Tipo, Presença, Propriedades, Colaboradores e Status.
+
+        A coluna Colaboradores traz o `collaboratorsCount` do setor e fica vazia quando o
+        Serviço de Usuários não responde, como o campo null de `Sector`.
 
         O aplicativo faz a requisição com o header `Authorization` e entrega o arquivo a
         partir da resposta; não há navegação direta do navegador para a rota. Cada
@@ -2710,6 +2728,13 @@ components:
         collaboratorsCount:
           type: integer
           format: int32
+          nullable: true
+          description: |
+            Usuários com vínculo oficial no setor, somados em todas as propriedades, pela
+            contagem `linkedUsersCount` de `countSectorUserLinks`, do contrato de Usuários.
+            Convites pendentes não contam. O campo está sempre presente e é null quando o
+            Serviço de Usuários não responde dentro do timeout ou está com o circuit
+            breaker aberto; a operação continua respondendo com sucesso.
         status:
           $ref: '#/components/schemas/SectorStatus'
 
