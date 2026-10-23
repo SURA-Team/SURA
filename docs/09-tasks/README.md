@@ -75,6 +75,7 @@ Uma task pertence a uma única categoria. Quando uma entrega exigir trabalho em 
 | [TASK-AUTH-039](backend/task-auth-039-concluir-a-troca-de-senha-no-primeiro-acesso.md) | Backend | Concluir a troca de senha no primeiro acesso | `aprovado` · execução `concluida` |
 | [TASK-AUTH-040](frontend/task-auth-040-consumir-permissoes-efetivas-no-aplicativo.md) | Frontend | Consumir no aplicativo as permissões efetivas da Auth API | `aprovado` · execução `concluida` |
 | [TASK-AUTH-041](backend/task-auth-041-enviar-e-mail-unico-do-convite.md) | Backend | Enviar o convite em um único e-mail pela Auth API | `aprovado` · execução `concluida` |
+| [TASK-AUTH-042](backend/task-auth-042-senha-temporaria-curta-e-facil-de-copiar.md) | Backend | Gerar a senha temporária do convite curta e fácil de copiar | `aprovado` · execução `concluida` |
 | [TASK-DOC-015](documentacao/task-doc-015-decidir-e-formalizar-adrs-propostos.md) | Documentação | Decidir e formalizar os ADRs propostos | `aprovado` · execução `concluida` |
 | [TASK-DOC-016](documentacao/task-doc-016-elaborar-visao-do-produto-do-sura.md) | Documentação | Elaborar a Visão do Produto do SURA | `rascunho` |
 | [TASK-DOC-017](documentacao/task-doc-017-atualizar-contrato-openapi-autenticacao.md) | Documentação | Atualizar o contrato OpenAPI de Autenticação e Acessos | `aprovado` |
