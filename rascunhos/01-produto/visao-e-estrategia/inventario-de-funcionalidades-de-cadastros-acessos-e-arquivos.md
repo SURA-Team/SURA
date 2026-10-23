@@ -7,8 +7,8 @@ modulo:
   - arquivos
 area: produto
 atualizado_em: 2026-10-22
-aprovado_por:
-aprovado_em:
+aprovado_por: Guilherme Fischer
+aprovado_em: 2026-10-23
 tags:
   - status/rascunho
   - tipo/produto
