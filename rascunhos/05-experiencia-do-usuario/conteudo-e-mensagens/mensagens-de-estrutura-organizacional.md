@@ -164,7 +164,7 @@ Aparece quando o colaborador escolhe "Cancelar" com dados preenchidos ou alterad
 | CEP encontrado, no campo CEP | **Endereço encontrado** | sem frame; modelo USR 03.2 |
 | CEP não encontrado, ou consulta sem resposta (`ADDRESS_NOT_FOUND`), no campo CEP | **CEP não encontrado. Preencha o endereço abaixo.** | sem frame; modelo USR 03.3 |
 
-Os textos da consulta do CEP repetem os do autocadastro, na [Especificação de UX/UI — Usuários](../especificacoes/especificacao-de-ux-ui-usuarios.md), e valem enquanto estiver pendente a confirmação de que a consulta entra no cadastro de propriedade (seção 8). O CEP em formato inválido usa **Informe um CEP válido.**, da seção 3.4.
+Os textos da consulta do CEP repetem os do autocadastro, na [Especificação de UX/UI — Usuários](../especificacoes/especificacao-de-ux-ui-usuarios.md), porque o cadastro e a edição de propriedade consultam o CEP no mesmo modelo, por decisão de Bianca Volpato de 2026-10-23, registrada na seção 5.2.1 da especificação de UX/UI. O CEP em formato inválido usa **Informe um CEP válido.**, da seção 3.4.
 
 ### 4.2 Foto indisponível e dados de serviços vizinhos
 
@@ -399,7 +399,9 @@ A lista de cargos do setor passou para o menu Vínculos, por decisão de Eduardo
 
 > **PENDENTE:** a `RN-ORG-28` (em revisão) pede que os setores da propriedade reativada sejam associados de novo, mas os setores vêm do tipo da propriedade (ADR-017). A confirmação da seção 4.6 não cita setores até a conciliação.
 
-> **PENDENTE:** confirmar que o preenchimento pelo CEP entra no cadastro de propriedade, decisão de Produto e de UX registrada na [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md). Também falta decidir se o CEP inválido usa o texto desta área ("Informe um CEP válido.") ou o do autocadastro ("CEP inválido. Confira os números digitados.").
+O preenchimento pelo CEP no cadastro e na edição de propriedade foi decidido por Bianca Volpato em 2026-10-23, em resposta à pendência da [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md).
+
+> **PENDENTE:** decidir se o CEP inválido usa o texto desta área ("Informe um CEP válido.") ou o do autocadastro ("CEP inválido. Confira os números digitados.").
 
 ## 9. Referências
 

@@ -53,7 +53,7 @@ Esta especificação define o comportamento, os estados, as validações e as me
 | [Fluxos principais do usuário de Estrutura Organizacional](../userflows/fluxos-principais-do-usuario-estrutura-organizacional.md) e [Mapa do Módulo — Gestão de Cadastros, Acessos e Arquivos](../sitemap/mapa-do-modulo-gestao-de-cadastros-acessos-e-arquivos.md), seções 16 e 17 | em revisão, ainda não validado | Navegação e estados previstos |
 | [Inventário de wireframes](../figma/inventario-de-wireframes.md) e [Design System do SURA](../design-system/design-system-do-sura.md) | aprovado | Frames e componentes |
 | [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md) | aprovado | Textos das mensagens que os frames não trazem |
-| [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `lookupAddressByPostalCode` | aprovado, decisão aceita; contrato vigente | Consulta do endereço pelo CEP (5.2.1). O ADR trata do autocadastro; o uso na propriedade está pendente |
+| [ADR-027 — Consulta de endereço por CEP com ViaCEP](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.yaml), `lookupAddressByPostalCode` | aprovado, decisão aceita; contrato vigente | Consulta do endereço pelo CEP (5.2.1). O ADR trata do autocadastro; o uso na propriedade foi decidido em 2026-10-23 e aguarda a confirmação do decisor do ADR |
 | [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md), etapa Endereço do autocadastro | aprovado | Referência de comportamento e de textos da consulta do CEP |
 
 Os frames foram consultados no Figma em 2026-10-08. Os textos entre aspas nesta especificação foram transcritos dos frames. As mensagens que os frames não trazem estão no [Conteúdo e Mensagens — Estrutura Organizacional](../conteudo-e-mensagens/mensagens-de-estrutura-organizacional.md), citado abaixo como "Mensagens".
@@ -169,7 +169,7 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | Etapa | Campos (rótulo no frame) | Validações e regras |
 | --- | --- | --- |
 | 1. Dados básicos | Nome da propriedade; Tipo de propriedade; CNPJ; Status | Todos obrigatórios (`RN-ORG-198`). Tipo: Hotel ou Sede (`hotel`, `headquarters`), **definido no cadastro e imutável depois** (ADR-017). CNPJ único entre as propriedades; duplicidade recusada com `PROPERTY_ALREADY_EXISTS`. Status: somente "Ativa", para a propriedade em funcionamento, ou "Em implantação", para a que está sendo implantada e já tem funcionários (`RN-ORG-199`) |
-| 2. Endereço | CEP; Estado; Cidade; Endereço completo | Todos obrigatórios (`RN-ORG-198`). Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor. O CEP preenche Estado, Cidade e Endereço completo, conforme 5.2.1 |
+| 2. Endereço | CEP; Estado; Cidade; Logradouro; Número; Complemento; Bairro | CEP, Estado, Cidade e Logradouro obrigatórios (`RN-ORG-198`); Complemento opcional; Número e Bairro: ver pendência em 5.2.1. Estado com sigla de 2 letras (`stateCode`); a região é derivada do estado pelo servidor. O CEP preenche Estado, Cidade, Logradouro e Bairro, e o aplicativo compõe `addressLine`, conforme 5.2.1 |
 | 3. Contato e observações | Responsável; Telefone de contato; E-mail; Observações | Responsável obrigatório desde o cadastro (`RN-ORG-32` e `RN-ORG-198`); telefone, e-mail e observações opcionais. E-mail em formato válido |
 | 4. Foto (opcional) | Área "Adicione uma foto" / "Toque para selecionar ou tirar uma foto"; "Selecionar foto"; Descrição da foto ("Até 500 caracteres; o texto será usado como descrição acessível.") | A foto é enviada ao Serviço de Arquivos **antes** de salvar, e o cadastro leva o `photoFileId` (ADR-015). Formatos e tamanho: ver pendência |
 
@@ -194,7 +194,9 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 
 #### 5.2.1 Preenchimento do endereço pelo CEP
 
-> **PENDENTE:** confirmar que o preenchimento pelo CEP entra no cadastro de propriedade. O [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md) e `lookupAddressByPostalCode` foram desenhados para o autocadastro; usar a mesma consulta na propriedade é decisão de Produto e de UX, conforme a [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md). O comportamento abaixo é a proposta para essa decisão, no modelo da etapa Endereço do autocadastro, descrita na [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md).
+> **Decisão:** por Bianca Volpato em 2026-10-23, o cadastro e a edição de propriedade consultam o endereço pelo CEP, no modelo da etapa Endereço do autocadastro, descrita na [Especificação de UX/UI — Usuários](especificacao-de-ux-ui-usuarios.md). A decisão responde à pendência da [TASK-UX-018](../../09-tasks/ux-ui/task-ux-018-especificar-reativacao-e-preenchimento-por-cep-em-estrutura.md) e à issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191).
+
+> **PENDENTE:** o [ADR-027](../../02-arquitetura/adrs/ADR-027-consulta-de-endereco-por-cep-com-viacep.md), decidido por Eduardo Kipper, trata só do autocadastro. Confirmar com o decisor do ADR que a consulta pelo Serviço de Usuários também atende a propriedade, ou registrar essa extensão em novo ADR.
 
 **Frames:** ainda não desenhados para a propriedade (seção 11). Os frames equivalentes do autocadastro são [USR 03.12 · Cadastrar — Endereço — Consulta do CEP em andamento](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2329-2470), [USR 03.2 · Cadastrar — Endereço — CEP encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2153-1262), [USR 03.3 · Cadastrar — Endereço — CEP não encontrado](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2555) e [USR 03.4 · Cadastrar — Endereço — CEP inválido](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFRAME?node-id=2298-2696).
 
@@ -212,15 +214,22 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 | `postalCode` | CEP | `zipCode`, só com dígitos |
 | `state` (sigla da UF) | Estado | `stateCode` |
 | `city` | Cidade | `city` |
-| `street` e `district` | Endereço completo | `addressLine` |
+| `street` | Logradouro | parte de `addressLine` |
+| — | Número | parte de `addressLine` |
+| — | Complemento (opcional) | parte de `addressLine` |
+| `district` | Bairro | parte de `addressLine` |
+
+**Composição do endereço:** a tela tem os campos separados Logradouro, Número, Complemento e Bairro, no lugar de "Endereço completo", e o aplicativo monta `addressLine` no formato `<logradouro>, <número>, <complemento> — <bairro>`, omitindo o complemento quando ele estiver vazio, como no exemplo do contrato: "Avenida Central, 120 — Centro". O contrato não muda.
+
+> **Decisão:** por Bianca Volpato em 2026-10-23, a etapa Endereço da propriedade troca "Endereço completo" pelos campos separados Logradouro, Número, Complemento (opcional) e Bairro, como no autocadastro, e o aplicativo compõe `addressLine` no formato acima. A decisão responde à pendência da TASK-UX-018 e à issue [SURA-Team/docs-sura#191](https://github.com/SURA-Team/docs-sura/issues/191).
 
 **Estados:**
 
 | Estado | Comportamento |
 | --- | --- |
-| Consultando o CEP | O campo CEP mostra "Buscando o endereço…"; Estado, Cidade e Endereço completo ficam esmaecidos, e "Próximo" ou "Salvar alterações" fica desabilitado até o resultado |
-| CEP encontrado | O campo CEP mostra "Endereço encontrado". Estado e Cidade aparecem preenchidos, com aparência de campo bloqueado; para corrigi-los, o colaborador corrige o CEP. Endereço completo aparece preenchido com `street` e `district` e continua editável, para receber o número e o complemento, que a consulta não devolve (ADR-027) |
-| CEP não encontrado, ou ViaCEP indisponível ou sem resposta | A consulta devolve `ADDRESS_NOT_FOUND` (HTTP 404) nos dois casos. O campo CEP fica em destaque de aviso, com o texto da seção 4.1 das Mensagens; Estado, Cidade e Endereço completo ficam vazios e editáveis, e o colaborador os preenche manualmente, sem bloqueio |
+| Consultando o CEP | O campo CEP mostra "Buscando o endereço…"; Estado, Cidade, Logradouro, Número, Complemento e Bairro ficam esmaecidos, e "Próximo" ou "Salvar alterações" fica desabilitado até o resultado |
+| CEP encontrado | O campo CEP mostra "Endereço encontrado". Estado, Cidade, Logradouro e Bairro aparecem preenchidos, com aparência de campo bloqueado; para corrigi-los, o colaborador corrige o CEP. Número e Complemento, que a consulta não devolve (ADR-027), ficam editáveis |
+| CEP não encontrado, ou ViaCEP indisponível ou sem resposta | A consulta devolve `ADDRESS_NOT_FOUND` (HTTP 404) nos dois casos. O campo CEP fica em destaque de aviso, com o texto da seção 4.1 das Mensagens; Estado, Cidade, Logradouro, Número, Complemento e Bairro ficam vazios e editáveis, e o colaborador os preenche manualmente, sem bloqueio |
 | CEP em formato inválido | O campo CEP fica em destaque de erro, com "Informe um CEP válido." (seção 3.4 das Mensagens); não há consulta, e "Próximo" ou "Salvar alterações" fica desabilitado |
 
 **Regras:**
@@ -230,7 +239,9 @@ Os frames [PROP 04.6](https://www.figma.com/design/3MlgOKlfzupVt9GX9dqxdw/WIREFR
 - A região continua derivada do estado pelo servidor, e não pela consulta.
 - `lookupAddressByPostalCode` exige apenas autenticação, sem permissão própria. A consulta no backend é implementada na [TASK-USER-016 — Consultar endereço pelo CEP no Serviço de Usuários](../../09-tasks/backend/task-user-016-consultar-endereco-por-cep.md).
 
-> **PENDENTE:** o contrato de Estrutura guarda o endereço em um só campo (`addressLine`), sem bairro, e a consulta devolve `street` e `district` separados. Definir a composição de `addressLine` (por exemplo, a ordem de logradouro, número e bairro e o separador entre eles). O exemplo do contrato, "Avenida Central, 120 — Centro", sugere logradouro, número e bairro, mas não é uma regra.
+> **PENDENTE:** a `RN-ORG-198` torna o logradouro obrigatório, mas não trata de número e bairro. Definir se Número e Bairro são obrigatórios na propriedade; no autocadastro, o número é opcional.
+
+> **PENDENTE:** o contrato devolve o endereço gravado como um só texto (`addressLine`). Definir como a seção Endereço da edição preenche os campos separados de uma propriedade já cadastrada, inclusive as gravadas antes desta decisão, cujo texto pode não seguir o formato acima.
 
 > **PENDENTE:** a mensagem de CEP inválido da propriedade ("Informe um CEP válido.", seção 3.4 das Mensagens) difere da do autocadastro ("CEP inválido. Confira os números digitados.", Especificação de UX/UI — Usuários). Definir se os textos devem ser iguais.
 
@@ -672,7 +683,7 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 | Setores do tipo de propriedade | Erros de setor inexistente e sem permissão |
 | Setor | Botões de editar e inativar no detalhe |
 | Cadastros de propriedade e de setor | Indicação dos campos obrigatórios e opcionais (`RN-ORG-198` e `RN-ORG-200`), e somente "Ativa" e "Em implantação" no "Status" do cadastro de propriedade |
-| Endereço da propriedade, no cadastro (PROP 02.2) e na edição (PROP 04.2) | Consultando o CEP, CEP encontrado, CEP não encontrado e CEP inválido (5.2.1), no modelo de USR 03.12, 03.2, 03.3 e 03.4 |
+| Endereço da propriedade, no cadastro (PROP 02.2) e na edição (PROP 04.2) | Campos Logradouro, Número, Complemento e Bairro no lugar de "Endereço completo", e os estados consultando o CEP, CEP encontrado, CEP não encontrado e CEP inválido (5.2.1), no modelo de USR 03.12, 03.2, 03.3 e 03.4 |
 | Reativação de propriedade (detalhe, PROP 03) | Ação "Reativar" no detalhe da propriedade inativa, pop-up de confirmação, aviso de reativada e propriedade já ativa (5.8) |
 | Reativação de setor (detalhe, SET 03) | Ação "Reativar" no detalhe do setor inativo, pop-up de confirmação, aviso de reativado e setor já ativo (6.7) |
 | Reativação de cargo (detalhe, CARG 03) | Ação "Reativar cargo" no detalhe do cargo inativo, pop-up de confirmação, aviso de reativado e cargo já ativo (7.6) |
@@ -710,8 +721,9 @@ Em 2026-10-08, foram desenhados no Figma os estados de carregando, sem permissã
 - [ ] Depois da reativação, a situação aparece como "Ativa" na propriedade e "Ativo" no setor e no cargo, e o item volta à lista padrão.
 - [ ] Depois da reativação, a propriedade não recupera responsáveis, usuários nem convites, o setor continua sem presença, e o cargo não recupera ocupantes.
 - [ ] Reativar um item já ativo não altera nada e recarrega a situação atual.
-- [ ] No cadastro e na edição da propriedade, um CEP encontrado preenche Estado e Cidade, bloqueados, e Endereço completo, editável.
-- [ ] Um CEP não encontrado, ou a consulta sem resposta, deixa Estado, Cidade e Endereço completo vazios e editáveis, e não bloqueia o cadastro.
+- [ ] No cadastro e na edição da propriedade, um CEP encontrado preenche Estado, Cidade, Logradouro e Bairro, bloqueados, e deixa Número e Complemento editáveis.
+- [ ] Um CEP não encontrado, ou a consulta sem resposta, deixa Estado, Cidade, Logradouro, Número, Complemento e Bairro vazios e editáveis, e não bloqueia o cadastro.
+- [ ] O cadastro com Logradouro "Avenida Central", Número "120", sem Complemento e com Bairro "Centro" envia `addressLine` igual a "Avenida Central, 120 — Centro".
 - [ ] Um CEP em formato inválido mostra a mensagem de CEP inválido sem consultar o endereço.
 - [ ] Na edição da propriedade, abrir a seção Endereço não substitui o endereço gravado.
 
