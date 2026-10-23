@@ -1,3 +1,4 @@
+process.env.EXPO_PUBLIC_USE_MOCKS = "true";
 process.env.EXPO_PUBLIC_MOCK_LATENCY_MS = "0";
 
 const { getUserPermissions } = require("../permissions/permissions-service");

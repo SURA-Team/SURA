@@ -93,7 +93,15 @@ Cobertos hoje em `src/services/__tests__`:
   `Content-Disposition` e erro no envelope JSON;
 - entrega do arquivo (`deliver-file.test.js`): gravação dos bytes no cache e
   folha de compartilhamento no Android e no iOS; `Blob` local na web;
-- permissões do usuário;
+- permissões do usuário: tabela por papel no modo mock
+  (`permissions-service.test.js`) e, com os mocks desligados
+  (TASK-AUTH-040, `permissions-service.api.test.js`), `GET /api/v1/auth/me/permissions`
+  autenticado pelo cliente HTTP real com `fetch` simulado: sucesso, permissão
+  com escopo, 401 com o tratamento de sessão, 403, 404, 503, falha de rede e
+  resposta inválida, sem cair na tabela do mock; nas telas de cargos
+  (`job-title-effective-permissions.test.js`), o `admin` sem
+  `structures.jobTitles.create` não vê o cadastro, e o 503 mostra a falha de
+  carregamento com "Tentar novamente";
 - garantia de que `fetch` não é chamado no modo mock, e de que a chamada real
   acontece quando os mocks estão desligados.
 

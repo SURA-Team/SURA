@@ -1,11 +1,28 @@
-// Fachada publica do servico de permissoes.
-//
-// Assim como as propriedades, ainda nao ha endpoint real de permissoes. Os dois
-// modos usam a lista local de `src/services/mocks/fixtures/permissions-fixtures.js`.
-//
-// Quando o endpoint existir, criar `permissions-service.api.js` e trocar este
-// re-export por `selectServiceImplementation`, como em `auth-service.js`.
-export { getUserPermissions } from "./permissions-service.mock";
+import { selectServiceImplementation } from "../service-mode";
+import * as apiImplementation from "./permissions-service.api";
+import * as mockImplementation from "./permissions-service.mock";
+
+// Fachada pública do serviço de permissões. Com os mocks desligados, as
+// permissões efetivas vêm de `getCurrentUserPermissions`
+// (`GET /auth/me/permissions`); com os mocks, da tabela por papel de
+// `src/services/mocks/fixtures/permissions-fixtures.js` (TASK-AUTH-040).
+function implementation() {
+  return selectServiceImplementation(apiImplementation, mockImplementation);
+}
+
+/**
+ * Códigos das permissões do usuário da sessão. `{ roles }` só é usado pelo
+ * mock, que não tem sessão; a API real deriva o usuário do access token. Uma
+ * falha da consulta é rejeitada, e a tela mostra o estado de falha de
+ * carregamento, sem conceder nenhuma permissão.
+ *
+ * @param {{ roles?: string[] }} [context]
+ * @returns {Promise<string[]>}
+ */
+export async function getUserPermissions(context = {}) {
+  return implementation().getUserPermissions(context);
+}
+
 export { ROLES, hasRole, isAdmin } from "./roles";
 
 // Vocabulario de permissoes que o app conhece. Quem decide quais delas o usuario
