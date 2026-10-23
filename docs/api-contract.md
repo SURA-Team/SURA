@@ -189,6 +189,12 @@ autenticadas.
 
 Como o app monta os corpos (`features/properties/property-form-model.js`):
 
+- `addressLine` é composto dos campos Logradouro, Número, Complemento e Bairro
+  no formato `<logradouro>, <número>, <complemento> — <bairro>`, sem as partes
+  vazias (seção 5.2.1 da especificação, TASK-ORG-025). Na edição, o texto
+  gravado nesse formato volta aos campos; o que não segue o formato vai inteiro
+  para Logradouro. Uma recusa em `addressLine` aponta Logradouro.
+
 - CNPJ, CEP e telefone vão só com dígitos; a máscara é da interface;
 - a UF vai em `stateCode`; a região é derivada pelo servidor;
 - opcionais vazios (telefone, e-mail, observações, foto) ficam fora do corpo;
@@ -394,7 +400,9 @@ Divergências conhecidas:
   que faltam no contrato.
 - `getMyProfile`, `completeMyRegistration` e `lookupAddressByPostalCode`
   chamam `/users/me`, `/users/me/registration` e `/users/address-lookup` no
-  modo real (TASK-USER-022). `uploadProfilePhoto` envia a foto ao Serviço de
+  modo real (TASK-USER-022). O endereço da propriedade usa a mesma consulta
+  (TASK-ORG-025); `ADDRESS_NOT_FOUND`, falha de conexão e 503 levam ao
+  preenchimento manual (ADR-027). `uploadProfilePhoto` envia a foto ao Serviço de
   Arquivos com `purpose: "profilePhoto"` (ADR-015) e devolve
   `verification: "pending"`, porque a verificação do ADR-023 é assíncrona: a
   recusa posterior da foto não aparece na tela do autocadastro.

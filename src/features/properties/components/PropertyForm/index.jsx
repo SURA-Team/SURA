@@ -15,6 +15,9 @@ import {
   readSubmitError,
   validatePropertyFormStep,
 } from "@/features/properties/property-form-model";
+import usePropertyAddressLookup, {
+  isZipCodeIncomplete,
+} from "@/features/properties/use-property-address-lookup";
 import useHardwareBack from "@/hooks/useHardwareBack";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import { fontVariants } from "@/theme";
@@ -30,6 +33,7 @@ import {
 
 const SLIDE_DURATION_MS = 320;
 const LAST_STEP = PROPERTY_FORM_STEPS.length - 1;
+const ADDRESS_STEP = PROPERTY_FORM_STEPS.findIndex((step) => step.key === "address");
 
 const STEP_COMPONENTS = [
   PropertyDataStep,
@@ -71,6 +75,10 @@ export default function PropertyForm({
   // O estado só chega ao botão na próxima renderização; um toque duplo antes
   // disso enviaria o cadastro duas vezes.
   const isSubmittingRef = useRef(false);
+  const addressLookup = usePropertyAddressLookup();
+  const isAddressBlocked =
+    currentStep === ADDRESS_STEP &&
+    (addressLookup.isLookingUp || isZipCodeIncomplete(values.zipCode));
 
   const goToStep = useCallback(
     (nextStep) => {
@@ -149,6 +157,9 @@ export default function PropertyForm({
       goToStep(step);
       return;
     }
+
+    // Avançar espera a consulta do CEP, como "Próximo" (seção 5.2.1).
+    if (isAddressBlocked) return;
 
     if (validateUntil(step)) goToStep(step);
   }
@@ -239,6 +250,7 @@ export default function PropertyForm({
       <StepComponent
         errors={step === currentStep ? errors : {}}
         notice={step === currentStep ? getFormErrorNotice(errors) : null}
+        addressLookup={addressLookup}
         onChange={updateValue}
         options={options}
         values={values}
@@ -290,12 +302,14 @@ export default function PropertyForm({
           textStyle={styles.actionText}
         />
         <Button
+          // Seção 5.2.1: "Próximo" espera a consulta do CEP e o CEP completo.
+          disabled={isAddressBlocked}
           label={currentStep === LAST_STEP ? submitLabel : "Próximo"}
           loading={isSubmitting}
           loadingLabel="Enviando…"
           onPress={handleNext}
           size={BUTTON_SIZES.LARGE}
-          style={styles.actionButton}
+          style={[styles.actionButton, isAddressBlocked && styles.dimmed]}
           textStyle={styles.actionText}
         />
       </View>
