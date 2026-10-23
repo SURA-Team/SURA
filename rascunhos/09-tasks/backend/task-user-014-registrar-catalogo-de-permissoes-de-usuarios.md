@@ -70,7 +70,7 @@ O [Contrato OpenAPI — Usuários](../../04-contratos/openapi/usuarios.openapi.y
 - [x] Rodar o comando duas vezes com o mesmo catálogo não altera o catálogo e não chama a invalidação do cache.
 - [x] Com o comando executado, `getUserAuthorization` do administrador local devolve as permissões `users.*`, sem escopo.
 - [ ] Com o comando executado e a TASK-INFRA-019 aplicada, o administrador local recebe HTTP 200 em `listUsers` e em `getJobTitleRoles` pelo ponto de entrada.
-- [ ] Na composição local, o comando roda a cada subida, e uma falha aparece no log e no código de saída do serviço que o executa.
+- [x] Na composição local, o comando roda a cada subida, e uma falha aparece no log e no código de saída do serviço que o executa. (Subidas da composição nos Pontos 2 e 3, 2026-10-23: `users-api-catalogo` rodou em cada `up` e terminou com código 0; com banco inexistente, a imagem gravou o log `ERROR` com `reason` e saiu com código 1, como no SURA#103.)
 
 ## Pendências
 
